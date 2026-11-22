@@ -59,7 +59,7 @@ public final class SwordRainSequence {
     }
 
     /** Cumulative fraction of the sky that has fallen by attack tick t: density rises from .3 at A2 to 1 at A5 and stays until A6. */
-    private static double fallen(double t) {
+    public static double fallen(double t) {
         if (t <= A2) return 0;
         if (t >= A6) return 1;
         double ramp = A5 - A2, flat = A6 - A5, total = ramp * .65 + flat;

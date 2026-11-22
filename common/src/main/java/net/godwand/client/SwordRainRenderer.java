@@ -1,0 +1,247 @@
+package net.godwand.client;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.godwand.network.SwordRainPayload;
+import net.godwand.skill.SwordRainSequence;
+import net.godwand.skill.SwordRainSequence.Phase;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static net.godwand.skill.SwordRainSequence.*;
+
+/** Client state and world pass of Sword Rain: casts as the server announced them, the swords aimed at creatures, the swords left standing in the ground. */
+public final class SwordRainRenderer {
+    private SwordRainRenderer() {}
+
+    /** One cast at one moment: {@code age} ticks since click 1, {@code attackAge} since the command (-1 before). */
+    public record Frame(int casterId, long startedAt, int phase, double age, double attackAge, Vec3 anchor, float yaw, long seed, int skySwords, double radius,
+            Vec3 finisher, int featured) {}
+    /** A sword the server aimed at a creature: where it lands and the tick it was announced. */
+    public record Hit(Vec3 at, long tick) {}
+    /** A sword left standing: where its blade meets the ground, its direction (pommel to tip), length and the tick it landed. */
+    public record Planted(Vec3 at, Vec3 dir, double length, long tick) {}
+
+    static final int QUAD_BUDGET = 60000, PLANTED_MAX = 300, PLANTED_FADE = 600, HIT_MEMORY = 40;
+
+    private static final class Cast {
+        long startedAt, attackAt = -1;
+        int phase;
+        Vec3 anchor = Vec3.ZERO, finisher = Vec3.ZERO;
+        float yaw; long seed; int sky = 4000, featured = -1; double radius = 160;
+        final List<Hit> hits = new ArrayList<>();
+        /** Per sky sword: the client tick it reaches the ground (planted then), or 0 before it falls. */
+        long[] lands;
+    }
+    private static final Map<Integer, Cast> CASTS = new LinkedHashMap<>();
+    private static final Deque<Planted> PLANTED = new ArrayDeque<>();
+    private static net.minecraft.client.multiplayer.ClientLevel world;
+
+    public static void receive(SwordRainPayload p) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.level != world) reset();
+        world = client.level;
+        if (world != null) accept(p, world.getGameTime());
+    }
+
+    static void accept(SwordRainPayload p, long now) {
+        if (p.phase() == SwordRainPayload.CANCEL) { Cast c = CASTS.get(p.casterId()); if (c != null && c.startedAt == p.startedAt()) CASTS.remove(p.casterId()); return; }
+        Cast c = CASTS.get(p.casterId());
+        if (c == null || c.startedAt != p.startedAt()) { c = new Cast(); CASTS.put(p.casterId(), c); }
+        c.startedAt = p.startedAt(); c.phase = p.phase(); c.anchor = new Vec3(p.x(), p.y(), p.z()); c.yaw = p.yaw(); c.seed = p.seed();
+        c.sky = p.skySwords(); c.radius = p.radius(); c.finisher = new Vec3(p.fx(), p.fy(), p.fz()); c.featured = p.featured();
+        if (p.phase() == Phase.ATTACK.ordinal() && c.attackAt < 0) c.attackAt = p.phaseAt();
+        if (p.phase() == Phase.END.ordinal() && c.attackAt < 0) c.attackAt = p.phaseAt() - FINISH_TO;
+        for (int i = 0; i < p.hitIds().length; i++) c.hits.add(new Hit(new Vec3(p.hits()[3 * i], p.hits()[3 * i + 1], p.hits()[3 * i + 2]), now));
+    }
+
+    static Frame frameOf(int id, Cast c, double now) {
+        return new Frame(id, c.startedAt, c.phase, now - c.startedAt, c.attackAt < 0 ? -1 : now - c.attackAt, c.anchor, c.yaw, c.seed, c.sky, c.radius,
+                c.finisher, c.featured);
+    }
+    public static List<Frame> frames(float partial) {
+        if (world == null) return List.of();
+        double now = world.getGameTime() + partial;
+        var out = new ArrayList<Frame>(CASTS.size());
+        CASTS.forEach((id, c) -> out.add(frameOf(id, c, now)));
+        return out;
+    }
+    public static Frame localFrame(float partial) {
+        var player = Minecraft.getInstance().player;
+        if (player == null || world == null) return null;
+        Cast c = CASTS.get(player.getId());
+        return c == null ? null : frameOf(player.getId(), c, world.getGameTime() + partial);
+    }
+    public static boolean active() { return !CASTS.isEmpty() || !PLANTED.isEmpty(); }
+
+    /** Keeps at most {@link #PLANTED_MAX} standing swords, dropping the oldest. */
+    static void plant(Deque<Planted> planted, Planted p) {
+        planted.addLast(p);
+        while (planted.size() > PLANTED_MAX) planted.removeFirst();
+    }
+    static void expire(Deque<Planted> planted, long now) { planted.removeIf(p -> now - p.tick() > PLANTED_FADE); }
+
+    private static double groundY(double x, double z, double fallback) {
+        if (world == null) return fallback;
+        int y = world.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z));
+        return y <= world.getMinBuildHeight() || y < fallback - 96 ? fallback : y;
+    }
+
+    public static void tick(Minecraft client) {
+        if (client.level != world || client.player == null) { reset(); return; }
+        long now = world.getGameTime();
+        for (var it = CASTS.entrySet().iterator(); it.hasNext();) {
+            var entry = it.next();
+            Cast c = entry.getValue();
+            double age = now - c.startedAt, attack = c.attackAt < 0 ? -1 : now - c.attackAt;
+            if (attack > FINISH_TO + END_TICKS + 5 || attack < 0 && age > BUILD_TICKS + 1400) { it.remove(); continue; }
+            if (attack >= 0) plantRain(c, (long) attack, now);
+            c.hits.removeIf(h -> {
+                double T = fallTicks(c.anchor.y + TIER_HEIGHTS[2] - h.at().y);
+                if (now - h.tick() == (long) Math.ceil(T)) plant(PLANTED, new Planted(h.at(), SwordRainDraw.rainDir(c.yaw), SwordRainDraw.SKY_SWORD * .8, now));
+                return now - h.tick() > HIT_MEMORY;
+            });
+        }
+        expire(PLANTED, now);
+        GateNight.tick(world, Math.max(SilentGateRenderer.night(client, 0), night(client, 0)));
+    }
+
+    /** Swords that start to fall this tick get their landing tick; swords that land this tick stand in the ground. */
+    private static void plantRain(Cast c, long attack, long now) {
+        int[] starts = SwordRainDraw.fallStarts(c.sky);
+        if (c.lands == null) c.lands = new long[c.sky];
+        Vec3 rain = SwordRainDraw.rainDir(c.yaw);
+        for (int i = 0; i < c.sky; i++) {
+            if (c.lands[i] == 0 && starts[i] <= attack) {
+                Vec3 home = skySword(c.anchor, c.yaw, c.seed, i, c.sky, c.radius);
+                double land = SwordRainDraw.landing(home, rain, (x, z) -> groundY(x, z, c.anchor.y), c.anchor.y);
+                double path = (home.y - land) / -rain.y;
+                c.lands[i] = c.attackAt + starts[i] + fallTicks(path);
+            }
+            if (c.lands[i] == now) {
+                Vec3 home = skySword(c.anchor, c.yaw, c.seed, i, c.sky, c.radius);
+                double land = SwordRainDraw.landing(home, rain, (x, z) -> groundY(x, z, c.anchor.y), c.anchor.y);
+                Vec3 at = home.add(rain.scale((home.y - land) / -rain.y));
+                plant(PLANTED, new Planted(at, rain, SwordRainDraw.SKY_SWORD, now));
+            }
+        }
+    }
+
+    /** How deep the night is for this viewer: the deepest of any cast within 600 blocks. */
+    static double night(Minecraft client, float partial) {
+        if (client.player == null) return 0;
+        double k = 0;
+        for (Frame f : frames(partial)) if (f.anchor().distanceToSqr(client.player.position()) < 600 * 600) k = Math.max(k, SwordRainDraw.night(f));
+        return k;
+    }
+
+    public static void reset() { CASTS.clear(); PLANTED.clear(); world = null; bloom = null; deferred = null; }
+
+    // ---- world pass ----
+
+    public static void render(PoseStack pose, Camera camera, float partial) {
+        if (world == null || !active()) return;
+        List<Frame> frames = frames(partial);
+        double now = world.getGameTime() + partial;
+        GateDraw.farPlane = Minecraft.getInstance().gameRenderer.getDepthFar();
+        planBloom(pose, camera, frames, partial);
+        Vec3 eye = camera.getPosition();
+        SwordRainDraw.Ground ground = (x, z) -> groundY(x, z, Double.NaN);
+        RenderSystem.enableBlend(); RenderSystem.enableDepthTest(); RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        try {
+            // The solid giant swords first, writing depth, so light behind them does not show through.
+            RenderSystem.depthMask(true); RenderSystem.defaultBlendFunc(); GateAtlas.bind();
+            for (Frame f : frames) {
+                BufferBuilder b = begin();
+                SwordRainDraw.emitScene(b, pose.last().pose(), f, eye, 0, ground, null, now);
+                draw(b);
+            }
+            RenderSystem.depthMask(false); GateAtlas.bindGlow();
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+            for (Frame f : frames) {
+                Cast c = CASTS.get(f.casterId());
+                BufferBuilder b = begin();
+                SwordRainDraw.emitScene(b, pose.last().pose(), f, eye, 1, ground, c == null ? null : c.hits, now);
+                draw(b);
+            }
+            if (!PLANTED.isEmpty()) {
+                BufferBuilder b = begin();
+                SwordRainDraw.emitPlanted(b, pose.last().pose(), eye, new ArrayList<>(PLANTED), now);
+                draw(b);
+            }
+        } finally {
+            RenderSystem.depthMask(true); RenderSystem.enableCull(); RenderSystem.defaultBlendFunc(); RenderSystem.disableBlend();
+        }
+    }
+    private static BufferBuilder begin() { return Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR); }
+    private static void draw(BufferBuilder buffer) { var mesh = buffer.build(); if (mesh != null) BufferUploader.drawWithShader(mesh); }
+
+    // ---- post chain (bloom, ink) ----
+
+    private static float[] bloom;
+    /** Ink of this frame for the post chain: 0 none, 1 white on black, 2 black on white (set by the cinematic for 開天). */
+    static float ink;
+    static boolean bloomPending() { return bloom != null; }
+
+    private static void planBloom(PoseStack pose, Camera camera, List<Frame> frames, float partial) {
+        Frame f = localFrame(partial);
+        if (f == null) {
+            Frame near = null;
+            for (Frame g : frames) if (near == null || g.anchor().distanceToSqr(camera.getPosition()) < near.anchor().distanceToSqr(camera.getPosition())) near = g;
+            f = near;
+        }
+        if (f == null) return;
+        double on = SwordRainDraw.night(f), c = f.attackAge();
+        double burst = c >= IMPACT ? Math.max(0, 1 - (c - IMPACT) / 20) : 0;
+        Vec3 src = (c >= F1 ? SwordRainDraw.giantTip(f) : f.anchor().add(0, SwordRainDraw.DIAL_HEIGHT, 0)).subtract(camera.getPosition());
+        var clip = new org.joml.Vector4f((float) src.x, (float) src.y, (float) src.z, 1)
+                .mul(pose.last().pose()).mul(RenderSystem.getModelViewMatrix()).mul(RenderSystem.getProjectionMatrix());
+        boolean seen = clip.w > .001f;
+        bloom = new float[]{(float) (net.godwand.config.GodWandConfig.CLIENT.bloomStrength * .9 * on), (float) (seen ? burst : 0),
+                seen ? clip.x / clip.w * .5f + .5f : .5f, seen ? clip.y / clip.w * .5f + .5f : .5f, partial};
+    }
+
+    private record Deferred(Matrix4f pose, Matrix4f modelView, Matrix4f projection, Camera camera, float partial) {}
+    private static Deferred deferred;
+    /** As the Gate: with a shaderpack the level pass repaints immediate geometry, so draw after it in {@link #flushPostFx}. */
+    public static boolean deferForShaderPack(PoseStack pose, Camera camera, float partial) {
+        if (!FugaRenderer.shaderPackDefers()) return false;
+        deferred = new Deferred(new Matrix4f(pose.last().pose()), new Matrix4f(RenderSystem.getModelViewMatrix()),
+                new Matrix4f(RenderSystem.getProjectionMatrix()), camera, partial);
+        return true;
+    }
+    /** After the level pass (see AtomicPostFx): the deferred world pass, then bloom and the 開天 ink. */
+    public static void flushPostFx() {
+        var d = deferred; deferred = null;
+        if (d != null) {
+            Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
+            var stack = RenderSystem.getModelViewStack();
+            stack.pushMatrix(); stack.set(d.modelView()); RenderSystem.applyModelViewMatrix();
+            RenderSystem.backupProjectionMatrix();
+            RenderSystem.setProjectionMatrix(d.projection(), com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
+            var pose = new PoseStack(); pose.last().pose().set(d.pose());
+            try { render(pose, d.camera(), d.partial()); }
+            finally { RenderSystem.restoreProjectionMatrix(); stack.popMatrix(); RenderSystem.applyModelViewMatrix(); }
+        }
+        float[] b = bloom; bloom = null;
+        if (b != null) GatePostFx.process(b[0], b[1], b[2], b[3], b[4], ink, 0);
+    }
+}

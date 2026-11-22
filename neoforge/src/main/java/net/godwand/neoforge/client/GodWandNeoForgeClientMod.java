@@ -75,6 +75,8 @@ public class GodWandNeoForgeClientMod {
                 (payload, context) -> context.enqueueWork(() -> net.godwand.client.FugaRenderer.receive(payload)));
         registrar.playToClient(net.godwand.network.SilentGatePayload.ID, net.godwand.network.SilentGatePayload.CODEC,
                 (payload, context) -> context.enqueueWork(() -> net.godwand.client.SilentGateRenderer.receive(payload)));
+        registrar.playToClient(net.godwand.network.SwordRainPayload.ID, net.godwand.network.SwordRainPayload.CODEC,
+                (payload, context) -> context.enqueueWork(() -> net.godwand.client.SwordRainRenderer.receive(payload)));
         registrar.playToClient(net.godwand.network.BlueRedPayload.ID, net.godwand.network.BlueRedPayload.CODEC,
                 (payload, context) -> context.enqueueWork(() -> net.godwand.client.BlueRedRenderer.receive(payload)));
         registrar.playToClient(
@@ -193,6 +195,7 @@ public class GodWandNeoForgeClientMod {
                 AtomicRenderer.render(matrices, camera, tickDelta);
                 if (!net.godwand.client.FugaRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.FugaRenderer.render(matrices, camera, tickDelta);
                 if (!net.godwand.client.SilentGateRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SilentGateRenderer.render(matrices, camera, tickDelta);
+                if (!net.godwand.client.SwordRainRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SwordRainRenderer.render(matrices, camera, tickDelta);
             } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
                 // After the clouds and weather, as Fabric's LAST: drawn earlier, the clouds behind painted over the orbs, which write no depth.
                 float tickDelta = event.getPartialTick().getGameTimeDeltaPartialTick(false);
@@ -224,6 +227,7 @@ public class GodWandNeoForgeClientMod {
             AtomicRenderer.tick(client);
             net.godwand.client.FugaRenderer.tick(client);
             net.godwand.client.SilentGateRenderer.tick(client);
+            net.godwand.client.SwordRainRenderer.tick(client);
             net.godwand.client.FugaCinematic.tick(client);
             net.godwand.client.SilentGateCinematic.tick(client);
             net.godwand.client.BlueRedInput.tick(client);
@@ -244,6 +248,7 @@ public class GodWandNeoForgeClientMod {
             AtomicRenderer.reset();
             net.godwand.client.FugaRenderer.reset();
             net.godwand.client.SilentGateRenderer.reset();
+            net.godwand.client.SwordRainRenderer.reset();
             net.godwand.client.FugaCinematic.reset();
             net.godwand.client.SilentGateCinematic.reset();
             net.godwand.client.BlueRedInput.reset();

@@ -96,6 +96,8 @@ public class GodWandFabricClientMod implements ClientModInitializer {
                 context.client().execute(() -> net.godwand.client.BlueRedRenderer.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.SilentGatePayload.ID, (payload, context) ->
                 context.client().execute(() -> net.godwand.client.SilentGateRenderer.receive(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.SwordRainPayload.ID, (payload, context) ->
+                context.client().execute(() -> net.godwand.client.SwordRainRenderer.receive(payload)));
 
         ClientPlayNetworking.registerGlobalReceiver(SpatialAuraPayload.ID, (payload, context) ->
                 context.client().execute(() -> SpatialAuraRenderer.receive(payload)));
@@ -143,6 +145,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             AtomicRenderer.render(matrices, camera, tickDelta);
             if (!net.godwand.client.FugaRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.FugaRenderer.render(matrices, camera, tickDelta);
             if (!net.godwand.client.SilentGateRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SilentGateRenderer.render(matrices, camera, tickDelta);
+            if (!net.godwand.client.SwordRainRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SwordRainRenderer.render(matrices, camera, tickDelta);
         });
 
         WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, hitResult) -> {
@@ -179,6 +182,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             AtomicRenderer.tick(client);
             net.godwand.client.FugaRenderer.tick(client);
             net.godwand.client.SilentGateRenderer.tick(client);
+            net.godwand.client.SwordRainRenderer.tick(client);
             net.godwand.client.BlueRedInput.tick(client);
             net.godwand.client.BlueRedRenderer.tick(client);
             net.godwand.client.PurpleCinematic.tick(client);
@@ -198,6 +202,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             AtomicRenderer.reset();
             net.godwand.client.FugaRenderer.reset();
             net.godwand.client.SilentGateRenderer.reset();
+            net.godwand.client.SwordRainRenderer.reset();
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.PurpleCinematic.reset();
@@ -220,6 +225,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             AtomicRenderer.reset();
             net.godwand.client.FugaRenderer.reset();
             net.godwand.client.SilentGateRenderer.reset();
+            net.godwand.client.SwordRainRenderer.reset();
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.PurpleCinematic.reset();
