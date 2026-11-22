@@ -1,0 +1,60 @@
+package net.godwand.skill;
+
+import io.netty.buffer.Unpooled;
+import net.godwand.network.SwordRainPayload;
+import net.godwand.skill.SwordRainSequence.Phase;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+import static net.godwand.skill.SwordRainSequence.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class SwordRainManagerTest {
+    @Test void nextPhaseTimeline() {
+        assertEquals(Phase.BUILD, SwordRainManager.next(Phase.BUILD, BUILD_TICKS - 1, false, 139));
+        assertEquals(Phase.WAIT, SwordRainManager.next(Phase.BUILD, BUILD_TICKS, false, 139));
+        assertEquals(Phase.WAIT, SwordRainManager.next(Phase.WAIT, BUILD_TICKS + 138, false, 139));
+        assertEquals(Phase.ATTACK, SwordRainManager.next(Phase.WAIT, BUILD_TICKS + 139, false, 139), "the wait runs out");
+        assertEquals(Phase.ATTACK, SwordRainManager.next(Phase.WAIT, BUILD_TICKS + 1, true, 139), "commanded");
+        assertEquals(Phase.ATTACK, SwordRainManager.next(Phase.ATTACK, FINISH_TO - 1, true, 139));
+        assertEquals(Phase.END, SwordRainManager.next(Phase.ATTACK, FINISH_TO, true, 139));
+        assertEquals(Phase.END, SwordRainManager.next(Phase.END, FINISH_TO + END_TICKS - 1, true, 139));
+        assertNull(SwordRainManager.next(Phase.END, FINISH_TO + END_TICKS, true, 139));
+    }
+
+    @Test void finisherPointFallbacks() {
+        Vec3 anchor = new Vec3(0, 64, 0), aimed = new Vec3(10, 64, 10), featured = new Vec3(-20, 64, 5), centre = new Vec3(0, 64, 24);
+        assertEquals(aimed, SwordRainManager.finisherPoint(anchor, 160, aimed, featured, centre));
+        assertEquals(featured, SwordRainManager.finisherPoint(anchor, 160, null, featured, centre));
+        assertEquals(featured, SwordRainManager.finisherPoint(anchor, 160, new Vec3(Double.NaN, 64, 0), featured, centre));
+        assertEquals(featured, SwordRainManager.finisherPoint(anchor, 160, new Vec3(500, 64, 0), featured, centre), "out of the field");
+        assertEquals(centre, SwordRainManager.finisherPoint(anchor, 160, null, null, centre));
+    }
+
+    private static SwordRainPayload payload(int phase, int[] ids, double[] hits) {
+        return new SwordRainPayload(3, 100, 120, phase, 1, 64, 2, 45f, 9L, 4000, 160, 5, 64, 30, 7, ids, hits);
+    }
+
+    @Test void payloadRejectsBadInput() {
+        assertThrows(IllegalArgumentException.class, () -> payload(5, new int[0], new double[0]));
+        assertThrows(IllegalArgumentException.class, () -> new SwordRainPayload(3, 100, 120, 0, Double.NaN, 64, 2, 0f, 9L, 4000, 160, 0, 0, 0, -1, new int[0], new double[0]));
+        assertThrows(IllegalArgumentException.class, () -> payload(2, new int[SwordRainPayload.MAX_HITS + 1], new double[3 * (SwordRainPayload.MAX_HITS + 1)]));
+        assertThrows(IllegalArgumentException.class, () -> payload(2, new int[2], new double[5]));
+        assertThrows(IllegalArgumentException.class, () -> new SwordRainPayload(3, 100, 120, 0, 1, 64, 2, 0f, 9L, 20000, 160, 0, 0, 0, -1, new int[0], new double[0]));
+    }
+
+    @Test void payloadRoundTrip() {
+        var p = payload(2, new int[]{4, -1}, new double[]{1, 2, 3, 4.5, 5, 6});
+        var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+        try {
+            SwordRainPayload.CODEC.encode(buf, p);
+            var q = SwordRainPayload.CODEC.decode(buf);
+            assertEquals(0, buf.readableBytes());
+            assertEquals(p.casterId(), q.casterId()); assertEquals(p.phase(), q.phase()); assertEquals(p.seed(), q.seed());
+            assertArrayEquals(p.hitIds(), q.hitIds()); assertArrayEquals(p.hits(), q.hits());
+            assertEquals(p.fz(), q.fz()); assertEquals(p.featured(), q.featured()); assertEquals(p.skySwords(), q.skySwords());
+        } finally { buf.release(); }
+    }
+}

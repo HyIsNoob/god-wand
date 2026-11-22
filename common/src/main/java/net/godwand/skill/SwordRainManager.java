@@ -1,11 +1,282 @@
 package net.godwand.skill;
 
+import net.godwand.config.GodWandConfig;
+import net.godwand.item.GodWandItem;
+import net.godwand.network.CinematicFxPayload;
+import net.godwand.network.SwordRainPayload;
+import net.godwand.platform.Services;
+import net.godwand.skill.SwordRainSequence.Phase;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
-/** Server owns the Sword Rain lifecycle (BUILD, WAIT, ATTACK, END), targeting, damage and the fissure. */
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Server owns the Sword Rain lifecycle (BUILD, WAIT, ATTACK, END), targeting, damage and the 開天 fissure. */
 public final class SwordRainManager {
+    interface Sender { void send(ServerLevel level, Vec3 pos, CustomPacketPayload payload); }
+    /** Test seam: the real sender fans out to players near the anchor (the field is 160 blocks, the giant sword is seen from far off). */
+    static Sender sender = (level, pos, payload) -> Services.NETWORK.sendToNearby(level, pos, 320, payload);
+    private static final Map<UUID, Task> TASKS = new LinkedHashMap<>();
+
+    private record Strike(long at, LivingEntity target, float damage) {}
+
+    private static final class Task {
+        final ServerPlayer caster;
+        final ServerLevel world;
+        final long started, seed;
+        final Vec3 anchor;
+        final float yaw;
+        /** Config snapshot taken at click 1: server and client keep agreeing after a reload. */
+        final int skySwords = GodWandConfig.SERVER.swordSkySwords;
+        final double radius = GodWandConfig.SERVER.swordTargetRadius;
+        Phase phase = Phase.BUILD;
+        long phaseAt, commandedAt = -1;
+        boolean commanded, impacted;
+        List<LivingEntity> candidates = List.of();
+        LivingEntity featured;
+        Vec3 finisher;
+        final List<Strike> strikes = new ArrayList<>();
+        Task(ServerPlayer player) {
+            caster = player; world = player.serverLevel(); started = phaseAt = world.getGameTime();
+            anchor = player.position(); yaw = player.getYRot();
+            seed = started * 0x9E3779B97F4A7C15L ^ player.getUUID().getLeastSignificantBits();
+        }
+    }
+
     private SwordRainManager() {}
 
-    public static boolean click(ServerPlayer player, InteractionHand hand) { return false; }
+    /** age = ticks since click 1 for BUILD/WAIT, ticks since the command for ATTACK/END; null means finished. */
+    static Phase next(Phase phase, long age, boolean commanded, int waitTicks) {
+        return switch (phase) {
+            case BUILD -> age >= SwordRainSequence.BUILD_TICKS ? Phase.WAIT : Phase.BUILD;
+            case WAIT -> commanded || age >= SwordRainSequence.BUILD_TICKS + waitTicks ? Phase.ATTACK : Phase.WAIT;
+            case ATTACK -> age >= SwordRainSequence.FINISH_TO ? Phase.END : Phase.ATTACK;
+            case END -> age >= SwordRainSequence.FINISH_TO + SwordRainSequence.END_TICKS ? null : Phase.END;
+        };
+    }
+
+    private static boolean usable(Vec3 p, Vec3 anchor, double radius) {
+        return p != null && Double.isFinite(p.x) && Double.isFinite(p.y) && Double.isFinite(p.z) && Math.hypot(p.x - anchor.x, p.z - anchor.z) <= radius;
+    }
+
+    /** Where 開天 lands: what the crosshair found, else the featured target, else the field centre in front of the caster. */
+    static Vec3 finisherPoint(Vec3 anchor, double radius, Vec3 aimed, Vec3 featured, Vec3 fieldCentre) {
+        if (usable(aimed, anchor, radius)) return aimed;
+        if (usable(featured, anchor, radius)) return featured;
+        return fieldCentre;
+    }
+
+    public static boolean click(ServerPlayer player, InteractionHand hand) {
+        Task task = TASKS.get(player.getUUID());
+        if (task != null) {
+            if (task.phase != Phase.WAIT || invalid(task)) return false;
+            command(task);
+            return true;
+        }
+        var world = player.serverLevel();
+        if (!player.isAlive() || player.isSpectator() || player.isPassenger()
+                || !GodWandConfig.SERVER.isDimensionAllowed(world.dimension().location().toString())
+                || TASKS.values().stream().filter(t -> t.world == world).count() >= SwordRainSequence.MAX_TASKS_PER_WORLD
+                || !holding(player)) return false;
+        task = new Task(player);
+        TASKS.put(player.getUUID(), task);
+        broadcast(task, task.phase.ordinal(), new int[0], new double[0]);
+        return true;
+    }
+
+    public static boolean movementLocked(ServerPlayer player) {
+        Task task = TASKS.get(player.getUUID());
+        return task != null && player.isAlive() && !player.isSpectator() && task.world == player.serverLevel();
+    }
+
+    public static boolean invulnerable(ServerPlayer player) {
+        Task task = TASKS.get(player.getUUID());
+        return task != null && !invalid(task);
+    }
+
+    public static void cancelFromClient(ServerPlayer player, long startedAt) {
+        Task task = TASKS.get(player.getUUID());
+        if (task != null && task.started == startedAt && (task.phase == Phase.BUILD || task.phase == Phase.WAIT)) {
+            TASKS.remove(player.getUUID());
+            cancelled(task);
+        }
+    }
+
+    public static void clearAllTasks() { TASKS.clear(); }
+
+    private static boolean holding(ServerPlayer player) {
+        for (var hand : InteractionHand.values()) {
+            var stack = player.getItemInHand(hand);
+            if (stack.getItem() instanceof GodWandItem && GodWandItem.getSkillMode(stack) == GodWandItem.MODE_SWORD_RAIN) return true;
+        }
+        return false;
+    }
+
+    private static boolean invalid(Task task) {
+        return !task.caster.isAlive() || task.caster.hasDisconnected() || task.caster.isSpectator()
+                || task.caster.serverLevel() != task.world
+                || (task.phase == Phase.BUILD || task.phase == Phase.WAIT) && !holding(task.caster);
+    }
+
+    private static void cancelled(Task task) {
+        broadcast(task, SwordRainPayload.CANCEL, new int[0], new double[0]);
+        if (task.phase != Phase.BUILD) cooldown(task);
+    }
+
+    private static void cooldown(Task task) {
+        if (!task.caster.hasDisconnected()) SkillCooldowns.start(task.caster, GodWandItem.MODE_SWORD_RAIN, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_SWORD_RAIN, 1));
+    }
+
+    private static void enter(Task task, Phase phase) {
+        task.phase = phase;
+        task.phaseAt = task.world.getGameTime();
+        broadcast(task, phase.ordinal(), new int[0], new double[0]);
+    }
+
+    private static void fx(Task task, Vec3 at, float intensity, int ticks) {
+        sender.send(task.world, at, new CinematicFxPayload(CinematicFxPayload.EVENT_TRAUMA_SHAKE, at.x, at.y, at.z, intensity, ticks));
+    }
+
+    private static void broadcast(Task task, int phase, int[] ids, double[] hits) {
+        long at = phase == SwordRainPayload.CANCEL ? task.world.getGameTime() : task.phaseAt;
+        Vec3 f = task.finisher == null ? task.anchor : task.finisher;
+        sender.send(task.world, task.anchor, new SwordRainPayload(task.caster.getId(), task.started, at, phase,
+                task.anchor.x, task.anchor.y, task.anchor.z, task.yaw, task.seed, task.skySwords, task.radius,
+                f.x, f.y, f.z, task.featured == null ? SwordRainPayload.NO_FEATURED : task.featured.getId(), ids, hits));
+    }
+
+    /** Click 2 (or the wait ran out): pick where 開天 lands, then start the rain. */
+    private static void command(Task task) {
+        task.commanded = true;
+        task.commandedAt = task.world.getGameTime();
+        refreshCandidates(task);
+        var cfg = GodWandConfig.SERVER;
+        Vec3 eye = task.caster.getEyePosition(), end = eye.add(task.caster.getViewVector(1).scale(task.radius));
+        Vec3 aimed = null;
+        var entityHit = ProjectileUtil.getEntityHitResult(task.caster, eye, end, new AABB(eye, end).inflate(2),
+                e -> e instanceof LivingEntity l && SilentGateTargets.eligible(l, task.caster, cfg.swordTargetMode), task.radius * task.radius);
+        if (entityHit != null && entityHit.getEntity() instanceof LivingEntity l) { task.featured = l; aimed = l.position(); }
+        else {
+            var blockHit = task.world.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, task.caster));
+            if (blockHit.getType() == HitResult.Type.BLOCK) aimed = blockHit.getLocation();
+        }
+        if (aimed == null || task.featured == null) {
+            var alive = task.candidates.stream().filter(LivingEntity::isAlive).toList();
+            LivingEntity best = SilentGateTargets.featured(alive, LivingEntity::getMaxHealth, e -> e.position().distanceToSqr(task.anchor),
+                    e -> task.world.canSeeSky(e.blockPosition()));
+            if (aimed == null && best != null) task.featured = best;
+        }
+        Vec3 ahead = task.anchor.add(-Math.sin(Math.toRadians(task.yaw)) * 24, 0, Math.cos(Math.toRadians(task.yaw)) * 24);
+        Vec3 centre = new Vec3(ahead.x, task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(ahead.x), (int) Math.floor(ahead.z)), ahead.z);
+        task.finisher = finisherPoint(task.anchor, task.radius, aimed, task.featured == null ? null : task.featured.position(), centre);
+        if (task.featured != null && task.featured.position().distanceTo(task.finisher) > 4) task.featured = null;
+        enter(task, Phase.ATTACK);
+        fx(task, task.anchor, .6f, 12);
+    }
+
+    private static void refreshCandidates(Task task) {
+        var cfg = GodWandConfig.SERVER;
+        var box = new AABB(task.anchor, task.anchor).inflate(task.radius, 128, task.radius);
+        task.candidates = task.world.getEntitiesOfClass(LivingEntity.class, box,
+                e -> SilentGateTargets.eligible(e, task.caster, cfg.swordTargetMode) && Math.hypot(e.getX() - task.anchor.x, e.getZ() - task.anchor.z) <= task.radius);
+    }
+
+    public static void tick(ServerLevel world) {
+        long now = world.getGameTime();
+        for (var it = TASKS.values().iterator(); it.hasNext();) {
+            Task task = it.next();
+            if (task.world != world) continue;
+            if (invalid(task)) { it.remove(); cancelled(task); continue; }
+            boolean early = task.phase == Phase.BUILD || task.phase == Phase.WAIT;
+            long age = now - (early ? task.started : task.commandedAt);
+            double endAge = task.phase == Phase.END ? age - SwordRainSequence.FINISH_TO : -1;
+            pin(task, now - task.started, endAge);
+            if (task.phase == Phase.ATTACK) attack(task, (int) age, now);
+            Phase next = next(task.phase, age, task.commanded, GodWandConfig.SERVER.swordWaitTicks);
+            if (next == null) { it.remove(); cooldown(task); }
+            else if (next != task.phase) {
+                if (next == Phase.ATTACK) command(task);
+                else enter(task, next);
+            }
+        }
+    }
+
+    /** Holds the caster in the air above the anchor: no falling, no fall damage. */
+    private static void pin(Task task, long buildAge, double endAge) {
+        Vec3 at = task.anchor.add(0, SwordRainSequence.hover(buildAge, endAge), 0);
+        task.caster.setDeltaMovement(Vec3.ZERO);
+        task.caster.fallDistance = 0;
+        if (task.caster.position().distanceToSqr(at) > .0001)
+            task.caster.connection.teleport(at.x, at.y, at.z, task.caster.getYRot(), task.caster.getXRot());
+    }
+
+    private static void attack(Task task, int age, long now) {
+        var cfg = GodWandConfig.SERVER;
+        if (age % 10 == 0) refreshCandidates(task);
+        for (var it = task.strikes.iterator(); it.hasNext();) {
+            var s = it.next();
+            if (s.at() > now) continue;
+            it.remove();
+            if (s.target().isAlive() && s.damage() > 0)
+                SpellDamage.hurt(s.target(), task.world.damageSources().indirectMagic(task.caster, task.caster), s.damage());
+        }
+        if (age == SwordRainSequence.IMPACT && !task.impacted) { impact(task); return; }
+        int falling = SwordRainSequence.volley(age, task.skySwords);
+        LivingEntity featured = task.featured != null && task.featured.isAlive() ? task.featured : null;
+        var ids = new ArrayList<Integer>();
+        var hits = new ArrayList<Double>();
+        // The finisher's own target is spared by the rain; in the close-up (A4) a few swords still pin it, for show only.
+        if (featured != null && age >= SwordRainSequence.A4 && age < SwordRainSequence.A5 && age % 3 == 0) add(task, featured, 0, ids, hits, now);
+        if (falling > 0) {
+            var pool = task.candidates.stream().filter(e -> e != featured && e.isAlive() && !e.isRemoved()).toList();
+            var picks = SilentGateTargets.pick(pool, task.anchor, Math.min(falling, SwordRainPayload.MAX_HITS - ids.size()), task.seed + age);
+            float damage = cfg.swordDamage * cfg.damageMultiplier;
+            for (var target : picks) add(task, target, damage, ids, hits, now);
+        }
+        if (!ids.isEmpty())
+            broadcast(task, Phase.ATTACK.ordinal(), ids.stream().mapToInt(Integer::intValue).toArray(), hits.stream().mapToDouble(Double::doubleValue).toArray());
+    }
+
+    /** One sword aimed at {@code target}: the client draws it from the sky; the damage lands when it would arrive. */
+    private static void add(Task task, LivingEntity target, float damage, List<Integer> ids, List<Double> hits, long now) {
+        Vec3 c = target.getBoundingBox().getCenter();
+        ids.add(target.getId());
+        hits.add(c.x); hits.add(c.y); hits.add(c.z);
+        double height = task.anchor.y + SwordRainSequence.TIER_HEIGHTS[2] - c.y;
+        task.strikes.add(new Strike(now + SwordRainSequence.fallTicks(height), target, damage));
+    }
+
+    /** 開天 lands: the target and everything round it, then the fissure. */
+    private static void impact(Task task) {
+        task.impacted = true;
+        var cfg = GodWandConfig.SERVER;
+        Vec3 p = task.finisher;
+        var source = task.world.damageSources().indirectMagic(task.caster, task.caster);
+        float full = cfg.swordFinisherDamage * cfg.damageMultiplier;
+        if (task.featured != null && task.featured.isAlive()) SpellDamage.hurt(task.featured, source, full);
+        double r = cfg.swordFinisherRadius;
+        if (r > 0)
+            for (var e : task.world.getEntitiesOfClass(LivingEntity.class, new AABB(p, p).inflate(r),
+                    e -> e != task.featured && SilentGateTargets.eligible(e, task.caster, cfg.swordTargetMode))) {
+                double d = e.position().distanceTo(p);
+                if (d <= r) SpellDamage.hurt(e, source, (float) (full * Math.max(.25, 1 - d / r)));
+            }
+        if (cfg.terrain(cfg.swordTerrainDamage))
+            for (var cell : SwordRainSequence.fissure(task.anchor, p, cfg.swordFissureLength, task.seed))
+                SilentGateManager.queueCrater(task.world, task.caster, cell.getCenter(), 0);
+        fx(task, p, 1f, 30);
+    }
 }
