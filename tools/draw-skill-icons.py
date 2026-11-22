@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw
 
 COLORS = [(139, 216, 255), (72, 152, 255), (255, 100, 54),
           (224, 62, 112), (176, 135, 89), (180, 99, 236), (255, 156, 56), (104, 214, 255),
-          (90, 140, 255)]
+          (90, 140, 255), (255, 207, 90)]
 N = len(COLORS)
 
 
@@ -127,6 +127,26 @@ def icon(mode):
                 put(x, y, ramp[max(0, min(5, int(v * 6.4)))])
         for x, y in [(8, 7), (9, 7), (8, 8)]: put(x, y, (255, 240, 255))
         for x, y in [(2, 4), (21, 3), (3, 20), (20, 21), (22, 12)]: put(x, y, (190, 120, 255))
+    elif mode == 9:  # Sword Rain: one gold sword point-down in front of a fan of thin light swords falling the same way.
+        def put(x, y, c):
+            if 0 <= x < 24 and 0 <= y < 24: im.putpixel((x, y), c + (255,))
+        core, gold, deep, glow = (255, 244, 210), (255, 207, 90), (150, 96, 24), (120, 84, 30)
+        # The light swords behind: diagonal, point down-left, a white edge on a gold blade, a short guard.
+        for ox, oy in [(-7, -3), (6, -6), (-2, 6)]:
+            for i in range(9):
+                x, y = 17 + ox - i, 3 + oy + i
+                put(x, y, gold if i else core); put(x + 1, y, glow)
+            put(17 + ox + 1, 3 + oy - 1, gold); put(17 + ox - 1, 3 + oy + 1, deep)
+        # The main sword, upright and point down: pommel, grip, wide guard, blade with a white fuller, tip.
+        put(11, 1, gold); put(12, 1, gold)
+        for y in range(2, 5): put(11, y, deep); put(12, y, deep)
+        for x in range(7, 17): put(x, 5, gold)
+        put(7, 6, deep); put(16, 6, deep)
+        for y in range(6, 19):
+            put(10, y, gold); put(11, y, core); put(12, y, core); put(13, y, gold)
+        for y, xs in [(19, (11, 12)), (20, (11, 12)), (21, (11,))]:
+            for x in xs: put(x, y, core if y < 21 else gold)
+        for x, y in [(9, 22), (14, 22), (11, 23), (12, 23)]: put(x, y, glow)
     else:  # Silent Gate: the winged gate of heaven, its doorway white (owner, 2026-11-15: "just the gate with wings").
         def put(x, y, c):
             if 0 <= x < 24 and 0 <= y < 24: im.putpixel((x, y), c + (255,))
@@ -172,6 +192,7 @@ def build():
                 [(179, 76, 28), (242, 137, 37), (255, 217, 144)],
                 [(61, 134, 190), (104, 214, 255), (214, 245, 255)],
                 [(52, 78, 170), (90, 140, 255), (255, 120, 110)],
+                [(150, 104, 28), (255, 207, 90), (255, 244, 210)],
             ]
             trim = trims[mode][state]
             d.rectangle((2, 2, 37, 37), outline=trim, width=2)

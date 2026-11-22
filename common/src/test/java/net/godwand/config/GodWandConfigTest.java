@@ -9,6 +9,28 @@ import static org.junit.jupiter.api.Assertions.*;
 class GodWandConfigTest {
     @TempDir Path directory;
 
+    @Test void swordRainOwnsSlotNineAndRedMovesToTen() {
+        var previous=GodWandConfig.SERVER;
+        try {
+            GodWandConfig.SERVER=new GodWandConfig.Server();
+            assertEquals("sword_rain",GodWandConfig.SKILL_IDS[9]);
+            assertEquals(10,GodWandConfig.SKILL_IDS.length);
+            assertEquals(1200,GodWandConfig.skillCooldownTicks(9,1));
+            assertEquals(GodWandConfig.SERVER.redCooldownTicks,GodWandConfig.skillCooldownTicks(10,1));
+            assertEquals(10,net.godwand.skill.SkillCooldownState.RED_SLOT);
+        } finally { GodWandConfig.SERVER=previous; }
+    }
+
+    @Test void swordConfigClamps() {
+        var s=new GodWandConfig.Server();
+        s.swordSkySwords=20000;s.swordFissureLength=1;s.swordTargetMode="nope";s.swordDamage=Float.NaN;
+        s.validate();
+        assertEquals(10000,s.swordSkySwords);
+        assertEquals(8,s.swordFissureLength);
+        assertEquals("hostile",s.swordTargetMode);
+        assertEquals(40,s.swordDamage);
+    }
+
     @Test void skillSettingsKeepTierBoundariesZeroDamageAndGlobalScaling() {
         var previous=GodWandConfig.SERVER;
         try {
@@ -65,7 +87,7 @@ class GodWandConfigTest {
         var previous=GodWandConfig.SERVER;
         try {
             var s=new GodWandConfig.Server();GodWandConfig.SERVER=s;s.cooldownMultiplier=1;
-            assertEquals(60,GodWandConfig.skillCooldownTicks(8,1));assertEquals(80,GodWandConfig.skillCooldownTicks(9,1));
+            assertEquals(60,GodWandConfig.skillCooldownTicks(8,1));assertEquals(80,GodWandConfig.skillCooldownTicks(10,1));
             assertEquals(1200,s.purpleCooldownTicks);assertEquals(50,s.blueReadyDamage);assertEquals(3,s.blueReadyKills);assertEquals(48,s.purpleRadius);
             s.blueReadyDamage=-1;s.purpleRadius=999;s.redRange=0;s.blueCoreDamage=Float.NaN;s.bluePullRadius=99;s.redChargeTicks=1;s.validate();
             assertTrue(s.blueReadyDamage>0);assertTrue(s.purpleRadius<=64);assertTrue(s.redRange>=8);

@@ -46,7 +46,8 @@ public class GodWandItem extends Item {
     public static final int MODE_FUGA = 6;
     public static final int MODE_SILENT_GATE = 7;
     public static final int MODE_BLUE_RED = 8;
-    public static final int TOTAL_MODES = 9;
+    public static final int MODE_SWORD_RAIN = 9;
+    public static final int TOTAL_MODES = 10;
 
     public static String chargeMeter(int level, int maximum) {
         int filled = Mth.clamp(level, 0, maximum);
@@ -173,6 +174,11 @@ public class GodWandItem extends Item {
             case MODE_SILENT_GATE -> {
                 if (user instanceof ServerPlayer player)
                     return net.godwand.skill.SilentGateManager.click(player, hand) ? InteractionResultHolder.success(stack) : InteractionResultHolder.fail(stack);
+                return InteractionResultHolder.success(stack);
+            }
+            case MODE_SWORD_RAIN -> {
+                if (user instanceof ServerPlayer player)
+                    return net.godwand.skill.SwordRainManager.click(player, hand) ? InteractionResultHolder.success(stack) : InteractionResultHolder.fail(stack);
                 return InteractionResultHolder.success(stack);
             }
             case MODE_BLUE_RED -> {
