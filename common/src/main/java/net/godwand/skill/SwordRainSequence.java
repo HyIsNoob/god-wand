@@ -15,15 +15,17 @@ public final class SwordRainSequence {
     public enum Phase { BUILD, WAIT, ATTACK, END }
 
     /** Ticks: the build (click 1 on), the rain after the command, the 開天 finisher right after it, and the way down. */
-    public static final int BUILD_TICKS = 360, ATTACK_TICKS = 260, FINISH_FROM = 260, FINISH_TO = 380, END_TICKS = 60;
+    public static final int BUILD_TICKS = 120, ATTACK_TICKS = 130, FINISH_FROM = 130, FINISH_TO = 205, END_TICKS = 40;
     /** Blocks the caster rises in B2 and stays at until the end. */
     public static final int HOVER = 20, MAX_TASKS_PER_WORLD = 4;
     /** Build beats (storyboard v1): hand seal, rise and dial, vortex of master swords, wall of swords, the whole field takes aim. */
-    public static final int B1 = 0, B2 = 50, B3 = 100, B4 = 180, B5 = 260;
+    public static final int B1 = 0, B2 = 20, B3 = 45, B4 = 75, B5 = 95;
+    /** The summon (owner, 2026-11-22: "one bang that calls the whole sword formation"): dial and every sky sword appear at once. */
+    public static final int BANG = B2;
     /** Attack beats (ticks after the command): command, rain from below, low track, target close-up, impact wave, streams gather. */
-    public static final int A1 = 0, A2 = 30, A3 = 80, A4 = 130, A5 = 170, A6 = 220;
+    public static final int A1 = 0, A2 = 12, A3 = 40, A4 = 65, A5 = 85, A6 = 110;
     /** Finisher beats (ticks after the command): giant sword forms, wide fall, 開天 frame, impact. */
-    public static final int F1 = 260, F2 = 290, F3 = 320, F4 = 350, IMPACT = 350;
+    public static final int F1 = 130, F2 = 150, F3 = 165, F4 = 180, IMPACT = 180;
     /** Heights of the sky tiers above the anchor. */
     public static final double[] TIER_HEIGHTS = {70, 82, 94, 106, 118};
     private static final double R2_A = 0.7548776662466927, R2_B = 0.5698402909980532;
@@ -33,7 +35,7 @@ public final class SwordRainSequence {
 
     /** Blocks above the anchor: up over B2..B3, held, down over the END ({@code endAge < 0} while not ending). */
     public static double hover(double buildAge, double endAge) {
-        double up = HOVER * smooth((buildAge - B2) / (B3 - B2));
+        double up = HOVER * smooth((buildAge - B2) / 15);
         return endAge < 0 ? up : up * (1 - smooth(endAge / END_TICKS));
     }
 
@@ -49,13 +51,13 @@ public final class SwordRainSequence {
 
     /** Tick (within B4..B5 + 40) at which sky sword {@code index} appears: a wave from the centre outward. */
     public static double skySwordBorn(int index, int count) {
-        return B4 + radial(index) * (B5 + 40 - B4);
+        return BANG + radial(index) * 6;
     }
 
     /** 0 (lying level) .. 1 (point down) for the sword at {@code home}: a ripple from the centre out to 256 blocks over B5..B5 + 70, each sword turning in 25 ticks. */
     public static double aimTurn(Vec3 home, Vec3 anchor, double buildAge) {
         double d = Math.min(256, Math.hypot(home.x - anchor.x, home.z - anchor.z));
-        return smooth((buildAge - B5 - d / 256 * 70) / 25);
+        return smooth((buildAge - B5 - d / 256 * 12) / 8);
     }
 
     /** Cumulative fraction of the sky that has fallen by attack tick t: density rises from .3 at A2 to 1 at A5 and stays until A6. */
@@ -74,7 +76,7 @@ public final class SwordRainSequence {
     }
 
     /** Flight time of a falling sword from {@code height} blocks up: 6 blocks a tick, at least 6 ticks. */
-    public static int fallTicks(double height) { return Math.max(6, (int) Math.ceil(height / 6)); }
+    public static int fallTicks(double height) { return Math.max(4, (int) Math.ceil(height / 9)); }
 
     /** Where the giant sword starts its fall: 220 blocks above the point, 60 back toward the caster so it comes down leaning over them. */
     public static Vec3 finisherFrom(Vec3 caster, Vec3 point) {

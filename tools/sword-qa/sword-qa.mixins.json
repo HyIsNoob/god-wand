@@ -1,0 +1,1 @@
+{"required":true,"package":"net.godwand.swordqa.mixin","compatibilityLevel":"JAVA_21","client":["SwordQaFocusMixin"],"injectors":{"defaultRequire":1}}

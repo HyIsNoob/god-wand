@@ -21,7 +21,7 @@ class SwordRainSequenceTest {
         assertEquals(ATTACK_TICKS, F1);
         int[] fin = {F1, F2, F3, F4, FINISH_TO};
         for (int i = 1; i < fin.length; i++) assertTrue(fin[i - 1] < fin[i]);
-        assertEquals(120, FINISH_TO - FINISH_FROM);
+        assertEquals(ATTACK_TICKS, FINISH_FROM);
         assertTrue(IMPACT > F3 && IMPACT <= F4);
     }
 
@@ -44,7 +44,7 @@ class SwordRainSequenceTest {
         double inner = Double.MAX_VALUE, outer = 0;
         for (int i = 0; i < 4000; i++) {
             double b = skySwordBorn(i, 4000);
-            assertTrue(b >= B4 && b <= B5 + 40, "born " + b);
+            assertTrue(b >= BANG && b <= BANG + 8, "born at the summon " + b);
         }
         // the wave runs outward: the sword nearest the centre is born before the farthest one
         int near = 0, far = 0; double dn = 1e9, df = -1;
@@ -54,7 +54,7 @@ class SwordRainSequenceTest {
 
     @Test void aimTurnRipplesOutward() {
         Vec3 centre = A.add(1, 90, 0), edge = A.add(150, 90, 0);
-        double t = B5 + 20;
+        double t = B5 + 6;
         assertTrue(aimTurn(centre, A, t) > aimTurn(edge, A, t));
         assertEquals(0, aimTurn(centre, A, B5 - 1));
         for (double r = 0; r <= 256; r += 16) assertEquals(1, aimTurn(A.add(r, 90, 0), A, BUILD_TICKS), 1e-9);
@@ -83,7 +83,7 @@ class SwordRainSequenceTest {
     }
 
     @Test void fallTicksGrowWithHeight() {
-        assertEquals(6, fallTicks(1));
+        assertEquals(4, fallTicks(1));
         assertTrue(fallTicks(120) > fallTicks(60));
     }
 

@@ -27,7 +27,7 @@ public final class SwordRainCinematic {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final int WAIT = Phase.WAIT.ordinal(), ATTACKING = Phase.ATTACK.ordinal();
     /** Attack ticks during which 開天 is stamped on the screen: the blade is about to land. */
-    static final int KAITIAN_FROM = 334, KAITIAN_TO = 352;
+    static final int KAITIAN_FROM = 172, KAITIAN_TO = 181;
     private static final ResourceLocation KAITIAN = ResourceLocation.fromNamespaceAndPath("godwand", "textures/gui/kaitian.png");
     private static final int KAITIAN_W = 512, KAITIAN_H = 256;
     private static long cast = Long.MIN_VALUE, cancelSent = Long.MIN_VALUE, beatCast = Long.MIN_VALUE;
@@ -71,15 +71,15 @@ public final class SwordRainCinematic {
             // Square on from far below on a long lens: the caster small in the light, the wall of swords filling the sky behind (reference 03).
             new Cut("B4 wall of swords", B4, B5, .45, (g, u, t) -> look(g.above(g.rel(g.a(), 62 - 8 * u, 0, 1.5), 1.5), g.c().add(0, 10 + 4 * u, 0))),
             // Very wide from the ground, drifting sideways, the field of swords overhead turning point-down (reference 04).
-            new Cut("B5 the field takes aim", B5, BUILD_TICKS, 1.15, (g, u, t) -> look(g.above(g.rel(g.a(), 48, 26 - 14 * u, 1.2), 1.2), g.a().add(0, 70, 0))));
+            new Cut("B5 the field takes aim", B5, BUILD_TICKS, 1.15, (g, u, t) -> look(g.above(g.rel(g.a(), 52, 26 - 14 * u, 1.2), 1.2), g.rel(g.a(), 8, 0, 34))));
 
     static final List<Cut> ATTACK = List.of(
             // Side on at the shoulder as the arm goes out (reference 07).
-            new Cut("A1 command", A1, A2, .75, (g, u, t) -> look(g.rel(g.c(), .3 + .4 * u, 2.4, 1.5), g.rel(g.c(), 3, 0, 1.4))),
+            new Cut("A1 command", A1, A2, .75, (g, u, t) -> look(g.rel(g.c(), 1.2 + .3 * u, 3.2, 1.5), g.rel(g.c(), .9, 0, 1.3))),
             // On the ground in the field looking up into the rain (reference 01).
             new Cut("A2 rain from below", A2, A3, 1.1, (g, u, t) -> {
                 Vec3 o = g.above(g.rel(g.a(), 30 + 6 * u, -4, 0), 1);
-                return look(o, o.add(g.fw().scale(-30)).add(0, 90, 0));
+                return look(o, o.add(g.fw().scale(-40)).add(0, 38, 0));
             }),
             // Low and sideways across the land as the swords strike round the lens (reference 08).
             new Cut("A3 low track", A3, A4, .9, (g, u, t) -> {
@@ -93,16 +93,20 @@ public final class SwordRainCinematic {
             // Following the arm as the last swords run up in ribbons (reference 12).
             new Cut("A6 streams", A6, F1, .9, (g, u, t) -> look(g.rel(g.c(), 6, 4, .5 + 2 * u), g.c().add(0, 4 + 14 * ease(u), 0))),
             // Under the giant sword, looking up along its blade as it forms in the torn cloud (reference 13).
-            new Cut("F1 giant sword", F1, F2, .75, (g, u, t) -> look(g.above(g.p().add(g.home().scale(-26)).add(g.r().scale(10)), 2), SwordRainDraw.giantTip(g.f()))),
+            new Cut("F1 giant sword", F1, F2, .75, (g, u, t) -> { Vec3 mid = giantMid(g); return look(g.above(mid.add(giantSide(g).scale(150 - 20 * u)).add(0, -70, 0), 2), mid); }),
             // Very far off: the caster tiny, the giant blade and its two flanks starting to fall (reference 06).
-            new Cut("F2 wide fall", F2, F3, 1.0, (g, u, t) -> look(g.above(g.rel(g.a(), -90 - 10 * u, -45, 26), 4), g.a().add(g.p()).scale(.5).add(0, 70, 0))),
+            new Cut("F2 wide fall", F2, F3, .55, (g, u, t) -> look(g.above(g.rel(g.a(), -55 - 8 * u, -30, 10), 4), g.a().add(giantMid(g)).scale(.5))),
             // The blade comes straight down at the lens; it holds as 開天 is stamped.
-            new Cut("F3 開天", F3, F4, .7, (g, u, t) -> look(g.above(g.p().add(g.home().scale(16)).add(0, 7, 0), 3), g.p().add(0, 40 - 30 * ease(Math.min(1, u * 1.4)), 0))),
+            new Cut("F3 開天", F3, F4, .7, (g, u, t) -> look(g.above(g.p().add(g.home().scale(45)).add(giantSide(g).scale(30)).add(0, 4, 0), 3), SwordRainDraw.giantTip(g.f()))),
             // Thrown back and up by the blast (reference 11).
             new Cut("F4 impact", F4, FINISH_TO, 1.1, (g, u, t) -> {
                 double k = 1 - Math.pow(1 - u, 3);
                 return look(g.above(g.p().add(g.home().scale(20 + 55 * k)).add(0, 6 + 26 * k, 0), 3), g.p().add(0, 5, 0));
             }));
+
+    /** Middle of the giant sword's blade, and a horizontal unit across it (to look at its whole length from the side). */
+    private static Vec3 giantMid(Rig g) { return SwordRainDraw.giantTip(g.f()).subtract(SwordRainDraw.giantAxis(g.f()).scale(SwordRainDraw.GIANT_LENGTH * .5)); }
+    private static Vec3 giantSide(Rig g) { Vec3 s = SwordRainDraw.giantAxis(g.f()).cross(UP); return s.lengthSqr() < 1e-6 ? g.r() : s.normalize(); }
 
     private static Cut cutAt(List<Cut> cuts, double t) {
         for (Cut c : cuts) if (t < c.t1()) return c;
@@ -160,7 +164,7 @@ public final class SwordRainCinematic {
         if (!present(client, f)) { if (f == null) reset(); return; }
         double age = f.age(), cmd = f.attackAge();
         if (beatCast != f.startedAt()) { beatCast = f.startedAt(); lastAge = age; lastCmd = cmd; sneakHeld = true; if (age < 6) GodWandCinematicEngine.addTrauma(.3f, 10); }
-        if (lastAge < B2 && age >= B2) GodWandCinematicEngine.addTrauma(.25f, 12);
+        if (lastAge < BANG && age >= BANG) GodWandCinematicEngine.addTrauma(.8f, 16);
         if (lastAge < B5 && age >= B5) GodWandCinematicEngine.addTrauma(.3f, 14);
         if (lastCmd < 0 && cmd >= 0) GodWandCinematicEngine.addTrauma(.6f, 14);
         // The rain is felt the whole time it falls, hardest when it is thickest.
@@ -199,7 +203,8 @@ public final class SwordRainCinematic {
         var f = SwordRainRenderer.localFrame(delta);
         // The 開天 ink for the post chain, set every frame before the world is drawn (inverted every other tick for the first six).
         double k = kaitian(f, true, GodWandConfig.CLIENT.impactFrames);
-        SwordRainRenderer.ink = k > 0 && f.attackAge() < KAITIAN_FROM + 6 ? ((int) f.attackAge() % 2 == 0 ? 1 : 2) : 0;
+        SwordRainRenderer.ink = k > 0 && f.attackAge() < KAITIAN_FROM + 4 ? ((int) f.attackAge() % 2 == 0 ? 1 : 2)
+                : f != null && f.phase() == 0 && f.age() >= BANG && f.age() < BANG + 2 && GodWandConfig.CLIENT.impactFrames ? 1 : 0;
         if (!active()) return null;
         var level = Minecraft.getInstance().level;
         return cameraFor(f, (x, z) -> level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)));

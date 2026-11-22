@@ -204,6 +204,7 @@ public final class SwordRainManager {
             long age = now - (early ? task.started : task.commandedAt);
             double endAge = task.phase == Phase.END ? age - SwordRainSequence.FINISH_TO : -1;
             pin(task, now - task.started, endAge);
+            if (task.phase == Phase.BUILD && age == SwordRainSequence.BANG) fx(task, task.anchor, .8f, 16);
             if (task.phase == Phase.ATTACK) attack(task, (int) age, now);
             Phase next = next(task.phase, age, task.commanded, GodWandConfig.SERVER.swordWaitTicks);
             if (next == null) { it.remove(); cooldown(task); }
