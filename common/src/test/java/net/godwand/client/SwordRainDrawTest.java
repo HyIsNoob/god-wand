@@ -35,8 +35,8 @@ class SwordRainDrawTest {
     @Test void skyIsFullBeforeTheCommandAndEmptyAfterTheRain() {
         SwordRainDraw.Ground flat = (x, z) -> 64;
         Vec3 eye = A.add(0, 21.6, 0);
-        int before = SwordRainDraw.emitScene(new SilentGateVisualTest.Mesh(), new Matrix4f(), frame(BUILD_TICKS, -1, 2000), eye, 1, flat, List.of(), 0);
-        int after = SwordRainDraw.emitScene(new SilentGateVisualTest.Mesh(), new Matrix4f(), frame(BUILD_TICKS + F2 + 5, F2 + 5, 2000), eye, 1, flat, List.of(), 0);
+        int before = SwordRainDraw.emitScene(new SilentGateVisualTest.Mesh(), new Matrix4f(), frame(BUILD_TICKS, -1, 2000), eye, -1, flat, List.of(), 0);
+        int after = SwordRainDraw.emitScene(new SilentGateVisualTest.Mesh(), new Matrix4f(), frame(BUILD_TICKS + F2 + 5, F2 + 5, 2000), eye, -1, flat, List.of(), 0);
         assertTrue(before > 2000, "every sky sword is drawn: " + before);
         assertTrue(after < before / 4, "the sky has emptied: " + after);
     }
@@ -59,6 +59,18 @@ class SwordRainDrawTest {
         assertTrue(SwordRainDraw.giantTip(high).y - POINT.y > 200, "high in the sky while it forms");
         var mid = frame(BUILD_TICKS + (F2 + IMPACT) / 2.0, (F2 + IMPACT) / 2.0, 4000);
         assertTrue(SwordRainDraw.giantTip(mid).y < SwordRainDraw.giantTip(high).y, "falling");
+    }
+
+    @Test void treasuryFansOutBehindTheCaster() {
+        var f = frame(BUILD_TICKS, -1, 4000);
+        Vec3 c = SwordRainDraw.caster(f), fw = new Vec3(-Math.sin(0), 0, Math.cos(0));
+        var seen = new java.util.HashSet<String>();
+        for (int i = 0; i < SwordRainDraw.TREASURY; i++) {
+            Vec3 p = SwordRainDraw.treasuryPortal(f, i);
+            assertTrue(p.subtract(c).dot(fw) < 0, "behind the caster: " + i);
+            assertTrue(p.y > c.y + 2, "above the caster's feet: " + i);
+            assertTrue(seen.add(Math.round(p.x) + "," + Math.round(p.y) + "," + Math.round(p.z)), "no two portals in one place: " + i);
+        }
     }
 
     @Test void nightFallsAndLifts() {

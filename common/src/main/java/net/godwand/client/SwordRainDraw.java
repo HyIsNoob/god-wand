@@ -15,7 +15,7 @@ import java.util.Map;
 import static net.godwand.skill.SwordRainSequence.*;
 
 /** Pure geometry of Sword Rain: the dial, the master swords, the sky of light swords, the rain, the streams, the giant sword of 開天 and its impact.
- *  Layer 0 is the solid body (the giant swords), layer 1 the additive light (everything else); -1 emits both (tests). */
+ *  Layer 0 is the solid body (the giant swords), 1 the additive light on the Gate atlas, 2 the swords and portals on the Sword Rain atlas; -1 emits all (tests). */
 final class SwordRainDraw {
     private SwordRainDraw() {}
 
@@ -31,7 +31,8 @@ final class SwordRainDraw {
         final VertexConsumer v; final Matrix4f m; final Vec3 eye; final int layer; boolean premultiplied; int quads;
         Emit(VertexConsumer v, Matrix4f m, Vec3 eye, int layer) { this.v = v; this.m = m; this.eye = eye; this.layer = layer; }
         boolean body() { return layer <= 0; }
-        boolean glow() { return layer != 0; }
+        boolean glow() { return layer == 1 || layer < 0; }
+        boolean swords() { return layer == 2 || layer < 0; }
         boolean room() { return quads < SwordRainRenderer.QUAD_BUDGET; }
         void vertex(Vec3 p, int color, double alpha, float u, float w) {
             Vec3 q = GateDraw.pull(p.subtract(eye), GateDraw.farPlane);
@@ -82,7 +83,58 @@ final class SwordRainDraw {
     static double night(Frame f) { return smooth((f.age() - BANG + 2) / 6.0) * out(f); }
 
     /** A light sword from {@code base} (pommel) along {@code dir}: soft glow, gold blade, white core, guard and grip; far away only glow and blade. */
-    static void sword(Emit e, Vec3 base, Vec3 dir, double len, double alpha, double trail) {
+    static void sword(Emit e, Vec3 base, Vec3 dir, double len, double alpha, double trail) { shown(e, base, dir, len, alpha, trail, 1); }
+
+    /** Sword Rain atlas (512x256): the pixel sword (tip at the top), the portal, a soft glow. */
+    static final double ATLAS_W = 512, ATLAS_H = 256;
+    static float su(double px) { return (float) (px / ATLAS_W); }
+    static float sv(double px) { return (float) (px / ATLAS_H); }
+
+    /** The front {@code k} (0..1) of a pixel sword whose tip is at {@code base + dir * len * k}: k < 1 is a sword still coming out of its portal at {@code base}. */
+    static void shown(Emit e, Vec3 base, Vec3 dir, double len, double alpha, double trail, double k) {
+        if (!e.swords() || alpha <= 0.003 || k <= 0 || !e.room()) return;
+        Vec3 tip = base.add(dir.scale(len * k)), mid = base.add(dir.scale(len * k * .5));
+        Vec3 s = dir.cross(mid.subtract(e.eye));
+        if (s.lengthSqr() < 1e-10) return;
+        s = s.normalize();
+        double dist = mid.distanceTo(e.eye);
+        alpha *= smooth((dist - 1.5) / 5);
+        if (alpha <= 0.003) return;
+        // The sprite is four times as long as wide; far off it never drops under a pixel (it would flicker).
+        Vec3 w = s.scale(Math.max(len / 8, dist * .004));
+        Vec3 a0 = base.subtract(w), a1 = base.add(w), b1 = tip.add(w), b0 = tip.subtract(w);
+        float u0 = su(0), u1 = su(64), vTip = sv(0), vBase = sv(256 * k);
+        e.vertex(a0, 0xFFFFFF, alpha, u0, vBase); e.vertex(a1, 0xFFFFFF, alpha, u1, vBase);
+        e.vertex(b1, 0xFFFFFF, alpha, u1, vTip); e.vertex(b0, 0xFFFFFF, alpha, u0, vTip);
+        e.quads++;
+        if (trail > 0 && e.room()) {
+            // A streak behind it, drawn from the white core of the blade.
+            Vec3 back = base.subtract(dir.scale(trail)), t = s.scale(len * .04);
+            float cu = su(32), cv = sv(120);
+            e.vertex(base.subtract(t), GOLD, .6 * alpha, cu, cv); e.vertex(base.add(t), GOLD, .6 * alpha, cu, cv);
+            e.vertex(back.add(t.scale(.2)), GOLD, 0, cu, cv); e.vertex(back.subtract(t.scale(.2)), GOLD, 0, cu, cv);
+            e.quads++;
+        }
+    }
+
+    /** A golden portal of the treasury: a disc facing {@code normal}, turning with {@code spin}, a ripple running out from it while it opens. */
+    static void portal(Emit e, Vec3 c, Vec3 normal, double size, double alpha, double spin, double ripple) {
+        if (!e.swords() || alpha <= 0.003 || !e.room()) return;
+        Vec3 a = normal.cross(Math.abs(normal.y) > .9 ? new Vec3(1, 0, 0) : UP).normalize(), b = normal.cross(a).normalize();
+        Vec3 x = a.scale(Math.cos(spin)).add(b.scale(Math.sin(spin))), y = b.scale(Math.cos(spin)).subtract(a.scale(Math.sin(spin)));
+        disc(e, c, x.scale(size), y.scale(size), alpha);
+        if (ripple > 0 && ripple < 1) disc(e, c.add(normal.scale(.05)), x.scale(size * (1 + ripple * .9)), y.scale(size * (1 + ripple * .9)), alpha * (1 - ripple) * .7);
+    }
+    private static void disc(Emit e, Vec3 c, Vec3 x, Vec3 y, double alpha) {
+        if (!e.room()) return;
+        float u0 = su(64), u1 = su(256), v0 = sv(0), v1 = sv(192);
+        e.vertex(c.subtract(x).subtract(y), 0xFFFFFF, alpha, u0, v0); e.vertex(c.add(x).subtract(y), 0xFFFFFF, alpha, u1, v0);
+        e.vertex(c.add(x).add(y), 0xFFFFFF, alpha, u1, v1); e.vertex(c.subtract(x).add(y), 0xFFFFFF, alpha, u0, v1);
+        e.quads++;
+    }
+
+    /** The old flat-quad sword, kept for the giant swords' glow only. */
+    static void flatSword(Emit e, Vec3 base, Vec3 dir, double len, double alpha, double trail) {
         if (!e.glow() || alpha <= 0.003 || !e.room()) return;
         Vec3 tip = base.add(dir.scale(len)), mid = base.add(dir.scale(len * .5));
         Vec3 s = dir.cross(mid.subtract(e.eye));
@@ -126,12 +178,13 @@ final class SwordRainDraw {
     static int emitScene(VertexConsumer v, Matrix4f m, Frame f, Vec3 eye, int layer, Ground ground, List<Hit> hits, double now) {
         if (f == null || !Double.isFinite(f.age()) || f.age() < 0 || f.anchor() == null) return 0;
         Emit e = new Emit(v, m, eye, layer);
-        e.premultiplied = layer == 1;
+        e.premultiplied = layer != 0;
         double out = out(f);
         if (out <= 0) return 0;
         dial(e, f, out);
         pillar(e, f);
         masters(e, f);
+        treasury(e, f, ground, out);
         sky(e, f, ground, out);
         if (hits != null) for (Hit h : hits) hit(e, f, h, now);
         summon(e, f);
@@ -204,7 +257,7 @@ final class SwordRainDraw {
 
     /** The master swords round the caster (B3, reference 02): four rings that appear one after another and turn, alternately, until the command. */
     static void masters(Emit e, Frame f) {
-        if (!e.glow()) return;
+        if (!e.swords() && !e.glow()) return;
         double fade = f.attackAge() < 0 ? 1 : 1 - smooth(f.attackAge() / 20.0);
         if (fade <= 0 || f.age() < B3) return;
         Vec3 c = caster(f).add(0, 1, 0);
@@ -222,16 +275,65 @@ final class SwordRainDraw {
         }
         // Motes spiralling in toward the caster.
         double spiral = smooth((f.age() - B3) / 8.0) * fade * (1 - smooth((f.age() - B5) / 15.0));
-        for (int i = 0; spiral > 0 && i < 60; i++) {
+        for (int i = 0; e.glow() && spiral > 0 && i < 60; i++) {
             double ph = (f.age() * .02 + i * .618) % 1, t = i * 2.4 + f.age() * .08, r = 14 * (1 - ph);
             e.sprite(c.add(Math.cos(t) * r, (i % 7 - 3) * .6 * (1 - ph), Math.sin(t) * r), .25, spiral * ph, GOLD, GateAtlas.GLOW);
+        }
+    }
+
+    /** Portals in the fan behind the caster (the treasury, owner 2026-11-22): three rows of 10, 12 and 14. */
+    static final int[] ROWS = {10, 12, 14};
+    static final int TREASURY = 36;
+    /** Centre of treasury portal {@code i}: a fan behind the caster, 150 degrees wide, rows further out and higher. */
+    static Vec3 treasuryPortal(Frame f, int i) {
+        int row = 0, k = i;
+        while (row < ROWS.length - 1 && k >= ROWS[row]) k -= ROWS[row++];
+        double y = Math.toRadians(f.yaw()), u = ROWS[row] == 1 ? .5 : k / (ROWS[row] - 1.0);
+        Vec3 fw = new Vec3(-Math.sin(y), 0, Math.cos(y)), r = new Vec3(-fw.z, 0, fw.x);
+        double phi = Math.toRadians(-75 + 150 * u), R = 6 + 3.5 * row;
+        return caster(f).add(fw.scale(-Math.cos(phi) * R)).add(r.scale(Math.sin(phi) * R)).add(0, 2.5 + 4.5 * row + Math.sin(u * Math.PI) * 2, 0);
+    }
+    private static double hash(int i, int salt) { double h = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453; return h - Math.floor(h); }
+
+    /** The treasury behind the caster: its portals open in a ripple at the summon, each sword slides half out pointing ahead; in the rain they fire,
+     *  one after another, straight at the field in front, a new sword sliding out behind each shot; they close as the swords gather (A6). */
+    static void treasury(Emit e, Frame f, Ground ground, double out) {
+        if (!e.swords()) return;
+        double t = f.age() - BANG, c = f.attackAge();
+        if (t < 0) return;
+        double close = c < 0 ? 1 : 1 - smooth((c - A6) / 10);
+        if (close <= 0) return;
+        double y = Math.toRadians(f.yaw());
+        Vec3 fw = new Vec3(-Math.sin(y), 0, Math.cos(y)), r = new Vec3(-fw.z, 0, fw.x);
+        Vec3 aim = c >= 0 && f.finisher() != null ? f.finisher() : caster(f).add(fw.scale(60)).add(0, 4, 0);
+        for (int i = 0; i < TREASURY; i++) {
+            Vec3 p = treasuryPortal(f, i);
+            double open = smooth((t - 1 - i * .2) / 5) * close * out;
+            if (open <= 0) continue;
+            Vec3 dir = aim.subtract(p).normalize();
+            double len = 3.4;
+            portal(e, p, dir, 1.4 * open, open, t * .05 + i, Math.min(1, (t - 1 - i * .2) / 8));
+            double held = smooth((t - 4 - i * .2) / 8) * .55;
+            int P = 14, ph = (i * 5) % P;
+            double s = c - A2 - ph;
+            if (c < A2 || s < 0 || c >= A6) { shown(e, p, dir, len, open, 0, held); continue; }
+            double cyc = s % P, F = 7;
+            if (cyc < F) {
+                // In flight to a point in the field round the aim, then a spark where it lands.
+                Vec3 spot = aim.add(r.scale((hash(i, (int) (s / P)) - .5) * 50)).add(fw.scale((hash(i, (int) (s / P) + 7) - .5) * 40));
+                double gy = ground == null ? spot.y : ground.y(spot.x, spot.z);
+                Vec3 target = new Vec3(spot.x, Double.isFinite(gy) ? gy : spot.y, spot.z), d = target.subtract(p);
+                double u = cyc / F;
+                Vec3 at = p.add(d.scale(u)), fd = d.normalize();
+                shown(e, at.subtract(fd.scale(len)), fd, len, open, Math.min(cyc * 8, 20), 1);
+            } else shown(e, p, dir, len, open, 0, smooth((cyc - F) / (P - F)) * .55);
         }
     }
 
     /** The sky of light swords: born in a wave from the centre (B4..B5), lying level and pointing out, then turned point-down by the ripple (B5); in the attack
      *  each falls at its own tick along the rain, and is gone once it reaches the ground (the renderer plants it). */
     static void sky(Emit e, Frame f, Ground ground, double out) {
-        if (!e.glow()) return;
+        if (!e.swords()) return;
         int n = f.skySwords();
         Vec3 rain = rainDir(f.yaw());
         int[] starts = f.attackAge() >= 0 ? fallStarts(n) : null;
@@ -246,8 +348,11 @@ final class SwordRainDraw {
                 flat = flat.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : flat.normalize();
                 Vec3 dir = flat.scale(1 - turn).add(rain.scale(turn)).normalize();
                 Vec3 mid = home.add(0, Math.sin(f.age() * .05 + i) * .3, 0);
-                double flash = born > 0 ? Math.max(0, 1 - (f.age() - born) / 6) : 0;
-                sword(e, mid.subtract(dir.scale(SKY_SWORD / 2)), dir, SKY_SWORD, Math.min(1, a + flash) * out, 0);
+                // Each sword comes out of its own small portal (the treasury opening across the sky), which closes behind it.
+                double since = f.age() - born, k = smooth(since / 6);
+                Vec3 gate = mid.subtract(dir.scale(SKY_SWORD / 2));
+                if (since < 14) portal(e, gate, dir, 1.3 * smooth(since / 3), (1 - smooth((since - 6) / 8)) * out, since * .2, since / 10);
+                shown(e, gate, dir, SKY_SWORD, out, 0, k);
                 continue;
             }
             double land = landing(home, rain, ground, f.anchor().y);
@@ -271,14 +376,14 @@ final class SwordRainDraw {
 
     /** A sword the server aimed at a creature: it comes down the rain onto the point, then a short burst. */
     static void hit(Emit e, Frame f, Hit h, double now) {
-        if (!e.glow()) return;
+        if (!e.swords() && !e.glow()) return;
         Vec3 rain = rainDir(f.yaw());
         double T = fallTicks(f.anchor().y + TIER_HEIGHTS[2] - h.at().y), c = now - h.tick();
         if (c < 0) return;
         if (c < T) {
             Vec3 p = h.at().subtract(rain.scale((1 - c / T) * T * 6));
             sword(e, p.subtract(rain.scale(SKY_SWORD * .8)), rain, SKY_SWORD * .8, 1, Math.min(c * 6, 16));
-        } else if (c < T + 5) {
+        } else if (c < T + 5 && e.glow()) {
             double k = 1 - (c - T) / 5;
             e.sprite(h.at(), 1.6 + (1 - k) * 2, k, CORE, GateAtlas.GLOW);
             e.sprite(h.at(), .8, k, WHITE, GateAtlas.STAR);
@@ -287,7 +392,7 @@ final class SwordRainDraw {
 
     /** A6..F2: the swords left in the air run as golden ribbons round the caster and up into the forming giant sword (reference 12). */
     static void streams(Emit e, Frame f) {
-        if (!e.glow() || f.attackAge() < A6) return;
+        if (!e.swords() || f.attackAge() < A6) return;
         double c = f.attackAge(), a = smooth((c - A6) / 6) * (1 - smooth((c - F2 + 6) / 6));
         if (a <= 0) return;
         Vec3 from = caster(f).add(0, 1, 0), to = finisherFrom(f.anchor(), f.finisher()).add(0, -20, 0);
@@ -410,7 +515,7 @@ final class SwordRainDraw {
 
     /** The swords that came down and stayed, standing in the ground; each fades over {@link SwordRainRenderer#PLANTED_FADE} ticks. */
     static int emitPlanted(VertexConsumer v, Matrix4f m, Vec3 eye, List<Planted> planted, double now) {
-        Emit e = new Emit(v, m, eye, 1);
+        Emit e = new Emit(v, m, eye, 2);
         e.premultiplied = true;
         for (Planted p : planted) {
             double age = now - p.tick(), a = (1 - smooth(age / SwordRainRenderer.PLANTED_FADE)) * smooth(age / 2);
@@ -418,7 +523,7 @@ final class SwordRainDraw {
             // Pommel up, a third of the blade in the ground.
             Vec3 base = p.at().subtract(p.dir().scale(p.length() * .66));
             sword(e, base, p.dir(), p.length(), .75 * a, 0);
-            if (age < 6) e.sprite(p.at(), 1.5, 1 - age / 6, CORE, GateAtlas.GLOW);
+            if (age < 6) portal(e, p.at().add(0, .05, 0), UP, 1.2, 1 - age / 6, 0, age / 6);
         }
         return e.quads;
     }

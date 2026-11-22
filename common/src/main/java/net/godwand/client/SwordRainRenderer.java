@@ -39,6 +39,7 @@ public final class SwordRainRenderer {
     /** A sword left standing: where its blade meets the ground, its direction (pommel to tip), length and the tick it landed. */
     public record Planted(Vec3 at, Vec3 dir, double length, long tick) {}
 
+    private static final net.minecraft.resources.ResourceLocation ATLAS = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("godwand", "textures/misc/sword_rain.png");
     static final int QUAD_BUDGET = 60000, PLANTED_MAX = 300, PLANTED_FADE = 600, HIT_MEMORY = 40;
 
     private static final class Cast {
@@ -180,6 +181,14 @@ public final class SwordRainRenderer {
                 Cast c = CASTS.get(f.casterId());
                 BufferBuilder b = begin();
                 SwordRainDraw.emitScene(b, pose.last().pose(), f, eye, 1, ground, c == null ? null : c.hits, now);
+                draw(b);
+            }
+            // The pixel swords and the portals, on their own atlas.
+            RenderSystem.setShaderTexture(0, ATLAS);
+            for (Frame f : frames) {
+                Cast c = CASTS.get(f.casterId());
+                BufferBuilder b = begin();
+                SwordRainDraw.emitScene(b, pose.last().pose(), f, eye, 2, ground, c == null ? null : c.hits, now);
                 draw(b);
             }
             if (!PLANTED.isEmpty()) {
