@@ -18,13 +18,12 @@ class SwordRainCinematicTest {
         assertEquals(0, build.get(0).t0());
         assertEquals(BUILD_TICKS, build.get(build.size() - 1).t1());
         for (int i = 1; i < build.size(); i++) assertEquals(build.get(i - 1).t1(), build.get(i).t0(), build.get(i).name());
-        assertTrue(build.get(0).name().startsWith("B1") && build.get(4).name().startsWith("B5"));
+        assertTrue(build.get(0).name().startsWith("B1") && build.get(build.size() - 1).name().startsWith("B3"));
         var attack = SwordRainCinematic.ATTACK;
         assertEquals(0, attack.get(0).t0());
         assertEquals(FINISH_TO, attack.get(attack.size() - 1).t1());
         for (int i = 1; i < attack.size(); i++) assertEquals(attack.get(i - 1).t1(), attack.get(i).t0(), attack.get(i).name());
         assertTrue(attack.get(0).name().startsWith("A1") && attack.get(attack.size() - 1).name().startsWith("F4"));
-        assertEquals(10, attack.size());
     }
 
     @Test void cameraIsFiniteEverywhere() {

@@ -84,6 +84,11 @@ public final class SwordRainRenderer {
         CASTS.forEach((id, c) -> out.add(frameOf(id, c, now)));
         return out;
     }
+    public static Frame frame(int casterId, float partial) {
+        if (world == null) return null;
+        Cast c = CASTS.get(casterId);
+        return c == null ? null : frameOf(casterId, c, world.getGameTime() + partial);
+    }
     public static Frame localFrame(float partial) {
         var player = Minecraft.getInstance().player;
         if (player == null || world == null) return null;
@@ -175,7 +180,14 @@ public final class SwordRainRenderer {
                 SwordRainDraw.emitScene(b, pose.last().pose(), f, eye, 0, ground, null, now);
                 draw(b);
             }
-            RenderSystem.depthMask(false); GateAtlas.bindGlow();
+            // The storm: dark puffs blended over the world, writing no depth (they overlap softly).
+            RenderSystem.depthMask(false); GateAtlas.bind();
+            for (Frame f : frames) {
+                BufferBuilder b = begin();
+                SwordRainDraw.emitScene(b, pose.last().pose(), f, eye, 3, ground, null, now);
+                draw(b);
+            }
+            GateAtlas.bindGlow();
             RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
             for (Frame f : frames) {
                 Cast c = CASTS.get(f.casterId());

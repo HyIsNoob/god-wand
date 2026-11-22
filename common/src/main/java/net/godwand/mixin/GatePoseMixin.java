@@ -20,6 +20,7 @@ public abstract class GatePoseMixin {
     @Shadow @Final public ModelPart hat;
     @Inject(method="setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",at=@At("TAIL"))
     private void godwand$gatePose(LivingEntity entity,float walk,float stride,float time,float yaw,float pitch,CallbackInfo ci) {
-        if(net.godwand.client.GatePose.apply(entity.getId(),net.minecraft.util.Mth.clamp(time-entity.tickCount,0,1),rightArm,leftArm,body,head))hat.copyFrom(head);
+        float partial=net.minecraft.util.Mth.clamp(time-entity.tickCount,0,1);
+        if(net.godwand.client.GatePose.apply(entity.getId(),partial,rightArm,leftArm,body,head)||net.godwand.client.SwordRainPose.apply(entity.getId(),partial,rightArm,leftArm,body,head))hat.copyFrom(head);
     }
 }

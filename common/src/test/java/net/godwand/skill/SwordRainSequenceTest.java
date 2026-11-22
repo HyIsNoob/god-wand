@@ -14,7 +14,7 @@ class SwordRainSequenceTest {
     private static final Vec3 A = new Vec3(10, 64, -5);
 
     @Test void beatsInOrder() {
-        int[] build = {B1, B2, B3, B4, B5, BUILD_TICKS};
+        int[] build = {B1, B2, B3, B4, BUILD_TICKS};
         for (int i = 1; i < build.length; i++) assertTrue(build[i - 1] < build[i]);
         int[] attack = {A1, A2, A3, A4, A5, A6, ATTACK_TICKS};
         for (int i = 1; i < attack.length; i++) assertTrue(attack[i - 1] < attack[i]);
@@ -44,20 +44,12 @@ class SwordRainSequenceTest {
         double inner = Double.MAX_VALUE, outer = 0;
         for (int i = 0; i < 4000; i++) {
             double b = skySwordBorn(i, 4000);
-            assertTrue(b >= BANG && b <= BANG + 8, "born at the summon " + b);
+            assertTrue(b >= WAVE && b <= WAVE + 45 && b + EMERGE < BUILD_TICKS, "born in the wave " + b);
         }
         // the wave runs outward: the sword nearest the centre is born before the farthest one
         int near = 0, far = 0; double dn = 1e9, df = -1;
         for (int i = 0; i < 4000; i++) { double d = skySword(A, 0, 1, i, 4000, 160).subtract(A).horizontalDistance(); if (d < dn) { dn = d; near = i; } if (d > df) { df = d; far = i; } }
         assertTrue(skySwordBorn(near, 4000) < skySwordBorn(far, 4000));
-    }
-
-    @Test void aimTurnRipplesOutward() {
-        Vec3 centre = A.add(1, 90, 0), edge = A.add(150, 90, 0);
-        double t = B5 + 6;
-        assertTrue(aimTurn(centre, A, t) > aimTurn(edge, A, t));
-        assertEquals(0, aimTurn(centre, A, B5 - 1));
-        for (double r = 0; r <= 256; r += 16) assertEquals(1, aimTurn(A.add(r, 90, 0), A, BUILD_TICKS), 1e-9);
     }
 
     @Test void volleyEmptiesSkyByA6() {
@@ -91,10 +83,10 @@ class SwordRainSequenceTest {
         Vec3 caster = new Vec3(0, 64, 0), point = new Vec3(0, 64, 40);
         Vec3 from = finisherFrom(caster, point);
         assertTrue(from.y - point.y >= 200);
-        assertTrue(from.z < point.z, "leans back toward the caster");
-        assertEquals(0, finisherDrop(F2), 1e-9);
+        assertEquals(point.x, from.x, 1e-9); assertEquals(point.z, from.z, 1e-9);
+        assertEquals(0, finisherDrop(F1), 1e-9);
         assertEquals(1, finisherDrop(IMPACT), 1e-9);
-        assertTrue(finisherDrop((F2 + IMPACT) / 2.0) < .5, "slow start, hard end");
+        assertTrue(finisherDrop((F1 + IMPACT) / 2.0) < .5, "slow start, hard end");
     }
 
     @Test void threeBladesLandInTurn() {
@@ -104,7 +96,7 @@ class SwordRainSequenceTest {
         assertEquals(2 * FLANK_SIDE, bladePoint(caster, point, 1).distanceTo(bladePoint(caster, point, 2)), 1e-9);
         assertTrue(IMPACTS[0] < IMPACTS[1] && IMPACTS[1] < IMPACTS[2] && IMPACTS[2] < FINISH_TO);
         for (int k = 0; k < 3; k++) assertEquals(1, bladeDrop(IMPACTS[k], k), 1e-9);
-        assertEquals(0, bladeDrop(F2, 0), 1e-9);
+        assertEquals(0, bladeDrop(F1, 0), 1e-9);
         for (int k = 1; k < 3; k++) assertEquals(0, bladeDrop(IMPACTS[k] - 15, k), 1e-9);
     }
 
