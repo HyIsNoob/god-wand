@@ -14,6 +14,7 @@ public abstract class AtomicKeyboardMixin {
     @Inject(method="keyPress",at=@At("HEAD"),cancellable=true)
     private void godwand$skipAtomic(long window,int key,int scan,int action,int modifiers,CallbackInfo ci) {
         var client=Minecraft.getInstance();
+        if(window==client.getWindow().getWindow()&&key==GLFW.GLFW_KEY_ESCAPE&&action==GLFW.GLFW_PRESS&&client.screen==null&&net.godwand.client.SwordRainCinematic.escape()) { ci.cancel(); return; }
         if(window==client.getWindow().getWindow()&&key==GLFW.GLFW_KEY_ESCAPE&&action==GLFW.GLFW_PRESS
                 &&client.screen==null&&(AtomicCinematic.active()||net.godwand.client.FugaCinematic.active()||net.godwand.client.SilentGateCinematic.active())) {
             AtomicCinematic.skip();

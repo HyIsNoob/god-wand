@@ -215,6 +215,7 @@ public class GodWandNeoForgeClientMod {
                 AtomicCinematic.render(event.getGuiGraphics(), event.getPartialTick());
                 net.godwand.client.FugaCinematic.render(event.getGuiGraphics(), event.getPartialTick());
                 net.godwand.client.SilentGateCinematic.render(event.getGuiGraphics(), event.getPartialTick());
+                net.godwand.client.SwordRainCinematic.render(event.getGuiGraphics(), event.getPartialTick());
                 net.godwand.client.SkillCooldownClient.render(event.getGuiGraphics());
                 net.godwand.client.BlueRedHud.render(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
             }
@@ -230,6 +231,7 @@ public class GodWandNeoForgeClientMod {
             net.godwand.client.SwordRainRenderer.tick(client);
             net.godwand.client.FugaCinematic.tick(client);
             net.godwand.client.SilentGateCinematic.tick(client);
+            net.godwand.client.SwordRainCinematic.tick(client);
             net.godwand.client.BlueRedInput.tick(client);
             net.godwand.client.BlueRedRenderer.tick(client);
             net.godwand.client.PurpleCinematic.tick(client);
@@ -251,6 +253,7 @@ public class GodWandNeoForgeClientMod {
             net.godwand.client.SwordRainRenderer.reset();
             net.godwand.client.FugaCinematic.reset();
             net.godwand.client.SilentGateCinematic.reset();
+            net.godwand.client.SwordRainCinematic.reset();
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.PurpleCinematic.reset();

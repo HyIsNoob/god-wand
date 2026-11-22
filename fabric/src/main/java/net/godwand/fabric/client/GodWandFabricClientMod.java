@@ -174,6 +174,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
         HudRenderCallback.EVENT.register(AtomicCinematic::render);
         HudRenderCallback.EVENT.register(net.godwand.client.FugaCinematic::render);
         HudRenderCallback.EVENT.register(net.godwand.client.SilentGateCinematic::render);
+        HudRenderCallback.EVENT.register(net.godwand.client.SwordRainCinematic::render);
         HudRenderCallback.EVENT.register((graphics,timer)->net.godwand.client.SkillCooldownClient.render(graphics));
         HudRenderCallback.EVENT.register((graphics,timer)->net.godwand.client.BlueRedHud.render(graphics,timer.getGameTimeDeltaPartialTick(false)));
 
@@ -188,6 +189,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.PurpleCinematic.tick(client);
             net.godwand.client.FugaCinematic.tick(client);
             net.godwand.client.SilentGateCinematic.tick(client);
+            net.godwand.client.SwordRainCinematic.tick(client);
             net.godwand.client.SkillCooldownClient.tick(client);
             SupernovaAccretionRenderer.tickCharge(client);
             StoneCannonWindSound.update(client);
@@ -208,6 +210,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.PurpleCinematic.reset();
             net.godwand.client.FugaCinematic.reset();
             net.godwand.client.SilentGateCinematic.reset();
+            net.godwand.client.SwordRainCinematic.reset();
             DrillWindRenderer.reset();
             CannonPressureRenderer.reset();
             SingularityThreadRenderer.reset();
@@ -231,6 +234,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.PurpleCinematic.reset();
             net.godwand.client.FugaCinematic.reset();
             net.godwand.client.SilentGateCinematic.reset();
+            net.godwand.client.SwordRainCinematic.reset();
             StoneCannonWindSound.reset();
             EarthDrillSoundscape.reset();
             SupernovaAccretionRenderer.reset();

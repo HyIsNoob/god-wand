@@ -1,0 +1,56 @@
+package net.godwand.client;
+
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+import static net.godwand.skill.SwordRainSequence.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class SwordRainCinematicTest {
+    private static final Vec3 A = new Vec3(0, 64, 0), POINT = new Vec3(10, 64, 40);
+
+    private static SwordRainRenderer.Frame frame(int phase, double age, double attack) {
+        return new SwordRainRenderer.Frame(1, 100, phase, age, attack, A, 30f, 7L, 4000, 160, POINT, -1);
+    }
+
+    @Test void shotsTileTheTimeline() {
+        var build = SwordRainCinematic.BUILD;
+        assertEquals(0, build.get(0).t0());
+        assertEquals(BUILD_TICKS, build.get(build.size() - 1).t1());
+        for (int i = 1; i < build.size(); i++) assertEquals(build.get(i - 1).t1(), build.get(i).t0(), build.get(i).name());
+        assertTrue(build.get(0).name().startsWith("B1") && build.get(4).name().startsWith("B5"));
+        var attack = SwordRainCinematic.ATTACK;
+        assertEquals(0, attack.get(0).t0());
+        assertEquals(FINISH_TO, attack.get(attack.size() - 1).t1());
+        for (int i = 1; i < attack.size(); i++) assertEquals(attack.get(i - 1).t1(), attack.get(i).t0(), attack.get(i).name());
+        assertTrue(attack.get(0).name().startsWith("A1") && attack.get(attack.size() - 1).name().startsWith("F4"));
+        assertEquals(10, attack.size());
+    }
+
+    @Test void cameraIsFiniteEverywhere() {
+        SwordRainDraw.Ground flat = (x, z) -> 64;
+        for (double t = 0; t < BUILD_TICKS; t += .5) check(SwordRainCinematic.cameraFor(frame(0, t, -1), flat), t);
+        for (double c = 0; c < FINISH_TO; c += .5) check(SwordRainCinematic.cameraFor(frame(2, BUILD_TICKS + 40 + c, c), flat), c);
+    }
+    private static void check(AtomicCinematic.Pose p, double t) {
+        assertNotNull(p, "directed at " + t);
+        assertTrue(Double.isFinite(p.position().x + p.position().y + p.position().z) && Float.isFinite(p.yaw()) && Float.isFinite(p.pitch()), "finite at " + t);
+        assertTrue(p.position().y >= A.y - 2, "never under the ground at " + t);
+    }
+
+    @Test void waitAndEndGiveTheViewBack() {
+        SwordRainDraw.Ground flat = (x, z) -> 64;
+        assertNull(SwordRainCinematic.cameraFor(frame(1, BUILD_TICKS + 20, -1), flat));
+        assertNull(SwordRainCinematic.cameraFor(frame(3, BUILD_TICKS + 500, FINISH_TO + 5), flat));
+    }
+
+    @Test void kaitianOnlyForTheCasterWithImpactFrames() {
+        double mid = (SwordRainCinematic.KAITIAN_FROM + SwordRainCinematic.KAITIAN_TO) / 2.0;
+        var f = frame(2, BUILD_TICKS + mid, mid);
+        assertTrue(SwordRainCinematic.kaitian(f, true, true) > .9);
+        assertEquals(0, SwordRainCinematic.kaitian(f, false, true));
+        assertEquals(0, SwordRainCinematic.kaitian(f, true, false));
+        assertEquals(0, SwordRainCinematic.kaitian(frame(2, BUILD_TICKS + 100, 100), true, true));
+        assertTrue(SwordRainCinematic.KAITIAN_TO <= IMPACT + 4 && SwordRainCinematic.KAITIAN_FROM >= F3, "just before the blade lands");
+    }
+}
