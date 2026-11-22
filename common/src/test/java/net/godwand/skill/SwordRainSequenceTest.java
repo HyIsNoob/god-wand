@@ -97,6 +97,17 @@ class SwordRainSequenceTest {
         assertTrue(finisherDrop((F2 + IMPACT) / 2.0) < .5, "slow start, hard end");
     }
 
+    @Test void threeBladesLandInTurn() {
+        Vec3 caster = new Vec3(0, 64, 0), point = new Vec3(0, 64, 40);
+        assertEquals(point, bladePoint(caster, point, 0));
+        assertEquals(FLANK_SIDE, bladePoint(caster, point, 1).distanceTo(point), 1e-9);
+        assertEquals(2 * FLANK_SIDE, bladePoint(caster, point, 1).distanceTo(bladePoint(caster, point, 2)), 1e-9);
+        assertTrue(IMPACTS[0] < IMPACTS[1] && IMPACTS[1] < IMPACTS[2] && IMPACTS[2] < FINISH_TO);
+        for (int k = 0; k < 3; k++) assertEquals(1, bladeDrop(IMPACTS[k], k), 1e-9);
+        assertEquals(0, bladeDrop(F2, 0), 1e-9);
+        for (int k = 1; k < 3; k++) assertEquals(0, bladeDrop(IMPACTS[k] - 15, k), 1e-9);
+    }
+
     @Test void fissureShape() {
         Vec3 caster = new Vec3(0, 70, 0), point = new Vec3(0.5, 70, 40.5);
         List<BlockPos> cells = fissure(caster, point, 64, 3L);

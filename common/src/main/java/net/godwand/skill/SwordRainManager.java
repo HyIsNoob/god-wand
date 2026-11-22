@@ -234,7 +234,9 @@ public final class SwordRainManager {
             if (s.target().isAlive() && s.damage() > 0)
                 SpellDamage.hurt(s.target(), task.world.damageSources().indirectMagic(task.caster, task.caster), s.damage());
         }
-        if (age == SwordRainSequence.IMPACT && !task.impacted) { impact(task); return; }
+        if (age == SwordRainSequence.IMPACTS[0] && !task.impacted) { impact(task); return; }
+        if (age == SwordRainSequence.IMPACTS[1]) { flank(task, 1); return; }
+        if (age == SwordRainSequence.IMPACTS[2]) { flank(task, 2); return; }
         int falling = SwordRainSequence.volley(age, task.skySwords);
         LivingEntity featured = task.featured != null && task.featured.isAlive() ? task.featured : null;
         var ids = new ArrayList<Integer>();
@@ -258,6 +260,25 @@ public final class SwordRainManager {
         hits.add(c.x); hits.add(c.y); hits.add(c.z);
         double height = task.anchor.y + SwordRainSequence.TIER_HEIGHTS[2] - c.y;
         task.strikes.add(new Strike(now + SwordRainSequence.fallTicks(height), target, damage));
+    }
+
+    /** A flank blade of 開天 lands: half the finisher's damage round it, and a crater where it stands. */
+    private static void flank(Task task, int k) {
+        var cfg = GodWandConfig.SERVER;
+        Vec3 p = SwordRainSequence.bladePoint(task.anchor, task.finisher, k);
+        var source = task.world.damageSources().indirectMagic(task.caster, task.caster);
+        float half = cfg.swordFinisherDamage * cfg.damageMultiplier * .5f;
+        double r = cfg.swordFinisherRadius * .8;
+        if (r > 0)
+            for (var e : task.world.getEntitiesOfClass(LivingEntity.class, new AABB(p, p).inflate(r), e -> SilentGateTargets.eligible(e, task.caster, cfg.swordTargetMode))) {
+                double d = e.position().distanceTo(p);
+                if (d <= r) SpellDamage.hurt(e, source, (float) (half * Math.max(.25, 1 - d / r)));
+            }
+        if (cfg.terrain(cfg.swordTerrainDamage)) {
+            double gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(p.x), (int) Math.floor(p.z));
+            SilentGateManager.queueCrater(task.world, task.caster, new Vec3(p.x, gy, p.z), 4);
+        }
+        fx(task, p, .9f, 24);
     }
 
     /** 開天 lands: the target and everything round it, then the fissure. */

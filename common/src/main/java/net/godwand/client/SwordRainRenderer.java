@@ -116,7 +116,7 @@ public final class SwordRainRenderer {
             if (attack >= 0) plantRain(c, (long) attack, now);
             c.hits.removeIf(h -> {
                 double T = fallTicks(c.anchor.y + TIER_HEIGHTS[2] - h.at().y);
-                if (now - h.tick() == (long) Math.ceil(T)) plant(PLANTED, new Planted(h.at(), SwordRainDraw.rainDir(c.yaw), SwordRainDraw.SKY_SWORD * .8, now));
+                if (now - h.tick() == (long) Math.ceil(T)) plant(PLANTED, new Planted(h.at(), SwordRainDraw.hitDir(h.at(), h.tick()), SwordRainDraw.SKY_SWORD * .8, now));
                 return now - h.tick() > HIT_MEMORY;
             });
         }
@@ -218,14 +218,22 @@ public final class SwordRainRenderer {
             f = near;
         }
         if (f == null) return;
-        double on = SwordRainDraw.night(f), c = f.attackAge();
-        double burst = c >= IMPACT ? Math.max(0, 1 - (c - IMPACT) / 20) : 0;
-        Vec3 src = (c >= F1 ? SwordRainDraw.giantTip(f) : f.anchor().add(0, SwordRainDraw.DIAL_HEIGHT, 0)).subtract(camera.getPosition());
+        double on = SwordRainDraw.night(f), c = f.attackAge(), burst = 0, warp = 0, radius = 0;
+        Vec3 at = c >= F1 ? SwordRainDraw.giantTip(f) : f.anchor().add(0, SwordRainDraw.DIAL_HEIGHT, 0);
+        // Each blade of 開天 that lands bursts the bloom and sends a ripple of bent light out over the frame (the shader's warp, as Purple's).
+        for (int k = 0; k < IMPACTS.length; k++) {
+            double t = c - IMPACTS[k], s = k == 0 ? 1 : .7;
+            if (t < 0 || t >= 24) continue;
+            burst = Math.max(burst, s * Math.max(0, 1 - t / 20));
+            warp = .9 * s * (1 - t / 24); radius = .08 + t * .025;
+            at = SwordRainDraw.bladeGround(f, k, null);
+        }
+        Vec3 src = at.subtract(camera.getPosition());
         var clip = new org.joml.Vector4f((float) src.x, (float) src.y, (float) src.z, 1)
                 .mul(pose.last().pose()).mul(RenderSystem.getModelViewMatrix()).mul(RenderSystem.getProjectionMatrix());
         boolean seen = clip.w > .001f;
         bloom = new float[]{(float) (net.godwand.config.GodWandConfig.CLIENT.bloomStrength * .9 * on), (float) (seen ? burst : 0),
-                seen ? clip.x / clip.w * .5f + .5f : .5f, seen ? clip.y / clip.w * .5f + .5f : .5f, partial};
+                seen ? clip.x / clip.w * .5f + .5f : .5f, seen ? clip.y / clip.w * .5f + .5f : .5f, partial, seen ? (float) warp : 0, (float) radius, (float) (f.age() / 20)};
     }
 
     private record Deferred(Matrix4f pose, Matrix4f modelView, Matrix4f projection, Camera camera, float partial) {}
@@ -251,6 +259,6 @@ public final class SwordRainRenderer {
             finally { RenderSystem.restoreProjectionMatrix(); stack.popMatrix(); RenderSystem.applyModelViewMatrix(); }
         }
         float[] b = bloom; bloom = null;
-        if (b != null) GatePostFx.process(b[0], b[1], b[2], b[3], b[4], ink, 0);
+        if (b != null) GatePostFx.process(b[0], b[1], b[2], b[3], b[4], ink, 0, b[5], b[6], b[7]);
     }
 }

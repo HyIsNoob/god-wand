@@ -73,6 +73,17 @@ class SwordRainDrawTest {
         }
     }
 
+    @Test void hitsComeFromEverySide() {
+        var octants = new java.util.HashSet<Integer>();
+        for (int i = 0; i < 64; i++) {
+            Vec3 d = SwordRainDraw.hitDir(new Vec3(3, 64, 40), 1000 + i);
+            assertEquals(1, d.length(), 1e-9);
+            assertTrue(d.y < -.2 && d.y > -.95, "falls in at an angle: " + d.y);
+            octants.add((int) Math.floor((Math.atan2(d.z, d.x) + Math.PI) / (Math.PI / 4)));
+        }
+        assertTrue(octants.size() >= 7, "all round the target: " + octants);
+    }
+
     @Test void nightFallsAndLifts() {
         assertEquals(0, SwordRainDraw.night(frame(0, -1, 4000)), 1e-9);
         assertEquals(1, SwordRainDraw.night(frame(BUILD_TICKS, -1, 4000)), 1e-9);

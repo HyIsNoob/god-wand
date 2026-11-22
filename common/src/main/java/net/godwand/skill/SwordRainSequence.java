@@ -15,7 +15,7 @@ public final class SwordRainSequence {
     public enum Phase { BUILD, WAIT, ATTACK, END }
 
     /** Ticks: the build (click 1 on), the rain after the command, the 開天 finisher right after it, and the way down. */
-    public static final int BUILD_TICKS = 120, ATTACK_TICKS = 130, FINISH_FROM = 130, FINISH_TO = 205, END_TICKS = 40;
+    public static final int BUILD_TICKS = 120, ATTACK_TICKS = 130, FINISH_FROM = 130, FINISH_TO = 240, END_TICKS = 40;
     /** Blocks the caster rises in B2 and stays at until the end. */
     public static final int HOVER = 20, MAX_TASKS_PER_WORLD = 4;
     /** Build beats (storyboard v1): hand seal, rise and dial, vortex of master swords, wall of swords, the whole field takes aim. */
@@ -26,6 +26,9 @@ public final class SwordRainSequence {
     public static final int A1 = 0, A2 = 12, A3 = 40, A4 = 65, A5 = 85, A6 = 110;
     /** Finisher beats (ticks after the command): giant sword forms, wide fall, 開天 frame, impact. */
     public static final int F1 = 130, F2 = 150, F3 = 165, F4 = 180, IMPACT = 180;
+    /** 開天 lands three times (owner, 2026-11-22): the middle blade, then the left, then the right, each with its own impact. */
+    public static final int[] IMPACTS = {IMPACT, IMPACT + 12, IMPACT + 24};
+    public static final double FLANK_SIDE = 28;
     /** Heights of the sky tiers above the anchor. */
     public static final double[] TIER_HEIGHTS = {70, 82, 94, 106, 118};
     private static final double R2_A = 0.7548776662466927, R2_B = 0.5698402909980532;
@@ -83,6 +86,22 @@ public final class SwordRainSequence {
         double dx = caster.x - point.x, dz = caster.z - point.z, d = Math.hypot(dx, dz);
         if (d < 1e-6) { dx = 0; dz = -1; d = 1; }
         return point.add(dx / d * 60, 220, dz / d * 60);
+    }
+
+    /** Where blade {@code k} of 開天 lands (0 the middle on the point, 1 left, 2 right, {@link #FLANK_SIDE} across the line from the caster). */
+    public static Vec3 bladePoint(Vec3 caster, Vec3 point, int k) {
+        if (k == 0) return point;
+        double dx = point.x - caster.x, dz = point.z - caster.z, d = Math.hypot(dx, dz);
+        if (d < 1e-6) { dx = 0; dz = 1; d = 1; }
+        double side = k == 1 ? -FLANK_SIDE : FLANK_SIDE;
+        return point.add(-dz / d * side, 0, dx / d * side);
+    }
+
+    /** 0..1 of blade {@code k}'s fall: the middle one over F2..IMPACT, each flank in the 14 ticks before its own impact. */
+    public static double bladeDrop(double attackAge, int k) {
+        if (k == 0) return finisherDrop(attackAge);
+        double u = Math.max(0, Math.min(1, (attackAge - IMPACTS[k] + 14) / 14));
+        return u * u * u;
     }
 
     /** 0..1 of the giant sword's fall over F2..IMPACT: slow at first, hard at the end. */

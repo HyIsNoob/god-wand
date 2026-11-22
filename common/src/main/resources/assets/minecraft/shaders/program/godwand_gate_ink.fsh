@@ -48,9 +48,10 @@ void main() {
     // Lit or not, and the outlines drawn in the other tone: black lines inside what is white, white lines in the dark. A flat silhouette would lose the drawing.
     float tone = abs(smoothstep(0.30, 0.36, dot(scene, vec3(0.2126, 0.7152, 0.0722))) - smoothstep(0.04, 0.10, edge));
     // Ink 3 and 4: the same two frames in violet (Purple's blast, owner 2026-11-19), deep violet and bright lilac instead of black and white.
-    bool violet = Ink > 2.5;
-    float mode = violet ? Ink - 2.0 : Ink;
+    // Ink 5 and 6: in gold (Sword Rain's 開天, 2026-11-22), burnt black and molten gold.
+    bool violet = Ink > 2.5 && Ink < 4.5, gold = Ink > 4.5;
+    float mode = gold ? Ink - 4.0 : violet ? Ink - 2.0 : Ink;
     if (mode > 1.5) tone = 1.0 - tone;
-    vec3 col = violet ? mix(vec3(0.05, 0.0, 0.13), vec3(0.88, 0.48, 1.0), tone) : vec3(tone);
+    vec3 col = gold ? mix(vec3(0.07, 0.03, 0.0), vec3(1.0, 0.83, 0.4), tone) : violet ? mix(vec3(0.05, 0.0, 0.13), vec3(0.88, 0.48, 1.0), tone) : vec3(tone);
     fragColor = vec4(col, 1.0);
 }

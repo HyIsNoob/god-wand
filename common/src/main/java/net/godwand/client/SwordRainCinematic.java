@@ -93,7 +93,7 @@ public final class SwordRainCinematic {
             // Following the arm as the last swords run up in ribbons (reference 12).
             new Cut("A6 streams", A6, F1, .9, (g, u, t) -> look(g.rel(g.c(), 6, 4, .5 + 2 * u), g.c().add(0, 4 + 14 * ease(u), 0))),
             // Under the giant sword, looking up along its blade as it forms in the torn cloud (reference 13).
-            new Cut("F1 giant sword", F1, F2, .75, (g, u, t) -> { Vec3 mid = giantMid(g); return look(g.above(mid.add(giantSide(g).scale(150 - 20 * u)).add(0, -70, 0), 2), mid); }),
+            new Cut("F1 giant sword", F1, F2, .75, (g, u, t) -> { Vec3 mid = giantMid(g); return look(g.above(mid.add(giantFace(g).scale(150 - 20 * u)).add(0, -70, 0), 2), mid); }),
             // Very far off: the caster tiny, the giant blade and its two flanks starting to fall (reference 06).
             new Cut("F2 wide fall", F2, F3, .55, (g, u, t) -> look(g.above(g.rel(g.a(), -55 - 8 * u, -30, 10), 4), g.a().add(giantMid(g)).scale(.5))),
             // The blade comes straight down at the lens; it holds as 開天 is stamped.
@@ -106,6 +106,8 @@ public final class SwordRainCinematic {
 
     /** Middle of the giant sword's blade, and a horizontal unit across it (to look at its whole length from the side). */
     private static Vec3 giantMid(Rig g) { return SwordRainDraw.giantTip(g.f()).subtract(SwordRainDraw.giantAxis(g.f()).scale(SwordRainDraw.GIANT_LENGTH * .5)); }
+    /** Out of the giant blade's broad face (the camera there sees its width, not its edge). */
+    private static Vec3 giantFace(Rig g) { Vec3 f = giantSide(g).cross(SwordRainDraw.giantAxis(g.f())); return f.y < 0 ? f.scale(-1).normalize() : f.normalize(); }
     private static Vec3 giantSide(Rig g) { Vec3 s = SwordRainDraw.giantAxis(g.f()).cross(UP); return s.lengthSqr() < 1e-6 ? g.r() : s.normalize(); }
 
     private static Cut cutAt(List<Cut> cuts, double t) {
@@ -170,7 +172,8 @@ public final class SwordRainCinematic {
         // The rain is felt the whole time it falls, hardest when it is thickest.
         if (cmd >= A2 && cmd < A6 && (int) cmd % 3 == 0) GodWandCinematicEngine.addTrauma((float) (.1 + .14 * Math.min(1, (cmd - A2) / (A5 - A2))), 6);
         if (lastCmd < F2 && cmd >= F2) GodWandCinematicEngine.addTrauma(.3f, 20);
-        if (lastCmd < IMPACT && cmd >= IMPACT) GodWandCinematicEngine.addTrauma(1f, 30);
+        if (lastCmd < IMPACTS[0] && cmd >= IMPACTS[0]) GodWandCinematicEngine.addTrauma(1f, 30);
+        for (int k = 1; k < IMPACTS.length; k++) if (lastCmd < IMPACTS[k] && cmd >= IMPACTS[k]) GodWandCinematicEngine.addTrauma(.85f, 24);
         lastAge = age; lastCmd = cmd;
         if (directing() && !menuOpen(client) && directed(f)) GodWandCinematicEngine.setFovPunch((float) lens(f), 2);
         // A held use button is one click: holding it does not give the command the instant the wait begins.
@@ -204,10 +207,17 @@ public final class SwordRainCinematic {
         // The 開天 ink for the post chain, set every frame before the world is drawn (inverted every other tick for the first six).
         double k = kaitian(f, true, GodWandConfig.CLIENT.impactFrames);
         SwordRainRenderer.ink = k > 0 && f.attackAge() < KAITIAN_FROM + 4 ? ((int) f.attackAge() % 2 == 0 ? 1 : 2)
-                : f != null && f.phase() == 0 && f.age() >= BANG && f.age() < BANG + 2 && GodWandConfig.CLIENT.impactFrames ? 1 : 0;
+                : f != null && f.phase() == 0 && f.age() >= BANG && f.age() < BANG + 2 && GodWandConfig.CLIENT.impactFrames ? 1 : impactInk(f);
         if (!active()) return null;
         var level = Minecraft.getInstance().level;
         return cameraFor(f, (x, z) -> level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)));
+    }
+
+    /** Gold impact frames (ink 5 then 6) for the first ticks of each blade of 開天 landing. */
+    static float impactInk(Frame f) {
+        if (f == null || !GodWandConfig.CLIENT.impactFrames) return 0;
+        for (int at : IMPACTS) { double t = f.attackAge() - at; if (t >= 0 && t < 3) return (int) t % 2 == 0 ? 5 : 6; }
+        return 0;
     }
 
     /** HUD: the WAIT hint, and 開天 stamped over the frame. */
