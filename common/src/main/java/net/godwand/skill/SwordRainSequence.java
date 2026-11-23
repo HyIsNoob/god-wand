@@ -227,10 +227,10 @@ public final class SwordRainSequence {
         var cells = new LinkedHashSet<BlockPos>();
         for (int s = (int) -half; s <= (int) half; s++) {
             double k = Math.abs(s) / half;
-            int width = Math.abs(s) < length / 8.0 ? 7 : 5;
+            int width = Math.abs(s) < length / 8.0 ? 11 : 8;
             long h = (seed * 31 + s) * 0x9E3779B97F4A7C15L;
             int jag = (int) ((h >>> 61) % 3) - 1;
-            int depth = Math.max(4, (int) Math.round(6 + 20 * (1 - k * k)) + jag);
+            int depth = Math.max(6, (int) Math.round(10 + 32 * (1 - k * k)) + jag);
             for (int lat = -width; lat <= width; lat++) {
                 int col = Math.abs(lat) == width ? depth / 2 : depth;
                 int x = (int) Math.floor(point.x + ax * s + px * lat), z = (int) Math.floor(point.z + az * s + pz * lat);

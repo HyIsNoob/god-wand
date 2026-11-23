@@ -13,7 +13,8 @@ public final class SwordRainPose {
 
     static final Joints HANG = new Joints(-.12f, 0, .22f, -.12f, 0, -.22f, 0),
             /** Arms folded across the chest while rising (owner, 2026-11-23); the arm cubes cannot bend, so each reaches across in front. */
-            CROSSED = new Joints(-1.3f, -.8f, 0, -1.3f, .8f, 0, .05f),
+            /* Rising (owner, 2026-11-23: the crossed arms did not read): arms held down and out from the body, a little back, palms to the ground, chin up. */
+            CROSSED = new Joints(.35f, 0, .55f, .35f, 0, -.55f, -.2f),
             /** Arms thrown up and out, head back. */
             RAISED = new Joints(-.25f, 0, 2.45f, -.25f, 0, -2.45f, -.6f),
             SPREAD = new Joints(-.3f, 0, 1.9f, -.3f, 0, -1.9f, -.45f),

@@ -131,11 +131,11 @@ class SwordRainSequenceTest {
         for (BlockPos c : cells) {
             assertTrue(c.getY() <= 70, "never above the point");
             assertTrue(Math.abs(c.getX() + .5 - point.x) <= 34, "within the length, across the line from the caster");
-            assertTrue(Math.abs(c.getZ() + .5 - point.z) <= 8, "a narrow trench");
+            assertTrue(Math.abs(c.getZ() + .5 - point.z) <= 12, "a trench, not a pit");
             if (c.getX() == 0 && c.getZ() == 40) centreDepth = Math.max(centreDepth, 71 - c.getY());
             if (c.getZ() == 40 && Math.abs(c.getX() - 31) <= 1) endDepth = Math.max(endDepth, 71 - c.getY());
         }
-        assertTrue(centreDepth >= 20, "deep at the centre: " + centreDepth);
+        assertTrue(centreDepth >= 32, "deep at the centre: " + centreDepth);
         assertTrue(endDepth >= 2 && endDepth < centreDepth, "shallow at the end: " + endDepth);
     }
 

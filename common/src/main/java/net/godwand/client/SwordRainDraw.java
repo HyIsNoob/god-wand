@@ -199,6 +199,7 @@ final class SwordRainDraw {
         impact(e, f, ground);
         debris(e, f, ground);
         groundLight(e, f, ground);
+        if (aim != null && f.attackAge() < 0) reticle(e, aim, f.age());
         air(e, f, ground);
         embers(e, f, ground);
         if (layer == 2) nearest = e.near;
@@ -608,7 +609,7 @@ final class SwordRainDraw {
         double c = f.attackAge();
         if (c < F1 || f.finisher() == null) return;
         // They stand a while, then crumble from the pommel down into gold motes (owner, 2026-11-23), done just before the end.
-        double gone = 1, crumble = clamp01((c - (FINISH_TO - 15)) / 50.0);
+        double gone = 1, crumble = clamp01((c - FINISH_TO - CRUMBLE_FROM) / CRUMBLE_TICKS);
         Vec3 axis = giantAxis(f);
         for (int k = 0; k < 3; k++) {
             double a = (k == 0 ? smooth((c - F1) / (double) (F2 - F1)) : smooth((c - F2) / 15.0)) * gone;
@@ -811,7 +812,7 @@ final class SwordRainDraw {
             Vec3 a = axis.cross(UP).lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : axis.cross(UP).normalize();
             Vec3 top = tip.subtract(axis.scale(len));
             for (int j = 0; j < 140 && e.room(); j++) {
-                double b = (j + hash(j, 181 + k)) / 140, m = (crumble - b) * 50;
+                double b = (j + hash(j, 181 + k)) / 140, m = (crumble - b) * 80;
                 if (m < 0 || m > 30) continue;
                 Vec3 p = top.add(axis.scale(len * b)).add(a.scale((hash(j, 182 + k) - .5) * len * .2 + (hash(j, 183) - .5) * m * .8)).add(0, m * .6, (hash(j, 184) - .5) * m * .8);
                 e.sprite(p, len * (.006 + .006 * hash(j, 185)), alpha * (1 - m / 30), j % 3 == 0 ? WHITE : GIANT_GLOW[k], GateAtlas.GLOW);
@@ -878,6 +879,38 @@ final class SwordRainDraw {
             double turn = (hash(seed, 156 + k) - .5) * 1.6;
             Vec3 fork = dir.scale(Math.cos(turn)).add(side.scale(Math.sin(turn))).add(0, -.25, 0).normalize();
             bolt(e, p[i], p[i].add(fork.scale(len * (.2 + .25 * hash(seed, 159 + k)))), seed * 7 + k + 1, width * .55, alpha * .7, depth - 1);
+        }
+    }
+
+    /** Where the caster's aim meets the ground while they choose (set by the renderer for the local caster in WAIT, else null). */
+    static volatile Vec3 aim;
+    /** The mark of where 開天 will come down (owner, 2026-11-23: the player picks when and where): two gold rings turning against each other on the
+     *  ground, four marks pointing in, a glow at the heart and a faint shaft of light up into the sky. Glow pass. */
+    static void reticle(Emit e, Vec3 at, double t) {
+        if (!e.glow()) return;
+        Vec3 c = at.add(0, .15, 0);
+        double pulse = .75 + .25 * Math.sin(t * .25);
+        for (int k = 0; k < 2; k++) {
+            double r = k == 0 ? 7 : 11, w = k == 0 ? .35 : .22, spin = t * (k == 0 ? .03 : -.02);
+            for (int i = 0; i < 48; i++) {
+                if (k == 1 && i % 6 == 5) continue;  // the outer ring broken into dashes
+                double t0 = spin + i * Math.PI * 2 / 48, t1 = spin + (i + 1) * Math.PI * 2 / 48;
+                e.quad(ring(c, r - w, t0), ring(c, r - w, t1), ring(c, r + w, t1), ring(c, r + w, t0), GOLD, .8 * pulse);
+            }
+        }
+        for (int i = 0; i < 4; i++) {
+            double th = t * .03 + i * Math.PI / 2;
+            Vec3 d = new Vec3(Math.cos(th), 0, Math.sin(th)), s = new Vec3(-d.z, 0, d.x).scale(.4);
+            Vec3 p0 = c.add(d.scale(12.5)), p1 = c.add(d.scale(9));
+            e.quad(p0.subtract(s), p0.add(s), p1, p1, WHITE, .9 * pulse);
+        }
+        e.sprite(c, 5, .6 * pulse, GOLD, GateAtlas.GLOW);
+        Vec3 side = UP.cross(c.subtract(e.eye));
+        if (side.lengthSqr() > 1e-8) {
+            side = side.normalize().scale(2.5);
+            Vec3 top = c.add(0, 90, 0);
+            e.grad(c.subtract(side), c, top, top.subtract(side), CORE, 0, .25 * pulse, 0, 0);
+            e.grad(c, c.add(side), top.add(side), top, CORE, .25 * pulse, 0, 0, 0);
         }
     }
 
@@ -1023,6 +1056,8 @@ final class SwordRainDraw {
     }
 
     /** The swords that came down and stayed, standing in the ground; each fades over {@link SwordRainRenderer#PLANTED_FADE} ticks. */
+    /** 開天's blades stand this long after the cinematic ends, then crumble over CRUMBLE_TICKS (owner, 2026-11-23: slower). */
+    static final double CRUMBLE_FROM = 50, CRUMBLE_TICKS = 110;
     /** Ticks a sword takes to crumble into motes. */
     static final double CRUMBLE = 30;
     /** Motes shed by something crumbling from {@code base} along {@code dir} ({@code len} long): one shed where the crumbling front passes, each rising

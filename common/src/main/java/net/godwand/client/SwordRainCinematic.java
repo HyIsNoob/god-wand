@@ -81,7 +81,7 @@ public final class SwordRainCinematic {
             }),
             // 4. Low over the ground, tracking fast sideways across in front of the wall, looking up at it and the ring above (ref 20); shaking.
             new Cut("B4 skimming the ground", B4, B5, 1.3, (g, u, t) -> {
-                Vec3 o = g.above(g.rel(g.a(), 85, 75 - 150 * u, 0), 1.3);
+                Vec3 o = g.above(g.rel(g.a(), 85, 40 - 80 * u, 0), 1.3);  // half the speed it had
                 return look(o, o.subtract(g.fw().scale(85)).add(0, 50, 0));
             }),
             // 5. Back at the caster's shoulder, looking down at the field as they do.
@@ -201,7 +201,10 @@ public final class SwordRainCinematic {
         return present(client, f) && !menuOpen(client) && directing() && directed(f);
     }
     /** The caster is held in the air for the whole cast; the server pins them too. */
-    public static boolean movementLocked() { return present(Minecraft.getInstance(), SwordRainRenderer.localFrame(0)); }
+    public static boolean movementLocked() {
+        var f = SwordRainRenderer.localFrame(0);
+        return present(Minecraft.getInstance(), f) && f.attackAge() < FINISH_TO + END_TICKS;
+    }
     /** While the director has the view the mouse turns nothing; in WAIT the player aims 開天. */
     public static boolean rotationLocked() { return active(); }
 
@@ -215,6 +218,11 @@ public final class SwordRainCinematic {
         // The portals open with a rumble as the wave runs out.
         if (age >= WAVE && age < WAVE + SPREAD && (int) age % 6 == 0) GodWandCinematicEngine.addTrauma(.05f, 6);
         if (lastCmd < 0 && cmd >= 0) GodWandCinematicEngine.addTrauma(.6f, 14);
+        // Rising smoothly (owner, 2026-11-23: it stuttered): moved here on the client every tick along the same line the server holds it on.
+        if (movementLocked() && client.player != null) {
+            Vec3 at = f.anchor().add(0, hover(age, cmd >= FINISH_TO ? cmd - FINISH_TO : -1), 0);
+            client.player.setPos(at.x, at.y, at.z);
+        }
         // A1: the shaking as the swords pour out; the sword into the lens breaks the frame.
         if (cmd >= 4 && cmd < A2 && (int) cmd % 2 == 0) GodWandCinematicEngine.addTrauma(.18f, 5);
         if (lastCmd < SwordRainDraw.LENS_HIT && cmd >= SwordRainDraw.LENS_HIT) GodWandCinematicEngine.addTrauma(.9f, 12);
@@ -288,7 +296,7 @@ public final class SwordRainCinematic {
         GodWandCinematicEngine.dutch = f != null && active() && f.attackAge() >= TUNNEL && f.attackAge() < F3 ? (float) ((f.attackAge() - TUNNEL) * 2.2)
                 // The fast sideways skims (owner, 2026-11-23): leaning and rocking as they race, the frame smeared along the way they move.
                 // Owner, 2026-11-23: not rocking - one lean to the side, held, as if banking past.
-                : skim ? (float) (8 * ease(Math.min(1, (age - (f.phase() == 0 ? B4 : F4)) / 5.0))) : 0;
+                : skim ? 5f : 0;  // leaning from its first frame (owner, 2026-11-23)
         GatePostFx.blur = 0;  // owner, 2026-11-23: no smear on the skims
         GatePostFx.blurX = 1; GatePostFx.blurY = 0;
         if (!active()) return null;

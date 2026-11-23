@@ -33,7 +33,7 @@ public final class SwordRainManager {
     /** 開天's own digging (owner: destroy far more of the world): its fissure and craters are dug at DIG_PER_TICK blocks a tick, far faster than the
      *  Gate's shared queue, so the land breaks open while the dust is still up instead of crumbling away for seconds after. */
     private static final Map<ServerLevel, java.util.LinkedHashSet<Long>> DIG = new java.util.IdentityHashMap<>();
-    static final int DIG_PER_TICK = 600;
+    static final int DIG_PER_TICK = 1400;
 
     private record Strike(long at, LivingEntity target, float damage) {}
 
@@ -225,7 +225,8 @@ public final class SwordRainManager {
         Vec3 at = task.anchor.add(0, SwordRainSequence.hover(buildAge, endAge), 0);
         task.caster.setDeltaMovement(Vec3.ZERO);
         task.caster.fallDistance = 0;
-        if (task.caster.position().distanceToSqr(at) > .0001)
+        // The caster's own client moves them along the same line every tick (smooth); the server only puts them back if they drift.
+        if (task.caster.position().distanceToSqr(at) > .36)
             task.caster.connection.teleport(at.x, at.y, at.z, task.caster.getYRot(), task.caster.getXRot());
     }
 
@@ -292,7 +293,7 @@ public final class SwordRainManager {
             }
         if (cfg.terrain(cfg.swordTerrainDamage)) {
             double gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(p.x), (int) Math.floor(p.z));
-            sphere(task.world, new Vec3(p.x, gy, p.z), 7);
+            sphere(task.world, new Vec3(p.x, gy, p.z), 11);
         }
         fx(task, p, .9f, 24);
     }
@@ -345,7 +346,7 @@ public final class SwordRainManager {
                 if (d <= r) SpellDamage.hurt(e, source, (float) (full * Math.max(.25, 1 - d / r)));
             }
         if (cfg.terrain(cfg.swordTerrainDamage))
-            sphere(task.world, p, 11);
+            sphere(task.world, p, 17);
         // Where the giant blade went in: a crater to match its size, then the fissure along its edge (owner: destroy far more of the world).
         if (cfg.terrain(cfg.swordTerrainDamage)) {
             var queue = DIG.computeIfAbsent(task.world, w -> new java.util.LinkedHashSet<>());

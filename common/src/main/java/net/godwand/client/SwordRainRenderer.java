@@ -123,7 +123,8 @@ public final class SwordRainRenderer {
             var entry = it.next();
             Cast c = entry.getValue();
             double age = now - c.startedAt, attack = c.attackAt < 0 ? -1 : now - c.attackAt;
-            if (attack > FINISH_TO + END_TICKS + 5 || attack < 0 && age > BUILD_TICKS + 1400) { it.remove(); continue; }
+            // Kept past the end while 開天's blades stand and crumble (drawn only by them; everything else is gone with out()).
+            if (attack > FINISH_TO + SwordRainDraw.CRUMBLE_FROM + SwordRainDraw.CRUMBLE_TICKS + 30 || attack < 0 && age > BUILD_TICKS + 1400) { it.remove(); continue; }
             if (attack >= 0) plantRain(c, (long) attack, now);
             c.hits.removeIf(h -> {
                 double T = fallTicks(c.anchor.y + WALL_UP - h.at().y);
@@ -192,6 +193,14 @@ public final class SwordRainRenderer {
         List<Frame> frames = frames(partial);
         double now = world.getGameTime() + partial;
         GateDraw.farPlane = Minecraft.getInstance().gameRenderer.getDepthFar();
+        // While the caster aims 開天, where their aim meets the ground.
+        Frame mine = localFrame(partial);
+        var player = Minecraft.getInstance().player;
+        SwordRainDraw.aim = null;
+        if (mine != null && player != null && mine.phase() == 1) {
+            var hit = player.pick(mine.radius(), partial, false);
+            if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) SwordRainDraw.aim = hit.getLocation();
+        }
         planBloom(pose, camera, frames, partial);
         Vec3 eye = camera.getPosition();
         SwordRainDraw.Ground ground = (x, z) -> groundY(x, z, Double.NaN);
