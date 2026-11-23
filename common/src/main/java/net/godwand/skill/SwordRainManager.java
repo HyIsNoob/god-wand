@@ -30,6 +30,10 @@ public final class SwordRainManager {
     /** Test seam: the real sender fans out to players near the anchor (the field is 160 blocks, the giant sword is seen from far off). */
     static Sender sender = (level, pos, payload) -> Services.NETWORK.sendToNearby(level, pos, 320, payload);
     private static final Map<UUID, Task> TASKS = new LinkedHashMap<>();
+    /** 開天's own digging (owner: destroy far more of the world): its fissure and craters are dug at DIG_PER_TICK blocks a tick, far faster than the
+     *  Gate's shared queue, so the land breaks open while the dust is still up instead of crumbling away for seconds after. */
+    private static final Map<ServerLevel, java.util.LinkedHashSet<Long>> DIG = new java.util.IdentityHashMap<>();
+    static final int DIG_PER_TICK = 600;
 
     private record Strike(long at, LivingEntity target, float damage) {}
 
@@ -115,7 +119,7 @@ public final class SwordRainManager {
         }
     }
 
-    public static void clearAllTasks() { TASKS.clear(); }
+    public static void clearAllTasks() { TASKS.clear(); DIG.clear(); }
 
     private static boolean holding(ServerPlayer player) {
         for (var hand : InteractionHand.values()) {
@@ -213,6 +217,7 @@ public final class SwordRainManager {
                 else enter(task, next);
             }
         }
+        dig(world);
     }
 
     /** Holds the caster in the air above the anchor: no falling, no fall damage. */
@@ -276,9 +281,41 @@ public final class SwordRainManager {
             }
         if (cfg.terrain(cfg.swordTerrainDamage)) {
             double gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(p.x), (int) Math.floor(p.z));
-            SilentGateManager.queueCrater(task.world, task.caster, new Vec3(p.x, gy, p.z), 4);
+            sphere(task.world, new Vec3(p.x, gy, p.z), 7);
         }
         fx(task, p, .9f, 24);
+    }
+
+    /** Queues a ball of blocks round {@code at} for 開天's own digging. */
+    private static void sphere(ServerLevel world, Vec3 at, int r) {
+        var queue = DIG.computeIfAbsent(world, w -> new java.util.LinkedHashSet<>());
+        var c = net.minecraft.core.BlockPos.containing(at);
+        for (int x = -r; x <= r; x++) for (int y = -r; y <= r; y++) for (int z = -r; z <= r; z++)
+            if (x * x + y * y + z * z <= r * r) queue.add(c.offset(x, y, z).asLong());
+    }
+    /** Digs up to DIG_PER_TICK queued blocks: unbreakable blocks and unloaded chunks are skipped; water and lava go too; no drops and no neighbour
+     *  update cascade (the same flags as the Gate's, Fuga's and Atomic's craters). */
+    static void dig(ServerLevel world) {
+        var queue = DIG.get(world);
+        if (queue == null) return;
+        int budget = DIG_PER_TICK, scan = budget * 6;
+        boolean displaced = false;
+        for (var it = queue.iterator(); budget > 0 && scan-- > 0 && it.hasNext();) {
+            var pos = net.minecraft.core.BlockPos.of(it.next());
+            it.remove();
+            if (!world.isInWorldBounds(pos) || !world.hasChunkAt(pos)) continue;
+            var state = world.getBlockState(pos);
+            if (state.isAir() || state.getDestroySpeed(world, pos) < 0) continue;
+            if (net.godwand.spatial.SpatialDisplacementManager.getActiveRecord(world.dimension(), pos) != null) {
+                net.godwand.spatial.SpatialDisplacementManager.removeActiveRecord(world.dimension(), pos);
+                displaced = true;
+            }
+            world.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                    net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE | net.minecraft.world.level.block.Block.UPDATE_SUPPRESS_DROPS);
+            budget--;
+        }
+        if (queue.isEmpty()) DIG.remove(world);
+        if (displaced) net.godwand.spatial.DisplacementPersistentState.getServerState(world).setDirty();
     }
 
     /** 開天 lands: the target and everything round it, then the fissure. */
@@ -297,10 +334,12 @@ public final class SwordRainManager {
                 if (d <= r) SpellDamage.hurt(e, source, (float) (full * Math.max(.25, 1 - d / r)));
             }
         if (cfg.terrain(cfg.swordTerrainDamage))
-            for (var cell : SwordRainSequence.fissure(task.anchor, p, cfg.swordFissureLength, task.seed))
-                SilentGateManager.queueCrater(task.world, task.caster, cell.getCenter(), 0);
-        // Where the giant blade went in: a crater to match its size (owner: terrain damage on the scale of the sword).
-        if (cfg.terrain(cfg.swordTerrainDamage)) SilentGateManager.queueCrater(task.world, task.caster, p, 7);
+            sphere(task.world, p, 11);
+        // Where the giant blade went in: a crater to match its size, then the fissure along its edge (owner: destroy far more of the world).
+        if (cfg.terrain(cfg.swordTerrainDamage)) {
+            var queue = DIG.computeIfAbsent(task.world, w -> new java.util.LinkedHashSet<>());
+            for (var cell : SwordRainSequence.fissure(task.anchor, p, cfg.swordFissureLength, task.seed)) queue.add(cell.asLong());
+        }
         fx(task, p, 1f, 30);
     }
 }

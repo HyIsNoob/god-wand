@@ -102,9 +102,10 @@ public final class SwordRainCinematic {
             // 5. Far down the field looking back at the wall as it pours its swords at the lens.
             new Cut("A5 the wall firing", A5, A6, 1.0, (g, u, t) -> look(g.above(g.rel(g.a(), 190 - 15 * u, 8, 10), 4), g.rel(g.a(), 0, 0, WALL_UP - 4))),
             // 6. Wide and to the side: every portal lets its last sword go and they flow up together in rivers into the storm over the target.
-            new Cut("A6 the river of swords", A6, F1, 1.05, (g, u, t) -> {
-                Vec3 mid = wallCentre(g).add(g.p()).scale(.5);
-                return look(g.above(mid.add(g.r().scale(-170 + 15 * u)).add(0, 20, 0), 4), mid.add(0, 30 + 60 * ease(u), 0));
+            new Cut("A6 the river of swords", A6, F1, 1.0, (g, u, t) -> {
+                // In front, off to one side and low: the wall across the frame, its rivers climbing past and away into the storm.
+                Vec3 w = wallCentre(g);
+                return look(g.above(w.add(g.fw().scale(95 - 10 * u)).add(g.r().scale(-75)).add(0, -18, 0), 3), w.add(g.fw().scale(40)).add(0, 35 + 55 * ease(u), 0));
             }),
             // 7. Under the storm as the sky closes over.
             new Cut("F1 the sky closes", F1, F2, 1.05, (g, u, t) -> look(g.above(g.p().add(g.home().scale(70 - 6 * u)).add(0, 2, 0), 2), g.p().add(0, CLOUD_BASE, 0))),

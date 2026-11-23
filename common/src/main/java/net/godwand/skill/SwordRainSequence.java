@@ -169,20 +169,21 @@ public final class SwordRainSequence {
     }
 
     /** Cells of the 開天 fissure: a trench along caster→point centred on the point, {@code length} long, 9 wide (11 near the centre),
-     *  18 deep at the centre tapering to 4 at the ends, its floor jagged by the seed. Never above the point. */
+     *  18 deep at the centre tapering to 4 at the ends, its floor jagged by the seed. Never above the point. It runs ACROSS the line from the caster,
+     *  along the edge of the blade that made it and through the two flank blades (owner, 2026-11-23: the blade goes in upright, so the split follows it). */
     public static List<BlockPos> fissure(Vec3 caster, Vec3 point, int length, long seed) {
-        double ax = point.x - caster.x, az = point.z - caster.z, d = Math.hypot(ax, az);
-        if (d < 1e-6) { ax = 0; az = 1; d = 1; }
-        ax /= d; az /= d;
+        double fx = point.x - caster.x, fz = point.z - caster.z, d = Math.hypot(fx, fz);
+        if (d < 1e-6) { fx = 0; fz = 1; d = 1; }
+        double ax = -fz / d, az = fx / d;
         double px = -az, pz = ax, half = length / 2.0;
         int top = (int) Math.floor(point.y);
         var cells = new LinkedHashSet<BlockPos>();
         for (int s = (int) -half; s <= (int) half; s++) {
             double k = Math.abs(s) / half;
-            int width = Math.abs(s) < length / 8.0 ? 5 : 4;
+            int width = Math.abs(s) < length / 8.0 ? 7 : 5;
             long h = (seed * 31 + s) * 0x9E3779B97F4A7C15L;
             int jag = (int) ((h >>> 61) % 3) - 1;
-            int depth = Math.max(3, (int) Math.round(4 + 14 * (1 - k * k)) + jag);
+            int depth = Math.max(4, (int) Math.round(6 + 20 * (1 - k * k)) + jag);
             for (int lat = -width; lat <= width; lat++) {
                 int col = Math.abs(lat) == width ? depth / 2 : depth;
                 int x = (int) Math.floor(point.x + ax * s + px * lat), z = (int) Math.floor(point.z + az * s + pz * lat);

@@ -138,6 +138,7 @@ public final class SwordRainRenderer {
         expire(PLANTED, now);
         STUCK.removeIf(s -> world.getEntity(s.entity()) == null || now - s.tick() > PLANTED_FADE);
         GateNight.tick(world, Math.max(SilentGateRenderer.night(client, 0), night(client, 0)));
+        vanillaClouds(client, CASTS.values().stream().anyMatch(c -> c.anchor.distanceToSqr(client.player.position()) < 600 * 600));
     }
 
     /** Shots that start to fly this tick get their landing tick; shots that land this tick stand in the ground. */
@@ -163,7 +164,18 @@ public final class SwordRainRenderer {
         return k;
     }
 
-    public static void reset() { CASTS.clear(); PLANTED.clear(); STUCK.clear(); world = null; bloom = null; deferred = null; }
+    /** While a cast is near this viewer the game's own blocky clouds are put away (the storm is our own), and put back after. */
+    private static net.minecraft.client.CloudStatus savedClouds;
+    private static void vanillaClouds(Minecraft client, boolean cast) {
+        var option = client.options.cloudStatus();
+        if (cast && savedClouds == null) { savedClouds = option.get(); option.set(net.minecraft.client.CloudStatus.OFF); }
+        else if (!cast && savedClouds != null) { option.set(savedClouds); savedClouds = null; }
+    }
+
+    public static void reset() {
+        CASTS.clear(); PLANTED.clear(); STUCK.clear(); world = null; bloom = null; deferred = null;
+        if (savedClouds != null) vanillaClouds(Minecraft.getInstance(), false);
+    }
 
     // ---- world pass ----
 
@@ -185,8 +197,10 @@ public final class SwordRainRenderer {
                 SwordRainDraw.emitScene(b, pose.last().pose(), f, eye, 0, ground, null, now);
                 draw(b);
             }
-            // The storm: dark puffs blended over the world, writing no depth (they overlap softly).
-            RenderSystem.depthMask(false); GateAtlas.bind();
+            // The storm and the dust: soft dark puffs from the Sword Rain atlas blended over the world, writing no depth (they overlap softly).
+            RenderSystem.depthMask(false);
+            Minecraft.getInstance().getTextureManager().getTexture(ATLAS).setFilter(true, false);
+            RenderSystem.setShaderTexture(0, ATLAS);
             for (Frame f : frames) {
                 BufferBuilder b = begin();
                 SwordRainDraw.emitScene(b, pose.last().pose(), f, eye, 3, ground, null, now);

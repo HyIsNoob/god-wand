@@ -95,6 +95,22 @@ gl[..., 0:3] = 255
 gl[..., 3] = np.clip(1 - r, 0, 1) ** 2 * 255
 atlas.alpha_composite(Image.fromarray(gl.astype(np.uint8)), (576, 0))
 
+# --- a soft puff of cloud or dust (owner: the clouds looked blocky): layered noise in a round falloff, white, at 640,0 (128x128) ---
+P = 128
+rngp = np.random.default_rng(23)
+yy, xx = np.mgrid[0:P, 0:P]
+r = np.hypot(xx - P / 2 + .5, yy - P / 2 + .5) / (P / 2)
+noise = np.zeros((P, P), np.float32)
+for octave, amp in ((8, .5), (16, .3), (32, .2)):
+    small = rngp.random((octave, octave)).astype(np.float32)
+    noise += amp * np.array(Image.fromarray((small * 255).astype(np.uint8)).resize((P, P), Image.BICUBIC), np.float32) / 255
+puff = np.clip(np.clip(1 - r, 0, 1) ** 1.4 * (.55 + .9 * noise) - .08, 0, 1)
+puff = np.array(Image.fromarray((puff * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2)), np.float32) / 255
+pc = np.zeros((P, P, 4), np.float32)
+pc[..., 0:3] = 255
+pc[..., 3] = puff * 255
+atlas.alpha_composite(Image.fromarray(pc.astype(np.uint8)), (640, 0))
+
 out = Path(__file__).resolve().parents[1] / 'common/src/main/resources/assets/godwand/textures/misc/sword_rain.png'
 out.parent.mkdir(parents=True, exist_ok=True)
 atlas.save(out)
