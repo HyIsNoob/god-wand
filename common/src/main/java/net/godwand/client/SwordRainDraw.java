@@ -170,6 +170,8 @@ final class SwordRainDraw {
         e.quads++;
     }
     static final int SHADE = 0x8F8371;
+    /** Ticks the command's wave takes to run from the caster to the wall's far rim. */
+    static final double ACT_SPREAD = 22;
     /** Past this the small swords are drawn as soft streaks. */
     static final double FAR_SWORD = 55;
     /** Pieces a giant blade is drawn in, lengthwise, so it can break up. */
@@ -474,8 +476,13 @@ final class SwordRainDraw {
                 }
             if (close <= 0) return;
             Vec3 shake = held > 0 ? new Vec3(Math.sin(f.age() * 1.3 + i * 1.7), Math.sin(f.age() * 1.7 + i), Math.cos(f.age() * 1.1 + i * .7)).scale(.012) : Vec3.ZERO;
-            if (e.portals()) portal(e, home, dir, 2.3 * (.8 + .4 * hash(i, 291)) * open * (.25 + .75 * close),  // owner's reference: great discs of light
-                        .55 * open * Math.sqrt(close) * out, since * .04 + i - (1 - close) * 3, since / 16);
+            // The command runs through the wall as a wave from the caster outward (owner, 2026-11-23): each portal flares white-gold and swells
+            // as it passes, then burns a little brighter than before.
+            double act = f.attackAge() < 0 ? -1 : f.attackAge() - clamp01((born - WAVE) / SPREAD) * ACT_SPREAD;
+            double flare = act < 0 ? 0 : Math.exp(-act / 3.5), lit = act < 0 ? 1 : 1.25;
+            if (e.portals()) portal(e, home, dir, 2.3 * (.8 + .4 * hash(i, 291)) * open * (.25 + .75 * close) * (1 + .3 * flare),  // owner's reference
+                        Math.min(1, .55 * lit * (1 + 1.2 * flare)) * open * Math.sqrt(close) * out, since * .04 + i - (1 - close) * 3, since / 16);
+            if (e.glow() && flare > .05) e.sprite(home, 3.5 * (1 + flare), .55 * flare * out, flare > .6 ? WHITE : CORE, GateAtlas.GLOW);
             if (e.swords()) shown(e, home.add(shake), waiting, SKY_SWORD, out, 0, held, i + fired);
             else if (e.glow()) rays(e, home, dir, open * close * out, f.age() + i * 3);
         }

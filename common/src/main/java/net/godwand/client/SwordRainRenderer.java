@@ -45,7 +45,7 @@ public final class SwordRainRenderer {
     /** Quads one pass may draw; the swords pass gets more (the wall and its far portals, each a portal and a sword). */
     static int budget(int layer) { return layer == 2 || layer < 0 ? SWORD_BUDGET : QUAD_BUDGET; }
     static final int SWORD_BUDGET = 150000;
-    static final int QUAD_BUDGET = 80000, PLANTED_MAX = 700, PLANTED_FADE = 200, HIT_MEMORY = 40, STUCK_MAX = 400;
+    static final int QUAD_BUDGET = 80000, PLANTED_MAX = 1500, PLANTED_FADE = 200, HIT_MEMORY = 40, STUCK_MAX = 400;  // owner: ten seconds each, but more of them standing at the end
 
     private static final class Cast {
         long startedAt, attackAt = -1;
@@ -171,7 +171,7 @@ public final class SwordRainRenderer {
     private static void plantFinale(Cast c, long attack, long now) {
         var f = new Frame(0, c.startedAt, 2, now - c.startedAt, attack, c.anchor, c.yaw, c.seed, c.sky, c.radius, c.finisher, -1);
         SwordRainDraw.Ground ground = (x, z) -> groundY(x, z, c.anchor.y);
-        for (int j = 0; j < FINALE_SWORDS; j += 7) {
+        for (int j = 0; j < FINALE_SWORDS; j += 2) {
             double[] s = SwordRainDraw.finaleSword(f, j, ground);
             if ((long) Math.ceil(s[6] + s[7]) != attack) continue;
             Vec3 from = new Vec3(s[0], s[1], s[2]), to = new Vec3(s[3], s[4], s[5]);

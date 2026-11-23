@@ -46,10 +46,10 @@ class SwordRainDrawTest {
 
     @Test void plantedSwordsCapped() {
         var planted = new ArrayDeque<SwordRainRenderer.Planted>();
-        for (int i = 0; i < 1000; i++) SwordRainRenderer.plant(planted, new SwordRainRenderer.Planted(new Vec3(i, 64, 0), new Vec3(0, -1, 0), 4, i));
+        for (int i = 0; i < 2000; i++) SwordRainRenderer.plant(planted, new SwordRainRenderer.Planted(new Vec3(i, 64, 0), new Vec3(0, -1, 0), 4, i));
         assertEquals(SwordRainRenderer.PLANTED_MAX, planted.size());
-        assertEquals(1000 - SwordRainRenderer.PLANTED_MAX, planted.peekFirst().tick(), "the oldest went first");
-        SwordRainRenderer.expire(planted, 999 + SwordRainRenderer.PLANTED_FADE + 25);
+        assertEquals(2000 - SwordRainRenderer.PLANTED_MAX, planted.peekFirst().tick(), "the oldest went first");
+        SwordRainRenderer.expire(planted, 1999 + SwordRainRenderer.PLANTED_FADE + 25);
         assertTrue(planted.isEmpty());
         var mesh = new SilentGateVisualTest.Mesh();
         assertEquals(0, SwordRainDraw.emitPlanted(mesh, new Matrix4f(), A, List.of(new SwordRainRenderer.Planted(A, new Vec3(0, -1, 0), 4, 0)), SwordRainRenderer.PLANTED_FADE + 25));
