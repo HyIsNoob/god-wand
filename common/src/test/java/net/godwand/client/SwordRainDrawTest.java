@@ -61,15 +61,16 @@ class SwordRainDrawTest {
         assertTrue(SwordRainDraw.giantTip(mid).y < SwordRainDraw.giantTip(high).y, "falling");
     }
 
-    @Test void hitsComeFromEverySide() {
-        var octants = new java.util.HashSet<Integer>();
+    @Test void hitsComeAlongTheWallsLine() {
+        Vec3 straight = SwordRainDraw.straight(30f);
+        double spread = 0;
         for (int i = 0; i < 64; i++) {
-            Vec3 d = SwordRainDraw.hitDir(new Vec3(3, 64, 40), 1000 + i);
+            Vec3 d = SwordRainDraw.hitDir(new Vec3(3, 64, 40), 1000 + i, 30f);
             assertEquals(1, d.length(), 1e-9);
-            assertTrue(d.y < -.2 && d.y > -.95, "falls in at an angle: " + d.y);
-            octants.add((int) Math.floor((Math.atan2(d.z, d.x) + Math.PI) / (Math.PI / 4)));
+            assertTrue(d.dot(straight) > .9, "along the portal's line, a little off it");
+            spread = Math.max(spread, 1 - d.dot(straight));
         }
-        assertTrue(octants.size() >= 7, "all round the target: " + octants);
+        assertTrue(spread > .005, "not all on one line");
     }
 
     @Test void nightFallsAndLifts() {

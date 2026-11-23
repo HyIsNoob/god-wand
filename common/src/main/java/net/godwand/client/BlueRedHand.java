@@ -32,7 +32,7 @@ public final class BlueRedHand {
         var s = p.getMainHandItem();
         if (!GodWandConfig.CLIENT.bareHand || !(s.getItem() instanceof GodWandItem)) return false;
         int mode = GodWandItem.getSkillMode(s);
-        return mode == GodWandItem.MODE_BLUE_RED || mode == GodWandItem.MODE_FUGA;
+        return mode == GodWandItem.MODE_BLUE_RED || mode == GodWandItem.MODE_FUGA || mode == GodWandItem.MODE_SWORD_RAIN;
     }
 
     /** How far into each motion the hand is: Blue held, Red charging (more as it fills), the shot's punch; and the clock. */

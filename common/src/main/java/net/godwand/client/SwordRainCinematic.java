@@ -27,7 +27,7 @@ public final class SwordRainCinematic {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final int WAIT = Phase.WAIT.ordinal(), ATTACKING = Phase.ATTACK.ordinal();
     /** Attack ticks during which 開天 is stamped on the screen: the blade is about to land. */
-    static final int KAITIAN_FROM = 225, KAITIAN_TO = 236;
+    static final int KAITIAN_FROM = 319, KAITIAN_TO = 331;
     private static final ResourceLocation KAITIAN = ResourceLocation.fromNamespaceAndPath("godwand", "textures/gui/kaitian.png");
     private static final int KAITIAN_W = 512, KAITIAN_H = 256;
     private static long cast = Long.MIN_VALUE, cancelSent = Long.MIN_VALUE, beatCast = Long.MIN_VALUE;
@@ -59,52 +59,67 @@ public final class SwordRainCinematic {
 
     /** Middle of the wall of portals, at the height of its centre. */
     private static Vec3 wallCentre(Rig g) { return g.a().add(g.fw().scale(-WALL_BACK)).add(0, WALL_UP, 0); }
+    private static double thrown(double t, double from, double over) { return 1 - Math.pow(1 - Mth.clamp((t - from) / over, 0, 1), 3); }
 
+    /** The build, shot by shot (owner's script, 2026-11-23). */
     static final List<Cut> BUILD = List.of(
-            // Low by the ground, square on, tilting up slowly as the caster rises into an empty sky, dust and light streaming up round them.
-            new Cut("B1 rise", B1, B2, .8, (g, u, t) -> look(g.rel(g.a(), 4.6 - .8 * u, .3, 1.2 + 4.5 * u * u), g.c().add(0, 1.5, 0))),
-            // Arms flung wide, head back; the aura throws the camera back, still square on, and the ring bursts open above.
-            new Cut("B2 arms flung wide", B2, B3, .9, (g, u, t) -> {
-                double k = 1 - Math.pow(1 - Mth.clamp((t - BANG + 2) / 18, 0, 1), 3);
-                return look(g.rel(g.c(), 3 + 9 * k, 0, 1.2 - 1.6 * k), g.c().add(0, 1.6 + 3 * k, 0));
+            // 1. Arms crossed, rising; the camera glides smoothly in from a low wide to close in front.
+            new Cut("B1 arms crossed, rising", B1, B2, .85, (g, u, t) -> {
+                double k = ease(u);
+                return look(g.rel(g.c(), 12 - 8.5 * k, .4, 2.2 - 1.4 * k), g.c().add(0, 1.4, 0));
             }),
-            // Close along the face of the wall beside the caster: the first portals open round them and the spread runs out past the lens.
-            new Cut("B3 the spread", B3, B4, .8, (g, u, t) -> {
+            // 2. A cut: close on the face, pulling slowly out; the arms go up and the camera is thrown back hard, dust and light bursting, the first portals glinting.
+            new Cut("B2 face, then thrown back", B2, B3, .75, (g, u, t) -> {
+                double k = thrown(t, BANG - 1, 14), slow = (Math.min(t, BANG) - B2) / (BANG - B2);
+                return look(g.rel(g.c(), 1.5 + .7 * slow + 15 * k, .1, 1.6 - 2.2 * k), g.c().add(0, 1.6 + 2.6 * k, 0));
+            }),
+            // 3. Still, by the wall and oblique, as the portals spread fast and the swords slide slowly out of them.
+            new Cut("B3 the wall opens", B3, B4, .8, (g, u, t) -> {
                 Vec3 w = wallCentre(g);
-                return look(w.add(g.fw().scale(7)).add(g.r().scale(9 + 6 * u)).add(0, -9 + 1.5 * u, 0), w.add(g.r().scale(-8 + 10 * u)).add(0, -10, 0));
+                return look(w.add(g.fw().scale(9)).add(g.r().scale(18)).add(0, -7, 0), w.add(g.r().scale(-10)).add(0, -5, 0));
             }),
-            // Closer still on a cluster of portals: the swords slide out of them one after another, half a blade each, and hold there trembling.
-            new Cut("B4 swords slide out", B4, B5, .7, (g, u, t) -> {
-                Vec3 w = wallCentre(g).add(g.r().scale(16)).add(0, -4, 0);
-                return look(w.add(g.fw().scale(10 - 1.5 * u)).add(g.r().scale(-4 + 5 * u)).add(0, 2, 0), w.add(g.r().scale(-4 + 3 * u)).add(g.fw().scale(1)));
-            }),
-            // Square on and wide: the whole curved wall, the caster small in front of it, arms spread.
-            new Cut("B5 the wall", B5, BUILD_TICKS, 1.0, (g, u, t) -> look(g.rel(g.a(), 75 - 10 * u, 0, 12 + 2 * u), wallCentre(g).add(0, -4, 0))));
+            // 4. Far off and level with the caster, for the scale of it.
+            new Cut("B4 the scale", B4, B5, 1.0, (g, u, t) -> look(g.rel(g.c(), 90 - 6 * u, 45 - 4 * u, 1), g.rel(g.c(), -10, 0, 6))),
+            // 5. Back at the caster's shoulder, looking down at the field as they do.
+            new Cut("B5 the shoulder", B5, BUILD_TICKS, .9, (g, u, t) -> {
+                Vec3 eye = g.c().add(0, 1.62, 0);
+                return look(eye.add(g.fw().scale(-3.4)).add(g.r().scale(-1.15)).add(0, 1.2, 0), SwordRainDraw.fieldAhead(g.a(), g.f().yaw()));
+            }));
 
+    /** The attack and 開天, shot by shot. */
     static final List<Cut> ATTACK = List.of(
-            // Close on the caster as both arms are thrown down and the head bows: the command.
-            new Cut("A1 command", A1, A2, .75, (g, u, t) -> look(g.rel(g.c(), 2.4 - .3 * u, .4, .7), g.c().add(0, 1.55, 0))),
-            // A creature's view: from the ground under the falling swords, looking up into them.
-            new Cut("A2 from below", A2, A3, 1.1, (g, u, t) -> {
-                Vec3 o = g.above(g.p().add(g.home().scale(6 + 4 * u)).add(g.r().scale(3)), 1.2);
-                return look(o, o.add(g.home().scale(12)).add(0, 40, 0));
+            // 1. Close beside the caster: both hands thrust down, and the shaking as the swords pour out.
+            new Cut("A1 hands thrust down", A1, A2, .8, (g, u, t) -> look(g.rel(g.c(), .8, 3.4, 1.3), g.rel(g.c(), .6, 0, 1.0))),
+            // 2. Low on the ground looking up into them; swords strike all round the lens, and one comes straight into it (the frame breaks: the cut).
+            new Cut("A2 from the ground", A2, A3, 1.1, (g, u, t) -> {
+                Vec3 o = SwordRainDraw.lensSpot(g.f(), g.ground());
+                return look(o, o.subtract(SwordRainDraw.straight(g.f().yaw()).scale(40)));
             }),
-            // Across the field, low, as the swords strike round the lens.
-            new Cut("A3 across", A3, A4, .9, (g, u, t) -> {
-                Vec3 o = g.above(g.rel(g.a(), 40, -30 + 55 * u, 0), 2.5);
-                return look(o, o.add(g.r().scale(20)).add(g.fw().scale(8)).add(0, 1.5, 0));
+            // 3. Wide and high to one side: the whole field under the rain, the wall still firing.
+            new Cut("A3 the scale", A3, A4, 1.05, (g, u, t) -> look(g.rel(g.a(), 40 + 10 * u, -150, 32), g.rel(g.a(), 85, 0, 4))),
+            // 4. Close on the creature that is hit from every side, bristling with swords.
+            new Cut("A4 bristling", A4, A5, .8, (g, u, t) -> look(g.above(g.p().add(g.home().scale(7 - 1.5 * u)).add(g.r().scale(3)).add(0, 2.5, 0), 2), g.p().add(0, 1.2, 0))),
+            // 5. Far down the field looking back at the wall as it pours its swords at the lens.
+            new Cut("A5 the wall firing", A5, A6, 1.0, (g, u, t) -> look(g.above(g.rel(g.a(), 190 - 15 * u, 8, 10), 4), g.rel(g.a(), 0, 0, WALL_UP - 4))),
+            // 6. Wide and to the side: every portal lets its last sword go and they flow up together in rivers into the storm over the target.
+            new Cut("A6 the river of swords", A6, F1, 1.05, (g, u, t) -> {
+                Vec3 mid = wallCentre(g).add(g.p()).scale(.5);
+                return look(g.above(mid.add(g.r().scale(-170 + 15 * u)).add(0, 20, 0), 4), mid.add(0, 30 + 60 * ease(u), 0));
             }),
-            // Close on the creature the swords strike from every side.
-            new Cut("A4 the target", A4, A5, .8, (g, u, t) -> look(g.above(g.p().add(g.home().scale(9 - 2 * u)).add(g.r().scale(3)).add(0, 3.5, 0), 2), g.p().add(0, 1.2, 0))),
-            // From the ground near the target, up into the storm that gathers over it.
-            new Cut("A5 the storm gathers", A5, F1, 1.05, (g, u, t) -> look(g.above(g.p().add(g.home().scale(34)).add(g.r().scale(10)), 2), g.p().add(0, CLOUD_BASE, 0))),
-            // Near the ground under the storm, looking up as the middle blade tears down through the cloud straight at the lens; 開天 is stamped.
-            new Cut("F1 through the clouds", F1, F4, .9, (g, u, t) -> look(g.above(g.p().add(g.home().scale(24)).add(g.r().scale(8)), 2.5),
-                    SwordRainDraw.giantTip(g.f()).y < g.p().y + CLOUD_BASE + 20 ? SwordRainDraw.giantTip(g.f()) : g.p().add(0, CLOUD_BASE + 10, 0))),
-            // Thrown far back by the blast, low; the two other blades come down through the storm one after the other.
-            new Cut("F4 thrown back", F4, FINISH_TO, 1.1, (g, u, t) -> {
-                double k = 1 - Math.pow(1 - Mth.clamp((t - F4) / 16, 0, 1), 3);
-                return look(g.above(g.p().add(g.home().scale(12 + 78 * k)).add(0, 3 + 22 * k, 0), 3), g.p().add(0, 18 + 12 * k, 0));
+            // 7. Under the storm as the sky closes over.
+            new Cut("F1 the sky closes", F1, F2, 1.05, (g, u, t) -> look(g.above(g.p().add(g.home().scale(70 - 6 * u)).add(0, 2, 0), 2), g.p().add(0, CLOUD_BASE, 0))),
+            // 8. Low and far, looking up: the giant sword comes down out of the cloud, slowly, then faster and faster against the wind, tearing it open.
+            new Cut("F2 the sword comes down", F2, F3, .5, (g, u, t) -> {
+                Vec3 tip = SwordRainDraw.giantTip(g.f());
+                Vec3 aim = tip.y > g.p().y + CLOUD_TOP + 20 ? g.p().add(0, CLOUD_BASE + 15, 0) : tip;
+                return look(g.above(g.p().add(g.home().scale(95)).add(g.r().scale(22)).add(0, 3, 0), 3), aim);
+            }),
+            // 9. Close by the ground as it is about to land: 開天.
+            new Cut("F3 開天", F3, F4, .85, (g, u, t) -> look(g.above(g.p().add(g.home().scale(32)).add(0, 2, 0), 2), SwordRainDraw.giantTip(g.f()))),
+            // 10. Skimming the ground: thrown back low along the land by the blast, gliding on as the other two land in turn.
+            new Cut("F4 skimming the ground", F4, FINISH_TO, 1.1, (g, u, t) -> {
+                double k = thrown(t, F4, 22);
+                return look(g.above(g.p().add(g.home().scale(14 + 110 * k + 10 * u)).add(g.r().scale(12 * Math.sin(u * Math.PI))), 1.6), g.p().add(0, 40 + 30 * k, 0));
             }));
 
     private static Cut cutAt(List<Cut> cuts, double t) {
@@ -119,10 +134,21 @@ public final class SwordRainCinematic {
         if (!build && !attack) return null;
         Rig g = Rig.of(f, ground);
         double t = build ? Math.min(f.age(), BUILD_TICKS - 1e-3) : f.attackAge();
-        Cut c = cutAt(build ? BUILD : ATTACK, t);
+        List<Cut> cuts = build ? BUILD : ATTACK;
+        Cut c = cutAt(cuts, t);
         double u = Mth.clamp((t - c.t0()) / (double) (c.t1() - c.t0()), 0, 1);
-        return c.path().at(g, u, t);
+        AtomicCinematic.Pose pose = c.path().at(g, u, t);
+        // Two neighbouring setups close together: no cut, the camera glides from the last into this one (owner: cutting between near shots jerked).
+        int n = cuts.indexOf(c);
+        if (n > 0 && t - c.t0() < GLIDE) {
+            Cut prev = cuts.get(n - 1);
+            AtomicCinematic.Pose from = prev.path().at(g, 1, c.t0() - 1e-3);
+            if (from.position().distanceTo(c.path().at(g, 0, c.t0()).position()) < GLIDE_REACH)
+                pose = FugaCinematic.blend(from, pose, (float) ease((t - c.t0()) / GLIDE));
+        }
+        return pose;
     }
+    static final double GLIDE = 12, GLIDE_REACH = 12;
     static double lens(Frame f) {
         if (f.phase() == 0) return cutAt(BUILD, f.age()).lens();
         return f.attackAge() >= 0 && f.attackAge() < FINISH_TO ? cutAt(ATTACK, f.attackAge()).lens() : 1;
@@ -175,6 +201,11 @@ public final class SwordRainCinematic {
         // The portals open with a rumble as the wave runs out.
         if (age >= WAVE && age < WAVE + SPREAD && (int) age % 6 == 0) GodWandCinematicEngine.addTrauma(.05f, 6);
         if (lastCmd < 0 && cmd >= 0) GodWandCinematicEngine.addTrauma(.6f, 14);
+        // A1: the shaking as the swords pour out; the sword into the lens breaks the frame.
+        if (cmd >= 4 && cmd < A2 && (int) cmd % 2 == 0) GodWandCinematicEngine.addTrauma(.18f, 5);
+        if (lastCmd < SwordRainDraw.LENS_HIT && cmd >= SwordRainDraw.LENS_HIT) GodWandCinematicEngine.addTrauma(.9f, 12);
+        // The giant blade pushing through the air shakes the view more and more as it comes.
+        if (cmd >= F2 && cmd < IMPACT && (int) cmd % 2 == 0) GodWandCinematicEngine.addTrauma((float) (.05 + .4 * finisherDrop(cmd)), 5);
         // The rain is felt the whole time it falls, hardest when it is thickest.
         if (cmd >= A2 && cmd < A6 && (int) cmd % 3 == 0) GodWandCinematicEngine.addTrauma((float) (.1 + .14 * Math.min(1, (cmd - A2) / (A5 - A2))), 6);
         if (lastCmd < F2 && cmd >= F2) GodWandCinematicEngine.addTrauma(.3f, 20);
@@ -184,6 +215,11 @@ public final class SwordRainCinematic {
         if (directing() && !menuOpen(client) && directed(f)) GodWandCinematicEngine.setFovPunch((float) lens(f), 2);
         // A held use button is one click: holding it does not give the command the instant the wait begins.
         if (f.phase() == 0) client.options.keyUse.setDown(false);
+        // B5: the caster's own view turns down onto the field (owner: looking down at the creatures), so the aiming view that follows is the same shot.
+        if (f.phase() == 0 && age >= B5 && age < BUILD_TICKS && directing() && client.player != null) {
+            client.player.setXRot(Mth.lerp(.12f, client.player.getXRot(), 32f));
+            client.player.setYRot(Mth.rotLerp(.12f, client.player.getYRot(), f.yaw()));
+        }
         boolean sneak = !menuOpen(client) && client.options.keyShift.isDown();
         if (sneak && !sneakHeld && age > 8 && f.phase() <= WAIT && cancelSent != f.startedAt()) {
             cancelSent = f.startedAt();
@@ -216,11 +252,35 @@ public final class SwordRainCinematic {
                 : f != null && f.phase() == 0 && f.age() >= BANG && f.age() < BANG + 2 && GodWandConfig.CLIENT.impactFrames ? 1 : impactInk(f);
         var client = Minecraft.getInstance();
         // Waiting for the command: just behind and above the caster, looking where they look (down onto the field), so they can aim 開天.
-        if (f != null && f.phase() == WAIT && present(client, f) && !menuOpen(client) && directing() && client.player != null)
+        if (f != null && (f.phase() == WAIT || f.phase() == 0 && f.age() >= B5) && present(client, f) && !menuOpen(client) && directing() && client.player != null)
             return FugaCinematic.shoulder(client.player.getPosition(delta), client.player.getViewYRot(delta), client.player.getViewXRot(delta));
         if (!active()) return null;
         var level = client.level;
         return cameraFor(f, (x, z) -> level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)));
+    }
+
+    /** The lens breaking: a white flash and cracks running out from the middle of the frame, thick near the centre. */
+    static void shatter(GuiGraphics g, int width, int height, double t) {
+        g.fill(0, 0, width, height, ((int) (200 * (1 - t / 3)) << 24) | 0xFFF6E0);
+        int cx = width / 2, cy = height / 2;
+        for (int i = 0; i < 16; i++) {
+            double a = i * Math.PI * 2 / 16 + Math.sin(i * 7.3) * .2, x = cx, y = cy;
+            for (int s = 0; s < 6; s++) {
+                double len = (20 + 30 * Math.abs(Math.sin(i * 3.1 + s))) * (width / 640.0);
+                a += Math.sin(i * 5.7 + s * 2.3) * .35;
+                double nx = x + Math.cos(a) * len, ny = y + Math.sin(a) * len;
+                line(g, x, y, nx, ny, Math.max(1, 3 - s / 2), 0xFF000000);
+                line(g, x + 1, y + 1, nx + 1, ny + 1, 1, 0xFFFFFFFF);
+                x = nx; y = ny;
+            }
+        }
+    }
+    private static void line(GuiGraphics g, double x0, double y0, double x1, double y1, int w, int color) {
+        int n = (int) Math.max(1, Math.hypot(x1 - x0, y1 - y0));
+        for (int i = 0; i <= n; i++) {
+            int x = (int) (x0 + (x1 - x0) * i / n), y = (int) (y0 + (y1 - y0) * i / n);
+            g.fill(x, y, x + w, y + w, color);
+        }
     }
 
     /** Gold impact frames (ink 5 then 6) for the first ticks of each blade of 開天 landing. */
@@ -242,6 +302,9 @@ public final class SwordRainCinematic {
             graphics.drawString(client.font, hint, (width - client.font.width(hint)) / 2, height - 62, 0xFFFFE7A8, true);
             graphics.drawString(client.font, stop, (width - client.font.width(stop)) / 2, height - 50, 0xFFB8B0A0, true);
         }
+        // The sword into the lens: the frame breaks for three ticks (the cut to the next shot).
+        double lens = f.attackAge() - SwordRainDraw.LENS_HIT;
+        if (lens >= 0 && lens < 3 && directing()) shatter(graphics, width, height, lens);
         double k = kaitian(f, true, GodWandConfig.CLIENT.impactFrames);
         if (k <= 0) return;
         double pop = 1 + .25 * Math.max(0, 1 - (f.attackAge() - KAITIAN_FROM) / 4);

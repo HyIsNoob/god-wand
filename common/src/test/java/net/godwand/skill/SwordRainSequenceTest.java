@@ -75,6 +75,19 @@ class SwordRainSequenceTest {
         assertTrue(volley(A5, 4000) > volley(A2, 4000), "the rain thickens");
     }
 
+    @Test void firingStartsThinAndIsShuffled() {
+        int n = 6000;
+        assertTrue(volley(A2 + 2, n * SHOTS) < volley(FULL_RAIN, n * SHOTS) / 10, "one sword and then another at first, the whole rain later");
+        assertTrue(FULL_RAIN < A3, "the whole rain soon after");
+        var seen = new java.util.HashSet<Integer>();
+        for (int j = 0; j < n; j++) seen.add(shooter(j, n));
+        assertEquals(n, seen.size(), "every portal fires");
+        for (int i = 0; i < n; i += 97) for (int s = 0; s < SHOTS; s++) assertEquals(i, shooter(shotOf(i, s, n), n));
+        int jumps = 0;
+        for (int j = 1; j < 200; j++) if (Math.abs(shooter(j, n) - shooter(j - 1, n)) > 50) jumps++;
+        assertTrue(jumps > 150, "consecutive shots are far apart on the wall, not a sweep");
+    }
+
     @Test void hoverUpAndDown() {
         assertEquals(0, hover(0, -1), 1e-9);
         assertEquals(HOVER, hover(B3, -1), 1e-9);
@@ -93,9 +106,9 @@ class SwordRainSequenceTest {
         Vec3 from = finisherFrom(caster, point);
         assertTrue(from.y - point.y >= 200);
         assertEquals(point.x, from.x, 1e-9); assertEquals(point.z, from.z, 1e-9);
-        assertEquals(0, finisherDrop(F1), 1e-9);
+        assertEquals(0, finisherDrop(F2), 1e-9);
         assertEquals(1, finisherDrop(IMPACT), 1e-9);
-        assertTrue(finisherDrop((F1 + IMPACT) / 2.0) < .5, "slow start, hard end");
+        assertTrue(finisherDrop((F2 + IMPACT) / 2.0) < .5, "slow start, hard end");
     }
 
     @Test void threeBladesLandInTurn() {
@@ -118,7 +131,7 @@ class SwordRainSequenceTest {
         for (BlockPos c : cells) {
             assertTrue(c.getY() <= 70, "never above the point");
             assertTrue(Math.abs(c.getZ() + .5 - point.z) <= 33, "within the length");
-            assertTrue(Math.abs(c.getX() + .5 - point.x) <= 4, "a narrow trench");
+            assertTrue(Math.abs(c.getX() + .5 - point.x) <= 6, "a narrow trench");
             if (c.getX() == 0 && c.getZ() == 40) centreDepth = Math.max(centreDepth, 71 - c.getY());
             if (c.getX() == 0 && c.getZ() == 40 + 31) endDepth = Math.max(endDepth, 71 - c.getY());
         }

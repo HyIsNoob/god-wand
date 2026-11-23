@@ -35,12 +35,14 @@ public final class SwordRainRenderer {
     public record Frame(int casterId, long startedAt, int phase, double age, double attackAge, Vec3 anchor, float yaw, long seed, int skySwords, double radius,
             Vec3 finisher, int featured) {}
     /** A sword the server aimed at a creature: where it lands and the tick it was announced. */
-    public record Hit(Vec3 at, long tick) {}
+    public record Hit(Vec3 at, long tick, int entity) {}
+    /** A sword stuck in a creature: the creature, where the sword's point sits relative to its feet, its direction, when it struck. */
+    public record Stuck(int entity, Vec3 offset, Vec3 dir, long tick) {}
     /** A sword left standing: where its blade meets the ground, its direction (pommel to tip), length and the tick it landed. */
     public record Planted(Vec3 at, Vec3 dir, double length, long tick) {}
 
     private static final net.minecraft.resources.ResourceLocation ATLAS = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("godwand", "textures/misc/sword_rain.png");
-    static final int QUAD_BUDGET = 60000, PLANTED_MAX = 300, PLANTED_FADE = 600, HIT_MEMORY = 40;
+    static final int QUAD_BUDGET = 80000, PLANTED_MAX = 300, PLANTED_FADE = 600, HIT_MEMORY = 40, STUCK_MAX = 400;
 
     private static final class Cast {
         long startedAt, attackAt = -1;
@@ -53,6 +55,7 @@ public final class SwordRainRenderer {
     }
     private static final Map<Integer, Cast> CASTS = new LinkedHashMap<>();
     private static final Deque<Planted> PLANTED = new ArrayDeque<>();
+    private static final Deque<Stuck> STUCK = new ArrayDeque<>();
     private static net.minecraft.client.multiplayer.ClientLevel world;
 
     public static void receive(SwordRainPayload p) {
@@ -70,7 +73,7 @@ public final class SwordRainRenderer {
         c.sky = p.skySwords(); c.radius = p.radius(); c.finisher = new Vec3(p.fx(), p.fy(), p.fz()); c.featured = p.featured();
         if (p.phase() == Phase.ATTACK.ordinal() && c.attackAt < 0) c.attackAt = p.phaseAt();
         if (p.phase() == Phase.END.ordinal() && c.attackAt < 0) c.attackAt = p.phaseAt() - FINISH_TO;
-        for (int i = 0; i < p.hitIds().length; i++) c.hits.add(new Hit(new Vec3(p.hits()[3 * i], p.hits()[3 * i + 1], p.hits()[3 * i + 2]), now));
+        for (int i = 0; i < p.hitIds().length; i++) c.hits.add(new Hit(new Vec3(p.hits()[3 * i], p.hits()[3 * i + 1], p.hits()[3 * i + 2]), now, p.hitIds()[i]));
     }
 
     static Frame frameOf(int id, Cast c, double now) {
@@ -95,7 +98,7 @@ public final class SwordRainRenderer {
         Cast c = CASTS.get(player.getId());
         return c == null ? null : frameOf(player.getId(), c, world.getGameTime() + partial);
     }
-    public static boolean active() { return !CASTS.isEmpty() || !PLANTED.isEmpty(); }
+    public static boolean active() { return !CASTS.isEmpty() || !PLANTED.isEmpty() || !STUCK.isEmpty(); }
 
     /** Keeps at most {@link #PLANTED_MAX} standing swords, dropping the oldest. */
     static void plant(Deque<Planted> planted, Planted p) {
@@ -121,25 +124,34 @@ public final class SwordRainRenderer {
             if (attack >= 0) plantRain(c, (long) attack, now);
             c.hits.removeIf(h -> {
                 double T = fallTicks(c.anchor.y + WALL_UP - h.at().y);
-                if (now - h.tick() == (long) Math.ceil(T)) plant(PLANTED, new Planted(h.at(), SwordRainDraw.hitDir(h.at(), h.tick()), SwordRainDraw.SKY_SWORD * .8, now));
+                if (now - h.tick() == (long) Math.ceil(T)) {
+                    Vec3 dir = SwordRainDraw.hitDir(h.at(), h.tick(), c.yaw);
+                    // It stays in the creature it struck while that lives (owner: creatures bristling with swords), else in the ground.
+                    if (world.getEntity(h.entity()) instanceof net.minecraft.world.entity.LivingEntity l && l.isAlive()) {
+                        STUCK.addLast(new Stuck(h.entity(), h.at().subtract(l.position()), dir, now));
+                        while (STUCK.size() > STUCK_MAX) STUCK.removeFirst();
+                    } else plant(PLANTED, new Planted(h.at(), dir, SwordRainDraw.SKY_SWORD * .8, now));
+                }
                 return now - h.tick() > HIT_MEMORY;
             });
         }
         expire(PLANTED, now);
+        STUCK.removeIf(s -> world.getEntity(s.entity()) == null || now - s.tick() > PLANTED_FADE);
         GateNight.tick(world, Math.max(SilentGateRenderer.night(client, 0), night(client, 0)));
     }
 
-    /** Swords that start to fly this tick get their landing tick; swords that land this tick stand in the ground. */
+    /** Shots that start to fly this tick get their landing tick; shots that land this tick stand in the ground. */
     private static void plantRain(Cast c, long attack, long now) {
-        int[] starts = SwordRainDraw.fallStarts(c.sky);
-        if (c.lands == null) c.lands = new long[c.sky];
-        for (int i = 0; i < c.sky; i++) {
-            if (c.lands[i] != 0 && c.lands[i] != now) continue;
-            if (c.lands[i] == 0 && starts[i] > attack) continue;
-            Vec3 home = skySword(c.anchor, c.yaw, c.seed, i, c.sky, c.radius), dir = SwordRainDraw.wallDir(home, c.finisher, i, c.yaw);
+        int shots = c.sky * SHOTS;
+        int[] starts = SwordRainDraw.fallStarts(shots);
+        if (c.lands == null) c.lands = new long[shots];
+        for (int j = 0; j < shots; j++) {
+            if (c.lands[j] != 0 && c.lands[j] != now) continue;
+            if (c.lands[j] == 0 && starts[j] > attack) continue;
+            Vec3 home = skySword(c.anchor, c.yaw, c.seed, shooter(j, c.sky), c.sky, c.radius), dir = SwordRainDraw.shotDir(home, c.finisher, j, c.yaw);
             double land = SwordRainDraw.landing(home, dir, (x, z) -> groundY(x, z, c.anchor.y), c.anchor.y), path = (home.y - land) / -dir.y;
-            if (c.lands[i] == 0) c.lands[i] = c.attackAt + starts[i] + fallTicks(path);
-            if (c.lands[i] == now) plant(PLANTED, new Planted(home.add(dir.scale(path)), dir, SwordRainDraw.SKY_SWORD, now));
+            if (c.lands[j] == 0) c.lands[j] = c.attackAt + starts[j] + fallTicks(path);
+            if (c.lands[j] == now) plant(PLANTED, new Planted(home.add(dir.scale(path)), dir, SwordRainDraw.SKY_SWORD, now));
         }
     }
 
@@ -151,7 +163,7 @@ public final class SwordRainRenderer {
         return k;
     }
 
-    public static void reset() { CASTS.clear(); PLANTED.clear(); world = null; bloom = null; deferred = null; }
+    public static void reset() { CASTS.clear(); PLANTED.clear(); STUCK.clear(); world = null; bloom = null; deferred = null; }
 
     // ---- world pass ----
 
@@ -201,6 +213,12 @@ public final class SwordRainRenderer {
             if (!PLANTED.isEmpty()) {
                 BufferBuilder b = begin();
                 SwordRainDraw.emitPlanted(b, pose.last().pose(), eye, new ArrayList<>(PLANTED), now);
+                draw(b);
+            }
+            if (!STUCK.isEmpty()) {
+                BufferBuilder b = begin();
+                SwordRainDraw.emitStuck(b, pose.last().pose(), eye, new ArrayList<>(STUCK), id -> world.getEntity(id) instanceof net.minecraft.world.entity.LivingEntity l
+                        ? l.getPosition(partial) : null, now);
                 draw(b);
             }
         } finally {

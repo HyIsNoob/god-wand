@@ -15,29 +15,38 @@ public final class SwordRainSequence {
     public enum Phase { BUILD, WAIT, ATTACK, END }
 
     /** Ticks: the build (click 1 on), the rain after the command, the 開天 finisher right after it, and the way down. */
-    public static final int BUILD_TICKS = 260, ATTACK_TICKS = 190, FINISH_FROM = 190, FINISH_TO = 320, END_TICKS = 40;
+    public static final int BUILD_TICKS = 260, ATTACK_TICKS = 250, FINISH_FROM = 250, FINISH_TO = 420, END_TICKS = 40;
     /** Blocks the caster rises over B1..B2 and stays at until the end. */
     public static final int HOVER = 20, MAX_TASKS_PER_WORLD = 4;
-    /** Build beats (owner's script, 2026-11-22 evening): rising from the ground into an empty sky (B1..B2); arms flung wide, head up, the aura and the great
-     *  ring burst at BANG; the portals open in a wave from the caster outward (WAVE..WAVE + 45, shot B3); the swords come out of them and tremble (B4..). */
-    public static final int B1 = 0, B2 = 60, B3 = 100, B4 = 170, B5 = 225, BANG = 70, WAVE = 100;
-    /** Owner, 2026-11-23: everything slower. The portals open over SPREAD ticks from the caster outward; each sword starts to come out EMERGE ticks
-     *  after its portal and takes EMERGE_TICKS to slide out, only HALF of it (a part of the blade, no more). */
-    public static final int SPREAD = 100, EMERGE = 25, EMERGE_TICKS = 25;
+    /** Build beats (owner's script, 2026-11-23): rising with arms crossed (B1..B2); close on the face, pulling out, the arms thrown up at BANG and the
+     *  camera thrown back, the first portals glinting; a still oblique shot by the wall as the portals spread fast and the swords slide out slowly
+     *  (B3..B4); far and level for the scale (B4..B5); back at the shoulder, looking down at the creatures below (B5..). */
+    public static final int B1 = 0, B2 = 60, B3 = 110, B4 = 175, B5 = 215, BANG = 85, WAVE = 96;
+    /** The portals open over SPREAD ticks from the caster outward (fast); each sword starts to come out EMERGE ticks after its portal and takes
+     *  EMERGE_TICKS to slide out (slowly), only HALF of it (a part of the blade, no more). */
+    public static final int SPREAD = 60, EMERGE = 15, EMERGE_TICKS = 30;
+    /** Each portal fires this many swords, a new one sliding out after each shot (owner: more swords, a longer attack). */
+    public static final int SHOTS = 2;
     public static final double HALF = .45;
-    /** Attack beats (ticks after the command): arms thrown down; up from a creature into the falling swords; across the field; close on a creature hit;
-     *  the storm gathers over the target. */
-    public static final int A1 = 0, A2 = 25, A3 = 70, A4 = 115, A5 = 160, A6 = 185;
-    /** Finisher beats: the middle blade falls from above the storm (F1..IMPACT), tears through it (F2), 開天 (F3), lands (F4 = IMPACT). */
-    public static final int F1 = 190, F2 = 215, F3 = 225, F4 = 235, IMPACT = 235;
+    /** Attack beats (ticks after the command): the hands thrust down beside the caster; low on the ground looking up as swords strike round the lens and
+     *  one into it; the scale of it; creatures bristling with swords; the scale again; the last swords stream up into the sky (A6..F1). */
+    public static final int A1 = 0, A2 = 30, A3 = 80, A4 = 130, A5 = 175, A6 = 215;
+    /** The rain is at its full rate from here (its first 25 ticks are one sword and then another). */
+    public static final int FULL_RAIN = A2 + 25;
+    /** A6..: each portal lets one last sword go, and they all flow up together into the storm over the target, where the giant sword forms (owner: show
+     *  the river of swords, and give the giant sword its reason). Each leaves at its own tick over RISE_SPREAD and takes RISE_TICKS to arrive. */
+    public static final int RISE_SPREAD = 16, RISE_TICKS = 36;
+    /** Finisher beats: the sky closes over (F1); the giant sword comes down out of it, slowly and then faster and faster (F2..IMPACT); 開天 (F3); it lands
+     *  (F4 = IMPACT). */
+    public static final int F1 = 250, F2 = 270, F3 = 319, F4 = 330, IMPACT = 330;
     /** 開天 lands three times (owner, 2026-11-22): the middle blade, then the left, then the right, each with its own impact. */
     public static final int[] IMPACTS = {IMPACT, IMPACT + 25, IMPACT + 50};
     /** Height of the storm over the target, from its base to its top. */
-    public static final double CLOUD_BASE = 95, CLOUD_TOP = 120;
-    public static final double FLANK_SIDE = 28;
+    public static final double CLOUD_BASE = 140, CLOUD_TOP = 175;
+    public static final double FLANK_SIDE = 46;
     /** The wall of portals (owner, 2026-11-23: level with the caster, on one gently curved surface like a curved screen, in order): WALL_W to either
      *  side, WALL_H up and down round WALL_UP above the anchor, WALL_BACK behind the caster, bowing toward them with radius WALL_CURVE. */
-    public static final double WALL_W = 96, WALL_H = 26, WALL_UP = 30, WALL_BACK = 8, WALL_CURVE = 320;
+    public static final double WALL_W = 120, WALL_H = 30, WALL_UP = 34, WALL_BACK = 8, WALL_CURVE = 360;
 
     private static double smooth(double x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
 
@@ -90,15 +99,41 @@ public final class SwordRainSequence {
         return WAVE + grid(count)[Math.floorMod(index, count)][2] * SPREAD;
     }
 
-    /** Cumulative fraction of the sky that has fallen by attack tick t: density rises from .3 at A2 to 1 at A5 and stays until A6. */
+    /** Cumulative share of the shots fired by attack tick t (owner, 2026-11-23: at first one sword and then another, then the whole rain): the rate
+     *  starts at 4% of the full rate at A2 and grows with the square of the time to full at FULL_RAIN (owner: the "many" part sooner), then holds
+     *  until A6. */
     public static double fallen(double t) {
         if (t <= A2) return 0;
         if (t >= A6) return 1;
-        double ramp = A5 - A2, flat = A6 - A5, total = ramp * .65 + flat;
-        double s = Math.min(t, A5) - A2, got = .3 * s + .35 * s * s / ramp;
-        if (t > A5) got += t - A5;
+        double ramp = FULL_RAIN - A2, flat = A6 - FULL_RAIN, total = ramp * (.04 + .32) + flat;
+        double u = Math.min(t, FULL_RAIN) - A2, x = u / ramp, got = ramp * (.04 * x + .32 * x * x * x);
+        if (t > FULL_RAIN) got += t - FULL_RAIN;
         return got / total;
     }
+
+    private static final java.util.Map<Integer, int[]> ORDERS = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Order the portals fire in: shuffled over the whole wall (a fixed shuffle per wall size), so the rain starts here and there and never runs
+     *  in a pattern across it. Shot {@code j} is fired by portal {@code shooter(j, count)}. */
+    public static int shooter(int shot, int count) {
+        int[] order = ORDERS.computeIfAbsent(count, n -> {
+            int[] o = new int[n];
+            for (int i = 0; i < n; i++) o[i] = i;
+            var rng = new java.util.Random(0x5EED_5A0DL ^ n);
+            for (int i = n - 1; i > 0; i--) { int j = rng.nextInt(i + 1), t = o[i]; o[i] = o[j]; o[j] = t; }
+            return o;
+        });
+        return order[Math.floorMod(shot, count)];
+    }
+    /** The shot portal {@code index} fires as its {@code s}-th (0-based): the inverse of {@link #shooter}. */
+    public static int shotOf(int index, int s, int count) {
+        int[] inverse = INVERSES.computeIfAbsent(count, n -> {
+            int[] inv = new int[n];
+            for (int j = 0; j < n; j++) inv[shooter(j, n)] = j;
+            return inv;
+        });
+        return s * count + inverse[Math.floorMod(index, count)];
+    }
+    private static final java.util.Map<Integer, int[]> INVERSES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Sky swords that fall on attack tick {@code attackAge}; over A2..A6 they add up to {@code count} exactly. */
     public static int volley(int attackAge, int count) {
@@ -108,8 +143,8 @@ public final class SwordRainSequence {
     /** Flight time of a falling sword from {@code height} blocks up: 6 blocks a tick, at least 6 ticks. */
     public static int fallTicks(double height) { return Math.max(4, (int) Math.ceil(height / 9)); }
 
-    /** Where the giant sword starts its fall: 220 blocks straight above the point, above the storm (owner: it comes straight down through the clouds). */
-    public static Vec3 finisherFrom(Vec3 caster, Vec3 point) { return point.add(0, 220, 0); }
+    /** Where the giant sword's tip starts its fall: high above the storm, straight over the point (owner: it comes straight down through the clouds). */
+    public static Vec3 finisherFrom(Vec3 caster, Vec3 point) { return point.add(0, 330, 0); }
 
     /** Where blade {@code k} of 開天 lands (0 the middle on the point, 1 left, 2 right, {@link #FLANK_SIDE} across the line from the caster). */
     public static Vec3 bladePoint(Vec3 caster, Vec3 point, int k) {
@@ -127,14 +162,14 @@ public final class SwordRainSequence {
         return u * u * u;
     }
 
-    /** 0..1 of the giant sword's fall over F1..IMPACT: slow at first, hard at the end. */
+    /** 0..1 of the giant sword's fall over F2..IMPACT: it comes down slowly and then faster and faster (owner, 2026-11-23). */
     public static double finisherDrop(double attackAge) {
-        double u = Math.max(0, Math.min(1, (attackAge - F1) / (IMPACT - F1)));
+        double u = Math.max(0, Math.min(1, (attackAge - F2) / (IMPACT - F2)));
         return u * u * u;
     }
 
-    /** Cells of the 開天 fissure: a trench along caster→point centred on the point, {@code length} long, 5 wide (7 near the centre),
-     *  12 deep at the centre tapering to 3 at the ends, its floor jagged by the seed. Never above the point. */
+    /** Cells of the 開天 fissure: a trench along caster→point centred on the point, {@code length} long, 9 wide (11 near the centre),
+     *  18 deep at the centre tapering to 4 at the ends, its floor jagged by the seed. Never above the point. */
     public static List<BlockPos> fissure(Vec3 caster, Vec3 point, int length, long seed) {
         double ax = point.x - caster.x, az = point.z - caster.z, d = Math.hypot(ax, az);
         if (d < 1e-6) { ax = 0; az = 1; d = 1; }
@@ -144,10 +179,10 @@ public final class SwordRainSequence {
         var cells = new LinkedHashSet<BlockPos>();
         for (int s = (int) -half; s <= (int) half; s++) {
             double k = Math.abs(s) / half;
-            int width = Math.abs(s) < length / 8.0 ? 3 : 2;
+            int width = Math.abs(s) < length / 8.0 ? 5 : 4;
             long h = (seed * 31 + s) * 0x9E3779B97F4A7C15L;
             int jag = (int) ((h >>> 61) % 3) - 1;
-            int depth = Math.max(2, (int) Math.round(3 + 9 * (1 - k * k)) + jag);
+            int depth = Math.max(3, (int) Math.round(4 + 14 * (1 - k * k)) + jag);
             for (int lat = -width; lat <= width; lat++) {
                 int col = Math.abs(lat) == width ? depth / 2 : depth;
                 int x = (int) Math.floor(point.x + ax * s + px * lat), z = (int) Math.floor(point.z + az * s + pz * lat);

@@ -237,7 +237,7 @@ public final class SwordRainManager {
         if (age == SwordRainSequence.IMPACTS[0] && !task.impacted) { impact(task); return; }
         if (age == SwordRainSequence.IMPACTS[1]) { flank(task, 1); return; }
         if (age == SwordRainSequence.IMPACTS[2]) { flank(task, 2); return; }
-        int falling = SwordRainSequence.volley(age, task.skySwords);
+        int falling = SwordRainSequence.volley(age, task.skySwords * SwordRainSequence.SHOTS);
         LivingEntity featured = task.featured != null && task.featured.isAlive() ? task.featured : null;
         var ids = new ArrayList<Integer>();
         var hits = new ArrayList<Double>();
@@ -299,6 +299,8 @@ public final class SwordRainManager {
         if (cfg.terrain(cfg.swordTerrainDamage))
             for (var cell : SwordRainSequence.fissure(task.anchor, p, cfg.swordFissureLength, task.seed))
                 SilentGateManager.queueCrater(task.world, task.caster, cell.getCenter(), 0);
+        // Where the giant blade went in: a crater to match its size (owner: terrain damage on the scale of the sword).
+        if (cfg.terrain(cfg.swordTerrainDamage)) SilentGateManager.queueCrater(task.world, task.caster, p, 7);
         fx(task, p, 1f, 30);
     }
 }

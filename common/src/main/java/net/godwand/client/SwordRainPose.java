@@ -12,8 +12,13 @@ public final class SwordRainPose {
     private SwordRainPose() {}
 
     static final Joints HANG = new Joints(-.12f, 0, .22f, -.12f, 0, -.22f, 0),
-            SPREAD = new Joints(-.3f, 0, 1.9f, -.3f, 0, -1.9f, -.65f),
-            WAITING = new Joints(-.25f, 0, 1.45f, -.25f, 0, -1.45f, -.28f),
+            /** Arms folded across the chest while rising (owner, 2026-11-23); the arm cubes cannot bend, so each reaches across in front. */
+            CROSSED = new Joints(-1.3f, -.8f, 0, -1.3f, .8f, 0, .05f),
+            /** Arms thrown up and out, head back. */
+            RAISED = new Joints(-.25f, 0, 2.45f, -.25f, 0, -2.45f, -.6f),
+            SPREAD = new Joints(-.3f, 0, 1.9f, -.3f, 0, -1.9f, -.45f),
+            /** Holding: arms open and lower, looking down at the creatures below (owner: the player looks down too). */
+            WAITING = new Joints(-.25f, 0, 1.35f, -.25f, 0, -1.35f, .5f),
             COMMAND = new Joints(-.85f, 0, .3f, -.85f, 0, -.3f, .6f);
 
     /** Joints of {@code f} at its moment: each move eases in and lands with a small overshoot (GatePose's heavy ease). */
@@ -24,9 +29,10 @@ public final class SwordRainPose {
             if (c < A3) return WAITING.mix(COMMAND, GatePose.heavy(c, 0, 6));
             return COMMAND.mix(WAITING, GatePose.sm(c, A3, A3 + 25));
         }
-        if (a < B2) return HANG;
-        if (a < BUILD_TICKS) return HANG.mix(SPREAD, GatePose.heavy(a, B2, BANG + 4));
-        return SPREAD.mix(WAITING, GatePose.sm(a, BUILD_TICKS, BUILD_TICKS + 12));
+        if (a < BANG - 6) return HANG.mix(CROSSED, GatePose.sm(a, 0, 20));
+        if (a < B4) return CROSSED.mix(RAISED, GatePose.heavy(a, BANG - 6, BANG + 2));
+        if (a < B5) return RAISED.mix(SPREAD, GatePose.sm(a, B4, B4 + 20));
+        return SPREAD.mix(WAITING, GatePose.sm(a, B5, B5 + 20));
     }
 
     public static boolean apply(int casterId, float partial, ModelPart rightArm, ModelPart leftArm, ModelPart body, ModelPart head) {

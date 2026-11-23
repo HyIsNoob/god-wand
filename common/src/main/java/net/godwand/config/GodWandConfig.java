@@ -140,13 +140,13 @@ public final class GodWandConfig {
         public int swordCooldownTicks = 1200;
         public float swordDamage = 40;
         public float swordFinisherDamage = 9999;
-        public int swordFinisherRadius = 12;
+        public int swordFinisherRadius = 24;
         public String swordTargetMode = "hostile";
-        public int swordTargetRadius = 160;
+        public int swordTargetRadius = 224;
         public int swordWaitTicks = 139;
-        public int swordSkySwords = 4000;
+        public int swordSkySwords = 6000;
         public boolean swordTerrainDamage = true;
-        public int swordFissureLength = 64;
+        public int swordFissureLength = 120;
 
         public int blueCooldownTicks = 60;
         public int redCooldownTicks = 80;
@@ -200,12 +200,12 @@ public final class GodWandConfig {
             swordCooldownTicks=Mth.clamp(swordCooldownTicks,0,72000);
             swordDamage=finiteClamp(swordDamage,0,1_000_000,40);
             swordFinisherDamage=finiteClamp(swordFinisherDamage,0,1_000_000,9999);
-            swordFinisherRadius=Mth.clamp(swordFinisherRadius,0,32);
+            swordFinisherRadius=Mth.clamp(swordFinisherRadius,0,48);
             if(!"hostile".equals(swordTargetMode)&&!"all".equals(swordTargetMode))swordTargetMode="hostile";
             swordTargetRadius=Mth.clamp(swordTargetRadius,8,256);
             swordWaitTicks=Mth.clamp(swordWaitTicks,40,1200);
             swordSkySwords=Mth.clamp(swordSkySwords,500,10000);
-            swordFissureLength=Mth.clamp(swordFissureLength,8,96);
+            swordFissureLength=Mth.clamp(swordFissureLength,8,160);
             fugaShockwaveDamageMultiplier=finiteClamp(fugaShockwaveDamageMultiplier,0,1000,.08f);
             blueCooldownTicks=Mth.clamp(blueCooldownTicks,0,72000);
             redCooldownTicks=Mth.clamp(redCooldownTicks,0,72000);
