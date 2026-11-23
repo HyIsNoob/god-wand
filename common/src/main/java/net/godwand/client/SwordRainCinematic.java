@@ -78,8 +78,8 @@ public final class SwordRainCinematic {
                 Vec3 w = wallCentre(g);
                 return look(w.add(g.fw().scale(9)).add(g.r().scale(18)).add(0, -7, 0), w.add(g.r().scale(-10)).add(0, -5, 0));
             }),
-            // 4. Far off and level with the caster, for the scale of it.
-            new Cut("B4 the scale", B4, B5, 1.0, (g, u, t) -> look(g.rel(g.c(), 90 - 6 * u, 45 - 4 * u, 1), g.rel(g.c(), -10, 0, 6))),
+            // 4. Skimming fast over the ground toward the wall, looking up at it and the ring above (ref 20); tilted, shaking.
+            new Cut("B4 skimming the ground", B4, B5, 1.3, (g, u, t) -> look(g.above(g.rel(g.a(), 150 - 95 * u, 20 - 30 * u, 0), 1.3), wallCentre(g).add(0, 22, 0))),
             // 5. Back at the caster's shoulder, looking down at the field as they do.
             new Cut("B5 the shoulder", B5, BUILD_TICKS, .9, (g, u, t) -> {
                 Vec3 eye = g.c().add(0, 1.62, 0);
@@ -90,8 +90,9 @@ public final class SwordRainCinematic {
     static final List<Cut> ATTACK = List.of(
             // 1. Close beside the caster: both hands thrust down, and the shaking as the swords pour out.
             new Cut("A1 hands thrust down", A1, A2, .8, (g, u, t) -> look(g.rel(g.c(), .8, 3.4, 1.3), g.rel(g.c(), .6, 0, 1.0))),
-            // 2. Low on the ground looking up into them; swords strike all round the lens, and one comes straight into it (the frame breaks: the cut).
-            new Cut("A2 from the ground", A2, A3, 1.1, (g, u, t) -> {
+            // 2. Low on the ground far out, the widest lens, looking up at the wall pouring swords; they strike round the lens, and one comes straight into
+            //    it (the frame breaks: the cut).
+            new Cut("A2 from the ground", A2, A3, 1.5, (g, u, t) -> {
                 Vec3 o = SwordRainDraw.lensSpot(g.f(), g.ground());
                 return look(o, o.subtract(SwordRainDraw.straight(g.f().yaw()).scale(40)));
             }),
@@ -214,6 +215,8 @@ public final class SwordRainCinematic {
         for (int k = 1; k < IMPACTS.length; k++) if (lastCmd < IMPACTS[k] && cmd >= IMPACTS[k]) GodWandCinematicEngine.addTrauma(.85f, 24);
         lastAge = age; lastCmd = cmd;
         if (directing() && !menuOpen(client) && directed(f)) GodWandCinematicEngine.setFovPunch((float) lens(f), 2);
+        // The skimming shot shakes as it races over the ground.
+        if (f.phase() == 0 && age >= B4 && age < B5 && (int) age % 2 == 0) GodWandCinematicEngine.addTrauma(.14f, 5);
         // A held use button is one click: holding it does not give the command the instant the wait begins.
         if (f.phase() == 0) client.options.keyUse.setDown(false);
         // B5: the caster's own view turns down onto the field (owner: looking down at the creatures), so the aiming view that follows is the same shot.
@@ -255,6 +258,8 @@ public final class SwordRainCinematic {
         // Waiting for the command: just behind and above the caster, looking where they look (down onto the field), so they can aim 開天.
         if (f != null && (f.phase() == WAIT || f.phase() == 0 && f.age() >= B5) && present(client, f) && !menuOpen(client) && directing() && client.player != null)
             return FugaCinematic.shoulder(client.player.getPosition(delta), client.player.getViewYRot(delta), client.player.getViewXRot(delta));
+        // The skimming shot leans over (a Dutch angle) and rocks.
+        GodWandCinematicEngine.dutch = f != null && active() && f.phase() == 0 && f.age() >= B4 && f.age() < B5 ? (float) (-9 + 3 * Math.sin(f.age() * .2)) : 0;
         if (!active()) return null;
         var level = client.level;
         return cameraFor(f, (x, z) -> level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)));

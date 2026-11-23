@@ -19,7 +19,7 @@ import static net.godwand.skill.SwordRainSequence.*;
 final class SwordRainDraw {
     private SwordRainDraw() {}
 
-    static final int GOLD = 0xFFCF5A, CORE = 0xFFF4D2, DEEP = 0xC98A1B, STEEL = 0xE9E2CF, STEEL_D = 0x9C8F74, WHITE = 0xFFFFFF, DUST = 0xB9B2A2;
+    static final int GOLD = 0xFFCF5A, CORE = 0xFFF4D2, WHITE = 0xFFFFFF, DUST = 0xB9B2A2;
     /** Height of the dial above the anchor; the sky tiers lie under it. */
     static final double DIAL_HEIGHT = 140, GIANT_LENGTH = 260, GIANT_WIDTH = 16, FLANK_LENGTH = 150, SKY_SWORD = 5, LOD_FAR = 90;
     private static final Vec3 UP = new Vec3(0, 1, 0);
@@ -101,7 +101,7 @@ final class SwordRainDraw {
     static void sword(Emit e, Vec3 base, Vec3 dir, double len, double alpha, double trail, int variant) { shown(e, base, dir, len, alpha, trail, 1, variant); }
 
     /** Sword Rain atlas (512x256): the pixel sword (tip at the top), the portal, a soft glow. */
-    static final double ATLAS_W = 1024, ATLAS_H = 256;
+    static final double ATLAS_W = 1024, ATLAS_H = 1024;
     static final int VARIANTS = 6;
     static float su(double px) { return (float) (px / ATLAS_W); }
     static float sv(double px) { return (float) (px / ATLAS_H); }
@@ -381,7 +381,7 @@ final class SwordRainDraw {
     static Vec3 lensSpot(Frame f, Ground ground) {
         double y = Math.toRadians(f.yaw());
         Vec3 fw = new Vec3(-Math.sin(y), 0, Math.cos(y)), r = new Vec3(-fw.z, 0, fw.x);
-        Vec3 p = (f.finisher() == null ? fieldAhead(f.anchor(), f.yaw()) : f.finisher()).subtract(fw.scale(18)).add(r.scale(5));
+        Vec3 p = (f.finisher() == null ? fieldAhead(f.anchor(), f.yaw()) : f.finisher()).add(fw.scale(35)).add(r.scale(5));
         double g = ground == null ? p.y : ground.y(p.x, p.z);
         return new Vec3(p.x, (Double.isFinite(g) ? g : p.y) + 1.4, p.z);
     }
@@ -513,11 +513,11 @@ final class SwordRainDraw {
             double a = (k == 0 ? smooth((c - F1) / (double) (F2 - F1)) : smooth((c - F2) / 15.0)) * gone;
             if (a <= 0) continue;
             Vec3 tip = bladeTip(f, k, ground);
-            double w = GIANT_WIDTH * DESIGNS[k].width();
+            double w = GIANT_WIDTH * (k == 0 ? 1 : .7);
             // Its light is drawn over the storm (the light pass cannot be hidden by the cloud), so until a blade tears through, it has none: only its body,
             // which the cloud covers (owner: nothing seen through the cloud).
             boolean through = c >= tearAt(k) - 1;
-            bigSword(e, tip, axis, k == 0 ? GIANT_LENGTH : FLANK_LENGTH, w, e.layer == 1 && !through ? 0 : a, f.age(), lateral(f), DESIGNS[k]);
+            giantLight(e, tip, axis, k == 0 ? GIANT_LENGTH : FLANK_LENGTH, through ? a : 0, f.age(), k);
             double drop = bladeDrop(c, k);
             if (through && c < IMPACTS[k] && drop > .02) shockRings(e, tip, axis, w, drop, c);
         }
@@ -549,22 +549,6 @@ final class SwordRainDraw {
             Vec3 d0 = a.scale(Math.cos(t0)).add(b.scale(Math.sin(t0))), d1 = a.scale(Math.cos(t1)).add(b.scale(Math.sin(t1)));
             e.tex(c.add(d0.scale(r - w)), c.add(d1.scale(r - w)), c.add(d1.scale(r + w)), c.add(d0.scale(r + w)), GateAtlas.RIM, 0, 1, 0, 1, color, alpha);
         }
-    }
-
-    /** One of the three giant swords: blade steel lit and in shade, guard metal, gem, grip, the colour its edges and fuller glow, how wide it is (of
-     *  {@link #GIANT_WIDTH}) and how far its guard reaches (in widths). Muted, metal colours (owner, 2026-11-23: the last ones looked like toys). */
-    record Design(int steel, int steelDark, int metal, int gem, int grip, int edge, double width, double guard) {}
-    static final Design[] DESIGNS = {
-            // The middle: a broad polished blade, an aged-gold guard, a red stone.
-            new Design(0xD9DEE4, 0x7E8893, 0xB8913E, 0xD8352A, 0x3B2A1C, CORE, 1, 2.6),
-            // Left: a slender pale blade, a silver guard, a jade stone, cool light.
-            new Design(0xE6EEF2, 0x8FA3AE, 0xC7CED4, 0x45D1A6, 0x23343A, 0xC8FFEE, .62, 2.1),
-            // Right: a dark blade, a bronze guard, an ember stone, red-gold light.
-            new Design(0x5E5866, 0x2E2A33, 0x9A6E2A, 0xFF3A20, 0x2A1410, 0xFF7A4A, .75, 2.9)};
-    /** Horizontal unit across the line from the caster to the point: the giant blades turn their broad faces to the caster. */
-    static Vec3 lateral(Frame f) {
-        Vec3 d = new Vec3(f.finisher().x - f.anchor().x, 0, f.finisher().z - f.anchor().z);
-        return d.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : new Vec3(-d.z, 0, d.x).normalize();
     }
 
     /** When blade {@code k} goes through the storm (attack ticks): a few ticks before it lands, the cloud being far above. */
@@ -663,108 +647,34 @@ final class SwordRainDraw {
             e.quad(o.subtract(u).subtract(v), o.add(u).subtract(v), o.add(u).add(v), o.subtract(u).add(v), lit(color, n.normalize(), .35), alpha);
         }
     }
-    /** A solid between two rings of four corners (a tapering beam): its four sides and both ends, each lit by its own normal. */
-    static void prism(Emit e, Vec3[] a, Vec3[] b, int color, double alpha) {
-        Vec3 mid = Vec3.ZERO;
-        for (int i = 0; i < 4; i++) mid = mid.add(a[i]).add(b[i]);
-        mid = mid.scale(1 / 8.0);
-        for (int i = 0; i < 4; i++) {
-            Vec3 p0 = a[i], p1 = a[(i + 1) % 4], p2 = b[(i + 1) % 4], p3 = b[i];
-            face(e, p0, p1, p2, p3, mid, color, alpha);
-        }
-        face(e, a[0], a[1], a[2], a[3], mid, color, alpha);
-        face(e, b[0], b[1], b[2], b[3], mid, color, alpha);
-    }
-    private static void face(Emit e, Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, Vec3 inside, int color, double alpha) {
-        Vec3 n = p1.subtract(p0).cross(p3.subtract(p0));
-        if (n.lengthSqr() < 1e-12) n = p2.subtract(p1).cross(p0.subtract(p1));
-        if (n.lengthSqr() < 1e-12) return;
-        if (n.dot(p0.add(p2).scale(.5).subtract(inside)) < 0) n = n.scale(-1);
-        e.quad(p0, p1, p2, p3, lit(color, n.normalize(), .3), alpha);
-    }
+    /** The colours the three giant blades shine with (their own hues in the atlas). */
+    static final int[] GIANT_GLOW = {CORE, 0xC8FFEE, 0xFF9A6A};
 
-    /** One of 開天's huge swords, tip at {@code tip} (owner, 2026-11-23: "it looks like a toy, redo it, it must have force"). Body (layer 0): a long
-     *  diamond-section blade with narrow edge bevels, a dark fuller down both faces, an ogive point in three stages and a short ricasso at the base; a
-     *  heavy guard whose quillons taper and sweep down toward the blade, a stone set in it; a grip bound in rings; a faceted pommel. Light (layer 1): a
-     *  thin bright line down each edge, runes breathing in the fuller, a soft aura round the blade, the stone's glow and the point's glint. */
-    static void bigSword(Emit e, Vec3 tip, Vec3 axis, double len, double width, double alpha, double age, Vec3 lateral, Design d) {
-        Vec3 side = lateral, face = side.cross(axis).normalize();
-        Vec3 pommel = tip.subtract(axis.scale(len));
-        java.util.function.DoubleFunction<Vec3> at = u -> pommel.add(axis.scale(len * u));
-        double w = width, t = width * .17;
-        // Blade stations (share of the length from the pommel) and their half width: ricasso, the blade, the three stages of the point.
-        double[] u = {.235, .27, .84, .91, .96, 1};
-        double[] hw = {w * .78, w, w * .9, w * .66, w * .32, 0};
-        if (e.body()) {
-            for (int s = 0; s + 1 < u.length; s++) {
-                Vec3 c0 = at.apply(u[s]), c1 = at.apply(u[s + 1]);
-                Vec3[] r0 = section(c0, side, face, hw[s], t * hw[s] / w), r1 = section(c1, side, face, hw[s + 1], t * hw[s + 1] / w);
-                for (int i = 0; i < 8; i++) {
-                    Vec3 p0 = r0[i], p1 = r0[(i + 1) % 8], p2 = r1[(i + 1) % 8], p3 = r1[i];
-                    boolean bevel = i % 4 == 0 || i % 4 == 3;
-                    face(e, p0, p1, p2, p3, c0.add(c1).scale(.5), bevel ? lighten(d.steel(), 1.08) : i < 4 ? d.steel() : d.steelDark(), alpha);
-                }
+    /** One of 開天's huge swords of light (owner, 2026-11-23: the steel model looked ugly; swords of light like the rain's), tip at {@code tip}: its own
+     *  design from the atlas (192x768 at 192*k, 256), turned about its axis to face the lens, with a second, wider and fainter copy behind it as its
+     *  glow, a slow breath through it, and the point's glint. Before it has torn through the storm it shows nothing (alpha 0). */
+    static void giantLight(Emit e, Vec3 tip, Vec3 axis, double len, double alpha, double age, int k) {
+        if (alpha <= 0) return;
+        Vec3 pommel = tip.subtract(axis.scale(len)), mid = tip.subtract(axis.scale(len / 2));
+        if (e.swords()) {
+            Vec3 s = axis.cross(mid.subtract(e.eye));
+            if (s.lengthSqr() < 1e-10) return;
+            s = s.normalize();
+            double breath = .85 + .15 * Math.sin(age * .2 + k);
+            float u0 = su(192 * k), u1 = su(192 * k + 192), v0 = sv(256), v1 = sv(1024);
+            for (int pass = 0; pass < 2; pass++) {
+                Vec3 w = s.scale(len / 8 * (pass == 0 ? 1.18 : 1)), out = axis.scale(pass == 0 ? len * .04 : 0);
+                double a = alpha * (pass == 0 ? .35 : 1) * breath;
+                Vec3 b = pommel.subtract(out), t = tip.add(out);
+                e.vertex(b.subtract(w), 0xFFFFFF, a, u0, v1); e.vertex(b.add(w), 0xFFFFFF, a, u1, v1);
+                e.vertex(t.add(w), 0xFFFFFF, a, u1, v0); e.vertex(t.subtract(w), 0xFFFFFF, a, u0, v0);
+                e.quads++;
             }
-            // The fuller, a dark groove down both faces.
-            for (int sgn = -1; sgn <= 1; sgn += 2) {
-                Vec3 lift = face.scale(sgn * t * 1.02), fw = side.scale(w * .12);
-                Vec3 a0 = at.apply(.29).add(lift), a1 = at.apply(.78).add(lift);
-                e.quad(a0.subtract(fw), a0.add(fw), a1.add(fw.scale(.7)), a1.subtract(fw.scale(.7)), lighten(d.steelDark(), .7), alpha);
-            }
-            // Guard: a heavy centre block, and quillons tapering out and sweeping down toward the blade.
-            Vec3 g = at.apply(.215);
-            box(e, g, side.scale(w * .55), axis.scale(len * .022), face.scale(t * 2.6), d.metal(), alpha);
-            for (int sgn = -1; sgn <= 1; sgn += 2) {
-                Vec3 out = side.scale(sgn);
-                Vec3 base = g.add(out.scale(w * .5)), end = g.add(out.scale(w * d.guard())).add(axis.scale(len * .035));
-                Vec3[] a = ring4(base, axis, face, len * .02, t * 2.3), b = ring4(end, axis, face, len * .008, t * 1.1);
-                prism(e, a, b, d.metal(), alpha);
-            }
-            box(e, g.add(face.scale(t * 2.7)), side.scale(w * .2), axis.scale(len * .012), face.scale(t * .35), d.gem(), alpha);
-            box(e, g.add(face.scale(-t * 2.7)), side.scale(w * .2), axis.scale(len * .012), face.scale(t * .35), d.gem(), alpha);
-            // Grip with rings, and the pommel turned 45 degrees so it shows facets.
-            Vec3 g0 = at.apply(.19), g1 = at.apply(.05);
-            box(e, g0.add(g1).scale(.5), side.scale(w * .26), axis.scale(g0.distanceTo(g1) / 2), face.scale(w * .26), d.grip(), alpha);
-            for (int i = 1; i < 8; i++) box(e, lerp(g0, g1, i / 8.0), side.scale(w * .29), axis.scale(len * .004), face.scale(w * .29), d.metal(), alpha);
-            Vec3 pa = side.add(face).normalize(), pb = side.subtract(face).normalize();
-            box(e, at.apply(.025), pa.scale(w * .42), axis.scale(len * .025), pb.scale(w * .42), d.metal(), alpha);
         }
         if (e.glow()) {
-            for (int sgn = -1; sgn <= 1; sgn += 2) {
-                Vec3 prev = null;
-                for (int s = 1; s < u.length; s++) {
-                    Vec3 edge = at.apply(u[s]).add(side.scale(sgn * hw[s] * 1.01));
-                    if (prev != null) {
-                        Vec3 n = edge.subtract(prev).cross(prev.subtract(e.eye));
-                        if (n.lengthSqr() > 1e-8) { n = n.normalize().scale(w * .03); e.quad(prev.subtract(n), prev.add(n), edge.add(n), edge.subtract(n), d.edge(), .5 * alpha); }
-                    }
-                    prev = edge;
-                }
-            }
-            for (int i = 0; i < 14; i++) {
-                double v = .3 + .47 * (i + .5) / 14, pulse = .45 + .55 * Math.sin(age * .25 - i * .7);
-                for (int sgn = -1; sgn <= 1; sgn += 2) e.sprite(at.apply(v).add(face.scale(sgn * t * 1.06)), w * .22, alpha * pulse * .8, d.edge(), GateAtlas.STAR);
-            }
-            Vec3 mid = at.apply(.6), aura = axis.cross(mid.subtract(e.eye));
-            if (aura.lengthSqr() > 1e-8) {
-                Vec3 gs = aura.normalize().scale(w * 2.2), b0 = at.apply(.27);
-                e.grad(b0.subtract(gs), b0, tip, tip, d.edge(), 0, .18 * alpha, .14 * alpha, 0);
-                e.grad(b0, b0.add(gs), tip, tip, d.edge(), .18 * alpha, 0, 0, .14 * alpha);
-            }
-            e.sprite(at.apply(.215).add(face.scale(t * 2.9)), w * .8, .7 * alpha, d.gem(), GateAtlas.GLOW);
-            e.sprite(tip, width * 1.4, .7 * alpha, CORE, GateAtlas.GLOW);
+            e.sprite(tip, len * .07, .8 * alpha, GIANT_GLOW[k], GateAtlas.GLOW);
+            e.sprite(tip, len * .03, alpha, WHITE, GateAtlas.STAR);
         }
-    }
-    /** Eight corners of the blade's section at {@code c}: edge, bevel, ridge, bevel round the front, then round the back. */
-    private static Vec3[] section(Vec3 c, Vec3 side, Vec3 face, double hw, double t) {
-        return new Vec3[]{c.add(side.scale(-hw)), c.add(side.scale(-hw * .78)).add(face.scale(t * .55)), c.add(face.scale(t)), c.add(side.scale(hw * .78)).add(face.scale(t * .55)),
-                c.add(side.scale(hw)), c.add(side.scale(hw * .78)).add(face.scale(-t * .55)), c.add(face.scale(-t)), c.add(side.scale(-hw * .78)).add(face.scale(-t * .55))};
-    }
-    private static Vec3[] ring4(Vec3 c, Vec3 a, Vec3 b, double ha, double hb) {
-        return new Vec3[]{c.add(a.scale(-ha)).add(b.scale(-hb)), c.add(a.scale(ha)).add(b.scale(-hb)), c.add(a.scale(ha)).add(b.scale(hb)), c.add(a.scale(-ha)).add(b.scale(hb))};
-    }
-    private static int lighten(int c, double k) {
-        return (Math.min(255, (int) (((c >> 16) & 255) * k)) << 16) | (Math.min(255, (int) (((c >> 8) & 255) * k)) << 8) | Math.min(255, (int) ((c & 255) * k));
     }
 
     /** Each blade's blow throws up real lumps of the ground (owner: more force): solid blocks of earth, stone and turf flung out and spinning, falling

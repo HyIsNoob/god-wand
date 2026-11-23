@@ -30,9 +30,9 @@ public final class SwordRainSequence {
     public static final double HALF = .45;
     /** Attack beats (ticks after the command): the hands thrust down beside the caster; low on the ground looking up as swords strike round the lens and
      *  one into it; the scale of it; creatures bristling with swords; the scale again; the last swords stream up into the sky (A6..F1). */
-    public static final int A1 = 0, A2 = 30, A3 = 80, A4 = 130, A5 = 175, A6 = 215;
-    /** The rain is at its full rate from here (its first 25 ticks are one sword and then another). */
-    public static final int FULL_RAIN = A2 + 25;
+    public static final int A1 = 0, A2 = 60, A3 = 105, A4 = 150, A5 = 190, A6 = 228;
+    /** The rain starts in the first shot (owner: hold it, to see the first swords fly) and is at its full rate from FULL_RAIN. */
+    public static final int RAIN_FROM = 8, FULL_RAIN = RAIN_FROM + 40;
     /** A6..: each portal lets one last sword go, and they all flow up together into the storm over the target, where the giant sword forms (owner: show
      *  the river of swords, and give the giant sword its reason). Each leaves at its own tick over RISE_SPREAD and takes RISE_TICKS to arrive. */
     public static final int RISE_SPREAD = 16, RISE_TICKS = 36;
@@ -103,10 +103,10 @@ public final class SwordRainSequence {
      *  starts at 4% of the full rate at A2 and grows with the square of the time to full at FULL_RAIN (owner: the "many" part sooner), then holds
      *  until A6. */
     public static double fallen(double t) {
-        if (t <= A2) return 0;
+        if (t <= RAIN_FROM) return 0;
         if (t >= A6) return 1;
-        double ramp = FULL_RAIN - A2, flat = A6 - FULL_RAIN, total = ramp * (.04 + .32) + flat;
-        double u = Math.min(t, FULL_RAIN) - A2, x = u / ramp, got = ramp * (.04 * x + .32 * x * x * x);
+        double ramp = FULL_RAIN - RAIN_FROM, flat = A6 - FULL_RAIN, total = ramp * (.04 + .32) + flat;
+        double u = Math.min(t, FULL_RAIN) - RAIN_FROM, x = u / ramp, got = ramp * (.04 * x + .32 * x * x * x);
         if (t > FULL_RAIN) got += t - FULL_RAIN;
         return got / total;
     }

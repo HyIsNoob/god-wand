@@ -17,16 +17,17 @@ public final class SwordRainPose {
             /** Arms thrown up and out, head back. */
             RAISED = new Joints(-.25f, 0, 2.45f, -.25f, 0, -2.45f, -.6f),
             SPREAD = new Joints(-.3f, 0, 1.9f, -.3f, 0, -1.9f, -.45f),
-            /** Holding: arms open and lower, looking down at the creatures below (owner: the player looks down too). */
-            WAITING = new Joints(-.25f, 0, 1.35f, -.25f, 0, -1.35f, .5f),
-            COMMAND = new Joints(-.85f, 0, .3f, -.85f, 0, -.3f, .6f);
+            /** Holding (owner, 2026-11-23): the left arm hanging loose, the right raised straight up (not out to the side), looking down at the creatures. */
+            WAITING = new Joints(-3.05f, 0, .08f, -.06f, 0, -.12f, .5f),
+            /** The command: the raised arm slammed down across the body, a hard diagonal. */
+            COMMAND = new Joints(-.55f, .45f, -.35f, -.1f, 0, -.15f, .6f);
 
     /** Joints of {@code f} at its moment: each move eases in and lands with a small overshoot (GatePose's heavy ease). */
     static Joints joints(Frame f) {
         double a = f.age(), c = f.attackAge();
         if (c >= 0) {
             if (c >= FINISH_TO) return COMMAND.mix(HANG, GatePose.sm(c, FINISH_TO, FINISH_TO + 20));
-            if (c < A3) return WAITING.mix(COMMAND, GatePose.heavy(c, 0, 6));
+            if (c < A3) return WAITING.mix(COMMAND, GatePose.heavy(c, 0, 4));
             return COMMAND.mix(WAITING, GatePose.sm(c, A3, A3 + 25));
         }
         if (a < BANG - 6) return HANG.mix(CROSSED, GatePose.sm(a, 0, 20));

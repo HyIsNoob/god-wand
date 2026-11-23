@@ -188,7 +188,10 @@ public class GodWandCinematicEngine {
     /**
      * Áp dụng Trauma Screen Shake vào ma trận Camera (Gọi từ GameRendererMixin.tiltViewWhenHurt)
      */
+    /** A directed shot's tilt in degrees (a Dutch angle), set every frame by the shot that wants it and 0 otherwise. */
+    public static float dutch;
     public static void applyScreenShake(PoseStack matrices, float tickDelta) {
+        if (dutch != 0) matrices.mulPose(Axis.ZP.rotationDegrees(dutch));
         if (trauma <= 0.001f) return;
 
         // Mô hình phi tuyến tính Trauma² giúp rung chấn mạnh mẽ, gãy gọn ở mức cao

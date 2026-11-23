@@ -67,18 +67,18 @@ class SwordRainSequenceTest {
             for (int t = 0; t < ATTACK_TICKS + 40; t++) {
                 int v = volley(t, count);
                 assertTrue(v >= 0);
-                if (t < A2 || t >= A6) assertEquals(0, v, "t=" + t);
+                if (t < RAIN_FROM || t >= A6) assertEquals(0, v, "t=" + t);
                 sum += v;
             }
             assertEquals(count, sum);
         }
-        assertTrue(volley(A5, 4000) > volley(A2, 4000), "the rain thickens");
+        assertTrue(volley(A5, 4000) > volley(RAIN_FROM, 4000), "the rain thickens");
     }
 
     @Test void firingStartsThinAndIsShuffled() {
         int n = 6000;
-        assertTrue(volley(A2 + 2, n * SHOTS) < volley(FULL_RAIN, n * SHOTS) / 10, "one sword and then another at first, the whole rain later");
-        assertTrue(FULL_RAIN < A3, "the whole rain soon after");
+        assertTrue(volley(RAIN_FROM + 2, n * SHOTS) < volley(FULL_RAIN, n * SHOTS) / 10, "one sword and then another at first, the whole rain later");
+        assertTrue(FULL_RAIN < A2, "the whole rain soon after, while the first shot still holds");
         var seen = new java.util.HashSet<Integer>();
         for (int j = 0; j < n; j++) seen.add(shooter(j, n));
         assertEquals(n, seen.size(), "every portal fires");

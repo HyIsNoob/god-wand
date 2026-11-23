@@ -1,12 +1,12 @@
 """Author the Sword Rain atlas: a pixel-art light sword with its glow baked in, a golden ripple portal, a soft glow.
-Optional tooling: Python + Pillow + numpy. Writes common/src/main/resources/assets/godwand/textures/misc/sword_rain.png (1024x256 RGBA).
+Optional tooling: Python + Pillow + numpy. Writes common/src/main/resources/assets/godwand/textures/misc/sword_rain.png (1024x1024 RGBA).
 Regions (kept in step with SwordRainDraw): six SWORDs at 64*v,0,64,256 (tip at the top), PORTAL 384,0,192,192, GLOW 576,0,64,64."""
 from pathlib import Path
 import math
 import numpy as np
 from PIL import Image, ImageFilter
 
-W, H = 1024, 256
+W, H = 1024, 1024
 atlas = Image.new('RGBA', (W, H))
 
 # --- six swords of light ("kiếm khí", owner 2026-11-23): a sword's own silhouette, smooth, one colour, a little see-through; drawn 4x and scaled down
@@ -55,12 +55,20 @@ def flame(d, P):
     blade(d, P, 4, 176, 9, curve=lambda y: 1.8 * math.sin(y * .12)); guard_grip_pommel(d, P, 176, 28, 226)
 
 for v, make in enumerate((longsword, jian, greatsword, saber, spear, flame)):
-    mask = silhouette(make).resize((64, 256), Image.LANCZOS)
+    big4 = silhouette(make)
+    mask = big4.resize((64, 256), Image.LANCZOS)
+    core = big4.filter(ImageFilter.MinFilter(13)).filter(ImageFilter.GaussianBlur(6)).resize((64, 256), Image.LANCZOS)
     m = np.array(mask, np.float32) / 255
+    c = np.array(core, np.float32) / 255
+    inner = np.array(mask.filter(ImageFilter.MinFilter(3)), np.float32) / 255
+    rim = np.clip(m - inner, 0, 1)
     glow = np.array(mask.filter(ImageFilter.GaussianBlur(6)), np.float32) / 255
-    alpha = np.clip(m * .78 + glow * .45 * (1 - m), 0, 1)
+    # Owner, 2026-11-23: the plain silhouettes looked poor. One hue still, shaped by light: a white-hot ridge down the middle, a bright rim, the body
+    # between them see-through.
+    alpha = np.clip(m * .55 + c * .35 + rim * .45 + glow * .4 * (1 - m), 0, 1)
+    white = np.clip(c * .4 + rim * .35, 0, 1)
     rgba = np.zeros((256, 64, 4), np.float32)
-    rgba[..., 0], rgba[..., 1], rgba[..., 2] = QI
+    for ch in range(3): rgba[..., ch] = QI[ch] + (255 - QI[ch]) * white
     rgba[..., 3] = alpha * 255
     atlas.alpha_composite(Image.fromarray(rgba.astype(np.uint8)), (64 * v, 0))
 
@@ -110,6 +118,57 @@ pc = np.zeros((P, P, 4), np.float32)
 pc[..., 0:3] = 255
 pc[..., 3] = puff * 255
 atlas.alpha_composite(Image.fromarray(pc.astype(np.uint8)), (640, 0))
+
+# --- three giant swords of light for 開天 (owner, 2026-11-23: the steel model looked ugly): each 192x768 at (192*k, 256), tip up. One hue each, shaped
+#     by light: a soft halo, a see-through blade, a white-hot ridge, bright edges, runes down the fuller, an ornate guard with a burning stone. ---
+GIANTS = [((255, 214, 120), 34, 'winged'), ((190, 255, 228), 22, 'round'), ((255, 140, 80), 28, 'swept')]
+GK = 4
+for k, (hue, half, guard) in enumerate(GIANTS):
+    w, h = 192 * GK, 768 * GK
+    sil = Image.new('L', (w, h)); d = ImageDraw.Draw(sil)
+    cx = w / 2
+    tip, gy, grip_end = 10 * GK, 560 * GK, 700 * GK
+    hw = half * GK
+    # Blade: straight sides, a long ogive point.
+    pts = []
+    for y in range(tip, gy + 1, 8):
+        u = (y - tip) / (gy - tip)
+        ww = hw * (min(1, u / .16) ** .6) * (1 - .1 * u)
+        pts.append((cx - ww, y))
+    d.polygon(pts + [(2 * cx - x, y) for x, y in reversed(pts)], fill=255)
+    # Guard.
+    gw = hw * (3.1 if guard != 'round' else 2.2)
+    if guard == 'winged':
+        d.polygon([(cx - gw, gy - 26 * GK), (cx - hw, gy), (cx + hw, gy), (cx + gw, gy - 26 * GK), (cx + gw * .8, gy + 14 * GK), (cx - gw * .8, gy + 14 * GK)], fill=255)
+    elif guard == 'round':
+        d.ellipse([cx - gw, gy - 10 * GK, cx + gw, gy + 22 * GK], fill=255)
+    else:
+        d.polygon([(cx - gw, gy + 30 * GK), (cx - hw * .9, gy - 4 * GK), (cx + hw * .9, gy - 4 * GK), (cx + gw, gy + 30 * GK), (cx + gw * .7, gy + 16 * GK), (cx - gw * .7, gy + 16 * GK)], fill=255)
+    d.rectangle([cx - 7 * GK, gy + 14 * GK, cx + 7 * GK, grip_end], fill=255)
+    for ry in range(gy + 30 * GK, grip_end, 18 * GK): d.rectangle([cx - 10 * GK, ry, cx + 10 * GK, ry + 5 * GK], fill=255)
+    d.ellipse([cx - 16 * GK, grip_end - 6 * GK, cx + 16 * GK, grip_end + 26 * GK], fill=255)
+    # Runes down the fuller: short strokes.
+    runes = Image.new('L', (w, h)); rd = ImageDraw.Draw(runes)
+    rr = np.random.default_rng(31 + k)
+    for y in range(90 * GK, gy - 40 * GK, 26 * GK):
+        for _ in range(3):
+            x0, y0 = cx + rr.uniform(-6, 6) * GK, y + rr.uniform(0, 18) * GK
+            rd.line([(x0, y0), (x0 + rr.uniform(-7, 7) * GK, y0 + rr.uniform(3, 9) * GK)], fill=255, width=2 * GK)
+    stone = Image.new('L', (w, h)); ImageDraw.Draw(stone).ellipse([cx - 9 * GK, gy - 4 * GK, cx + 9 * GK, gy + 14 * GK], fill=255)
+    sm = sil.resize((192, 768), Image.LANCZOS)
+    core = sil.filter(ImageFilter.MinFilter(41)).filter(ImageFilter.GaussianBlur(14)).resize((192, 768), Image.LANCZOS)
+    m = np.array(sm, np.float32) / 255
+    c = np.array(core, np.float32) / 255
+    rim = np.clip(m - np.array(sm.filter(ImageFilter.MinFilter(5)), np.float32) / 255, 0, 1)
+    glow = np.array(sm.filter(ImageFilter.GaussianBlur(14)), np.float32) / 255
+    rn = np.array(runes.resize((192, 768), Image.LANCZOS), np.float32) / 255
+    st = np.array(stone.resize((192, 768), Image.LANCZOS).filter(ImageFilter.GaussianBlur(2)), np.float32) / 255
+    alpha = np.clip(m * .45 + c * .5 + rim * .6 + rn * .8 + st + glow * .45 * (1 - m), 0, 1)
+    white = np.clip(c * .7 + rim * .6 + rn * .9 + st * .4, 0, 1)
+    g = np.zeros((768, 192, 4), np.float32)
+    for ch in range(3): g[..., ch] = hue[ch] + (255 - hue[ch]) * white
+    g[..., 3] = alpha * 255
+    atlas.alpha_composite(Image.fromarray(g.astype(np.uint8)), (192 * k, 256))
 
 out = Path(__file__).resolve().parents[1] / 'common/src/main/resources/assets/godwand/textures/misc/sword_rain.png'
 out.parent.mkdir(parents=True, exist_ok=True)
