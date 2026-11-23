@@ -15,54 +15,77 @@ public final class SwordRainSequence {
     public enum Phase { BUILD, WAIT, ATTACK, END }
 
     /** Ticks: the build (click 1 on), the rain after the command, the 開天 finisher right after it, and the way down. */
-    public static final int BUILD_TICKS = 150, ATTACK_TICKS = 120, FINISH_FROM = 120, FINISH_TO = 215, END_TICKS = 40;
+    public static final int BUILD_TICKS = 260, ATTACK_TICKS = 190, FINISH_FROM = 190, FINISH_TO = 320, END_TICKS = 40;
     /** Blocks the caster rises over B1..B2 and stays at until the end. */
     public static final int HOVER = 20, MAX_TASKS_PER_WORLD = 4;
     /** Build beats (owner's script, 2026-11-22 evening): rising from the ground into an empty sky (B1..B2); arms flung wide, head up, the aura and the great
      *  ring burst at BANG; the portals open in a wave from the caster outward (WAVE..WAVE + 45, shot B3); the swords come out of them and tremble (B4..). */
-    public static final int B1 = 0, B2 = 40, B3 = 70, B4 = 105, BANG = 48, WAVE = 58, EMERGE = 28;
+    public static final int B1 = 0, B2 = 60, B3 = 100, B4 = 170, B5 = 225, BANG = 70, WAVE = 100;
+    /** Owner, 2026-11-23: everything slower. The portals open over SPREAD ticks from the caster outward; each sword starts to come out EMERGE ticks
+     *  after its portal and takes EMERGE_TICKS to slide out, only HALF of it (a part of the blade, no more). */
+    public static final int SPREAD = 100, EMERGE = 25, EMERGE_TICKS = 25;
+    public static final double HALF = .45;
     /** Attack beats (ticks after the command): arms thrown down; up from a creature into the falling swords; across the field; close on a creature hit;
      *  the storm gathers over the target. */
-    public static final int A1 = 0, A2 = 14, A3 = 44, A4 = 74, A5 = 104, A6 = 118;
+    public static final int A1 = 0, A2 = 25, A3 = 70, A4 = 115, A5 = 160, A6 = 185;
     /** Finisher beats: the middle blade falls from above the storm (F1..IMPACT), tears through it (F2), 開天 (F3), lands (F4 = IMPACT). */
-    public static final int F1 = 120, F2 = 135, F3 = 141, F4 = 150, IMPACT = 150;
+    public static final int F1 = 190, F2 = 215, F3 = 225, F4 = 235, IMPACT = 235;
     /** 開天 lands three times (owner, 2026-11-22): the middle blade, then the left, then the right, each with its own impact. */
-    public static final int[] IMPACTS = {IMPACT, IMPACT + 18, IMPACT + 36};
+    public static final int[] IMPACTS = {IMPACT, IMPACT + 25, IMPACT + 50};
     /** Height of the storm over the target, from its base to its top. */
     public static final double CLOUD_BASE = 95, CLOUD_TOP = 120;
     public static final double FLANK_SIDE = 28;
-    /** The wall of portals (owner, 2026-11-23, refs 14 and 15: not a canopy overhead but level with the caster): an ellipse WALL_W to either side and
-     *  WALL_H up and down round a point WALL_UP above the anchor, WALL_BACK behind the caster, three layers 5 blocks apart, its ends curving forward. */
-    public static final double WALL_W = 120, WALL_H = 26, WALL_UP = 30, WALL_BACK = 8, WALL_CURVE = 180;
-    private static final double R2_A = 0.7548776662466927, R2_B = 0.5698402909980532;
+    /** The wall of portals (owner, 2026-11-23: level with the caster, on one gently curved surface like a curved screen, in order): WALL_W to either
+     *  side, WALL_H up and down round WALL_UP above the anchor, WALL_BACK behind the caster, bowing toward them with radius WALL_CURVE. */
+    public static final double WALL_W = 96, WALL_H = 26, WALL_UP = 30, WALL_BACK = 8, WALL_CURVE = 320;
 
     private static double smooth(double x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
-    private static double frac(double x) { return x - Math.floor(x); }
 
-    /** Blocks above the anchor: up over B1..B2, held, down over the END ({@code endAge < 0} while not ending). */
+    /** Blocks above the anchor: up over B1..B2 (slowly), held, down over the END ({@code endAge < 0} while not ending). */
     public static double hover(double buildAge, double endAge) {
         double up = HOVER * smooth((buildAge - B1) / (B2 - B1));
         return endAge < 0 ? up : up * (1 - smooth(endAge / END_TICKS));
     }
 
-    /** Fraction of the field radius (0 centre .. 1 rim) of sky sword {@code index}: sqrt of an R2 coordinate, so the disc is covered evenly. */
-    private static double radial(int index) { return Math.sqrt(frac(.5 + R2_A * (index + 1))); }
 
-    /** Home of sword {@code index} in the wall: an R2 low-discrepancy point of the ellipse (so any number of swords covers it evenly), on one of three
-     *  layers. {@code radius} is the target field's, kept for the callers that iterate a cast's swords. */
+    private static final java.util.Map<Integer, double[][]> GRIDS = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The wall's cells for {@code count} swords: a honeycomb filling the wall, nearest the caster first; each {x across, h above WALL_UP, share of
+     *  the spread 0..1}. The spread starts at the caster's height in the middle. */
+    static double[][] grid(int count) {
+        return GRIDS.computeIfAbsent(count, n -> {
+            double s = Math.sqrt(2 * WALL_W * 2 * WALL_H / (n * .866));
+            while (true) {
+                var cells = new java.util.ArrayList<double[]>();
+                for (int j = 0; ; j++) {
+                    double h = -WALL_H + j * s * .866;
+                    if (h > WALL_H) break;
+                    for (double x = -WALL_W + (j % 2) * s / 2; x <= WALL_W; x += s) cells.add(new double[]{x, h, 0});
+                }
+                if (cells.size() < n) { s *= .98; continue; }
+                double oh = HOVER - WALL_UP;
+                cells.sort(java.util.Comparator.comparingDouble(c -> Math.hypot(c[0], c[1] - oh)));
+                double[][] out = cells.subList(0, n).toArray(new double[0][]);
+                double far = Math.hypot(out[n - 1][0], out[n - 1][1] - oh);
+                for (double[] c : out) c[2] = Math.hypot(c[0], c[1] - oh) / far;
+                return out;
+            }
+        });
+    }
+
+    /** Home of sword {@code index} in the wall: its honeycomb cell on the gently curved surface. {@code radius} is the target field's, kept for the
+     *  callers that iterate a cast's swords. */
     public static Vec3 skySword(Vec3 anchor, float yaw, long seed, int index, int count, double radius) {
-        double r = radial(index), a = Math.PI * 2 * frac(.5 + R2_B * (index + 1) + (seed & 1023) / 1024.0);
-        double x = Math.cos(a) * r * WALL_W, h = Math.sin(a) * r * WALL_H;
-        double back = WALL_BACK + 5 * Math.floorMod(index, 3) - x * x / (2 * WALL_CURVE);
+        double[] cell = grid(count)[Math.floorMod(index, count)];
+        double x = cell[0], h = cell[1];
+        double back = WALL_BACK - x * x / (2 * WALL_CURVE);
         double yr = Math.toRadians(yaw);
         double fx = -Math.sin(yr), fz = Math.cos(yr), rx = -fz, rz = fx;
         return new Vec3(anchor.x + rx * x - fx * back, anchor.y + WALL_UP + h, anchor.z + rz * x - fz * back);
     }
 
-    /** Tick at which the portal of sky sword {@code index} opens: a wave from the caster outward over WAVE..WAVE + 45; its sword comes out
-     *  {@link #EMERGE} ticks later. */
+    /** Tick at which the portal of sword {@code index} opens: the spread runs from the caster outward over WAVE..WAVE + SPREAD. */
     public static double skySwordBorn(int index, int count) {
-        return WAVE + radial(index) * 45;
+        return WAVE + grid(count)[Math.floorMod(index, count)][2] * SPREAD;
     }
 
     /** Cumulative fraction of the sky that has fallen by attack tick t: density rises from .3 at A2 to 1 at A5 and stays until A6. */

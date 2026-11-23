@@ -27,7 +27,7 @@ public final class SwordRainCinematic {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final int WAIT = Phase.WAIT.ordinal(), ATTACKING = Phase.ATTACK.ordinal();
     /** Attack ticks during which 開天 is stamped on the screen: the blade is about to land. */
-    static final int KAITIAN_FROM = 141, KAITIAN_TO = 151;
+    static final int KAITIAN_FROM = 225, KAITIAN_TO = 236;
     private static final ResourceLocation KAITIAN = ResourceLocation.fromNamespaceAndPath("godwand", "textures/gui/kaitian.png");
     private static final int KAITIAN_W = 512, KAITIAN_H = 256;
     private static long cast = Long.MIN_VALUE, cancelSent = Long.MIN_VALUE, beatCast = Long.MIN_VALUE;
@@ -57,16 +57,29 @@ public final class SwordRainCinematic {
     record Cut(String name, int t0, int t1, double lens, Path path) {}
     private static double ease(double u) { return u * u * (3 - 2 * u); }
 
+    /** Middle of the wall of portals, at the height of its centre. */
+    private static Vec3 wallCentre(Rig g) { return g.a().add(g.fw().scale(-WALL_BACK)).add(0, WALL_UP, 0); }
+
     static final List<Cut> BUILD = List.of(
-            // Close and square on as the caster rises off the ground into an empty sky, dust and light streaming up round them.
-            new Cut("B1 rise", B1, B2, .8, (g, u, t) -> look(g.rel(g.a(), 4.2 - .6 * u, .3, 1.2 + 4 * u * u), g.c().add(0, 1.5, 0))),
-            // Arms flung wide, head back (the pose of someone who cannot lose); the aura throws the camera back, still square on, and the ring bursts above.
+            // Low by the ground, square on, tilting up slowly as the caster rises into an empty sky, dust and light streaming up round them.
+            new Cut("B1 rise", B1, B2, .8, (g, u, t) -> look(g.rel(g.a(), 4.6 - .8 * u, .3, 1.2 + 4.5 * u * u), g.c().add(0, 1.5, 0))),
+            // Arms flung wide, head back; the aura throws the camera back, still square on, and the ring bursts open above.
             new Cut("B2 arms flung wide", B2, B3, .9, (g, u, t) -> {
-                double k = 1 - Math.pow(1 - Mth.clamp((t - BANG + 2) / 14, 0, 1), 3);
-                return look(g.rel(g.c(), 3 + 8 * k, 0, 1.2 - 1.6 * k), g.c().add(0, 1.6 + 3 * k, 0));
+                double k = 1 - Math.pow(1 - Mth.clamp((t - BANG + 2) / 18, 0, 1), 3);
+                return look(g.rel(g.c(), 3 + 9 * k, 0, 1.2 - 1.6 * k), g.c().add(0, 1.6 + 3 * k, 0));
             }),
-            // A quick cut, close and oblique, while the portals open in a wave all round; in the same shot the swords come out of them and tremble.
-            new Cut("B3 the portals open", B3, BUILD_TICKS, .8, (g, u, t) -> look(g.rel(g.c(), 16 - 3 * u, 12 - 4 * u, -2 + 2 * u), g.rel(g.c(), -14, -8, 6))));
+            // Close along the face of the wall beside the caster: the first portals open round them and the spread runs out past the lens.
+            new Cut("B3 the spread", B3, B4, .8, (g, u, t) -> {
+                Vec3 w = wallCentre(g);
+                return look(w.add(g.fw().scale(7)).add(g.r().scale(9 + 6 * u)).add(0, -9 + 1.5 * u, 0), w.add(g.r().scale(-8 + 10 * u)).add(0, -10, 0));
+            }),
+            // Closer still on a cluster of portals: the swords slide out of them one after another, half a blade each, and hold there trembling.
+            new Cut("B4 swords slide out", B4, B5, .7, (g, u, t) -> {
+                Vec3 w = wallCentre(g).add(g.r().scale(16)).add(0, -4, 0);
+                return look(w.add(g.fw().scale(10 - 1.5 * u)).add(g.r().scale(-4 + 5 * u)).add(0, 2, 0), w.add(g.r().scale(-4 + 3 * u)).add(g.fw().scale(1)));
+            }),
+            // Square on and wide: the whole curved wall, the caster small in front of it, arms spread.
+            new Cut("B5 the wall", B5, BUILD_TICKS, 1.0, (g, u, t) -> look(g.rel(g.a(), 75 - 10 * u, 0, 12 + 2 * u), wallCentre(g).add(0, -4, 0))));
 
     static final List<Cut> ATTACK = List.of(
             // Close on the caster as both arms are thrown down and the head bows: the command.
@@ -160,7 +173,7 @@ public final class SwordRainCinematic {
         if (lastAge < BANG && age >= BANG) GodWandCinematicEngine.addTrauma(.8f, 16);
         if (lastAge < B1 + 2 && age >= B1 + 2) GodWandCinematicEngine.addTrauma(.2f, 12);
         // The portals open with a rumble as the wave runs out.
-        if (age >= WAVE && age < WAVE + 45 && (int) age % 4 == 0) GodWandCinematicEngine.addTrauma(.08f, 5);
+        if (age >= WAVE && age < WAVE + SPREAD && (int) age % 6 == 0) GodWandCinematicEngine.addTrauma(.05f, 6);
         if (lastCmd < 0 && cmd >= 0) GodWandCinematicEngine.addTrauma(.6f, 14);
         // The rain is felt the whole time it falls, hardest when it is thickest.
         if (cmd >= A2 && cmd < A6 && (int) cmd % 3 == 0) GodWandCinematicEngine.addTrauma((float) (.1 + .14 * Math.min(1, (cmd - A2) / (A5 - A2))), 6);

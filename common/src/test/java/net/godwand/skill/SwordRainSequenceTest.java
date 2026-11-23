@@ -14,7 +14,7 @@ class SwordRainSequenceTest {
     private static final Vec3 A = new Vec3(10, 64, -5);
 
     @Test void beatsInOrder() {
-        int[] build = {B1, B2, B3, B4, BUILD_TICKS};
+        int[] build = {B1, B2, B3, B4, B5, BUILD_TICKS};
         for (int i = 1; i < build.length; i++) assertTrue(build[i - 1] < build[i]);
         int[] attack = {A1, A2, A3, A4, A5, A6, ATTACK_TICKS};
         for (int i = 1; i < attack.length; i++) assertTrue(attack[i - 1] < attack[i]);
@@ -39,18 +39,21 @@ class SwordRainSequenceTest {
             if (Math.abs(p.x - A.x) < 40) assertTrue(p.subtract(A).dot(fw) < 0, "behind the caster: " + i);
             layers.computeIfAbsent(i % 3, k -> new java.util.ArrayList<>()).add(p);
         }
-        assertTrue(right - left > 200, "a wide wall: " + (right - left));
+        assertTrue(right - left > 1.9 * WALL_W, "a wide wall: " + (right - left));
         assertTrue(lo < HOVER && hi > HOVER + 20, "round the caster's height");
-        for (var layer : layers.values())
-            for (int i = 0; i < layer.size(); i++) for (int j = i + 1; j < layer.size(); j++)
-                assertTrue(layer.get(i).distanceTo(layer.get(j)) >= .4, "no two swords in one place");
+        // One surface, in order: every sword on the curve, and none closer to another than the honeycomb's spacing allows.
+        var all = new java.util.ArrayList<Vec3>();
+        layers.values().forEach(all::addAll);
+        for (Vec3 p : all) { double x = p.x - A.x; assertEquals(WALL_BACK - x * x / (2 * WALL_CURVE), -(p.z - A.z), 1e-6, "on the curved surface"); }
+        for (int i = 0; i < all.size(); i++) for (int j = i + 1; j < all.size(); j++)
+            assertTrue(all.get(i).distanceTo(all.get(j)) >= 1.0, "evenly spaced");
     }
 
     @Test void skySwordBornInsideB4toB5() {
         double inner = Double.MAX_VALUE, outer = 0;
         for (int i = 0; i < 4000; i++) {
             double b = skySwordBorn(i, 4000);
-            assertTrue(b >= WAVE && b <= WAVE + 45 && b + EMERGE < BUILD_TICKS, "born in the wave " + b);
+            assertTrue(b >= WAVE && b <= WAVE + SPREAD && b + EMERGE + EMERGE_TICKS <= BUILD_TICKS, "born in the spread " + b);
         }
         // the wave runs outward: the sword nearest the centre is born before the farthest one
         int near = 0, far = 0; double dn = 1e9, df = -1;

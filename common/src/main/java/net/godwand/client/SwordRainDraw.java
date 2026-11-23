@@ -271,34 +271,65 @@ final class SwordRainDraw {
         return d.y > -.12 ? new Vec3(d.x, -.12, d.z).normalize() : d;
     }
 
-    /** The wall of swords: their portals open in a wave from the caster, the swords come out pointing at the field and tremble; at the command they turn
-     *  on the target; each then flies at its own tick, diagonally down onto its spot (ref 16), and is gone once it lands (the renderer plants it). */
+    /** The way every sword in the wall points while it waits: straight ahead and a little down, all parallel (owner: out of the portals they come
+     *  straight; only when they are fired do they go every way). */
+    static Vec3 straight(float yaw) {
+        double y = Math.toRadians(yaw);
+        return new Vec3(-Math.sin(y) * .96, -.28, Math.cos(y) * .96).normalize();
+    }
+
+    /** The wall of swords: the portals open in a slow spread from the caster outward; each sword slides out of its portal after it, slowly, half its
+     *  length, and trembles very slightly; at the command they turn on the target; each then flies at its own tick, diagonally down onto its own spot
+     *  (ref 16), and is gone once it lands (the renderer plants it). */
     static void sky(Emit e, Frame f, Ground ground, double out) {
-        if (!e.swords()) return;
+        if (!e.swords() && !e.glow()) return;
         int n = f.skySwords();
         int[] starts = f.attackAge() >= 0 ? fallStarts(n) : null;
-        Vec3 ahead = fieldAhead(f.anchor(), f.yaw()), target = f.attackAge() >= 0 && f.finisher() != null ? f.finisher() : ahead;
-        double turn = f.attackAge() < 0 ? 0 : smooth(f.attackAge() / 6);
+        Vec3 wait = straight(f.yaw()), target = f.attackAge() >= 0 && f.finisher() != null ? f.finisher() : fieldAhead(f.anchor(), f.yaw());
+        double turn = f.attackAge() < 0 ? 0 : smooth(f.attackAge() / 10);
         for (int i = 0; i < n && e.room(); i++) {
             double born = skySwordBorn(i, n);
             if (f.age() < born) continue;
             Vec3 home = skySword(f.anchor(), f.yaw(), f.seed(), i, n, f.radius());
-            Vec3 dir = turn <= 0 ? wallDir(home, ahead, i, f.yaw()) : wallDir(home, ahead, i, f.yaw()).scale(1 - turn).add(wallDir(home, target, i, f.yaw()).scale(turn)).normalize();
+            Vec3 dir = turn <= 0 ? wait : wait.scale(1 - turn).add(wallDir(home, target, i, f.yaw()).scale(turn)).normalize();
             double c = starts == null ? -1 : f.attackAge() - starts[i];
             if (c < 0) {
-                double since = f.age() - born, k = smooth((since - EMERGE) / 8);
-                Vec3 shake = k > 0 ? new Vec3(Math.sin(f.age() * 2.3 + i * 1.7), Math.sin(f.age() * 2.9 + i), Math.cos(f.age() * 2.1 + i * .7)).scale(.06 * k) : Vec3.ZERO;
-                // Small and dim each: 4000 of them overlap into one wall of light, and full-bright they blew the frame out to white.
-                portal(e, home, dir, 1.1 * smooth(since / 4), .4 * smooth(since / 3) * out, since * .1 + i, since / 10);
-                shown(e, home.add(shake), dir, SKY_SWORD, out, 0, k, i);
+                double since = f.age() - born, open = smooth(since / 10), k = HALF * smooth((since - EMERGE) / EMERGE_TICKS);
+                Vec3 shake = k > 0 ? new Vec3(Math.sin(f.age() * 1.3 + i * 1.7), Math.sin(f.age() * 1.7 + i), Math.cos(f.age() * 1.1 + i * .7)).scale(.012) : Vec3.ZERO;
+                if (e.swords()) {
+                    portal(e, home, wait, .9 * open, .5 * open * out, since * .04 + i, since / 16);
+                    shown(e, home.add(shake), dir, SKY_SWORD, out, 0, k, i);
+                } else rays(e, home, wait, open * out, f.age() + i * 3);
                 continue;
             }
-            if (c < 8) portal(e, home, dir, 1.1, .4 * (1 - c / 8) * out, f.age() * .1 + i, 0);
+            if (!e.swords()) continue;
+            if (c < 10) portal(e, home, wait, .9, .5 * (1 - c / 10) * out, f.age() * .04 + i, 0);
             double land = landing(home, dir, ground, f.anchor().y);
             double path = (home.y - land) / -dir.y, T = fallTicks(path);
             if (c >= T) continue;
             Vec3 p = home.add(dir.scale(c / T * path));
             sword(e, p.subtract(dir.scale(SKY_SWORD / 2)), dir, SKY_SWORD, out, Math.min(c * 6, 16), i);
+        }
+    }
+    /** Light the portal gives off (owner: rays of light that set the sword off): a soft halo, a short beam out along the sword and a few faint rays
+     *  round the rim that slowly breathe. */
+    static void rays(Emit e, Vec3 c, Vec3 n, double alpha, double phase) {
+        if (alpha <= 0 || !e.room()) return;
+        // Faint each: seen along the wall at a grazing angle hundreds of them add up (round 5 blew the close shots out to white).
+        e.sprite(c, 1.4, .08 * alpha, GOLD, GateAtlas.GLOW);
+        Vec3 end = c.add(n.scale(5));
+        Vec3 w = n.cross(c.subtract(e.eye));
+        if (w.lengthSqr() > 1e-8) {
+            w = w.normalize().scale(.55);
+            e.grad(c.subtract(w), c.add(w), end.add(w.scale(.3)), end.subtract(w.scale(.3)), CORE, .1 * alpha, .1 * alpha, 0, 0);
+        }
+        Vec3 a = n.cross(Math.abs(n.y) > .9 ? new Vec3(1, 0, 0) : UP).normalize(), b = n.cross(a).normalize();
+        double breathe = .6 + .4 * Math.sin(phase * .08);
+        for (int k = 0; k < 6; k++) {
+            double t = k * Math.PI / 3 + phase * .01;
+            Vec3 d = a.scale(Math.cos(t)).add(b.scale(Math.sin(t))), p0 = c.add(d.scale(.8)), p1 = c.add(d.scale(2.2 + .6 * breathe));
+            Vec3 ww = d.cross(n).scale(.08);
+            e.grad(p0.subtract(ww), p0.add(ww), p1, p1, CORE, .14 * alpha * breathe, .14 * alpha * breathe, 0, 0);
         }
     }
     /** Height of the ground where a sword from {@code home} along {@code rain} comes down. */
