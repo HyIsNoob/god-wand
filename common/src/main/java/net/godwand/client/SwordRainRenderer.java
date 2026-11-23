@@ -249,6 +249,8 @@ public final class SwordRainRenderer {
             // Smooth swords of light: sampled with linear filtering (the atlas is drawn soft, nearest sampling would step its edges).
             Minecraft.getInstance().getTextureManager().getTexture(ATLAS).setFilter(true, false);
             RenderSystem.setShaderTexture(0, ATLAS);
+            // Blended over (premultiplied), not added: the swords of cosmic crystal show their dark sky as well as their light (owner, 2026-11-23).
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
             for (Frame f : frames) {
                 Cast c = CASTS.get(f.casterId());
                 BufferBuilder b = begin();

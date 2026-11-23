@@ -54,44 +54,6 @@ def spear(d, P):
 def flame(d, P):
     blade(d, P, 4, 176, 9, curve=lambda y: 1.8 * math.sin(y * .12)); guard_grip_pommel(d, P, 176, 28, 226)
 
-# Owner, 2026-11-23 (ref: crystal swords of light): long faceted crystal blades, no hilt - a sharp point, the widest third of the way down, a
-# slow taper to the root; two facets either side of a ridge, one catching the light; a thin wave of light running down inside; bright edges
-# with a faint rainbow fringe (red out on one side, blue on the other). Gold-white, see-through. Six cuts: width, length of point, wave.
-CUTS = [(9, 30, .055, 1), (6, 22, .08, 1), (12, 40, .045, 1), (8, 34, .07, 2), (5.5, 18, .1, 1), (10, 28, .06, 2)]
-for v, (half, taper, freq, waves) in enumerate(CUTS):
-    S4 = 4
-    h4, w4 = 256 * S4, 64 * S4
-    yy, xx = np.mgrid[0:h4, 0:w4].astype(np.float32) / S4
-    top, bot = 3.0, 252.0
-    t = np.clip((yy - top) / (bot - top), 0, 1)
-    wid = half * np.clip((yy - top) / taper, 0, 1) ** .7 * (1 - .45 * np.clip((t - .3) / .7, 0, 1))
-    wid = np.where((yy < top) | (yy > bot), 0, wid)
-    x = xx - 32
-    inside = np.clip((wid - np.abs(x)) * 1.5, 0, 1)
-    rel = np.where(wid > 0, x / np.maximum(wid, 1e-3), 0)
-    facet = np.where(rel < 0, .85, .45)            # the left facet catches the light
-    ridge = np.clip(1 - np.abs(rel) * 6, 0, 1)
-    rim = np.clip(1 - np.abs(np.abs(x) - wid) * 1.2, 0, 1) * (wid > .5)
-    wave = np.zeros_like(x)
-    for k in range(waves):
-        cx = wid * .32 * np.sin(yy * freq * (1 + .5 * k) + k * 2.1)
-        wave = np.maximum(wave, np.clip(1 - np.abs(x - cx) * 1.4, 0, 1) * (t > .06) * (t < .94))
-    wave *= inside
-    out_l = np.clip(1 - np.abs(x + wid + 1.2) * .9, 0, 1) * (wid > .5)
-    out_r = np.clip(1 - np.abs(x - wid - 1.2) * .9, 0, 1) * (wid > .5)
-    a = np.clip(inside * (.22 + .25 * facet) + ridge * inside * .25 + rim * .9 + wave * .85 + (out_l + out_r) * .35, 0, 1)
-    white = np.clip(rim * .85 + wave + ridge * inside * .5 + inside * facet * .45, 0, 1)
-    R = QI[0] + (255 - QI[0]) * white + out_l * 60
-    G = QI[1] + (255 - QI[1]) * white - (out_l + out_r) * 30
-    B = QI[2] + (255 - QI[2]) * white + out_r * 120
-    big = np.stack([np.clip(R, 0, 255), np.clip(G, 0, 255), np.clip(B, 0, 255), a * 255], -1).astype(np.uint8)
-    img = Image.fromarray(big, 'RGBA').resize((64, 256), Image.LANCZOS)
-    glow = img.getchannel('A').filter(ImageFilter.GaussianBlur(5))
-    g = np.array(glow, np.float32) / 255
-    arr = np.array(img, np.float32)
-    arr[..., 3] = np.clip(arr[..., 3] + g * .35 * 255 * (1 - arr[..., 3] / 255), 0, 255)
-    atlas.alpha_composite(Image.fromarray(arr.astype(np.uint8)), (64 * v, 0))
-
 # --- the portal: a ripple of molten gold in the air (reference: the treasury's openings), white-hot at the heart,
 #     uneven swirling rings running out from it, fading to nothing at the rim; no runes, no hard edge ---
 S = 192
@@ -139,56 +101,115 @@ pc[..., 0:3] = 255
 pc[..., 3] = puff * 255
 atlas.alpha_composite(Image.fromarray(pc.astype(np.uint8)), (640, 0))
 
-# --- three giant swords of light for 開天 (owner, 2026-11-23: the steel model looked ugly): each 192x768 at (192*k, 256), tip up. One hue each, shaped
-#     by light: a soft halo, a see-through blade, a white-hot ridge, bright edges, runes down the fuller, an ornate guard with a burning stone. ---
-GIANTS = [((255, 214, 120), 34, 'winged'), ((190, 255, 228), 22, 'round'), ((255, 140, 80), 28, 'swept')]
-GK = 4
-for k, (hue, half, guard) in enumerate(GIANTS):
-    w, h = 192 * GK, 768 * GK
-    sil = Image.new('L', (w, h)); d = ImageDraw.Draw(sil)
-    cx = w / 2
-    tip, gy, grip_end = 10 * GK, 560 * GK, 700 * GK
-    hw = half * GK
-    # Blade: straight sides, a long ogive point.
-    pts = []
-    for y in range(tip, gy + 1, 8):
-        u = (y - tip) / (gy - tip)
-        ww = hw * (min(1, u / .16) ** .6) * (1 - .1 * u)
-        pts.append((cx - ww, y))
-    d.polygon(pts + [(2 * cx - x, y) for x, y in reversed(pts)], fill=255)
-    # Guard.
-    gw = hw * (3.1 if guard != 'round' else 2.2)
-    if guard == 'winged':
-        d.polygon([(cx - gw, gy - 26 * GK), (cx - hw, gy), (cx + hw, gy), (cx + gw, gy - 26 * GK), (cx + gw * .8, gy + 14 * GK), (cx - gw * .8, gy + 14 * GK)], fill=255)
-    elif guard == 'round':
-        d.ellipse([cx - gw, gy - 10 * GK, cx + gw, gy + 22 * GK], fill=255)
-    else:
-        d.polygon([(cx - gw, gy + 30 * GK), (cx - hw * .9, gy - 4 * GK), (cx + hw * .9, gy - 4 * GK), (cx + gw, gy + 30 * GK), (cx + gw * .7, gy + 16 * GK), (cx - gw * .7, gy + 16 * GK)], fill=255)
-    d.rectangle([cx - 7 * GK, gy + 14 * GK, cx + 7 * GK, grip_end], fill=255)
-    for ry in range(gy + 30 * GK, grip_end, 18 * GK): d.rectangle([cx - 10 * GK, ry, cx + 10 * GK, ry + 5 * GK], fill=255)
-    d.ellipse([cx - 16 * GK, grip_end - 6 * GK, cx + 16 * GK, grip_end + 26 * GK], fill=255)
-    # Runes down the fuller: short strokes.
-    runes = Image.new('L', (w, h)); rd = ImageDraw.Draw(runes)
-    rr = np.random.default_rng(31 + k)
-    for y in range(90 * GK, gy - 40 * GK, 26 * GK):
-        for _ in range(3):
-            x0, y0 = cx + rr.uniform(-6, 6) * GK, y + rr.uniform(0, 18) * GK
-            rd.line([(x0, y0), (x0 + rr.uniform(-7, 7) * GK, y0 + rr.uniform(3, 9) * GK)], fill=255, width=2 * GK)
-    stone = Image.new('L', (w, h)); ImageDraw.Draw(stone).ellipse([cx - 9 * GK, gy - 4 * GK, cx + 9 * GK, gy + 14 * GK], fill=255)
-    sm = sil.resize((192, 768), Image.LANCZOS)
-    core = sil.filter(ImageFilter.MinFilter(41)).filter(ImageFilter.GaussianBlur(14)).resize((192, 768), Image.LANCZOS)
-    m = np.array(sm, np.float32) / 255
-    c = np.array(core, np.float32) / 255
-    rim = np.clip(m - np.array(sm.filter(ImageFilter.MinFilter(5)), np.float32) / 255, 0, 1)
-    glow = np.array(sm.filter(ImageFilter.GaussianBlur(14)), np.float32) / 255
-    rn = np.array(runes.resize((192, 768), Image.LANCZOS), np.float32) / 255
-    st = np.array(stone.resize((192, 768), Image.LANCZOS).filter(ImageFilter.GaussianBlur(2)), np.float32) / 255
-    alpha = np.clip(m * .45 + c * .5 + rim * .6 + rn * .8 + st + glow * .45 * (1 - m), 0, 1)
-    white = np.clip(c * .7 + rim * .6 + rn * .9 + st * .4, 0, 1)
-    g = np.zeros((768, 192, 4), np.float32)
-    for ch in range(3): g[..., ch] = hue[ch] + (255 - hue[ch]) * white
-    g[..., 3] = alpha * 255
-    atlas.alpha_composite(Image.fromarray(g.astype(np.uint8)), (192 * k, 256))
+# --- swords of cosmic crystal (owner, 2026-11-23, after Fengxi3D's three swords): a full sword - blade, guard, grip, pommel - the blade clear crystal
+#     with a night sky inside it (indigo and violet haze, a scatter of stars, a gold glint here and there) and bright white-gold edges, the hilt
+#     in gold. Three designs after the reference: 'wave' (a straight blade with a wave line inlaid, a rounded guard with two eyes), 'flame' (a
+#     rippling blade, a looped guard, a long ridged grip), 'lattice' (a broad notched blade with diamonds down it, a framed guard round a stone).
+#     Drawn at 4x on a 64x256 design grid and scaled to any size of the same 1:4 shape. ---
+def cosmic_sword(w, h, design, seed, slim=1.0):
+    S = 4
+    W4, H4 = w * S, h * S
+    k = w / 64.0
+    P = lambda x, y: (32 * k * S + (x - 32) * k * S * slim if False else (x) * k * S, y * k * S)
+
+    def pts(*p):
+        return [((32 + (x - 32) * slim) * k * S, y * k * S) for x, y in p]
+
+    blade = Image.new('L', (W4, H4)); bd = ImageDraw.Draw(blade)
+    hilt = Image.new('L', (W4, H4)); hd = ImageDraw.Draw(hilt)
+    inlay = Image.new('L', (W4, H4)); idr = ImageDraw.Draw(inlay)
+    dark = Image.new('L', (W4, H4)); dd = ImageDraw.Draw(dark)
+    rng = np.random.default_rng(seed)
+    if design == 'wave':
+        top, gy, half = 4, 168, 8.5
+        L, R = [], []
+        for y in range(top, gy + 1):
+            ww = half * min(1, (y - top) / 26) ** .75
+            L.append((32 - ww, y)); R.append((32 + ww, y))
+        bd.polygon(pts(*(L + R[::-1])), fill=255)
+        wl = [(32 + 4.2 * math.sin((y - 30) * .09), y) for y in range(34, gy - 4)]
+        idr.line(pts(*wl), fill=255, width=max(1, int(1.4 * k * S)))
+        for y in range(52, gy - 8, 30): idr.ellipse([(32 - 1.3) * k * S, (y - 1.3) * k * S, (32 + 1.3) * k * S, (y + 1.3) * k * S], fill=255)
+        hd.polygon(pts((18, gy - 2), (46, gy - 2), (43, gy + 14), (36, gy + 20), (28, gy + 20), (21, gy + 14)), fill=255)
+        for cx in (26.5, 37.5): dd.ellipse([(cx - 3) * k * S, (gy + 4) * k * S, (cx + 3) * k * S, (gy + 10) * k * S], outline=255, width=max(1, int(k * S)))
+        hd.rectangle([(29 * k * S), (gy + 20) * k * S, 35 * k * S, 238 * k * S], fill=255)
+        dd.line(pts((32, gy + 22), (32, 236)), fill=255, width=max(1, int(.8 * k * S)))
+        hd.rectangle([27 * k * S, 238 * k * S, 37 * k * S, 252 * k * S], fill=255)
+    elif design == 'flame':
+        top, gy = 4, 160
+        L, R = [], []
+        for y in range(top, gy + 1):
+            u = (y - top) / (gy - top)
+            ww = 7.5 * min(1, (y - top) / 22) ** .75 * (1 + .12 * math.sin(y * .21))
+            c = 32 + 3.2 * math.sin(y * .075) * (1 - .4 * u)
+            L.append((c - ww, y)); R.append((c + ww, y))
+        bd.polygon(pts(*(L + R[::-1])), fill=255)
+        for j in range(3):
+            fl = [(32 + 3.2 * math.sin(y * .075) + (j - 1) * 2.6 + 1.2 * math.sin(y * .23 + j), y) for y in range(26, gy - 6)]
+            idr.line(pts(*fl), fill=180, width=max(1, int(.8 * k * S)))
+        # the looped guard: two rings and a bar
+        for cx in (22, 42): hd.ellipse([(cx - 9) * k * S, (gy - 4) * k * S, (cx + 9) * k * S, (gy + 12) * k * S], outline=255, width=max(2, int(3 * k * S)))
+        hd.rectangle([20 * k * S, (gy + 1) * k * S, 44 * k * S, (gy + 6) * k * S], fill=255)
+        hd.polygon(pts((29, gy + 10), (35, gy + 10), (34, 236), (30, 236)), fill=255)
+        for y in range(gy + 16, 234, 7): dd.line(pts((29.5, y), (34.5, y)), fill=255, width=max(1, int(.7 * k * S)))
+        hd.polygon(pts((32, 236), (37, 242), (32, 252), (27, 242)), fill=255)
+    else:  # lattice
+        top, gy = 6, 166
+        L, R = [], []
+        for y in range(top, gy + 1):
+            ww = 10.5 * min(1, (y - top) / 30) ** .7
+            if (y // 9) % 3 == 0 and y > top + 40: ww -= 1.2  # notches down the edges
+            L.append((32 - ww, y)); R.append((32 + ww, y))
+        bd.polygon(pts(*(L + R[::-1])), fill=255)
+        for y in range(50, gy - 10, 15):
+            idr.polygon(pts((32, y - 7), (37, y), (32, y + 7), (27, y)), outline=255, width=max(1, int(1.0 * k * S)))
+        idr.line(pts((32, 20), (32, 44)), fill=255, width=max(1, int(1.0 * k * S)))
+        hd.polygon(pts((20, gy - 4), (44, gy - 4), (48, gy + 6), (44, gy + 18), (20, gy + 18), (16, gy + 6)), outline=255, width=max(2, int(2.5 * k * S)))
+        hd.ellipse([(26) * k * S, (gy + 1) * k * S, 38 * k * S, (gy + 13) * k * S], fill=255)
+        dd.ellipse([(28.5) * k * S, (gy + 3.5) * k * S, 35.5 * k * S, (gy + 10.5) * k * S], fill=255)
+        hd.rectangle([29 * k * S, (gy + 18) * k * S, 35 * k * S, 238 * k * S], fill=255)
+        hd.rectangle([28 * k * S, 238 * k * S, 36 * k * S, 252 * k * S], outline=255, width=max(1, int(1.5 * k * S)))
+    def arr(img, blur=0):
+        im = img.resize((w, h), Image.LANCZOS)
+        if blur: im = im.filter(ImageFilter.GaussianBlur(blur))
+        return np.array(im, np.float32) / 255
+    bl, hl, il, dk = arr(blade), arr(hilt), arr(inlay), arr(dark)
+    inner = arr(blade.filter(ImageFilter.MinFilter(max(3, int(2 * k * S) | 1))))
+    rim = np.clip(bl - inner, 0, 1)
+    glow = arr(blade, max(1, 2.5 * k)) * (1 - bl)
+    # the night sky inside: smooth haze from blurred noise, stars, gold glints
+    haze = np.array(Image.fromarray((rng.random((h, w)) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3 * k)), np.float32) / 255
+    haze = (haze - haze.min()) / max(1e-6, haze.max() - haze.min())
+    stars = (rng.random((h, w)) > 1 - .012 / max(1, k)) * rng.random((h, w))
+    gold = (rng.random((h, w)) > .996) * 1.0
+    yy = np.linspace(0, 1, h)[:, None]
+    deep = np.array([28, 18, 70], np.float32); violet = np.array([120, 60, 190], np.float32); cyan = np.array([90, 150, 230], np.float32)
+    sky = deep + (violet - deep) * haze[..., None] + (cyan - deep) * np.clip(haze - .6, 0, 1)[..., None] * 1.5
+    sky = sky * (.75 + .5 * (1 - yy))[..., None]
+    col = sky.copy()
+    star = np.clip(stars * 2.2, 0, 1)[..., None]
+    col = col + (255 - col) * star
+    col = col + (np.array([255, 210, 120]) - col) * gold[..., None]
+    white = np.clip(rim * 1.0 + il * .9, 0, 1)[..., None]
+    col = col + (np.array([255, 240, 205], np.float32) - col) * white
+    a_blade = np.clip(bl * (.32 + .35 * haze) + star[..., 0] * bl * .8 + rim * .95 + il * .85 * bl + glow * .45, 0, 1)
+    # the hilt: gold, shaded down its length, with dark details
+    shade = .75 + .25 * np.cos(np.linspace(0, 6, h))[:, None]
+    metal = np.array([236, 186, 96], np.float32) * shade[..., None]
+    metal = metal * (1 - .75 * dk[..., None])
+    hm = np.clip(hl, 0, 1)
+    rgb = col * (1 - hm[..., None]) + metal * hm[..., None]
+    a = np.clip(a_blade * (1 - hm) + hm * .95, 0, 1)
+    out = np.dstack([np.clip(rgb, 0, 255), a * 255]).astype(np.uint8)
+    return Image.fromarray(out)
+
+
+DESIGNS = [('wave', 1.0), ('flame', 1.0), ('lattice', 1.0), ('wave', .8), ('flame', .85), ('lattice', .85)]
+for v, (design, slim) in enumerate(DESIGNS):
+    atlas.alpha_composite(cosmic_sword(64, 256, design, 40 + v, slim), (64 * v, 0))
+for kk, design in enumerate(('wave', 'flame', 'lattice')):
+    atlas.alpha_composite(cosmic_sword(192, 768, design, 90 + kk), (192 * kk, 256))
+
 
 out = Path(__file__).resolve().parents[1] / 'common/src/main/resources/assets/godwand/textures/misc/sword_rain.png'
 out.parent.mkdir(parents=True, exist_ok=True)

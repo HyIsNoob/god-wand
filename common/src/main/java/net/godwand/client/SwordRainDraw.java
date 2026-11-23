@@ -42,7 +42,7 @@ final class SwordRainDraw {
             Vec3 q = GateDraw.pull(p.subtract(eye), GateDraw.farPlane);
             double a = GateDraw.clamp01(alpha), k = premultiplied ? a : 1;
             v.addVertex(m, (float) q.x, (float) q.y, (float) q.z)
-                    .setColor((int) (((color >> 16) & 255) * k), (int) (((color >> 8) & 255) * k), (int) ((color & 255) * k), premultiplied ? 255 : (int) (a * 255)).setUv(u, w);
+                    .setColor((int) (((color >> 16) & 255) * k), (int) (((color >> 8) & 255) * k), (int) ((color & 255) * k), premultiplied && layer != 2 ? 255 : (int) (a * 255)).setUv(u, w);  // the swords pass blends (premultiplied over): crystal shows its colour
         }
         void grad(Vec3 a, Vec3 b, Vec3 d, Vec3 e, int color, double aa, double ab, double ad, double ae) {
             if (!room() || aa <= 0 && ab <= 0 && ad <= 0 && ae <= 0) return;
@@ -643,7 +643,6 @@ final class SwordRainDraw {
             boolean through = c >= tearAt(k) - 1 || k == 0 && openRing(f) > .35;
             // Lightning glimpses only the middle blade, where it really is (owner: the glimpse must match where it comes down); the flanks wait unseen.
             giantLight(e, tip, axis, k == 0 ? GIANT_LENGTH : FLANK_LENGTH, through ? a : k == 0 ? a * reveal(c) : 0, f.age(), k, crumble);
-            giantBody(e, tip, axis, k == 0 ? GIANT_LENGTH : FLANK_LENGTH, w * .9, .55 * a, 1 - crumble);
             if (through) escort(e, tip, axis, k == 0 ? GIANT_LENGTH : FLANK_LENGTH, c, k);
             double drop = bladeDrop(c, k);
             if (through && c < IMPACTS[k] && drop > .02) shockRings(e, tip, axis, w, drop, c);
@@ -721,47 +720,6 @@ final class SwordRainDraw {
     }
     /** Length of a second-rain sword: larger than the wall's, so the hail reads from far off. */
     static final double FINALE_SWORD = SKY_SWORD * 1.7;
-
-    /** The solid body of a giant blade under its light (owner, 2026-11-23, idea 1): a faceted crystal of gold - a diamond-section blade with a sharp
-     *  ridge, its point, the guard, grip and pommel - each face lit by a fixed sun from high behind, see-through enough that the light inside shows.
-     *  Body pass (writes depth, so the cloud and the dust lie over it). {@code keep} is the share left while it crumbles. */
-    static void giantBody(Emit e, Vec3 tip, Vec3 axis, double len, double width, double alpha, double keep) {
-        if (!e.body() || alpha <= .02 || keep <= 0) return;
-        Vec3 side = axis.cross(UP);
-        side = side.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : side.normalize();
-        Vec3 n = side.cross(axis).normalize(), sun = new Vec3(.35, .85, .4).normalize();
-        double blade = len * .74, shown = len * keep;
-        int segs = 14;
-        Vec3[] prev = null;
-        for (int i = 0; i <= segs; i++) {
-            double s = blade * i / segs;
-            if (s > shown) break;
-            double hw = width * .5 * Math.pow(Math.min(1, s / (len * .14)), .65) * (1 - .12 * s / blade), th = hw * .2;
-            Vec3 c = tip.subtract(axis.scale(s));
-            Vec3[] ring = {c.add(side.scale(hw)), c.add(n.scale(th)), c.subtract(side.scale(hw)), c.subtract(n.scale(th))};
-            if (prev != null) for (int q = 0; q < 4; q++) facet(e, prev[q], prev[(q + 1) % 4], ring[(q + 1) % 4], ring[q], sun, alpha);
-            prev = ring;
-        }
-        // Guard, grip and pommel: boxes along the axis.
-        double gw = width * 1.45, gt = width * .22;
-        if (shown > blade) box3(e, tip.subtract(axis.scale(blade)), axis, side, n, gw, gt, len * .03, sun, alpha);
-        if (shown > blade + len * .04) box3(e, tip.subtract(axis.scale(blade + len * .11)), axis, side, n, width * .16, width * .16, len * .08, sun, alpha);
-        if (shown > len * .97) box3(e, tip.subtract(axis.scale(len * .97)), axis, side, n, width * .3, width * .3, len * .025, sun, alpha);
-    }
-    private static void facet(Emit e, Vec3 a, Vec3 b, Vec3 c, Vec3 d, Vec3 sun, double alpha) {
-        Vec3 nrm = b.subtract(a).cross(d.subtract(a));
-        if (nrm.lengthSqr() < 1e-12) return;
-        double lit = Math.abs(nrm.normalize().dot(sun));
-        int col = lit > .7 ? 0xFFE7A6 : lit > .4 ? 0xE0AE52 : lit > .18 ? 0xA87424 : 0x5E3C10;
-        e.quad(a, b, c, d, col, alpha);
-    }
-    private static void box3(Emit e, Vec3 c, Vec3 axis, Vec3 side, Vec3 n, double w, double t, double h, Vec3 sun, double alpha) {
-        Vec3 x = side.scale(w), y = n.scale(t), z = axis.scale(h);
-        Vec3[] p = new Vec3[8];
-        for (int i = 0; i < 8; i++) p[i] = c.add(x.scale((i & 1) == 0 ? -1 : 1)).add(y.scale((i & 2) == 0 ? -1 : 1)).add(z.scale((i & 4) == 0 ? -1 : 1));
-        int[][] f = {{0, 1, 3, 2}, {4, 6, 7, 5}, {0, 4, 5, 1}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 5, 7, 3}};
-        for (int[] q : f) facet(e, p[q[0]], p[q[1]], p[q[2]], p[q[3]], sun, alpha);
-    }
 
     /** Lightning showing the falling blade through the storm (owner: a flash, and its shape is glimpsed): strong flashes at set ticks, each a few
      *  ticks long, the blade faintly seen while it lasts. */
