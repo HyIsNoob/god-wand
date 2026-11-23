@@ -21,7 +21,7 @@ public final class SwordRainSequence {
     /** Build beats (owner's script, 2026-11-23): rising with arms crossed (B1..B2); close on the face, pulling out, the arms thrown up at BANG and the
      *  camera thrown back, the first portals glinting; a still oblique shot by the wall as the portals spread fast and the swords slide out slowly
      *  (B3..B4); far and level for the scale (B4..B5); back at the shoulder, looking down at the creatures below (B5..). */
-    public static final int B1 = 0, B2 = 60, B3 = 110, B4 = 175, B5 = 215, BANG = 85, WAVE = 96;
+    public static final int B1 = 0, B2 = 60, B3 = 110, B4 = 150, B5 = 215, BANG = 85, WAVE = 96;
     /** The portals open over SPREAD ticks from the caster outward (fast); each sword starts to come out EMERGE ticks after its portal and takes
      *  EMERGE_TICKS to slide out (slowly), only HALF of it (a part of the blade, no more). */
     public static final int SPREAD = 115, EMERGE = 15, EMERGE_TICKS = 30;
@@ -58,7 +58,7 @@ public final class SwordRainSequence {
     /** The tick the caster vanishes from the ground and is, in the same instant, high in the air (owner, 2026-11-23: like anime, too fast to see). */
     public static final int JUMP = 36, GLITCH = 8;
     /** After 開天's third blade: the swords that rose into the storm come back down as a second rain over the whole field (owner, 2026-11-23). */
-    public static final int FINALE = 398, FINALE_SPREAD = 18, FINALE_SWORDS = 1400;
+    public static final int FINALE = 398, FINALE_SPREAD = 18, FINALE_SWORDS = 4200;
     /** The second rain lands in a wave running out from the giant blades: its swords start falling FALL_LEAD after FINALE, the farthest WAVE_TICKS
      *  later, each falling FINALE_FALL ticks. */
     public static final int FALL_LEAD = 4, WAVE_TICKS = 16, FINALE_FALL = 9;

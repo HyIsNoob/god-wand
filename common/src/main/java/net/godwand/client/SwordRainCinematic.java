@@ -80,16 +80,14 @@ public final class SwordRainCinematic {
             // 3. Still, by the wall and oblique, as the portals spread fast and the swords slide slowly out of them.
             new Cut("B3 the wall opens", B3, B4, .8, (g, u, t) -> {
                 Vec3 w = wallCentre(g);
-                return look(w.add(g.fw().scale(9 + u)).add(g.r().scale(18 - 5 * u)).add(0, -7 + u, 0), w.add(g.r().scale(-10 - 2 * u)).add(0, -5, 0));
+                return look(w.add(g.fw().scale(9 + 2 * u)).add(g.r().scale(18 - 8 * u)).add(0, -7 + 2 * u, 0), w.add(g.r().scale(-10 - 4 * u)).add(0, -5 + 1.5 * u, 0));
             }),
-            // 4. Low over the ground, tracking fast sideways across in front of the wall, looking up at it and the ring above (ref 20); shaking.
-            new Cut("B4 skimming the ground", B4, B5, 1.3, (g, u, t) -> {
-                // A drone's flyby (directed, 2026-11-23): gliding sideways low over the land, easing in from a little faster, the height breathing
-                // gently and the aim drifting a touch ahead of the move - a smooth sway, never a jolt.
-                double side = 40 - 80 * (u * (1.15 - .15 * u)), bob = .35 * Math.sin(t * .23) + .15 * Math.sin(t * .61);
-                Vec3 o = g.above(g.rel(g.a(), 85, side, 0), 1.3 + bob);
-                Vec3 lead = g.r().scale(-6 - 3 * Math.sin(t * .17));
-                return look(o, o.subtract(g.fw().scale(85)).add(lead).add(0, 50 + 1.5 * Math.sin(t * .29), 0));
+            // 4. The wide (owner, 2026-11-23: still wanted, in place of the skim): far out in front and up, square on - the whole wall, the dial
+            //    over it and the caster small in the middle - pushing slowly in.
+            new Cut("B4 the wide", B4, B5, 1.25, (g, u, t) -> {
+                Vec3 w = wallCentre(g);
+                // Near enough that the wall runs out past both sides of the frame (no edge seen), a little below its middle, looking up into it.
+                return look(w.add(g.fw().scale(150 - 30 * u)).add(0, -10 - 3 * u, 0), w.add(0, 30 - 4 * u, 0));
             }),
             // 5. Back at the caster's shoulder, looking down at the field as they do.
             new Cut("B5 the shoulder", B5, BUILD_TICKS, .9, (g, u, t) -> {
@@ -249,12 +247,14 @@ public final class SwordRainCinematic {
             client.player.setPos(at.x, at.y, at.z);
         }
         // A1: the shaking as the swords pour out; the sword into the lens breaks the frame.
-        if (cmd >= 4 && cmd < A2 && (int) cmd % 2 == 0) GodWandCinematicEngine.addTrauma(.18f, 5);
+        // Close by the caster as the swords start to fly: a tremor that grows with the rain, one sword, then more, then the downpour (owner).
+        if (cmd >= RAIN_FROM && cmd < A2 && (int) cmd != (int) lastCmd)
+            GodWandCinematicEngine.addTrauma((float) (.03 + .21 * Math.pow((cmd - RAIN_FROM) / (double) (A2 - RAIN_FROM), 1.6)), 4);  // owner: a touch lighter
         if (lastCmd < SwordRainDraw.LENS_HIT && cmd >= SwordRainDraw.LENS_HIT) GodWandCinematicEngine.addTrauma(.9f, 12);
         // The giant blade pushing through the air shakes the view more and more as it comes.
         if (cmd >= F2 && cmd < IMPACT && (int) cmd % 2 == 0) GodWandCinematicEngine.addTrauma((float) (.05 + .4 * finisherDrop(cmd)), 5);
         // The rain is felt the whole time it falls, hardest when it is thickest.
-        if (cmd >= A2 && cmd < A6 && (int) cmd % 3 == 0) GodWandCinematicEngine.addTrauma((float) (.1 + .14 * Math.min(1, (cmd - A2) / (A5 - A2))), 6);
+        if (cmd >= A2 && cmd < A6 && (int) cmd % 2 == 0) GodWandCinematicEngine.addTrauma((float) (.16 + .16 * Math.min(1, (cmd - A2) / (A5 - A2))), 6);  // owner: the rain wants more
         if (lastCmd < F2 && cmd >= F2) GodWandCinematicEngine.addTrauma(.3f, 20);
         if (lastCmd < IMPACTS[0] && cmd >= IMPACTS[0]) GodWandCinematicEngine.addTrauma(1f, 30);
         for (int k = 1; k < IMPACTS.length; k++) if (lastCmd < IMPACTS[k] && cmd >= IMPACTS[k]) GodWandCinematicEngine.addTrauma(.85f, 24);
@@ -262,6 +262,12 @@ public final class SwordRainCinematic {
         if (directing() && !menuOpen(client) && directed(f)) GodWandCinematicEngine.setFovPunch((float) lens(f), 2);
         // The skimming shot shakes as it races over the ground.
         // (The skim has no jolts: its sway is in the shot itself.)
+        // The second rain's wave pounds the ground shot as it runs past.
+        if (cmd >= FINALE + FALL_LEAD + FINALE_FALL && cmd < FINALE + FALL_LEAD + FINALE_FALL + WAVE_TICKS + 6 && (int) cmd != (int) lastCmd)
+            GodWandCinematicEngine.addTrauma(.46f, 5);
+        // ... and the sky rumbles as it pours out of the storm, growing as it nears.
+        if (cmd >= FINALE && cmd < FINALE + FALL_LEAD + FINALE_FALL && (int) cmd != (int) lastCmd)
+            GodWandCinematicEngine.addTrauma((float) (.14 + .03 * (cmd - FINALE)), 4);
         // The ground shot is knocked back by the swords striking close by.
         recoil *= .8;
         if (cmd >= A2 && cmd < A3 && SwordRainDraw.nearest < 7) recoil = Math.min(3.5, recoil + 1.1 * (1 - SwordRainDraw.nearest / 7));
@@ -317,7 +323,7 @@ public final class SwordRainCinematic {
             return FugaCinematic.shoulder(client.player.getPosition(delta), client.player.getViewYRot(delta), client.player.getViewXRot(delta));
         // The skimming shot leans over (a Dutch angle) and rocks.
         // Looking up through the storm, the view turns slowly.
-        boolean skim = f != null && active() && (f.phase() == 0 && f.age() >= B4 && f.age() < B5 || f.attackAge() >= F4 && f.attackAge() < F4 + 30);
+        boolean skim = false;  // owner, 2026-11-23: no skim shots any more
         double age = f == null ? 0 : f.phase() == 0 ? f.age() : f.attackAge();
         GodWandCinematicEngine.dutch = f != null && active() && f.attackAge() >= TUNNEL && f.attackAge() < F3 ? (float) ((f.attackAge() - TUNNEL) * 2.2)
                 // The fast sideways skims (owner, 2026-11-23): leaning and rocking as they race, the frame smeared along the way they move.
@@ -383,7 +389,7 @@ public final class SwordRainCinematic {
     static void speedLines(GuiGraphics g, Frame f, int width, int height, int bar) {
         if (!directing()) return;
         double a = f.age(), c = f.attackAge(), t = c >= 0 ? c : a;
-        boolean skim = c < 0 && f.phase() == 0 && a >= B4 && a < B5 || c >= F4 && c < F4 + 30;
+        boolean skim = false;
         boolean fall = c >= F2 && c < F3;
         if (!skim && !fall) return;
         // Soft tapered streaks of light (owner, 2026-11-23: the hard pixel lines looked poor), each sliding on its own path, drawn added.

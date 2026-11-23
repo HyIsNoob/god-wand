@@ -297,12 +297,26 @@ final class SwordRainDraw {
         if (!e.glow()) return;
         double a = (f.phase() == 1 ? .4 : 1) * smooth((f.age() - BANG) / 4.0) * (f.attackAge() < 0 ? 1 : 1 - smooth(f.attackAge() / (double) A2)) * .5;
         if (a <= 0) return;
-        Vec3 bot = caster(f).add(0, -2, 0), top = f.anchor().add(0, DIAL_HEIGHT, 0);
-        Vec3 s = UP.cross(bot.subtract(e.eye));
-        if (s.lengthSqr() < 1e-8) return;
-        s = s.normalize().scale(3.5);
-        e.grad(bot.subtract(s), bot, top, top.subtract(s.scale(2)), CORE, 0, a, a * .6, 0);
-        e.grad(bot, bot.add(s), top.add(s.scale(2)), top, CORE, a, 0, 0, a * .6);
+        // A soft cone of light rather than a flat band (owner, 2026-11-23): several crossed planes round the axis, each bright down its middle and
+        // fading to its edges, brightest at the dial and thinning toward the caster, breathing a little; gold motes drift up inside it.
+        Vec3 bot = caster(f).add(0, -1.5, 0), top = f.anchor().add(0, DIAL_HEIGHT, 0);
+        double t = f.age() + Math.max(0, f.attackAge()), breath = .85 + .1 * Math.sin(t * .21) + .05 * Math.sin(t * .67);
+        double rb = 2.2, rt = 11;
+        for (int k = 0; k < 6; k++) {
+            double th = k * Math.PI / 6 + t * .004;
+            Vec3 d = new Vec3(Math.cos(th), 0, Math.sin(th));
+            double face = Math.abs(d.dot(new Vec3(e.eye.x - bot.x, 0, e.eye.z - bot.z).normalize()));
+            double pa = a * .32 * breath * (1 - .6 * face);  // planes seen edge-on add up to a hard line: they give less
+            Vec3 b0 = d.scale(rb), t0 = d.scale(rt);
+            e.grad(bot.subtract(b0), bot, top, top.subtract(t0), CORE, 0, pa * .35, pa, 0);
+            e.grad(bot, bot.add(b0), top.add(t0), top, CORE, pa * .35, 0, 0, pa);
+        }
+        for (int i = 0; i < 70 && e.room(); i++) {
+            double h = (hash(i, 231) + t * (.004 + .004 * hash(i, 232))) % 1, r = (rb + (rt - rb) * h) * .8 * Math.sqrt(hash(i, 233)), th = hash(i, 234) * Math.PI * 2 + t * .02;
+            Vec3 q = bot.add(top.subtract(bot).scale(h)).add(Math.cos(th) * r, 0, Math.sin(th) * r);
+            e.sprite(q, .12 + .1 * hash(i, 235), a * 1.6 * Math.sin(Math.PI * h) * (.6 + .4 * Math.sin(t * .3 + i)), i % 3 == 0 ? WHITE : GOLD, GateAtlas.GLOW);
+        }
+        e.sprite(bot.add(0, 1.5, 0), 4, a * .5, CORE, GateAtlas.GLOW);
     }
 
     private static double hash(int i, int salt) { double h = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453; return h - Math.floor(h); }
@@ -634,19 +648,19 @@ final class SwordRainDraw {
      *  over the whole battlefield round the point (denser near it). */
     static double[] finaleSword(Frame f, int j, Ground ground) {
         Vec3 p = f.finisher();
-        double th = hash(j, 221) * Math.PI * 2, r = 170 * Math.pow(hash(j, 222), .7);
+        double th = hash(j, 221) * Math.PI * 2, r = 6 + 150 * Math.pow(hash(j, 222), .85);
         double x = p.x + Math.cos(th) * r, z = p.z + Math.sin(th) * r, gy = ground == null ? p.y : ground.y(x, z);
         if (!Double.isFinite(gy)) gy = p.y;
         double lean = 6 + 8 * hash(j, 223), la = hash(j, 224) * Math.PI * 2;
         // Landing in a wave out from the blades: the nearer, the sooner (owner, 2026-11-23: spreading out from the centre), a little ragged.
-        double fy = p.y + CLOUD_BASE - 5, start = FINALE + FALL_LEAD + WAVE_TICKS * (r / 170) + 2 * hash(j, 225), T = FINALE_FALL;
+        double fy = p.y + CLOUD_BASE - 5, start = FINALE + FALL_LEAD + WAVE_TICKS * (r / 156) + 2 * hash(j, 225), T = FINALE_FALL;
         return new double[]{x + Math.cos(la) * lean, fy, z + Math.sin(la) * lean, x, gy, z, start, T};
     }
     /** The second rain: the swords come down out of the storm in a hail, each a streak of light and smoke. */
     static void finale(Emit e, Frame f, Ground ground) {
         if (f.finisher() == null) return;
         double c = f.attackAge();
-        if (c < FINALE || c > FINALE + FALL_LEAD + WAVE_TICKS + FINALE_FALL + 4) return;
+        if (c < FINALE || c > FINALE + FALL_LEAD + FINALE_FALL + 2.5 * WAVE_TICKS + 2) return;  // the dust outlives the swords
         for (int j = 0; j < FINALE_SWORDS && e.room(); j++) {
             double[] s = finaleSword(f, j, ground);
             double u = (c - s[6]) / s[7];
@@ -654,10 +668,53 @@ final class SwordRainDraw {
             Vec3 from = new Vec3(s[0], s[1], s[2]), to = new Vec3(s[3], s[4], s[5]), d = to.subtract(from).normalize();
             Vec3 tipAt = from.add(to.subtract(from).scale(u));
             double dist = tipAt.distanceTo(e.eye);
-            if (e.swords()) { sword(e, tipAt.subtract(d.scale(SKY_SWORD)), d, SKY_SWORD, 1, 18, j); e.near = Math.min(e.near, dist); }
-            else if (e.glow()) streak(e, tipAt, d, 26, 1, dist);
+            if (e.swords()) { sword(e, tipAt.subtract(d.scale(FINALE_SWORD)), d, FINALE_SWORD, 1, 30, j); e.near = Math.min(e.near, dist); }
+            else if (e.glow()) streak(e, tipAt, d, 46, 1.4, dist);
+            else if (e.clouds() && j % 3 == 0 && dist < 140) trailSmoke(e, from, d, to.distanceTo(from), s[7], c - s[6], 1, j);
+        }
+        // Where they strike: a white flash and a ring of light on the ground, dust kicked up (one in three of them, for the budget), and the storm
+        // overhead flickering with light the whole time.
+        for (int j = 0; j < FINALE_SWORDS && e.room(); j += 3) {
+            double[] s = finaleSword(f, j, ground);
+            double t = c - s[6] - s[7];
+            if (t < 0 || t > 14) continue;
+            Vec3 g = new Vec3(s[3], s[4] + .2, s[5]);
+            if (e.glow()) {
+                if (t < 4) e.sprite(g.add(0, .6, 0), 3.5 + t, (1 - t / 4) * .9, WHITE, GateAtlas.GLOW);
+                double rr = .8 + t * .45, a = (1 - t / 14) * .7;
+                for (int q = 0; q < 20; q++) {
+                    double t0 = q * Math.PI / 10, t1 = (q + 1) * Math.PI / 10;
+                    e.quad(ring(g, rr - .12, t0), ring(g, rr - .12, t1), ring(g, rr + .12, t1), ring(g, rr + .12, t0), GOLD, a);
+                }
+            } else if (e.clouds() && j % 2 == 0) e.puff(g.add(0, .8 + t * .1, 0), 1.6 + t * .25, .5 * (1 - t / 14), 0xB39B72, j + t * .03);
+        }
+        // A wall of dust rolling out with the wave (owner, 2026-11-23: more smoke): big puffs riding its front, a thinner haze left behind it.
+        if (e.clouds()) {
+            double w = (c - FINALE - FALL_LEAD - FINALE_FALL) / WAVE_TICKS;
+            if (w > 0 && w < 2.5) {
+                double front = 156 * Math.min(1, w) + 20 * Math.max(0, w - 1), fade = 1 - clamp01((w - 1.4) / 1.1);
+                for (int i = 0; i < 90 && e.room(); i++) {
+                    double th = i * 2.399 + hash(i, 241), rr = front * (.86 + .18 * hash(i, 242)) + 4;
+                    double gx = f.finisher().x + Math.cos(th) * rr, gz = f.finisher().z + Math.sin(th) * rr, gy = ground == null ? f.finisher().y : ground.y(gx, gz);
+                    if (!Double.isFinite(gy)) gy = f.finisher().y;
+                    e.puff(new Vec3(gx, gy + 3 + 4 * hash(i, 243), gz), 9 + front * .05 + 4 * hash(i, 244), .62 * fade, 0xA8916A, i * 1.3 + c * .01);
+                }
+                for (int i = 0; i < 50 && e.room(); i++) {
+                    double th = i * 2.399 + hash(i, 245), rr = front * Math.sqrt(hash(i, 246));
+                    double gx = f.finisher().x + Math.cos(th) * rr, gz = f.finisher().z + Math.sin(th) * rr, gy = ground == null ? f.finisher().y : ground.y(gx, gz);
+                    if (!Double.isFinite(gy)) gy = f.finisher().y;
+                    e.puff(new Vec3(gx, gy + 5 + 6 * hash(i, 247), gz), 14 + 8 * hash(i, 248), .3 * fade, 0x8E7A58, i * 2.1 + c * .006);
+                }
+            }
+        }
+        if (e.glow()) {
+            double on = clamp01((c - FINALE) / 4.0) * (1 - clamp01((c - FINALE - FALL_LEAD - WAVE_TICKS - FINALE_FALL) / 8.0));
+            Vec3 hole = f.finisher().add(0, CLOUD_BASE, 0);
+            e.sprite(hole, 90, .5 * on * (.7 + .3 * Math.sin(c * 1.7)), CORE, GateAtlas.GLOW);
         }
     }
+    /** Length of a second-rain sword: larger than the wall's, so the hail reads from far off. */
+    static final double FINALE_SWORD = SKY_SWORD * 1.7;
 
     /** The solid body of a giant blade under its light (owner, 2026-11-23, idea 1): a faceted crystal of gold - a diamond-section blade with a sharp
      *  ridge, its point, the guard, grip and pommel - each face lit by a fixed sun from high behind, see-through enough that the light inside shows.
