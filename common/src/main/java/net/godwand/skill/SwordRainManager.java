@@ -306,10 +306,19 @@ public final class SwordRainManager {
         if (cfg.terrain(cfg.swordTerrainDamage)) {
             double gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(p.x), (int) Math.floor(p.z));
             sphere(task.world, new Vec3(p.x, gy, p.z), 14);
+            crack(task.world, new Vec3(p.x, gy, p.z), 9, 40, task.seed + k);
         }
         fx(task, p, .9f, 24);
     }
 
+    /** Queues the cracks round a giant blade's foot for digging, each column from the surface down. */
+    private static void crack(ServerLevel world, Vec3 at, int lines, double length, long seed) {
+        var queue = DIG.computeIfAbsent(world, w -> new java.util.LinkedHashSet<>());
+        for (int[] c : SwordRainSequence.cracks(at, lines, length, seed)) {
+            int top = world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c[0], c[1]) - 1;
+            for (int d = 0; d < c[2]; d++) queue.add(net.minecraft.core.BlockPos.asLong(c[0], top - d, c[1]));
+        }
+    }
     /** Queues a ball of blocks round {@code at} for 開天's own digging. */
     private static void sphere(ServerLevel world, Vec3 at, int r) {
         var queue = DIG.computeIfAbsent(world, w -> new java.util.LinkedHashSet<>());
@@ -358,7 +367,7 @@ public final class SwordRainManager {
                 if (d <= r) SpellDamage.hurt(e, source, (float) (full * Math.max(.25, 1 - d / r)));
             }
         if (cfg.terrain(cfg.swordTerrainDamage))
-            sphere(task.world, p, 22);
+            { sphere(task.world, p, 22); crack(task.world, p, 14, 72, task.seed); }
         // Where the giant blade went in: a crater to match its size, then the fissure along its edge (owner: destroy far more of the world).
         if (cfg.terrain(cfg.swordTerrainDamage)) {
             var queue = DIG.computeIfAbsent(task.world, w -> new java.util.LinkedHashSet<>());

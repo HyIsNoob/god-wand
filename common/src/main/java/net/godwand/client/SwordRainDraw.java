@@ -188,7 +188,7 @@ final class SwordRainDraw {
         e.premultiplied = layer == 1 || layer == 2;
         double out = out(f);
         // After the end only 開天's blades and their cracks remain (they stand for CRUMBLE_FROM more ticks).
-        if (out <= 0) { giant(e, f, ground); giantCracks(e, f, ground); return e.quads; }
+        if (out <= 0) { giant(e, f, ground); return e.quads; }
         dial(e, f, out);
         pillar(e, f);
         rise(e, f);
@@ -197,7 +197,6 @@ final class SwordRainDraw {
         if (hits != null) for (Hit h : hits) hit(e, f, h, now);
         summon(e, f);
         giant(e, f, ground);
-        giantCracks(e, f, ground);
         finale(e, f, ground);
         impact(e, f, ground);
         debris(e, f, ground);
@@ -1200,47 +1199,6 @@ final class SwordRainDraw {
     /** The swords that came down and stayed, standing in the ground; each fades over {@link SwordRainRenderer#PLANTED_FADE} ticks. */
     /** 開天's blades stand this long after the cinematic ends, then crumble over CRUMBLE_TICKS (owner, 2026-11-23: slower). */
     static final double CRUMBLE_FROM = 600, CRUMBLE_TICKS = 110;  // they stay half a minute (owner, 2026-11-23)
-    /** The land split round each of 開天's blades (owner, 2026-11-23): long jagged cracks racing out from where it went in, forking, dark in the
-     *  body pass with a gold heat down them in the glow pass that cools to a faint ember; they last as long as the blade and go with it. */
-    static void giantCracks(Emit e, Frame f, Ground ground) {
-        if (f.finisher() == null || !(e.body() || e.glow())) return;
-        double c = f.attackAge(), fade = 1 - clamp01((c - FINISH_TO - CRUMBLE_FROM) / CRUMBLE_TICKS);
-        if (fade <= 0) return;
-        for (int k = 0; k < IMPACTS.length; k++) {
-            double t = c - IMPACTS[k];
-            if (t < 0) continue;
-            Vec3 g = bladeGround(f, k, ground);
-            double grow = 1 - Math.pow(1 - clamp01(t / 8), 3), heat = .2 + .8 * Math.max(0, 1 - t / 200);
-            int lines = k == 0 ? 16 : 10;
-            for (int l = 0; l < lines && e.room(); l++) {
-                double th = (l + .5 * hash(l + k * 40, 261)) * Math.PI * 2 / lines, len = (k == 0 ? 75 : 42) * (.55 + .45 * hash(l + k * 40, 262)) * grow;
-                crackLine(e, g, th, len, (k == 0 ? 1.4 : .9), heat * fade, fade, l * 31 + k * 977, ground, l % 2 == 0);
-            }
-        }
-    }
-    private static void crackLine(Emit e, Vec3 from, double th, double len, double width, double heat, double fade, int seed, Ground ground, boolean fork) {
-        int segs = 10;
-        Vec3 dir = new Vec3(Math.cos(th), 0, Math.sin(th)), side = new Vec3(-dir.z, 0, dir.x), prev = from;
-        for (int k = 1; k <= segs; k++) {
-            double u = (double) k / segs;
-            Vec3 p = from.add(dir.scale(len * u)).add(side.scale((hash(seed + k, 263) - .5) * len * .12 * u));
-            double gy = ground == null ? p.y : ground.y(p.x, p.z);
-            Vec3 next = new Vec3(p.x, (Double.isFinite(gy) ? gy : from.y) + .06, p.z);
-            Vec3 d = next.subtract(prev), s = new Vec3(-d.z, 0, d.x);
-            if (s.lengthSqr() > 1e-8) {
-                double w = width * (1 - .75 * u);
-                if (e.glow()) {
-                    s = s.normalize().scale(w * .3);
-                    e.quad(prev.subtract(s), prev.add(s), next.add(s), next.subtract(s), u < .3 ? WHITE : GOLD, heat * (1 - .6 * u));
-                } else {
-                    s = s.normalize().scale(w);
-                    e.quad(prev.subtract(s), prev.add(s), next.add(s), next.subtract(s), 0x140D06, .85 * fade);
-                }
-            }
-            if (fork && k == 4) crackLine(e, next, th + (hash(seed, 264) - .5) * 1.4, len * .4, width * .6, heat, fade, seed * 7 + 3, ground, false);
-            prev = next;
-        }
-    }
     /** Ticks a sword takes to crumble into motes. */
     static final double CRUMBLE = 30;
     /** Motes shed by something crumbling from {@code base} along {@code dir} ({@code len} long): one shed where the crumbling front passes, each rising

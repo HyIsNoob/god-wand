@@ -248,4 +248,29 @@ public final class SwordRainSequence {
         }
         return new ArrayList<>(cells);
     }
+
+    /** The land split round a giant blade's foot (owner, 2026-11-23: real broken ground, not a picture): {@code lines} cracks wandering out from
+     *  {@code point}, each up to {@code length} blocks, wide and deep by the blade and narrowing and shallowing to nothing. Columns {x, z, depth}; the
+     *  caller digs each from the surface down. */
+    public static List<int[]> cracks(Vec3 point, int lines, double length, long seed) {
+        var rnd = new java.util.Random(seed);
+        var seen = new java.util.HashSet<Long>();
+        var out = new ArrayList<int[]>();
+        for (int l = 0; l < lines; l++) {
+            double th = (l + .6 * rnd.nextDouble()) * Math.PI * 2 / lines, len = length * (.55 + .45 * rnd.nextDouble());
+            double x = point.x, z = point.z;
+            for (double s = 0; s < len; s += .8) {
+                th += (rnd.nextDouble() - .5) * .3;
+                x += Math.cos(th) * .8; z += Math.sin(th) * .8;
+                double k = s / len;
+                int half = (int) Math.round(1.6 * (1 - k)), depth = Math.max(1, (int) Math.round(9 * (1 - k) * (1 - k) + rnd.nextDouble() * 2));
+                double px = -Math.sin(th), pz = Math.cos(th);
+                for (int w = -half; w <= half; w++) {
+                    int bx = (int) Math.floor(x + px * w), bz = (int) Math.floor(z + pz * w);
+                    if (seen.add(((long) bx << 32) ^ (bz & 0xffffffffL))) out.add(new int[]{bx, bz, Math.max(1, depth - Math.abs(w))});
+                }
+            }
+        }
+        return out;
+    }
 }
