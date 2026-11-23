@@ -21,7 +21,7 @@ final class SwordRainDraw {
 
     static final int GOLD = 0xFFCF5A, CORE = 0xFFF4D2, WHITE = 0xFFFFFF, DUST = 0xB9B2A2;
     /** Height of the dial above the anchor; the sky tiers lie under it. */
-    static final double DIAL_HEIGHT = 140, GIANT_LENGTH = 390, GIANT_WIDTH = 24, FLANK_LENGTH = 225, SKY_SWORD = 5, LOD_FAR = 90;
+    static final double DIAL_HEIGHT = 140, GIANT_LENGTH = 390, GIANT_WIDTH = 24, FLANK_LENGTH = 225, SKY_SWORD = 6.5, LOD_FAR = 90;
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
     interface Ground { double y(double x, double z); }
@@ -344,10 +344,17 @@ final class SwordRainDraw {
         Vec3 spot = hash(j, 3) < .2 ? target.add(r.scale((hash(j, 1) - .5) * 60)).add(fw.scale((hash(j, 2) - .5) * 50))
                 : home.add(r.scale(across * .3 + (hash(j, 1) - .5) * 50)).add(fw.scale(WALL_BACK + 30 + 190 * hash(j, 2)));
         spot = new Vec3(spot.x, target.y, spot.z);
+        // Low portals do not fire flat past the caster (owner, 2026-11-23): nothing travels further out than about twice its height, so the low
+        // rows plunge steeply into the ground ahead and only the high rows reach far; and every shot falls at least ~22 degrees.
+        double h = Math.max(4, home.y - target.y);
+        Vec3 out = spot.subtract(home);
+        Vec3 flat = new Vec3(out.x, 0, out.z);
+        double reach = Math.max(10, h * 2.1);
+        if (flat.length() > reach) spot = new Vec3(home.x, spot.y, home.z).add(flat.normalize().scale(reach));
         Vec3 d = spot.subtract(home);
         if (d.lengthSqr() < 1e-6) return straight(yaw);
         d = d.normalize();
-        return d.y > -.12 ? new Vec3(d.x, -.12, d.z).normalize() : d;
+        return d.y > -.38 ? new Vec3(d.x * .925 / Math.max(1e-6, Math.hypot(d.x, d.z)), -.38, d.z * .925 / Math.max(1e-6, Math.hypot(d.x, d.z))).normalize() : d;
     }
     /** Ticks a sword takes to swing from its portal's line onto its own as it is fired. */
     static final double SWING = 3;
@@ -429,7 +436,7 @@ final class SwordRainDraw {
             if (close <= 0) return;
             Vec3 shake = held > 0 ? new Vec3(Math.sin(f.age() * 1.3 + i * 1.7), Math.sin(f.age() * 1.7 + i), Math.cos(f.age() * 1.1 + i * .7)).scale(.012) : Vec3.ZERO;
             if (e.swords()) {
-                portal(e, home, dir, .9 * open * (.25 + .75 * close), .5 * open * Math.sqrt(close) * out, since * .04 + i - (1 - close) * 3, since / 16);
+                portal(e, home, dir, 1.25 * open * (.25 + .75 * close), .5 * open * Math.sqrt(close) * out, since * .04 + i - (1 - close) * 3, since / 16);
                 shown(e, home.add(shake), waiting, SKY_SWORD, out, 0, held, i + fired);
             } else if (e.glow()) rays(e, home, dir, open * close * out, f.age() + i * 3);
         }
@@ -464,25 +471,23 @@ final class SwordRainDraw {
     static double riseAt(int i) { return A6 + HUSH + hash(i, 101) * RISE_SPREAD; }
     /** Where a rising sword is at share {@code u} of its flight: up out of its portal, curving in toward the target and up into the heart of the storm,
      *  the swords drawing together into broad rivers as they climb. */
-    static final int RIVERS = 10;
-    /** Where a rising sword is at share {@code u} of its flight. The wall's swords gather into RIVERS broad streams, one per stretch of the wall: each
-     *  sword first closes on its river's line (in the first fifth), then runs up it in a tube a few blocks wide; each river climbs over its own arc,
-     *  winding a little, and all of them meet in the heart of the storm (owner: the river of swords, beautiful). */
+    /** Where a rising sword is at share {@code u} of its flight (owner, 2026-11-23, after the ref of a sword storm): every sword leaves its portal
+     *  for a great spiral round the spot where 開天 will land, joins it in the first fifth of its flight, then climbs it - turning two and a half
+     *  times round while the spiral draws in toward the middle - up into the storm, so the whole wall goes up as one whirlwind of blades. */
     static Vec3 risePath(Frame f, Vec3 home, int i, double u) {
-        double yr = Math.toRadians(f.yaw());
-        Vec3 fw = new Vec3(-Math.sin(yr), 0, Math.cos(yr)), r = new Vec3(-fw.z, 0, fw.x);
-        Vec3 wall = f.anchor().add(fw.scale(-WALL_BACK)).add(0, WALL_UP, 0), heart = f.finisher().add(0, (CLOUD_BASE + CLOUD_TOP) / 2, 0);
-        double across = home.subtract(wall).dot(r);
-        int k = (int) Math.max(0, Math.min(RIVERS - 1, Math.floor((across / WALL_W + 1) / 2 * RIVERS)));
-        double lane = ((k + .5) / RIVERS * 2 - 1) * WALL_W;
-        Vec3 start = wall.add(r.scale(lane)).add(fw.scale(6)).add(0, 4, 0), lift = start.add(0, 60 + 25 * hash(k, 103), 0).add(fw.scale(40));
-        double a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u;
-        Vec3 line = start.scale(a).add(lift.scale(b)).add(heart.scale(c));
-        Vec3 wind = r.scale(Math.sin(u * 5 + k) * 8 * Math.sin(Math.PI * u));
-        Vec3 tube = new Vec3(hash(i, 104) - .5, hash(i, 105) - .5, hash(i, 106) - .5).scale(7 * (1 - .7 * u));
-        Vec3 onLine = line.add(wind).add(tube);
-        double join = smooth(u / .2);
-        return home.scale(1 - join).add(onLine.scale(join));
+        Vec3 axis = f.finisher();
+        double y0 = home.y + 4, y1 = axis.y + CLOUD_BASE + 15, lane = hash(i, 104);
+        double th0 = Math.atan2(home.z - axis.z, home.x - axis.x) + (hash(i, 107) - .5) * .8;
+        if (u < .2) {
+            double k = smooth(u / .2);
+            Vec3 entry = vortex(axis, th0, 0, lane, y0, y1);
+            return home.scale(1 - k).add(entry.scale(k)).add(0, 6 * Math.sin(Math.PI * k), 0);
+        }
+        return vortex(axis, th0, (u - .2) / .8, lane, y0, y1);
+    }
+    private static Vec3 vortex(Vec3 axis, double th0, double v, double lane, double y0, double y1) {
+        double r = (46 + 22 * lane) * (1 - .8 * v * v) + 4, th = th0 + v * Math.PI * 5;
+        return new Vec3(axis.x + Math.cos(th) * r, y0 + (y1 - y0) * v, axis.z + Math.sin(th) * r);
     }
 
     /** The A2 shot's place: low on the ground in the field, between the caster and the target (owner: from below, looking up, close to the ground; kept
@@ -1088,7 +1093,7 @@ final class SwordRainDraw {
         double t = f.age() + Math.max(0, f.attackAge());
         if (e.glow()) {
             double box = 40;
-            for (int i = 0; i < 500 && e.room(); i++) {
+            for (int i = 0; i < 300 && e.room(); i++) {
                 double x = hash(i, 191) * box + t * .02 * (hash(i, 194) - .5), y = hash(i, 192) * box + t * .015, z = hash(i, 193) * box;
                 Vec3 p = new Vec3(wrap(x, e.eye.x, box), wrap(y, e.eye.y, box), wrap(z, e.eye.z, box));
                 double d = p.distanceTo(e.eye), tw = .5 + .5 * Math.sin(t * (.15 + .2 * hash(i, 195)) + i);

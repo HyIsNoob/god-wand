@@ -337,7 +337,14 @@ public final class SwordRainCinematic {
         GatePostFx.blurX = 1; GatePostFx.blurY = 0;
         if (!active()) return null;
         var level = client.level;
-        return cameraFor(f, (x, z) -> level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)));
+        var pose = cameraFor(f, (x, z) -> level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)));
+        // The last shot glides into the caster's own eyes, so the cut back to play is a move, not a jump (owner, 2026-11-23).
+        double home = f.attackAge() - (FINISH_TO - HOME_TICKS);
+        if (pose != null && home > 0 && client.player != null) {
+            Vec3 eye = client.player.getEyePosition(delta);
+            pose = FugaCinematic.blend(pose, look(eye, eye.add(client.player.getViewVector(delta).scale(10))), (float) ease(Math.min(1, home / HOME_TICKS)));
+        }
+        return pose;
     }
 
     /** The lens breaking: a white flash and cracks running out from the middle of the frame, thick near the centre. */
@@ -438,7 +445,7 @@ public final class SwordRainCinematic {
         b.addVertex(m, mx + nx, my + ny, 0).setColor(r, gr, bl, a);
         return 1;
     }
-    static final int SKIM_BEAT = 6;
+    static final int SKIM_BEAT = 6, HOME_TICKS = 18;
     static double recoil;
     /** On the impact frames of 開天's blows: thick ink strokes bursting out from the centre (the drawn speed burst of an anime impact frame). */
     static void impactLines(GuiGraphics g, Frame f, int width, int height) {

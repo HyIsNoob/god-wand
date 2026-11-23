@@ -54,23 +54,43 @@ def spear(d, P):
 def flame(d, P):
     blade(d, P, 4, 176, 9, curve=lambda y: 1.8 * math.sin(y * .12)); guard_grip_pommel(d, P, 176, 28, 226)
 
-for v, make in enumerate((longsword, jian, greatsword, saber, spear, flame)):
-    big4 = silhouette(make)
-    mask = big4.resize((64, 256), Image.LANCZOS)
-    core = big4.filter(ImageFilter.MinFilter(13)).filter(ImageFilter.GaussianBlur(6)).resize((64, 256), Image.LANCZOS)
-    m = np.array(mask, np.float32) / 255
-    c = np.array(core, np.float32) / 255
-    inner = np.array(mask.filter(ImageFilter.MinFilter(3)), np.float32) / 255
-    rim = np.clip(m - inner, 0, 1)
-    glow = np.array(mask.filter(ImageFilter.GaussianBlur(6)), np.float32) / 255
-    # Owner, 2026-11-23: the plain silhouettes looked poor. One hue still, shaped by light: a white-hot ridge down the middle, a bright rim, the body
-    # between them see-through.
-    alpha = np.clip(m * .55 + c * .35 + rim * .45 + glow * .4 * (1 - m), 0, 1)
-    white = np.clip(c * .4 + rim * .35, 0, 1)
-    rgba = np.zeros((256, 64, 4), np.float32)
-    for ch in range(3): rgba[..., ch] = QI[ch] + (255 - QI[ch]) * white
-    rgba[..., 3] = alpha * 255
-    atlas.alpha_composite(Image.fromarray(rgba.astype(np.uint8)), (64 * v, 0))
+# Owner, 2026-11-23 (ref: crystal swords of light): long faceted crystal blades, no hilt - a sharp point, the widest third of the way down, a
+# slow taper to the root; two facets either side of a ridge, one catching the light; a thin wave of light running down inside; bright edges
+# with a faint rainbow fringe (red out on one side, blue on the other). Gold-white, see-through. Six cuts: width, length of point, wave.
+CUTS = [(9, 30, .055, 1), (6, 22, .08, 1), (12, 40, .045, 1), (8, 34, .07, 2), (5.5, 18, .1, 1), (10, 28, .06, 2)]
+for v, (half, taper, freq, waves) in enumerate(CUTS):
+    S4 = 4
+    h4, w4 = 256 * S4, 64 * S4
+    yy, xx = np.mgrid[0:h4, 0:w4].astype(np.float32) / S4
+    top, bot = 3.0, 252.0
+    t = np.clip((yy - top) / (bot - top), 0, 1)
+    wid = half * np.clip((yy - top) / taper, 0, 1) ** .7 * (1 - .45 * np.clip((t - .3) / .7, 0, 1))
+    wid = np.where((yy < top) | (yy > bot), 0, wid)
+    x = xx - 32
+    inside = np.clip((wid - np.abs(x)) * 1.5, 0, 1)
+    rel = np.where(wid > 0, x / np.maximum(wid, 1e-3), 0)
+    facet = np.where(rel < 0, .85, .45)            # the left facet catches the light
+    ridge = np.clip(1 - np.abs(rel) * 6, 0, 1)
+    rim = np.clip(1 - np.abs(np.abs(x) - wid) * 1.2, 0, 1) * (wid > .5)
+    wave = np.zeros_like(x)
+    for k in range(waves):
+        cx = wid * .32 * np.sin(yy * freq * (1 + .5 * k) + k * 2.1)
+        wave = np.maximum(wave, np.clip(1 - np.abs(x - cx) * 1.4, 0, 1) * (t > .06) * (t < .94))
+    wave *= inside
+    out_l = np.clip(1 - np.abs(x + wid + 1.2) * .9, 0, 1) * (wid > .5)
+    out_r = np.clip(1 - np.abs(x - wid - 1.2) * .9, 0, 1) * (wid > .5)
+    a = np.clip(inside * (.22 + .25 * facet) + ridge * inside * .25 + rim * .9 + wave * .85 + (out_l + out_r) * .35, 0, 1)
+    white = np.clip(rim * .85 + wave + ridge * inside * .5 + inside * facet * .45, 0, 1)
+    R = QI[0] + (255 - QI[0]) * white + out_l * 60
+    G = QI[1] + (255 - QI[1]) * white - (out_l + out_r) * 30
+    B = QI[2] + (255 - QI[2]) * white + out_r * 120
+    big = np.stack([np.clip(R, 0, 255), np.clip(G, 0, 255), np.clip(B, 0, 255), a * 255], -1).astype(np.uint8)
+    img = Image.fromarray(big, 'RGBA').resize((64, 256), Image.LANCZOS)
+    glow = img.getchannel('A').filter(ImageFilter.GaussianBlur(5))
+    g = np.array(glow, np.float32) / 255
+    arr = np.array(img, np.float32)
+    arr[..., 3] = np.clip(arr[..., 3] + g * .35 * 255 * (1 - arr[..., 3] / 255), 0, 255)
+    atlas.alpha_composite(Image.fromarray(arr.astype(np.uint8)), (64 * v, 0))
 
 # --- the portal: a ripple of molten gold in the air (reference: the treasury's openings), white-hot at the heart,
 #     uneven swirling rings running out from it, fading to nothing at the rim; no runes, no hard edge ---
