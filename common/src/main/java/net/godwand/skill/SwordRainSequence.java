@@ -24,7 +24,7 @@ public final class SwordRainSequence {
     public static final int B1 = 0, B2 = 60, B3 = 110, B4 = 175, B5 = 215, BANG = 85, WAVE = 96;
     /** The portals open over SPREAD ticks from the caster outward (fast); each sword starts to come out EMERGE ticks after its portal and takes
      *  EMERGE_TICKS to slide out (slowly), only HALF of it (a part of the blade, no more). */
-    public static final int SPREAD = 60, EMERGE = 15, EMERGE_TICKS = 30;
+    public static final int SPREAD = 115, EMERGE = 15, EMERGE_TICKS = 30;
     /** Each portal fires this many swords, a new one sliding out after each shot (owner: more swords, a longer attack). */
     public static final int SHOTS = 2;
     public static final double HALF = .45;
@@ -38,7 +38,9 @@ public final class SwordRainSequence {
     public static final int RISE_SPREAD = 16, RISE_TICKS = 36;
     /** Finisher beats: the sky closes over (F1); the giant sword comes down out of it, slowly and then faster and faster (F2..IMPACT); 開天 (F3); it lands
      *  (F4 = IMPACT). */
-    public static final int F1 = 250, F2 = 270, F3 = 319, F4 = 330, IMPACT = 330;
+    public static final int F1 = 250, F2 = 270, F3 = 322, F4 = 330, IMPACT = 330;
+    /** From here the middle blade is seen from under the storm, drilling down through it (owner, 2026-11-23: refs 24, 25). */
+    public static final int TUNNEL = 305;
     /** 開天 lands three times (owner, 2026-11-22): the middle blade, then the left, then the right, each with its own impact. */
     public static final int[] IMPACTS = {IMPACT, IMPACT + 25, IMPACT + 50};
     /** Height of the storm over the target, from its base to its top. */
@@ -76,22 +78,56 @@ public final class SwordRainSequence {
                 double oh = HOVER - WALL_UP;
                 cells.sort(java.util.Comparator.comparingDouble(c -> Math.hypot(c[0], c[1] - oh)));
                 double[][] out = cells.subList(0, n).toArray(new double[0][]);
-                double far = Math.hypot(out[n - 1][0], out[n - 1][1] - oh);
-                for (double[] c : out) c[2] = Math.hypot(c[0], c[1] - oh) / far;
+                for (double[] c : out) c[2] = Math.hypot(c[0], c[1] - oh) / REACH;
                 return out;
             }
         });
+    }
+
+    /** How far from the caster's height the spread runs, over SPREAD ticks: to the rim of the far portals. One front for the wall and the far portals
+     *  (owner, 2026-11-23: the spread even and together, never cut off and popping in). */
+    static final double REACH = Math.hypot(2.5 * WALL_W, 2.5 * WALL_H - (HOVER - WALL_UP));
+    private static final java.util.Map<Integer, double[][]> HALOS = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The far portals round the wall (owner, 2026-11-23: no shot may show where the wall ends): a looser honeycomb out to 2.5 times the wall's width
+     *  and height, outside the wall's own cells, thinning and fading toward its rim so it melts into the dark. Each {x, h, share of the spread (past
+     *  1: it carries the wall's spread on outward, done by B5), alpha}. Never fires. */
+    public static double[][] halo(int count) {
+        return HALOS.computeIfAbsent(count, n -> {
+            double[][] wall = grid(n);
+            double oh = HOVER - WALL_UP, far = Math.hypot(wall[n - 1][0], wall[n - 1][1] - oh) + 1e-6, s = Math.sqrt(2 * WALL_W * 2 * WALL_H / (n * .866));
+            double xMax = 2.5 * WALL_W, hMax = 2.5 * WALL_H, hMin = 3 - WALL_UP;
+            var out = new java.util.ArrayList<double[]>();
+            for (int j = 0; ; j++) {
+                double h = hMin + j * s * .866;
+                if (h > hMax) break;
+                double shift = (j % 2) * s / 2 + (Math.sin(j * 7.31) * 43758.5453 % 1) * s * .45;
+                for (double x = -xMax + shift; x <= xMax; x += s) {
+                    double d = Math.hypot(x, h - oh);
+                    if (Math.abs(x) <= WALL_W && Math.abs(h) <= WALL_H && d <= far) continue;
+                    // Just like the wall's own portals out to 1.6 times its size (owner: at a glance no different), fading only over the outer rim.
+                    double ex = (Math.abs(x) - WALL_W * 1.6) / (xMax - WALL_W * 1.6), eh = (h - WALL_H * 1.6) / (hMax - WALL_H * 1.6);
+                    double u = Math.max(0, Math.min(1, Math.max(ex, eh))), fade = 1 - u * u * (3 - 2 * u);
+                    double keep = Math.sin(x * 12.9898 + h * 78.233) * 43758.5453 % 1;
+                    if (Math.abs(keep) > .12 + .88 * fade) continue;  // as dense as the wall, thinning out at the rim
+                    out.add(new double[]{x, h, Math.min(1, d / REACH), fade});
+                }
+            }
+            return out.toArray(new double[0][]);
+        });
+    }
+    /** A point on the wall's curved surface, {@code x} across and {@code h} above WALL_UP. */
+    public static Vec3 wallPoint(Vec3 anchor, float yaw, double x, double h) {
+        double back = WALL_BACK - x * x / (2 * WALL_CURVE);
+        double yr = Math.toRadians(yaw);
+        double fx = -Math.sin(yr), fz = Math.cos(yr), rx = -fz, rz = fx;
+        return new Vec3(anchor.x + rx * x - fx * back, anchor.y + WALL_UP + h, anchor.z + rz * x - fz * back);
     }
 
     /** Home of sword {@code index} in the wall: its honeycomb cell on the gently curved surface. {@code radius} is the target field's, kept for the
      *  callers that iterate a cast's swords. */
     public static Vec3 skySword(Vec3 anchor, float yaw, long seed, int index, int count, double radius) {
         double[] cell = grid(count)[Math.floorMod(index, count)];
-        double x = cell[0], h = cell[1];
-        double back = WALL_BACK - x * x / (2 * WALL_CURVE);
-        double yr = Math.toRadians(yaw);
-        double fx = -Math.sin(yr), fz = Math.cos(yr), rx = -fz, rz = fx;
-        return new Vec3(anchor.x + rx * x - fx * back, anchor.y + WALL_UP + h, anchor.z + rz * x - fz * back);
+        return wallPoint(anchor, yaw, cell[0], cell[1]);
     }
 
     /** Tick at which the portal of sword {@code index} opens: the spread runs from the caster outward over WAVE..WAVE + SPREAD. */

@@ -27,7 +27,7 @@ public final class SwordRainCinematic {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final int WAIT = Phase.WAIT.ordinal(), ATTACKING = Phase.ATTACK.ordinal();
     /** Attack ticks during which 開天 is stamped on the screen: the blade is about to land. */
-    static final int KAITIAN_FROM = 319, KAITIAN_TO = 331;
+    static final int KAITIAN_FROM = 322, KAITIAN_TO = 331;
     private static final ResourceLocation KAITIAN = ResourceLocation.fromNamespaceAndPath("godwand", "textures/gui/kaitian.png");
     private static final int KAITIAN_W = 512, KAITIAN_H = 256;
     private static long cast = Long.MIN_VALUE, cancelSent = Long.MIN_VALUE, beatCast = Long.MIN_VALUE;
@@ -76,10 +76,13 @@ public final class SwordRainCinematic {
             // 3. Still, by the wall and oblique, as the portals spread fast and the swords slide slowly out of them.
             new Cut("B3 the wall opens", B3, B4, .8, (g, u, t) -> {
                 Vec3 w = wallCentre(g);
-                return look(w.add(g.fw().scale(9)).add(g.r().scale(18)).add(0, -7, 0), w.add(g.r().scale(-10)).add(0, -5, 0));
+                return look(w.add(g.fw().scale(9 + u)).add(g.r().scale(18 - 5 * u)).add(0, -7 + u, 0), w.add(g.r().scale(-10 - 2 * u)).add(0, -5, 0));
             }),
-            // 4. Skimming fast over the ground toward the wall, looking up at it and the ring above (ref 20); tilted, shaking.
-            new Cut("B4 skimming the ground", B4, B5, 1.3, (g, u, t) -> look(g.above(g.rel(g.a(), 150 - 95 * u, 20 - 30 * u, 0), 1.3), wallCentre(g).add(0, 22, 0))),
+            // 4. Low over the ground, tracking fast sideways across in front of the wall, looking up at it and the ring above (ref 20); shaking.
+            new Cut("B4 skimming the ground", B4, B5, 1.3, (g, u, t) -> {
+                Vec3 o = g.above(g.rel(g.a(), 85, 75 - 150 * u, 0), 1.3);
+                return look(o, o.subtract(g.fw().scale(85)).add(0, 50, 0));
+            }),
             // 5. Back at the caster's shoulder, looking down at the field as they do.
             new Cut("B5 the shoulder", B5, BUILD_TICKS, .9, (g, u, t) -> {
                 Vec3 eye = g.c().add(0, 1.62, 0);
@@ -89,11 +92,11 @@ public final class SwordRainCinematic {
     /** The attack and 開天, shot by shot. */
     static final List<Cut> ATTACK = List.of(
             // 1. Close beside the caster: both hands thrust down, and the shaking as the swords pour out.
-            new Cut("A1 hands thrust down", A1, A2, .8, (g, u, t) -> look(g.rel(g.c(), .8, 3.4, 1.3), g.rel(g.c(), .6, 0, 1.0))),
+            new Cut("A1 hands thrust down", A1, A2, .8, (g, u, t) -> look(g.rel(g.c(), .8 - .9 * u, 3.4 + .8 * u, 1.3 + .3 * u), g.rel(g.c(), .6, 0, 1.0))),
             // 2. Low on the ground far out, the widest lens, looking up at the wall pouring swords; they strike round the lens, and one comes straight into
             //    it (the frame breaks: the cut).
             new Cut("A2 from the ground", A2, A3, 1.5, (g, u, t) -> {
-                Vec3 o = SwordRainDraw.lensSpot(g.f(), g.ground());
+                Vec3 o = SwordRainDraw.lensCam(g.f(), g.ground(), t);
                 return look(o, o.subtract(SwordRainDraw.straight(g.f().yaw()).scale(40)));
             }),
             // 3. Wide and high to one side: the whole field under the rain, the wall still firing.
@@ -111,13 +114,21 @@ public final class SwordRainCinematic {
             // 7. Under the storm as the sky closes over.
             new Cut("F1 the sky closes", F1, F2, 1.05, (g, u, t) -> look(g.above(g.p().add(g.home().scale(70 - 6 * u)).add(0, 2, 0), 2), g.p().add(0, CLOUD_BASE, 0))),
             // 8. Low and far, looking up: the giant sword comes down out of the cloud, slowly, then faster and faster against the wind, tearing it open.
-            new Cut("F2 the sword comes down", F2, F3, .5, (g, u, t) -> {
+            new Cut("F2 the sword comes down", F2, TUNNEL, .5, (g, u, t) -> {
                 Vec3 tip = SwordRainDraw.giantTip(g.f());
                 Vec3 aim = tip.y > g.p().y + CLOUD_TOP + 20 ? g.p().add(0, CLOUD_BASE + 15, 0) : tip;
                 return look(g.above(g.p().add(g.home().scale(95)).add(g.r().scale(22)).add(0, 3, 0), 3), aim);
             }),
+            // 8b. Under the storm, looking straight up into it, turning slowly: the blade drills down through the cloud, which is thrown out into a ring
+            //     round it, light pouring through, small swords spiralling down with it (refs 24, 25).
+            new Cut("F2b through the storm", TUNNEL, F3, .95, (g, u, t) -> {
+                Vec3 o = g.p().add(g.home().scale(6)).add(0, CLOUD_BASE - 45 - 6 * u, 0);
+                double spin = u * .6;
+                Vec3 lean = g.home().scale(Math.cos(spin)).add(g.r().scale(Math.sin(spin))).scale(4);
+                return look(o, g.p().add(0, CLOUD_TOP + 40, 0).add(lean));
+            }),
             // 9. Close by the ground as it is about to land: 開天.
-            new Cut("F3 開天", F3, F4, .85, (g, u, t) -> look(g.above(g.p().add(g.home().scale(32)).add(0, 2, 0), 2), SwordRainDraw.giantTip(g.f()))),
+            new Cut("F3 開天", F3, F4, .85, (g, u, t) -> look(g.above(g.p().add(g.home().scale(32 - 4 * u)).add(0, 2, 0), 2), SwordRainDraw.giantTip(g.f()))),
             // 10. Skimming the ground: thrown back low along the land by the blast, gliding on as the other two land in turn.
             new Cut("F4 skimming the ground", F4, FINISH_TO, 1.1, (g, u, t) -> {
                 double k = thrown(t, F4, 22);
@@ -216,7 +227,9 @@ public final class SwordRainCinematic {
         lastAge = age; lastCmd = cmd;
         if (directing() && !menuOpen(client) && directed(f)) GodWandCinematicEngine.setFovPunch((float) lens(f), 2);
         // The skimming shot shakes as it races over the ground.
-        if (f.phase() == 0 && age >= B4 && age < B5 && (int) age % 2 == 0) GodWandCinematicEngine.addTrauma(.14f, 5);
+        if (f.phase() == 0 && age >= B4 && age < B5 && (int) age % 2 == 0) GodWandCinematicEngine.addTrauma(.16f, 5);
+        // The storm heaving as the blade drills through it.
+        if (cmd >= TUNNEL && cmd < IMPACT && (int) cmd % 2 == 0) GodWandCinematicEngine.addTrauma(.25f, 5);
         // A held use button is one click: holding it does not give the command the instant the wait begins.
         if (f.phase() == 0) client.options.keyUse.setDown(false);
         // B5: the caster's own view turns down onto the field (owner: looking down at the creatures), so the aiming view that follows is the same shot.
@@ -259,7 +272,8 @@ public final class SwordRainCinematic {
         if (f != null && (f.phase() == WAIT || f.phase() == 0 && f.age() >= B5) && present(client, f) && !menuOpen(client) && directing() && client.player != null)
             return FugaCinematic.shoulder(client.player.getPosition(delta), client.player.getViewYRot(delta), client.player.getViewXRot(delta));
         // The skimming shot leans over (a Dutch angle) and rocks.
-        GodWandCinematicEngine.dutch = f != null && active() && f.phase() == 0 && f.age() >= B4 && f.age() < B5 ? (float) (-9 + 3 * Math.sin(f.age() * .2)) : 0;
+        // Looking up through the storm, the view turns slowly.
+        GodWandCinematicEngine.dutch = f != null && active() && f.attackAge() >= TUNNEL && f.attackAge() < F3 ? (float) ((f.attackAge() - TUNNEL) * 2.2) : 0;
         if (!active()) return null;
         var level = client.level;
         return cameraFor(f, (x, z) -> level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)));

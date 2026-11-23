@@ -307,17 +307,34 @@ final class SwordRainDraw {
         int n = f.skySwords();
         int[] starts = f.attackAge() >= 0 ? fallStarts(n * SHOTS) : null;
         Vec3 dir = straight(f.yaw()), target = f.finisher() != null ? f.finisher() : fieldAhead(f.anchor(), f.yaw());
-        for (int i = 0; i < n && e.room(); i++) {
-            double born = skySwordBorn(i, n);
-            if (f.age() < born) continue;
-            Vec3 home = skySword(f.anchor(), f.yaw(), f.seed(), i, n, f.radius());
+        for (int i = 0; i < n && e.room(); i++)
+            cell(e, f, ground, out, starts, dir, target, skySword(f.anchor(), f.yaw(), f.seed(), i, n, f.radius()), skySwordBorn(i, n), i, i, true);
+        // The far portals round the wall (owner: no shot finds where it ends; fakes, but at a glance no different): drawn by the same code, each on
+        // the timing of a real portal (it fires when that one fires), only fading at the rim, and its last sword does not join the rivers.
+        double[][] halo = SwordRainSequence.halo(n);
+        for (int i = 0; i < halo.length && e.room(); i++) {
+            double[] c = halo[i];
+            if (c[3] <= .003) continue;
+            cell(e, f, ground, out * c[3], starts, dir, target, SwordRainSequence.wallPoint(f.anchor(), f.yaw(), c[0], c[1]), WAVE + c[2] * SPREAD,
+                    n + i, (int) (hash(i, 131) * n), false);
+        }
+        lensSwords(e, f, ground);
+    }
+
+    /** One portal of the wall at {@code home}, opening at {@code born}: its waiting sword, its shots (timed as portal {@code twin}'s), its last sword
+     *  rising (if {@code rises}) and its closing. {@code i} varies its look. */
+    private static void cell(Emit e, Frame f, Ground ground, double out, int[] starts, Vec3 dir, Vec3 target, Vec3 home, double born, int i, int twin,
+                             boolean rises) {
+        int n = f.skySwords();
+        if (f.age() < born) return;
+        {
             double since = f.age() - born, open = smooth(since / 6);
             // The sword now in the portal: the first until it is fired, then each reload sliding out after the shot before it.
             double held = HALF * smooth((since - EMERGE) / EMERGE_TICKS), close = 1;
             int fired = 0;
             Vec3 waiting = dir;
             for (int s = 0; starts != null && s < SHOTS; s++) {
-                int j = shotOf(i, s, n);
+                int j = shotOf(twin, s, n);
                 double c = f.attackAge() - starts[j];
                 Vec3 fly = shotDir(home, target, j, f.yaw());
                 // About to go: the sword in the portal swings round onto its own line.
@@ -331,24 +348,23 @@ final class SwordRainDraw {
                 held = HALF * smooth((c - 4) / (EMERGE_TICKS * .6));
             }
             // A6: the last sword leaves upward to join the others in the storm; then the portal closes.
-            double rise = f.attackAge() - riseAt(i);
+            double rise = f.attackAge() - riseAt(twin);
             if (fired == SHOTS && rise >= 0) {
                 held = 0;
                 close = 1 - smooth(rise / 12);
-                if (rise < RISE_TICKS && e.swords() && i % 2 == 0) {  // every other sword: the rivers read as dense, and the budget holds
+                if (rises && rise < RISE_TICKS && e.swords() && i % 2 == 0) {  // every other sword: the rivers read as dense, and the budget holds
                     Vec3 p = risePath(f, home, i, rise / RISE_TICKS), q = risePath(f, home, i, Math.min(1, rise / RISE_TICKS + .02));
                     Vec3 d = q.subtract(p);
                     if (d.lengthSqr() > 1e-8) sword(e, p, d.normalize(), SKY_SWORD, out * (1 - smooth((rise - RISE_TICKS + 6) / 6)), Math.min(rise * 5, 14), i + 2);
                 }
             }
-            if (close <= 0) continue;
+            if (close <= 0) return;
             Vec3 shake = held > 0 ? new Vec3(Math.sin(f.age() * 1.3 + i * 1.7), Math.sin(f.age() * 1.7 + i), Math.cos(f.age() * 1.1 + i * .7)).scale(.012) : Vec3.ZERO;
             if (e.swords()) {
                 portal(e, home, dir, .9 * open, .5 * open * close * out, since * .04 + i, since / 16);
                 shown(e, home.add(shake), waiting, SKY_SWORD, out, 0, held, i + fired);
             } else rays(e, home, dir, open * close * out, f.age() + i * 3);
         }
-        lensSwords(e, f, ground);
     }
 
     /** Tick (after the command) portal {@code i} lets its last sword go up: spread over RISE_SPREAD from A6. */
@@ -385,19 +401,24 @@ final class SwordRainDraw {
         double g = ground == null ? p.y : ground.y(p.x, p.z);
         return new Vec3(p.x, (Double.isFinite(g) ? g : p.y) + 1.4, p.z);
     }
+    /** The A2 camera this tick: the spot, drifting slowly sideways (owner: no camera stands still). */
+    static Vec3 lensCam(Frame f, Ground ground, double c) {
+        double y = Math.toRadians(f.yaw()), u = Math.max(0, Math.min(1, (c - A2) / (double) (A3 - A2)));
+        return lensSpot(f, ground).add(new Vec3(-Math.cos(y), 0, -Math.sin(y)).scale(-2.5 + 5 * u));
+    }
     /** Tick (after the command) the last of the lens swords reaches the lens: the frame breaks there (see SwordRainCinematic). */
     static final int LENS_HIT = A3 - 3;
     /** Swords striking the ground round the A2 camera, nearer and nearer, and the last one straight into it. */
     static void lensSwords(Emit e, Frame f, Ground ground) {
         double c = f.attackAge();
         if (!e.swords() || c < A2 || c > A3 + 10) return;
-        Vec3 spot = lensSpot(f, ground), dir = straight(f.yaw());
+        Vec3 spot = lensSpot(f, ground), lens = lensCam(f, ground, LENS_HIT), dir = straight(f.yaw());
         for (int k = 0; k < 9; k++) {
             boolean last = k == 8;
             double at = last ? LENS_HIT : A2 + 8 + k * 4.5, t = c - (at - 6);
             if (t < 0) continue;
             double r = last ? 0 : 7 - k * .6, th = k * 2.3;
-            Vec3 hit = last ? spot : spot.add(Math.cos(th) * r, -1.4, Math.sin(th) * r);
+            Vec3 hit = last ? lens : spot.add(Math.cos(th) * r, -1.4, Math.sin(th) * r);
             if (t < 6) {
                 Vec3 p = hit.subtract(dir.scale((1 - t / 6) * 54));
                 sword(e, p.subtract(dir.scale(SKY_SWORD * .9)), dir, SKY_SWORD * 1.2, 1, Math.min(t * 9, 18), k);
@@ -418,6 +439,7 @@ final class SwordRainDraw {
         }
         Vec3 a = n.cross(Math.abs(n.y) > .9 ? new Vec3(1, 0, 0) : UP).normalize(), b = n.cross(a).normalize();
         double breathe = .6 + .4 * Math.sin(phase * .08);
+        if (c.distanceTo(e.eye) > LOD_FAR) return;  // the spokes are under a pixel from here
         for (int k = 0; k < 6; k++) {
             double t = k * Math.PI / 3 + phase * .01;
             Vec3 d = a.scale(Math.cos(t)).add(b.scale(Math.sin(t))), p0 = c.add(d.scale(.8)), p1 = c.add(d.scale(2.2 + .6 * breathe));
@@ -516,10 +538,34 @@ final class SwordRainDraw {
             double w = GIANT_WIDTH * (k == 0 ? 1 : .7);
             // Its light is drawn over the storm (the light pass cannot be hidden by the cloud), so until a blade tears through, it has none: only its body,
             // which the cloud covers (owner: nothing seen through the cloud).
-            boolean through = c >= tearAt(k) - 1;
-            giantLight(e, tip, axis, k == 0 ? GIANT_LENGTH : FLANK_LENGTH, through ? a : 0, f.age(), k);
+            boolean through = c >= tearAt(k) - 1 || k == 0 && openRing(f) > .35;
+            // Lightning glimpses only the middle blade, where it really is (owner: the glimpse must match where it comes down); the flanks wait unseen.
+            giantLight(e, tip, axis, k == 0 ? GIANT_LENGTH : FLANK_LENGTH, through ? a : k == 0 ? a * reveal(c) : 0, f.age(), k);
+            if (through) escort(e, tip, axis, k == 0 ? GIANT_LENGTH : FLANK_LENGTH, c, k);
             double drop = bladeDrop(c, k);
             if (through && c < IMPACTS[k] && drop > .02) shockRings(e, tip, axis, w, drop, c);
+        }
+    }
+
+    /** Lightning showing the falling blade through the storm (owner: a flash, and its shape is glimpsed): strong flashes at set ticks, each a few
+     *  ticks long, the blade faintly seen while it lasts. */
+    static final int[] REVEALS = {F2 + 6, F2 + 17, F2 + 26, F2 + 31};
+    static double reveal(double c) {
+        double v = 0;
+        for (int r : REVEALS) { double t = c - r; if (t >= 0 && t < 4) v = Math.max(v, .85 * (1 - t / 4)); }
+        return v;
+    }
+    /** Small swords flying down with a giant blade (owner: the big sword has small ones with it): a swarm spiralling round it along its length,
+     *  leaning in toward its point, their trails streaming back. */
+    static void escort(Emit e, Vec3 tip, Vec3 axis, double len, double c, int k) {
+        if (!e.swords() || c >= IMPACTS[k] + 2) return;
+        Vec3 a = axis.cross(UP).lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : axis.cross(UP).normalize(), b = axis.cross(a).normalize();
+        int n = k == 0 ? 80 : 40;
+        for (int i = 0; i < n && e.room(); i++) {
+            double along = len * (.05 + .9 * hash(i, 121 + k)), r = len * (.09 + .1 * hash(i, 122 + k)) * (1 - .5 * along / len), th = hash(i, 123 + k) * Math.PI * 2 + c * (.18 + .1 * hash(i, 124));
+            Vec3 p = tip.subtract(axis.scale(along)).add(a.scale(Math.cos(th) * r)).add(b.scale(Math.sin(th) * r));
+            Vec3 d = axis.add(a.scale(-Math.sin(th) * .35)).add(b.scale(Math.cos(th) * .35)).normalize();
+            sword(e, p, d, SKY_SWORD * 1.6, .9, 14, i + k);
         }
     }
 
@@ -551,6 +597,14 @@ final class SwordRainDraw {
         }
     }
 
+    /** How far the storm has opened into a ring over the target (0..1): the pressure of the middle blade coming down drives it open from when its point
+     *  is 90 blocks over the cloud, swirling (refs 24, 25), until it is through. */
+    static double openRing(Frame f) {
+        if (f.attackAge() < F2 || f.finisher() == null) return 0;
+        double h = giantTip(f).y - f.finisher().y;
+        return smooth((CLOUD_TOP + 90 - h) / 90);
+    }
+
     /** When blade {@code k} goes through the storm (attack ticks): a few ticks before it lands, the cloud being far above. */
     static double tearAt(int k) { return IMPACTS[k] - (k == 0 ? 9 : 5); }
 
@@ -566,18 +620,21 @@ final class SwordRainDraw {
         if (e.clouds()) {
             // A thick deck (owner, 2026-11-23: the sky must close completely, nothing seen through it, until the first blade tears it): many puffs
             // stacked in three bands, near opaque. The first blade blows it wide open and the whole deck is driven outward.
-            double first = c - tearAt(0), open = first < 0 ? 0 : 1 - Math.exp(-first / 7);
+            double ring = openRing(f), open = c < IMPACT ? 0 : 1 - Math.exp(-(c - IMPACT) / 12);
             for (int i = 0; i < 260; i++) {
                 double th = i * 2.399 + c * .003 * (i % 2 == 0 ? 1 : -1), r = 170 * Math.sqrt(hash(i, 61)), y = CLOUD_BASE + (CLOUD_TOP - CLOUD_BASE) * hash(i, 62);
+                // Ahead of the middle blade the cloud is driven out into a ring round its line and swirled round it; after the blow the whole deck rolls away.
+                double hole = 70 * ring;
+                if (r < hole) { r = hole + (r / Math.max(1, hole)) * 25; th += ring * 1.2 * (1 - r / 200); }
                 r += open * (150 - .4 * r) * (.6 + .4 * hash(i, 65));
-                Vec3 q = p.add(Math.cos(th) * r, y + open * 25 * hash(i, 66), Math.sin(th) * r);
+                Vec3 q = p.add(Math.cos(th) * r, y + open * 25 * hash(i, 66) - ring * 10 * Math.max(0, 1 - Math.abs(r - hole) / 40), Math.sin(th) * r);
                 for (int k = 1; k < IMPACTS.length; k++) {
                     double through = c - tearAt(k);
                     if (through < 0) continue;
                     Vec3 b = bladePoint(f.anchor(), p, k);
                     Vec3 off = new Vec3(q.x - b.x, 0, q.z - b.z);
-                    double d = off.length(), hole = 30 * (1 - Math.exp(-through / 5));
-                    if (d < hole && d > 1e-6) q = q.add(off.scale((hole - d) / d));
+                    double d = off.length(), gap = 30 * (1 - Math.exp(-through / 5));
+                    if (d < gap && d > 1e-6) q = q.add(off.scale((gap - d) / d));
                 }
                 double shade = .5 + .5 * hash(i, 63);
                 int col = ((int) (52 * shade) << 16) | ((int) (50 * shade) << 8) | (int) (62 * shade);
@@ -611,6 +668,27 @@ final class SwordRainDraw {
                     if (w.lengthSqr() > 1e-8) { w = w.normalize().scale(.5); e.quad(prev.subtract(w), prev.add(w), next.add(w), next.subtract(w), WHITE, fade * on); }
                     prev = next;
                 }
+            }
+            // The lightning that glimpses the falling blade strikes right beside it, lighting the cloud round it.
+            double rv = reveal(c);
+            if (rv > 0) {
+                Vec3 tip = bladeTip(f, 0, ground), axis = giantAxis(f);
+                double y = Math.max(p.y + CLOUD_BASE, Math.min(p.y + CLOUD_TOP, tip.y));
+                Vec3 at = tip.subtract(axis.scale((tip.y - y) / Math.max(.2, -axis.y)));
+                e.sprite(at, 90, rv * on, 0xFFF0D0, GateAtlas.GLOW);
+                int seed = (int) Math.floor(c);
+                Vec3 prev = at.add(28, 15, 0);
+                for (int s = 1; s <= 7; s++) {
+                    Vec3 next = prev.add((hash(seed * 7 + s, 76) - .7) * 14, -6 - 4 * hash(seed * 7 + s, 77), (hash(seed * 7 + s, 78) - .5) * 14);
+                    Vec3 w = next.subtract(prev).cross(prev.subtract(e.eye));
+                    if (w.lengthSqr() > 1e-8) { w = w.normalize().scale(.6); e.quad(prev.subtract(w), prev.add(w), next.add(w), next.subtract(w), WHITE, rv * on); }
+                    prev = next;
+                }
+            }
+            double ring = openRing(f);
+            if (ring > 0 && c < IMPACT + 10) {
+                e.sprite(p.add(0, CLOUD_TOP + 10, 0), 30 + 50 * ring, .75 * ring * on, CORE, GateAtlas.GLOW);
+                e.sprite(p.add(0, CLOUD_BASE, 0), 20 + 40 * ring, .35 * ring * on, WHITE, GateAtlas.GLOW);
             }
             for (int k = 0; k < IMPACTS.length; k++) {
                 double through = c - tearAt(k);

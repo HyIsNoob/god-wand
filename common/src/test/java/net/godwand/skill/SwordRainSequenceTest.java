@@ -138,4 +138,16 @@ class SwordRainSequenceTest {
         assertTrue(centreDepth >= 20, "deep at the centre: " + centreDepth);
         assertTrue(endDepth >= 2 && endDepth < centreDepth, "shallow at the end: " + endDepth);
     }
+
+    @Test void haloSurroundsTheWallAndIsOpenByB5() {
+        double[][] h = halo(6000);
+        assertTrue(h.length > 2000 && h.length < 30000, "halo size " + h.length);
+        double xMax = 0, hMax = 0;
+        for (double[] c : h) {
+            assertTrue(WAVE + c[2] * SPREAD <= B5, "open before the last build shot");
+            assertTrue(c[3] >= 0 && c[3] <= 1, "alpha");
+            xMax = Math.max(xMax, Math.abs(c[0])); hMax = Math.max(hMax, c[1]);
+        }
+        assertTrue(xMax > 2 * WALL_W && hMax > 2 * WALL_H, "reaches far past the wall");
+    }
 }
