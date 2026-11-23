@@ -135,9 +135,11 @@ final class SwordRainDraw {
         Vec3 a0 = base.subtract(w), a1 = base.add(w), b1 = tip.add(w), b0 = tip.subtract(w);
         int col = 64 * Math.floorMod(variant, VARIANTS);
         float u0 = su(col), u1 = su(col + 64), vTip = sv(0), vBase = sv(256 * k);
-        e.vertex(a0, 0xFFFFFF, alpha, u0, vBase); e.vertex(a1, 0xFFFFFF, alpha, u1, vBase);
-        e.vertex(b1, 0xFFFFFF, alpha, u1, vTip); e.vertex(b0, 0xFFFFFF, alpha, u0, vTip);
-        e.quads++;
+        if (dist > LOD_FAR || !e.room()) {
+            e.vertex(a0, 0xFFFFFF, alpha, u0, vBase); e.vertex(a1, 0xFFFFFF, alpha, u1, vBase);
+            e.vertex(b1, 0xFFFFFF, alpha, u1, vTip); e.vertex(b0, 0xFFFFFF, alpha, u0, vTip);
+            e.quads++;
+        } else bevel(e, base, tip, w, mid, u0, su(col + 32), u1, vBase, vTip, alpha);
         if (trail > 0 && e.room()) {
             // A streak behind it, drawn from the white core of the blade.
             Vec3 back = base.subtract(dir.scale(trail)), t = s.scale(len * .04);
@@ -147,6 +149,23 @@ final class SwordRainDraw {
             e.quads++;
         }
     }
+
+    /** A blade with thickness (owner, 2026-11-23: the flat ones looked thin as paper): two faces meeting at a ridge that stands out toward the eye
+     *  by half the blade's width, the texture's left half on one face and its right half on the other, one face lit and the other in shade. */
+    static void bevel(Emit e, Vec3 base, Vec3 tip, Vec3 w, Vec3 mid, float u0, float um, float u1, float vBase, float vTip, double alpha) {
+        Vec3 axis = tip.subtract(base).normalize(), to = e.eye.subtract(mid);
+        to = to.subtract(axis.scale(to.dot(axis)));
+        if (to.lengthSqr() < 1e-10) return;
+        Vec3 ridge = to.normalize().scale(w.length() * .5);
+        Vec3 rb = base.add(ridge), rt = tip.add(ridge);
+        e.vertex(base.subtract(w), 0xFFFFFF, alpha, u0, vBase); e.vertex(rb, 0xFFFFFF, alpha, um, vBase);
+        e.vertex(rt, 0xFFFFFF, alpha, um, vTip); e.vertex(tip.subtract(w), 0xFFFFFF, alpha, u0, vTip);
+        e.quads++;
+        e.vertex(rb, SHADE, alpha, um, vBase); e.vertex(base.add(w), SHADE, alpha, u1, vBase);
+        e.vertex(tip.add(w), SHADE, alpha, u1, vTip); e.vertex(rt, SHADE, alpha, um, vTip);
+        e.quads++;
+    }
+    static final int SHADE = 0xA89C86;
 
     /** A golden portal of the treasury: a disc facing {@code normal}, turning with {@code spin}, a ripple running out from it while it opens. */
     static void portal(Emit e, Vec3 c, Vec3 normal, double size, double alpha, double spin, double ripple) {
@@ -159,6 +178,10 @@ final class SwordRainDraw {
             double t = -spin * 1.7;
             Vec3 x2 = a.scale(Math.cos(t)).add(b.scale(Math.sin(t))), y2 = b.scale(Math.cos(t)).subtract(a.scale(Math.sin(t)));
             disc(e, c.add(normal.scale(.03)), x2.scale(size * 1.22), y2.scale(size * 1.22), alpha * .45);
+            // ... and behind it a smaller swirl turning faster, deeper in: the portal reads as a whirlpool going back, not a flat disc.
+            double t3 = spin * 2.6;
+            Vec3 x3 = a.scale(Math.cos(t3)).add(b.scale(Math.sin(t3))), y3 = b.scale(Math.cos(t3)).subtract(a.scale(Math.sin(t3)));
+            disc(e, c.subtract(normal.scale(size * .6)), x3.scale(size * .62), y3.scale(size * .62), alpha * .7);
         }
         if (ripple > 0 && ripple < 1) disc(e, c.add(normal.scale(.05)), x.scale(size * (1 + ripple * .9)), y.scale(size * (1 + ripple * .9)), alpha * (1 - ripple) * .7);
     }
@@ -437,7 +460,7 @@ final class SwordRainDraw {
             if (close <= 0) return;
             Vec3 shake = held > 0 ? new Vec3(Math.sin(f.age() * 1.3 + i * 1.7), Math.sin(f.age() * 1.7 + i), Math.cos(f.age() * 1.1 + i * .7)).scale(.012) : Vec3.ZERO;
             if (e.swords()) {
-                portal(e, home, dir, 1.25 * open * (.25 + .75 * close), .5 * open * Math.sqrt(close) * out, since * .04 + i - (1 - close) * 3, since / 16);
+                portal(e, home, dir, 1.45 * open * (.25 + .75 * close), .3 * open * Math.sqrt(close) * out, since * .04 + i - (1 - close) * 3, since / 16);
                 shown(e, home.add(shake), waiting, SKY_SWORD, out, 0, held, i + fired);
             } else if (e.glow()) rays(e, home, dir, open * close * out, f.age() + i * 3);
         }
@@ -931,6 +954,7 @@ final class SwordRainDraw {
                 Vec3 w = s.scale(len / 8 * (pass == 0 ? 1.18 : 1)), out = axis.scale(pass == 0 ? len * .04 : 0);
                 double a = alpha * (pass == 0 ? .35 : 1) * breath;
                 Vec3 b = pommel.subtract(out), t = tip.add(out);
+                if (pass == 1) { bevel(e, b, t, w, mid, u0, su(192 * k + 96), u1, v1, v0, a); continue; }
                 e.vertex(b.subtract(w), 0xFFFFFF, a, u0, v1); e.vertex(b.add(w), 0xFFFFFF, a, u1, v1);
                 e.vertex(t.add(w), 0xFFFFFF, a, u1, v0); e.vertex(t.subtract(w), 0xFFFFFF, a, u0, v0);
                 e.quads++;

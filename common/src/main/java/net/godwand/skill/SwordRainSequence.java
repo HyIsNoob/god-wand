@@ -26,7 +26,7 @@ public final class SwordRainSequence {
      *  EMERGE_TICKS to slide out (slowly), only HALF of it (a part of the blade, no more). */
     public static final int SPREAD = 115, EMERGE = 15, EMERGE_TICKS = 30;
     /** Each portal fires this many swords, a new one sliding out after each shot (owner: more swords, a longer attack). */
-    public static final int SHOTS = 2;
+    public static final int SHOTS = 3;  // owner, 2026-11-23: fewer portals, each firing more
     public static final double HALF = .45;
     /** Attack beats (ticks after the command): the hands thrust down beside the caster; low on the ground looking up as swords strike round the lens and
      *  one into it; the scale of it; creatures bristling with swords; the scale again; the last swords stream up into the sky (A6..F1). */

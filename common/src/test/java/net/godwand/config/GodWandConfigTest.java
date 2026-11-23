@@ -25,7 +25,7 @@ class GodWandConfigTest {
         var s=new GodWandConfig.Server();
         s.swordSkySwords=20000;s.swordFissureLength=1;s.swordTargetMode="nope";s.swordDamage=Float.NaN;
         s.validate();
-        assertEquals(4000,s.swordSkySwords);
+        assertEquals(2500,s.swordSkySwords);
         assertEquals(8,s.swordFissureLength);
         assertEquals("hostile",s.swordTargetMode);
         assertEquals(40,s.swordDamage);

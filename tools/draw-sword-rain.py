@@ -54,26 +54,32 @@ def spear(d, P):
 def flame(d, P):
     blade(d, P, 4, 176, 9, curve=lambda y: 1.8 * math.sin(y * .12)); guard_grip_pommel(d, P, 176, 28, 226)
 
-# --- the portal: a ripple of molten gold in the air (reference: the treasury's openings), white-hot at the heart,
-#     uneven swirling rings running out from it, fading to nothing at the rim; no runes, no hard edge ---
+# --- the portal (owner, 2026-11-23: not a flat pancake - a rolling, glowing swirl): a vortex of light - five arms curling in on log spirals to a
+#     white-hot eye, a soft glow between the arms, a faint bright lip near the rim, fine sparks along the arms; nothing past the rim ---
 S = 192
 yy, xx = np.mgrid[0:S, 0:S]
 dx, dy = (xx - S / 2 + .5) / (S / 2), (yy - S / 2 + .5) / (S / 2)
 r = np.hypot(dx, dy)
 th = np.arctan2(dy, dx)
-rng = np.random.default_rng(11)
-wob = sum(np.sin(th * k + rng.uniform(0, 6.28)) * rng.uniform(.02, .05) for k in (2, 3, 5, 7))
-rr = r * (1 + wob)                                     # rings that are not quite round
-# A whole number of turns of th, so the spiral has no seam where the angle wraps round.
-bands = np.clip(np.sin(2 * np.pi * rr * 6.5 - th) * .5 + .5, 0, 1) ** 2
-fade = np.clip(1 - rr, 0, 1) ** 1.3
-core = np.exp(-(r / .3) ** 2)
-lum = np.clip(core * 1.4 + bands * fade * (.8 + .6 * np.clip(1 - rr / .7, 0, 1)) + fade * .25, 0, 1.2)
+rs = np.maximum(r, 1e-3)
+arms = (.5 + .5 * np.cos(th * 5 + np.log(rs) * 7.5)) ** 2.4
+arms2 = (.5 + .5 * np.cos(th * 9 + np.log(rs) * 10 + 1.3)) ** 6
+fall = np.clip(1 - r, 0, 1)
+eye = np.exp(-r / .09)
+lip = np.exp(-((r - .82) / .05) ** 2)
+rng_p = np.random.default_rng(7)
+sparks = (rng_p.random((S, S)) > .985) * arms
+rim_band = np.exp(-((r - .86) / .045) ** 2) + .5 * np.exp(-((r - .78) / .02) ** 2)
+fill = np.clip(1 - r / .9, 0, 1) ** .5 * (r < .9)
+light = np.clip(arms * fall ** .8 * .95 + arms2 * fall * .35 + eye * 1.2 + rim_band * .95 + sparks * .8, 0, 1)
+alpha = np.clip(light * 1.1 + .32 * fill + .25 * np.exp(-((r - .86) / .1) ** 2), 0, 1) * (r < 1)
+white = np.clip(eye * 1.4 + arms * fall ** 3 * .6 + sparks + rim_band * .55, 0, 1)
+deep_fill = np.clip(fill - light, 0, 1)
 col = np.zeros((S, S, 4), np.float32)
-col[..., 0] = 255
-col[..., 1] = np.clip(120 + 150 * lum, 0, 255)
-col[..., 2] = np.clip(20 + 235 * (lum - .55), 0, 255)
-col[..., 3] = np.clip(lum, 0, 1) * 255 * (r < 1)
+base = np.array([255, 176, 60], np.float32)
+amber_deep = np.array([150, 80, 18], np.float32)
+for ch in range(3): col[..., ch] = (base[ch] + (255 - base[ch]) * white) * (1 - deep_fill) + amber_deep[ch] * deep_fill
+col[..., 3] = alpha * 255
 atlas.alpha_composite(Image.fromarray(col.astype(np.uint8)), (384, 0))
 
 # --- a soft glow ---
@@ -171,6 +177,8 @@ def cosmic_sword(w, h, design, seed, slim=1.0):
         for y in range(60, gy - 20, 22): idr.polygon(pts((32, y - 5), (35, y), (32, y + 5), (29, y)), outline=255, width=max(1, int(.8 * k * S)))
         # A dragon's wings for a guard: swept up and out along the blade's edges, scrollwork cut into them, horns curling at their tips, and a
         # pearl set in the middle where the blade goes in.
+        hd.polygon(pts((15.5, gy - 16), (48.5, gy - 16), (50, gy + 4), (14, gy + 4)), fill=255)
+        for yl in (gy - 13, gy - 10): dd.line(pts((17, yl), (47, yl)), fill=255, width=max(1, int(.6 * k * S)))
         hd.polygon(pts((9, gy - 20), (16, gy - 6), (24, gy - 1), (32, gy), (40, gy - 1), (48, gy - 6), (55, gy - 20), (54, gy - 4), (46, gy + 7),
                        (36, gy + 13), (32, gy + 16), (28, gy + 13), (18, gy + 7), (10, gy - 4)), fill=255)
         for side in (-1, 1):
@@ -179,13 +187,16 @@ def cosmic_sword(w, h, design, seed, slim=1.0):
             for j in range(4):
                 cx, cy = 32 + side * (9 + 4.5 * j), gy + 3 - 1.8 * j
                 dd.arc([(cx - 2) * k * S, (cy - 2) * k * S, (cx + 2) * k * S, (cy + 2) * k * S], 200 if side > 0 else 300, 340 if side > 0 else 80, fill=255, width=max(1, int(.6 * k * S)))
+            # The horn grows out of the wing's very tip and curls back over it (owner: no gap where they meet).
+            tipx, tipy = 32 + side * 23, gy - 20
             spiral = []
-            for i2 in range(40):
-                t = i2 / 39
-                th = t * 2.2 * math.pi
-                rr = 6 * (1 - .75 * t)
-                spiral.append((32 + side * (22 + rr * math.sin(th)), gy - 20 - 4 + rr * math.cos(th)))
-            hd.line(pts(*spiral), fill=255, width=max(2, int(2.4 * k * S)), joint='curve')
+            for i2 in range(48):
+                t = i2 / 47
+                th = t * 2.1 * math.pi
+                rr = 6 * (1 - .72 * t)
+                spiral.append((tipx + side * rr * math.sin(th), tipy - 6 + rr * math.cos(th)))
+            hd.line(pts(*spiral), fill=255, width=max(2, int(2.6 * k * S)), joint='curve')
+            hd.ellipse([(tipx - 2) * k * S, (tipy - 2) * k * S, (tipx + 2) * k * S, (tipy + 2) * k * S], fill=255)
         hd.ellipse([28 * k * S, (gy + 3) * k * S, 36 * k * S, (gy + 11) * k * S], fill=255)
         dd.ellipse([29.6 * k * S, (gy + 4.6) * k * S, 34.4 * k * S, (gy + 9.4) * k * S], outline=255, width=max(1, int(.7 * k * S)))
         # A heavy grip running up into the guard (owner: it must meet it), a collar where they join, the wrap in diagonal bands, and a claw of
@@ -195,10 +206,12 @@ def cosmic_sword(w, h, design, seed, slim=1.0):
         dd.line(pts((25.5, gy + 16), (38.5, gy + 16)), fill=255, width=max(1, int(.6 * k * S)))
         for y in range(gy + 22, 226, 5): dd.line(pts((28, y), (36, y + 3.5)), fill=255, width=max(1, int(.8 * k * S)))
         hd.polygon(pts((25, 226), (39, 226), (37, 231), (27, 231)), fill=255)
-        for side in (-1, 0, 1):
-            hd.line(pts((32 + side * 4, 230), (32 + side * 7.5, 236), (32 + side * 5, 242)), fill=255, width=max(2, int(2.0 * k * S)))
-        hd.ellipse([27.5 * k * S, 233 * k * S, 36.5 * k * S, 242 * k * S], fill=255)
-        dd.ellipse([29.5 * k * S, 235 * k * S, 34.5 * k * S, 240 * k * S], outline=255, width=max(1, int(.8 * k * S)))
+        # Three talons from the collar closing round a pearl that sits right against it (owner: no gaps).
+        hd.ellipse([27.5 * k * S, 230 * k * S, 36.5 * k * S, 239 * k * S], fill=255)
+        dd.ellipse([29.5 * k * S, 232 * k * S, 34.5 * k * S, 237 * k * S], outline=255, width=max(1, int(.8 * k * S)))
+        for side in (-1, 1):
+            hd.line(pts((32 + side * 5.5, 229), (32 + side * 6.5, 234.5), (32 + side * 3.5, 239.5)), fill=255, width=max(2, int(2.2 * k * S)), joint='curve')
+        hd.line(pts((32, 229), (32, 231)), fill=255, width=max(2, int(2.2 * k * S)))
     else:  # lattice
         top, gy = 6, 196
         L, R = [], []
@@ -257,8 +270,9 @@ def cosmic_sword(w, h, design, seed, slim=1.0):
     metal = metal * (1 - .75 * dk[..., None])
     # Thick edges (the dragon blades): ridged gold, a different stuff from the crystal between them.
     xs, ys = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
-    ridges = .78 + .22 * np.sin((xs * .9 + ys) * 1.3 / max(1.0, k))
-    edge_col = np.array([236, 182, 80], np.float32) * ridges[..., None]
+    # Polished, not striped (owner, 2026-11-23: the stripes read as warning tape): bright along the band's middle, darker to its sides.
+    e_in = arr(edge.filter(ImageFilter.MinFilter(max(3, int(1.6 * k * S) | 1))), max(.5, .8 * k))
+    edge_col = np.array([226, 170, 70], np.float32) * (.72 + .4 * e_in)[..., None]
     edge_col = edge_col + (np.array([255, 246, 210], np.float32) - edge_col) * (rim[..., None] * .9)
     col = col * (1 - eg[..., None]) + edge_col * eg[..., None]
     a_blade = np.maximum(a_blade, eg * .96)
