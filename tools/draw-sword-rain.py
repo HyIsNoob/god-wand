@@ -121,7 +121,7 @@ def cosmic_sword(w, h, design, seed, slim=1.0):
     dark = Image.new('L', (W4, H4)); dd = ImageDraw.Draw(dark)
     rng = np.random.default_rng(seed)
     if design == 'wave':
-        top, gy, half = 4, 168, 8.5
+        top, gy, half = 4, 198, 8.5
         L, R = [], []
         for y in range(top, gy + 1):
             ww = half * min(1, (y - top) / 26) ** .75
@@ -132,11 +132,11 @@ def cosmic_sword(w, h, design, seed, slim=1.0):
         for y in range(52, gy - 8, 30): idr.ellipse([(32 - 1.3) * k * S, (y - 1.3) * k * S, (32 + 1.3) * k * S, (y + 1.3) * k * S], fill=255)
         hd.polygon(pts((18, gy - 2), (46, gy - 2), (43, gy + 14), (36, gy + 20), (28, gy + 20), (21, gy + 14)), fill=255)
         for cx in (26.5, 37.5): dd.ellipse([(cx - 3) * k * S, (gy + 4) * k * S, (cx + 3) * k * S, (gy + 10) * k * S], outline=255, width=max(1, int(k * S)))
-        hd.rectangle([(29 * k * S), (gy + 20) * k * S, 35 * k * S, 238 * k * S], fill=255)
-        dd.line(pts((32, gy + 22), (32, 236)), fill=255, width=max(1, int(.8 * k * S)))
-        hd.rectangle([27 * k * S, 238 * k * S, 37 * k * S, 252 * k * S], fill=255)
+        hd.rectangle([(29 * k * S), (gy + 20) * k * S, 35 * k * S, 232 * k * S], fill=255)
+        dd.line(pts((32, gy + 22), (32, 230)), fill=255, width=max(1, int(.8 * k * S)))
+        hd.polygon(pts((27, 232), (37, 232), (35, 242), (32, 246), (29, 242)), fill=255)
     elif design == 'flame':
-        top, gy = 4, 160
+        top, gy = 4, 194
         L, R = [], []
         for y in range(top, gy + 1):
             u = (y - top) / (gy - top)
@@ -150,11 +150,11 @@ def cosmic_sword(w, h, design, seed, slim=1.0):
         # the looped guard: two rings and a bar
         for cx in (22, 42): hd.ellipse([(cx - 9) * k * S, (gy - 4) * k * S, (cx + 9) * k * S, (gy + 12) * k * S], outline=255, width=max(2, int(3 * k * S)))
         hd.rectangle([20 * k * S, (gy + 1) * k * S, 44 * k * S, (gy + 6) * k * S], fill=255)
-        hd.polygon(pts((29, gy + 10), (35, gy + 10), (34, 236), (30, 236)), fill=255)
-        for y in range(gy + 16, 234, 7): dd.line(pts((29.5, y), (34.5, y)), fill=255, width=max(1, int(.7 * k * S)))
-        hd.polygon(pts((32, 236), (37, 242), (32, 252), (27, 242)), fill=255)
+        hd.polygon(pts((29, gy + 10), (35, gy + 10), (34, 232), (30, 232)), fill=255)
+        for y in range(gy + 16, 230, 6): dd.line(pts((29.5, y), (34.5, y)), fill=255, width=max(1, int(.7 * k * S)))
+        hd.polygon(pts((32, 231), (37, 237), (32, 245), (27, 237)), fill=255)
     else:  # lattice
-        top, gy = 6, 166
+        top, gy = 6, 196
         L, R = [], []
         for y in range(top, gy + 1):
             ww = 10.5 * min(1, (y - top) / 30) ** .7
@@ -167,8 +167,8 @@ def cosmic_sword(w, h, design, seed, slim=1.0):
         hd.polygon(pts((20, gy - 4), (44, gy - 4), (48, gy + 6), (44, gy + 18), (20, gy + 18), (16, gy + 6)), outline=255, width=max(2, int(2.5 * k * S)))
         hd.ellipse([(26) * k * S, (gy + 1) * k * S, 38 * k * S, (gy + 13) * k * S], fill=255)
         dd.ellipse([(28.5) * k * S, (gy + 3.5) * k * S, 35.5 * k * S, (gy + 10.5) * k * S], fill=255)
-        hd.rectangle([29 * k * S, (gy + 18) * k * S, 35 * k * S, 238 * k * S], fill=255)
-        hd.rectangle([28 * k * S, 238 * k * S, 36 * k * S, 252 * k * S], outline=255, width=max(1, int(1.5 * k * S)))
+        hd.rectangle([29 * k * S, (gy + 18) * k * S, 35 * k * S, 234 * k * S], fill=255)
+        hd.ellipse([27.5 * k * S, 233 * k * S, 36.5 * k * S, 244 * k * S], outline=255, width=max(1, int(1.8 * k * S)))
     def arr(img, blur=0):
         im = img.resize((w, h), Image.LANCZOS)
         if blur: im = im.filter(ImageFilter.GaussianBlur(blur))
@@ -177,29 +177,41 @@ def cosmic_sword(w, h, design, seed, slim=1.0):
     inner = arr(blade.filter(ImageFilter.MinFilter(max(3, int(2 * k * S) | 1))))
     rim = np.clip(bl - inner, 0, 1)
     glow = arr(blade, max(1, 2.5 * k)) * (1 - bl)
-    # the night sky inside: smooth haze from blurred noise, stars, gold glints
+    # Gold crystal with a sky inside (owner, 2026-11-23: keep it gold): an amber haze from blurred noise, deeper toward the hilt, a scatter of
+    # stars - the brightest with four-point sparkles - and the blade see-through between them. Two facets either side of a ridge, one lit.
     haze = np.array(Image.fromarray((rng.random((h, w)) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3 * k)), np.float32) / 255
     haze = (haze - haze.min()) / max(1e-6, haze.max() - haze.min())
-    stars = (rng.random((h, w)) > 1 - .012 / max(1, k)) * rng.random((h, w))
-    gold = (rng.random((h, w)) > .996) * 1.0
+    stars = (rng.random((h, w)) > 1 - .016 / max(1, k)) * rng.random((h, w))
+    big = (stars > .93).astype(np.float32)
+    spark = np.zeros_like(stars)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (2, 0), (-2, 0), (0, 2), (0, -2)):
+        spark = np.maximum(spark, np.roll(np.roll(big, dy, 0), dx, 1) * (.7 if abs(dx) + abs(dy) == 1 else .35))
     yy = np.linspace(0, 1, h)[:, None]
-    deep = np.array([28, 18, 70], np.float32); violet = np.array([120, 60, 190], np.float32); cyan = np.array([90, 150, 230], np.float32)
-    sky = deep + (violet - deep) * haze[..., None] + (cyan - deep) * np.clip(haze - .6, 0, 1)[..., None] * 1.5
-    sky = sky * (.75 + .5 * (1 - yy))[..., None]
-    col = sky.copy()
-    star = np.clip(stars * 2.2, 0, 1)[..., None]
-    col = col + (255 - col) * star
-    col = col + (np.array([255, 210, 120]) - col) * gold[..., None]
-    white = np.clip(rim * 1.0 + il * .9, 0, 1)[..., None]
-    col = col + (np.array([255, 240, 205], np.float32) - col) * white
-    a_blade = np.clip(bl * (.32 + .35 * haze) + star[..., 0] * bl * .8 + rim * .95 + il * .85 * bl + glow * .45, 0, 1)
-    # the hilt: gold, shaded down its length, with dark details
-    shade = .75 + .25 * np.cos(np.linspace(0, 6, h))[:, None]
-    metal = np.array([236, 186, 96], np.float32) * shade[..., None]
+    deep = np.array([90, 46, 6], np.float32); amber = np.array([215, 140, 40], np.float32); pale = np.array([255, 228, 160], np.float32)
+    sky = deep + (amber - deep) * haze[..., None] + (pale - amber) * np.clip(haze - .65, 0, 1)[..., None] * 2
+    sky = sky * (.8 + .35 * (1 - yy))[..., None]
+    cols = np.arange(w)[None, :].astype(np.float32)
+    blade_x = np.where(bl > .5, cols, np.nan)
+    with np.errstate(all='ignore'):
+        mid = np.nanmean(blade_x, axis=1, keepdims=True)
+    mid = np.where(np.isnan(mid), w / 2, mid)
+    left = (cols < mid).astype(np.float32)
+    ridge = np.clip(1 - np.abs(cols - mid) / max(1.0, .9 * k), 0, 1) * bl
+    col = sky * (.85 + .3 * left[..., None])
+    star = np.clip(stars * 2.4 + spark, 0, 1)[..., None]
+    col = col + (np.array([255, 250, 225], np.float32) - col) * star
+    white = np.clip(rim * 1.0 + il * .9 + ridge * .55, 0, 1)[..., None]
+    col = col + (np.array([255, 246, 215], np.float32) - col) * white
+    a_blade = np.clip(bl * (.18 + .22 * haze + .08 * left) + star[..., 0] * bl * .9 + rim * .95 + il * .85 * bl + ridge * .35 + glow * .4, 0, 1)
+    # The hilt: polished gold, shaded down its length, its edges catching the light, dark lines in its details.
+    hrim = np.clip(hl - arr(hilt.filter(ImageFilter.MinFilter(max(3, int(1.5 * k * S) | 1)))), 0, 1)
+    shade = .72 + .28 * np.cos(np.linspace(0, 9, h))[:, None]
+    metal = np.array([240, 190, 92], np.float32) * shade[..., None]
+    metal = metal + (np.array([255, 245, 210], np.float32) - metal) * hrim[..., None] * .8
     metal = metal * (1 - .75 * dk[..., None])
     hm = np.clip(hl, 0, 1)
     rgb = col * (1 - hm[..., None]) + metal * hm[..., None]
-    a = np.clip(a_blade * (1 - hm) + hm * .95, 0, 1)
+    a = np.clip(a_blade * (1 - hm) + hm * .97, 0, 1)
     out = np.dstack([np.clip(rgb, 0, 255), a * 255]).astype(np.uint8)
     return Image.fromarray(out)
 
