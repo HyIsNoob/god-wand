@@ -25,7 +25,7 @@ class SwordRainDrawTest {
             for (int t = 0; t <= BUILD_TICKS + FINISH_TO + END_TICKS; t += 10) {
                 double attack = t < BUILD_TICKS ? -1 : t - BUILD_TICKS;
                 // Each pass (body, glow, swords, clouds) is its own draw with its own budget, as in the renderer.
-                for (int layer = 0; layer <= 3; layer++) {
+                for (int layer = 0; layer <= 4; layer++) {
                     var mesh = new SilentGateVisualTest.Mesh();
                     int quads = SwordRainDraw.emitScene(mesh, new Matrix4f(), frame(t, attack, 2500), eye, layer, flat, List.of(), 0);
                     assertTrue(quads < SwordRainRenderer.budget(layer), "t=" + t + " layer " + layer + ": " + quads);

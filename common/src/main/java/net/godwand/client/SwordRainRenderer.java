@@ -245,6 +245,14 @@ public final class SwordRainRenderer {
                 SwordRainDraw.emitScene(b, pose.last().pose(), f, eye, 1, ground, c == null ? null : c.hits, now);
                 draw(b);
             }
+            // The portals: light added over the world, from the Sword Rain atlas.
+            Minecraft.getInstance().getTextureManager().getTexture(ATLAS).setFilter(true, false);
+            RenderSystem.setShaderTexture(0, ATLAS);
+            for (Frame f : frames) {
+                BufferBuilder b = begin();
+                SwordRainDraw.emitScene(b, pose.last().pose(), f, eye, 4, ground, null, now);
+                draw(b);
+            }
             // The pixel swords and the portals, on their own atlas.
             // Smooth swords of light: sampled with linear filtering (the atlas is drawn soft, nearest sampling would step its edges).
             Minecraft.getInstance().getTextureManager().getTexture(ATLAS).setFilter(true, false);
