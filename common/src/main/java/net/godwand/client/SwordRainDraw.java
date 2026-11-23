@@ -70,6 +70,18 @@ final class SwordRainDraw {
             vertex(at.add(r).add(u), color, alpha, u1, v1); vertex(at.subtract(r).add(u), color, alpha, u0, v1);
             quads++;
         }
+        /** A soft round glint from the Sword Rain atlas (576,0 64x64), for motes in the swords pass. */
+        void glint(Vec3 at, double size, double alpha, int color) {
+            Vec3 look = at.subtract(eye);
+            if (look.lengthSqr() < 1e-6 || alpha <= .003 || !room()) return;
+            Vec3 right = look.cross(UP);
+            right = (right.lengthSqr() < 1e-8 ? new Vec3(1, 0, 0) : right.normalize()).scale(size);
+            Vec3 up = right.cross(look).normalize().scale(size);
+            float u0 = su(576), u1 = su(640), v0 = sv(0), v1 = sv(64);
+            vertex(at.subtract(right).subtract(up), color, alpha, u0, v0); vertex(at.add(right).subtract(up), color, alpha, u1, v0);
+            vertex(at.add(right).add(up), color, alpha, u1, v1); vertex(at.subtract(right).add(up), color, alpha, u0, v1);
+            quads++;
+        }
         void sprite(Vec3 at, double size, double alpha, int color, GateAtlas.Region region) {
             Vec3 look = at.subtract(eye);
             if (look.lengthSqr() < 1e-6 || alpha <= 0) return;
@@ -186,6 +198,9 @@ final class SwordRainDraw {
         giant(e, f, ground);
         impact(e, f, ground);
         debris(e, f, ground);
+        groundLight(e, f, ground);
+        air(e, f, ground);
+        embers(e, f, ground);
         if (layer == 2) nearest = e.near;
         return e.quads;
     }
@@ -197,8 +212,9 @@ final class SwordRainDraw {
         if (!e.glow()) return;
         // It bursts out over the sky at the summon (owner: "the ring in the sky flung out huge"): small and bright, thrown out to its full size.
         double write = smooth((f.age() - BANG) / 3.0), a = write <= 0 ? 0 : out * (.55 + .45 * write);
-        if (f.attackAge() >= 0) a *= 1 - smooth((f.attackAge() - A6) / (double) (F1 - A6));
-        if (a <= 0) return;
+        // It does not fade (owner, 2026-11-23): from A6 its pieces break away one by one, each falling apart into drifting gold motes.
+        double brk = f.attackAge() < 0 ? 0 : Math.max(0, (f.attackAge() - A6) / (double) (F1 + 6 - A6));
+        if (a <= 0 || brk >= 1.5) return;
         Vec3 c = f.anchor().add(0, DIAL_HEIGHT, 0);
         double R = f.radius() * .8 * (.06 + .94 * (1 - Math.pow(1 - clamp01((f.age() - BANG) / 14), 3))), spin = f.age() * .0025;
         double[][] rings = {{.95, 1.0, 0}, {.78, .9, 1}, {.5, .56, 2}, {.28, .31, 0}};
@@ -209,7 +225,16 @@ final class SwordRainDraw {
             for (int i = 0; i < sweep; i++) {
                 double t0 = spin * dir + i * Math.PI * 2 / segs, t1 = spin * dir + Math.min(i + 1, sweep) * Math.PI * 2 / segs;
                 Vec3 a0 = ring(c, R * rings[k][0], t0), a1 = ring(c, R * rings[k][0], t1), b1 = ring(c, R * rings[k][1], t1), b0 = ring(c, R * rings[k][1], t0);
-                double u0 = (i % 4) / 4.0;
+                double u0 = (i % 4) / 4.0, gone = hash(i * 7 + k, 141) * .9;
+                if (brk > gone) {
+                    double m = (brk - gone) * 28;
+                    if (m < 16) {
+                        Vec3 mid = a0.add(b1).scale(.5), outward = mid.subtract(c).normalize();
+                        for (int q = 0; q < 2; q++)
+                            e.sprite(mid.add(outward.scale(m * (.8 + q * .5))).add(0, -m * .5 - q * 2, 0), R * .012, a * (1 - m / 16), q == 0 ? WHITE : GOLD, GateAtlas.GLOW);
+                    }
+                    continue;
+                }
                 e.tex(a0, a1, b1, b0, reg[(int) rings[k][2]], u0, u0 + .25, 0, 1, GOLD, a * .9);
             }
         }
@@ -218,11 +243,11 @@ final class SwordRainDraw {
             if (i / 12.0 > write) break;
             Vec3 d = new Vec3(Math.cos(t), 0, Math.sin(t)), s = new Vec3(-d.z, 0, d.x).scale(w);
             Vec3 p0 = c.add(d.scale(R * .31)), p1 = c.add(d.scale(R * .78));
-            e.quad(p0.subtract(s), p0.add(s), p1.add(s), p1.subtract(s), GOLD, .55 * a);
+            e.quad(p0.subtract(s), p0.add(s), p1.add(s), p1.subtract(s), GOLD, .55 * a * (1 - clamp01(brk * 2)));
         }
         double seal = R * .27 * smooth((f.age() - BANG - 4) / 8.0);
-        if (seal > 0) e.tex(c.add(-seal, 0, -seal), c.add(seal, 0, -seal), c.add(seal, 0, seal), c.add(-seal, 0, seal), GateAtlas.SEAL, 0, 1, 0, 1, GOLD, .8 * a);
-        e.sprite(c, R * .25, .25 * a, GOLD, GateAtlas.GLOW);
+        if (seal > 0) e.tex(c.add(-seal, 0, -seal), c.add(seal, 0, -seal), c.add(seal, 0, seal), c.add(-seal, 0, seal), GateAtlas.SEAL, 0, 1, 0, 1, GOLD, .8 * a * (1 - clamp01(brk * 1.5)));
+        e.sprite(c, R * .25, .25 * a * (1 - clamp01(brk)), GOLD, GateAtlas.GLOW);
     }
     private static Vec3 ring(Vec3 c, double r, double t) { return c.add(Math.cos(t) * r, 0, Math.sin(t) * r); }
 
@@ -375,10 +400,18 @@ final class SwordRainDraw {
                     if (d.lengthSqr() > 1e-8) sword(e, p, d.normalize(), SKY_SWORD, out * (1 - smooth((rise - RISE_TICKS + 6) / 6)), Math.min(rise * 5, 14), i + 2);
                 }
             }
+            // Shutting: the portal draws in on itself and bursts into a few motes (owner, 2026-11-23: no plain fade), near the lens only.
+            if (rise >= 0 && rise < 16 && fired == SHOTS && e.glow() && i % 3 == 0 && home.distanceToSqr(e.eye) < 90 * 90)  // one in three: the glow budget
+                for (int q = 0; q < 3; q++) {
+                    double m = rise - 4 - q, th = hash(i * 3 + q, 171) * Math.PI * 2;
+                    if (m < 0 || m > 10) continue;
+                    Vec3 spray = dir.scale(.5 + .2 * m).add(Math.cos(th) * m * .18, Math.sin(th) * m * .18 + m * .05, 0);
+                    e.sprite(home.add(spray), .35, .5 * (1 - m / 10) * out, q == 0 ? WHITE : GOLD, GateAtlas.GLOW);
+                }
             if (close <= 0) return;
             Vec3 shake = held > 0 ? new Vec3(Math.sin(f.age() * 1.3 + i * 1.7), Math.sin(f.age() * 1.7 + i), Math.cos(f.age() * 1.1 + i * .7)).scale(.012) : Vec3.ZERO;
             if (e.swords()) {
-                portal(e, home, dir, .9 * open, .5 * open * close * out, since * .04 + i, since / 16);
+                portal(e, home, dir, .9 * open * (.25 + .75 * close), .5 * open * Math.sqrt(close) * out, since * .04 + i - (1 - close) * 3, since / 16);
                 shown(e, home.add(shake), waiting, SKY_SWORD, out, 0, held, i + fired);
             } else if (e.glow()) rays(e, home, dir, open * close * out, f.age() + i * 3);
         }
@@ -574,7 +607,8 @@ final class SwordRainDraw {
     static void giant(Emit e, Frame f, Ground ground) {
         double c = f.attackAge();
         if (c < F1 || f.finisher() == null) return;
-        double gone = 1 - smooth((c - FINISH_TO - END_TICKS + 25) / 25.0);
+        // They stand a while, then crumble from the pommel down into gold motes (owner, 2026-11-23), done just before the end.
+        double gone = 1, crumble = clamp01((c - (FINISH_TO - 15)) / 50.0);
         Vec3 axis = giantAxis(f);
         for (int k = 0; k < 3; k++) {
             double a = (k == 0 ? smooth((c - F1) / (double) (F2 - F1)) : smooth((c - F2) / 15.0)) * gone;
@@ -585,7 +619,7 @@ final class SwordRainDraw {
             // which the cloud covers (owner: nothing seen through the cloud).
             boolean through = c >= tearAt(k) - 1 || k == 0 && openRing(f) > .35;
             // Lightning glimpses only the middle blade, where it really is (owner: the glimpse must match where it comes down); the flanks wait unseen.
-            giantLight(e, tip, axis, k == 0 ? GIANT_LENGTH : FLANK_LENGTH, through ? a : k == 0 ? a * reveal(c) : 0, f.age(), k);
+            giantLight(e, tip, axis, k == 0 ? GIANT_LENGTH : FLANK_LENGTH, through ? a : k == 0 ? a * reveal(c) : 0, f.age(), k, crumble);
             if (through) escort(e, tip, axis, k == 0 ? GIANT_LENGTH : FLANK_LENGTH, c, k);
             double drop = bladeDrop(c, k);
             if (through && c < IMPACTS[k] && drop > .02) shockRings(e, tip, axis, w, drop, c);
@@ -769,15 +803,29 @@ final class SwordRainDraw {
     /** One of 開天's huge swords of light (owner, 2026-11-23: the steel model looked ugly; swords of light like the rain's), tip at {@code tip}: its own
      *  design from the atlas (192x768 at 192*k, 256), turned about its axis to face the lens, with a second, wider and fainter copy behind it as its
      *  glow, a slow breath through it, and the point's glint. Before it has torn through the storm it shows nothing (alpha 0). */
-    static void giantLight(Emit e, Vec3 tip, Vec3 axis, double len, double alpha, double age, int k) {
+    static void giantLight(Emit e, Vec3 tip, Vec3 axis, double len, double alpha, double age, int k) { giantLight(e, tip, axis, len, alpha, age, k, 0); }
+    static void giantLight(Emit e, Vec3 tip, Vec3 axis, double len, double alpha, double age, int k, double crumble) {
         if (alpha <= 0) return;
+        // Crumbling: the motes shed where the front passes, then only what is left below the front.
+        if (crumble > 0 && e.glow()) {
+            Vec3 a = axis.cross(UP).lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : axis.cross(UP).normalize();
+            Vec3 top = tip.subtract(axis.scale(len));
+            for (int j = 0; j < 140 && e.room(); j++) {
+                double b = (j + hash(j, 181 + k)) / 140, m = (crumble - b) * 50;
+                if (m < 0 || m > 30) continue;
+                Vec3 p = top.add(axis.scale(len * b)).add(a.scale((hash(j, 182 + k) - .5) * len * .2 + (hash(j, 183) - .5) * m * .8)).add(0, m * .6, (hash(j, 184) - .5) * m * .8);
+                e.sprite(p, len * (.006 + .006 * hash(j, 185)), alpha * (1 - m / 30), j % 3 == 0 ? WHITE : GIANT_GLOW[k], GateAtlas.GLOW);
+            }
+        }
+        if (crumble >= 1) return;
+        len *= 1 - crumble;
         Vec3 pommel = tip.subtract(axis.scale(len)), mid = tip.subtract(axis.scale(len / 2));
         if (e.swords()) {
             Vec3 s = axis.cross(mid.subtract(e.eye));
             if (s.lengthSqr() < 1e-10) return;
             s = s.normalize();
             double breath = .85 + .15 * Math.sin(age * .2 + k);
-            float u0 = su(192 * k), u1 = su(192 * k + 192), v0 = sv(256), v1 = sv(1024);
+            float u0 = su(192 * k), u1 = su(192 * k + 192), v0 = sv(256), v1 = sv(256 + 768 * (1 - crumble));
             for (int pass = 0; pass < 2; pass++) {
                 Vec3 w = s.scale(len / 8 * (pass == 0 ? 1.18 : 1)), out = axis.scale(pass == 0 ? len * .04 : 0);
                 double a = alpha * (pass == 0 ? .35 : 1) * breath;
@@ -830,6 +878,82 @@ final class SwordRainDraw {
             double turn = (hash(seed, 156 + k) - .5) * 1.6;
             Vec3 fork = dir.scale(Math.cos(turn)).add(side.scale(Math.sin(turn))).add(0, -.25, 0).normalize();
             bolt(e, p[i], p[i].add(fork.scale(len * (.2 + .25 * hash(seed, 159 + k)))), seed * 7 + k + 1, width * .55, alpha * .7, depth - 1);
+        }
+    }
+
+    /** The wall's light on the land (owner, 2026-11-23): a warm pool of gold laid over the ground in front of the wall, brightest under it, as the
+     *  portals open, dimming as they shut. Glow pass, a grid that follows the ground. */
+    static void groundLight(Emit e, Frame f, Ground ground) {
+        if (!e.glow() || ground == null) return;
+        double c = f.attackAge();
+        double on = clamp01((f.age() - WAVE) / (double) SPREAD) * (c < 0 ? 1 : 1 - smooth((c - A6) / 25.0)) * out(f);
+        if (on <= 0) return;
+        double yr = Math.toRadians(f.yaw());
+        Vec3 fw = new Vec3(-Math.sin(yr), 0, Math.cos(yr)), r = new Vec3(-fw.z, 0, fw.x), o = f.anchor().subtract(fw.scale(WALL_BACK));
+        int nx = 16, nz = 10;
+        double W = 2.4 * WALL_W, L = 110;
+        Vec3[][] g = new Vec3[nx + 1][nz + 1];
+        double[][] al = new double[nx + 1][nz + 1];
+        for (int i = 0; i <= nx; i++) for (int j = 0; j <= nz; j++) {
+            double x = (i / (double) nx * 2 - 1) * W, z = j / (double) nz * L;
+            Vec3 p = o.add(r.scale(x)).add(fw.scale(z));
+            double y = ground.y(p.x, p.z);
+            g[i][j] = new Vec3(p.x, (Double.isFinite(y) ? y : f.anchor().y) + .12, p.z);
+            double side = Math.abs(x) / W, near = 1 - z / L;
+            al[i][j] = .16 * on * near * near * (1 - side * side);
+        }
+        for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++)
+            e.grad(g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1], GOLD, al[i][j], al[i + 1][j], al[i + 1][j + 1], al[i][j + 1]);
+    }
+    /** The air of the cast (owner, 2026-11-23: very much wanted): gold dust hanging and twinkling all round the lens, and a faint haze lying low over
+     *  the land, lit gold. Both sit still in the world (a grid round the eye), so the camera moves through them. Dust in the glow pass, haze in the
+     *  clouds pass. */
+    static void air(Emit e, Frame f, Ground ground) {
+        double on = night(f);
+        if (on <= 0) return;
+        double t = f.age() + Math.max(0, f.attackAge());
+        if (e.glow()) {
+            double box = 40;
+            for (int i = 0; i < 500 && e.room(); i++) {
+                double x = hash(i, 191) * box + t * .02 * (hash(i, 194) - .5), y = hash(i, 192) * box + t * .015, z = hash(i, 193) * box;
+                Vec3 p = new Vec3(wrap(x, e.eye.x, box), wrap(y, e.eye.y, box), wrap(z, e.eye.z, box));
+                double d = p.distanceTo(e.eye), tw = .5 + .5 * Math.sin(t * (.15 + .2 * hash(i, 195)) + i);
+                if (d < 4) continue;  // right by the lens a mote is a big blur
+                e.sprite(p, .05 + .07 * hash(i, 196), .55 * on * tw * (1 - d / (box * .7)), i % 4 == 0 ? WHITE : GOLD, GateAtlas.GLOW);
+            }
+        }
+        if (e.clouds() && ground != null) {
+            double cell = 26;
+            int cx = (int) Math.floor(e.eye.x / cell), cz = (int) Math.floor(e.eye.z / cell);
+            for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) {
+                int h = (cx + i) * 73856093 ^ (cz + j) * 19349663;
+                double px = (cx + i + hash(h, 197)) * cell, pz = (cz + j + hash(h, 198)) * cell, gy = ground.y(px, pz);
+                if (!Double.isFinite(gy)) continue;
+                Vec3 p = new Vec3(px, gy + 2 + 3 * hash(h, 199), pz);
+                double d = p.distanceTo(e.eye);
+                if (d < 6) continue;
+                e.puff(p, 14 + 10 * hash(h, 200), .06 * on * Math.min(1, (d - 6) / 10), 0x8A7650, h * .7 + t * .002);
+            }
+        }
+    }
+    private static double wrap(double v, double around, double box) { return around - box / 2 + Math.floorMod((long) Math.floor((v - around + box / 2) * 100), (long) (box * 100)) / 100.0; }
+    /** Embers after each blow of 開天: sparks of molten gold and orange rising and spiralling from where the blade went in, for a long while. */
+    static void embers(Emit e, Frame f, Ground ground) {
+        if (!e.glow() || f.finisher() == null) return;
+        for (int k = 0; k < IMPACTS.length; k++) {
+            double t = f.attackAge() - IMPACTS[k];
+            if (t < 2 || t > 140) continue;
+            Vec3 g = bladeGround(f, k, ground);
+            int n = k == 0 ? 160 : 80;
+            for (int i = 0; i < n && e.room(); i++) {
+                double life = 40 + 50 * hash(i, 201 + k), start = 2 + hash(i, 202 + k) * 60;
+                if (t < start) continue;
+                double m = (t - start) % life;
+                double r = (k == 0 ? 18 : 10) * Math.sqrt(hash(i, 203 + k)) + m * .08, th = hash(i, 204 + k) * Math.PI * 2 + m * .04;
+                Vec3 p = g.add(Math.cos(th) * r, .5 + m * (.25 + .2 * hash(i, 205)), Math.sin(th) * r);
+                double a = Math.sin(Math.PI * m / life) * (1 - smooth((t - 100) / 40)) * (.6 + .4 * Math.sin(m * .9 + i));
+                e.sprite(p, .1 + .1 * hash(i, 206), a, i % 3 == 0 ? 0xFFB050 : i % 3 == 1 ? GOLD : 0xFF7A30, GateAtlas.GLOW);
+            }
         }
     }
 
@@ -899,15 +1023,31 @@ final class SwordRainDraw {
     }
 
     /** The swords that came down and stayed, standing in the ground; each fades over {@link SwordRainRenderer#PLANTED_FADE} ticks. */
+    /** Ticks a sword takes to crumble into motes. */
+    static final double CRUMBLE = 30;
+    /** Motes shed by something crumbling from {@code base} along {@code dir} ({@code len} long): one shed where the crumbling front passes, each rising
+     *  and drifting off, glowing then going out. {@code d} is how far the front has gone (0..1, may run past 1 while the last motes go out). */
+    static void crumble(Emit e, Vec3 base, Vec3 dir, double len, double d, double ticks, int seed, int color) {
+        for (int j = 0; j < 10; j++) {
+            double b = (j + hash(seed + j, 161)) / 10, m = (d - b) * ticks;
+            if (m < 0 || m > 22) continue;
+            Vec3 p = base.add(dir.scale(len * b)).add((hash(seed + j, 162) - .5) * .3 + (hash(seed + j, 163) - .5) * m * .06, m * .07, (hash(seed + j, 164) - .5) * .3 + (hash(seed + j, 165) - .5) * m * .06);
+            e.glint(p, .12 + .1 * hash(seed + j, 166), (1 - m / 22) * .9, color);
+        }
+    }
     static int emitPlanted(VertexConsumer v, Matrix4f m, Vec3 eye, List<Planted> planted, double now) {
         Emit e = new Emit(v, m, eye, 2);
         e.premultiplied = true;
         for (Planted p : planted) {
-            double age = now - p.tick(), a = (1 - smooth(age / SwordRainRenderer.PLANTED_FADE)) * smooth(age / 2);
-            if (a <= 0) continue;
+            double age = now - p.tick(), a = smooth(age / 2);
+            // At the end it does not fade: it crumbles into gold motes from the pommel down (owner, 2026-11-23).
+            double d = clamp01((age - SwordRainRenderer.PLANTED_FADE + CRUMBLE) / CRUMBLE);
+            if (d >= 1 && age > SwordRainRenderer.PLANTED_FADE + 24) continue;
             // Pommel up, a third of the blade in the ground.
             Vec3 base = p.at().subtract(p.dir().scale(p.length() * .66));
-            sword(e, base, p.dir(), p.length(), .75 * a, 0, (int) Math.abs(Math.floor(p.at().x * 7 + p.at().z * 13)));
+            int seed = (int) Math.abs(Math.floor(p.at().x * 7 + p.at().z * 13));
+            if (d < 1) shown(e, base.add(p.dir().scale(p.length() * d)), p.dir(), p.length(), .75 * a * (1 + .6 * d), 0, 1 - d, seed);
+            if (d > 0) crumble(e, base, p.dir(), p.length(), d, CRUMBLE, seed, GOLD);
             if (age < 6) portal(e, p.at().add(0, .05, 0), UP, 1.2, 1 - age / 6, 0, age / 6);
         }
         return e.quads;

@@ -126,6 +126,14 @@
       "values": [
         0.0
       ]
+    },
+    {
+      "name": "Aberration",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.0
+      ]
     }
   ]
 }

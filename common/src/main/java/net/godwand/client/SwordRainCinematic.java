@@ -70,7 +70,8 @@ public final class SwordRainCinematic {
             }),
             // 2. A cut: close on the face, pulling slowly out; the arms go up and the camera is thrown back hard, dust and light bursting, the first portals glinting.
             new Cut("B2 face, then thrown back", B2, B3, .75, (g, u, t) -> {
-                double k = thrown(t, BANG - 1, 14), slow = (Math.min(t, BANG) - B2) / (BANG - B2);
+                // Thrown back fast and still flying back, slower and slower, when the cut comes (owner, 2026-11-23: it must never come to rest).
+                double s = Math.max(0, t - (BANG - 1)), k = 1 - Math.exp(-s / 6) + .015 * s, slow = (Math.min(t, BANG) - B2) / (BANG - B2);
                 return look(g.rel(g.c(), 1.5 + .7 * slow + 15 * k, .1, 1.6 - 2.2 * k), g.c().add(0, 1.6 + 2.6 * k, 0));
             }),
             // 3. Still, by the wall and oblique, as the portals spread fast and the swords slide slowly out of them.
@@ -227,7 +228,9 @@ public final class SwordRainCinematic {
         lastAge = age; lastCmd = cmd;
         if (directing() && !menuOpen(client) && directed(f)) GodWandCinematicEngine.setFovPunch((float) lens(f), 2);
         // The skimming shot shakes as it races over the ground.
-        if (f.phase() == 0 && age >= B4 && age < B5 && (int) age % 3 == 0) GodWandCinematicEngine.addTrauma(.07f, 5);  // owner, 2026-11-23: lighter
+        // Light bumps at uneven beats, as if brushing past things on the way (owner, 2026-11-23).
+        if (f.phase() == 0 && age >= B4 && age < B5 && (int) age != (int) lastAge && Math.sin((int) age * 12.9898) * 43758.5453 % 1 > .55)
+            GodWandCinematicEngine.addTrauma(.08f, 4);
         // A sword flashing past or striking close by the lens jolts it (owner, 2026-11-23: every near sword shakes the camera, for the force of it).
         double near = SwordRainDraw.nearest;
         // Lighter where swords are always near (owner, 2026-11-23: the creature shot and the skims shook too hard).
@@ -285,8 +288,8 @@ public final class SwordRainCinematic {
         GodWandCinematicEngine.dutch = f != null && active() && f.attackAge() >= TUNNEL && f.attackAge() < F3 ? (float) ((f.attackAge() - TUNNEL) * 2.2)
                 // The fast sideways skims (owner, 2026-11-23): leaning and rocking as they race, the frame smeared along the way they move.
                 // Owner, 2026-11-23: not rocking - one lean to the side, held, as if banking past.
-                : skim ? (float) (-8 * ease(Math.min(1, (age - (f.phase() == 0 ? B4 : F4)) / 5.0))) : 0;
-        GatePostFx.blur = skim ? (float) (.018 + .008 * Math.sin(age * .5)) : 0;
+                : skim ? (float) (8 * ease(Math.min(1, (age - (f.phase() == 0 ? B4 : F4)) / 5.0))) : 0;
+        GatePostFx.blur = 0;  // owner, 2026-11-23: no smear on the skims
         GatePostFx.blurX = 1; GatePostFx.blurY = 0;
         if (!active()) return null;
         var level = client.level;
@@ -340,6 +343,29 @@ public final class SwordRainCinematic {
         double out = 1 - ease(Math.max(0, Math.min(1, (c - FINISH_TO + 10) / 25)));
         return Math.min(.24, (base + k) * out);
     }
+    /** Anime speed lines (owner, 2026-11-23): thin bright streaks racing across the frame on the skims, and drawn in toward the middle as the giant
+     *  blade comes down and the camera flies in under it. */
+    static void speedLines(GuiGraphics g, Frame f, int width, int height, int bar) {
+        if (!directing()) return;
+        double a = f.age(), c = f.attackAge(), t = c >= 0 ? c : a;
+        boolean skim = c < 0 && f.phase() == 0 && a >= B4 && a < B5 || c >= F4 && c < F4 + 30;
+        boolean fall = c >= F2 && c < F3;
+        if (!skim && !fall) return;
+        int frame = (int) (t * 2);
+        for (int i = 0; i < 46; i++) {
+            double h1 = Math.sin((i + frame * 31) * 12.9898) * 43758.5453, h2 = Math.sin((i + frame * 17) * 78.233) * 43758.5453, h3 = Math.sin(i * 39.425 + frame) * 43758.5453;
+            h1 -= Math.floor(h1); h2 -= Math.floor(h2); h3 -= Math.floor(h3);
+            int alpha = (int) (40 + 90 * h3);
+            if (skim) {
+                int y = bar + (int) (h1 * (height - 2 * bar)), len = (int) (width * (.15 + .35 * h2)), x = (int) ((h3 * 1.6 - .3) * width);
+                if (Math.abs(y - height / 2) < height * .18) continue;  // the middle stays clear
+                g.fill(x, y, x + len, y + 1, alpha << 24 | 0xFFF1D0);
+            } else {
+                double th = h1 * Math.PI * 2, r0 = .5 + .25 * h2, r1 = r0 - .18 - .1 * h3, cx = width / 2.0, cy = height / 2.0, R = Math.hypot(cx, cy);
+                line(g, cx + Math.cos(th) * R * r0, cy + Math.sin(th) * R * r0, cx + Math.cos(th) * R * r1, cy + Math.sin(th) * R * r1, 1, (alpha / 2) << 24 | 0xF4F0FF);
+            }
+        }
+    }
     /** A bite of {@code size} that snaps in at t = 0 and eases back over twelve ticks. */
     private static double kick(double t, double size) { return t < 0 || t > 12 ? 0 : size * (t < 1.5 ? t / 1.5 : 1 - ease((t - 1.5) / 10.5)); }
 
@@ -354,6 +380,7 @@ public final class SwordRainCinematic {
         SwordRainRenderer.bar = (float) bar;
         int bh = (int) Math.round(height * bar);
         if (bh > 0) { graphics.fill(0, 0, width, bh, 0xFF020103); graphics.fill(0, height - bh, width, height, 0xFF020103); }
+        speedLines(graphics, f, width, height, bh);
         if (f.phase() == WAIT) {
             String hint = Component.translatable("message.godwand.sword_command").getString(), stop = Component.translatable("message.godwand.sword_cancel").getString();
             graphics.drawString(client.font, hint, (width - client.font.width(hint)) / 2, height - 62, 0xFFFFE7A8, true);

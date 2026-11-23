@@ -15,6 +15,8 @@ uniform float WarpTime;
 uniform float Blur;
 uniform float BlurX;
 uniform float BlurY;
+// Sword Rain: the colours torn apart for a few frames after each blow (red out, blue in, from the frame's centre), Aberration as a share of the width.
+uniform float Aberration;
 in vec2 texCoord;
 out vec4 fragColor;
 
@@ -47,6 +49,10 @@ void main() {
         vec3 sum = scene;
         for (int i = 1; i <= 4; i++) sum += texture(DiffuseSampler, at + step * float(i)).rgb + texture(DiffuseSampler, at - step * float(i)).rgb;
         scene = sum / 9.0;
+    }
+    if (Aberration > 0.0) {
+        vec2 off = (texCoord - vec2(0.5)) * Aberration * 2.0;
+        scene = vec3(texture(DiffuseSampler, at + off).r, scene.g, texture(DiffuseSampler, at - off).b);
     }
     // The scope bars stay black: the frame flips, not the screen.
     if (Ink < 0.5 || texCoord.y < Bar || texCoord.y > 1.0 - Bar) {

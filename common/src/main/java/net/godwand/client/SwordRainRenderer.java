@@ -108,7 +108,7 @@ public final class SwordRainRenderer {
         planted.addLast(p);
         while (planted.size() > PLANTED_MAX) planted.removeFirst();
     }
-    static void expire(Deque<Planted> planted, long now) { planted.removeIf(p -> now - p.tick() > PLANTED_FADE); }
+    static void expire(Deque<Planted> planted, long now) { planted.removeIf(p -> now - p.tick() > PLANTED_FADE + 24); }  // the last motes of its crumbling go out
 
     private static double groundY(double x, double z, double fallback) {
         if (world == null) return fallback;
@@ -277,6 +277,19 @@ public final class SwordRainRenderer {
             warp = .9 * s * (1 - t / 24); radius = .08 + t * .025;
             at = SwordRainDraw.bladeGround(f, k, null);
         }
+        // The summon's burst ripples out from the caster, and the sword into the lens bends the whole frame (owner: used where it makes sense).
+        double sb = f.age() - BANG;
+        if (c < 0 && sb >= 0 && sb < 18) { warp = .55 * (1 - sb / 18); radius = .05 + sb * .03; at = SwordRainDraw.caster(f).add(0, 1, 0); }
+        double lh = c - SwordRainDraw.LENS_HIT;
+        if (lh >= 0 && lh < 12) {
+            warp = .7 * (1 - lh / 12); radius = .04 + lh * .04;
+            at = camera.getPosition().add(new Vec3(camera.getLookVector()).scale(8));
+        }
+        // Colours torn apart for a few frames after each blow of 開天.
+        double ab = 0;
+        for (int k = 0; k < IMPACTS.length; k++) { double t = c - IMPACTS[k]; if (t >= 0 && t < 10) ab = Math.max(ab, (k == 0 ? .012 : .008) * (1 - t / 10)); }
+        if (lh >= 0 && lh < 5) ab = Math.max(ab, .008 * (1 - lh / 5));
+        GatePostFx.aberration = (float) ab;
         Vec3 src = at.subtract(camera.getPosition());
         var clip = new org.joml.Vector4f((float) src.x, (float) src.y, (float) src.z, 1)
                 .mul(pose.last().pose()).mul(RenderSystem.getModelViewMatrix()).mul(RenderSystem.getProjectionMatrix());
