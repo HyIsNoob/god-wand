@@ -54,24 +54,20 @@ def spear(d, P):
 def flame(d, P):
     blade(d, P, 4, 176, 9, curve=lambda y: 1.8 * math.sin(y * .12)); guard_grip_pommel(d, P, 176, 28, 226)
 
-# --- the portal, after the treasury of the king of heroes (owner, 2026-11-23: see-through, no hard rim - the air warped): a soft white-hot
-#     heart fading out through gold, and over it faint wavering ripples like heat haze bending the air, thinning to nothing at the edge. ---
+# --- the portal's heart (the rings round it are drawn live, spreading and fading): a soft white-hot core melting out through gold, a fine
+#     glitter in it; nothing hard anywhere. ---
 S = 192
 yy, xx = np.mgrid[0:S, 0:S]
 dx, dy = (xx - S / 2 + .5) / (S / 2), (yy - S / 2 + .5) / (S / 2)
 r = np.hypot(dx, dy)
-th = np.arctan2(dy, dx)
 rng_p = np.random.default_rng(11)
-field = np.array(Image.fromarray((rng_p.random((S, S)) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9)), np.float32) / 255
-field = (field - field.min()) / max(1e-6, field.max() - field.min())
-heart = np.exp(-(r / .33) ** 2)
-glow = np.exp(-(r / .68) ** 2)
-haze = (.5 + .5 * np.sin((r + .025 * field) * 34)) ** 2  # round (owner) * np.clip((r - .15) / .25, 0, 1) * np.clip((1 - r) / .45, 0, 1)
 specks = (rng_p.random((S, S)) > .99) * np.clip(1 - r, 0, 1)
-alpha = np.clip(heart * .95 + glow * .38 + haze * .22 + specks * .5, 0, 1) * np.clip((1.02 - r) / .2, 0, 1)
-white = np.clip(heart * 1.2 + haze * .35 + specks, 0, 1)
+heart = np.exp(-(r / .4) ** 2)
+glow = np.exp(-(r / .75) ** 2)
+alpha = np.clip(heart + glow * .35 + specks * .4, 0, 1) * np.clip((1 - r) / .25, 0, 1)
+white = np.clip(heart * 1.3 + specks, 0, 1)
 col = np.zeros((S, S, 4), np.float32)
-base = np.array([255, 190, 90], np.float32)
+base = np.array([255, 188, 84], np.float32)
 for ch in range(3): col[..., ch] = base[ch] + (255 - base[ch]) * white
 col[..., 3] = alpha * 255
 atlas.alpha_composite(Image.fromarray(col.astype(np.uint8)), (384, 0))
@@ -284,6 +280,31 @@ for v, (design, slim) in enumerate(DESIGNS):
 for kk in range(3):
     atlas.alpha_composite(cosmic_sword(192, 768, 'dragon', 90 + kk), (192 * kk, 256))
 
+
+# --- a ripple ring for the portals (640,128 128x128): a thin soft band of gold light, its inner edge a little brighter, drawn spreading out
+#     from each portal's heart and fading as it goes. ---
+R2 = 128
+yy, xx = np.mgrid[0:R2, 0:R2]
+rr2 = np.hypot((xx - R2 / 2 + .5) / (R2 / 2), (yy - R2 / 2 + .5) / (R2 / 2))
+band = np.exp(-((rr2 - .82) / .07) ** 2) + .4 * np.exp(-((rr2 - .74) / .03) ** 2)
+ring_img = np.zeros((R2, R2, 4), np.float32)
+for ch, v in enumerate((255, 214, 140)): ring_img[..., ch] = v + (255 - v) * np.clip(band - .6, 0, 1)
+ring_img[..., 3] = np.clip(band, 0, 1) * 255 * (rr2 < 1)
+atlas.alpha_composite(Image.fromarray(ring_img.astype(np.uint8)), (640, 128))
+
+# --- far swords (768+64v,0 64x256): soft simple streaks of gold light, a sword's outline blurred to what a few pixels can hold, so distant
+#     swords do not glitter as they move (owner, 2026-11-23: the small swords kept flickering). ---
+for v in range(4):
+    far = np.zeros((256, 64, 4), np.float32)
+    yy, xx = np.mgrid[0:256, 0:64].astype(np.float32)
+    half = (5 + v) * np.clip((yy - 4) / 40, 0, 1) ** .6
+    half = np.where(yy > 196, 3.0, half)
+    core = np.exp(-(np.abs(xx - 31.5) / np.maximum(half, 1)) ** 2 * 1.5) * (yy > 4) * (yy < 246)
+    guard = np.exp(-((yy - 198) / 3) ** 2) * np.exp(-((xx - 31.5) / (12 + 2 * v)) ** 2)
+    a = np.clip(core * .9 + guard * .7, 0, 1)
+    far[..., 0] = 255; far[..., 1] = 205 + 50 * np.clip(core - .5, 0, 1); far[..., 2] = 120 + 135 * np.clip(core - .5, 0, 1)
+    far[..., 3] = a * 255
+    atlas.alpha_composite(Image.fromarray(far.astype(np.uint8)), (768 + 64 * v, 0))
 
 out = Path(__file__).resolve().parents[1] / 'common/src/main/resources/assets/godwand/textures/misc/sword_rain.png'
 out.parent.mkdir(parents=True, exist_ok=True)

@@ -135,9 +135,11 @@ final class SwordRainDraw {
         // The sprite is four times as long as wide; far off it never drops under a pixel (it would flicker).
         Vec3 w = s.scale(Math.max(len / 8, dist * .004));
         Vec3 a0 = base.subtract(w), a1 = base.add(w), b1 = tip.add(w), b0 = tip.subtract(w);
-        int col = 64 * Math.floorMod(variant, VARIANTS);
+        // Far off, a soft streak drawn for a few pixels (owner, 2026-11-23: the fine design glittered as the camera moved); near, the full design.
+        boolean far = dist > FAR_SWORD;
+        int col = far ? 768 + 64 * Math.floorMod(variant, 4) : 64 * Math.floorMod(variant, VARIANTS);
         float u0 = su(col), u1 = su(col + 64), vTip = sv(0), vBase = sv(256 * k);
-        if (dist > LOD_FAR || !e.room()) {
+        if (far || !e.room()) {
             e.vertex(a0, 0xFFFFFF, alpha, u0, vBase); e.vertex(a1, 0xFFFFFF, alpha, u1, vBase);
             e.vertex(b1, 0xFFFFFF, alpha, u1, vTip); e.vertex(b0, 0xFFFFFF, alpha, u0, vTip);
             e.quads++;
@@ -168,6 +170,8 @@ final class SwordRainDraw {
         e.quads++;
     }
     static final int SHADE = 0x8F8371;
+    /** Past this the small swords are drawn as soft streaks. */
+    static final double FAR_SWORD = 55;
     /** Pieces a giant blade is drawn in, lengthwise, so it can break up. */
     static final int SEGMENTS = 16;  // the shaded face: dark enough that the ridge reads
 
@@ -175,19 +179,24 @@ final class SwordRainDraw {
     static void portal(Emit e, Vec3 c, Vec3 normal, double size, double alpha, double spin, double ripple) {
         if (!e.portals() || alpha <= 0.003 || !e.room()) return;
         Vec3 a = normal.cross(Math.abs(normal.y) > .9 ? new Vec3(1, 0, 0) : UP).normalize(), b = normal.cross(a).normalize();
-        size *= 1 + .05 * Math.sin(spin * 2.3);  // breathing
         Vec3 x = a.scale(Math.cos(spin)).add(b.scale(Math.sin(spin))), y = b.scale(Math.cos(spin)).subtract(a.scale(Math.sin(spin)));
-        disc(e, c, x.scale(size), y.scale(size), alpha);
-        // Up close a second disc turns the other way through it, a little larger and fainter: the molten surface seems to churn, not a flat picture.
-        if (c.distanceToSqr(e.eye) < LOD_FAR * LOD_FAR) {
-            double t = -spin * 1.7;
-            Vec3 x2 = a.scale(Math.cos(t)).add(b.scale(Math.sin(t))), y2 = b.scale(Math.cos(t)).subtract(a.scale(Math.sin(t)));
-            disc(e, c.add(normal.scale(.03)), x2.scale(size * 1.22), y2.scale(size * 1.22), alpha * .45);
-            // ... and a third, pulsing out and fading over and over: the light seems to well up out of it.
-            double pulse = (spin * .35) % 1;
-            disc(e, c.add(normal.scale(.06)), x.scale(size * (1 + .6 * pulse)), y.scale(size * (1 + .6 * pulse)), alpha * .35 * (1 - pulse));
+        // The heart: soft white-hot light (owner, 2026-11-23: no picture - light welling up, rings spreading out of it like gold water).
+        disc(e, c, x.scale(size * .8), y.scale(size * .8), alpha);
+        int rings = c.distanceToSqr(e.eye) < 120 * 120 ? 3 : 1;
+        for (int k = 0; k < rings; k++) {
+            double ph = (spin * .55 + (double) k / rings) % 1, sc = size * (.3 + .95 * ph);
+            double ex = 1 + .07 * Math.sin(spin * 1.7 + k * 2), ey = 1 + .07 * Math.cos(spin * 1.3 + k * 2);  // a liquid wobble
+            ringDisc(e, c.add(normal.scale(.02 * (k + 1))), x.scale(sc * ex), y.scale(sc * ey), alpha * Math.sin(Math.PI * ph) * .85);
         }
-        if (ripple > 0 && ripple < 1) disc(e, c.add(normal.scale(.05)), x.scale(size * (1 + ripple * .9)), y.scale(size * (1 + ripple * .9)), alpha * (1 - ripple) * .7);
+        // Opening: one great ring thrown out.
+        if (ripple > 0 && ripple < 1) ringDisc(e, c.add(normal.scale(.08)), x.scale(size * (.5 + ripple * 1.4)), y.scale(size * (.5 + ripple * 1.4)), alpha * (1 - ripple));
+    }
+    private static void ringDisc(Emit e, Vec3 c, Vec3 x, Vec3 y, double alpha) {
+        if (!e.room() || alpha <= .003) return;
+        float u0 = su(640), u1 = su(768), v0 = sv(128), v1 = sv(256);
+        e.vertex(c.subtract(x).subtract(y), 0xFFFFFF, alpha, u0, v0); e.vertex(c.add(x).subtract(y), 0xFFFFFF, alpha, u1, v0);
+        e.vertex(c.add(x).add(y), 0xFFFFFF, alpha, u1, v1); e.vertex(c.subtract(x).add(y), 0xFFFFFF, alpha, u0, v1);
+        e.quads++;
     }
     private static void disc(Emit e, Vec3 c, Vec3 x, Vec3 y, double alpha) {
         if (!e.room()) return;
@@ -429,6 +438,8 @@ final class SwordRainDraw {
                 // About to go: the sword in the portal swings round onto its own line.
                 if (c < 0) { if (c > -SWING) waiting = dir.scale(-c / SWING).add(fly.scale(1 + c / SWING)).normalize(); break; }
                 fired++;
+                if (e.glow() && c < 4 && home.distanceToSqr(e.eye) < 160 * 160)
+                    e.sprite(home.add(dir.scale(1.5)), 2.2 + c * .8, .7 * (1 - c / 4) * out, c < 1 ? WHITE : CORE, GateAtlas.GLOW);  // the flash as it fires
                 double land = landing(home, fly, ground, f.anchor().y), path = (home.y - land) / -fly.y, T = fallTicks(path);
                 if (c < T) {
                     Vec3 p = home.add(fly.scale(c / T * path));
@@ -1354,7 +1365,7 @@ final class SwordRainDraw {
             Vec3 base = p.at().subtract(p.dir().scale(p.length() * .66));
             int seed = (int) Math.abs(Math.floor(p.at().x * 7 + p.at().z * 13));
             // Going: the whole sword stays, flickering and fading as it lifts a little, while it sheds its motes (owner: no shrinking).
-            if (d < 1) shown(e, base.add(0, d * .8, 0), p.dir(), p.length(), .75 * a * (1 - d) * (.75 + .25 * Math.sin(age * 1.7 + seed)), 0, 1, seed);
+            if (d < 1) shown(e, base.add(0, d * .8, 0), p.dir(), p.length(), .75 * a * (1 - d), 0, 1, seed);
             if (d > 0) crumble(e, base, p.dir(), p.length(), d, CRUMBLE, seed, GOLD);
         }
         return e.quads;
