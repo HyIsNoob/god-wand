@@ -703,16 +703,14 @@ final class SwordRainDraw {
                 if (hash(tick, 70 + n) < .72) continue;
                 double fade = 1 - (c - tick) / 3;
                 if (fade <= 0) continue;
-                double th = hash(tick, 71) * Math.PI * 2, r = 110 * Math.sqrt(hash(tick, 72));
-                Vec3 at = p.add(Math.cos(th) * r, (CLOUD_BASE + CLOUD_TOP) / 2, Math.sin(th) * r);
-                e.sprite(at, 50, .5 * fade * on, 0xFFF0D0, GateAtlas.GLOW);
-                Vec3 prev = at;
-                for (int s = 1; s <= 7; s++) {
-                    Vec3 next = at.add((hash(tick * 7 + s, 73) - .5) * 50, (hash(tick * 7 + s, 74) - .5) * 14, (hash(tick * 7 + s, 75) - .5) * 50);
-                    Vec3 w = next.subtract(prev).cross(prev.subtract(e.eye));
-                    if (w.lengthSqr() > 1e-8) { w = w.normalize().scale(.5); e.quad(prev.subtract(w), prev.add(w), next.add(w), next.subtract(w), WHITE, fade * on); }
-                    prev = next;
-                }
+                double th = hash(tick, 71) * Math.PI * 2, r = 110 * Math.sqrt(hash(tick, 72)), az = hash(tick, 73) * Math.PI * 2, len = 60 + 70 * hash(tick, 74);
+                // Lightning crawling along the underside of the deck (owner, 2026-11-23: the old bolts looked odd): a forked, jagged channel, lit from
+                // inside the cloud by a wide soft flash; it flickers as it fades.
+                Vec3 at = p.add(Math.cos(th) * r, CLOUD_BASE + 4, Math.sin(th) * r);
+                Vec3 to = at.add(Math.cos(az) * len, -6 - 10 * hash(tick, 75), Math.sin(az) * len);
+                double flick = fade * (.55 + .45 * hash((int) Math.floor(c * 3), 76 + n)) * on;
+                e.sprite(at.add(to).scale(.5), 70, .45 * flick, 0xE8E4FF, GateAtlas.GLOW);
+                bolt(e, at, to, tick * 13 + n, .45, flick, 2);
             }
             // The lightning that glimpses the falling blade strikes right beside it, lighting the cloud round it.
             double rv = reveal(c);
@@ -722,13 +720,8 @@ final class SwordRainDraw {
                 Vec3 at = tip.subtract(axis.scale((tip.y - y) / Math.max(.2, -axis.y)));
                 e.sprite(at, 90, rv * on, 0xFFF0D0, GateAtlas.GLOW);
                 int seed = (int) Math.floor(c);
-                Vec3 prev = at.add(28, 15, 0);
-                for (int s = 1; s <= 7; s++) {
-                    Vec3 next = prev.add((hash(seed * 7 + s, 76) - .7) * 14, -6 - 4 * hash(seed * 7 + s, 77), (hash(seed * 7 + s, 78) - .5) * 14);
-                    Vec3 w = next.subtract(prev).cross(prev.subtract(e.eye));
-                    if (w.lengthSqr() > 1e-8) { w = w.normalize().scale(.6); e.quad(prev.subtract(w), prev.add(w), next.add(w), next.subtract(w), WHITE, rv * on); }
-                    prev = next;
-                }
+                // A bolt tearing down out of the cloud right beside the blade.
+                bolt(e, at.add(30, 12, 6), at.add(14, -50, -10), seed * 31 + 7, .6, rv * on, 2);
             }
             double ring = openRing(f);
             if (ring > 0 && c < IMPACT + 10) {
@@ -797,6 +790,46 @@ final class SwordRainDraw {
         if (e.glow()) {
             e.sprite(tip, len * .07, .8 * alpha, GIANT_GLOW[k], GateAtlas.GLOW);
             e.sprite(tip, len * .03, alpha, WHITE, GateAtlas.STAR);
+        }
+    }
+
+    /** A bolt of lightning from {@code a} to {@code b} (glow pass): a jagged channel by midpoint displacement, a white-hot core inside a wide pale-violet
+     *  glow, thinning toward its end, with forks ({@code depth} levels) splitting off it. */
+    static void bolt(Emit e, Vec3 a, Vec3 b, int seed, double width, double alpha, int depth) {
+        if (alpha <= .01 || !e.room()) return;
+        int n = depth >= 2 ? 32 : 16;
+        Vec3 d = b.subtract(a);
+        double len = d.length();
+        if (len < 1e-3) return;
+        Vec3 side = d.cross(UP);
+        side = (side.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : side.normalize());
+        Vec3 up = side.cross(d).normalize();
+        Vec3[] p = new Vec3[n + 1];
+        p[0] = a; p[n] = b;
+        for (int step = n; step >= 2; step /= 2) {
+            double amp = len * step / n * .42;
+            for (int i = step / 2; i < n; i += step) {
+                Vec3 mid = p[i - step / 2].add(p[i + step / 2]).scale(.5);
+                p[i] = mid.add(side.scale((hash(seed + i, 151) - .5) * amp)).add(up.scale((hash(seed + i, 152) - .5) * amp * .5));
+            }
+        }
+        for (int i = 0; i < n && e.room(); i++) {
+            double t = (double) i / n, w = width * (1 - .65 * t);
+            Vec3 s = p[i + 1].subtract(p[i]).cross(p[i].subtract(e.eye));
+            if (s.lengthSqr() < 1e-10) continue;
+            s = s.normalize();
+            Vec3 c0 = s.scale(w), g0 = s.scale(w * 6);
+            e.grad(p[i].subtract(g0), p[i], p[i + 1], p[i + 1].subtract(g0), 0xA9B2FF, 0, .28 * alpha, .28 * alpha, 0);
+            e.grad(p[i], p[i].add(g0), p[i + 1].add(g0), p[i + 1], 0xA9B2FF, .28 * alpha, 0, 0, .28 * alpha);
+            e.quad(p[i].subtract(c0), p[i].add(c0), p[i + 1].add(c0), p[i + 1].subtract(c0), WHITE, alpha);
+        }
+        if (depth <= 0) return;
+        for (int k = 0; k < 3; k++) {
+            int i = 3 + (int) (hash(seed, 153 + k) * (n - 6));
+            Vec3 dir = p[Math.min(n, i + 2)].subtract(p[i]).normalize();
+            double turn = (hash(seed, 156 + k) - .5) * 1.6;
+            Vec3 fork = dir.scale(Math.cos(turn)).add(side.scale(Math.sin(turn))).add(0, -.25, 0).normalize();
+            bolt(e, p[i], p[i].add(fork.scale(len * (.2 + .25 * hash(seed, 159 + k)))), seed * 7 + k + 1, width * .55, alpha * .7, depth - 1);
         }
     }
 

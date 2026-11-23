@@ -255,6 +255,8 @@ public final class SwordRainRenderer {
     private static float[] bloom;
     /** Ink of this frame for the post chain: 0 none, 1 white on black, 2 black on white (set by the cinematic for 開天). */
     static float ink;
+    /** The letterbox this frame (share of the height per bar), kept black through the inked frames. */
+    static float bar;
     static boolean bloomPending() { return bloom != null; }
 
     private static void planBloom(PoseStack pose, Camera camera, List<Frame> frames, float partial) {
@@ -306,6 +308,6 @@ public final class SwordRainRenderer {
             finally { RenderSystem.restoreProjectionMatrix(); stack.popMatrix(); RenderSystem.applyModelViewMatrix(); }
         }
         float[] b = bloom; bloom = null;
-        if (b != null) GatePostFx.process(b[0], b[1], b[2], b[3], b[4], ink, 0, b[5], b[6], b[7]);
+        if (b != null) GatePostFx.process(b[0], b[1], b[2], b[3], b[4], ink, bar, b[5], b[6], b[7]);
     }
 }

@@ -284,7 +284,8 @@ public final class SwordRainCinematic {
         double age = f == null ? 0 : f.phase() == 0 ? f.age() : f.attackAge();
         GodWandCinematicEngine.dutch = f != null && active() && f.attackAge() >= TUNNEL && f.attackAge() < F3 ? (float) ((f.attackAge() - TUNNEL) * 2.2)
                 // The fast sideways skims (owner, 2026-11-23): leaning and rocking as they race, the frame smeared along the way they move.
-                : skim ? (float) (3 * Math.sin(age * .31) + 1.2 * Math.sin(age * .83)) : 0;
+                // Owner, 2026-11-23: not rocking - one lean to the side, held, as if banking past.
+                : skim ? (float) (-8 * ease(Math.min(1, (age - (f.phase() == 0 ? B4 : F4)) / 5.0))) : 0;
         GatePostFx.blur = skim ? (float) (.018 + .008 * Math.sin(age * .5)) : 0;
         GatePostFx.blurX = 1; GatePostFx.blurY = 0;
         if (!active()) return null;
@@ -324,12 +325,35 @@ public final class SwordRainCinematic {
     }
 
     /** HUD: the WAIT hint, and 開天 stamped over the frame. */
+    /** Share of the screen's height each black bar covers: they slide in as the cast begins, close in hard on the burst and the command and settle
+     *  back, open away while the caster aims (play), close in tighter for 開天 and bite in on each of its blows, then slide out at the end. */
+    static double bars(Frame f) {
+        if (f.phase() == WAIT) return 0;
+        double a = f.age(), c = f.attackAge();
+        if (c < 0) {
+            if (a >= B5) return .1 * (1 - ease(Math.min(1, (a - B5) / 12)));
+            return .1 * ease(Math.min(1, a / 15)) + kick(a - BANG, .05);
+        }
+        double base = c < F1 ? .1 * ease(Math.min(1, c / 6)) : .1 + .035 * ease(Math.min(1, (c - F1) / 20));
+        double k = kick(c, .06) + kick(c - SwordRainDraw.LENS_HIT, .04);
+        for (int i = 0; i < IMPACTS.length; i++) k += kick(c - IMPACTS[i], i == 0 ? .07 : .045);
+        double out = 1 - ease(Math.max(0, Math.min(1, (c - FINISH_TO + 10) / 25)));
+        return Math.min(.24, (base + k) * out);
+    }
+    /** A bite of {@code size} that snaps in at t = 0 and eases back over twelve ticks. */
+    private static double kick(double t, double size) { return t < 0 || t > 12 ? 0 : size * (t < 1.5 ? t / 1.5 : 1 - ease((t - 1.5) / 10.5)); }
+
     public static void render(GuiGraphics graphics, DeltaTracker timer) {
         float partial = timer.getGameTimeDeltaPartialTick(false);
         var client = Minecraft.getInstance();
         var f = SwordRainRenderer.localFrame(partial);
         if (menuOpen(client) || !present(client, f)) return;
         int width = graphics.guiWidth(), height = graphics.guiHeight();
+        // The letterbox, alive with the cut (owner, 2026-11-23: dynamic black bars).
+        double bar = directing() ? bars(f) : 0;
+        SwordRainRenderer.bar = (float) bar;
+        int bh = (int) Math.round(height * bar);
+        if (bh > 0) { graphics.fill(0, 0, width, bh, 0xFF020103); graphics.fill(0, height - bh, width, height, 0xFF020103); }
         if (f.phase() == WAIT) {
             String hint = Component.translatable("message.godwand.sword_command").getString(), stop = Component.translatable("message.godwand.sword_cancel").getString();
             graphics.drawString(client.font, hint, (width - client.font.width(hint)) / 2, height - 62, 0xFFFFE7A8, true);

@@ -52,4 +52,14 @@ class SwordRainCinematicTest {
         assertEquals(0, SwordRainCinematic.kaitian(frame(2, BUILD_TICKS + 100, 100), true, true));
         assertTrue(SwordRainCinematic.KAITIAN_TO <= IMPACT + 4 && SwordRainCinematic.KAITIAN_FROM >= F3, "just before the blade lands");
     }
+
+    @Test void barsStayInBoundsAndBiteOnTheBlows() {
+        for (int t = 0; t < BUILD_TICKS + FINISH_TO + END_TICKS; t++) {
+            double attack = t < BUILD_TICKS ? -1 : t - BUILD_TICKS;
+            double b = SwordRainCinematic.bars(SwordRainDrawTest.frame(t, attack, 6000));
+            org.junit.jupiter.api.Assertions.assertTrue(b >= 0 && b <= .24, "t=" + t + " bar " + b);
+        }
+        double calm = SwordRainCinematic.bars(SwordRainDrawTest.frame(500, IMPACT - 3, 6000)), bite = SwordRainCinematic.bars(SwordRainDrawTest.frame(500, IMPACT + 2, 6000));
+        org.junit.jupiter.api.Assertions.assertTrue(bite > calm + .04, "the blow bites in: " + calm + " -> " + bite);
+    }
 }
