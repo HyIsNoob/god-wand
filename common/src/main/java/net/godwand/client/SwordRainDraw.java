@@ -1197,7 +1197,39 @@ final class SwordRainDraw {
 
     /** The swords that came down and stayed, standing in the ground; each fades over {@link SwordRainRenderer#PLANTED_FADE} ticks. */
     /** 開天's blades stand this long after the cinematic ends, then crumble over CRUMBLE_TICKS (owner, 2026-11-23: slower). */
-    static final double CRUMBLE_FROM = 50, CRUMBLE_TICKS = 110;
+    static final double CRUMBLE_FROM = 600, CRUMBLE_TICKS = 110;  // they stay half a minute (owner, 2026-11-23)
+    /** The ground cracked round every sword standing in it (owner, 2026-11-23): a few jagged splits running out from where it went in, dark in
+     *  the body pass, and in the glow pass a thin gold heat in them that cools over a few seconds. Bigger swords crack wider. */
+    static int emitCracks(VertexConsumer v, Matrix4f m, Vec3 eye, List<Planted> planted, double now, int layer) {
+        Emit e = new Emit(v, m, eye, layer);
+        e.premultiplied = layer == 1;
+        for (Planted p : planted) {
+            double age = now - p.tick();
+            if (age < 0 || age > SwordRainRenderer.PLANTED_FADE || p.at().distanceToSqr(eye) > 140 * 140) continue;
+            int seed = (int) Math.abs(Math.floor(p.at().x * 7 + p.at().z * 13));
+            double reach = p.length() * (.45 + .2 * hash(seed, 251)) * Math.min(1, age / 3 + .2), heat = Math.max(0, 1 - age / 100);
+            double fade = 1 - clamp01((age - SwordRainRenderer.PLANTED_FADE + CRUMBLE) / CRUMBLE);
+            if (e.glow() && heat <= 0) continue;
+            Vec3 c = p.at().add(0, .04, 0);
+            int lines = 4 + (int) (3 * hash(seed, 252));
+            for (int l = 0; l < lines && e.room(); l++) {
+                double th = (l + .4 * hash(seed + l, 253)) * Math.PI * 2 / lines;
+                Vec3 prev = c;
+                for (int k = 1; k <= 3; k++) {
+                    double rr = reach * k / 3 * (.7 + .5 * hash(seed + l * 3 + k, 254)), tw = th + (hash(seed + l * 3 + k, 255) - .5) * .7;
+                    Vec3 next = c.add(Math.cos(tw) * rr, 0, Math.sin(tw) * rr);
+                    Vec3 d = next.subtract(prev), s = new Vec3(-d.z, 0, d.x);
+                    if (s.lengthSqr() < 1e-8) continue;
+                    double w = (e.glow() ? .035 : .1) * (1.2 - .3 * k) * Math.max(1, p.length() / 5);
+                    s = s.normalize().scale(w);
+                    if (e.glow()) e.quad(prev.subtract(s), prev.add(s), next.add(s), next.subtract(s), k == 1 ? WHITE : GOLD, heat * fade * (1 - .25 * k));
+                    else e.quad(prev.subtract(s), prev.add(s), next.add(s), next.subtract(s), 0x1C130A, .8 * fade);
+                    prev = next;
+                }
+            }
+        }
+        return e.quads;
+    }
     /** Ticks a sword takes to crumble into motes. */
     static final double CRUMBLE = 30;
     /** Motes shed by something crumbling from {@code base} along {@code dir} ({@code len} long): one shed where the crumbling front passes, each rising

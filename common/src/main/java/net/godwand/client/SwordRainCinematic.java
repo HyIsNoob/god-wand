@@ -82,12 +82,13 @@ public final class SwordRainCinematic {
                 Vec3 w = wallCentre(g);
                 return look(w.add(g.fw().scale(9 + 2 * u)).add(g.r().scale(18 - 8 * u)).add(0, -7 + 2 * u, 0), w.add(g.r().scale(-10 - 4 * u)).add(0, -5 + 1.5 * u, 0));
             }),
-            // 4. The wide (owner, 2026-11-23: still wanted, in place of the skim): far out in front and up, square on - the whole wall, the dial
-            //    over it and the caster small in the middle - pushing slowly in.
-            new Cut("B4 the wide", B4, B5, 1.25, (g, u, t) -> {
+            // 4. The wide (owner, 2026-11-23): from close in front of the caster, pulled straight back and away, fast then slower and never stopping,
+            //    until the whole wall and the dial fill the frame round them.
+            new Cut("B4 the wide", B4, B5, 1.2, (g, u, t) -> {
                 Vec3 w = wallCentre(g);
-                // Near enough that the wall runs out past both sides of the frame (no edge seen), a little below its middle, looking up into it.
-                return look(w.add(g.fw().scale(150 - 30 * u)).add(0, -10 - 3 * u, 0), w.add(0, 30 - 4 * u, 0));
+                double s = t - B4, back = 3 + 80 * (1 - Math.exp(-s / 16)) + .25 * s, k = 1 - Math.exp(-s / 20);  // owner: not so far
+                Vec3 o = g.c().add(g.fw().scale(back)).add(0, 1.2 + 8 * k, 0);
+                return look(o, g.c().add(0, 1.4, 0).add(w.add(0, 26, 0).subtract(g.c().add(0, 1.4, 0)).scale(k)));
             }),
             // 5. Back at the caster's shoulder, looking down at the field as they do.
             new Cut("B5 the shoulder", B5, BUILD_TICKS, .9, (g, u, t) -> {
@@ -249,7 +250,7 @@ public final class SwordRainCinematic {
         // A1: the shaking as the swords pour out; the sword into the lens breaks the frame.
         // Close by the caster as the swords start to fly: a tremor that grows with the rain, one sword, then more, then the downpour (owner).
         if (cmd >= RAIN_FROM && cmd < A2 && (int) cmd != (int) lastCmd)
-            GodWandCinematicEngine.addTrauma((float) (.03 + .21 * Math.pow((cmd - RAIN_FROM) / (double) (A2 - RAIN_FROM), 1.6)), 4);  // owner: a touch lighter
+            GodWandCinematicEngine.addTrauma((float) (.02 + .14 * Math.pow((cmd - RAIN_FROM) / (double) (A2 - RAIN_FROM), 1.6)), 4);  // owner: lighter again
         if (lastCmd < SwordRainDraw.LENS_HIT && cmd >= SwordRainDraw.LENS_HIT) GodWandCinematicEngine.addTrauma(.9f, 12);
         // The giant blade pushing through the air shakes the view more and more as it comes.
         if (cmd >= F2 && cmd < IMPACT && (int) cmd % 2 == 0) GodWandCinematicEngine.addTrauma((float) (.05 + .4 * finisherDrop(cmd)), 5);
@@ -263,10 +264,10 @@ public final class SwordRainCinematic {
         // The skimming shot shakes as it races over the ground.
         // (The skim has no jolts: its sway is in the shot itself.)
         // The second rain's wave pounds the ground shot as it runs past.
-        if (cmd >= FINALE + FALL_LEAD + FINALE_FALL && cmd < FINALE + FALL_LEAD + FINALE_FALL + WAVE_TICKS + 6 && (int) cmd != (int) lastCmd)
+        if (cmd >= FINALE + FALL_LEAD + FINALE_FALL && cmd < FINALE + FALL_LEAD + FINALE_FALL + WAVE_TICKS + 6)
             GodWandCinematicEngine.addTrauma(.46f, 5);
         // ... and the sky rumbles as it pours out of the storm, growing as it nears.
-        if (cmd >= FINALE && cmd < FINALE + FALL_LEAD + FINALE_FALL && (int) cmd != (int) lastCmd)
+        if (cmd >= FINALE && cmd < FINALE + FALL_LEAD + FINALE_FALL)
             GodWandCinematicEngine.addTrauma((float) (.14 + .03 * (cmd - FINALE)), 4);
         // The ground shot is knocked back by the swords striking close by.
         recoil *= .8;

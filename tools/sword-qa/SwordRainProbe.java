@@ -113,6 +113,8 @@ public final class SwordRainProbe implements ClientModInitializer {
         int age = ticks - clickAt;
         if (age > 1400) throw new AssertionError("Sword QA timeout");
         var f = SwordRainRenderer.localFrame(0);
+        // The cast is over once its end has passed (the giant blades stay on for a minute after, drawn by the same frame).
+        if (f != null && f.attackAge() >= net.godwand.skill.SwordRainSequence.FINISH_TO + net.godwand.skill.SwordRainSequence.END_TICKS) f = null;
         if (f != null) sawFrame = true;
         if (f == null) {
             if (sawFrame && clicked2) { stage = 3; since = ticks; System.out.printf(Locale.ROOT, "SWORD_QA FPS avg=%.0f min=%d%n", fpsN == 0 ? 0 : fpsSum / (double) fpsN, fpsMin); }
