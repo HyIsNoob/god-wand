@@ -105,7 +105,10 @@ public final class SwordRainSequence {
             for (int i = 0; ; i++) {
                 double x = x0 + i * s;
                 if (x > xMax + 1e-9) break;
-                cells.add(new double[]{x, h, 0});
+                // Not in even rows (owner, 2026-11-23: the film's openings are scattered): each nudged off its cell, the same nudge wherever it is drawn.
+                double jx = Math.sin(j * 12.9898 + i * 78.233) * 43758.5453, jy = Math.sin(j * 39.346 + i * 11.135) * 43758.5453;
+                jx -= Math.floor(jx); jy -= Math.floor(jy);
+                cells.add(new double[]{x + (jx - .5) * s * .8, h + (jy - .5) * s * .7, 0});
             }
         }
         return cells;
@@ -137,7 +140,9 @@ public final class SwordRainSequence {
     }
     /** A point on the wall's curved surface, {@code x} across and {@code h} above WALL_UP. */
     public static Vec3 wallPoint(Vec3 anchor, float yaw, double x, double h) {
-        double back = WALL_BACK - x * x / (2 * WALL_CURVE);
+        double depth = Math.sin(x * 4.1 + h * 7.7) * 43758.5453;
+        depth -= Math.floor(depth);
+        double back = WALL_BACK - x * x / (2 * WALL_CURVE) + (depth - .5) * 6;  // some nearer, some further back
         double yr = Math.toRadians(yaw);
         double fx = -Math.sin(yr), fz = Math.cos(yr), rx = -fz, rz = fx;
         return new Vec3(anchor.x + rx * x - fx * back, anchor.y + WALL_UP + h, anchor.z + rz * x - fz * back);

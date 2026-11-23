@@ -45,7 +45,7 @@ public final class SwordRainRenderer {
     /** Quads one pass may draw; the swords pass gets more (the wall and its far portals, each a portal and a sword). */
     static int budget(int layer) { return layer == 2 || layer < 0 ? SWORD_BUDGET : QUAD_BUDGET; }
     static final int SWORD_BUDGET = 150000;
-    static final int QUAD_BUDGET = 80000, PLANTED_MAX = 700, PLANTED_FADE = 600, HIT_MEMORY = 40, STUCK_MAX = 400;
+    static final int QUAD_BUDGET = 80000, PLANTED_MAX = 700, PLANTED_FADE = 200, HIT_MEMORY = 40, STUCK_MAX = 400;
 
     private static final class Cast {
         long startedAt, attackAt = -1;

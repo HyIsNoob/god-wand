@@ -25,7 +25,8 @@ import java.nio.file.Path;
 import java.util.*;
 
 /** Development-only: one complete Sword Rain cast (click, build, wait, aim, click, rain, 開天, end), captured from the real render target.
- *  Frames: screenshots/sword-RUN/b-NNN (build ticks), w-NNN (wait), c-NNN (ticks after the command), then two aftermath views. */
+ *  Frames: screenshots/sword-RUN/b-NNN (build ticks), w-NNN (wait), c-NNN (ticks after the command), two aftermath views, then e-NNN (the
+ *  blades crumbling, from the oblique view). */
 public final class SwordRainProbe implements ClientModInitializer {
     private static final int OX = 5000, OZ = 5000;
     private int ticks, stage, since, clickAt, ground, total, solidBefore, lastTick = -1, lastWait = -1, fpsMin = Integer.MAX_VALUE;
@@ -169,6 +170,8 @@ public final class SwordRainProbe implements ClientModInitializer {
         }
         if (t == 40) grab(c, "aftermath-top");
         if (t == 80) grab(c, "aftermath-oblique");
-        if (t > 90) { System.out.println("SWORD_QA DONE"); c.stop(); }
+        // The blades standing, then going: every other tick from the oblique view while they burn down and break up.
+        if (t >= 140 && t <= 380 && t % 2 == 0) grab(c, String.format(Locale.ROOT, "e-%03d", t));
+        if (t > 385) { System.out.println("SWORD_QA DONE"); c.stop(); }
     }
 }

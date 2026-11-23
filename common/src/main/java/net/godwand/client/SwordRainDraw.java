@@ -165,7 +165,7 @@ final class SwordRainDraw {
         e.vertex(tip.add(w), SHADE, alpha, u1, vTip); e.vertex(rt, SHADE, alpha, um, vTip);
         e.quads++;
     }
-    static final int SHADE = 0xA89C86;
+    static final int SHADE = 0x8F8371;  // the shaded face: dark enough that the ridge reads
 
     /** A golden portal of the treasury: a disc facing {@code normal}, turning with {@code spin}, a ripple running out from it while it opens. */
     static void portal(Emit e, Vec3 c, Vec3 normal, double size, double alpha, double spin, double ripple) {
@@ -178,10 +178,6 @@ final class SwordRainDraw {
             double t = -spin * 1.7;
             Vec3 x2 = a.scale(Math.cos(t)).add(b.scale(Math.sin(t))), y2 = b.scale(Math.cos(t)).subtract(a.scale(Math.sin(t)));
             disc(e, c.add(normal.scale(.03)), x2.scale(size * 1.22), y2.scale(size * 1.22), alpha * .45);
-            // ... and behind it a smaller swirl turning faster, deeper in: the portal reads as a whirlpool going back, not a flat disc.
-            double t3 = spin * 2.6;
-            Vec3 x3 = a.scale(Math.cos(t3)).add(b.scale(Math.sin(t3))), y3 = b.scale(Math.cos(t3)).subtract(a.scale(Math.sin(t3)));
-            disc(e, c.subtract(normal.scale(size * .6)), x3.scale(size * .62), y3.scale(size * .62), alpha * .7);
         }
         if (ripple > 0 && ripple < 1) disc(e, c.add(normal.scale(.05)), x.scale(size * (1 + ripple * .9)), y.scale(size * (1 + ripple * .9)), alpha * (1 - ripple) * .7);
     }
@@ -460,7 +456,8 @@ final class SwordRainDraw {
             if (close <= 0) return;
             Vec3 shake = held > 0 ? new Vec3(Math.sin(f.age() * 1.3 + i * 1.7), Math.sin(f.age() * 1.7 + i), Math.cos(f.age() * 1.1 + i * .7)).scale(.012) : Vec3.ZERO;
             if (e.swords()) {
-                portal(e, home, dir, 1.45 * open * (.25 + .75 * close), .3 * open * Math.sqrt(close) * out, since * .04 + i - (1 - close) * 3, since / 16);
+                portal(e, home, dir, 3.0 * (.7 + .6 * hash(i, 291)) * open * (.25 + .75 * close),  // owner's reference: great discs of light, overlapping
+                        .3 * open * Math.sqrt(close) * out, since * .04 + i - (1 - close) * 3, since / 16);
                 shown(e, home.add(shake), waiting, SKY_SWORD, out, 0, held, i + fired);
             } else if (e.glow()) rays(e, home, dir, open * close * out, f.age() + i * 3);
         }
@@ -553,6 +550,8 @@ final class SwordRainDraw {
         if (alpha <= 0 || !e.room()) return;
         // Faint each: seen along the wall at a grazing angle hundreds of them add up (round 5 blew the close shots out to white).
         e.sprite(c, 1.4, .08 * alpha, GOLD, GateAtlas.GLOW);
+        // Light pouring off the treasury's ripple (owner, 2026-11-23): a wide soft halo round every portal.
+        e.sprite(c, 4.2, .07 * alpha, CORE, GateAtlas.GLOW);
         // Detail by distance, the same for every portal, real or far: the beam to 150 blocks, the spokes to 35 (smaller than a pixel past that).
         double d2 = c.distanceToSqr(e.eye);
         if (d2 > 150 * 150) return;
@@ -667,6 +666,11 @@ final class SwordRainDraw {
             boolean through = c >= tearAt(k) - 1 || k == 0 && openRing(f) > .35;
             // Lightning glimpses only the middle blade, where it really is (owner: the glimpse must match where it comes down); the flanks wait unseen.
             giantLight(e, tip, axis, k == 0 ? GIANT_LENGTH : FLANK_LENGTH, through ? a : k == 0 ? a * reveal(c) : 0, f.age(), k, crumble);
+            double pre = clamp01((c - FINISH_TO - CRUMBLE_FROM + 40) / 40.0) * (1 - crumble);
+            if (pre > 0 && e.glow()) {
+                double L = k == 0 ? GIANT_LENGTH : FLANK_LENGTH;
+                for (int q = 0; q < 6; q++) e.sprite(tip.subtract(axis.scale(L * (.1 + .14 * q))), L * .09, pre * .3 * (.7 + .3 * Math.sin(f.age() * .5 + q)), CORE, GateAtlas.GLOW);
+            }
             if (through) escort(e, tip, axis, k == 0 ? GIANT_LENGTH : FLANK_LENGTH, c, k);
             double drop = bladeDrop(c, k);
             if (through && c < IMPACTS[k] && drop > .02) shockRings(e, tip, axis, w, drop, c);
@@ -931,14 +935,28 @@ final class SwordRainDraw {
     static void giantLight(Emit e, Vec3 tip, Vec3 axis, double len, double alpha, double age, int k, double crumble) {
         if (alpha <= 0) return;
         // Crumbling: the motes shed where the front passes, then only what is left below the front.
-        if (crumble > 0 && e.glow()) {
-            Vec3 a = axis.cross(UP).lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : axis.cross(UP).normalize();
-            Vec3 top = tip.subtract(axis.scale(len));
-            for (int j = 0; j < 140 && e.room(); j++) {
-                double b = (j + hash(j, 181 + k)) / 140, m = (crumble - b) * 80;
-                if (m < 0 || m > 30) continue;
-                Vec3 p = top.add(axis.scale(len * b)).add(a.scale((hash(j, 182 + k) - .5) * len * .2 + (hash(j, 183) - .5) * m * .8)).add(0, m * .6, (hash(j, 184) - .5) * m * .8);
-                e.sprite(p, len * (.006 + .006 * hash(j, 185)), alpha * (1 - m / 30), j % 3 == 0 ? WHITE : GIANT_GLOW[k], GateAtlas.GLOW);
+        // Going (owner, 2026-11-23: invest in it): a white-hot line burns down the blade from the pommel; ahead of it the blade glows hotter and
+        // hotter; behind it the blade comes apart - motes of gold spiralling up round where it was, and shards of crystal spinning away.
+        if (crumble > 0) {
+            Vec3 a = axis.cross(UP).lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : axis.cross(UP).normalize(), b2 = axis.cross(a).normalize();
+            Vec3 top = tip.subtract(axis.scale(len)), front = top.add(axis.scale(len * crumble));
+            double wid = len / 8;
+            if (e.glow() && crumble < 1) {
+                for (int q = -4; q <= 4; q++) e.sprite(front.add(a.scale(wid * q / 4.5)), len * .018, alpha * (.8 + .2 * Math.sin(age * .9 + q)), q % 2 == 0 ? WHITE : GIANT_GLOW[k], GateAtlas.GLOW);
+                for (int q = 1; q <= 3; q++) e.sprite(front.add(axis.scale(len * .05 * q)), len * .05, alpha * .35 / q, CORE, GateAtlas.GLOW);
+            }
+            for (int j = 0; j < 320 && e.room(); j++) {
+                double bb = (j + hash(j, 181 + k)) / 320, m = (crumble - bb) * CRUMBLE_TICKS;
+                if (m < 0 || m > 40) continue;
+                double ang = hash(j, 186) * Math.PI * 2 + m * (.06 + .05 * hash(j, 187)), rad = wid * (.3 + .7 * hash(j, 182 + k)) + m * (.25 + .5 * hash(j, 183));
+                Vec3 p = top.add(axis.scale(len * bb)).add(a.scale(Math.cos(ang) * rad)).add(b2.scale(Math.sin(ang) * rad)).add(0, m * (.35 + .4 * hash(j, 184)), 0);
+                double fade = alpha * (1 - m / 40);
+                if (j % 5 == 0) {
+                    if (e.swords()) {
+                        Vec3 spinDir = new Vec3(Math.cos(m * .4 + j), Math.sin(m * .3 + j), Math.sin(m * .5 + j * .7)).normalize();
+                        shown(e, p, spinDir, len * (.012 + .012 * hash(j, 188)), fade, 0, 1, j);
+                    }
+                } else if (e.glow()) e.sprite(p, len * (.005 + .006 * hash(j, 185)), fade, j % 3 == 0 ? WHITE : GIANT_GLOW[k], GateAtlas.GLOW);
             }
         }
         if (crumble >= 1) return;
@@ -1229,7 +1247,7 @@ final class SwordRainDraw {
 
     /** The swords that came down and stayed, standing in the ground; each fades over {@link SwordRainRenderer#PLANTED_FADE} ticks. */
     /** 開天's blades stand this long after the cinematic ends, then crumble over CRUMBLE_TICKS (owner, 2026-11-23: slower). */
-    static final double CRUMBLE_FROM = 600, CRUMBLE_TICKS = 110;  // they stay half a minute (owner, 2026-11-23)
+    static final double CRUMBLE_FROM = 200, CRUMBLE_TICKS = 110;  // they stand ten seconds (owner, 2026-11-23), then go
     /** Ticks a sword takes to crumble into motes. */
     static final double CRUMBLE = 30;
     /** Motes shed by something crumbling from {@code base} along {@code dir} ({@code len} long): one shed where the crumbling front passes, each rising

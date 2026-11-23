@@ -33,7 +33,7 @@ class SwordRainSequenceTest {
         for (int i = 0; i < n; i++) {
             Vec3 p = skySword(A, 0f, 7L, i, n, 160);
             double h = p.y - A.y;
-            assertTrue(h >= WALL_UP - WALL_H - 1e-6 && h <= WALL_UP + WALL_H + 1e-6, "level with the caster, above the ground: " + h);
+            assertTrue(h >= WALL_UP - WALL_H - 2 && h <= WALL_UP + WALL_H + 2, "level with the caster, above the ground: " + h);  // cells are nudged off the honeycomb
             assertTrue(h > 2, "never in the ground");
             lo = Math.min(lo, h); hi = Math.max(hi, h); left = Math.min(left, p.x); right = Math.max(right, p.x);
             if (Math.abs(p.x - A.x) < 40) assertTrue(p.subtract(A).dot(fw) < 0, "behind the caster: " + i);
@@ -41,12 +41,12 @@ class SwordRainSequenceTest {
         }
         assertTrue(right - left > 1.9 * WALL_W, "a wide wall: " + (right - left));
         assertTrue(lo < HOVER && hi > HOVER + 20, "round the caster's height");
-        // One surface, in order: every sword on the curve, and none closer to another than the honeycomb's spacing allows.
+        // Near one curved surface (each pushed a little nearer or further), scattered but never on top of one another.
         var all = new java.util.ArrayList<Vec3>();
         layers.values().forEach(all::addAll);
-        for (Vec3 p : all) { double x = p.x - A.x; assertEquals(WALL_BACK - x * x / (2 * WALL_CURVE), -(p.z - A.z), 1e-6, "on the curved surface"); }
+        for (Vec3 p : all) { double x = p.x - A.x; assertEquals(WALL_BACK - x * x / (2 * WALL_CURVE), -(p.z - A.z), 3.01, "near the curved surface"); }
         for (int i = 0; i < all.size(); i++) for (int j = i + 1; j < all.size(); j++)
-            assertTrue(all.get(i).distanceTo(all.get(j)) >= 1.0, "evenly spaced");
+            assertTrue(all.get(i).distanceTo(all.get(j)) >= .05, "no two in the same place");
     }
 
     @Test void skySwordBornInsideB4toB5() {

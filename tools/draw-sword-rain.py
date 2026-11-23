@@ -54,31 +54,25 @@ def spear(d, P):
 def flame(d, P):
     blade(d, P, 4, 176, 9, curve=lambda y: 1.8 * math.sin(y * .12)); guard_grip_pommel(d, P, 176, 28, 226)
 
-# --- the portal (owner, 2026-11-23: not a flat pancake - a rolling, glowing swirl): a vortex of light - five arms curling in on log spirals to a
-#     white-hot eye, a soft glow between the arms, a faint bright lip near the rim, fine sparks along the arms; nothing past the rim ---
+# --- the portal, after the treasury of the king of heroes (owner, 2026-11-23: see-through, no hard rim - the air warped): a soft white-hot
+#     heart fading out through gold, and over it faint wavering ripples like heat haze bending the air, thinning to nothing at the edge. ---
 S = 192
 yy, xx = np.mgrid[0:S, 0:S]
 dx, dy = (xx - S / 2 + .5) / (S / 2), (yy - S / 2 + .5) / (S / 2)
 r = np.hypot(dx, dy)
 th = np.arctan2(dy, dx)
-rs = np.maximum(r, 1e-3)
-arms = (.5 + .5 * np.cos(th * 5 + np.log(rs) * 7.5)) ** 2.4
-arms2 = (.5 + .5 * np.cos(th * 9 + np.log(rs) * 10 + 1.3)) ** 6
-fall = np.clip(1 - r, 0, 1)
-eye = np.exp(-r / .09)
-lip = np.exp(-((r - .82) / .05) ** 2)
-rng_p = np.random.default_rng(7)
-sparks = (rng_p.random((S, S)) > .985) * arms
-rim_band = np.exp(-((r - .86) / .045) ** 2) + .5 * np.exp(-((r - .78) / .02) ** 2)
-fill = np.clip(1 - r / .9, 0, 1) ** .5 * (r < .9)
-light = np.clip(arms * fall ** .8 * .95 + arms2 * fall * .35 + eye * 1.2 + rim_band * .95 + sparks * .8, 0, 1)
-alpha = np.clip(light * 1.1 + .32 * fill + .25 * np.exp(-((r - .86) / .1) ** 2), 0, 1) * (r < 1)
-white = np.clip(eye * 1.4 + arms * fall ** 3 * .6 + sparks + rim_band * .55, 0, 1)
-deep_fill = np.clip(fill - light, 0, 1)
+rng_p = np.random.default_rng(11)
+field = np.array(Image.fromarray((rng_p.random((S, S)) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9)), np.float32) / 255
+field = (field - field.min()) / max(1e-6, field.max() - field.min())
+heart = np.exp(-(r / .33) ** 2)
+glow = np.exp(-(r / .68) ** 2)
+haze = (.5 + .5 * np.sin((r + .025 * field) * 34)) ** 2  # round (owner) * np.clip((r - .15) / .25, 0, 1) * np.clip((1 - r) / .45, 0, 1)
+specks = (rng_p.random((S, S)) > .99) * np.clip(1 - r, 0, 1)
+alpha = np.clip(heart * .95 + glow * .38 + haze * .22 + specks * .5, 0, 1) * np.clip((1.02 - r) / .2, 0, 1)
+white = np.clip(heart * 1.2 + haze * .35 + specks, 0, 1)
 col = np.zeros((S, S, 4), np.float32)
-base = np.array([255, 176, 60], np.float32)
-amber_deep = np.array([150, 80, 18], np.float32)
-for ch in range(3): col[..., ch] = (base[ch] + (255 - base[ch]) * white) * (1 - deep_fill) + amber_deep[ch] * deep_fill
+base = np.array([255, 190, 90], np.float32)
+for ch in range(3): col[..., ch] = base[ch] + (255 - base[ch]) * white
 col[..., 3] = alpha * 255
 atlas.alpha_composite(Image.fromarray(col.astype(np.uint8)), (384, 0))
 

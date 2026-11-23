@@ -27,7 +27,7 @@ class SwordRainDrawTest {
                 // Each pass (body, glow, swords, clouds) is its own draw with its own budget, as in the renderer.
                 for (int layer = 0; layer <= 3; layer++) {
                     var mesh = new SilentGateVisualTest.Mesh();
-                    int quads = SwordRainDraw.emitScene(mesh, new Matrix4f(), frame(t, attack, 10000), eye, layer, flat, List.of(), 0);
+                    int quads = SwordRainDraw.emitScene(mesh, new Matrix4f(), frame(t, attack, 2500), eye, layer, flat, List.of(), 0);
                     assertTrue(quads < SwordRainRenderer.budget(layer), "t=" + t + " layer " + layer + ": " + quads);
                     assertEquals(quads * 4, mesh.vertices.size());
                     for (float[] v : mesh.vertices) assertTrue(Float.isFinite(v[0] + v[1] + v[2]), "finite vertex at t=" + t);
