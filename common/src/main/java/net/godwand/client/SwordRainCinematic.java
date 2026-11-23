@@ -342,7 +342,7 @@ public final class SwordRainCinematic {
         double home = f.attackAge() - (FINISH_TO - HOME_TICKS);
         if (pose != null && home > 0 && client.player != null) {
             Vec3 eye = client.player.getEyePosition(delta);
-            pose = FugaCinematic.blend(pose, look(eye, eye.add(client.player.getViewVector(delta).scale(10))), (float) ease(Math.min(1, home / HOME_TICKS)));
+            pose = FugaCinematic.blend(pose, look(eye, eye.add(client.player.getViewVector(delta).scale(10))), (float) homeEase(home));
         }
         return pose;
     }
@@ -445,7 +445,7 @@ public final class SwordRainCinematic {
         b.addVertex(m, mx + nx, my + ny, 0).setColor(r, gr, bl, a);
         return 1;
     }
-    static final int SKIM_BEAT = 6, HOME_TICKS = 18;
+    static final int SKIM_BEAT = 6, HOME_TICKS = 36;  // owner, 2026-11-23: back to the player slowly
     static double recoil;
     /** On the impact frames of 開天's blows: thick ink strokes bursting out from the centre (the drawn speed burst of an anime impact frame). */
     static void impactLines(GuiGraphics g, Frame f, int width, int height) {
@@ -467,6 +467,19 @@ public final class SwordRainCinematic {
         RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
         com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
         RenderSystem.disableBlend();
+    }
+    /** How far the last shot has glided home, 0..1: in and out very gently (smootherstep). */
+    static double homeEase(double home) { double u = Math.max(0, Math.min(1, home / HOME_TICKS)); return u * u * u * (u * (u * 6 - 15) + 10); }
+    /** The field of view while the director has the screen (owner, 2026-11-23: a wide personal FOV such as Quake Pro spoils the shots): every
+     *  shot is framed on a 70 degree lens whatever the player's setting, the shots' own zooms kept; gliding home it eases back to theirs. */
+    public static double fov(double fov, float delta) {
+        var client = Minecraft.getInstance();
+        if (!active()) return fov;
+        var f = SwordRainRenderer.localFrame(delta);
+        double user = client.options.fov().get();
+        if (f == null || user <= 1) return fov;
+        double target = 70 + (user - 70) * homeEase(f.attackAge() - (FINISH_TO - HOME_TICKS));
+        return fov * target / user;
     }
     /** A bite of {@code size} that snaps in at t = 0 and eases back over twelve ticks. */
     private static double kick(double t, double size) { return t < 0 || t > 12 ? 0 : size * (t < 1.5 ? t / 1.5 : 1 - ease((t - 1.5) / 10.5)); }

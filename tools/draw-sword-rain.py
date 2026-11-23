@@ -119,6 +119,7 @@ def cosmic_sword(w, h, design, seed, slim=1.0):
     hilt = Image.new('L', (W4, H4)); hd = ImageDraw.Draw(hilt)
     inlay = Image.new('L', (W4, H4)); idr = ImageDraw.Draw(inlay)
     dark = Image.new('L', (W4, H4)); dd = ImageDraw.Draw(dark)
+    edge = Image.new('L', (W4, H4)); ed = ImageDraw.Draw(edge)
     rng = np.random.default_rng(seed)
     if design == 'wave':
         top, gy, half = 4, 198, 8.5
@@ -153,6 +154,51 @@ def cosmic_sword(w, h, design, seed, slim=1.0):
         hd.polygon(pts((29, gy + 10), (35, gy + 10), (34, 232), (30, 232)), fill=255)
         for y in range(gy + 16, 230, 6): dd.line(pts((29.5, y), (34.5, y)), fill=255, width=max(1, int(.7 * k * S)))
         hd.polygon(pts((32, 231), (37, 237), (32, 245), (27, 237)), fill=255)
+    elif design == 'dragon':
+        # 開天's blades (owner, 2026-11-23): broad and heavy, the two edges thick bands of ridged gold, a dragon's head for a guard with its horns
+        # curling out either side, a scaled grip and a claw holding a pearl for a pommel.
+        top, gy = 3, 184
+        L, R, L2, R2 = [], [], [], []
+        for y in range(top, gy + 1):
+            ww = 15.5 * min(1, (y - top) / 36) ** .6 * (1 - .05 * (y - top) / (gy - top))
+            L.append((32 - ww, y)); R.append((32 + ww, y))
+            w2 = max(0, ww - 4.2)
+            L2.append((32 - w2, y)); R2.append((32 + w2, y))
+        bd.polygon(pts(*(L + R[::-1])), fill=255)
+        ed.polygon(pts(*(L + R[::-1])), fill=255)
+        ed.polygon(pts(*(L2 + R2[::-1])), fill=0)
+        idr.line(pts((32, 40), (32, gy - 12)), fill=255, width=max(1, int(1.6 * k * S)))
+        for y in range(60, gy - 20, 22): idr.polygon(pts((32, y - 5), (35, y), (32, y + 5), (29, y)), outline=255, width=max(1, int(.8 * k * S)))
+        # A dragon's wings for a guard: swept up and out along the blade's edges, scrollwork cut into them, horns curling at their tips, and a
+        # pearl set in the middle where the blade goes in.
+        hd.polygon(pts((9, gy - 20), (16, gy - 6), (24, gy - 1), (32, gy), (40, gy - 1), (48, gy - 6), (55, gy - 20), (54, gy - 4), (46, gy + 7),
+                       (36, gy + 13), (32, gy + 16), (28, gy + 13), (18, gy + 7), (10, gy - 4)), fill=255)
+        for side in (-1, 1):
+            curl = [(32 + side * (6 + 15 * t), gy + 9 - 14 * t * t + 2.5 * math.sin(t * 9)) for t in [i / 30 for i in range(31)]]
+            dd.line(pts(*curl), fill=255, width=max(1, int(.8 * k * S)))
+            for j in range(4):
+                cx, cy = 32 + side * (9 + 4.5 * j), gy + 3 - 1.8 * j
+                dd.arc([(cx - 2) * k * S, (cy - 2) * k * S, (cx + 2) * k * S, (cy + 2) * k * S], 200 if side > 0 else 300, 340 if side > 0 else 80, fill=255, width=max(1, int(.6 * k * S)))
+            spiral = []
+            for i2 in range(40):
+                t = i2 / 39
+                th = t * 2.2 * math.pi
+                rr = 6 * (1 - .75 * t)
+                spiral.append((32 + side * (22 + rr * math.sin(th)), gy - 20 - 4 + rr * math.cos(th)))
+            hd.line(pts(*spiral), fill=255, width=max(2, int(2.4 * k * S)), joint='curve')
+        hd.ellipse([28 * k * S, (gy + 3) * k * S, 36 * k * S, (gy + 11) * k * S], fill=255)
+        dd.ellipse([29.6 * k * S, (gy + 4.6) * k * S, 34.4 * k * S, (gy + 9.4) * k * S], outline=255, width=max(1, int(.7 * k * S)))
+        # A heavy grip running up into the guard (owner: it must meet it), a collar where they join, the wrap in diagonal bands, and a claw of
+        # three talons gripping a pearl for the pommel.
+        hd.polygon(pts((27.5, gy + 8), (36.5, gy + 8), (36, 228), (28, 228)), fill=255)
+        hd.polygon(pts((25, gy + 13), (39, gy + 13), (37.5, gy + 19), (26.5, gy + 19)), fill=255)
+        dd.line(pts((25.5, gy + 16), (38.5, gy + 16)), fill=255, width=max(1, int(.6 * k * S)))
+        for y in range(gy + 22, 226, 5): dd.line(pts((28, y), (36, y + 3.5)), fill=255, width=max(1, int(.8 * k * S)))
+        hd.polygon(pts((25, 226), (39, 226), (37, 231), (27, 231)), fill=255)
+        for side in (-1, 0, 1):
+            hd.line(pts((32 + side * 4, 230), (32 + side * 7.5, 236), (32 + side * 5, 242)), fill=255, width=max(2, int(2.0 * k * S)))
+        hd.ellipse([27.5 * k * S, 233 * k * S, 36.5 * k * S, 242 * k * S], fill=255)
+        dd.ellipse([29.5 * k * S, 235 * k * S, 34.5 * k * S, 240 * k * S], outline=255, width=max(1, int(.8 * k * S)))
     else:  # lattice
         top, gy = 6, 196
         L, R = [], []
@@ -173,7 +219,7 @@ def cosmic_sword(w, h, design, seed, slim=1.0):
         im = img.resize((w, h), Image.LANCZOS)
         if blur: im = im.filter(ImageFilter.GaussianBlur(blur))
         return np.array(im, np.float32) / 255
-    bl, hl, il, dk = arr(blade), arr(hilt), arr(inlay), arr(dark)
+    bl, hl, il, dk, eg = arr(blade), arr(hilt), arr(inlay), arr(dark), arr(edge)
     inner = arr(blade.filter(ImageFilter.MinFilter(max(3, int(2 * k * S) | 1))))
     rim = np.clip(bl - inner, 0, 1)
     glow = arr(blade, max(1, 2.5 * k)) * (1 - bl)
@@ -209,6 +255,13 @@ def cosmic_sword(w, h, design, seed, slim=1.0):
     metal = np.array([240, 190, 92], np.float32) * shade[..., None]
     metal = metal + (np.array([255, 245, 210], np.float32) - metal) * hrim[..., None] * .8
     metal = metal * (1 - .75 * dk[..., None])
+    # Thick edges (the dragon blades): ridged gold, a different stuff from the crystal between them.
+    xs, ys = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+    ridges = .78 + .22 * np.sin((xs * .9 + ys) * 1.3 / max(1.0, k))
+    edge_col = np.array([236, 182, 80], np.float32) * ridges[..., None]
+    edge_col = edge_col + (np.array([255, 246, 210], np.float32) - edge_col) * (rim[..., None] * .9)
+    col = col * (1 - eg[..., None]) + edge_col * eg[..., None]
+    a_blade = np.maximum(a_blade, eg * .96)
     hm = np.clip(hl, 0, 1)
     rgb = col * (1 - hm[..., None]) + metal * hm[..., None]
     a = np.clip(a_blade * (1 - hm) + hm * .97, 0, 1)
@@ -219,8 +272,8 @@ def cosmic_sword(w, h, design, seed, slim=1.0):
 DESIGNS = [('wave', 1.0), ('flame', 1.0), ('lattice', 1.0), ('wave', .8), ('flame', .85), ('lattice', .85)]
 for v, (design, slim) in enumerate(DESIGNS):
     atlas.alpha_composite(cosmic_sword(64, 256, design, 40 + v, slim), (64 * v, 0))
-for kk, design in enumerate(('wave', 'flame', 'lattice')):
-    atlas.alpha_composite(cosmic_sword(192, 768, design, 90 + kk), (192 * kk, 256))
+for kk in range(3):
+    atlas.alpha_composite(cosmic_sword(192, 768, 'dragon', 90 + kk), (192 * kk, 256))
 
 
 out = Path(__file__).resolve().parents[1] / 'common/src/main/resources/assets/godwand/textures/misc/sword_rain.png'

@@ -201,6 +201,7 @@ final class SwordRainDraw {
         impact(e, f, ground);
         debris(e, f, ground);
         groundLight(e, f, ground);
+        sparkles(e, f);
         vanish(e, f);
         if (aim != null && f.attackAge() < 0) reticle(e, aim, f.age());
         air(e, f, ground);
@@ -810,8 +811,13 @@ final class SwordRainDraw {
                     double d = off.length(), gap = 30 * (1 - Math.exp(-through / 5));
                     if (d < gap && d > 1e-6) q = q.add(off.scale((gap - d) / d));
                 }
+                // Lit from inside (owner, 2026-11-23, after an MV's sky): near the hole and the blades the cloud glows amber-gold, away from them it
+                // falls to a deep violet-grey like a nebula; lightning lifts it all for a moment.
                 double shade = .5 + .5 * hash(i, 63);
-                int col = ((int) (52 * shade) << 16) | ((int) (50 * shade) << 8) | (int) (62 * shade);
+                double near = 1 - smooth(Math.hypot(q.x - p.x, q.z - p.z) / 140);
+                double lit = clamp01(near * (clamp01((c - tearAt(0) + 6) / 10) + .35 * ring) + .5 * reveal(c));
+                int rr = (int) ((58 + (205 - 58) * lit) * shade), gg = (int) ((48 + (150 - 48) * lit) * shade), bb = (int) ((78 + (70 - 78) * lit) * shade);
+                int col = rr << 16 | gg << 8 | bb;
                 e.puff(q, 30 + 22 * hash(i, 64), .97 * on * (1 - .35 * open), col, i * 1.7 + c * .004);
             }
             for (int k = 0; k < IMPACTS.length; k++) {
@@ -1016,6 +1022,44 @@ final class SwordRainDraw {
         }
         e.sprite(c, 4.5, .45 * breath, GOLD, GateAtlas.GLOW);
         e.sprite(c.add(0, 4.5 + bob, 0), 1.2, .8 * breath, WHITE, GateAtlas.GLOW);
+    }
+
+    /** Stars flaring in the night sky of the cast (after an MV's sky): four-pointed sparkles - a cross of thin streaks round a bright heart -
+     *  scattered over the dome, each twinkling on its own beat; and once the storm is torn, a faint ring of split colour round the hole. Glow pass. */
+    static void sparkles(Emit e, Frame f) {
+        if (!e.glow()) return;
+        double on = night(f);
+        if (on <= 0) return;
+        double t = f.age() + Math.max(0, f.attackAge());
+        Vec3 c0 = f.anchor();
+        for (int i = 0; i < 70 && e.room(); i++) {
+            double az = hash(i, 271) * Math.PI * 2, el = Math.toRadians(18 + 60 * hash(i, 272)), R = 320;
+            Vec3 p = c0.add(Math.cos(az) * Math.cos(el) * R, Math.sin(el) * R, Math.sin(az) * Math.cos(el) * R);
+            double tw = Math.pow(.5 + .5 * Math.sin(t * (.08 + .12 * hash(i, 273)) + i * 2.1), 3), size = 1.5 + 3 * hash(i, 274), a = on * (.25 + .75 * tw);
+            Vec3 look = p.subtract(e.eye).normalize(), right = look.cross(UP);
+            if (right.lengthSqr() < 1e-6) continue;
+            right = right.normalize();
+            Vec3 up = right.cross(look).normalize();
+            for (Vec3 axis : new Vec3[]{right, up}) {
+                Vec3 len = axis.scale(size * 4 * (.6 + .4 * tw)), wid = (axis == right ? up : right).scale(size * .08);
+                e.grad(p.subtract(len), p.subtract(wid), p.add(len), p.add(wid), CORE, 0, a, 0, a);
+            }
+            e.sprite(p, size * .9, a, WHITE, GateAtlas.GLOW);
+        }
+        // The torn storm's hole ringed in split colour.
+        double ring = openRing(f);
+        if (ring > .05 && f.finisher() != null && f.attackAge() < FINISH_TO) {
+            Vec3 h = f.finisher().add(0, CLOUD_BASE + 2, 0);
+            double r0 = 70 * ring;
+            int[] hues = {0xFF7A6A, 0xFFE38A, 0x8AFFB0, 0x8AA8FF};
+            for (int k = 0; k < hues.length; k++) {
+                double r = r0 * (1 + .025 * k), w = 1.6;
+                for (int s = 0; s < 48; s++) {
+                    double a0 = s * Math.PI * 2 / 48, a1 = (s + 1) * Math.PI * 2 / 48;
+                    e.quad(ring(h, r - w, a0), ring(h, r - w, a1), ring(h, r + w, a1), ring(h, r + w, a0), hues[k], .22 * ring * on);
+                }
+            }
+        }
     }
 
     /** The wall's light on the land (owner, 2026-11-23): a warm pool of gold laid over the ground in front of the wall, brightest under it, as the
