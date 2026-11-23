@@ -91,6 +91,8 @@ class SwordRainSequenceTest {
     @Test void hoverUpAndDown() {
         assertEquals(0, hover(0, -1), 1e-9);
         assertEquals(HOVER, hover(B3, -1), 1e-9);
+        assertEquals(0, hover(JUMP - .01, -1), 1e-9, "on the ground until the jump");
+        assertEquals(HOVER, hover(JUMP, -1), 1e-9, "and up in an instant");
         assertEquals(HOVER, hover(BUILD_TICKS + 500, -1), 1e-9);
         assertEquals(0, hover(BUILD_TICKS, END_TICKS), 1e-9);
         assertTrue(hover(BUILD_TICKS, END_TICKS / 2.0) > 0);
@@ -131,11 +133,11 @@ class SwordRainSequenceTest {
         for (BlockPos c : cells) {
             assertTrue(c.getY() <= 70, "never above the point");
             assertTrue(Math.abs(c.getX() + .5 - point.x) <= 34, "within the length, across the line from the caster");
-            assertTrue(Math.abs(c.getZ() + .5 - point.z) <= 12, "a trench, not a pit");
+            assertTrue(Math.abs(c.getZ() + .5 - point.z) <= 16, "a trench, not a pit");
             if (c.getX() == 0 && c.getZ() == 40) centreDepth = Math.max(centreDepth, 71 - c.getY());
             if (c.getZ() == 40 && Math.abs(c.getX() - 31) <= 1) endDepth = Math.max(endDepth, 71 - c.getY());
         }
-        assertTrue(centreDepth >= 32, "deep at the centre: " + centreDepth);
+        assertTrue(centreDepth >= 44, "deep at the centre: " + centreDepth);
         assertTrue(endDepth >= 2 && endDepth < centreDepth, "shallow at the end: " + endDepth);
     }
 

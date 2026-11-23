@@ -146,7 +146,7 @@ public final class GodWandConfig {
         public int swordWaitTicks = 139;
         public int swordSkySwords = 6000;
         public boolean swordTerrainDamage = true;
-        public int swordFissureLength = 120;
+        public int swordFissureLength = 160;
 
         public int blueCooldownTicks = 60;
         public int redCooldownTicks = 80;

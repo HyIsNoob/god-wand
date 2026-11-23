@@ -298,6 +298,13 @@ public final class SwordRainRenderer {
         double ab = 0;
         for (int k = 0; k < IMPACTS.length; k++) { double t = c - IMPACTS[k]; if (t >= 0 && t < 10) ab = Math.max(ab, (k == 0 ? .012 : .008) * (1 - t / 10)); }
         if (lh >= 0 && lh < 5) ab = Math.max(ab, .008 * (1 - lh / 5));
+        // The caster glitching out of the frame as they vanish from the ground.
+        double gl = f.attackAge() < 0 ? f.age() - (JUMP - GLITCH) : -1;
+        if (gl >= 0 && gl < GLITCH + 3) {
+            double g = gl < GLITCH ? Math.pow(gl / GLITCH, 1.5) * (.6 + .4 * Math.abs(Math.sin(gl * 2.3))) : .35 * (1 - (gl - GLITCH) / 3);
+            GatePostFx.glitch = (float) g;
+            ab = Math.max(ab, .018 * g);
+        }
         GatePostFx.aberration = (float) ab;
         Vec3 src = at.subtract(camera.getPosition());
         var clip = new org.joml.Vector4f((float) src.x, (float) src.y, (float) src.z, 1)

@@ -33,7 +33,7 @@ public final class SwordRainManager {
     /** 開天's own digging (owner: destroy far more of the world): its fissure and craters are dug at DIG_PER_TICK blocks a tick, far faster than the
      *  Gate's shared queue, so the land breaks open while the dust is still up instead of crumbling away for seconds after. */
     private static final Map<ServerLevel, java.util.LinkedHashSet<Long>> DIG = new java.util.IdentityHashMap<>();
-    static final int DIG_PER_TICK = 1400;
+    static final int DIG_PER_TICK = 2400;
 
     private record Strike(long at, LivingEntity target, float damage) {}
 
@@ -293,7 +293,7 @@ public final class SwordRainManager {
             }
         if (cfg.terrain(cfg.swordTerrainDamage)) {
             double gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(p.x), (int) Math.floor(p.z));
-            sphere(task.world, new Vec3(p.x, gy, p.z), 11);
+            sphere(task.world, new Vec3(p.x, gy, p.z), 14);
         }
         fx(task, p, .9f, 24);
     }
@@ -346,7 +346,7 @@ public final class SwordRainManager {
                 if (d <= r) SpellDamage.hurt(e, source, (float) (full * Math.max(.25, 1 - d / r)));
             }
         if (cfg.terrain(cfg.swordTerrainDamage))
-            sphere(task.world, p, 17);
+            sphere(task.world, p, 22);
         // Where the giant blade went in: a crater to match its size, then the fissure along its edge (owner: destroy far more of the world).
         if (cfg.terrain(cfg.swordTerrainDamage)) {
             var queue = DIG.computeIfAbsent(task.world, w -> new java.util.LinkedHashSet<>());

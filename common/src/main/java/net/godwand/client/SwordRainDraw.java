@@ -21,7 +21,7 @@ final class SwordRainDraw {
 
     static final int GOLD = 0xFFCF5A, CORE = 0xFFF4D2, WHITE = 0xFFFFFF, DUST = 0xB9B2A2;
     /** Height of the dial above the anchor; the sky tiers lie under it. */
-    static final double DIAL_HEIGHT = 140, GIANT_LENGTH = 260, GIANT_WIDTH = 16, FLANK_LENGTH = 150, SKY_SWORD = 5, LOD_FAR = 90;
+    static final double DIAL_HEIGHT = 140, GIANT_LENGTH = 390, GIANT_WIDTH = 24, FLANK_LENGTH = 225, SKY_SWORD = 5, LOD_FAR = 90;
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
     interface Ground { double y(double x, double z); }
@@ -199,6 +199,7 @@ final class SwordRainDraw {
         impact(e, f, ground);
         debris(e, f, ground);
         groundLight(e, f, ground);
+        vanish(e, f);
         if (aim != null && f.attackAge() < 0) reticle(e, aim, f.age());
         air(e, f, ground);
         embers(e, f, ground);
@@ -882,36 +883,46 @@ final class SwordRainDraw {
         }
     }
 
-    /** Where the caster's aim meets the ground while they choose (set by the renderer for the local caster in WAIT, else null). */
-    static volatile Vec3 aim;
-    /** The mark of where 開天 will come down (owner, 2026-11-23: the player picks when and where): two gold rings turning against each other on the
-     *  ground, four marks pointing in, a glow at the heart and a faint shaft of light up into the sky. Glow pass. */
-    static void reticle(Emit e, Vec3 at, double t) {
-        if (!e.glow()) return;
-        Vec3 c = at.add(0, .15, 0);
-        double pulse = .75 + .25 * Math.sin(t * .25);
-        for (int k = 0; k < 2; k++) {
-            double r = k == 0 ? 7 : 11, w = k == 0 ? .35 : .22, spin = t * (k == 0 ? .03 : -.02);
-            for (int i = 0; i < 48; i++) {
-                if (k == 1 && i % 6 == 5) continue;  // the outer ring broken into dashes
-                double t0 = spin + i * Math.PI * 2 / 48, t1 = spin + (i + 1) * Math.PI * 2 / 48;
-                e.quad(ring(c, r - w, t0), ring(c, r - w, t1), ring(c, r + w, t1), ring(c, r + w, t0), GOLD, .8 * pulse);
+    /** Where the caster vanished (JUMP): a white streak hanging for a moment from the ground to where they are now, a flash, and dust blown out in
+     *  a ring over the ground. */
+    static void vanish(Emit e, Frame f) {
+        double t = f.age() - JUMP;
+        if (t < 0 || t > 40 || f.attackAge() >= 0) return;
+        Vec3 g = f.anchor().add(0, .2, 0), up = caster(f).add(0, .9, 0);
+        if (e.glow()) {
+            double a = Math.max(0, 1 - t / 6);
+            Vec3 s = UP.cross(g.subtract(e.eye));
+            if (a > 0 && s.lengthSqr() > 1e-8) {
+                s = s.normalize().scale(.9 * (1 + t * .3));
+                e.grad(g.subtract(s), g, up, up.subtract(s.scale(.3)), WHITE, 0, a, a * .6, 0);
+                e.grad(g, g.add(s), up.add(s.scale(.3)), up, WHITE, a, 0, 0, a * .6);
+            }
+            if (t < 4) e.sprite(g, 6 + t * 3, 1 - t / 4, WHITE, GateAtlas.GLOW);
+        }
+        if (e.clouds()) {
+            for (int i = 0; i < 26; i++) {
+                double th = i * Math.PI * 2 / 26 + hash(i, 211), r = 1.5 + 9 * (1 - Math.exp(-t / 6)) * (.7 + .3 * hash(i, 212));
+                e.puff(g.add(Math.cos(th) * r, .4 + .6 * hash(i, 213) + t * .02, Math.sin(th) * r), 1.6 + t * .12, .55 * (1 - t / 40), 0xC9B48A, i + t * .02);
             }
         }
-        for (int i = 0; i < 4; i++) {
-            double th = t * .03 + i * Math.PI / 2;
-            Vec3 d = new Vec3(Math.cos(th), 0, Math.sin(th)), s = new Vec3(-d.z, 0, d.x).scale(.4);
-            Vec3 p0 = c.add(d.scale(12.5)), p1 = c.add(d.scale(9));
-            e.quad(p0.subtract(s), p0.add(s), p1, p1, WHITE, .9 * pulse);
+    }
+
+    /** Where the caster's aim meets the ground while they choose (set by the renderer for the local caster in WAIT, else null). */
+    static volatile Vec3 aim;
+    /** The mark of where 開天 will come down (owner, 2026-11-23: the player picks when and where; the first mark looked odd): the giant blade's
+     *  small ghost hanging point-down over the spot, bobbing, a thin ring of light on the ground under it and a soft glow. */
+    static void reticle(Emit e, Vec3 at, double t) {
+        Vec3 c = at.add(0, .12, 0);
+        double bob = Math.sin(t * .15) * .6, breath = .8 + .2 * Math.sin(t * .3);
+        if (e.swords()) shown(e, c.add(0, 13.5 + bob, 0), new Vec3(0, -1, 0), 9, .85 * breath, 0, 1, 0);
+        if (!e.glow()) return;
+        double r = 3.6 + .25 * Math.sin(t * .3), w = .07;
+        for (int i = 0; i < 64; i++) {
+            double t0 = t * .02 + i * Math.PI * 2 / 64, t1 = t * .02 + (i + 1) * Math.PI * 2 / 64;
+            e.quad(ring(c, r - w, t0), ring(c, r - w, t1), ring(c, r + w, t1), ring(c, r + w, t0), GOLD, .9 * breath);
         }
-        e.sprite(c, 5, .6 * pulse, GOLD, GateAtlas.GLOW);
-        Vec3 side = UP.cross(c.subtract(e.eye));
-        if (side.lengthSqr() > 1e-8) {
-            side = side.normalize().scale(2.5);
-            Vec3 top = c.add(0, 90, 0);
-            e.grad(c.subtract(side), c, top, top.subtract(side), CORE, 0, .25 * pulse, 0, 0);
-            e.grad(c, c.add(side), top.add(side), top, CORE, .25 * pulse, 0, 0, 0);
-        }
+        e.sprite(c, 4.5, .45 * breath, GOLD, GateAtlas.GLOW);
+        e.sprite(c.add(0, 4.5 + bob, 0), 1.2, .8 * breath, WHITE, GateAtlas.GLOW);
     }
 
     /** The wall's light on the land (owner, 2026-11-23): a warm pool of gold laid over the ground in front of the wall, brightest under it, as the

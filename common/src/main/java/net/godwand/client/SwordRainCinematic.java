@@ -64,10 +64,13 @@ public final class SwordRainCinematic {
     /** The build, shot by shot (owner's script, 2026-11-23). */
     static final List<Cut> BUILD = List.of(
             // 1. Arms crossed, rising; the camera glides smoothly in from a low wide to close in front.
-            new Cut("B1 arms crossed, rising", B1, B2, .85, (g, u, t) -> {
-                double k = ease(u);
+            new Cut("B1 gathering", B1, JUMP, .85, (g, u, t) -> {
+                // Gliding in close on the caster on the ground, still moving as the frame glitches and they are gone.
+                double k = u * (1.5 - .5 * u);
                 return look(g.rel(g.c(), 12 - 8.5 * k, .4, 2.2 - 1.4 * k), g.c().add(0, 1.4, 0));
             }),
+            // 1b. Cut: from the ground where they stood, the dust still bursting, looking up - they are already high above (owner, 2026-11-23).
+            new Cut("B1b already above", JUMP, B2, .9, (g, u, t) -> look(g.rel(g.a(), 7 - 2 * u, 4, 1.2 + 1.5 * u), g.c().add(0, 1, 0))),
             // 2. A cut: close on the face, pulling slowly out; the arms go up and the camera is thrown back hard, dust and light bursting, the first portals glinting.
             new Cut("B2 face, then thrown back", B2, B3, .75, (g, u, t) -> {
                 // Thrown back fast and still flying back, slower and slower, when the cut comes (owner, 2026-11-23: it must never come to rest).
@@ -359,20 +362,48 @@ public final class SwordRainCinematic {
         boolean skim = c < 0 && f.phase() == 0 && a >= B4 && a < B5 || c >= F4 && c < F4 + 30;
         boolean fall = c >= F2 && c < F3;
         if (!skim && !fall) return;
-        int frame = (int) (t * 2);
-        for (int i = 0; i < 46; i++) {
-            double h1 = Math.sin((i + frame * 31) * 12.9898) * 43758.5453, h2 = Math.sin((i + frame * 17) * 78.233) * 43758.5453, h3 = Math.sin(i * 39.425 + frame) * 43758.5453;
-            h1 -= Math.floor(h1); h2 -= Math.floor(h2); h3 -= Math.floor(h3);
-            int alpha = (int) (40 + 90 * h3);
+        // Soft tapered streaks of light (owner, 2026-11-23: the hard pixel lines looked poor), each sliding on its own path, drawn added.
+        var m = g.pose().last().pose();
+        var b = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+        int n = 0;
+        for (int i = 0; i < 34; i++) {
+            double speed = .035 + .03 * hash01(i, 3), run = hash01(i, 4) + t * speed;
+            int cycle = (int) Math.floor(run);
+            double u = run - cycle, h1 = hash01(i * 31 + cycle, 5), h2 = hash01(i * 17 + cycle, 6);
+            double fade = Math.sin(Math.PI * u);
             if (skim) {
-                int y = bar + (int) (h1 * (height - 2 * bar)), len = (int) (width * (.15 + .35 * h2)), x = (int) ((h3 * 1.6 - .3) * width);
-                if (Math.abs(y - height / 2) < height * .18) continue;  // the middle stays clear
-                g.fill(x, y, x + len, y + 1, alpha << 24 | 0xFFF1D0);
+                double y = bar + 6 + h1 * (height - 2 * bar - 12);
+                if (Math.abs(y - height / 2.0) < height * .16) continue;  // the middle stays clear
+                double len = width * (.18 + .3 * h2), x = (1.3 - 1.6 * u) * width;
+                n += streak(b, m, x, y, x + len, y, .6 + 1.4 * h2, .5, 0xFFF1D0, .55 * fade);
             } else {
-                double th = h1 * Math.PI * 2, r0 = .5 + .25 * h2, r1 = r0 - .18 - .1 * h3, cx = width / 2.0, cy = height / 2.0, R = Math.hypot(cx, cy);
-                line(g, cx + Math.cos(th) * R * r0, cy + Math.sin(th) * R * r0, cx + Math.cos(th) * R * r1, cy + Math.sin(th) * R * r1, 1, (alpha / 2) << 24 | 0xF4F0FF);
+                double th = h1 * Math.PI * 2, cx = width / 2.0, cy = height / 2.0, R = Math.hypot(cx, cy) * (1.05 - .55 * u), L = R * (.18 + .15 * h2);
+                double ct = Math.cos(th), st = Math.sin(th);
+                n += streak(b, m, cx + ct * R, cy + st * R, cx + ct * (R - L), cy + st * (R - L), .8 + 1.6 * h2, .3, 0xF2EEFF, .45 * fade);
             }
         }
+        var mesh = b.build();
+        if (mesh == null || n == 0) return;
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
+        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+    }
+    private static double hash01(int i, int salt) { double h = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453; return h - Math.floor(h); }
+    /** One streak from (x0, y0) to (x1, y1), {@code w} pixels thick at its widest (at share {@code at} of the way), tapering to points at both ends:
+     *  a long diamond, bright at the waist, fading to nothing at the tips. */
+    private static int streak(com.mojang.blaze3d.vertex.BufferBuilder b, org.joml.Matrix4f m, double x0, double y0, double x1, double y1, double w, double at, int rgb, double alpha) {
+        double dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy);
+        if (l < 1 || alpha <= .01) return 0;
+        float mx = (float) (x0 + dx * at), my = (float) (y0 + dy * at), nx = (float) (-dy / l * w), ny = (float) (dx / l * w);
+        int r = rgb >> 16 & 255, gr = rgb >> 8 & 255, bl = rgb & 255, a = (int) (Math.min(1, alpha) * 255);
+        b.addVertex(m, (float) x0, (float) y0, 0).setColor(r, gr, bl, 0);
+        b.addVertex(m, mx - nx, my - ny, 0).setColor(r, gr, bl, a);
+        b.addVertex(m, (float) x1, (float) y1, 0).setColor(r, gr, bl, 0);
+        b.addVertex(m, mx + nx, my + ny, 0).setColor(r, gr, bl, a);
+        return 1;
     }
     /** A bite of {@code size} that snaps in at t = 0 and eases back over twelve ticks. */
     private static double kick(double t, double size) { return t < 0 || t > 12 ? 0 : size * (t < 1.5 ? t / 1.5 : 1 - ease((t - 1.5) / 10.5)); }

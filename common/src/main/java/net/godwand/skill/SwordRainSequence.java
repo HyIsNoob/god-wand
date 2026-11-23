@@ -53,8 +53,10 @@ public final class SwordRainSequence {
     private static double smooth(double x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
 
     /** Blocks above the anchor: up over B1..B2 (slowly), held, down over the END ({@code endAge < 0} while not ending). */
+    /** The tick the caster vanishes from the ground and is, in the same instant, high in the air (owner, 2026-11-23: like anime, too fast to see). */
+    public static final int JUMP = 36, GLITCH = 8;
     public static double hover(double buildAge, double endAge) {
-        double up = HOVER * smooth((buildAge - B1) / (B2 - B1));
+        double up = buildAge < JUMP ? 0 : HOVER;
         return endAge < 0 ? up : up * (1 - smooth(endAge / END_TICKS));
     }
 
@@ -227,10 +229,10 @@ public final class SwordRainSequence {
         var cells = new LinkedHashSet<BlockPos>();
         for (int s = (int) -half; s <= (int) half; s++) {
             double k = Math.abs(s) / half;
-            int width = Math.abs(s) < length / 8.0 ? 11 : 8;
+            int width = Math.abs(s) < length / 8.0 ? 15 : 11;
             long h = (seed * 31 + s) * 0x9E3779B97F4A7C15L;
             int jag = (int) ((h >>> 61) % 3) - 1;
-            int depth = Math.max(6, (int) Math.round(10 + 32 * (1 - k * k)) + jag);
+            int depth = Math.max(8, (int) Math.round(14 + 44 * (1 - k * k)) + jag);
             for (int lat = -width; lat <= width; lat++) {
                 int col = Math.abs(lat) == width ? depth / 2 : depth;
                 int x = (int) Math.floor(point.x + ax * s + px * lat), z = (int) Math.floor(point.z + az * s + pz * lat);

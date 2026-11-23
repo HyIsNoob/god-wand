@@ -17,6 +17,8 @@ uniform float BlurX;
 uniform float BlurY;
 // Sword Rain: the colours torn apart for a few frames after each blow (red out, blue in, from the frame's centre), Aberration as a share of the width.
 uniform float Aberration;
+// Sword Rain: the frame tearing into sliding bands (a digital glitch) as the caster vanishes, 0..1.
+uniform float Glitch;
 in vec2 texCoord;
 out vec4 fragColor;
 
@@ -43,6 +45,12 @@ vec2 warped(vec2 uv) {
 
 void main() {
     vec2 at = warped(texCoord);
+    if (Glitch > 0.0) {
+        float t = floor(WarpTime * 40.0);
+        float band = floor(texCoord.y * 22.0 + 3.0 * fract(sin(t * 3.7) * 91.3));
+        float h = fract(sin(band * 12.9898 + t * 78.233) * 43758.5453);
+        if (h < Glitch * 0.6) at.x += (fract(h * 91.7) - 0.5) * 0.16 * Glitch;
+    }
     vec3 scene = texture(DiffuseSampler, at).rgb;
     if (Blur > 0.0) {
         vec2 step = vec2(BlurX, BlurY) * Blur / 8.0;
