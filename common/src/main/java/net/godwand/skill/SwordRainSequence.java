@@ -62,19 +62,14 @@ public final class SwordRainSequence {
     private static final java.util.Map<Integer, double[][]> GRIDS = new java.util.concurrent.ConcurrentHashMap<>();
     /** The wall's cells for {@code count} swords: a honeycomb filling the wall, nearest the caster first; each {x across, h above WALL_UP, share of
      *  the spread 0..1}. The spread starts at the caster's height in the middle. */
+    private static final java.util.Map<Integer, Double> SPACING = new java.util.concurrent.ConcurrentHashMap<>();
     static double[][] grid(int count) {
         return GRIDS.computeIfAbsent(count, n -> {
             double s = Math.sqrt(2 * WALL_W * 2 * WALL_H / (n * .866));
             while (true) {
-                var cells = new java.util.ArrayList<double[]>();
-                for (int j = 0; ; j++) {
-                    double h = -WALL_H + j * s * .866;
-                    if (h > WALL_H) break;
-                    // Each row slid a little left or right of the last (owner, 2026-11-23: rows kept, but not lined up straight).
-                    double shift = (j % 2) * s / 2 + (Math.sin(j * 12.9898) * 43758.5453 % 1) * s * .45;
-                    for (double x = -WALL_W + shift; x <= WALL_W; x += s) cells.add(new double[]{x, h, 0});
-                }
+                var cells = lattice(s, WALL_W, -WALL_H, WALL_H);
                 if (cells.size() < n) { s *= .98; continue; }
+                SPACING.put(n, s);
                 double oh = HOVER - WALL_UP;
                 cells.sort(java.util.Comparator.comparingDouble(c -> Math.hypot(c[0], c[1] - oh)));
                 double[][] out = cells.subList(0, n).toArray(new double[0][]);
@@ -87,6 +82,26 @@ public final class SwordRainSequence {
     /** How far from the caster's height the spread runs, over SPREAD ticks: to the rim of the far portals. One front for the wall and the far portals
      *  (owner, 2026-11-23: the spread even and together, never cut off and popping in). */
     static final double REACH = Math.hypot(2.5 * WALL_W, 2.5 * WALL_H - (HOVER - WALL_UP));
+    /** The honeycomb of spacing {@code s} over |x| <= xMax, hMin <= h <= hMax: rows counted from the wall's bottom row, each slid a little left or
+     *  right of the last (owner, 2026-11-23: rows kept, but not lined up straight). The wall and the far portals are cut from the same honeycomb, so
+     *  where one ends the other carries on without a seam. */
+    static java.util.List<double[]> lattice(double s, double xMax, double hMin, double hMax) {
+        var cells = new java.util.ArrayList<double[]>();
+        double row = s * .866, wider = Math.ceil((xMax - WALL_W) / s + 1e-9) * s;
+        for (int j = (int) Math.ceil((hMin + WALL_H) / row - 1e-9); ; j++) {
+            double h = -WALL_H + j * row;
+            if (h > hMax) break;
+            double shift = Math.floorMod(j, 2) * s / 2 + (Math.sin(j * 12.9898) * 43758.5453 % 1) * s * .45;
+            double x0 = -WALL_W + shift - wider;
+            for (int i = 0; ; i++) {
+                double x = x0 + i * s;
+                if (x > xMax + 1e-9) break;
+                cells.add(new double[]{x, h, 0});
+            }
+        }
+        return cells;
+    }
+    private static long key(double x, double h) { return Math.round(x * 64) * 1_000_003L + Math.round(h * 64); }
     private static final java.util.Map<Integer, double[][]> HALOS = new java.util.concurrent.ConcurrentHashMap<>();
     /** The far portals round the wall (owner, 2026-11-23: no shot may show where the wall ends): a looser honeycomb out to 2.5 times the wall's width
      *  and height, outside the wall's own cells, thinning and fading toward its rim so it melts into the dark. Each {x, h, share of the spread (past
@@ -94,23 +109,19 @@ public final class SwordRainSequence {
     public static double[][] halo(int count) {
         return HALOS.computeIfAbsent(count, n -> {
             double[][] wall = grid(n);
-            double oh = HOVER - WALL_UP, far = Math.hypot(wall[n - 1][0], wall[n - 1][1] - oh) + 1e-6, s = Math.sqrt(2 * WALL_W * 2 * WALL_H / (n * .866));
-            double xMax = 2.5 * WALL_W, hMax = 2.5 * WALL_H, hMin = 3 - WALL_UP;
+            double s = SPACING.get(n), oh = HOVER - WALL_UP, xMax = 2.5 * WALL_W, hMax = 2.5 * WALL_H;
+            var taken = new java.util.HashSet<Long>();
+            for (double[] c : wall) taken.add(key(c[0], c[1]));
             var out = new java.util.ArrayList<double[]>();
-            for (int j = 0; ; j++) {
-                double h = hMin + j * s * .866;
-                if (h > hMax) break;
-                double shift = (j % 2) * s / 2 + (Math.sin(j * 7.31) * 43758.5453 % 1) * s * .45;
-                for (double x = -xMax + shift; x <= xMax; x += s) {
-                    double d = Math.hypot(x, h - oh);
-                    if (Math.abs(x) <= WALL_W && Math.abs(h) <= WALL_H && d <= far) continue;
-                    // Just like the wall's own portals out to 1.6 times its size (owner: at a glance no different), fading only over the outer rim.
-                    double ex = (Math.abs(x) - WALL_W * 1.6) / (xMax - WALL_W * 1.6), eh = (h - WALL_H * 1.6) / (hMax - WALL_H * 1.6);
-                    double u = Math.max(0, Math.min(1, Math.max(ex, eh))), fade = 1 - u * u * (3 - 2 * u);
-                    double keep = Math.sin(x * 12.9898 + h * 78.233) * 43758.5453 % 1;
-                    if (Math.abs(keep) > .12 + .88 * fade) continue;  // as dense as the wall, thinning out at the rim
-                    out.add(new double[]{x, h, Math.min(1, d / REACH), fade});
-                }
+            for (double[] c : lattice(s, xMax, 3 - WALL_UP, hMax)) {
+                double x = c[0], h = c[1];
+                if (taken.contains(key(x, h))) continue;
+                // Just like the wall's own portals out to 1.6 times its size (owner: at a glance no different), fading only over the outer rim.
+                double ex = (Math.abs(x) - WALL_W * 1.6) / (xMax - WALL_W * 1.6), eh = (h - WALL_H * 1.6) / (hMax - WALL_H * 1.6);
+                double u = Math.max(0, Math.min(1, Math.max(ex, eh))), fade = 1 - u * u * (3 - 2 * u);
+                double keep = Math.sin(x * 12.9898 + h * 78.233) * 43758.5453 % 1;
+                if (Math.abs(keep) > .12 + .88 * fade) continue;  // as dense as the wall, thinning out at the rim
+                out.add(new double[]{x, h, Math.min(1, Math.hypot(x, h - oh) / REACH), fade});
             }
             return out.toArray(new double[0][]);
         });

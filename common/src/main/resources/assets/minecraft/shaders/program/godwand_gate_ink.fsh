@@ -11,6 +11,10 @@ uniform float CenterY;
 uniform float Warp;
 uniform float WarpRadius;
 uniform float WarpTime;
+// Sword Rain: a smear of motion along (BlurX, BlurY) on the screen, Blur long (a share of the width) - the fast sideways shots (owner, 2026-11-23).
+uniform float Blur;
+uniform float BlurX;
+uniform float BlurY;
 in vec2 texCoord;
 out vec4 fragColor;
 
@@ -36,7 +40,14 @@ vec2 warped(vec2 uv) {
 }
 
 void main() {
-    vec3 scene = texture(DiffuseSampler, warped(texCoord)).rgb;
+    vec2 at = warped(texCoord);
+    vec3 scene = texture(DiffuseSampler, at).rgb;
+    if (Blur > 0.0) {
+        vec2 step = vec2(BlurX, BlurY) * Blur / 8.0;
+        vec3 sum = scene;
+        for (int i = 1; i <= 4; i++) sum += texture(DiffuseSampler, at + step * float(i)).rgb + texture(DiffuseSampler, at - step * float(i)).rgb;
+        scene = sum / 9.0;
+    }
     // The scope bars stay black: the frame flips, not the screen.
     if (Ink < 0.5 || texCoord.y < Bar || texCoord.y > 1.0 - Bar) {
         fragColor = vec4(scene, 1.0);

@@ -31,6 +31,9 @@ final class GatePostFx {
      *  {@code burst} 0..1 adds the shafts away from ({@code cx}, {@code cy}), screen coordinates 0..1. */
     static void process(float strength, float burst, float cx, float cy, float delta) { process(strength, burst, cx, cy, delta, 0, 0); }
 
+    /** A smear of motion over the frame along (blurX, blurY), blur long (a share of the width); set every frame by Sword Rain's cinematic, 0 otherwise. */
+    static float blur, blurX = 1, blurY;
+
     /** True while the chain will run this frame: what it does for the picture (the inked impact frames) need not be faked another way. */
     static boolean ready() {
         return !failed && GodWandConfig.CLIENT.postEffects && !AtomicPostFx.shaderPackActive() && !Boolean.getBoolean("godwand.gate.nobloom");
@@ -65,6 +68,10 @@ final class GatePostFx {
             chain.setUniform("Warp", warp);
             chain.setUniform("WarpRadius", radius);
             chain.setUniform("WarpTime", time);
+            chain.setUniform("Blur", blur);
+            chain.setUniform("BlurX", blurX);
+            chain.setUniform("BlurY", blurY);
+            blur = 0;  // used once: the cinematic sets it again each frame it wants it
             RenderSystem.disableBlend(); RenderSystem.disableDepthTest(); RenderSystem.resetTextureMatrix();
             chain.process(delta);
         } catch (Exception error) {

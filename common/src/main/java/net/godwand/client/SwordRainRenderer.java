@@ -42,6 +42,9 @@ public final class SwordRainRenderer {
     public record Planted(Vec3 at, Vec3 dir, double length, long tick) {}
 
     private static final net.minecraft.resources.ResourceLocation ATLAS = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("godwand", "textures/misc/sword_rain.png");
+    /** Quads one pass may draw; the swords pass gets more (the wall and its far portals, each a portal and a sword). */
+    static int budget(int layer) { return layer == 2 || layer < 0 ? SWORD_BUDGET : QUAD_BUDGET; }
+    static final int SWORD_BUDGET = 150000;
     static final int QUAD_BUDGET = 80000, PLANTED_MAX = 300, PLANTED_FADE = 600, HIT_MEMORY = 40, STUCK_MAX = 400;
 
     private static final class Cast {

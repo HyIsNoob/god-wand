@@ -28,14 +28,16 @@ final class SwordRainDraw {
 
     /** Quad sink: own budget, camera-relative vertices pulled inside the far plane like the Gate's. */
     static final class Emit {
-        final VertexConsumer v; final Matrix4f m; final Vec3 eye; final int layer; boolean premultiplied; int quads;
+        final VertexConsumer v; final Matrix4f m; final Vec3 eye; final int layer; boolean premultiplied; int quads, smoke;
+        /** Distance from the eye to the nearest sword in flight drawn this pass. */
+        double near = 1e9;
         Emit(VertexConsumer v, Matrix4f m, Vec3 eye, int layer) { this.v = v; this.m = m; this.eye = eye; this.layer = layer; }
         boolean body() { return layer <= 0; }
         boolean glow() { return layer == 1 || layer < 0; }
         boolean swords() { return layer == 2 || layer < 0; }
         /** The storm: dark, alpha-blended, no depth written (its soft puffs overlap). */
         boolean clouds() { return layer == 3 || layer < 0; }
-        boolean room() { return quads < SwordRainRenderer.QUAD_BUDGET; }
+        boolean room() { return quads < SwordRainRenderer.budget(layer); }
         void vertex(Vec3 p, int color, double alpha, float u, float w) {
             Vec3 q = GateDraw.pull(p.subtract(eye), GateDraw.farPlane);
             double a = GateDraw.clamp01(alpha), k = premultiplied ? a : 1;
@@ -140,6 +142,12 @@ final class SwordRainDraw {
         Vec3 a = normal.cross(Math.abs(normal.y) > .9 ? new Vec3(1, 0, 0) : UP).normalize(), b = normal.cross(a).normalize();
         Vec3 x = a.scale(Math.cos(spin)).add(b.scale(Math.sin(spin))), y = b.scale(Math.cos(spin)).subtract(a.scale(Math.sin(spin)));
         disc(e, c, x.scale(size), y.scale(size), alpha);
+        // Up close a second disc turns the other way through it, a little larger and fainter: the molten surface seems to churn, not a flat picture.
+        if (c.distanceToSqr(e.eye) < LOD_FAR * LOD_FAR) {
+            double t = -spin * 1.7;
+            Vec3 x2 = a.scale(Math.cos(t)).add(b.scale(Math.sin(t))), y2 = b.scale(Math.cos(t)).subtract(a.scale(Math.sin(t)));
+            disc(e, c.add(normal.scale(.03)), x2.scale(size * 1.22), y2.scale(size * 1.22), alpha * .45);
+        }
         if (ripple > 0 && ripple < 1) disc(e, c.add(normal.scale(.05)), x.scale(size * (1 + ripple * .9)), y.scale(size * (1 + ripple * .9)), alpha * (1 - ripple) * .7);
     }
     private static void disc(Emit e, Vec3 c, Vec3 x, Vec3 y, double alpha) {
@@ -178,8 +186,11 @@ final class SwordRainDraw {
         giant(e, f, ground);
         impact(e, f, ground);
         debris(e, f, ground);
+        if (layer == 2) nearest = e.near;
         return e.quads;
     }
+    /** The nearest sword in flight to the eye last frame (the cinematic shakes the lens for it). */
+    static volatile double nearest = 1e9;
 
     /** The golden dial of script high over the field (reference 04): written round over B2..B3, turning slowly, gone with the end. */
     static void dial(Emit e, Frame f, double out) {
@@ -303,7 +314,7 @@ final class SwordRainDraw {
      *  they keep the portal's direction, they do not turn at the command), a new one sliding out after each; each sword is gone once it lands (the
      *  renderer plants it). */
     static void sky(Emit e, Frame f, Ground ground, double out) {
-        if (!e.swords() && !e.glow()) return;
+        if (!e.swords() && !e.glow() && !e.clouds()) return;
         int n = f.skySwords();
         int[] starts = f.attackAge() >= 0 ? fallStarts(n * SHOTS) : null;
         Vec3 dir = straight(f.yaw()), target = f.finisher() != null ? f.finisher() : fieldAhead(f.anchor(), f.yaw());
@@ -341,9 +352,15 @@ final class SwordRainDraw {
                 if (c < 0) { if (c > -SWING) waiting = dir.scale(-c / SWING).add(fly.scale(1 + c / SWING)).normalize(); break; }
                 fired++;
                 double land = landing(home, fly, ground, f.anchor().y), path = (home.y - land) / -fly.y, T = fallTicks(path);
-                if (c < T && e.swords()) {
+                if (c < T) {
                     Vec3 p = home.add(fly.scale(c / T * path));
-                    sword(e, p.subtract(fly.scale(SKY_SWORD / 2)), fly, SKY_SWORD, out, Math.min(c * 6, 16), i + s);
+                    double dist = p.distanceTo(e.eye);
+                    if (e.swords()) {
+                        sword(e, p.subtract(fly.scale(SKY_SWORD / 2)), fly, SKY_SWORD, out, Math.min(c * 6, 16), i + s);
+                        e.near = Math.min(e.near, dist);
+                    }
+                    else if (e.glow()) streak(e, p.add(fly.scale(SKY_SWORD / 2)), fly, Math.min(c * 7, 22), out, dist);
+                    else if (e.clouds() && dist < 110) trailSmoke(e, home, fly, path, T, c, out, i + s);
                 }
                 held = HALF * smooth((c - 4) / (EMERGE_TICKS * .6));
             }
@@ -363,7 +380,32 @@ final class SwordRainDraw {
             if (e.swords()) {
                 portal(e, home, dir, .9 * open, .5 * open * close * out, since * .04 + i, since / 16);
                 shown(e, home.add(shake), waiting, SKY_SWORD, out, 0, held, i + fired);
-            } else rays(e, home, dir, open * close * out, f.age() + i * 3);
+            } else if (e.glow()) rays(e, home, dir, open * close * out, f.age() + i * 3);
+        }
+    }
+
+    /** The light a flying sword drags (glow pass, added): a hot tapering streak from its point back along its line, and a glint on the point up close. */
+    static void streak(Emit e, Vec3 tip, Vec3 dir, double len, double alpha, double dist) {
+        if (!e.room() || len <= 0) return;
+        Vec3 w = dir.cross(tip.subtract(e.eye));
+        if (w.lengthSqr() < 1e-10) return;
+        w = w.normalize().scale(Math.max(.22, dist * .003));
+        Vec3 back = tip.subtract(dir.scale(len));
+        e.grad(tip.subtract(w), tip.add(w), back.add(w.scale(.15)), back.subtract(w.scale(.15)), CORE, .55 * alpha, .55 * alpha, 0, 0);
+        if (dist < 40) e.sprite(tip, .9, .5 * alpha * (1 - dist / 40), WHITE, GateAtlas.GLOW);
+    }
+    /** Smoke a flying sword sheds (owner, 2026-11-23: like the trail of smoke Blue leaves): soft puffs left where it passed, each swelling, drifting
+     *  up a little and thinning out, so its path stays in the air a moment after it. Clouds pass; only swords within 110 blocks and a few thousand
+     *  puffs a frame. */
+    static void trailSmoke(Emit e, Vec3 home, Vec3 fly, double path, double T, double c, double alpha, int seed) {
+        for (int m = 1; m <= 5 && e.smoke < 3500 && e.room(); m++) {
+            double cm = c - m * 1.5;
+            if (cm < 0) break;
+            double age = c - cm, k = age / 9;
+            Vec3 p = home.add(fly.scale(cm / T * path)).add(0, age * .08, 0);
+            int col = m < 2 ? 0xE8C98A : 0x9C8B6E;
+            e.puff(p, .7 + age * .32, .3 * alpha * (1 - k) * (1 - k), col, seed * 1.3 + age * .05);
+            e.smoke++;
         }
     }
 
@@ -431,6 +473,9 @@ final class SwordRainDraw {
         if (alpha <= 0 || !e.room()) return;
         // Faint each: seen along the wall at a grazing angle hundreds of them add up (round 5 blew the close shots out to white).
         e.sprite(c, 1.4, .08 * alpha, GOLD, GateAtlas.GLOW);
+        // Detail by distance, the same for every portal, real or far: the beam to 150 blocks, the spokes to 35 (smaller than a pixel past that).
+        double d2 = c.distanceToSqr(e.eye);
+        if (d2 > 150 * 150) return;
         Vec3 end = c.add(n.scale(5));
         Vec3 w = n.cross(c.subtract(e.eye));
         if (w.lengthSqr() > 1e-8) {
@@ -439,7 +484,7 @@ final class SwordRainDraw {
         }
         Vec3 a = n.cross(Math.abs(n.y) > .9 ? new Vec3(1, 0, 0) : UP).normalize(), b = n.cross(a).normalize();
         double breathe = .6 + .4 * Math.sin(phase * .08);
-        if (c.distanceTo(e.eye) > LOD_FAR) return;  // the spokes are under a pixel from here
+        if (d2 > 35 * 35) return;
         for (int k = 0; k < 6; k++) {
             double t = k * Math.PI / 3 + phase * .01;
             Vec3 d = a.scale(Math.cos(t)).add(b.scale(Math.sin(t))), p0 = c.add(d.scale(.8)), p1 = c.add(d.scale(2.2 + .6 * breathe));

@@ -228,6 +228,9 @@ public final class SwordRainCinematic {
         if (directing() && !menuOpen(client) && directed(f)) GodWandCinematicEngine.setFovPunch((float) lens(f), 2);
         // The skimming shot shakes as it races over the ground.
         if (f.phase() == 0 && age >= B4 && age < B5 && (int) age % 2 == 0) GodWandCinematicEngine.addTrauma(.16f, 5);
+        // A sword flashing past or striking close by the lens jolts it (owner, 2026-11-23: every near sword shakes the camera, for the force of it).
+        double near = SwordRainDraw.nearest;
+        if (directing() && near < 9) GodWandCinematicEngine.addTrauma((float) (.38 * (1 - near / 9)), 4);
         // The storm heaving as the blade drills through it.
         if (cmd >= TUNNEL && cmd < IMPACT && (int) cmd % 2 == 0) GodWandCinematicEngine.addTrauma(.25f, 5);
         // A held use button is one click: holding it does not give the command the instant the wait begins.
@@ -273,7 +276,13 @@ public final class SwordRainCinematic {
             return FugaCinematic.shoulder(client.player.getPosition(delta), client.player.getViewYRot(delta), client.player.getViewXRot(delta));
         // The skimming shot leans over (a Dutch angle) and rocks.
         // Looking up through the storm, the view turns slowly.
-        GodWandCinematicEngine.dutch = f != null && active() && f.attackAge() >= TUNNEL && f.attackAge() < F3 ? (float) ((f.attackAge() - TUNNEL) * 2.2) : 0;
+        boolean skim = f != null && active() && (f.phase() == 0 && f.age() >= B4 && f.age() < B5 || f.attackAge() >= F4 && f.attackAge() < F4 + 30);
+        double age = f == null ? 0 : f.phase() == 0 ? f.age() : f.attackAge();
+        GodWandCinematicEngine.dutch = f != null && active() && f.attackAge() >= TUNNEL && f.attackAge() < F3 ? (float) ((f.attackAge() - TUNNEL) * 2.2)
+                // The fast sideways skims (owner, 2026-11-23): leaning and rocking as they race, the frame smeared along the way they move.
+                : skim ? (float) (5 * Math.sin(age * .31) + 2.5 * Math.sin(age * .83)) : 0;
+        GatePostFx.blur = skim ? (float) (.018 + .008 * Math.sin(age * .5)) : 0;
+        GatePostFx.blurX = 1; GatePostFx.blurY = 0;
         if (!active()) return null;
         var level = client.level;
         return cameraFor(f, (x, z) -> level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)));
