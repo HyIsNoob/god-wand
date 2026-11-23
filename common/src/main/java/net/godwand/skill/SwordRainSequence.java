@@ -55,6 +55,8 @@ public final class SwordRainSequence {
     /** Blocks above the anchor: up over B1..B2 (slowly), held, down over the END ({@code endAge < 0} while not ending). */
     /** The tick the caster vanishes from the ground and is, in the same instant, high in the air (owner, 2026-11-23: like anime, too fast to see). */
     public static final int JUMP = 36, GLITCH = 8;
+    /** After 開天's third blade: the swords that rose into the storm come back down as a second rain over the whole field (owner, 2026-11-23). */
+    public static final int FINALE = 392, FINALE_SPREAD = 18, FINALE_SWORDS = 1400;
     public static double hover(double buildAge, double endAge) {
         double up = buildAge < JUMP ? 0 : HOVER;
         return endAge < 0 ? up : up * (1 - smooth(endAge / END_TICKS));

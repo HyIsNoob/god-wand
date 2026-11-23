@@ -100,8 +100,10 @@ public final class SwordRainCinematic {
             // 2. Low on the ground far out, the widest lens, looking up at the wall pouring swords; they strike round the lens, and one comes straight into
             //    it (the frame breaks: the cut).
             new Cut("A2 from the ground", A2, A3, 1.5, (g, u, t) -> {
-                Vec3 o = SwordRainDraw.lensCam(g.f(), g.ground(), t);
-                return look(o, o.subtract(SwordRainDraw.straight(g.f().yaw()).scale(40)));
+                // Knocked back a little each time a sword strikes close by, settling forward again (owner, 2026-11-23).
+                Vec3 back = SwordRainDraw.straight(g.f().yaw());
+                Vec3 o = SwordRainDraw.lensCam(g.f(), g.ground(), t).add(new Vec3(back.x, 0, back.z).normalize().scale(SwordRainCinematic.recoil));
+                return look(o, o.subtract(back.scale(40)));
             }),
             // 3. Wide and high to one side: the whole field under the rain, the wall still firing.
             new Cut("A3 the scale", A3, A4, 1.05, (g, u, t) -> look(g.rel(g.a(), 40 + 10 * u, -150, 32), g.rel(g.a(), 85, 0, 4))),
@@ -134,9 +136,15 @@ public final class SwordRainCinematic {
             // 9. Close by the ground as it is about to land: 開天.
             new Cut("F3 開天", F3, F4, .85, (g, u, t) -> look(g.above(g.p().add(g.home().scale(32 - 4 * u)).add(0, 2, 0), 2), SwordRainDraw.giantTip(g.f()))),
             // 10. Skimming the ground: thrown back low along the land by the blast, gliding on as the other two land in turn.
-            new Cut("F4 skimming the ground", F4, FINISH_TO, 1.1, (g, u, t) -> {
+            new Cut("F4 skimming the ground", F4, FINALE - 6, 1.1, (g, u, t) -> {
                 double k = thrown(t, F4, 22);
                 return look(g.above(g.p().add(g.home().scale(14 + 110 * k + 10 * u)).add(g.r().scale(12 * Math.sin(u * Math.PI))), 1.6), g.p().add(0, 40 + 30 * k, 0));
+            }),
+            // 11. The second rain (owner, 2026-11-23): low in the field, looking up as the risen swords hail back down out of the storm all round, the
+            //     camera creeping in toward the blades.
+            new Cut("F5 the second rain", FINALE - 6, FINISH_TO, 1.25, (g, u, t) -> {
+                Vec3 o = g.above(g.p().add(g.home().scale(60 - 14 * u)).add(g.r().scale(26 - 6 * u)), 2.2);
+                return look(o, g.p().add(0, 55 - 25 * u, 0));
             }));
 
     private static Cut cutAt(List<Cut> cuts, double t) {
@@ -239,9 +247,12 @@ public final class SwordRainCinematic {
         lastAge = age; lastCmd = cmd;
         if (directing() && !menuOpen(client) && directed(f)) GodWandCinematicEngine.setFovPunch((float) lens(f), 2);
         // The skimming shot shakes as it races over the ground.
-        // Light bumps at uneven beats, as if brushing past things on the way (owner, 2026-11-23).
-        if (f.phase() == 0 && age >= B4 && age < B5 && (int) age != (int) lastAge && Math.sin((int) age * 12.9898) * 43758.5453 % 1 > .55)
-            GodWandCinematicEngine.addTrauma(.08f, 4);
+        // Bumps on a beat, as if brushing past things on the way (owner, 2026-11-23: a little stronger, in rhythm).
+        if (f.phase() == 0 && age >= B4 && age < B5 && (int) age != (int) lastAge && ((int) age - B4) % SKIM_BEAT == 0)
+            GodWandCinematicEngine.addTrauma(.14f, 4);
+        // The ground shot is knocked back by the swords striking close by.
+        recoil *= .8;
+        if (cmd >= A2 && cmd < A3 && SwordRainDraw.nearest < 7) recoil = Math.min(3.5, recoil + 1.1 * (1 - SwordRainDraw.nearest / 7));
         // A sword flashing past or striking close by the lens jolts it (owner, 2026-11-23: every near sword shakes the camera, for the force of it).
         double near = SwordRainDraw.nearest;
         // Lighter where swords are always near (owner, 2026-11-23: the creature shot and the skims shook too hard).
@@ -299,7 +310,8 @@ public final class SwordRainCinematic {
         GodWandCinematicEngine.dutch = f != null && active() && f.attackAge() >= TUNNEL && f.attackAge() < F3 ? (float) ((f.attackAge() - TUNNEL) * 2.2)
                 // The fast sideways skims (owner, 2026-11-23): leaning and rocking as they race, the frame smeared along the way they move.
                 // Owner, 2026-11-23: not rocking - one lean to the side, held, as if banking past.
-                : skim ? 5f : 0;  // leaning from its first frame (owner, 2026-11-23)
+                // Leaning from its first frame, a little more on each beat (owner, 2026-11-23).
+                : skim ? (float) (6.5 + 2.5 * Math.exp(-(((age - (f.phase() == 0 ? B4 : F4)) % SKIM_BEAT + SKIM_BEAT) % SKIM_BEAT) / 1.5)) : 0;
         GatePostFx.blur = 0;  // owner, 2026-11-23: no smear on the skims
         GatePostFx.blurX = 1; GatePostFx.blurY = 0;
         if (!active()) return null;
@@ -405,6 +417,29 @@ public final class SwordRainCinematic {
         b.addVertex(m, mx + nx, my + ny, 0).setColor(r, gr, bl, a);
         return 1;
     }
+    static final int SKIM_BEAT = 6;
+    static double recoil;
+    /** On the impact frames of 開天's blows: thick ink strokes bursting out from the centre (the drawn speed burst of an anime impact frame). */
+    static void impactLines(GuiGraphics g, Frame f, int width, int height) {
+        double c = f.attackAge();
+        int k = -1;
+        for (int i = 0; i < IMPACTS.length; i++) if (c >= IMPACTS[i] && c < IMPACTS[i] + 4) k = i;
+        if (k < 0 || !GodWandConfig.CLIENT.impactFrames) return;
+        var m = g.pose().last().pose();
+        var b = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+        double cx = width / 2.0, cy = height / 2.0, R = Math.hypot(cx, cy), t = c - IMPACTS[k];
+        int n = 0;
+        for (int i = 0; i < 44; i++) {
+            double th = hash01(i + k * 50, 31) * Math.PI * 2, r0 = R * (.32 + .3 * hash01(i, 32) - .05 * t), r1 = R * 1.05;
+            n += streak(b, m, cx + Math.cos(th) * r0, cy + Math.sin(th) * r0, cx + Math.cos(th) * r1, cy + Math.sin(th) * r1, 2 + 6 * hash01(i, 33), .8, 0x140A00, .85);
+        }
+        var mesh = b.build();
+        if (mesh == null || n == 0) return;
+        RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
+        RenderSystem.disableBlend();
+    }
     /** A bite of {@code size} that snaps in at t = 0 and eases back over twelve ticks. */
     private static double kick(double t, double size) { return t < 0 || t > 12 ? 0 : size * (t < 1.5 ? t / 1.5 : 1 - ease((t - 1.5) / 10.5)); }
 
@@ -420,6 +455,7 @@ public final class SwordRainCinematic {
         int bh = (int) Math.round(height * bar);
         if (bh > 0) { graphics.fill(0, 0, width, bh, 0xFF020103); graphics.fill(0, height - bh, width, height, 0xFF020103); }
         speedLines(graphics, f, width, height, bh);
+        if (directing()) impactLines(graphics, f, width, height);
         if (f.phase() == WAIT) {
             String hint = Component.translatable("message.godwand.sword_command").getString(), stop = Component.translatable("message.godwand.sword_cancel").getString();
             graphics.drawString(client.font, hint, (width - client.font.width(hint)) / 2, height - 62, 0xFFFFE7A8, true);

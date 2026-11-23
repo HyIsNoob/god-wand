@@ -23,7 +23,7 @@ class SwordRainCinematicTest {
         assertEquals(0, attack.get(0).t0());
         assertEquals(FINISH_TO, attack.get(attack.size() - 1).t1());
         for (int i = 1; i < attack.size(); i++) assertEquals(attack.get(i - 1).t1(), attack.get(i).t0(), attack.get(i).name());
-        assertTrue(attack.get(0).name().startsWith("A1") && attack.get(attack.size() - 1).name().startsWith("F4"));
+        assertTrue(attack.get(0).name().startsWith("A1") && attack.get(attack.size() - 1).name().startsWith("F5"));
     }
 
     @Test void cameraIsFiniteEverywhere() {

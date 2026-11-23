@@ -126,6 +126,7 @@ public final class SwordRainRenderer {
             // Kept past the end while 開天's blades stand and crumble (drawn only by them; everything else is gone with out()).
             if (attack > FINISH_TO + SwordRainDraw.CRUMBLE_FROM + SwordRainDraw.CRUMBLE_TICKS + 30 || attack < 0 && age > BUILD_TICKS + 1400) { it.remove(); continue; }
             if (attack >= 0) plantRain(c, (long) attack, now);
+            if (attack >= FINALE && attack <= FINALE + FINALE_SPREAD + 12 && c.finisher != null) plantFinale(c, (long) attack, now);
             c.hits.removeIf(h -> {
                 double T = fallTicks(c.anchor.y + WALL_UP - h.at().y);
                 if (now - h.tick() == (long) Math.ceil(T)) {
@@ -162,6 +163,18 @@ public final class SwordRainRenderer {
             double land = SwordRainDraw.landing(home, dir, (x, z) -> groundY(x, z, c.anchor.y), c.anchor.y), path = (home.y - land) / -dir.y;
             if (c.lands[j] == 0) c.lands[j] = c.attackAt + starts[j] + fallTicks(path);
             if (c.lands[j] == now) plant(PLANTED, new Planted(home.add(dir.scale(path)), dir, SwordRainDraw.SKY_SWORD, now));
+        }
+    }
+
+    /** One in five swords of the second rain stays standing where it struck. */
+    private static void plantFinale(Cast c, long attack, long now) {
+        var f = new Frame(0, c.startedAt, 2, now - c.startedAt, attack, c.anchor, c.yaw, c.seed, c.sky, c.radius, c.finisher, -1);
+        SwordRainDraw.Ground ground = (x, z) -> groundY(x, z, c.anchor.y);
+        for (int j = 0; j < FINALE_SWORDS; j += 5) {
+            double[] s = SwordRainDraw.finaleSword(f, j, ground);
+            if ((long) Math.ceil(s[6] + s[7]) != attack) continue;
+            Vec3 from = new Vec3(s[0], s[1], s[2]), to = new Vec3(s[3], s[4], s[5]);
+            plant(PLANTED, new Planted(to, to.subtract(from).normalize(), SwordRainDraw.SKY_SWORD, now));
         }
     }
 

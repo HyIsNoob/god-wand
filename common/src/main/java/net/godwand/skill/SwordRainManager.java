@@ -254,6 +254,13 @@ public final class SwordRainManager {
         if (age == SwordRainSequence.IMPACTS[0] && !task.impacted) { impact(task); return; }
         if (age == SwordRainSequence.IMPACTS[1]) { flank(task, 1); return; }
         if (age == SwordRainSequence.IMPACTS[2]) { flank(task, 2); return; }
+        // The second rain: every creature still standing in the field is struck again, each when its sword comes down.
+        if (age == SwordRainSequence.FINALE) {
+            refreshCandidates(task);
+            int i = 0;
+            for (var e : task.candidates)
+                if (e.isAlive()) task.strikes.add(new Strike(now + 8 + (i++ * 7) % SwordRainSequence.FINALE_SPREAD, e, cfg.swordDamage * 2));
+        }
         int falling = SwordRainSequence.volley(age, task.skySwords * SwordRainSequence.SHOTS);
         LivingEntity featured = task.featured != null && task.featured.isAlive() ? task.featured : null;
         var ids = new ArrayList<Integer>();
