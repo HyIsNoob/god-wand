@@ -228,11 +228,6 @@ public final class SwordRainRenderer {
                 SwordRainDraw.emitScene(b, pose.last().pose(), f, eye, 0, ground, null, now);
                 draw(b);
             }
-            if (!PLANTED.isEmpty()) {
-                BufferBuilder b = begin();
-                SwordRainDraw.emitCracks(b, pose.last().pose(), eye, new ArrayList<>(PLANTED), now, 0);
-                draw(b);
-            }
             // The storm and the dust: soft dark puffs from the Sword Rain atlas blended over the world, writing no depth (they overlap softly).
             RenderSystem.depthMask(false);
             Minecraft.getInstance().getTextureManager().getTexture(ATLAS).setFilter(true, false);
@@ -248,11 +243,6 @@ public final class SwordRainRenderer {
                 Cast c = CASTS.get(f.casterId());
                 BufferBuilder b = begin();
                 SwordRainDraw.emitScene(b, pose.last().pose(), f, eye, 1, ground, c == null ? null : c.hits, now);
-                draw(b);
-            }
-            if (!PLANTED.isEmpty()) {
-                BufferBuilder b = begin();
-                SwordRainDraw.emitCracks(b, pose.last().pose(), eye, new ArrayList<>(PLANTED), now, 1);
                 draw(b);
             }
             // The pixel swords and the portals, on their own atlas.

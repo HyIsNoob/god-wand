@@ -119,8 +119,8 @@ public final class SwordRainCinematic {
                 // The rain stops; a beat of silence on the wall, every portal holding its last sword (HUSH), the camera creeping in; then they all go
                 // up together and the camera tilts up with them as they climb away into the storm (owner, 2026-11-23).
                 Vec3 w = wallCentre(g);
-                double up = ease(Math.max(0, Math.min(1, (t - A6 - HUSH + 2) / 14.0)));
-                Vec3 o = g.above(w.add(g.fw().scale(95 - 14 * u)).add(g.r().scale(-75 + 6 * u)).add(0, -18, 0), 3);
+                double up = ease(Math.max(0, Math.min(1, (t - A6 - HUSH + 1) / 16.0)));
+                Vec3 o = g.above(w.add(g.fw().scale(95 - 18 * u)).add(g.r().scale(-75 + 8 * u)).add(0, -18, 0), 3);
                 return look(o, w.add(g.fw().scale(40)).add(0, 4 + 100 * up, 0));
             }),
             // 7. Under the storm as the sky closes over.
@@ -252,6 +252,8 @@ public final class SwordRainCinematic {
         if (cmd >= RAIN_FROM && cmd < A2 && (int) cmd != (int) lastCmd)
             GodWandCinematicEngine.addTrauma((float) (.02 + .14 * Math.pow((cmd - RAIN_FROM) / (double) (A2 - RAIN_FROM), 1.6)), 4);  // owner: lighter again
         if (lastCmd < SwordRainDraw.LENS_HIT && cmd >= SwordRainDraw.LENS_HIT) GodWandCinematicEngine.addTrauma(.9f, 12);
+        // The wall lets every sword go at once after the pause: one heavy jolt (checked before lastCmd moves on).
+        if (lastCmd < A6 + HUSH && cmd >= A6 + HUSH) GodWandCinematicEngine.addTrauma(.45f, 10);
         // The giant blade pushing through the air shakes the view more and more as it comes.
         if (cmd >= F2 && cmd < IMPACT && (int) cmd % 2 == 0) GodWandCinematicEngine.addTrauma((float) (.05 + .4 * finisherDrop(cmd)), 5);
         // The rain is felt the whole time it falls, hardest when it is thickest.

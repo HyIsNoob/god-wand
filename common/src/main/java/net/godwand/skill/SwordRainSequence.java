@@ -30,14 +30,14 @@ public final class SwordRainSequence {
     public static final double HALF = .45;
     /** Attack beats (ticks after the command): the hands thrust down beside the caster; low on the ground looking up as swords strike round the lens and
      *  one into it; the scale of it; creatures bristling with swords; the scale again; the last swords stream up into the sky (A6..F1). */
-    public static final int A1 = 0, A2 = 60, A3 = 105, A4 = 150, A5 = 190, A6 = 228;
+    public static final int A1 = 0, A2 = 60, A3 = 105, A4 = 150, A5 = 190, A6 = 215;
     /** The rain starts in the first shot (owner: hold it, to see the first swords fly) and is at its full rate from FULL_RAIN. */
     public static final int RAIN_FROM = 8, FULL_RAIN = RAIN_FROM + 40;
     /** A6..: each portal lets one last sword go, and they all flow up together into the storm over the target, where the giant sword forms (owner: show
      *  the river of swords, and give the giant sword its reason). Each leaves at its own tick over RISE_SPREAD and takes RISE_TICKS to arrive. */
     public static final int RISE_SPREAD = 16, RISE_TICKS = 36;
     /** The beat of silence after the rain stops, every portal still holding its last sword, before they all go up (owner, 2026-11-23). */
-    public static final int HUSH = 10;
+    public static final int HUSH = 18;  // owner, 2026-11-23: a real pause, the wall loaded and still, before they go up
     /** Finisher beats: the sky closes over (F1); the giant sword comes down out of it, slowly and then faster and faster (F2..IMPACT); 開天 (F3); it lands
      *  (F4 = IMPACT). */
     public static final int F1 = 250, F2 = 270, F3 = 322, F4 = 330, IMPACT = 330;
