@@ -189,6 +189,8 @@ public final class SwordRainRenderer {
                 draw(b);
             }
             // The pixel swords and the portals, on their own atlas.
+            // Smooth swords of light: sampled with linear filtering (the atlas is drawn soft, nearest sampling would step its edges).
+            Minecraft.getInstance().getTextureManager().getTexture(ATLAS).setFilter(true, false);
             RenderSystem.setShaderTexture(0, ATLAS);
             for (Frame f : frames) {
                 Cast c = CASTS.get(f.casterId());

@@ -9,77 +9,60 @@ from PIL import Image, ImageFilter
 W, H = 1024, 256
 atlas = Image.new('RGBA', (W, H))
 
-# --- six swords, each 16x64 pixel art drawn 4x, tip up (owner, 2026-11-22: many designs, not one) ---
-WHITE, CORE, GOLD, EDGE, DEEP, GRIP, GEM = (255, 252, 236), (255, 236, 170), (255, 204, 80), (214, 150, 40), (140, 88, 20), (96, 56, 18), (255, 110, 60)
-JADE, RED, STEEL = (120, 230, 190), (220, 50, 40), (236, 232, 220)
+# --- six swords of light ("kiếm khí", owner 2026-11-23): a sword's own silhouette, smooth, one colour, a little see-through; drawn 4x and scaled down
+#     for clean edges, with a soft glow of the same colour round it. Tip up, pommel at the bottom, 64x256 each. ---
+from PIL import ImageDraw
 
-def blank():
-    return Image.new('RGBA', (16, 64))
+QI = (255, 214, 120)
+K = 4
 
-def blade(px, top, bottom, half_at, centre=7.5, core=True):
-    """Blade rows top..bottom, half width from half_at(y); a white core, gold body, darker edge."""
-    for y in range(top, bottom):
-        half, cx = half_at(y), centre(y) if callable(centre) else centre
-        for x in range(16):
-            d = abs(x - cx)
-            if d > half + .5: continue
-            c = WHITE if core and d < .6 else CORE if d < half * .55 + .3 else GOLD if d < half else EDGE
-            px.putpixel((x, y), c + (255,))
+def silhouette(draw):
+    img = Image.new('L', (64 * K, 256 * K))
+    draw(ImageDraw.Draw(img), lambda *p: [(x * K, y * K) for x, y in p])
+    return img
 
-def guard(px, y, left, right, gem=GEM, color=GOLD):
-    for x in range(left, right + 1):
-        px.putpixel((x, y), color + (255,)); px.putpixel((x, y + 1), (EDGE if x in (left, right) else DEEP) + (255,))
-    for x in (7, 8):
-        px.putpixel((x, y), gem + (255,)); px.putpixel((x, y + 1), gem + (255,))
+def blade(d, P, top, bottom, half, curve=lambda y: 0, taper=26):
+    """A blade from its tip (top) to its guard (bottom): half width {half}, narrowing to a point over the last {taper} pixels."""
+    left, right = [], []
+    for y in range(top, bottom + 1, 2):
+        w = half * min(1, (y - top) / taper) ** .8
+        c = 32 + curve(y)
+        left.append((c - w, y)); right.append((c + w, y))
+    d.polygon(P(*(left + right[::-1])), fill=255)
 
-def grip(px, top, bottom, wrap=GRIP):
-    for y in range(top, bottom):
-        for x in (7, 8): px.putpixel((x, y), (GOLD if (x + y) % 3 == 0 else wrap) + (255,))
+def guard_grip_pommel(d, P, gy, gw, grip_to, pommel_r=7):
+    d.polygon(P((32 - gw, gy), (32 + gw, gy), (32 + gw - 3, gy + 9), (32 - gw + 3, gy + 9)), fill=255)
+    d.rectangle(P((29, gy + 9), (35, grip_to))[0] + P((29, gy + 9), (35, grip_to))[1], fill=255)
+    d.ellipse([(32 - pommel_r) * K, (grip_to - 1) * K, (32 + pommel_r) * K, (grip_to + 2 * pommel_r - 1) * K], fill=255)
 
-def pommel(px, y, gem=GEM):
-    for x in range(6, 10): px.putpixel((x, y), GOLD + (255,)); px.putpixel((x, y + 1), EDGE + (255,))
-    px.putpixel((7, y + 2), gem + (255,)); px.putpixel((8, y + 2), gem + (255,))
+def longsword(d, P):
+    blade(d, P, 4, 176, 9); guard_grip_pommel(d, P, 176, 26, 226)
 
-def longsword():
-    px = blank(); blade(px, 1, 46, lambda y: 1 if y < 7 else 2); guard(px, 46, 2, 13); grip(px, 48, 58); pommel(px, 58); return px
+def jian(d, P):
+    blade(d, P, 2, 178, 5.5, taper=18); guard_grip_pommel(d, P, 178, 14, 230, 6)
 
-def jian():          # slim straight blade, round guard, a red tassel from the pommel
-    px = blank(); blade(px, 0, 44, lambda y: .5 if y < 5 else 1.2); guard(px, 44, 5, 10, gem=JADE); grip(px, 46, 56); pommel(px, 56, gem=JADE)
-    for y in range(59, 64): px.putpixel((8 + (y % 2), y), RED + (255,)); px.putpixel((7, y), RED + (255,))
-    return px
+def greatsword(d, P):
+    blade(d, P, 6, 172, 15, taper=34); guard_grip_pommel(d, P, 172, 30, 222, 9)
 
-def greatsword():    # broad heavy blade with a fuller, square guard
-    px = blank(); blade(px, 2, 44, lambda y: 2 if y < 8 else 3.5)
-    for y in range(10, 42): px.putpixel((7, y), WHITE + (255,)); px.putpixel((8, y), WHITE + (255,))
-    guard(px, 44, 1, 14); guard(px, 46, 3, 12); grip(px, 48, 57); pommel(px, 57); return px
+def saber(d, P):
+    blade(d, P, 6, 180, 8, curve=lambda y: 14 * ((180 - y) / 174) ** 2, taper=30); guard_grip_pommel(d, P, 180, 18, 230)
 
-def saber():         # a curved single-edged dao, swept back toward the tip
-    px = blank(); blade(px, 2, 46, lambda y: 1 if y < 8 else 1.8, centre=lambda y: 7.5 + 3.5 * ((46 - y) / 44) ** 2)
-    guard(px, 46, 4, 11); grip(px, 48, 59, wrap=RED); pommel(px, 59); return px
+def spear(d, P):
+    blade(d, P, 2, 70, 10, taper=30)
+    d.rectangle([30 * K, 70 * K, 34 * K, 252 * K], fill=255)
 
-def spear():         # a long shaft with a leaf-shaped head and a tuft
-    px = blank(); blade(px, 0, 18, lambda y: 0 if y < 2 else min(2.4, (y - 1) * .45) if y < 12 else max(.5, 2.4 - (y - 12) * .4))
-    for y in range(18, 21):
-        for x in range(5, 11): px.putpixel((x, y), RED + (255,))
-    for y in range(21, 64): px.putpixel((7, y), DEEP + (255,)); px.putpixel((8, y), (GOLD if y % 6 == 0 else GRIP) + (255,))
-    return px
-
-def flame():         # a wavy blade like a flame, with a winged guard
-    px = blank(); blade(px, 1, 46, lambda y: 1 if y < 6 else 2, centre=lambda y: 7.5 + math.sin(y * .32) * 1.0)
-    guard(px, 46, 1, 14)
-    for x, y in ((1, 45), (14, 45), (1, 44), (14, 44)): px.putpixel((x, y), GOLD + (255,))
-    grip(px, 48, 58); pommel(px, 58); return px
+def flame(d, P):
+    blade(d, P, 4, 176, 9, curve=lambda y: 1.8 * math.sin(y * .12)); guard_grip_pommel(d, P, 176, 28, 226)
 
 for v, make in enumerate((longsword, jian, greatsword, saber, spear, flame)):
-    big = make().resize((64, 256), Image.NEAREST)
-    a = np.array(big)[..., 3].astype(np.float32) / 255
-    glow = Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(7))
-    g = np.array(glow, np.float32) / 255 * .85
-    halo = np.zeros((256, 64, 4), np.float32)
-    halo[..., 0], halo[..., 1], halo[..., 2], halo[..., 3] = 255, 190, 70, np.clip(g * 255, 0, 255)
-    sword = Image.fromarray(halo.astype(np.uint8))
-    sword.alpha_composite(big)
-    atlas.alpha_composite(sword, (64 * v, 0))
+    mask = silhouette(make).resize((64, 256), Image.LANCZOS)
+    m = np.array(mask, np.float32) / 255
+    glow = np.array(mask.filter(ImageFilter.GaussianBlur(6)), np.float32) / 255
+    alpha = np.clip(m * .78 + glow * .45 * (1 - m), 0, 1)
+    rgba = np.zeros((256, 64, 4), np.float32)
+    rgba[..., 0], rgba[..., 1], rgba[..., 2] = QI
+    rgba[..., 3] = alpha * 255
+    atlas.alpha_composite(Image.fromarray(rgba.astype(np.uint8)), (64 * v, 0))
 
 # --- the portal: a ripple of molten gold in the air (reference: the treasury's openings), white-hot at the heart,
 #     uneven swirling rings running out from it, fading to nothing at the rim; no runes, no hard edge ---

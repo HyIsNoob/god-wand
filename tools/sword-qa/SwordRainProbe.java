@@ -122,7 +122,7 @@ public final class SwordRainProbe implements ClientModInitializer {
         if (ticks % 5 == 0 && fps > 0) { fpsSum += fps; fpsN++; fpsMin = Math.min(fpsMin, fps); }
         if (f.phase() == 0) {
             int t = (int) f.age();
-            if (t != lastTick && t % 3 == 0) { lastTick = t; grab(c, String.format(Locale.ROOT, "b-%03d", t)); }
+            if (t != lastTick) { lastTick = t; grab(c, String.format(Locale.ROOT, "b-%03d", t)); }
             if (t == 150) server.submit(() -> {
                 var p = server.getPlayerList().getPlayer(c.player.getUUID());
                 if (!SwordRainManager.movementLocked(p) || !SwordRainManager.invulnerable(p)) throw new AssertionError("Sword Rain lock/invulnerability missing");
@@ -130,7 +130,7 @@ public final class SwordRainProbe implements ClientModInitializer {
             }).join();
         } else if (f.phase() == 1) {
             int w = (int) (f.age() - SwordRainSequence.BUILD_TICKS);
-            if (w != lastWait && w % 10 == 0) { lastWait = w; grab(c, String.format(Locale.ROOT, "w-%03d", w)); }
+            if (w != lastWait) { lastWait = w; grab(c, String.format(Locale.ROOT, "w-%03d", w)); }
             // Aim the crosshair at the ravager, let the look reach the server, then click 2.
             var r = c.level.getEntities(null, c.player.getBoundingBox().inflate(200)).stream().filter(e -> e.getUUID().equals(ravager)).findFirst();
             if (!aimed && w >= 20 && r.isPresent()) {
@@ -142,7 +142,7 @@ public final class SwordRainProbe implements ClientModInitializer {
             if (aimed && !clicked2 && w >= 30) { clicked2 = true; c.gameMode.useItem(c.player, InteractionHand.MAIN_HAND); System.out.println("SWORD_QA CLICK2 yaw=" + c.player.getYRot() + " pitch=" + c.player.getXRot()); }
         } else {
             int t = (int) f.attackAge();
-            if (t != lastTick && (t % 2 == 0 || t >= SwordRainSequence.F3 - 4 && t <= SwordRainSequence.IMPACT + 6)) { lastTick = t; grab(c, String.format(Locale.ROOT, "c-%03d", t)); }
+            if (t != lastTick) { lastTick = t; grab(c, String.format(Locale.ROOT, "c-%03d", t)); }
             if (t == SwordRainSequence.F1) System.out.printf(Locale.ROOT, "SWORD_QA FINISHER at %.1f %.1f %.1f featured=%d%n", f.finisher().x - OX, f.finisher().y, f.finisher().z - OZ, f.featured());
         }
     }

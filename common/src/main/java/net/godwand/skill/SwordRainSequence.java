@@ -59,7 +59,9 @@ public final class SwordRainSequence {
                 for (int j = 0; ; j++) {
                     double h = -WALL_H + j * s * .866;
                     if (h > WALL_H) break;
-                    for (double x = -WALL_W + (j % 2) * s / 2; x <= WALL_W; x += s) cells.add(new double[]{x, h, 0});
+                    // Each row slid a little left or right of the last (owner, 2026-11-23: rows kept, but not lined up straight).
+                    double shift = (j % 2) * s / 2 + (Math.sin(j * 12.9898) * 43758.5453 % 1) * s * .45;
+                    for (double x = -WALL_W + shift; x <= WALL_W; x += s) cells.add(new double[]{x, h, 0});
                 }
                 if (cells.size() < n) { s *= .98; continue; }
                 double oh = HOVER - WALL_UP;
