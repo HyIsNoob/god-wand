@@ -165,4 +165,13 @@ class SwordRainSequenceTest {
         }
         assertTrue(nearDeep >= 7 && farDeep <= 3, "deep by the blade, shallow far out: " + nearDeep + " / " + farDeep);
     }
+
+    @Test void farPortalsNeverDoubleTheWall() {
+        int n = 1800;
+        double[][] wall = grid(n);
+        double[][] far = halo(n);
+        double minSq = Double.MAX_VALUE;
+        for (double[] h : far) for (double[] w : wall) minSq = Math.min(minSq, (h[0] - w[0]) * (h[0] - w[0]) + (h[1] - w[1]) * (h[1] - w[1]));
+        assertTrue(Math.sqrt(minSq) > .3, "a far portal on top of a wall portal: " + Math.sqrt(minSq));
+    }
 }

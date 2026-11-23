@@ -94,6 +94,8 @@ public final class SwordRainSequence {
     /** The honeycomb of spacing {@code s} over |x| <= xMax, hMin <= h <= hMax: rows counted from the wall's bottom row, each slid a little left or
      *  right of the last (owner, 2026-11-23: rows kept, but not lined up straight). The wall and the far portals are cut from the same honeycomb, so
      *  where one ends the other carries on without a seam. */
+    /** How far a cell is nudged off the honeycomb, as a share of the spacing (owner, 2026-11-23: scattered, but a little less). */
+    static final double JITTER_X = .5, JITTER_Y = .45;
     static java.util.List<double[]> lattice(double s, double xMax, double hMin, double hMax) {
         var cells = new java.util.ArrayList<double[]>();
         double row = s * .866, wider = Math.ceil((xMax - WALL_W) / s + 1e-9) * s;
@@ -106,9 +108,12 @@ public final class SwordRainSequence {
                 double x = x0 + i * s;
                 if (x > xMax + 1e-9) break;
                 // Not in even rows (owner, 2026-11-23: the film's openings are scattered): each nudged off its cell, the same nudge wherever it is drawn.
-                double jx = Math.sin(j * 12.9898 + i * 78.233) * 43758.5453, jy = Math.sin(j * 39.346 + i * 11.135) * 43758.5453;
+                // Hashed on the cell's own column, counted from the wall's first (not this lattice's), so a cell is nudged the same way in the wall
+                // and in the far portals and the two never both draw it.
+                long col = i - Math.round(wider / s);
+                double jx = Math.sin(j * 12.9898 + col * 78.233) * 43758.5453, jy = Math.sin(j * 39.346 + col * 11.135) * 43758.5453;
                 jx -= Math.floor(jx); jy -= Math.floor(jy);
-                cells.add(new double[]{x + (jx - .5) * s * .8, h + (jy - .5) * s * .7, 0});
+                cells.add(new double[]{x + (jx - .5) * s * JITTER_X, h + (jy - .5) * s * JITTER_Y, 0});
             }
         }
         return cells;
@@ -142,7 +147,7 @@ public final class SwordRainSequence {
     public static Vec3 wallPoint(Vec3 anchor, float yaw, double x, double h) {
         double depth = Math.sin(x * 4.1 + h * 7.7) * 43758.5453;
         depth -= Math.floor(depth);
-        double back = WALL_BACK - x * x / (2 * WALL_CURVE) + (depth - .5) * 6;  // some nearer, some further back
+        double back = WALL_BACK - x * x / (2 * WALL_CURVE) + (depth - .5) * 3.5;  // some nearer, some further back
         double yr = Math.toRadians(yaw);
         double fx = -Math.sin(yr), fz = Math.cos(yr), rx = -fz, rz = fx;
         return new Vec3(anchor.x + rx * x - fx * back, anchor.y + WALL_UP + h, anchor.z + rz * x - fz * back);

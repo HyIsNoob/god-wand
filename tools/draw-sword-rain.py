@@ -270,6 +270,7 @@ def cosmic_sword(w, h, design, seed, slim=1.0):
     edge_col = edge_col + (np.array([255, 246, 210], np.float32) - edge_col) * (rim[..., None] * .9)
     col = col * (1 - eg[..., None]) + edge_col * eg[..., None]
     a_blade = np.maximum(a_blade, eg * .96)
+    if design == 'dragon': a_blade = np.maximum(a_blade, bl * .82)  # the giant blades read solid
     hm = np.clip(hl, 0, 1)
     rgb = col * (1 - hm[..., None]) + metal * hm[..., None]
     a = np.clip(a_blade * (1 - hm) + hm * .97, 0, 1)
