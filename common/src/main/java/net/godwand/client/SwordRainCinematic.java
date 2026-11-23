@@ -84,8 +84,12 @@ public final class SwordRainCinematic {
             }),
             // 4. Low over the ground, tracking fast sideways across in front of the wall, looking up at it and the ring above (ref 20); shaking.
             new Cut("B4 skimming the ground", B4, B5, 1.3, (g, u, t) -> {
-                Vec3 o = g.above(g.rel(g.a(), 85, 40 - 80 * u, 0), 1.3);  // half the speed it had
-                return look(o, o.subtract(g.fw().scale(85)).add(0, 50, 0));
+                // A drone's flyby (directed, 2026-11-23): gliding sideways low over the land, easing in from a little faster, the height breathing
+                // gently and the aim drifting a touch ahead of the move - a smooth sway, never a jolt.
+                double side = 40 - 80 * (u * (1.15 - .15 * u)), bob = .35 * Math.sin(t * .23) + .15 * Math.sin(t * .61);
+                Vec3 o = g.above(g.rel(g.a(), 85, side, 0), 1.3 + bob);
+                Vec3 lead = g.r().scale(-6 - 3 * Math.sin(t * .17));
+                return look(o, o.subtract(g.fw().scale(85)).add(lead).add(0, 50 + 1.5 * Math.sin(t * .29), 0));
             }),
             // 5. Back at the caster's shoulder, looking down at the field as they do.
             new Cut("B5 the shoulder", B5, BUILD_TICKS, .9, (g, u, t) -> {
@@ -113,9 +117,12 @@ public final class SwordRainCinematic {
             new Cut("A5 the wall firing", A5, A6, 1.0, (g, u, t) -> look(g.above(g.rel(g.a(), 190 - 15 * u, 8, 10), 4), g.rel(g.a(), 0, 0, WALL_UP - 4))),
             // 6. Wide and to the side: every portal lets its last sword go and they flow up together in rivers into the storm over the target.
             new Cut("A6 the river of swords", A6, F1, 1.0, (g, u, t) -> {
-                // In front, off to one side and low: the wall across the frame, its rivers climbing past and away into the storm.
+                // The rain stops; a beat of silence on the wall, every portal holding its last sword (HUSH), the camera creeping in; then they all go
+                // up together and the camera tilts up with them as they climb away into the storm (owner, 2026-11-23).
                 Vec3 w = wallCentre(g);
-                return look(g.above(w.add(g.fw().scale(95 - 10 * u)).add(g.r().scale(-75)).add(0, -18, 0), 3), w.add(g.fw().scale(40)).add(0, 35 + 55 * ease(u), 0));
+                double up = ease(Math.max(0, Math.min(1, (t - A6 - HUSH + 2) / 14.0)));
+                Vec3 o = g.above(w.add(g.fw().scale(95 - 14 * u)).add(g.r().scale(-75 + 6 * u)).add(0, -18, 0), 3);
+                return look(o, w.add(g.fw().scale(40)).add(0, 4 + 100 * up, 0));
             }),
             // 7. Under the storm as the sky closes over.
             new Cut("F1 the sky closes", F1, F2, 1.05, (g, u, t) -> look(g.above(g.p().add(g.home().scale(70 - 6 * u)).add(0, 2, 0), 2), g.p().add(0, CLOUD_BASE, 0))),
@@ -136,15 +143,22 @@ public final class SwordRainCinematic {
             // 9. Close by the ground as it is about to land: 開天.
             new Cut("F3 開天", F3, F4, .85, (g, u, t) -> look(g.above(g.p().add(g.home().scale(32 - 4 * u)).add(0, 2, 0), 2), SwordRainDraw.giantTip(g.f()))),
             // 10. Skimming the ground: thrown back low along the land by the blast, gliding on as the other two land in turn.
-            new Cut("F4 skimming the ground", F4, FINALE - 6, 1.1, (g, u, t) -> {
+            new Cut("F4 skimming the ground", F4, FINALE - 4, 1.1, (g, u, t) -> {
                 double k = thrown(t, F4, 22);
                 return look(g.above(g.p().add(g.home().scale(14 + 110 * k + 10 * u)).add(g.r().scale(12 * Math.sin(u * Math.PI))), 1.6), g.p().add(0, 40 + 30 * k, 0));
             }),
-            // 11. The second rain (owner, 2026-11-23): low in the field, looking up as the risen swords hail back down out of the storm all round, the
-            //     camera creeping in toward the blades.
-            new Cut("F5 the second rain", FINALE - 6, FINISH_TO, 1.25, (g, u, t) -> {
-                Vec3 o = g.above(g.p().add(g.home().scale(60 - 14 * u)).add(g.r().scale(26 - 6 * u)), 2.2);
-                return look(o, g.p().add(0, 55 - 25 * u, 0));
+            // 11. The second rain (owner, 2026-11-23): low beside the blades looking straight up at the torn storm as the risen swords come pouring
+            //     back down out of it, rising slowly ...
+            new Cut("F5 looking up", FINALE - 4, FINALE + FALL_LEAD + FINALE_FALL - 1, 1.2, (g, u, t) -> {
+                Vec3 o = g.above(g.p().add(g.home().scale(34)).add(g.r().scale(-14)), 3 + 2 * u);
+                return look(o, g.p().add(g.home().scale(20)).add(0, 150 + 20 * u, 0));
+            }),
+            // 12. ... cut to the ground at the blades' feet: the swords strike in a wave running out from them, and the camera is driven back
+            //     low over the land ahead of it, fast then slower, shaken by every sword that lands close.
+            new Cut("F5b the wave", FINALE + FALL_LEAD + FINALE_FALL - 1, FINISH_TO, 1.15, (g, u, t) -> {
+                double s = Math.max(0, t - (FINALE + FALL_LEAD + FINALE_FALL - 1)), back = 14 + 120 * (1 - Math.exp(-s / 9)) + .8 * s;
+                Vec3 o = g.above(g.p().add(g.home().scale(back)).add(g.r().scale(8)), 1.6);
+                return look(o, g.p().add(0, 18 + 10 * (1 - Math.exp(-s / 9)), 0));
             }));
 
     private static Cut cutAt(List<Cut> cuts, double t) {
@@ -247,16 +261,14 @@ public final class SwordRainCinematic {
         lastAge = age; lastCmd = cmd;
         if (directing() && !menuOpen(client) && directed(f)) GodWandCinematicEngine.setFovPunch((float) lens(f), 2);
         // The skimming shot shakes as it races over the ground.
-        // Bumps on a beat, as if brushing past things on the way (owner, 2026-11-23: a little stronger, in rhythm).
-        if (f.phase() == 0 && age >= B4 && age < B5 && (int) age != (int) lastAge && ((int) age - B4) % SKIM_BEAT == 0)
-            GodWandCinematicEngine.addTrauma(.14f, 4);
+        // (The skim has no jolts: its sway is in the shot itself.)
         // The ground shot is knocked back by the swords striking close by.
         recoil *= .8;
         if (cmd >= A2 && cmd < A3 && SwordRainDraw.nearest < 7) recoil = Math.min(3.5, recoil + 1.1 * (1 - SwordRainDraw.nearest / 7));
         // A sword flashing past or striking close by the lens jolts it (owner, 2026-11-23: every near sword shakes the camera, for the force of it).
         double near = SwordRainDraw.nearest;
         // Lighter where swords are always near (owner, 2026-11-23: the creature shot and the skims shook too hard).
-        double nearScale = cmd >= A4 && cmd < A5 ? .25 : f.phase() == 0 && age >= B4 && age < B5 ? .35 : 1;
+        double nearScale = cmd >= A4 && cmd < A5 ? .25 : f.phase() == 0 && age >= B4 && age < B5 ? 0 : 1;
         if (directing() && near < 9) GodWandCinematicEngine.addTrauma((float) (.38 * nearScale * (1 - near / 9)), 4);
         // From the ground under the pouring wall (owner: it wanted more): a steady pounding, the rain landing all round.
         if (cmd >= A2 && cmd < A3 && (int) cmd % 2 == 0) GodWandCinematicEngine.addTrauma((float) (.16 + .12 * (cmd - A2) / (A3 - A2)), 5);
@@ -310,8 +322,8 @@ public final class SwordRainCinematic {
         GodWandCinematicEngine.dutch = f != null && active() && f.attackAge() >= TUNNEL && f.attackAge() < F3 ? (float) ((f.attackAge() - TUNNEL) * 2.2)
                 // The fast sideways skims (owner, 2026-11-23): leaning and rocking as they race, the frame smeared along the way they move.
                 // Owner, 2026-11-23: not rocking - one lean to the side, held, as if banking past.
-                // Leaning from its first frame, a little more on each beat (owner, 2026-11-23).
-                : skim ? (float) (6.5 + 2.5 * Math.exp(-(((age - (f.phase() == 0 ? B4 : F4)) % SKIM_BEAT + SKIM_BEAT) % SKIM_BEAT) / 1.5)) : 0;
+                // Banked from its first frame and rolling a little with the sway, like a drone in a turn.
+                : skim ? (float) (6 + 1.2 * Math.sin(age * .23) + .5 * Math.sin(age * .53)) : 0;
         GatePostFx.blur = 0;  // owner, 2026-11-23: no smear on the skims
         GatePostFx.blurX = 1; GatePostFx.blurY = 0;
         if (!active()) return null;

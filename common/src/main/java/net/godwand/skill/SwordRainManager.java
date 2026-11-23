@@ -259,7 +259,12 @@ public final class SwordRainManager {
             refreshCandidates(task);
             int i = 0;
             for (var e : task.candidates)
-                if (e.isAlive()) task.strikes.add(new Strike(now + 8 + (i++ * 7) % SwordRainSequence.FINALE_SPREAD, e, cfg.swordDamage * 2));
+                if (e.isAlive()) {
+                    // When the wave out from the blades reaches it.
+                    double r = Math.hypot(e.getX() - task.finisher.x, e.getZ() - task.finisher.z);
+                    long hit = now + SwordRainSequence.FALL_LEAD + SwordRainSequence.FINALE_FALL + Math.round(SwordRainSequence.WAVE_TICKS * Math.min(1, r / 170)) + (i++ % 2);
+                    task.strikes.add(new Strike(hit, e, cfg.swordDamage * 2));
+                }
         }
         int falling = SwordRainSequence.volley(age, task.skySwords * SwordRainSequence.SHOTS);
         LivingEntity featured = task.featured != null && task.featured.isAlive() ? task.featured : null;

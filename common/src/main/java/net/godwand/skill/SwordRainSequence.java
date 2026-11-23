@@ -15,7 +15,7 @@ public final class SwordRainSequence {
     public enum Phase { BUILD, WAIT, ATTACK, END }
 
     /** Ticks: the build (click 1 on), the rain after the command, the 開天 finisher right after it, and the way down. */
-    public static final int BUILD_TICKS = 260, ATTACK_TICKS = 250, FINISH_FROM = 250, FINISH_TO = 420, END_TICKS = 40;
+    public static final int BUILD_TICKS = 260, ATTACK_TICKS = 250, FINISH_FROM = 250, FINISH_TO = 445, END_TICKS = 40;
     /** Blocks the caster rises over B1..B2 and stays at until the end. */
     public static final int HOVER = 20, MAX_TASKS_PER_WORLD = 4;
     /** Build beats (owner's script, 2026-11-23): rising with arms crossed (B1..B2); close on the face, pulling out, the arms thrown up at BANG and the
@@ -36,6 +36,8 @@ public final class SwordRainSequence {
     /** A6..: each portal lets one last sword go, and they all flow up together into the storm over the target, where the giant sword forms (owner: show
      *  the river of swords, and give the giant sword its reason). Each leaves at its own tick over RISE_SPREAD and takes RISE_TICKS to arrive. */
     public static final int RISE_SPREAD = 16, RISE_TICKS = 36;
+    /** The beat of silence after the rain stops, every portal still holding its last sword, before they all go up (owner, 2026-11-23). */
+    public static final int HUSH = 10;
     /** Finisher beats: the sky closes over (F1); the giant sword comes down out of it, slowly and then faster and faster (F2..IMPACT); 開天 (F3); it lands
      *  (F4 = IMPACT). */
     public static final int F1 = 250, F2 = 270, F3 = 322, F4 = 330, IMPACT = 330;
@@ -56,7 +58,10 @@ public final class SwordRainSequence {
     /** The tick the caster vanishes from the ground and is, in the same instant, high in the air (owner, 2026-11-23: like anime, too fast to see). */
     public static final int JUMP = 36, GLITCH = 8;
     /** After 開天's third blade: the swords that rose into the storm come back down as a second rain over the whole field (owner, 2026-11-23). */
-    public static final int FINALE = 392, FINALE_SPREAD = 18, FINALE_SWORDS = 1400;
+    public static final int FINALE = 398, FINALE_SPREAD = 18, FINALE_SWORDS = 1400;
+    /** The second rain lands in a wave running out from the giant blades: its swords start falling FALL_LEAD after FINALE, the farthest WAVE_TICKS
+     *  later, each falling FINALE_FALL ticks. */
+    public static final int FALL_LEAD = 4, WAVE_TICKS = 16, FINALE_FALL = 9;
     public static double hover(double buildAge, double endAge) {
         double up = buildAge < JUMP ? 0 : HOVER;
         return endAge < 0 ? up : up * (1 - smooth(endAge / END_TICKS));

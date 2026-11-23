@@ -126,7 +126,7 @@ public final class SwordRainRenderer {
             // Kept past the end while 開天's blades stand and crumble (drawn only by them; everything else is gone with out()).
             if (attack > FINISH_TO + SwordRainDraw.CRUMBLE_FROM + SwordRainDraw.CRUMBLE_TICKS + 30 || attack < 0 && age > BUILD_TICKS + 1400) { it.remove(); continue; }
             if (attack >= 0) plantRain(c, (long) attack, now);
-            if (attack >= FINALE && attack <= FINALE + FINALE_SPREAD + 12 && c.finisher != null) plantFinale(c, (long) attack, now);
+            if (attack >= FINALE && attack <= FINALE + FALL_LEAD + WAVE_TICKS + FINALE_FALL + 4 && c.finisher != null) plantFinale(c, (long) attack, now);
             c.hits.removeIf(h -> {
                 double T = fallTicks(c.anchor.y + WALL_UP - h.at().y);
                 if (now - h.tick() == (long) Math.ceil(T)) {

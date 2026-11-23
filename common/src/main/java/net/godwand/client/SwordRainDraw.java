@@ -446,7 +446,7 @@ final class SwordRainDraw {
     }
 
     /** Tick (after the command) portal {@code i} lets its last sword go up: spread over RISE_SPREAD from A6. */
-    static double riseAt(int i) { return A6 + hash(i, 101) * RISE_SPREAD; }
+    static double riseAt(int i) { return A6 + HUSH + hash(i, 101) * RISE_SPREAD; }
     /** Where a rising sword is at share {@code u} of its flight: up out of its portal, curving in toward the target and up into the heart of the storm,
      *  the swords drawing together into broad rivers as they climb. */
     static final int RIVERS = 10;
@@ -638,14 +638,15 @@ final class SwordRainDraw {
         double x = p.x + Math.cos(th) * r, z = p.z + Math.sin(th) * r, gy = ground == null ? p.y : ground.y(x, z);
         if (!Double.isFinite(gy)) gy = p.y;
         double lean = 6 + 8 * hash(j, 223), la = hash(j, 224) * Math.PI * 2;
-        double fy = p.y + CLOUD_BASE - 5, start = FINALE + FINALE_SPREAD * Math.pow(hash(j, 225), 1.6), T = 9;
+        // Landing in a wave out from the blades: the nearer, the sooner (owner, 2026-11-23: spreading out from the centre), a little ragged.
+        double fy = p.y + CLOUD_BASE - 5, start = FINALE + FALL_LEAD + WAVE_TICKS * (r / 170) + 2 * hash(j, 225), T = FINALE_FALL;
         return new double[]{x + Math.cos(la) * lean, fy, z + Math.sin(la) * lean, x, gy, z, start, T};
     }
     /** The second rain: the swords come down out of the storm in a hail, each a streak of light and smoke. */
     static void finale(Emit e, Frame f, Ground ground) {
         if (f.finisher() == null) return;
         double c = f.attackAge();
-        if (c < FINALE - 2 || c > FINALE + FINALE_SPREAD + 12) return;
+        if (c < FINALE || c > FINALE + FALL_LEAD + WAVE_TICKS + FINALE_FALL + 4) return;
         for (int j = 0; j < FINALE_SWORDS && e.room(); j++) {
             double[] s = finaleSword(f, j, ground);
             double u = (c - s[6]) / s[7];

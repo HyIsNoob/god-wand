@@ -39,7 +39,7 @@ class SwordRainDrawTest {
         SwordRainDraw.Ground flat = (x, z) -> 64;
         Vec3 eye = A.add(0, 21.6, 0);
         int before = SwordRainDraw.emitScene(new SilentGateVisualTest.Mesh(), new Matrix4f(), frame(BUILD_TICKS, -1, 2000), eye, -1, flat, List.of(), 0);
-        int after = SwordRainDraw.emitScene(new SilentGateVisualTest.Mesh(), new Matrix4f(), frame(BUILD_TICKS + F2 + 5, F2 + 5, 2000), eye, -1, flat, List.of(), 0);
+        int after = SwordRainDraw.emitScene(new SilentGateVisualTest.Mesh(), new Matrix4f(), frame(BUILD_TICKS + F2 + 28, F2 + 28, 2000), eye, -1, flat, List.of(), 0);
         assertTrue(before > 2000, "every sky sword is drawn: " + before);
         assertTrue(after < before / 4, "the sky has emptied: " + after);
     }
