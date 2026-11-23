@@ -61,18 +61,6 @@ class SwordRainDrawTest {
         assertTrue(SwordRainDraw.giantTip(mid).y < SwordRainDraw.giantTip(high).y, "falling");
     }
 
-    @Test void treasuryFansOutBehindTheCaster() {
-        var f = frame(BUILD_TICKS, -1, 4000);
-        Vec3 c = SwordRainDraw.caster(f), fw = new Vec3(-Math.sin(0), 0, Math.cos(0));
-        var seen = new java.util.HashSet<String>();
-        for (int i = 0; i < SwordRainDraw.TREASURY; i++) {
-            Vec3 p = SwordRainDraw.treasuryPortal(f, i);
-            assertTrue(p.subtract(c).dot(fw) < 0, "behind the caster: " + i);
-            assertTrue(p.y > c.y + 2, "above the caster's feet: " + i);
-            assertTrue(seen.add(Math.round(p.x) + "," + Math.round(p.y) + "," + Math.round(p.z)), "no two portals in one place: " + i);
-        }
-    }
-
     @Test void hitsComeFromEverySide() {
         var octants = new java.util.HashSet<Integer>();
         for (int i = 0; i < 64; i++) {

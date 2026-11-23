@@ -31,8 +31,9 @@ public final class SwordRainSequence {
     /** Height of the storm over the target, from its base to its top. */
     public static final double CLOUD_BASE = 95, CLOUD_TOP = 120;
     public static final double FLANK_SIDE = 28;
-    /** Heights of the sky tiers above the anchor. */
-    public static final double[] TIER_HEIGHTS = {26, 34, 42, 50, 58};
+    /** The wall of portals (owner, 2026-11-23, refs 14 and 15: not a canopy overhead but level with the caster): an ellipse WALL_W to either side and
+     *  WALL_H up and down round a point WALL_UP above the anchor, WALL_BACK behind the caster, three layers 5 blocks apart, its ends curving forward. */
+    public static final double WALL_W = 120, WALL_H = 26, WALL_UP = 30, WALL_BACK = 8, WALL_CURVE = 180;
     private static final double R2_A = 0.7548776662466927, R2_B = 0.5698402909980532;
 
     private static double smooth(double x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
@@ -47,11 +48,15 @@ public final class SwordRainSequence {
     /** Fraction of the field radius (0 centre .. 1 rim) of sky sword {@code index}: sqrt of an R2 coordinate, so the disc is covered evenly. */
     private static double radial(int index) { return Math.sqrt(frac(.5 + R2_A * (index + 1))); }
 
-    /** Home of sky sword {@code index}: an R2 low-discrepancy point of the disc of {@code radius} round the anchor, on one of five tiers. */
+    /** Home of sword {@code index} in the wall: an R2 low-discrepancy point of the ellipse (so any number of swords covers it evenly), on one of three
+     *  layers. {@code radius} is the target field's, kept for the callers that iterate a cast's swords. */
     public static Vec3 skySword(Vec3 anchor, float yaw, long seed, int index, int count, double radius) {
-        double r = radius * radial(index);
-        double a = Math.PI * 2 * frac(.5 + R2_B * (index + 1) + (seed & 1023) / 1024.0) + Math.toRadians(yaw);
-        return new Vec3(anchor.x + Math.cos(a) * r, anchor.y + TIER_HEIGHTS[Math.floorMod(index, TIER_HEIGHTS.length)], anchor.z + Math.sin(a) * r);
+        double r = radial(index), a = Math.PI * 2 * frac(.5 + R2_B * (index + 1) + (seed & 1023) / 1024.0);
+        double x = Math.cos(a) * r * WALL_W, h = Math.sin(a) * r * WALL_H;
+        double back = WALL_BACK + 5 * Math.floorMod(index, 3) - x * x / (2 * WALL_CURVE);
+        double yr = Math.toRadians(yaw);
+        double fx = -Math.sin(yr), fz = Math.cos(yr), rx = -fz, rz = fx;
+        return new Vec3(anchor.x + rx * x - fx * back, anchor.y + WALL_UP + h, anchor.z + rz * x - fz * back);
     }
 
     /** Tick at which the portal of sky sword {@code index} opens: a wave from the caster outward over WAVE..WAVE + 45; its sword comes out

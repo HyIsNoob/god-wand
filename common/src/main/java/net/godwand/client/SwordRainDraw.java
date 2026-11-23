@@ -159,7 +159,6 @@ final class SwordRainDraw {
         pillar(e, f);
         rise(e, f);
         clouds(e, f, ground);
-        treasury(e, f, ground, out);
         sky(e, f, ground, out);
         if (hits != null) for (Hit h : hits) hit(e, f, h, now);
         summon(e, f);
@@ -254,82 +253,52 @@ final class SwordRainDraw {
         e.grad(bot, bot.add(s), top.add(s.scale(2)), top, CORE, a, 0, 0, a * .6);
     }
 
-    /** Portals in the fan behind the caster (the treasury, owner 2026-11-22): three rows of 10, 12 and 14. */
-    static final int[] ROWS = {10, 12, 14};
-    static final int TREASURY = 36;
-    /** Centre of treasury portal {@code i}: a fan behind the caster, 150 degrees wide, rows further out and higher. */
-    static Vec3 treasuryPortal(Frame f, int i) {
-        int row = 0, k = i;
-        while (row < ROWS.length - 1 && k >= ROWS[row]) k -= ROWS[row++];
-        double y = Math.toRadians(f.yaw()), u = ROWS[row] == 1 ? .5 : k / (ROWS[row] - 1.0);
-        Vec3 fw = new Vec3(-Math.sin(y), 0, Math.cos(y)), r = new Vec3(-fw.z, 0, fw.x);
-        double phi = Math.toRadians(-75 + 150 * u), R = 6 + 3.5 * row;
-        return caster(f).add(fw.scale(-Math.cos(phi) * R)).add(r.scale(Math.sin(phi) * R)).add(0, 2.5 + 4.5 * row + Math.sin(u * Math.PI) * 2, 0);
-    }
     private static double hash(int i, int salt) { double h = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453; return h - Math.floor(h); }
 
-    /** The treasury behind the caster: its portals open in a ripple at the summon, each sword slides half out pointing ahead; in the rain they fire,
-     *  one after another, straight at the field in front, a new sword sliding out behind each shot; they close as the swords gather (A6). */
-    static void treasury(Emit e, Frame f, Ground ground, double out) {
-        if (!e.swords()) return;
-        double t = f.age() - BANG, c = f.attackAge();
-        if (t < 0) return;
-        double close = c < 0 ? 1 : 1 - smooth((c - A6) / 10);
-        if (close <= 0) return;
-        double y = Math.toRadians(f.yaw());
+    /** Where the swords point before the command: the field ahead of the caster. */
+    static Vec3 fieldAhead(Vec3 anchor, float yaw) {
+        double y = Math.toRadians(yaw);
+        return anchor.add(-Math.sin(y) * 70, 0, Math.cos(y) * 70);
+    }
+    /** Direction of wall sword {@code i} at {@code aim}: at its own spot in a patch 120 wide and 90 deep round the aim, always at least a little down. */
+    static Vec3 wallDir(Vec3 home, Vec3 aim, int i, float yaw) {
+        double y = Math.toRadians(yaw);
         Vec3 fw = new Vec3(-Math.sin(y), 0, Math.cos(y)), r = new Vec3(-fw.z, 0, fw.x);
-        Vec3 aim = c >= 0 && f.finisher() != null ? f.finisher() : caster(f).add(fw.scale(60)).add(0, 4, 0);
-        for (int i = 0; i < TREASURY; i++) {
-            Vec3 p = treasuryPortal(f, i);
-            double open = smooth((t - 1 - i * .2) / 5) * close * out;
-            if (open <= 0) continue;
-            Vec3 dir = aim.subtract(p).normalize();
-            double len = 3.4;
-            portal(e, p, dir, 1.4 * open, .7 * open, t * .05 + i, Math.min(1, (t - 1 - i * .2) / 8));
-            double held = smooth((t - 4 - i * .2) / 8) * .55;
-            int P = 14, ph = (i * 5) % P;
-            double s = c - A2 - ph;
-            if (c < A2 || s < 0 || c >= A6) { shown(e, p, dir, len, open, 0, held, i); continue; }
-            double cyc = s % P, F = 7;
-            if (cyc < F) {
-                // In flight to a point in the field round the aim, then a spark where it lands.
-                Vec3 spot = aim.add(r.scale((hash(i, (int) (s / P)) - .5) * 50)).add(fw.scale((hash(i, (int) (s / P) + 7) - .5) * 40));
-                double gy = ground == null ? spot.y : ground.y(spot.x, spot.z);
-                Vec3 target = new Vec3(spot.x, Double.isFinite(gy) ? gy : spot.y, spot.z), d = target.subtract(p);
-                double u = cyc / F;
-                Vec3 at = p.add(d.scale(u)), fd = d.normalize();
-                shown(e, at.subtract(fd.scale(len)), fd, len, open, Math.min(cyc * 8, 20), 1, i);
-            } else shown(e, p, dir, len, open, 0, smooth((cyc - F) / (P - F)) * .55, i + 3);
-        }
+        Vec3 spot = aim.add(r.scale((hash(i, 1) - .5) * 120)).add(fw.scale((hash(i, 2) - .5) * 90));
+        Vec3 d = spot.subtract(home);
+        if (d.lengthSqr() < 1e-6) return rainDir(yaw);
+        d = d.normalize();
+        return d.y > -.12 ? new Vec3(d.x, -.12, d.z).normalize() : d;
     }
 
-    /** The sky of light swords: their portals open in a wave from the caster, the swords come out and tremble; in the attack
-     *  each falls at its own tick along the rain, and is gone once it reaches the ground (the renderer plants it). */
+    /** The wall of swords: their portals open in a wave from the caster, the swords come out pointing at the field and tremble; at the command they turn
+     *  on the target; each then flies at its own tick, diagonally down onto its spot (ref 16), and is gone once it lands (the renderer plants it). */
     static void sky(Emit e, Frame f, Ground ground, double out) {
         if (!e.swords()) return;
         int n = f.skySwords();
-        Vec3 rain = rainDir(f.yaw());
         int[] starts = f.attackAge() >= 0 ? fallStarts(n) : null;
+        Vec3 ahead = fieldAhead(f.anchor(), f.yaw()), target = f.attackAge() >= 0 && f.finisher() != null ? f.finisher() : ahead;
+        double turn = f.attackAge() < 0 ? 0 : smooth(f.attackAge() / 6);
         for (int i = 0; i < n && e.room(); i++) {
-            double born = skySwordBorn(i, n), a = smooth((f.age() - born) / 8);
-            if (a <= 0) continue;
+            double born = skySwordBorn(i, n);
+            if (f.age() < born) continue;
             Vec3 home = skySword(f.anchor(), f.yaw(), f.seed(), i, n, f.radius());
+            Vec3 dir = turn <= 0 ? wallDir(home, ahead, i, f.yaw()) : wallDir(home, ahead, i, f.yaw()).scale(1 - turn).add(wallDir(home, target, i, f.yaw()).scale(turn)).normalize();
             double c = starts == null ? -1 : f.attackAge() - starts[i];
             if (c < 0) {
-                // Its portal opens in the wave from the caster; EMERGE ticks later the sword comes out of it, point first, aimed down the rain, and
-                // trembles there (owner's script: "hơi rung rung").
                 double since = f.age() - born, k = smooth((since - EMERGE) / 8);
                 Vec3 shake = k > 0 ? new Vec3(Math.sin(f.age() * 2.3 + i * 1.7), Math.sin(f.age() * 2.9 + i), Math.cos(f.age() * 2.1 + i * .7)).scale(.06 * k) : Vec3.ZERO;
-                portal(e, home, rain, 2.3 * smooth(since / 4), smooth(since / 3) * out, since * .1 + i, since / 10);
-                shown(e, home.add(shake), rain, SKY_SWORD, out, 0, k, i);
+                // Small and dim each: 4000 of them overlap into one wall of light, and full-bright they blew the frame out to white.
+                portal(e, home, dir, 1.1 * smooth(since / 4), .4 * smooth(since / 3) * out, since * .1 + i, since / 10);
+                shown(e, home.add(shake), dir, SKY_SWORD, out, 0, k, i);
                 continue;
             }
-            if (c < 8) portal(e, home, rain, 2.3, (1 - c / 8) * out, f.age() * .1 + i, 0);
-            double land = landing(home, rain, ground, f.anchor().y);
-            double h = home.y - land, T = fallTicks(h / -rain.y);
+            if (c < 8) portal(e, home, dir, 1.1, .4 * (1 - c / 8) * out, f.age() * .1 + i, 0);
+            double land = landing(home, dir, ground, f.anchor().y);
+            double path = (home.y - land) / -dir.y, T = fallTicks(path);
             if (c >= T) continue;
-            Vec3 p = home.add(rain.scale(c / T * h / -rain.y));
-            sword(e, p.subtract(rain.scale(SKY_SWORD / 2)), rain, SKY_SWORD, out, Math.min(c * 6, 16), i);
+            Vec3 p = home.add(dir.scale(c / T * path));
+            sword(e, p.subtract(dir.scale(SKY_SWORD / 2)), dir, SKY_SWORD, out, Math.min(c * 6, 16), i);
         }
     }
     /** Height of the ground where a sword from {@code home} along {@code rain} comes down. */
@@ -356,7 +325,7 @@ final class SwordRainDraw {
     /** A sword the server aimed at a creature: it flies in from its own direction onto the point, then a burst and sparks. */
     static void hit(Emit e, Frame f, Hit h, double now) {
         Vec3 dir = hitDir(h.at(), h.tick());
-        double T = fallTicks(f.anchor().y + TIER_HEIGHTS[2] - h.at().y), c = now - h.tick();
+        double T = fallTicks(f.anchor().y + WALL_UP - h.at().y), c = now - h.tick();
         if (c < 0) return;
         int v = (int) (h.tick() + Math.floor(h.at().x));
         if (c < T) {

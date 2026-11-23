@@ -25,19 +25,25 @@ class SwordRainSequenceTest {
         assertTrue(IMPACT > F3 && IMPACT <= F4);
     }
 
-    @Test void skySwordsCoverDiscWithoutDuplicates() {
-        int n = 4000; double radius = 160;
-        var tiers = new java.util.HashMap<Double, List<Vec3>>();
+    @Test void wallStandsLevelWithTheCasterAndBehindThem() {
+        int n = 4000;
+        double lo = 1e9, hi = -1e9, left = 1e9, right = -1e9;
+        Vec3 fw = new Vec3(0, 0, 1);   // yaw 0 faces +Z
+        var layers = new java.util.HashMap<Integer, List<Vec3>>();
         for (int i = 0; i < n; i++) {
-            Vec3 p = skySword(A, 30f, 7L, i, n, radius);
-            assertTrue(Math.hypot(p.x - A.x, p.z - A.z) <= radius + 1e-6, "inside the field");
+            Vec3 p = skySword(A, 0f, 7L, i, n, 160);
             double h = p.y - A.y;
-            assertTrue(java.util.Arrays.stream(TIER_HEIGHTS).anyMatch(t -> Math.abs(t - h) < 1e-9), "on a tier: " + h);
-            tiers.computeIfAbsent(h, k -> new java.util.ArrayList<>()).add(p);
+            assertTrue(h >= WALL_UP - WALL_H - 1e-6 && h <= WALL_UP + WALL_H + 1e-6, "level with the caster, above the ground: " + h);
+            assertTrue(h > 2, "never in the ground");
+            lo = Math.min(lo, h); hi = Math.max(hi, h); left = Math.min(left, p.x); right = Math.max(right, p.x);
+            if (Math.abs(p.x - A.x) < 40) assertTrue(p.subtract(A).dot(fw) < 0, "behind the caster: " + i);
+            layers.computeIfAbsent(i % 3, k -> new java.util.ArrayList<>()).add(p);
         }
-        for (var tier : tiers.values())
-            for (int i = 0; i < tier.size(); i++) for (int j = i + 1; j < tier.size(); j++)
-                assertTrue(Math.hypot(tier.get(i).x - tier.get(j).x, tier.get(i).z - tier.get(j).z) >= 1.0, "swords on one tier never overlap");
+        assertTrue(right - left > 200, "a wide wall: " + (right - left));
+        assertTrue(lo < HOVER && hi > HOVER + 20, "round the caster's height");
+        for (var layer : layers.values())
+            for (int i = 0; i < layer.size(); i++) for (int j = i + 1; j < layer.size(); j++)
+                assertTrue(layer.get(i).distanceTo(layer.get(j)) >= .4, "no two swords in one place");
     }
 
     @Test void skySwordBornInsideB4toB5() {

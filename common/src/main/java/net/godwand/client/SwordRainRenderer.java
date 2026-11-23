@@ -120,7 +120,7 @@ public final class SwordRainRenderer {
             if (attack > FINISH_TO + END_TICKS + 5 || attack < 0 && age > BUILD_TICKS + 1400) { it.remove(); continue; }
             if (attack >= 0) plantRain(c, (long) attack, now);
             c.hits.removeIf(h -> {
-                double T = fallTicks(c.anchor.y + TIER_HEIGHTS[2] - h.at().y);
+                double T = fallTicks(c.anchor.y + WALL_UP - h.at().y);
                 if (now - h.tick() == (long) Math.ceil(T)) plant(PLANTED, new Planted(h.at(), SwordRainDraw.hitDir(h.at(), h.tick()), SwordRainDraw.SKY_SWORD * .8, now));
                 return now - h.tick() > HIT_MEMORY;
             });
@@ -129,24 +129,17 @@ public final class SwordRainRenderer {
         GateNight.tick(world, Math.max(SilentGateRenderer.night(client, 0), night(client, 0)));
     }
 
-    /** Swords that start to fall this tick get their landing tick; swords that land this tick stand in the ground. */
+    /** Swords that start to fly this tick get their landing tick; swords that land this tick stand in the ground. */
     private static void plantRain(Cast c, long attack, long now) {
         int[] starts = SwordRainDraw.fallStarts(c.sky);
         if (c.lands == null) c.lands = new long[c.sky];
-        Vec3 rain = SwordRainDraw.rainDir(c.yaw);
         for (int i = 0; i < c.sky; i++) {
-            if (c.lands[i] == 0 && starts[i] <= attack) {
-                Vec3 home = skySword(c.anchor, c.yaw, c.seed, i, c.sky, c.radius);
-                double land = SwordRainDraw.landing(home, rain, (x, z) -> groundY(x, z, c.anchor.y), c.anchor.y);
-                double path = (home.y - land) / -rain.y;
-                c.lands[i] = c.attackAt + starts[i] + fallTicks(path);
-            }
-            if (c.lands[i] == now) {
-                Vec3 home = skySword(c.anchor, c.yaw, c.seed, i, c.sky, c.radius);
-                double land = SwordRainDraw.landing(home, rain, (x, z) -> groundY(x, z, c.anchor.y), c.anchor.y);
-                Vec3 at = home.add(rain.scale((home.y - land) / -rain.y));
-                plant(PLANTED, new Planted(at, rain, SwordRainDraw.SKY_SWORD, now));
-            }
+            if (c.lands[i] != 0 && c.lands[i] != now) continue;
+            if (c.lands[i] == 0 && starts[i] > attack) continue;
+            Vec3 home = skySword(c.anchor, c.yaw, c.seed, i, c.sky, c.radius), dir = SwordRainDraw.wallDir(home, c.finisher, i, c.yaw);
+            double land = SwordRainDraw.landing(home, dir, (x, z) -> groundY(x, z, c.anchor.y), c.anchor.y), path = (home.y - land) / -dir.y;
+            if (c.lands[i] == 0) c.lands[i] = c.attackAt + starts[i] + fallTicks(path);
+            if (c.lands[i] == now) plant(PLANTED, new Planted(home.add(dir.scale(path)), dir, SwordRainDraw.SKY_SWORD, now));
         }
     }
 

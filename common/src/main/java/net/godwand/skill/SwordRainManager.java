@@ -258,7 +258,7 @@ public final class SwordRainManager {
         Vec3 c = target.getBoundingBox().getCenter();
         ids.add(target.getId());
         hits.add(c.x); hits.add(c.y); hits.add(c.z);
-        double height = task.anchor.y + SwordRainSequence.TIER_HEIGHTS[2] - c.y;
+        double height = task.anchor.y + SwordRainSequence.WALL_UP - c.y;
         task.strikes.add(new Strike(now + SwordRainSequence.fallTicks(height), target, damage));
     }
 

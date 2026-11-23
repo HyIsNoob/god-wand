@@ -66,7 +66,7 @@ public final class SwordRainCinematic {
                 return look(g.rel(g.c(), 3 + 8 * k, 0, 1.2 - 1.6 * k), g.c().add(0, 1.6 + 3 * k, 0));
             }),
             // A quick cut, close and oblique, while the portals open in a wave all round; in the same shot the swords come out of them and tremble.
-            new Cut("B3 the portals open", B3, BUILD_TICKS, .8, (g, u, t) -> look(g.rel(g.c(), 5 + 3 * u, 9 - 2 * u, 9 + 3 * u), g.rel(g.c(), 24, -10, 22))));
+            new Cut("B3 the portals open", B3, BUILD_TICKS, .8, (g, u, t) -> look(g.rel(g.c(), 16 - 3 * u, 12 - 4 * u, -2 + 2 * u), g.rel(g.c(), -14, -8, 6))));
 
     static final List<Cut> ATTACK = List.of(
             // Close on the caster as both arms are thrown down and the head bows: the command.
