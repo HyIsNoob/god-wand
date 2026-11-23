@@ -131,7 +131,12 @@ public final class SwordRainRenderer {
                     Vec3 dir = SwordRainDraw.hitDir(h.at(), h.tick(), c.yaw);
                     // It stays in the creature it struck while that lives (owner: creatures bristling with swords), else in the ground.
                     if (world.getEntity(h.entity()) instanceof net.minecraft.world.entity.LivingEntity l && l.isAlive()) {
-                        STUCK.addLast(new Stuck(h.entity(), h.at().subtract(l.position()), dir, now));
+                        // Anywhere on the body, not all in one spot (owner, 2026-11-23): a point over its width and height picked from the hit.
+                        double hx = Math.sin(h.tick() * 12.9898 + h.entity() * 78.233) * 43758.5453, hy = Math.sin(h.tick() * 39.346 + h.entity() * 11.135) * 43758.5453,
+                                hz = Math.sin(h.tick() * 73.156 + h.entity() * 52.235) * 43758.5453;
+                        hx -= Math.floor(hx); hy -= Math.floor(hy); hz -= Math.floor(hz);
+                        double bw = l.getBbWidth() * .8, bh = l.getBbHeight();
+                        STUCK.addLast(new Stuck(h.entity(), new Vec3((hx - .5) * bw, bh * (.15 + .75 * hy), (hz - .5) * bw), dir, now));
                         while (STUCK.size() > STUCK_MAX) STUCK.removeFirst();
                     } else plant(PLANTED, new Planted(h.at(), dir, SwordRainDraw.SKY_SWORD * .8, now));
                 }

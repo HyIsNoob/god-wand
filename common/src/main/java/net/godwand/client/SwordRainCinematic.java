@@ -114,18 +114,18 @@ public final class SwordRainCinematic {
             // 7. Under the storm as the sky closes over.
             new Cut("F1 the sky closes", F1, F2, 1.05, (g, u, t) -> look(g.above(g.p().add(g.home().scale(70 - 6 * u)).add(0, 2, 0), 2), g.p().add(0, CLOUD_BASE, 0))),
             // 8. Low and far, looking up: the giant sword comes down out of the cloud, slowly, then faster and faster against the wind, tearing it open.
-            new Cut("F2 the sword comes down", F2, TUNNEL, .5, (g, u, t) -> {
-                Vec3 tip = SwordRainDraw.giantTip(g.f());
-                Vec3 aim = tip.y > g.p().y + CLOUD_TOP + 20 ? g.p().add(0, CLOUD_BASE + 15, 0) : tip;
-                return look(g.above(g.p().add(g.home().scale(95)).add(g.r().scale(22)).add(0, 3, 0), 3), aim);
-            }),
-            // 8b. Under the storm, looking straight up into it, turning slowly: the blade drills down through the cloud, which is thrown out into a ring
-            //     round it, light pouring through, small swords spiralling down with it (refs 24, 25).
-            new Cut("F2b through the storm", TUNNEL, F3, .95, (g, u, t) -> {
-                Vec3 o = g.p().add(g.home().scale(6)).add(0, CLOUD_BASE - 45 - 6 * u, 0);
-                double spin = u * .6;
-                Vec3 lean = g.home().scale(Math.cos(spin)).add(g.r().scale(Math.sin(spin))).scale(4);
-                return look(o, g.p().add(0, CLOUD_TOP + 40, 0).add(lean));
+            new Cut("F2 the sword comes down", F2, F3, .8, (g, u, t) -> {
+                // One move, no cut (owner, 2026-11-23: the blade was lost between two shots): from low and far, the lens on the storm right over the
+                // target where the blade will come through, the camera flies in and up under it until it looks straight up the blade's line, then
+                // turns slowly as the blade drills down through the cloud, which is thrown out into a ring round it (refs 24, 25).
+                double m = ease(Math.max(0, Math.min(1, (t - F2) / (double) (TUNNEL + 6 - F2))));
+                double v = Math.max(0, Math.min(1, (t - TUNNEL) / (double) (F3 - TUNNEL)));
+                Vec3 far = g.above(g.p().add(g.home().scale(95)).add(g.r().scale(22)).add(0, 3, 0), 3);
+                Vec3 under = g.p().add(g.home().scale(6)).add(0, CLOUD_BASE - 45 - 6 * v, 0);
+                Vec3 o = far.add(under.subtract(far).scale(m));
+                double spin = v * .6;
+                Vec3 lean = g.home().scale(Math.cos(spin)).add(g.r().scale(Math.sin(spin))).scale(4 * m);
+                return look(o, g.p().add(0, CLOUD_BASE + 15 + (CLOUD_TOP + 25 - CLOUD_BASE) * m, 0).add(lean));
             }),
             // 9. Close by the ground as it is about to land: 開天.
             new Cut("F3 開天", F3, F4, .85, (g, u, t) -> look(g.above(g.p().add(g.home().scale(32 - 4 * u)).add(0, 2, 0), 2), SwordRainDraw.giantTip(g.f()))),
@@ -227,10 +227,14 @@ public final class SwordRainCinematic {
         lastAge = age; lastCmd = cmd;
         if (directing() && !menuOpen(client) && directed(f)) GodWandCinematicEngine.setFovPunch((float) lens(f), 2);
         // The skimming shot shakes as it races over the ground.
-        if (f.phase() == 0 && age >= B4 && age < B5 && (int) age % 2 == 0) GodWandCinematicEngine.addTrauma(.16f, 5);
+        if (f.phase() == 0 && age >= B4 && age < B5 && (int) age % 3 == 0) GodWandCinematicEngine.addTrauma(.07f, 5);  // owner, 2026-11-23: lighter
         // A sword flashing past or striking close by the lens jolts it (owner, 2026-11-23: every near sword shakes the camera, for the force of it).
         double near = SwordRainDraw.nearest;
-        if (directing() && near < 9) GodWandCinematicEngine.addTrauma((float) (.38 * (1 - near / 9)), 4);
+        // Lighter where swords are always near (owner, 2026-11-23: the creature shot and the skims shook too hard).
+        double nearScale = cmd >= A4 && cmd < A5 ? .25 : f.phase() == 0 && age >= B4 && age < B5 ? .35 : 1;
+        if (directing() && near < 9) GodWandCinematicEngine.addTrauma((float) (.38 * nearScale * (1 - near / 9)), 4);
+        // From the ground under the pouring wall (owner: it wanted more): a steady pounding, the rain landing all round.
+        if (cmd >= A2 && cmd < A3 && (int) cmd % 2 == 0) GodWandCinematicEngine.addTrauma((float) (.16 + .12 * (cmd - A2) / (A3 - A2)), 5);
         // The storm heaving as the blade drills through it.
         if (cmd >= TUNNEL && cmd < IMPACT && (int) cmd % 2 == 0) GodWandCinematicEngine.addTrauma(.25f, 5);
         // A held use button is one click: holding it does not give the command the instant the wait begins.
@@ -280,7 +284,7 @@ public final class SwordRainCinematic {
         double age = f == null ? 0 : f.phase() == 0 ? f.age() : f.attackAge();
         GodWandCinematicEngine.dutch = f != null && active() && f.attackAge() >= TUNNEL && f.attackAge() < F3 ? (float) ((f.attackAge() - TUNNEL) * 2.2)
                 // The fast sideways skims (owner, 2026-11-23): leaning and rocking as they race, the frame smeared along the way they move.
-                : skim ? (float) (5 * Math.sin(age * .31) + 2.5 * Math.sin(age * .83)) : 0;
+                : skim ? (float) (3 * Math.sin(age * .31) + 1.2 * Math.sin(age * .83)) : 0;
         GatePostFx.blur = skim ? (float) (.018 + .008 * Math.sin(age * .5)) : 0;
         GatePostFx.blurX = 1; GatePostFx.blurY = 0;
         if (!active()) return null;

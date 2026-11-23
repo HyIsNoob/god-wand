@@ -236,8 +236,19 @@ public final class SwordRainManager {
             var s = it.next();
             if (s.at() > now) continue;
             it.remove();
-            if (s.target().isAlive() && s.damage() > 0)
+            if (s.target().isAlive() && s.damage() > 0) {
                 SpellDamage.hurt(s.target(), task.world.damageSources().indirectMagic(task.caster, task.caster), s.damage());
+                // Each sword knocks the creature back, away from the wall (owner, 2026-11-23); 開天's own target stays where it is pinned.
+                if (s.target().isAlive() && s.target() != task.featured) {
+                    Vec3 away = s.target().position().subtract(task.anchor);
+                    away = new Vec3(away.x, 0, away.z);
+                    if (away.lengthSqr() > 1e-6) {
+                        away = away.normalize().scale(.35);
+                        s.target().push(away.x, .12, away.z);
+                        s.target().hurtMarked = true;
+                    }
+                }
+            }
         }
         if (age == SwordRainSequence.IMPACTS[0] && !task.impacted) { impact(task); return; }
         if (age == SwordRainSequence.IMPACTS[1]) { flank(task, 1); return; }
