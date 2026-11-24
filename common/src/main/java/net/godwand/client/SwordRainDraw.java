@@ -585,7 +585,8 @@ final class SwordRainDraw {
         double yr = Math.toRadians(f.yaw());
         Vec3 r = new Vec3(Math.cos(yr), 0, Math.sin(yr));
         int side = home.subtract(axis).dot(r) < 0 ? -1 : 1;
-        double y0 = home.y + 4, y1 = axis.y + CLOUD_BASE + 15, lane = hash(i, 104);
+        // On up through the storm and round 開天 hanging over it (owner, 2026-11-24: the coil should wind round the giant blade too).
+        double y0 = home.y + 4, y1 = finisherFrom(axis, axis).y + GIANT_LENGTH * .45, lane = hash(i, 104);
         double v = u * u * (2 - u) * .92 + .08 * u;
         double th0 = Math.atan2(f.anchor().z - axis.z, f.anchor().x - axis.x) + side * Math.PI / 2 + (hash(i, 107) - .5) * .45;
         Vec3 onSpiral = vortex(axis, th0, v, lane, y0, y1, v);
@@ -595,9 +596,9 @@ final class SwordRainDraw {
         return home.scale(1 - k).add(onSpiral.scale(k));
     }
     /** A point on one strand of the helix round {@code axis}: {@code turn} sets how far round, {@code up} how far up it is (0..1); {@code lane}
-     *  spreads the blades a little across the ribbon. The coil draws in a little as it climbs. */
+     *  spreads the blades a little across the ribbon. The coil draws in as it climbs until it hugs the giant blade (half its width 12). */
     private static Vec3 vortex(Vec3 axis, double th0, double turn, double lane, double y0, double y1, double up) {
-        double r = (24 + 7 * lane) * (1 - .55 * up * up) + 3, th = th0 + turn * Math.PI * 5;
+        double r0 = 27 + 7 * lane, r = r0 + (15 + 4 * lane - r0) * up * up, th = th0 + turn * Math.PI * 7;
         return new Vec3(axis.x + Math.cos(th) * r, y0 + (y1 - y0) * up + (lane - .5) * 4, axis.z + Math.sin(th) * r);
     }
 

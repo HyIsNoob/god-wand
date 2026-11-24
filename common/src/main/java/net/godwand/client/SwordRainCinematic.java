@@ -143,7 +143,8 @@ public final class SwordRainCinematic {
             //    wall as the two rivers of blades pour in over the field, then tilting up and rising up the middle as they wind round and round the
             //    lens, turning with them, the storm closing overhead.
             new Cut("A7 inside the coil", A6 + HUSH, F2, 1.25, (g, u, t) -> {
-                double k = ease(u), lift = 2.5 + 30 * k * k, pitch = Math.toRadians(8 + 74 * ease(Math.min(1, u * 1.25)));
+                // Ends looking straight up the axis (owner, 2026-11-24): the coil centred in the frame, winding up round 開天 overhead.
+                double k = ease(u), lift = 2.5 + 45 * k * k, pitch = Math.toRadians(8 + 81 * ease(Math.min(1, u * 1.2)));
                 double turn = 2.6 * u * u + .3 * u;
                 Vec3 h = g.home(), spun = new Vec3(h.x * Math.cos(turn) - h.z * Math.sin(turn), 0, h.x * Math.sin(turn) + h.z * Math.cos(turn));
                 Vec3 o = g.above(g.p().add(0, lift, 0), 2.5);
