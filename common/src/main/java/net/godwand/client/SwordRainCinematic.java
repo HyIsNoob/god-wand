@@ -104,9 +104,15 @@ public final class SwordRainCinematic {
             //    it (the frame breaks: the cut).
             new Cut("A2 from the ground", A2, A3, 1.5, (g, u, t) -> {
                 // Knocked back a little each time a sword strikes close by, settling forward again (owner, 2026-11-23).
-                Vec3 back = SwordRainDraw.straight(g.f().yaw());
-                Vec3 o = SwordRainDraw.lensCam(g.f(), g.ground(), t).add(new Vec3(back.x, 0, back.z).normalize().scale(SwordRainCinematic.recoil));
-                return look(o, o.subtract(back.scale(40)));
+                Vec3 back = SwordRainDraw.straight(g.f().yaw()), flatBack = new Vec3(back.x, 0, back.z).normalize();
+                Vec3 o = SwordRainDraw.lensCam(g.f(), g.ground(), Math.min(t, SwordRainDraw.LENS_HIT)).add(flatBack.scale(SwordRainCinematic.recoil));
+                double s = t - SwordRainDraw.LENS_HIT;
+                if (s <= 0) return look(o, o.subtract(back.scale(40)));
+                // Struck (owner, 2026-11-23): knocked back off its feet - hurled back and up, flipping over backwards as the glass flies.
+                double k = 1 - Math.exp(-s / 3.2), flip = Math.min(1, s / SwordRainDraw.TUMBLE) * Math.toRadians(210);
+                Vec3 at = o.add(flatBack.scale(9 * k)).add(0, 3.5 * Math.sin(Math.PI * Math.min(1, s / SwordRainDraw.TUMBLE)) + .8 * k, 0);
+                Vec3 fwd = flatBack.scale(-1), dir = fwd.scale(Math.cos(flip)).add(0, Math.sin(flip), 0);
+                return look(at, at.add(dir.scale(10)));
             }),
             // 3. Wide and high to one side: the whole field under the rain, the wall still firing.
             new Cut("A3 the scale", A3, A4, 1.05, (g, u, t) -> look(g.rel(g.a(), 40 + 10 * u, -150, 32), g.rel(g.a(), 85, 0, 4))),
@@ -328,7 +334,9 @@ public final class SwordRainCinematic {
         // Looking up through the storm, the view turns slowly.
         boolean skim = false;  // owner, 2026-11-23: no skim shots any more
         double age = f == null ? 0 : f.phase() == 0 ? f.age() : f.attackAge();
-        GodWandCinematicEngine.dutch = f != null && active() && f.attackAge() >= TUNNEL && f.attackAge() < F3 ? (float) ((f.attackAge() - TUNNEL) * 2.2)
+        double tumble = f == null ? -1 : f.attackAge() - SwordRainDraw.LENS_HIT;
+        GodWandCinematicEngine.dutch = f != null && active() && tumble >= 0 && tumble < SwordRainDraw.TUMBLE ? (float) (tumble * tumble * 1.6)  // rolling as it goes over
+                : f != null && active() && f.attackAge() >= TUNNEL && f.attackAge() < F3 ? (float) ((f.attackAge() - TUNNEL) * 2.2)
                 // The fast sideways skims (owner, 2026-11-23): leaning and rocking as they race, the frame smeared along the way they move.
                 // Owner, 2026-11-23: not rocking - one lean to the side, held, as if banking past.
                 // Banked from its first frame and rolling a little with the sway, like a drone in a turn.
@@ -338,6 +346,14 @@ public final class SwordRainCinematic {
         if (!active()) return null;
         var level = client.level;
         var pose = cameraFor(f, (x, z) -> level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)));
+        // On uneven land a shot can sink into a hill (owner, 2026-11-23): lift the camera clear of the ground round it.
+        if (pose != null) {
+            Vec3 p = pose.position();
+            double floor = Double.NEGATIVE_INFINITY;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)
+                floor = Math.max(floor, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(p.x + dx * .9), Mth.floor(p.z + dz * .9)));
+            if (p.y < floor + 1.4) pose = new AtomicCinematic.Pose(new Vec3(p.x, floor + 1.4, p.z), pose.yaw(), pose.pitch());
+        }
         // The last shot glides into the caster's own eyes, so the cut back to play is a move, not a jump (owner, 2026-11-23).
         double home = f.attackAge() - (FINISH_TO - HOME_TICKS);
         if (pose != null && home > 0 && client.player != null) {
@@ -349,7 +365,10 @@ public final class SwordRainCinematic {
 
     /** The lens breaking: a white flash and cracks running out from the middle of the frame, thick near the centre. */
     static void shatter(GuiGraphics g, int width, int height, double t) {
-        g.fill(0, 0, width, height, ((int) (200 * (1 - t / 3)) << 24) | 0xFFF6E0);
+        if (t < 3) g.fill(0, 0, width, height, ((int) (200 * (1 - t / 3)) << 24) | 0xFFF6E0);
+        // The broken glass: shards of the frame torn away and flung outward, turning and dimming, while the camera tumbles behind them.
+        shards(g, width, height, t);
+        if (t >= 4) return;
         int cx = width / 2, cy = height / 2;
         for (int i = 0; i < 16; i++) {
             double a = i * Math.PI * 2 / 16 + Math.sin(i * 7.3) * .2, x = cx, y = cy;
@@ -362,6 +381,32 @@ public final class SwordRainCinematic {
                 x = nx; y = ny;
             }
         }
+    }
+    private static void shards(GuiGraphics g, int width, int height, double t) {
+        var m = g.pose().last().pose();
+        var b = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+        double cx = width / 2.0, cy = height / 2.0, R = Math.hypot(cx, cy);
+        double fade = Math.max(0, 1 - t / SwordRainDraw.TUMBLE);
+        int n = 0;
+        for (int i = 0; i < 28; i++) {
+            double th = (i + .5 * hash01(i, 41)) * Math.PI * 2 / 28, r0 = R * (.08 + .6 * hash01(i, 42)), size = R * (.05 + .09 * hash01(i, 43));
+            double fly = r0 + t * t * R * (.012 + .02 * hash01(i, 44)), spin = t * (.2 + .4 * hash01(i, 45)) * (i % 2 == 0 ? 1 : -1);
+            double px = cx + Math.cos(th) * fly, py = cy + Math.sin(th) * fly;
+            float[] xs = new float[4], ys = new float[4];
+            for (int k = 0; k < 4; k++) {
+                double a = spin + th + k * Math.PI / 2 + (hash01(i * 4 + k, 46) - .5) * .9, rr = size * (k == 3 ? .25 : .6 + .5 * hash01(i * 4 + k, 47));
+                xs[k] = (float) (px + Math.cos(a) * rr); ys[k] = (float) (py + Math.sin(a) * rr);
+            }
+            int alpha = (int) (fade * (110 + 80 * hash01(i, 48)));
+            for (int k = 0; k < 4; k++) b.addVertex(m, xs[k], ys[k], 0).setColor(255, 246, 225, k == 3 ? alpha / 3 : alpha);
+            n++;
+        }
+        var mesh = b.build();
+        if (mesh == null || n == 0) return;
+        RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
+        RenderSystem.disableBlend();
     }
     private static void line(GuiGraphics g, double x0, double y0, double x1, double y1, int w, int color) {
         int n = (int) Math.max(1, Math.hypot(x1 - x0, y1 - y0));
@@ -504,7 +549,7 @@ public final class SwordRainCinematic {
         }
         // The sword into the lens: the frame breaks for three ticks (the cut to the next shot).
         double lens = f.attackAge() - SwordRainDraw.LENS_HIT;
-        if (lens >= 0 && lens < 3 && directing()) shatter(graphics, width, height, lens);
+        if (lens >= 0 && lens < SwordRainDraw.TUMBLE && directing()) shatter(graphics, width, height, lens);
         double k = kaitian(f, true, GodWandConfig.CLIENT.impactFrames);
         if (k <= 0) return;
         double pop = 1 + .25 * Math.max(0, 1 - (f.attackAge() - KAITIAN_FROM) / 4);

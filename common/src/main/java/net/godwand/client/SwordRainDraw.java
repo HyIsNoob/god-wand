@@ -190,6 +190,18 @@ final class SwordRainDraw {
             double ex = 1 + .07 * Math.sin(spin * 1.7 + k * 2), ey = 1 + .07 * Math.cos(spin * 1.3 + k * 2);  // a liquid wobble
             ringDisc(e, c.add(normal.scale(.02 * (k + 1))), x.scale(sc * ex), y.scale(sc * ey), alpha * Math.sin(Math.PI * ph) * .85);
         }
+        // A star of light at the heart of the near ones, turning slowly.
+        if (rings > 1) {
+            float su0 = su(608), sv0 = sv(32);
+            for (int k = 0; k < 2; k++) {
+                double th = spin * .3 + k * Math.PI / 2;
+                Vec3 along = a.scale(Math.cos(th)).add(b.scale(Math.sin(th))), across = b.scale(Math.cos(th)).subtract(a.scale(Math.sin(th)));
+                Vec3 l = along.scale(size * 1.5), w = across.scale(size * .035), p = c.add(normal.scale(.1));
+                e.vertex(p.subtract(l), 0xFFF4D2, 0, su0, sv0); e.vertex(p.subtract(w), 0xFFF4D2, alpha * .7, su0, sv0);
+                e.vertex(p.add(l), 0xFFF4D2, 0, su0, sv0); e.vertex(p.add(w), 0xFFF4D2, alpha * .7, su0, sv0);
+                e.quads++;
+            }
+        }
         // Opening: one great ring thrown out.
         if (ripple > 0 && ripple < 1) ringDisc(e, c.add(normal.scale(.08)), x.scale(size * (.5 + ripple * 1.4)), y.scale(size * (.5 + ripple * 1.4)), alpha * (1 - ripple));
     }
@@ -551,7 +563,9 @@ final class SwordRainDraw {
         return lensSpot(f, ground).add(new Vec3(-Math.cos(y), 0, -Math.sin(y)).scale(-2.5 + 5 * u));
     }
     /** Tick (after the command) the last of the lens swords reaches the lens: the frame breaks there (see SwordRainCinematic). */
-    static final int LENS_HIT = A3 - 3;
+    /** Ticks the camera tumbles after the sword strikes the lens, before the cut. */
+    static final int TUMBLE = 12;
+    static final int LENS_HIT = A3 - TUMBLE;
     /** Swords striking the ground round the A2 camera, nearer and nearer, and the last one straight into it. */
     static void lensSwords(Emit e, Frame f, Ground ground) {
         double c = f.attackAge();
@@ -1371,6 +1385,15 @@ final class SwordRainDraw {
             // Pommel up, a third of the blade in the ground.
             Vec3 base = p.at().subtract(p.dir().scale(p.length() * .66));
             int seed = (int) Math.abs(Math.floor(p.at().x * 7 + p.at().z * 13));
+            // Where it strikes, close to the lens: a ring of light runs out over the ground and sparks jump.
+            if (age < 9 && p.at().distanceToSqr(eye) < 60 * 60) {
+                double k = age / 9, rr = .4 + 2.6 * k;
+                ringDisc(e, p.at().add(0, .08, 0), new Vec3(rr, 0, 0), new Vec3(0, 0, rr), .8 * (1 - k));
+                for (int j = 0; j < 6; j++) {
+                    double th = j * Math.PI / 3 + seed, sp = .25 + .2 * hash(seed + j, 311);
+                    e.glint(p.at().add(Math.cos(th) * sp * age, .05 + age * (.35 - .04 * age), Math.sin(th) * sp * age), .12, .9 * (1 - k), j % 2 == 0 ? WHITE : GOLD);
+                }
+            }
             // Going: the whole sword stays, flickering and fading as it lifts a little, while it sheds its motes (owner: no shrinking).
             if (d < 1) shown(e, base.add(0, d * .8, 0), p.dir(), p.length(), .75 * a * (1 - d), 0, 1, seed);
             if (d > 0) crumble(e, base, p.dir(), p.length(), d, CRUMBLE, seed, GOLD);
