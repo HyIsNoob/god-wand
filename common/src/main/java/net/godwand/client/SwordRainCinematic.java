@@ -118,11 +118,20 @@ public final class SwordRainCinematic {
             // 3. Wide and high to one side: the whole field under the rain, the wall still firing.
             new Cut("A3 the scale", A3, A4, 1.05, (g, u, t) -> look(g.rel(g.a(), 40 + 10 * u, -150, 32), g.rel(g.a(), 85, 0, 4))),
             // 4. Close on the creature that is hit from every side, bristling with swords.
-            new Cut("A4 bristling", A4, A5, .8, (g, u, t) -> look(g.above(g.p().add(g.home().scale(7 - 1.5 * u)).add(g.r().scale(3)).add(0, 2.5, 0), 2), g.p().add(0, 1.2, 0))),
+            //    (owner, 2026-11-24: redone) Low, circling the creature the whole time so the swords come at it from every side; at each stab the
+            //    lens snaps in close on the hit and eases back out, nearer each time, and on the last it holds tight and low looking up at it.
+            new Cut("A4 bristling", A4, A5, .8, (g, u, t) -> {
+                double punch = 0;
+                for (int st : SwordRainCinematic.STABS) if (t >= st) punch = Math.max(punch, Math.exp(-(t - st) / 3.5));
+                double a = -1.1 + 2.3 * ease(u), rad = 9 - 3.5 * u - 3 * punch;
+                Vec3 dir = g.home().scale(Math.cos(a)).add(g.r().scale(Math.sin(a)));
+                Vec3 o = g.above(g.p().add(dir.scale(rad)).add(0, .7 + .9 * Math.sin(u * Math.PI) - .4 * punch, 0), 1.2);
+                return look(o, g.p().add(dir.scale(-.6 * punch)).add(0, 1.3 + .3 * punch, 0));
+            }),
             // 5. Far down the field looking back at the wall as it pours its swords at the lens.
             new Cut("A5 the wall firing", A5, A6, 1.0, (g, u, t) -> look(g.above(g.rel(g.a(), 190 - 15 * u, 8, 10), 4), g.rel(g.a(), 0, 0, WALL_UP - 4))),
             // 6. Wide and to the side: every portal lets its last sword go and they flow up together in rivers into the storm over the target.
-            new Cut("A6 the river of swords", A6, F1, 1.0, (g, u, t) -> {
+            new Cut("A6 the river of swords", A6, A6 + HUSH, 1.0, (g, u, t) -> {
                 // The rain stops; a beat of silence on the wall, every portal holding its last sword (HUSH), the camera creeping in; then they all go
                 // up together and the camera tilts up with them as they climb away into the storm (owner, 2026-11-23).
                 Vec3 w = wallCentre(g);
@@ -130,8 +139,16 @@ public final class SwordRainCinematic {
                 Vec3 o = g.above(w.add(g.fw().scale(95 - 18 * u)).add(g.r().scale(-75 + 8 * u)).add(0, -18, 0), 3);
                 return look(o, w.add(g.fw().scale(40)).add(0, 4 + 100 * up, 0));
             }),
-            // 7. Under the storm as the sky closes over.
-            new Cut("F1 the sky closes", F1, F2, 1.05, (g, u, t) -> look(g.above(g.p().add(g.home().scale(70 - 6 * u)).add(0, 2, 0), 2), g.p().add(0, CLOUD_BASE, 0))),
+            // 7. Inside the coil (owner, 2026-11-24: the rise needed a better shot): at the foot of the helix over the target, looking back at the
+            //    wall as the two rivers of blades pour in over the field, then tilting up and rising up the middle as they wind round and round the
+            //    lens, turning with them, the storm closing overhead.
+            new Cut("A7 inside the coil", A6 + HUSH, F2, 1.25, (g, u, t) -> {
+                double k = ease(u), lift = 2.5 + 30 * k * k, pitch = Math.toRadians(8 + 74 * ease(Math.min(1, u * 1.25)));
+                double turn = 2.6 * u * u + .3 * u;
+                Vec3 h = g.home(), spun = new Vec3(h.x * Math.cos(turn) - h.z * Math.sin(turn), 0, h.x * Math.sin(turn) + h.z * Math.cos(turn));
+                Vec3 o = g.above(g.p().add(0, lift, 0), 2.5);
+                return look(o, o.add(spun.scale(Math.cos(pitch) * 10)).add(0, Math.sin(pitch) * 10, 0));
+            }),
             // 8. Low and far, looking up: the giant sword comes down out of the cloud, slowly, then faster and faster against the wind, tearing it open.
             new Cut("F2 the sword comes down", F2, F3, .8, (g, u, t) -> {
                 // One move, no cut (owner, 2026-11-23: the blade was lost between two shots): from low and far, the lens on the storm right over the
@@ -339,6 +356,8 @@ public final class SwordRainCinematic {
         double age = f == null ? 0 : f.phase() == 0 ? f.age() : f.attackAge();
         double tumble = f == null ? -1 : f.attackAge() - SwordRainDraw.LENS_HIT;
         GodWandCinematicEngine.dutch = f != null && active() && tumble >= 0 && tumble < SwordRainDraw.TUMBLE ? (float) (100 * ease(tumble / SwordRainDraw.TUMBLE))  // rolling as it goes over, not spinning
+                // Inside the coil: the frame rolls with the blades winding round it.
+                : f != null && active() && f.attackAge() >= A6 + HUSH && f.attackAge() < F2 ? (float) (14 * ease((f.attackAge() - A6 - HUSH) / (double) (F2 - A6 - HUSH)))
                 : f != null && active() && f.attackAge() >= TUNNEL && f.attackAge() < F3 ? (float) ((f.attackAge() - TUNNEL) * 2.2)
                 // The fast sideways skims (owner, 2026-11-23): leaning and rocking as they race, the frame smeared along the way they move.
                 // Owner, 2026-11-23: not rocking - one lean to the side, held, as if banking past.

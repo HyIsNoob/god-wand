@@ -15,7 +15,7 @@ public final class SwordRainSequence {
     public enum Phase { BUILD, WAIT, ATTACK, END }
 
     /** Ticks: the build (click 1 on), the rain after the command, the 開天 finisher right after it, and the way down. */
-    public static final int BUILD_TICKS = 260, ATTACK_TICKS = 250, FINISH_FROM = 250, FINISH_TO = 495, END_TICKS = 40;  // owner: a second longer before the camera goes home
+    public static final int BUILD_TICKS = 260, ATTACK_TICKS = 250, FINISH_FROM = 250, FINISH_TO = 515, END_TICKS = 40;  // owner (twice): another second before the camera goes home
     /** Blocks the caster rises over B1..B2 and stays at until the end. */
     public static final int HOVER = 20, MAX_TASKS_PER_WORLD = 4;
     /** Build beats (owner's script, 2026-11-23): rising with arms crossed (B1..B2); close on the face, pulling out, the arms thrown up at BANG and the
