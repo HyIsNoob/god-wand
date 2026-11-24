@@ -217,6 +217,7 @@ public final class SwordRainRenderer {
         }
         planBloom(pose, camera, frames, partial);
         Vec3 eye = camera.getPosition();
+        SwordRainDraw.view = new Vec3(camera.getLookVector());
         SwordRainDraw.Ground ground = (x, z) -> groundY(x, z, Double.NaN);
         RenderSystem.enableBlend(); RenderSystem.enableDepthTest(); RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);

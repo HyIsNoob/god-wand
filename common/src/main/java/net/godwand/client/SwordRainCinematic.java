@@ -109,7 +109,8 @@ public final class SwordRainCinematic {
                 double s = t - SwordRainDraw.LENS_HIT;
                 if (s <= 0) return look(o, o.subtract(back.scale(40)));
                 // Struck (owner, 2026-11-23): knocked back off its feet - hurled back and up, flipping over backwards as the glass flies.
-                double k = 1 - Math.exp(-s / 5), flip = ease(Math.min(1, s / SwordRainDraw.TUMBLE)) * Math.toRadians(200);
+                // Thrown onto its back, looking up into the sky - not over the top (going past straight up the view would turn round at once).
+                double k = 1 - Math.exp(-s / 5), flip = ease(Math.min(1, s / SwordRainDraw.TUMBLE)) * Math.toRadians(84);
                 Vec3 at = o.add(flatBack.scale(9 * k)).add(0, 3.5 * Math.sin(Math.PI * Math.min(1, s / SwordRainDraw.TUMBLE)) + .8 * k, 0);
                 Vec3 fwd = flatBack.scale(-1), dir = fwd.scale(Math.cos(flip)).add(0, Math.sin(flip), 0);
                 return look(at, at.add(dir.scale(10)));

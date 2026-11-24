@@ -171,7 +171,7 @@ final class SwordRainDraw {
     }
     static final int SHADE = 0x8F8371;
     /** Ticks the command's wave takes to run from the caster to the wall's far rim. */
-    static final double ACT_SPREAD = 22;
+    static final double ACT_SPREAD = 22, DIM_DELAY = 24;
     /** Past this the small swords are drawn as soft streaks. */
     static final double FAR_SWORD = 55;
     /** Pieces a giant blade is drawn in, lengthwise, so it can break up. */
@@ -454,7 +454,7 @@ final class SwordRainDraw {
                 fired++;
                 if (e.glow() && c < 4 && home.distanceToSqr(e.eye) < 160 * 160)
                     e.sprite(home.add(dir.scale(1.5)), 2.2 + c * .8, .7 * (1 - c / 4) * out, c < 1 ? WHITE : CORE, GateAtlas.GLOW);  // the flash as it fires
-                double land = landing(home, fly, ground, f.anchor().y), path = (home.y - land) / -fly.y, T = fallTicks(path);
+                double land = landingOf(f, j, home, fly, ground), path = (home.y - land) / -fly.y, T = fallTicks(path);
                 if (c < T) {
                     Vec3 p = home.add(fly.scale(c / T * path));
                     double dist = p.distanceTo(e.eye);
@@ -486,18 +486,39 @@ final class SwordRainDraw {
                     Vec3 spray = dir.scale(.5 + .2 * m).add(Math.cos(th) * m * .18, Math.sin(th) * m * .18 + m * .05, 0);
                     e.sprite(home.add(spray), .35, .5 * (1 - m / 10) * out, q == 0 ? WHITE : GOLD, GateAtlas.GLOW);
                 }
-            if (close <= 0) return;
+            if (close <= 0 || behind(e, home, 6)) return;
             Vec3 shake = held > 0 ? new Vec3(Math.sin(f.age() * 1.3 + i * 1.7), Math.sin(f.age() * 1.7 + i), Math.cos(f.age() * 1.1 + i * .7)).scale(.012) : Vec3.ZERO;
             // The command runs through the wall as a wave from the caster outward (owner, 2026-11-23): each portal flares white-gold and swells
             // as it passes, then burns a little brighter than before.
             double act = f.attackAge() < 0 ? -1 : f.attackAge() - clamp01((born - WAVE) / SPREAD) * ACT_SPREAD;
-            double flare = act < 0 ? 0 : Math.exp(-act / 3.5), lit = act < 0 ? 1 : 1.25;
+            // ... and a second wave follows the same way a little later, settling them down softer (owner: less glare once they fire).
+            double flare = act < 0 ? 0 : Math.exp(-act / 3.5), lit = act < 0 ? 1 : 1.25 - .5 * smooth((act - DIM_DELAY) / 12);
             if (e.portals()) portal(e, home, dir, 2.3 * (.8 + .4 * hash(i, 291)) * open * (.25 + .75 * close) * (1 + .3 * flare),  // owner's reference
                         Math.min(1, .55 * lit * (1 + 1.2 * flare)) * open * Math.sqrt(close) * out, since * .04 + i - (1 - close) * 3, since / 16);
             if (e.glow() && flare > .05) e.sprite(home, 3.5 * (1 + flare), .55 * flare * out, flare > .6 ? WHITE : CORE, GateAtlas.GLOW);
             if (e.swords()) shown(e, home.add(shake), waiting, SKY_SWORD, out, 0, held, i + fired);
             else if (e.glow()) rays(e, home, dir, open * close * out, f.age() + i * 3);
         }
+    }
+
+    /** The camera's look direction this frame (set by the renderer; null in tests): what is wholly behind it is not drawn. */
+    static volatile Vec3 view;
+    static boolean behind(Emit e, Vec3 p, double radius) {
+        Vec3 v = view;
+        return v != null && p.subtract(e.eye).dot(v) < -radius;
+    }
+    /** Where shot j of this cast comes down, worked out once (it does not change) instead of every frame in every pass. */
+    private static long landCast = Long.MIN_VALUE;
+    private static double[] landCache = new double[0];
+    static double landingOf(Frame f, int j, Vec3 home, Vec3 fly, Ground ground) {
+        int total = f.skySwords() * SHOTS;
+        long key = f.startedAt() * 31 + f.casterId();
+        if (ground == null) return landing(home, fly, null, f.anchor().y);
+        if (key != landCast || landCache.length != total) { landCast = key; landCache = new double[total]; java.util.Arrays.fill(landCache, Double.NaN); }
+        if (j < 0 || j >= total) return landing(home, fly, ground, f.anchor().y);
+        double v = landCache[j];
+        if (Double.isNaN(v)) landCache[j] = v = landing(home, fly, ground, f.anchor().y);
+        return v;
     }
 
     /** The light a flying sword drags (glow pass, added): a hot tapering streak from its point back along its line, and a glint on the point up close. */
