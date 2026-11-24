@@ -26,8 +26,30 @@ final class GateNight {
     static long toMidnight(long time) { return Math.floorMod(MIDNIGHT - time + DAY / 2, DAY) - DAY / 2; }
     /** The day time to show at depth {@code k}. */
     static long shown(long truth, double k) {
-        long t = truth + Math.round(toMidnight(truth) * GateDraw.clamp01(k));
+        long t = truth + Math.round(toMidnight(truth) * along(truth, GateDraw.clamp01(k)));
         return t < 0 ? t + DAY : t;
+    }
+    /** How far along the way to midnight to show depth {@code k}: so far that the sky's light has fallen by the share k (owner, 2026-11-24: the
+     *  sky came back unevenly - the clock's own dusk is a short stretch of the day, so moving it evenly the light jumped there). Linear where
+     *  the light does not change (already night). */
+    static double along(long truth, double k) {
+        if (k <= 0 || k >= 1) return k;
+        long to = toMidnight(truth);
+        double b0 = skyLight(truth), b1 = skyLight(truth + to);
+        if (Math.abs(b0 - b1) < .05) return k;
+        double want = b0 + (b1 - b0) * k, lo = 0, hi = 1;
+        for (int i = 0; i < 24; i++) {
+            double mid = (lo + hi) / 2, b = skyLight(truth + to * mid);
+            if ((b - want) * (b1 - b0) > 0) hi = mid; else lo = mid;  // past the light wanted: come back
+        }
+        return (lo + hi) / 2;
+    }
+    /** The game's own sky light at day time {@code time}, 0..1 (its celestial angle as the dimension computes it). */
+    static double skyLight(double time) {
+        double f = (time / DAY - .25) % 1;
+        if (f < 0) f += 1;
+        double angle = (f * 2 + (.5 - Math.cos(f * Math.PI) / 2)) / 3;
+        return GateDraw.clamp01(Math.cos(angle * Math.PI * 2) * 2 + .5);
     }
     /** The true day time, given the clock as found this tick: our own value (ticked on by the client or not) means the truth moved on by as much; anything else
      *  is the server's word. */

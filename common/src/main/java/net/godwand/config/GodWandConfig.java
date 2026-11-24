@@ -144,7 +144,7 @@ public final class GodWandConfig {
         public String swordTargetMode = "hostile";
         public int swordTargetRadius = 224;
         public int swordWaitTicks = 139;
-        public int swordSkySwords = 1800;
+        public int swordSkySwords = 1200;  // owner, 2026-11-24: the wall was too crowded
         public boolean swordTerrainDamage = true;
         public int swordFissureLength = 160;
 
@@ -204,7 +204,7 @@ public final class GodWandConfig {
             if(!"hostile".equals(swordTargetMode)&&!"all".equals(swordTargetMode))swordTargetMode="hostile";
             swordTargetRadius=Mth.clamp(swordTargetRadius,8,256);
             swordWaitTicks=Mth.clamp(swordWaitTicks,40,1200);
-            swordSkySwords=Mth.clamp(swordSkySwords,500,2500);  // owner, 2026-11-23: fewer, bigger portals for the frame rate
+            swordSkySwords=Mth.clamp(swordSkySwords,500,1300);  // owner, 2026-11-24: fewer portals, further apart (a saved 1800 comes down too)
             swordFissureLength=Mth.clamp(swordFissureLength,8,160);
             fugaShockwaveDamageMultiplier=finiteClamp(fugaShockwaveDamageMultiplier,0,1000,.08f);
             blueCooldownTicks=Mth.clamp(blueCooldownTicks,0,72000);

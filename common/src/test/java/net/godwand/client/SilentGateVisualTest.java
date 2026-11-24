@@ -448,6 +448,11 @@ class SilentGateVisualTest {
         assertEquals(18000, GateNight.shown(6000, 1));
         assertEquals(Math.floorMod(GateNight.MIDNIGHT, GateNight.DAY), Math.floorMod(GateNight.shown(1000, 1), GateNight.DAY));
         assertTrue(GateNight.shown(1000, 1) >= 0);
+        // Halfway down, the sky's light is halfway down (not half the clock: the dusk is a short stretch of it).
+        double b0 = GateNight.skyLight(6000), b1 = GateNight.skyLight(18000);
+        assertEquals((b0 + b1) / 2, GateNight.skyLight(GateNight.shown(6000, .5)), .03);
+        assertTrue(GateNight.skyLight(GateNight.shown(6000, .25)) > GateNight.skyLight(GateNight.shown(6000, .5))
+                && GateNight.skyLight(GateNight.shown(6000, .5)) > GateNight.skyLight(GateNight.shown(6000, .75)), "darker all the way down");
         // The client ticks our written value on by one (or not, with the daylight cycle off): the truth follows; a server packet replaces it.
         assertEquals(6001, GateNight.follow(6000, 18000, 18001));
         assertEquals(6000, GateNight.follow(6000, 18000, 18000));

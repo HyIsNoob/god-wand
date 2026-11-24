@@ -94,8 +94,8 @@ class SwordRainSequenceTest {
         assertEquals(0, hover(JUMP - .01, -1), 1e-9, "on the ground until the jump");
         assertEquals(HOVER, hover(JUMP, -1), 1e-9, "and up in an instant");
         assertEquals(HOVER, hover(BUILD_TICKS + 500, -1), 1e-9);
-        assertEquals(0, hover(BUILD_TICKS, END_TICKS), 1e-9);
-        assertTrue(hover(BUILD_TICKS, END_TICKS / 2.0) > 0);
+        assertEquals(0, hover(BUILD_TICKS, 0), 1e-9, "put straight down at the drop, no slow fall");
+        assertTrue(DROP_AT < FINISH_TO, "before the glide home ends");
     }
 
     @Test void fallTicksGrowWithHeight() {

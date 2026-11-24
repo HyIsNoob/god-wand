@@ -76,6 +76,8 @@ public final class SwordRainManager {
         return p != null && Double.isFinite(p.x) && Double.isFinite(p.y) && Double.isFinite(p.z) && Math.hypot(p.x - anchor.x, p.z - anchor.z) <= radius;
     }
 
+    /** How far from the aimed point the toughest creature is looked for, to be the close shot's and 開天's target. */
+    static final double FEATURE_SNAP = 20;
     /** Where 開天 lands: what the crosshair found, else the featured target, else the field centre in front of the caster. */
     static Vec3 finisherPoint(Vec3 anchor, double radius, Vec3 aimed, Vec3 featured, Vec3 fieldCentre) {
         if (usable(aimed, anchor, radius)) return aimed;
@@ -177,11 +179,14 @@ public final class SwordRainManager {
             var blockHit = task.world.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, task.caster));
             if (blockHit.getType() == HitResult.Type.BLOCK) aimed = blockHit.getLocation();
         }
-        if (aimed == null || task.featured == null) {
-            var alive = task.candidates.stream().filter(LivingEntity::isAlive).toList();
-            LivingEntity best = SilentGateTargets.featured(alive, LivingEntity::getMaxHealth, e -> e.position().distanceToSqr(task.anchor),
+        if (task.featured == null) {
+            // The toughest creature near where the caster aimed (or anywhere, aiming at nothing) is kept for the close shot (owner, 2026-11-24):
+            // the rain spares it, the censor shot's swords kill it, and 開天 comes down on its spot.
+            Vec3 near = aimed;
+            var alive = task.candidates.stream().filter(e -> e.isAlive() && (near == null || e.position().distanceTo(near) <= FEATURE_SNAP)).toList();
+            LivingEntity best = SilentGateTargets.featured(alive, LivingEntity::getMaxHealth, e -> e.position().distanceToSqr(near == null ? task.anchor : near),
                     e -> task.world.canSeeSky(e.blockPosition()));
-            if (aimed == null && best != null) task.featured = best;
+            if (best != null) { task.featured = best; aimed = best.position(); }
         }
         Vec3 ahead = task.anchor.add(-Math.sin(Math.toRadians(task.yaw)) * 24, 0, Math.cos(Math.toRadians(task.yaw)) * 24);
         Vec3 centre = new Vec3(ahead.x, task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(ahead.x), (int) Math.floor(ahead.z)), ahead.z);
@@ -206,7 +211,7 @@ public final class SwordRainManager {
             if (invalid(task)) { it.remove(); cancelled(task); continue; }
             boolean early = task.phase == Phase.BUILD || task.phase == Phase.WAIT;
             long age = now - (early ? task.started : task.commandedAt);
-            double endAge = task.phase == Phase.END ? age - SwordRainSequence.FINISH_TO : -1;
+            double endAge = !early && age >= SwordRainSequence.DROP_AT ? age - SwordRainSequence.DROP_AT : -1;
             pin(task, now - task.started, endAge);
             if (task.phase == Phase.BUILD && age == SwordRainSequence.BANG) fx(task, task.anchor, .8f, 16);
             if (task.phase == Phase.ATTACK) attack(task, (int) age, now);
@@ -272,6 +277,9 @@ public final class SwordRainManager {
         var hits = new ArrayList<Double>();
         // The finisher's own target is spared by the rain; in the close-up (A4) a few swords still pin it, for show only.
         if (featured != null && age >= SwordRainSequence.A4 && age < SwordRainSequence.A5 && age % 3 == 0) add(task, featured, 0, ids, hits, now);
+        // ... and the last of the censor shot's swords kills it (owner, 2026-11-24: kept for that shot, killed there).
+        if (featured != null && age == SwordRainSequence.A5 - 1)
+            SpellDamage.hurt(featured, task.world.damageSources().indirectMagic(task.caster, task.caster), cfg.swordFinisherDamage * cfg.damageMultiplier);
         if (falling > 0) {
             var pool = task.candidates.stream().filter(e -> e != featured && e.isAlive() && !e.isRemoved()).toList();
             var picks = SilentGateTargets.pick(pool, task.anchor, Math.min(falling, SwordRainPayload.MAX_HITS - ids.size()), task.seed + age);

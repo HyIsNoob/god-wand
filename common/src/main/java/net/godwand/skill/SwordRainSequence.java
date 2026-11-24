@@ -26,7 +26,7 @@ public final class SwordRainSequence {
      *  EMERGE_TICKS to slide out (slowly), only HALF of it (a part of the blade, no more). */
     public static final int SPREAD = 115, EMERGE = 15, EMERGE_TICKS = 30;
     /** Each portal fires this many swords, a new one sliding out after each shot (owner: more swords, a longer attack). */
-    public static final int SHOTS = 3;  // owner, 2026-11-23: fewer portals, each firing more
+    public static final int SHOTS = 4;  // owner, 2026-11-24: fewer portals again, so each fires one more to keep the rain as thick
     public static final double HALF = .45;
     /** Attack beats (ticks after the command): the hands thrust down beside the caster; low on the ground looking up as swords strike round the lens and
      *  one into it; the scale of it; creatures bristling with swords; the scale again; the last swords stream up into the sky (A6..F1). */
@@ -62,9 +62,12 @@ public final class SwordRainSequence {
     /** The second rain lands in a wave running out from the giant blades: its swords start falling FALL_LEAD after FINALE, the farthest WAVE_TICKS
      *  later, each falling FINALE_FALL ticks. */
     public static final int FALL_LEAD = 4, WAVE_TICKS = 16, FINALE_FALL = 9;
-    public static double hover(double buildAge, double endAge) {
-        double up = buildAge < JUMP ? 0 : HOVER;
-        return endAge < 0 ? up : up * (1 - smooth(endAge / END_TICKS));
+    /** Attack tick the caster is put straight back on the ground (owner, 2026-11-24: no slow fall), just before the last shot glides home to
+     *  their eyes, so the glide ends where they stand. */
+    public static final int DROP_AT = FINISH_TO - 40;
+    /** Blocks above the anchor: 0 before the jump, HOVER after, 0 again from the drop ({@code dropAge} >= 0, else -1). */
+    public static double hover(double buildAge, double dropAge) {
+        return dropAge >= 0 || buildAge < JUMP ? 0 : HOVER;
     }
 
 

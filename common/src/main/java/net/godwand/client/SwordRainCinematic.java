@@ -123,7 +123,7 @@ public final class SwordRainCinematic {
             new Cut("A4 bristling", A4, A5, .8, (g, u, t) -> {
                 double punch = 0;
                 for (int st : SwordRainCinematic.STABS) if (t >= st) punch = Math.max(punch, Math.exp(-(t - st) / 3.5));
-                double a = -1.1 + 2.3 * ease(u), rad = 9 - 3.5 * u - 3 * punch;
+                double a = -1.1 + 2.3 * ease(u), rad = 9 - 3.5 * u - 1.4 * punch;  // gentler punch-ins (owner, 2026-11-24: the shot jerked)
                 Vec3 dir = g.home().scale(Math.cos(a)).add(g.r().scale(Math.sin(a)));
                 Vec3 o = g.above(g.p().add(dir.scale(rad)).add(0, .7 + .9 * Math.sin(u * Math.PI) - .4 * punch, 0), 1.2);
                 return look(o, g.p().add(dir.scale(-.6 * punch)).add(0, 1.3 + .3 * punch, 0));
@@ -268,7 +268,7 @@ public final class SwordRainCinematic {
         if (lastCmd < 0 && cmd >= 0) GodWandCinematicEngine.addTrauma(.6f, 14);
         // Rising smoothly (owner, 2026-11-23: it stuttered): moved here on the client every tick along the same line the server holds it on.
         if (movementLocked() && client.player != null) {
-            Vec3 at = f.anchor().add(0, hover(age, cmd >= FINISH_TO ? cmd - FINISH_TO : -1), 0);
+            Vec3 at = f.anchor().add(0, hover(age, cmd >= DROP_AT ? cmd - DROP_AT : -1), 0);
             client.player.setPos(at.x, at.y, at.z);
         }
         // A1: the shaking as the swords pour out; the sword into the lens breaks the frame.
@@ -276,7 +276,7 @@ public final class SwordRainCinematic {
         if (cmd >= RAIN_FROM && cmd < A2 && (int) cmd != (int) lastCmd)
             GodWandCinematicEngine.addTrauma((float) (.02 + .14 * Math.pow((cmd - RAIN_FROM) / (double) (A2 - RAIN_FROM), 1.6)), 4);  // owner: lighter again
         if (lastCmd < SwordRainDraw.LENS_HIT && cmd >= SwordRainDraw.LENS_HIT) GodWandCinematicEngine.addTrauma(.9f, 12);
-        for (int st : STABS) if (lastCmd < st && cmd >= st) GodWandCinematicEngine.addTrauma(.42f, 5);
+        for (int st : STABS) if (lastCmd < st && cmd >= st) GodWandCinematicEngine.addTrauma(.25f, 5);
         // The wall lets every sword go at once after the pause: one heavy jolt (checked before lastCmd moves on).
         if (lastCmd < A6 + HUSH && cmd >= A6 + HUSH) GodWandCinematicEngine.addTrauma(.45f, 10);
         if (lastCmd < SwordRainDraw.HUSH_FLARE && cmd >= SwordRainDraw.HUSH_FLARE) GodWandCinematicEngine.addTrauma(.3f, 6);
@@ -312,7 +312,7 @@ public final class SwordRainCinematic {
         // A held use button is one click: holding it does not give the command the instant the wait begins.
         if (f.phase() == 0) client.options.keyUse.setDown(false);
         // B5: the caster's own view turns down onto the field (owner: looking down at the creatures), so the aiming view that follows is the same shot.
-        if (f.phase() == 0 && age >= B5 && age < BUILD_TICKS && directing() && client.player != null) {
+        if (f.phase() == 0 && age >= B5 - SETTLE && age < BUILD_TICKS && directing() && client.player != null) {
             client.player.setXRot(Mth.lerp(.12f, client.player.getXRot(), 32f));
             client.player.setYRot(Mth.rotLerp(.12f, client.player.getYRot(), f.yaw()));
         }
@@ -353,6 +353,14 @@ public final class SwordRainCinematic {
         // Waiting for the command: just behind and above the caster, looking where they look (down onto the field), so they can aim 開天.
         if (f != null && (f.phase() == WAIT || f.phase() == 0 && f.age() >= B5) && present(client, f) && !menuOpen(client) && directing() && client.player != null)
             return FugaCinematic.shoulder(client.player.getPosition(delta), client.player.getViewYRot(delta), client.player.getViewXRot(delta));
+        // Into the aiming view without a cut (owner, 2026-11-24): the wide flies in over its last SETTLE ticks and lands on the shoulder view itself.
+        if (f != null && f.phase() == 0 && f.age() >= B5 - SETTLE && f.age() < B5 && present(client, f) && !menuOpen(client) && directing()
+                && client.player != null && client.level != null) {
+            var lvl = client.level;
+            var wide = cameraFor(f, (x, z) -> lvl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)));
+            var shoulder = FugaCinematic.shoulder(client.player.getPosition(delta), client.player.getViewYRot(delta), client.player.getViewXRot(delta));
+            if (wide != null) return FugaCinematic.blend(wide, shoulder, (float) homeEase((f.age() - (B5 - SETTLE)) / SETTLE * HOME_TICKS));
+        }
         // The skimming shot leans over (a Dutch angle) and rocks.
         // Looking up through the storm, the view turns slowly.
         boolean skim = false;  // owner, 2026-11-23: no skim shots any more
@@ -383,14 +391,20 @@ public final class SwordRainCinematic {
         // after the glide home too, whose straight line can cut through a hill on the way (owner, 2026-11-24).
         if (pose != null && (home <= 0 || homeEase(home) < .9)) {
             Vec3 p = pose.position();
+            // Three blocks round, so it never drops into the cracks the blades tore open and looks through their walls. Each column counts less the
+            // further its centre is from the camera (a cone over the ground), so the floor slides up and down smoothly as the camera moves instead
+            // of stepping a whole block each time it passes a block's edge (owner, 2026-11-24: pulling back over hills it climbed in jerks).
             double floor = Double.NEGATIVE_INFINITY;
-            // Three blocks round, so it never drops into the cracks the blades tore open and looks through their walls.
-            for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++)
-                floor = Math.max(floor, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(p.x + dx), Mth.floor(p.z + dz)));
-            // Eased, quick to rise and slow to let go, so crossing a crack's edge is a lift, not a jump.
-            double need = Math.max(0, floor + 1.4 - p.y);
-            groundLift = need > groundLift ? groundLift + (need - groundLift) * .5 : groundLift + (need - groundLift) * .06;
-            if (groundLift > 1e-3) pose = new AtomicCinematic.Pose(new Vec3(p.x, p.y + Math.max(groundLift, need * .85), p.z), pose.yaw(), pose.pitch());
+            int bx = Mth.floor(p.x), bz = Mth.floor(p.z);
+            for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
+                double h = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx + dx, bz + dz);
+                double d = Math.hypot(bx + dx + .5 - p.x, bz + dz + .5 - p.z);
+                floor = Math.max(floor, h - .45 * Math.max(0, d - .7));
+            }
+            // And eased the same both ways, never snapping: the shot drifts up over a rise and settles after it.
+            double need = Math.max(0, floor + 1.6 - p.y);
+            groundLift += (need - groundLift) * (need > groundLift ? .22 : .08);
+            if (groundLift > 1e-3) pose = new AtomicCinematic.Pose(new Vec3(p.x, p.y + Math.max(groundLift, need - 1.2), p.z), pose.yaw(), pose.pitch());
         }
         return pose;
     }
@@ -475,6 +489,8 @@ public final class SwordRainCinematic {
         return 1;
     }
     static final int SKIM_BEAT = 6, HOME_TICKS = 36;
+    /** Ticks the wide flies in to the shoulder before the player aims (B5 - SETTLE .. B5). */
+    static final double SETTLE = 30;
     /** The stabs in the close shot (owner, 2026-11-23: anime impact frames, "xing xing xing"): attack ticks of each, closer and closer together. */
     static final int[] STABS = {A4 + 6, A4 + 13, A4 + 19, A4 + 24, A4 + 28, A4 + 31, A4 + 34, A4 + 36};
     /** Which stab is flashing now (-1 none): each holds its inked frame a tick and a half. */
@@ -491,9 +507,10 @@ public final class SwordRainCinematic {
         for (int j = 0; j < SwordRainDraw.CENSOR_SWORDS; j++) {
             double t = c - SwordRainDraw.censorHitAt(j), h = SwordRainDraw.censorHash(j, 471);
             if (t < 0) break;
-            if (h < .45) continue;  // about half the hits flip; the rest only jolt
-            double len = j % 4 == 0 ? 1.0 : .35;
-            if (t < len || h > .85 && t >= len + .3 && t < len + .6) return true;
+            // Owner, 2026-11-24: too much flicker - one hit in four flips, briefly, and only every other one of those a little longer.
+            if (h < .75) continue;
+            double len = j % 2 == 0 ? .7 : .3;
+            if (t < len) return true;
         }
         return false;
     }
