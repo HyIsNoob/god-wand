@@ -221,7 +221,10 @@ public final class SwordRainRenderer {
         SwordRainDraw.Ground ground = (x, z) -> groundY(x, z, Double.NaN);
         RenderSystem.enableBlend(); RenderSystem.enableDepthTest(); RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        Frame local = localFrame(partial);
+        boolean censor = SwordRainCinematic.censor(local);
         try {
+            if (censor) censorBackdrop(pose.last().pose(), camera, eye, local.finisher(), ground);
             // The solid giant swords first, writing depth, so light behind them does not show through.
             RenderSystem.depthMask(true); RenderSystem.defaultBlendFunc(); GateAtlas.bind();
             for (Frame f : frames) {
@@ -234,6 +237,7 @@ public final class SwordRainRenderer {
             Minecraft.getInstance().getTextureManager().getTexture(ATLAS).setFilter(true, false);
             RenderSystem.setShaderTexture(0, ATLAS);
             for (Frame f : frames) {
+                if (censor) break;  // the censor shot keeps nothing but silhouettes: no cloud, no light
                 BufferBuilder b = begin();
                 SwordRainDraw.emitScene(b, pose.last().pose(), f, eye, 3, ground, null, now);
                 draw(b);
@@ -241,6 +245,7 @@ public final class SwordRainRenderer {
             GateAtlas.bindGlow();
             RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
             for (Frame f : frames) {
+                if (censor) break;
                 Cast c = CASTS.get(f.casterId());
                 BufferBuilder b = begin();
                 SwordRainDraw.emitScene(b, pose.last().pose(), f, eye, 1, ground, c == null ? null : c.hits, now);
@@ -250,6 +255,7 @@ public final class SwordRainRenderer {
             Minecraft.getInstance().getTextureManager().getTexture(ATLAS).setFilter(true, false);
             RenderSystem.setShaderTexture(0, ATLAS);
             for (Frame f : frames) {
+                if (censor) break;
                 BufferBuilder b = begin();
                 SwordRainDraw.emitScene(b, pose.last().pose(), f, eye, 4, ground, null, now);
                 draw(b);
@@ -266,7 +272,7 @@ public final class SwordRainRenderer {
                 SwordRainDraw.emitScene(b, pose.last().pose(), f, eye, 2, ground, c == null ? null : c.hits, now);
                 draw(b);
             }
-            if (!PLANTED.isEmpty()) {
+            if (!PLANTED.isEmpty() && !censor) {
                 BufferBuilder b = begin();
                 SwordRainDraw.emitPlanted(b, pose.last().pose(), eye, new ArrayList<>(PLANTED), now);
                 draw(b);
@@ -280,6 +286,26 @@ public final class SwordRainRenderer {
         } finally {
             RenderSystem.depthMask(true); RenderSystem.enableCull(); RenderSystem.defaultBlendFunc(); RenderSystem.disableBlend();
         }
+    }
+    /** The censor shot's ground (see SwordRainCinematic.censor): the world behind the creature and the land under it covered in a flat key colour,
+     *  which the ink pass turns to the plain ground of the two-tone frame; whatever is left in front - the creature, the swords - is the figure. */
+    private static void censorBackdrop(org.joml.Matrix4f m, net.minecraft.client.Camera camera, Vec3 eye, Vec3 mob, SwordRainDraw.Ground ground) {
+        Vec3 fw = new Vec3(camera.getLookVector()), up = new Vec3(camera.getUpVector()), right = fw.cross(up);
+        double d = eye.distanceTo(mob.add(0, 1, 0)) + 4, s = d * 6;
+        double gy = ground == null ? mob.y : ground.y(mob.x, mob.z);
+        if (!Double.isFinite(gy)) gy = mob.y;
+        Vec3 c = eye.add(fw.scale(d));
+        var b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        Vec3[] wall = {c.add(right.scale(-s)).add(up.scale(-s)), c.add(right.scale(s)).add(up.scale(-s)), c.add(right.scale(s)).add(up.scale(s)), c.add(right.scale(-s)).add(up.scale(s))};
+        for (Vec3 v : wall) b.addVertex(m, (float) (v.x - eye.x), (float) (v.y - eye.y), (float) (v.z - eye.z)).setColor(255, 0, 255, 255);
+        double r = d + 30, y = gy + .04;
+        double[][] floor = {{-r, -r}, {r, -r}, {r, r}, {-r, r}};
+        for (double[] q : floor) b.addVertex(m, (float) (mob.x + q[0] - eye.x), (float) (y - eye.y), (float) (mob.z + q[1] - eye.z)).setColor(255, 0, 255, 255);
+        RenderSystem.disableBlend(); RenderSystem.depthMask(true);
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        draw(b);
+        RenderSystem.enableBlend();
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
     }
     private static BufferBuilder begin() { return Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR); }
     private static void draw(BufferBuilder buffer) { var mesh = buffer.build(); if (mesh != null) BufferUploader.drawWithShader(mesh); }

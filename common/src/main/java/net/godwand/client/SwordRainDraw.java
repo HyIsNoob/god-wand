@@ -130,7 +130,7 @@ final class SwordRainDraw {
         if (s.lengthSqr() < 1e-10) return;
         s = s.normalize();
         double dist = mid.distanceTo(e.eye);
-        alpha *= smooth((dist - 1.5) / 5);
+        if (!nearOk) alpha *= smooth((dist - 1.5) / 5);
         if (alpha <= 0.003) return;
         // The sprite is four times as long as wide; far off it never drops under a pixel (it would flicker).
         Vec3 w = s.scale(Math.max(len / 8, dist * .004));
@@ -236,9 +236,13 @@ final class SwordRainDraw {
         if (f == null || !Double.isFinite(f.age()) || f.age() < 0 || f.anchor() == null) return 0;
         Emit e = new Emit(v, m, eye, layer);
         e.premultiplied = layer == 1 || layer == 2;
+        // The censor shot: nothing of the scene but the swords driven into the creature.
+        if (layer == 2 && SwordRainCinematic.censor(f)) { censorSwords(e, f); return e.quads; }
         double out = out(f);
         // After the end only 開天's blades and their cracks remain (they stand for CRUMBLE_FROM more ticks).
         if (out <= 0) { giant(e, f, ground); return e.quads; }
+        // First, before the wall fills the budget: the swords at the lens are the ones that must never be dropped.
+        lensSwords(e, f, ground);
         dial(e, f, out);
         pillar(e, f);
         rise(e, f);
@@ -430,7 +434,7 @@ final class SwordRainDraw {
             cell(e, f, ground, out * c[3], starts, dir, target, SwordRainSequence.wallPoint(f.anchor(), f.yaw(), c[0], c[1]), WAVE + c[2] * SPREAD,
                     n + i, (int) (hash(i, 131) * n), false);
         }
-        lensSwords(e, f, ground);
+        censorSwords(e, f);
     }
 
     /** One portal of the wall at {@code home}, opening at {@code born}: its waiting sword, its shots (timed as portal {@code twin}'s), its last sword
@@ -609,8 +613,60 @@ final class SwordRainDraw {
                 Vec3 p = hit.subtract(dir.scale((1 - t / 6) * 54));
                 sword(e, p.subtract(dir.scale(SKY_SWORD * .9)), dir, SKY_SWORD * 1.2, 1, Math.min(t * 9, 18), k);
             } else if (!last) sword(e, hit.subtract(dir.scale(SKY_SWORD * .75)), dir, SKY_SWORD * 1.2, 1, 0, k);
+            else if (c < A3) stuckInLens(e, c - LENS_HIT, k);
         }
     }
+    /** The censor shot's swords (owner, 2026-11-24: "xing xing xing"): one after another, faster and faster, from every side, each streaking in and
+     *  driven into the creature, where it stays - the creature bristling more with every one. Silhouettes only, so no light of their own. */
+    static final int CENSOR_SWORDS = 48;
+    /** Tick (after the command) censor sword {@code j} is driven in: closer and closer together. */
+    static double censorHitAt(int j) { return A4 + 4 + 36 * Math.pow(j / (double) CENSOR_SWORDS, .8); }
+    static double censorHash(int j, int salt) { return hash(j, salt); }
+    static void censorSwords(Emit e, Frame f) {
+        double c = f.attackAge();
+        if (!e.swords() || f.finisher() == null || c < A4 || c >= A5) return;
+        Vec3 mob = f.finisher();
+        for (int j = 0; j < CENSOR_SWORDS && e.room(); j++) {
+            double at = censorHitAt(j) - 2, t = c - at;
+            if (t < 0) break;
+            double az = hash(j, 401) * Math.PI * 2, el = Math.toRadians(-10 + 45 * hash(j, 402));
+            Vec3 dir = new Vec3(-Math.cos(az) * Math.cos(el), -Math.sin(el), -Math.sin(az) * Math.cos(el));
+            Vec3 hit = mob.add((hash(j, 403) - .5) * .5, .25 + 1.5 * hash(j, 404), (hash(j, 405) - .5) * .5);
+            double k = Math.min(1, t / 2.0), len = SKY_SWORD * (.55 + .25 * hash(j, 406));
+            Vec3 tip = hit.subtract(dir.scale(16 * (1 - k))).add(dir.scale(.7 * k));
+            sword(e, tip.subtract(dir.scale(len)), dir, len, 1, k < 1 ? 10 : 0, j);
+        }
+    }
+    /** The sword that struck the lens stays in it (owner, 2026-11-24): its point through the glass at the middle of the frame, the blade running
+     *  back up and to the left into the scene, quivering from the blow; held in the camera's own frame (roll included) so it rides the tumble. */
+    private static void stuckInLens(Emit e, double s, int variant) {
+        Vec3 fw = view;
+        if (fw == null) return;
+        Vec3 right = fw.cross(new Vec3(0, 1, 0));
+        if (right.lengthSqr() < 1e-6) right = new Vec3(1, 0, 0);
+        right = right.normalize();
+        Vec3 up = right.cross(fw).normalize();
+        double roll = Math.toRadians(GodWandCinematicEngine.dutch), cr = Math.cos(roll), sr = Math.sin(roll);
+        Vec3 r = right.scale(cr).subtract(up.scale(sr)), u = up.scale(cr).add(right.scale(sr));
+        double q = Math.exp(-s / 4) * Math.sin(s * 2.6) * .06;
+        Vec3 point = fw.scale(.55).add(e.eye);
+        Vec3 d = fw.scale(-.5).add(r.scale(.66 + q)).add(u.scale(-.5 + q * .6)).normalize();  // hilt to point: in from the upper left
+        double len = SKY_SWORD * .9;
+        nearOk = true;
+        // Drawn three times over: one layer of the clear crystal is all but invisible this close.
+        try { for (int n = 0; n < 3; n++) sword(e, point.subtract(d.scale(len)), d, len, 1, 0, variant); } finally { nearOk = false; }
+        // The crystal reads as nothing this close: a bright edge down the blade to its point, so the eye follows it into the crack.
+        Vec3 hilt = point.subtract(d.scale(len * .8)), side = d.cross(point.subtract(e.eye)).normalize();
+        float cu = su(608), cv = sv(32);  // the white heart of the glow sprite
+        for (int k = 0; k < 2; k++) {
+            Vec3 w0 = side.scale(k == 0 ? .05 : .012), w1 = side.scale(k == 0 ? .012 : .003);
+            e.vertex(hilt.subtract(w0), k == 0 ? GOLD : WHITE, .8, cu, cv); e.vertex(hilt.add(w0), k == 0 ? GOLD : WHITE, .8, cu, cv);
+            e.vertex(point.add(w1), k == 0 ? GOLD : WHITE, .95, cu, cv); e.vertex(point.subtract(w1), k == 0 ? GOLD : WHITE, .95, cu, cv);
+            e.quads++;
+        }
+    }
+    /** Lets one sword be drawn right at the lens (the rest fade there, a near blade being a big blur). */
+    private static boolean nearOk;
     /** Light the portal gives off (owner: rays of light that set the sword off): a soft halo, a short beam out along the sword and a few faint rays
      *  round the rim that slowly breathe. */
     static void rays(Emit e, Vec3 c, Vec3 n, double alpha, double phase) {
@@ -962,7 +1018,9 @@ final class SwordRainDraw {
                 double through = c - tearAt(k);
                 if (through < 0 || through > 90) continue;
                 Vec3 b = bladePoint(f.anchor(), p, k);
-                double s = k == 0 ? 1 : .6, flash = Math.max(0, 1 - through / 12), shafts = (1 - smooth((through - 20) / 70)) * on;
+                double s = k == 0 ? 1 : .6, flash = Math.max(0, 1 - through / 12), shafts = (1 - smooth((through - 20) / 70)) * on
+                        // The side blades' shafts only once the blade is in (owner, 2026-11-24: a column of light striking first, then the sword, looked wrong).
+                        * (k == 0 ? 1 : smooth((c - IMPACTS[k]) / 8.0));
                 e.sprite(b.add(0, CLOUD_BASE + 10, 0), 80 * s * (1 + through / 8), flash * on, CORE, GateAtlas.GLOW);
                 // Light pouring down through the torn hole onto the land.
                 Vec3 across = UP.cross(b.subtract(e.eye));

@@ -67,6 +67,15 @@ void main() {
         fragColor = vec4(scene, 1.0);
         return;
     }
+    // Ink 7 and 8: Sword Rain's censor shot (2026-11-24) - the world was covered in a key magenta; that is the ground, all else the figure:
+    // black figure on white (7), or white on black (8). Flat, no lines: a silhouette.
+    if (Ink > 6.5) {
+        bool key = scene.r > 0.55 && scene.b > 0.55 && scene.g < 0.4;
+        float t = key ? 1.0 : 0.0;
+        if (Ink > 7.5) t = 1.0 - t;
+        fragColor = vec4(vec3(t), 1.0);
+        return;
+    }
     vec2 px = 1.5 / OutSize;
     float edge = length(vec2(lum(texCoord + vec2(px.x, 0.0)) - lum(texCoord - vec2(px.x, 0.0)),
                              lum(texCoord + vec2(0.0, px.y)) - lum(texCoord - vec2(0.0, px.y))));
