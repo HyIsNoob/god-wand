@@ -172,6 +172,8 @@ final class SwordRainDraw {
     static final int SHADE = 0x8F8371;
     /** Ticks the command's wave takes to run from the caster to the wall's far rim. */
     static final double ACT_SPREAD = 22, DIM_DELAY = 24;
+    /** When the light spreads over the held wall, just before every blade goes up. */
+    static final int HUSH_FLARE = A6 + HUSH - 7;
     /** Past this the small swords are drawn as soft streaks. */
     static final double FAR_SWORD = 55;
     /** Pieces a giant blade is drawn in, lengthwise, so it can break up. */
@@ -497,9 +499,16 @@ final class SwordRainDraw {
             double act = f.attackAge() < 0 ? -1 : f.attackAge() - clamp01((born - WAVE) / SPREAD) * ACT_SPREAD;
             // ... and a second wave follows the same way a little later, settling them down softer (owner: less glare once they fire).
             double flare = act < 0 ? 0 : Math.exp(-act / 3.5), lit = act < 0 ? 1 : 1.25 - .5 * smooth((act - DIM_DELAY) / 12);
+            // Before the rise (owner, 2026-11-24): the held wall flashes once more, a fast wave of light spreading over it, then the blades go up.
+            double gather = f.attackAge() - HUSH_FLARE - clamp01((born - WAVE) / SPREAD) * ACT_SPREAD * .3;
+            double spread = gather < 0 ? 0 : Math.exp(-gather / 2.5);
+            flare = Math.max(flare, .85 * spread);
             if (e.portals()) portal(e, home, dir, 2.3 * (.8 + .4 * hash(i, 291)) * open * (.25 + .75 * close) * (1 + .3 * flare),  // owner's reference
                         Math.min(1, .55 * lit * (1 + 1.2 * flare)) * open * Math.sqrt(close) * out, since * .04 + i - (1 - close) * 3, since / 16);
-            if (e.glow() && flare > .05) e.sprite(home, 3.5 * (1 + flare), .55 * flare * out, flare > .6 ? WHITE : CORE, GateAtlas.GLOW);
+            // The spreading flash only lights a small star at each portal: a wall of big glows added up is a white-out (QA, 2026-11-24).
+            double big = flare - .85 * spread;
+            if (e.glow() && big > .05) e.sprite(home, 3.5 * (1 + big), .55 * big * out, big > .6 ? WHITE : CORE, GateAtlas.GLOW);
+            if (e.glow() && spread > .05) e.sprite(home, 1.6, .5 * spread * out, spread > .5 ? WHITE : GOLD, GateAtlas.GLOW);
             if (e.swords()) shown(e, home.add(shake), waiting, SKY_SWORD, out, 0, held, i + fired);
             else if (e.glow()) rays(e, home, dir, open * close * out, f.age() + i * 3);
         }

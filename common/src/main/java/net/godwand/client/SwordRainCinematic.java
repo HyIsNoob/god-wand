@@ -279,6 +279,7 @@ public final class SwordRainCinematic {
         for (int st : STABS) if (lastCmd < st && cmd >= st) GodWandCinematicEngine.addTrauma(.42f, 5);
         // The wall lets every sword go at once after the pause: one heavy jolt (checked before lastCmd moves on).
         if (lastCmd < A6 + HUSH && cmd >= A6 + HUSH) GodWandCinematicEngine.addTrauma(.45f, 10);
+        if (lastCmd < SwordRainDraw.HUSH_FLARE && cmd >= SwordRainDraw.HUSH_FLARE) GodWandCinematicEngine.addTrauma(.3f, 6);
         // The giant blade pushing through the air shakes the view more and more as it comes.
         if (cmd >= F2 && cmd < IMPACT && (int) cmd % 2 == 0) GodWandCinematicEngine.addTrauma((float) (.05 + .4 * finisherDrop(cmd)), 5);
         // The rain is felt the whole time it falls, hardest when it is thickest.
@@ -346,6 +347,7 @@ public final class SwordRainCinematic {
         SwordRainRenderer.ink = k > 0 && f.attackAge() < KAITIAN_FROM + 4 ? ((int) f.attackAge() % 2 == 0 ? 1 : 2)
                 : f != null && f.phase() == 0 && f.age() >= BANG && f.age() < BANG + 2 && GodWandConfig.CLIENT.impactFrames ? 1
                 : censor(f) ? (censorFlip(f.attackAge()) ? 8 : 7)
+                : censorCut(f) > 0 ? censorCut(f)
                 : stabInk(f) > 0 ? stabInk(f) : impactInk(f);
         var client = Minecraft.getInstance();
         // Waiting for the command: just behind and above the caster, looking where they look (down onto the field), so they can aim 開天.
@@ -364,6 +366,8 @@ public final class SwordRainCinematic {
                 // Owner, 2026-11-23: not rocking - one lean to the side, held, as if banking past.
                 // Banked from its first frame and rolling a little with the sway, like a drone in a turn.
                 : skim ? (float) (6 + 1.2 * Math.sin(age * .23) + .5 * Math.sin(age * .53)) : 0;
+        // The struck lens (owner, 2026-11-24: not a sticker of cracks): the post chain breaks the frame itself into slid, colour-split shards to the cut.
+        GatePostFx.shatter = f != null && active() && tumble >= 0 && tumble < SwordRainDraw.TUMBLE ? (float) Math.min(1, .35 + tumble / 2) : 0;
         GatePostFx.blur = 0;  // owner, 2026-11-23: no smear on the skims
         GatePostFx.blurX = 1; GatePostFx.blurY = 0;
         if (!active()) return null;
@@ -391,107 +395,9 @@ public final class SwordRainCinematic {
         return pose;
     }
 
-    /** The lens breaking: a white flash and cracks running out from the middle of the frame, thick near the centre. */
+    /** The lens breaking: a white flash; the broken glass itself is the post chain's (GatePostFx.shatter), set in the renderer. */
     static void shatter(GuiGraphics g, int width, int height, double t) {
         if (t < 3) g.fill(0, 0, width, height, ((int) (200 * (1 - t / 3)) << 24) | 0xFFF6E0);
-        // The broken glass: shards of the frame torn away and flung outward, turning and dimming, while the camera tumbles behind them.
-        shards(g, width, height, t);
-        cracks(g, width, height, t);
-    }
-    /** The cracks in the struck lens (owner, 2026-11-24: they stay to the cut, and nicer): a frosted crater where the point went through, a web of
-     *  jagged cracks run out from it in the first two ticks - long ones forking toward the edges, rings of shorter ones joining them round the
-     *  middle - each a dark line with a bright edge catching the light. Fixed on the glass, so the tumble turns the world behind them. */
-    static void cracks(GuiGraphics g, int width, int height, double t) {
-        var m = g.pose().last().pose();
-        var b = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
-        double cx = width / 2.0, cy = height / 2.0, R = Math.hypot(cx, cy), px = width / 640.0, grow = Math.min(1, t / 2.0);
-        // The crater: overlapping frosted flakes round the point.
-        for (int i = 0; i < 18; i++) {
-            double th = i * Math.PI * 2 / 18 + hash01(i, 61) * .3, r = R * (.018 + .03 * hash01(i, 62)), th2 = th + .5 + .3 * hash01(i, 63);
-            quad(b, m, cx, cy, cx + Math.cos(th) * r, cy + Math.sin(th) * r, cx + Math.cos(th2) * r * .9, cy + Math.sin(th2) * r * .9, cx, cy, 0xFFF4E8, 150 + (int) (60 * hash01(i, 64)));
-        }
-        int spokes = 15;
-        double[][] kx = new double[spokes][3], ky = new double[spokes][3];
-        boolean[][] has = new boolean[spokes][3];
-        for (int i = 0; i < spokes; i++) {
-            double a = (i + .6 * hash01(i, 51)) * Math.PI * 2 / spokes, x = cx, y = cy, reach = R * (.55 + .5 * hash01(i, 52)) * grow, done = 0;
-            int seg = 0;
-            while (done < reach && seg < 12) {
-                double len = Math.min(reach - done, R * (.035 + .06 * hash01(i * 13 + seg, 53)));
-                a += (hash01(i * 13 + seg, 54) - .5) * .5;
-                double nx = x + Math.cos(a) * len, ny = y + Math.sin(a) * len, w = Math.max(.7, (2.6 - done / R * 3.5)) * px;
-                crack(b, m, x, y, nx, ny, w);
-                // Forks off the long ones, out toward the edges.
-                if (seg > 2 && hash01(i * 13 + seg, 55) < .3) {
-                    double fa = a + (hash01(i * 13 + seg, 56) < .5 ? -1 : 1) * (.4 + .4 * hash01(i * 13 + seg, 57)), fl = R * (.04 + .08 * hash01(i * 13 + seg, 58)) * grow;
-                    crack(b, m, nx, ny, nx + Math.cos(fa) * fl, ny + Math.sin(fa) * fl, w * .6);
-                }
-                done += len; x = nx; y = ny;
-                int ring = seg == 1 ? 0 : seg == 3 ? 1 : seg == 6 ? 2 : -1;
-                if (ring >= 0) { kx[i][ring] = x; ky[i][ring] = y; has[i][ring] = true; }
-                seg++;
-            }
-        }
-        // Rings: short jagged cracks joining neighbouring spokes at three distances, the web of a struck pane.
-        for (int ring = 0; ring < 3; ring++) {
-            if (grow < .35 + ring * .25) break;
-            for (int i = 0; i < spokes; i++) {
-                int n = (i + 1) % spokes;
-                if (hash01(i * 3 + ring, 59) < .25 || !has[i][ring] || !has[n][ring]) continue;
-                double x0 = kx[i][ring], y0 = ky[i][ring], x1 = kx[n][ring], y1 = ky[n][ring];
-                double mx = (x0 + x1) / 2 + (hash01(i * 3 + ring, 60) - .5) * 10 * px, my = (y0 + y1) / 2 + (hash01(i * 3 + ring, 65) - .5) * 10 * px;
-                crack(b, m, x0, y0, mx, my, (1.3 - ring * .3) * px);
-                crack(b, m, mx, my, x1, y1, (1.3 - ring * .3) * px);
-            }
-        }
-        var mesh = b.build();
-        if (mesh == null) return;
-        RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); RenderSystem.disableCull();  // the quads wind either way
-        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
-        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
-        RenderSystem.enableCull(); RenderSystem.disableBlend();
-    }
-    /** One crack: a dark line with a thin bright edge beside it. */
-    private static void crack(com.mojang.blaze3d.vertex.BufferBuilder b, org.joml.Matrix4f m, double x0, double y0, double x1, double y1, double w) {
-        double dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy);
-        if (l < 1e-3) return;
-        double nx = -dy / l, ny = dx / l;
-        quad(b, m, x0 - nx * w, y0 - ny * w, x1 - nx * w, y1 - ny * w, x1 + nx * w, y1 + ny * w, x0 + nx * w, y0 + ny * w, 0x0A0806, 220);
-        double o = w + .6, e = Math.max(.5, w * .45);
-        quad(b, m, x0 + nx * o, y0 + ny * o, x1 + nx * o, y1 + ny * o, x1 + nx * (o + e), y1 + ny * (o + e), x0 + nx * (o + e), y0 + ny * (o + e), 0xFFFFFF, 200);
-    }
-    private static void quad(com.mojang.blaze3d.vertex.BufferBuilder b, org.joml.Matrix4f m, double x0, double y0, double x1, double y1, double x2, double y2, double x3, double y3, int rgb, int a) {
-        int r = rgb >> 16 & 255, gg = rgb >> 8 & 255, bb = rgb & 255;
-        b.addVertex(m, (float) x0, (float) y0, 0).setColor(r, gg, bb, a);
-        b.addVertex(m, (float) x1, (float) y1, 0).setColor(r, gg, bb, a);
-        b.addVertex(m, (float) x2, (float) y2, 0).setColor(r, gg, bb, a);
-        b.addVertex(m, (float) x3, (float) y3, 0).setColor(r, gg, bb, a);
-    }
-    private static void shards(GuiGraphics g, int width, int height, double t) {
-        var m = g.pose().last().pose();
-        var b = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
-        double cx = width / 2.0, cy = height / 2.0, R = Math.hypot(cx, cy);
-        double fade = Math.max(0, 1 - t / SwordRainDraw.TUMBLE);
-        int n = 0;
-        for (int i = 0; i < 28; i++) {
-            double th = (i + .5 * hash01(i, 41)) * Math.PI * 2 / 28, r0 = R * (.08 + .6 * hash01(i, 42)), size = R * (.05 + .09 * hash01(i, 43));
-            double fly = r0 + t * t * R * (.012 + .02 * hash01(i, 44)), spin = t * (.2 + .4 * hash01(i, 45)) * (i % 2 == 0 ? 1 : -1);
-            double px = cx + Math.cos(th) * fly, py = cy + Math.sin(th) * fly;
-            float[] xs = new float[4], ys = new float[4];
-            for (int k = 0; k < 4; k++) {
-                double a = spin + th + k * Math.PI / 2 + (hash01(i * 4 + k, 46) - .5) * .9, rr = size * (k == 3 ? .25 : .6 + .5 * hash01(i * 4 + k, 47));
-                xs[k] = (float) (px + Math.cos(a) * rr); ys[k] = (float) (py + Math.sin(a) * rr);
-            }
-            int alpha = (int) (fade * (110 + 80 * hash01(i, 48)));
-            for (int k = 0; k < 4; k++) b.addVertex(m, xs[k], ys[k], 0).setColor(255, 246, 225, k == 3 ? alpha / 3 : alpha);
-            n++;
-        }
-        var mesh = b.build();
-        if (mesh == null || n == 0) return;
-        RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
-        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
-        RenderSystem.disableBlend();
     }
 
     /** Gold impact frames (ink 5 then 6) for the first ticks of each blade of 開天 landing. */
@@ -617,6 +523,15 @@ public final class SwordRainCinematic {
         RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
         com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
         RenderSystem.enableCull(); RenderSystem.disableBlend();
+    }
+    /** Impact frames cutting into and out of the censor shot (owner, 2026-11-24: smoother cuts): the two ticks before it, the outgoing shot in
+     *  ink, black on white then white on black; the two after it, the next shot white on black then black on white. 0 outside them. */
+    static float censorCut(Frame f) {
+        if (f == null || f.finisher() == null || !GodWandConfig.CLIENT.impactFrames || !directing()) return 0;
+        double c = f.attackAge();
+        if (c >= A4 - 2 && c < A4) return c < A4 - 1 ? 2 : 1;
+        if (c >= A5 && c < A5 + 2) return c < A5 + 1 ? 1 : 2;
+        return 0;
     }
     static float stabInk(Frame f) {
         if (f == null || !GodWandConfig.CLIENT.impactFrames || !directing()) return 0;

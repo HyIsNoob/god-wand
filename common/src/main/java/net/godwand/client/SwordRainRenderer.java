@@ -334,8 +334,18 @@ public final class SwordRainRenderer {
             double t = c - IMPACTS[k], s = k == 0 ? 1 : .7;
             if (t < 0 || t >= 24) continue;
             burst = Math.max(burst, s * Math.max(0, 1 - t / 20));
-            warp = .9 * s * (1 - t / 24); radius = .08 + t * .025;
+            // Owner, 2026-11-24: thrown out harder and faster - a strong ring racing off the frame in well under a second.
+            if (t < 14) { warp = 1.7 * s * Math.pow(1 - t / 14, 1.5); radius = .06 + t * .085; }
             at = SwordRainDraw.bladeGround(f, k, null);
+        }
+        // The light spreading over the held wall before the rise (owner, 2026-11-24): a flash of bloom and a quick ring from the wall's heart.
+        double hf = c - SwordRainDraw.HUSH_FLARE;
+        if (hf >= 0 && hf < 14) {
+            double y = Math.toRadians(f.yaw());
+            at = f.anchor().add(Math.sin(y) * WALL_BACK, WALL_UP, -Math.cos(y) * WALL_BACK);
+            burst = Math.max(burst, .45 * (1 - hf / 14));
+            warp = .8 * (1 - hf / 10); radius = .05 + hf * .06;
+            if (hf >= 10) warp = 0;
         }
         // The summon's burst ripples out from the caster, and the sword into the lens bends the whole frame (owner: used where it makes sense).
         double sb = f.age() - BANG;
@@ -349,6 +359,7 @@ public final class SwordRainRenderer {
         double ab = 0;
         for (int k = 0; k < IMPACTS.length; k++) { double t = c - IMPACTS[k]; if (t >= 0 && t < 10) ab = Math.max(ab, (k == 0 ? .012 : .008) * (1 - t / 10)); }
         if (lh >= 0 && lh < 5) ab = Math.max(ab, .008 * (1 - lh / 5));
+        if (lh >= 0 && lh < 7) GatePostFx.glitch = (float) (.55 * (1 - lh / 7));  // the broken glass tearing as it goes
         // The caster glitching out of the frame as they vanish from the ground.
         double gl = f.attackAge() < 0 ? f.age() - (JUMP - GLITCH) : -1;
         if (gl >= 0 && gl < GLITCH + 3) {

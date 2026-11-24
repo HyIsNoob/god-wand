@@ -19,6 +19,9 @@ uniform float BlurY;
 uniform float Aberration;
 // Sword Rain: the frame tearing into sliding bands (a digital glitch) as the caster vanishes, 0..1.
 uniform float Glitch;
+// Sword Rain: the lens broken by a sword (2026-11-24), 0..1 - the frame split into shards of glass round the point, each slid, colour-split and
+// shaded on its own, jittering, with bright seams between: a broken, glitching picture rather than cracks drawn over it.
+uniform float Shatter;
 in vec2 texCoord;
 out vec4 fragColor;
 
@@ -43,8 +46,35 @@ vec2 warped(vec2 uv) {
     return c + d / aspect;
 }
 
+vec2 hash2(vec2 p) {
+    p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+    return fract(sin(p) * 43758.5453);
+}
+
 void main() {
     vec2 at = warped(texCoord);
+    // The broken lens: Voronoi shards in a space squeezed toward the point, so they are fine at the centre and large at the edges.
+    vec2 shardH = vec2(0.5), shardSplit = vec2(0.0);
+    float seam = 0.0;
+    if (Shatter > 0.0) {
+        vec2 aspect = vec2(OutSize.x / OutSize.y, 1.0);
+        vec2 d = (texCoord - vec2(0.5)) * aspect;
+        vec2 p = d * 6.0 / (0.25 + length(d));
+        vec2 g = floor(p), f = fract(p), id = g;
+        float f1 = 9.0, f2 = 9.0;
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+            vec2 o = vec2(float(x), float(y)), c = o + hash2(g + o) - f;
+            float dd = dot(c, c);
+            if (dd < f1) { f2 = f1; f1 = dd; id = g + o; } else if (dd < f2) f2 = dd;
+        }
+        shardH = hash2(id + 17.0);
+        // Re-rolled every few frames: the broken picture jumps and stutters.
+        vec2 jit = hash2(id + floor(WarpTime * 7.0)) - 0.5;
+        vec2 slide = (shardH - 0.5) * 0.1 + jit * 0.018 + normalize(d + 1e-4) * 0.02 * shardH.x;
+        at += slide * Shatter / aspect;
+        shardSplit = (0.003 + 0.012 * shardH.y) * Shatter * normalize(shardH - 0.5 + 1e-4);
+        seam = 1.0 - smoothstep(0.0, 0.035, sqrt(f2) - sqrt(f1));
+    }
     if (Glitch > 0.0) {
         float t = floor(WarpTime * 40.0);
         float band = floor(texCoord.y * 22.0 + 3.0 * fract(sin(t * 3.7) * 91.3));
@@ -61,6 +91,13 @@ void main() {
     if (Aberration > 0.0) {
         vec2 off = (texCoord - vec2(0.5)) * Aberration * 2.0;
         scene = vec3(texture(DiffuseSampler, at + off).r, scene.g, texture(DiffuseSampler, at - off).b);
+    }
+    if (Shatter > 0.0) {
+        scene = vec3(texture(DiffuseSampler, at + shardSplit).r, scene.g, texture(DiffuseSampler, at - shardSplit).b);
+        // Each shard catches the light differently; a few go negative for a frame as the glitch tears them.
+        scene *= mix(1.0, 0.7 + 0.6 * shardH.x, Shatter);
+        if (shardH.y > 0.93 && fract(WarpTime * 3.5 + shardH.x) < 0.3) scene = mix(scene, vec3(1.0) - scene, Shatter);
+        scene = mix(scene, vec3(1.0, 0.97, 0.9), seam * 0.6 * Shatter);
     }
     // The scope bars stay black: the frame flips, not the screen.
     if (Ink < 0.5 || texCoord.y < Bar || texCoord.y > 1.0 - Bar) {
