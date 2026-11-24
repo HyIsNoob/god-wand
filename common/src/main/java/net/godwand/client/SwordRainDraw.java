@@ -564,7 +564,7 @@ final class SwordRainDraw {
     }
     /** Tick (after the command) the last of the lens swords reaches the lens: the frame breaks there (see SwordRainCinematic). */
     /** Ticks the camera tumbles after the sword strikes the lens, before the cut. */
-    static final int TUMBLE = 12;
+    static final int TUMBLE = 22;  // owner: slow enough to see what happened
     static final int LENS_HIT = A3 - TUMBLE;
     /** Swords striking the ground round the A2 camera, nearer and nearer, and the last one straight into it. */
     static void lensSwords(Emit e, Frame f, Ground ground) {

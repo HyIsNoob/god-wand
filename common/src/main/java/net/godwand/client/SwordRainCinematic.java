@@ -109,7 +109,7 @@ public final class SwordRainCinematic {
                 double s = t - SwordRainDraw.LENS_HIT;
                 if (s <= 0) return look(o, o.subtract(back.scale(40)));
                 // Struck (owner, 2026-11-23): knocked back off its feet - hurled back and up, flipping over backwards as the glass flies.
-                double k = 1 - Math.exp(-s / 3.2), flip = Math.min(1, s / SwordRainDraw.TUMBLE) * Math.toRadians(210);
+                double k = 1 - Math.exp(-s / 5), flip = ease(Math.min(1, s / SwordRainDraw.TUMBLE)) * Math.toRadians(200);
                 Vec3 at = o.add(flatBack.scale(9 * k)).add(0, 3.5 * Math.sin(Math.PI * Math.min(1, s / SwordRainDraw.TUMBLE)) + .8 * k, 0);
                 Vec3 fwd = flatBack.scale(-1), dir = fwd.scale(Math.cos(flip)).add(0, Math.sin(flip), 0);
                 return look(at, at.add(dir.scale(10)));
@@ -258,6 +258,7 @@ public final class SwordRainCinematic {
         if (cmd >= RAIN_FROM && cmd < A2 && (int) cmd != (int) lastCmd)
             GodWandCinematicEngine.addTrauma((float) (.02 + .14 * Math.pow((cmd - RAIN_FROM) / (double) (A2 - RAIN_FROM), 1.6)), 4);  // owner: lighter again
         if (lastCmd < SwordRainDraw.LENS_HIT && cmd >= SwordRainDraw.LENS_HIT) GodWandCinematicEngine.addTrauma(.9f, 12);
+        for (int st : STABS) if (lastCmd < st && cmd >= st) GodWandCinematicEngine.addTrauma(.42f, 5);
         // The wall lets every sword go at once after the pause: one heavy jolt (checked before lastCmd moves on).
         if (lastCmd < A6 + HUSH && cmd >= A6 + HUSH) GodWandCinematicEngine.addTrauma(.45f, 10);
         // The giant blade pushing through the air shakes the view more and more as it comes.
@@ -325,7 +326,8 @@ public final class SwordRainCinematic {
         // The 開天 ink for the post chain, set every frame before the world is drawn (inverted every other tick for the first six).
         double k = kaitian(f, true, GodWandConfig.CLIENT.impactFrames);
         SwordRainRenderer.ink = k > 0 && f.attackAge() < KAITIAN_FROM + 4 ? ((int) f.attackAge() % 2 == 0 ? 1 : 2)
-                : f != null && f.phase() == 0 && f.age() >= BANG && f.age() < BANG + 2 && GodWandConfig.CLIENT.impactFrames ? 1 : impactInk(f);
+                : f != null && f.phase() == 0 && f.age() >= BANG && f.age() < BANG + 2 && GodWandConfig.CLIENT.impactFrames ? 1
+                : stabInk(f) > 0 ? stabInk(f) : impactInk(f);
         var client = Minecraft.getInstance();
         // Waiting for the command: just behind and above the caster, looking where they look (down onto the field), so they can aim 開天.
         if (f != null && (f.phase() == WAIT || f.phase() == 0 && f.age() >= B5) && present(client, f) && !menuOpen(client) && directing() && client.player != null)
@@ -335,7 +337,7 @@ public final class SwordRainCinematic {
         boolean skim = false;  // owner, 2026-11-23: no skim shots any more
         double age = f == null ? 0 : f.phase() == 0 ? f.age() : f.attackAge();
         double tumble = f == null ? -1 : f.attackAge() - SwordRainDraw.LENS_HIT;
-        GodWandCinematicEngine.dutch = f != null && active() && tumble >= 0 && tumble < SwordRainDraw.TUMBLE ? (float) (tumble * tumble * 1.6)  // rolling as it goes over
+        GodWandCinematicEngine.dutch = f != null && active() && tumble >= 0 && tumble < SwordRainDraw.TUMBLE ? (float) (100 * ease(tumble / SwordRainDraw.TUMBLE))  // rolling as it goes over, not spinning
                 : f != null && active() && f.attackAge() >= TUNNEL && f.attackAge() < F3 ? (float) ((f.attackAge() - TUNNEL) * 2.2)
                 // The fast sideways skims (owner, 2026-11-23): leaning and rocking as they race, the frame smeared along the way they move.
                 // Owner, 2026-11-23: not rocking - one lean to the side, held, as if banking past.
@@ -490,21 +492,35 @@ public final class SwordRainCinematic {
         b.addVertex(m, mx + nx, my + ny, 0).setColor(r, gr, bl, a);
         return 1;
     }
-    static final int SKIM_BEAT = 6, HOME_TICKS = 36;  // owner, 2026-11-23: back to the player slowly
+    static final int SKIM_BEAT = 6, HOME_TICKS = 36;
+    /** The stabs in the close shot (owner, 2026-11-23: anime impact frames, "xing xing xing"): attack ticks of each, closer and closer together. */
+    static final int[] STABS = {A4 + 6, A4 + 13, A4 + 19, A4 + 24, A4 + 28, A4 + 31, A4 + 34, A4 + 36};
+    /** Which stab is flashing now (-1 none): each holds its inked frame a tick and a half. */
+    static int stabAt(double c) { for (int i = 0; i < STABS.length; i++) if (c >= STABS[i] && c < STABS[i] + 1.5) return i; return -1; }
+    /** The stab's impact frame: white on black, then black on white, by turns. */
+    static float stabInk(Frame f) {
+        if (f == null || !GodWandConfig.CLIENT.impactFrames || !directing()) return 0;
+        int i = stabAt(f.attackAge());
+        return i < 0 ? 0 : i % 2 == 0 ? 1 : 2;
+    }  // owner, 2026-11-23: back to the player slowly
     static double recoil;
     /** On the impact frames of 開天's blows: thick ink strokes bursting out from the centre (the drawn speed burst of an anime impact frame). */
     static void impactLines(GuiGraphics g, Frame f, int width, int height) {
         double c = f.attackAge();
-        int k = -1;
+        int k = -1, stab = stabAt(c);
         for (int i = 0; i < IMPACTS.length; i++) if (c >= IMPACTS[i] && c < IMPACTS[i] + 4) k = i;
-        if (k < 0 || !GodWandConfig.CLIENT.impactFrames) return;
+        if (k < 0 && stab < 0 || !GodWandConfig.CLIENT.impactFrames) return;
+        // On a stab's frame the strokes take the tone opposite its ground, and burst from a point off the centre that moves stab to stab.
+        int tone = stab < 0 ? 0x140A00 : stab % 2 == 0 ? 0xFFFFFF : 0x000000;
+        if (stab >= 0) k = stab;
         var m = g.pose().last().pose();
         var b = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
-        double cx = width / 2.0, cy = height / 2.0, R = Math.hypot(cx, cy), t = c - IMPACTS[k];
+        double cx = width * (stab < 0 ? .5 : .35 + .3 * hash01(stab, 61)), cy = height * (stab < 0 ? .5 : .38 + .24 * hash01(stab, 62)), R = Math.hypot(width / 2.0, height / 2.0);
+        double t = stab < 0 ? c - IMPACTS[k] : c - STABS[stab];
         int n = 0;
         for (int i = 0; i < 44; i++) {
             double th = hash01(i + k * 50, 31) * Math.PI * 2, r0 = R * (.32 + .3 * hash01(i, 32) - .05 * t), r1 = R * 1.05;
-            n += streak(b, m, cx + Math.cos(th) * r0, cy + Math.sin(th) * r0, cx + Math.cos(th) * r1, cy + Math.sin(th) * r1, 2 + 6 * hash01(i, 33), .8, 0x140A00, .85);
+            n += streak(b, m, cx + Math.cos(th) * r0, cy + Math.sin(th) * r0, cx + Math.cos(th) * r1, cy + Math.sin(th) * r1, 2 + 6 * hash01(i, 33), .8, tone, .85);
         }
         var mesh = b.build();
         if (mesh == null || n == 0) return;
