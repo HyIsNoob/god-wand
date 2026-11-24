@@ -554,19 +554,27 @@ final class SwordRainDraw {
      *  for a great spiral round the spot where 開天 will land, joins it in the first fifth of its flight, then climbs it - turning two and a half
      *  times round while the spiral draws in toward the middle - up into the storm, so the whole wall goes up as one whirlwind of blades. */
     static Vec3 risePath(Frame f, Vec3 home, int i, double u) {
-        Vec3 axis = f.finisher();
-        double y0 = home.y + 4, y1 = axis.y + CLOUD_BASE + 15, lane = hash(i, 104);
-        double th0 = Math.atan2(home.z - axis.z, home.x - axis.x) + (hash(i, 107) - .5) * .8;
+        // Two whirlwinds (owner, 2026-11-24): the wall's left half winds up a column on the left of where 開天 lands, the right half up one on the
+        // right, turning opposite ways; the two lean in and meet in the storm over the middle.
+        double yr = Math.toRadians(f.yaw());
+        Vec3 r = new Vec3(Math.cos(yr), 0, Math.sin(yr));
+        int side = home.subtract(f.finisher()).dot(r) < 0 ? -1 : 1;
+        double y0 = home.y + 4, y1 = f.finisher().y + CLOUD_BASE + 15, lane = hash(i, 104);
+        double v = u * u * (2 - u) * .92 + .08 * u;
+        Vec3 base = f.finisher().add(r.scale(side * TWIN_APART)), axis = base.add(f.finisher().subtract(base).scale(v * v));
+        double th0 = Math.atan2(home.z - base.z, home.x - base.x) + (hash(i, 107) - .5) * .8;
+        Vec3 onSpiral = vortex(axis, th0, v * side, lane, y0, y1, v);
         // One continuous move (owner, 2026-11-23: smoother): the spiral starts turning at once and speeds up as it climbs, and the sword eases from
         // its portal onto it over the first quarter - no stop where it joins.
-        double v = u * u * (2 - u) * .92 + .08 * u;
-        Vec3 onSpiral = vortex(axis, th0, v, lane, y0, y1);
         double k = smooth(u / .28);
         return home.scale(1 - k).add(onSpiral.scale(k));
     }
-    private static Vec3 vortex(Vec3 axis, double th0, double v, double lane, double y0, double y1) {
-        double r = (46 + 22 * lane) * (1 - .8 * v * v) + 4, th = th0 + v * Math.PI * 5;
-        return new Vec3(axis.x + Math.cos(th) * r, y0 + (y1 - y0) * v, axis.z + Math.sin(th) * r);
+    /** How far each whirlwind's foot stands to the side of where 開天 lands. */
+    static final double TWIN_APART = 42;
+    /** A point on a whirlwind round {@code axis}: {@code turn} (signed) sets how far round and which way, {@code up} how far up it is (0..1). */
+    private static Vec3 vortex(Vec3 axis, double th0, double turn, double lane, double y0, double y1, double up) {
+        double r = (30 + 16 * lane) * (1 - .8 * up * up) + 4, th = th0 + turn * Math.PI * 5;
+        return new Vec3(axis.x + Math.cos(th) * r, y0 + (y1 - y0) * up, axis.z + Math.sin(th) * r);
     }
 
     /** The A2 shot's place: low on the ground in the field, between the caster and the target (owner: from below, looking up, close to the ground; kept
