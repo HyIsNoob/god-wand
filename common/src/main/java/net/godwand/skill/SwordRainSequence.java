@@ -252,7 +252,8 @@ public final class SwordRainSequence {
             int width = Math.abs(s) < length / 8.0 ? 15 : 11;
             long h = (seed * 31 + s) * 0x9E3779B97F4A7C15L;
             int jag = (int) ((h >>> 61) % 3) - 1;
-            int depth = Math.max(8, (int) Math.round(14 + 44 * (1 - k * k)) + jag);
+            // Owner, 2026-11-26: half as deep - the depth was barely seen and its blocks stalled the frame as they were cut.
+            int depth = Math.max(6, (int) Math.round(8 + 22 * (1 - k * k)) + jag);
             for (int lat = -width; lat <= width; lat++) {
                 int col = Math.abs(lat) == width ? depth / 2 : depth;
                 int x = (int) Math.floor(point.x + ax * s + px * lat), z = (int) Math.floor(point.z + az * s + pz * lat);

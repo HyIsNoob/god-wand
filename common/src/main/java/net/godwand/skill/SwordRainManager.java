@@ -327,13 +327,18 @@ public final class SwordRainManager {
             for (int d = 0; d < c[2]; d++) queue.add(net.minecraft.core.BlockPos.asLong(c[0], top - d, c[1]));
         }
     }
-    /** Queues a ball of blocks round {@code at} for 開天's own digging. */
+    /** Queues a bowl of blocks round {@code at} for 開天's own digging: the full radius above and across, but only {@link #BOWL} of it down
+     *  (owner, 2026-11-26: shallower - a deep ball cost the frame its blocks and was hardly seen). */
     private static void sphere(ServerLevel world, Vec3 at, int r) {
         var queue = DIG.computeIfAbsent(world, w -> new java.util.LinkedHashSet<>());
         var c = net.minecraft.core.BlockPos.containing(at);
-        for (int x = -r; x <= r; x++) for (int y = -r; y <= r; y++) for (int z = -r; z <= r; z++)
-            if (x * x + y * y + z * z <= r * r) queue.add(c.offset(x, y, z).asLong());
+        double down = r * BOWL;
+        for (int x = -r; x <= r; x++) for (int y = (int) -Math.ceil(down); y <= r; y++) for (int z = -r; z <= r; z++) {
+            double v = y < 0 ? y / down : y / (double) r;
+            if ((x * x + z * z) / (double) (r * r) + v * v <= 1) queue.add(c.offset(x, y, z).asLong());
+        }
     }
+    static final double BOWL = .4;
     /** Digs up to DIG_PER_TICK queued blocks: unbreakable blocks and unloaded chunks are skipped; water and lava go too; no drops and no neighbour
      *  update cascade (the same flags as the Gate's, Fuga's and Atomic's craters). */
     static void dig(ServerLevel world) {

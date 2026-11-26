@@ -17,7 +17,6 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
-import static net.godwand.client.FugaCinematic.look;
 import static net.godwand.skill.SwordRainSequence.*;
 
 /** Directed camera, input locks, sneak/ESC handling, the WAIT hint and the 開天 impact frame of Sword Rain (storyboard v1). */
@@ -390,7 +389,54 @@ public final class SwordRainCinematic {
             Vec3 eye = client.player.getEyePosition(delta);
             pose = FugaCinematic.blend(pose, look(eye, eye.add(client.player.getViewVector(delta).scale(10))), (float) homeEase(home));
         }
+        if (pose != null) pose = clearOfBlocks(pose, level);
         return pose;
+    }
+
+    /** What the last shot looked at (the camera never pushes on past it). */
+    private static Vec3 lookedAt;
+    static AtomicCinematic.Pose look(Vec3 position, Vec3 target) { lookedAt = target; return FugaCinematic.look(position, target); }
+
+    /** How far {@link #clearOfBlocks} has the camera pushed on, and where the shot put it last frame (a jump of more than a few blocks is a cut). */
+    private static double pushIn;
+    private static Vec3 lastShot;
+    /** A shot passes through hills (owner, 2026-11-26), but a camera left inside a block shows its hollow underside: inside one, the camera goes
+     *  on along its own line of sight to the first open air - toward what it looks at, so the framing holds - eased in and out, snapped on a cut. */
+    static AtomicCinematic.Pose clearOfBlocks(AtomicCinematic.Pose pose, net.minecraft.client.multiplayer.ClientLevel level) {
+        Vec3 p = pose.position(), d = Vec3.directionFromRotation(pose.pitch(), pose.yaw());
+        double limit = lookedAt == null ? 48 : Math.min(48, lookedAt.subtract(p).dot(d) - 1.5);
+        double want = pushThrough(p, d, limit, q -> {
+            var pos = net.minecraft.core.BlockPos.containing(q);
+            return level.getBlockState(pos).isSolidRender(level, pos);
+        });
+        boolean cut = lastShot == null || lastShot.distanceToSqr(p) > 36;
+        pushIn = cut ? want : pushIn + (want - pushIn) * (want > pushIn ? .45 : .15);
+        lastShot = p;
+        return pushIn > 1e-3 ? new AtomicCinematic.Pose(p.add(d.scale(pushIn)), pose.yaw(), pose.pitch()) : pose;
+    }
+    /** How far along {@code d} from {@code p} the camera must go to stand in open air (0 when it already does), never past {@code limit}
+     *  (just short of what it looks at). */
+    static double pushThrough(Vec3 p, Vec3 d, double limit, java.util.function.Predicate<Vec3> solid) {
+        if (!inside(p, solid)) return 0;
+        // Out into air with a clear view ahead (owner, 2026-11-26: a pocket in the hill is not out - the shot stared at its wall), the view only
+        // as far as what it looks at (a caster in a hollow is seen from its rim, not passed).
+        for (double s = .5; s <= limit; s += .5) if (clearAhead(p.add(d.scale(s)), d, Math.min(4, limit - s), solid)) return Math.min(limit, s + .4);
+        // Nowhere open before it: as close as the shot allows, in front of the subject.
+        return Math.max(0, limit);
+    }
+    private static boolean clearAhead(Vec3 q, Vec3 d, double far, java.util.function.Predicate<Vec3> solid) {
+        if (inside(q, solid)) return false;
+        for (double s = 1; s <= far; s += 1) if (solid.test(q.add(d.scale(s)))) return false;
+        return true;
+    }
+    /** In a block, or close enough to one that its faces would cut the near plane. */
+    private static boolean inside(Vec3 q, java.util.function.Predicate<Vec3> solid) {
+        if (solid.test(q)) return true;
+        for (int a = 0; a < 3; a++) for (int sg = -1; sg <= 1; sg += 2) {
+            double o = .2 * sg;
+            if (solid.test(q.add(a == 0 ? o : 0, a == 1 ? o : 0, a == 2 ? o : 0))) return true;
+        }
+        return false;
     }
 
     /** The lens breaking: a white flash; the broken glass itself is the post chain's (GatePostFx.shatter), set in the renderer. */

@@ -137,7 +137,7 @@ class SwordRainSequenceTest {
             if (c.getX() == 0 && c.getZ() == 40) centreDepth = Math.max(centreDepth, 71 - c.getY());
             if (c.getZ() == 40 && Math.abs(c.getX() - 31) <= 1) endDepth = Math.max(endDepth, 71 - c.getY());
         }
-        assertTrue(centreDepth >= 44, "deep at the centre: " + centreDepth);
+        assertTrue(centreDepth >= 24, "deep at the centre: " + centreDepth);
         assertTrue(endDepth >= 2 && endDepth < centreDepth, "shallow at the end: " + endDepth);
     }
 
