@@ -24,9 +24,21 @@ final class GateNight {
 
     /** Ticks from {@code time} to midnight the short way round the day, -12000..11999. */
     static long toMidnight(long time) { return Math.floorMod(MIDNIGHT - time + DAY / 2, DAY) - DAY / 2; }
+    /** Which way round the night runs: the short way, but kept while the true time is near noon, where the short way flips (owner, 2026-11-26: a
+     *  cast at noon swung the sky from dawn to dusk halfway through as the clock passed twelve). */
+    private static int way;
+    static long toward(long truth) {
+        long to = toMidnight(truth);
+        if (way == 0 || Math.abs(to) < DAY / 2 - 1500) way = to >= 0 ? 1 : -1;
+        return way > 0 ? Math.floorMod(MIDNIGHT - truth, DAY) : -Math.floorMod(truth - MIDNIGHT, DAY);
+    }
     /** The day time to show at depth {@code k}. */
     static long shown(long truth, double k) {
-        long t = truth + Math.round(toMidnight(truth) * along(truth, GateDraw.clamp01(k)));
+        // The last quarter of the way back runs evenly in the clock (owner, 2026-11-26: the sun jumped home at the very end): the light is already
+        // full there, so going by the light alone it held at dusk and then leapt to the true time.
+        k = GateDraw.clamp01(k);
+        double w = GateDraw.smooth(k / .25), a = along(truth, k) * w + k * (1 - w);
+        long t = truth + Math.round(toward(truth) * a);
         return t < 0 ? t + DAY : t;
     }
     /** How far along the way to midnight to show depth {@code k}: so far that the sky's light has fallen by the share k (owner, 2026-11-24: the
@@ -34,7 +46,7 @@ final class GateNight {
      *  the light does not change (already night). */
     static double along(long truth, double k) {
         if (k <= 0 || k >= 1) return k;
-        long to = toMidnight(truth);
+        long to = toward(truth);
         double b0 = skyLight(truth), b1 = skyLight(truth + to);
         if (Math.abs(b0 - b1) < .05) return k;
         double want = b0 + (b1 - b0) * k, lo = 0, hi = 1;
@@ -49,7 +61,7 @@ final class GateNight {
         double f = (time / DAY - .25) % 1;
         if (f < 0) f += 1;
         double angle = (f * 2 + (.5 - Math.cos(f * Math.PI) / 2)) / 3;
-        return GateDraw.clamp01(Math.cos(angle * Math.PI * 2) * 2 + .5);
+        return GateDraw.clamp01(Math.cos(angle * Math.PI * 2) * 2 + .2);  // as the world's own light falls (ClientLevel.getSkyDarken), not the sky's colour
     }
     /** The true day time, given the clock as found this tick: our own value (ticked on by the client or not) means the truth moved on by as much; anything else
      *  is the server's word. */

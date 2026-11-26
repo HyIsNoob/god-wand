@@ -15,7 +15,7 @@ public final class SwordRainSequence {
     public enum Phase { BUILD, WAIT, ATTACK, END }
 
     /** Ticks: the build (click 1 on), the rain after the command, the 開天 finisher right after it, and the way down. */
-    public static final int BUILD_TICKS = 260, ATTACK_TICKS = 250, FINISH_FROM = 250, FINISH_TO = 495, END_TICKS = 40;  // owner, 2026-11-24: a second less again before the camera goes home
+    public static final int BUILD_TICKS = 235, ATTACK_TICKS = 250, FINISH_FROM = 250, FINISH_TO = 495, END_TICKS = 40;  // owner, 2026-11-26: no dead wait before the aim
     /** Blocks the caster rises over B1..B2 and stays at until the end. */
     public static final int HOVER = 20, MAX_TASKS_PER_WORLD = 4;
     /** Build beats (owner's script, 2026-11-23): rising with arms crossed (B1..B2); close on the face, pulling out, the arms thrown up at BANG and the
@@ -24,7 +24,7 @@ public final class SwordRainSequence {
     public static final int B1 = 0, B2 = 60, B3 = 110, B4 = 150, B5 = 215, BANG = 85, WAVE = 96;
     /** The portals open over SPREAD ticks from the caster outward (fast); each sword starts to come out EMERGE ticks after its portal and takes
      *  EMERGE_TICKS to slide out (slowly), only HALF of it (a part of the blade, no more). */
-    public static final int SPREAD = 115, EMERGE = 15, EMERGE_TICKS = 30;
+    public static final int SPREAD = 90, EMERGE = 15, EMERGE_TICKS = 30;
     /** Each portal fires this many swords, a new one sliding out after each shot (owner: more swords, a longer attack). */
     public static final int SHOTS = 4;  // owner, 2026-11-24: fewer portals again, so each fires one more to keep the rain as thick
     public static final double HALF = .45;

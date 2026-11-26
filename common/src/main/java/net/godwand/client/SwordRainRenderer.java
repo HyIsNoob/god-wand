@@ -146,10 +146,27 @@ public final class SwordRainRenderer {
             });
         }
         expire(PLANTED, now);
+        if (now % 4 == 0) settle(now);
         STUCK.removeIf(s -> world.getEntity(s.entity()) == null || now - s.tick() > PLANTED_FADE);
         GateNight.tick(world, Math.max(SilentGateRenderer.night(client, 0), night(client, 0)));
         vanillaClouds(client, CASTS.values().stream().anyMatch(c -> c.anchor.distanceToSqr(client.player.position()) < 600 * 600
                 && (c.attackAt < 0 || world.getGameTime() - c.attackAt < FINISH_TO + END_TICKS)));  // not while only the blades remain
+    }
+
+    /** Swords whose land was blown away under them (開天's fissure, the blasts) drop to the ground now there instead of hanging in the air
+     *  (owner, 2026-11-26). */
+    private static void settle(long now) {
+        boolean moved = false;
+        var next = new ArrayDeque<Planted>(PLANTED.size());
+        for (Planted p : PLANTED) {
+            Vec3 in = p.at().add(p.dir().scale(.6));
+            if (!world.getBlockState(net.minecraft.core.BlockPos.containing(in)).isAir() || !world.getBlockState(net.minecraft.core.BlockPos.containing(in.add(0, -1, 0))).isAir()) { next.add(p); continue; }
+            double g = groundY(in.x, in.z, Double.NaN);
+            if (!Double.isFinite(g) || g >= p.at().y) { next.add(p); continue; }
+            next.add(new Planted(new Vec3(p.at().x, g, p.at().z), p.dir(), p.length(), p.tick()));
+            moved = true;
+        }
+        if (moved) { PLANTED.clear(); PLANTED.addAll(next); }
     }
 
     /** Shots that start to fly this tick get their landing tick; shots that land this tick stand in the ground. */
@@ -161,19 +178,19 @@ public final class SwordRainRenderer {
             if (c.lands[j] != 0 && c.lands[j] != now) continue;
             if (c.lands[j] == 0 && starts[j] > attack) continue;
             Vec3 home = skySword(c.anchor, c.yaw, c.seed, shooter(j, c.sky), c.sky, c.radius), dir = SwordRainDraw.shotDir(home, c.finisher, j, c.yaw);
-            double land = SwordRainDraw.landing(home, dir, (x, z) -> groundY(x, z, c.anchor.y), c.anchor.y), path = (home.y - land) / -dir.y;
+            double land = SwordRainDraw.landing(home, dir, (x, z) -> groundY(x, z, Double.NaN), c.anchor.y), path = (home.y - land) / -dir.y;
             if (c.lands[j] == 0) c.lands[j] = c.attackAt + starts[j] + fallTicks(path);
-            if (c.lands[j] == now) plant(PLANTED, new Planted(home.add(dir.scale(path)), dir, SwordRainDraw.SKY_SWORD, now));
+            if (c.lands[j] == now && land != c.anchor.y - SwordRainDraw.UNSEEN_DROP) plant(PLANTED, new Planted(home.add(dir.scale(path)), dir, SwordRainDraw.SKY_SWORD, now));
         }
     }
 
     /** One in five swords of the second rain stays standing where it struck. */
     private static void plantFinale(Cast c, long attack, long now) {
         var f = new Frame(0, c.startedAt, 2, now - c.startedAt, attack, c.anchor, c.yaw, c.seed, c.sky, c.radius, c.finisher, -1);
-        SwordRainDraw.Ground ground = (x, z) -> groundY(x, z, c.anchor.y);
+        SwordRainDraw.Ground ground = (x, z) -> groundY(x, z, Double.NaN);
         for (int j = 0; j < FINALE_SWORDS; j += 2) {
             double[] s = SwordRainDraw.finaleSword(f, j, ground);
-            if ((long) Math.ceil(s[6] + s[7]) != attack) continue;
+            if ((long) Math.ceil(s[6] + s[7]) != attack || s[4] == c.finisher.y - SwordRainDraw.UNSEEN_DROP) continue;
             Vec3 from = new Vec3(s[0], s[1], s[2]), to = new Vec3(s[3], s[4], s[5]);
             plant(PLANTED, new Planted(to, to.subtract(from).normalize(), SwordRainDraw.FINALE_SWORD, now));
         }

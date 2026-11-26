@@ -18,6 +18,19 @@ class SwordRainDrawTest {
         return new SwordRainRenderer.Frame(1, 100, attackAge < 0 ? 0 : 2, age, attackAge, A, 0f, 7L, sky, 160, POINT, -1);
     }
 
+    @Test void swordsStopOnTheFirstLandTheirLineMeets() {
+        // A hill in the way: the line enters its top at x = 25, long before it would reach the plain beyond.
+        SwordRainDraw.Ground hill = (x, z) -> x >= 20 && x < 30 ? 25 : 0;
+        Vec3 rain = new Vec3(1, -1, 0).normalize();
+        assertEquals(25, SwordRainDraw.landing(new Vec3(0, 50, 0), rain, hill, 0), .2);
+        // Over a valley: on down past the cast's own height to the valley floor.
+        assertEquals(-40, SwordRainDraw.landing(new Vec3(0, 50, 0), rain, (x, z) -> -40, 0), .2);
+        // Unloaded land (no height) is passed over, not stopped on.
+        assertEquals(5, SwordRainDraw.landing(new Vec3(0, 50, 0), rain, (x, z) -> x < 40 ? Double.NaN : 5, 0), .2);
+        // No loaded land on its line at all: it flies on down out of sight, never stopping at the cast's height in the air.
+        assertEquals(-SwordRainDraw.UNSEEN_DROP, SwordRainDraw.landing(new Vec3(0, 50, 0), rain, (x, z) -> Double.NaN, 0), 1e-9);
+    }
+
     @Test void sceneStaysUnderBudget() {
         SwordRainDraw.Ground flat = (x, z) -> 64;
         Vec3[] eyes = {A.add(0, 21.6, 0), A.add(30, 2, -40), A.add(0, 100, 0)};

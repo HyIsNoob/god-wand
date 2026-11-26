@@ -313,7 +313,8 @@ public final class SwordRainCinematic {
         // A held use button is one click: holding it does not give the command the instant the wait begins.
         if (f.phase() == 0) client.options.keyUse.setDown(false);
         // B5: the caster's own view turns down onto the field (owner: looking down at the creatures), so the aiming view that follows is the same shot.
-        if (f.phase() == 0 && age >= B5 - SETTLE && age < BUILD_TICKS && directing() && client.player != null) {
+        // Only while the camera flies in: from the shoulder view on, the player already turns it to aim (owner, 2026-11-26: the wait was dead).
+        if (f.phase() == 0 && age >= B5 - SETTLE && age < B5 && directing() && client.player != null) {
             client.player.setXRot(Mth.lerp(.12f, client.player.getXRot(), 32f));
             client.player.setYRot(Mth.rotLerp(.12f, client.player.getYRot(), f.yaw()));
         }
@@ -593,7 +594,9 @@ public final class SwordRainCinematic {
         var f = SwordRainRenderer.localFrame(delta);
         double user = client.options.fov().get();
         if (f == null || user <= 1) return fov;
-        double target = 70 + (user - 70) * homeEase(f.attackAge() - (FINISH_TO - HOME_TICKS));
+        // Into the aiming view the lens eases to the player's own with the camera (owner, 2026-11-26: it snapped to theirs when the aim began).
+        double home = f.attackAge() < 0 ? homeEase((f.age() - (B5 - SETTLE)) / SETTLE * HOME_TICKS) : homeEase(f.attackAge() - (FINISH_TO - HOME_TICKS));
+        double target = 70 + (user - 70) * home;
         return fov * target / user;
     }
     /** A bite of {@code size} that snaps in at t = 0 and eases back over twelve ticks. */

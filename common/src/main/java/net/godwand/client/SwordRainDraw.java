@@ -718,15 +718,30 @@ final class SwordRainDraw {
     }
     /** Height of the ground where a sword from {@code home} along {@code rain} comes down. */
     static double landing(Vec3 home, Vec3 rain, Ground ground, double fallback) {
-        double guess = fallback, y = fallback;
-        for (int k = 0; k < 2; k++) {
-            double s = (home.y - guess) / -rain.y;
-            y = ground == null ? fallback : ground.y(home.x + rain.x * s, home.z + rain.z * s);
-            if (!Double.isFinite(y)) y = fallback;
-            guess = y;
+        if (ground == null || rain.y >= -1e-3) return fallback;  // tests and the flat preview: the cast's own ground
+        // Marched down the line until it meets the land (owner, 2026-11-26: on real hills swords stopped in mid-air - the old guess took the height
+        // of a column the line never reached). From 80 over the cast's ground (nothing stands higher) down to 160 under it, a block at a time.
+        double s0 = Math.max(0, (home.y - fallback - 80) / -rain.y), s1 = (home.y - fallback + 160) / -rain.y, step = .9;
+        double prev = s0;
+        for (double s = s0; s <= s1; s += step) {
+            double y = home.y + rain.y * s, g = ground.y(home.x + rain.x * s, home.z + rain.z * s);
+            if (Double.isFinite(g) && y <= g) {
+                // Narrowed to a tenth of a block between the last point above and this one.
+                double lo = prev, hi = s;
+                for (int i = 0; i < 4; i++) {
+                    double m = (lo + hi) / 2, gm = ground.y(home.x + rain.x * m, home.z + rain.z * m);
+                    if (Double.isFinite(gm) && home.y + rain.y * m <= gm) hi = m; else lo = m;
+                }
+                return home.y + rain.y * hi;
+            }
+            prev = s;
         }
-        return y;
+        // No land met: past the loaded world (owner, 2026-11-26: swords hung in the air over land this viewer has not loaded). It flies on down
+        // out of sight instead, and stands nowhere.
+        return fallback - UNSEEN_DROP;
     }
+    /** How far under the cast a sword that meets no loaded land flies before it is gone. */
+    static final double UNSEEN_DROP = 120;
 
     /** The way a sword aimed at a creature travels: along the wall's line (owner, 2026-11-23: the swords keep their portal's direction), each turned a
      *  little off it by its own hash so a crowd of them reads as a volley, not one ruler-straight sheet. */
@@ -832,7 +847,7 @@ final class SwordRainDraw {
         Vec3 p = f.finisher();
         double th = hash(j, 221) * Math.PI * 2, r = 6 + 150 * Math.pow(hash(j, 222), .85);
         double x = p.x + Math.cos(th) * r, z = p.z + Math.sin(th) * r, gy = ground == null ? p.y : ground.y(x, z);
-        if (!Double.isFinite(gy)) gy = p.y;
+        if (!Double.isFinite(gy)) gy = p.y - UNSEEN_DROP;  // over land not loaded here: on down out of sight, standing nowhere (owner, 2026-11-26)
         double lean = 6 + 8 * hash(j, 223), la = hash(j, 224) * Math.PI * 2;
         // Landing in a wave out from the blades: the nearer, the sooner (owner, 2026-11-23: spreading out from the centre), a little ragged.
         double fy = p.y + CLOUD_BASE - 5, start = FINALE + FALL_LEAD + WAVE_TICKS * (r / 156) + 2 * hash(j, 225), T = FINALE_FALL;
@@ -1128,9 +1143,38 @@ final class SwordRainDraw {
         }
         if (crumble >= 1) return;
         Vec3 pommel = tip.subtract(axis.scale(len));
+        if (e.glow()) edgeShine(e, tip, axis, len, alpha * (1 - clamp01(crumble * 4)), age, k);
         if (e.glow()) {
             e.sprite(tip, len * .07, .8 * alpha, GIANT_GLOW[k], GateAtlas.GLOW);
             e.sprite(tip, len * .03, alpha, WHITE, GateAtlas.STAR);
+        }
+    }
+
+    /** Light along 開天's two cutting edges (owner, 2026-11-26: polish): a thin bright line from the point to the guard, and every few seconds a
+     *  gleam that runs down it from the guard to the point, as if the blade were turned in the light. */
+    static void edgeShine(Emit e, Vec3 tip, Vec3 axis, double len, double alpha, double age, int k) {
+        if (alpha <= .02 || !e.room()) return;
+        Vec3 side = giantSide(axis);
+        double px = len / 256, pxw = len / 4 / 64, sweep = ((age * .012 + k * .33) % 1) * 1.4 - .2;
+        int n = 18;
+        for (int sd = -1; sd <= 1; sd += 2) {
+            Vec3 prev = null;
+            double prevA = 0;
+            for (int i = 0; i <= n; i++) {
+                double y = 3 + 181 * Math.pow(i / (double) n, 1.4);
+                Vec3 p = tip.subtract(axis.scale(y * px)).add(side.scale(sd * bladeHalf(y) * pxw));
+                double s = 1 - y / 184, gleam = Math.exp(-Math.pow((s - sweep) / .07, 2));
+                double a = alpha * (.16 + .7 * gleam);
+                if (prev != null) {
+                    Vec3 w = p.subtract(prev).cross(p.subtract(e.eye));
+                    if (w.lengthSqr() > 1e-10) {
+                        w = w.normalize().scale(Math.max(.12, p.distanceTo(e.eye) * .0022) * (1 + 1.5 * gleam));
+                        e.grad(prev.subtract(w), prev.add(w), p.add(w), p.subtract(w), GIANT_GLOW[k], prevA, prevA, a, a);
+                    }
+                }
+                if (gleam > .6 && i % 2 == 0) e.sprite(p, len * .02 * gleam, alpha * .5 * gleam, WHITE, GateAtlas.STAR);
+                prev = p; prevA = a;
+            }
         }
     }
 
@@ -1153,28 +1197,31 @@ final class SwordRainDraw {
         double px = len / 256;  // one design pixel along the blade; across, the atlas is 64 wide for len/4
         double pxw = len / 4 / 64;
         // Blade: rings from the point (design y 3) to the guard (y 184).
-        int rings = 14;
+        // Rings packed toward the point, where the outline turns fastest (owner, 2026-11-26: polish the model).
+        int rings = 20;
         double yA = 3, yB = 184;
         for (int r = 0; r < rings && e.room(); r++) {
-            double y0 = yA + (yB - yA) * r / rings, y1 = yA + (yB - yA) * (r + 1) / rings;
+            double y0 = yA + (yB - yA) * Math.pow(r / (double) rings, 1.6), y1 = yA + (yB - yA) * Math.pow((r + 1) / (double) rings, 1.6);
             double go = pieceGone(crumble, (y0 + y1) / 2);
             if (go >= 1) continue;
             Vec3 drift = pieceDrift(side, n, len, go, r + 7 * k);
             double a = alpha * (1 - go * go);
             Vec3[] q0 = bladeRing(tip, axis, side, n, y0, px, pxw, drift), q1 = bladeRing(tip, axis, side, n, y1, px, pxw, drift);
-            for (int f = 0; f < 4; f++) {
-                Vec3 a0 = q0[f], a1 = q0[(f + 1) % 4], b1 = q1[(f + 1) % 4], b0 = q1[f];
+            int sides = q0.length;
+            double h0 = bladeHalf(y0), h1 = bladeHalf(y1);
+            float v0 = sv(256 + 3 * y0), v1 = sv(256 + 3 * y1);
+            for (int f = 0; f < sides; f++) {
+                int g = (f + 1) % sides;
+                Vec3 a0 = q0[f], a1 = q0[g], b1 = q1[g], b0 = q1[f];
                 if (e.body()) solidFace(e, a0, a1, b1, b0, a, true);
                 if (e.swords()) {
-                    // The skin: the design's crystal and edges on this face, a hair proud of it.
-                    Vec3 nrm = a1.subtract(a0).cross(b0.subtract(a0)).normalize().scale(px * .3);
-                    boolean edgeFirst = f == 0 || f == 2;  // faces run edge->ridge or ridge->edge round the ring
-                    double h0 = bladeHalf(y0), h1 = bladeHalf(y1);
-                    int sgn = f == 0 || f == 3 ? 1 : -1;
-                    float uE0 = su(192 * k + 3 * (32 + sgn * h0)), uE1 = su(192 * k + 3 * (32 + sgn * h1)), uC = su(192 * k + 96);
-                    float v0 = sv(256 + 3 * y0), v1 = sv(256 + 3 * y1);
-                    float ua0 = edgeFirst ? uE0 : uC, ua1 = edgeFirst ? uC : uE0, ub1 = edgeFirst ? uC : uE1, ub0 = edgeFirst ? uE1 : uC;
-                    int lit = f == 0 || f == 3 ? 0xFFFFFF : SHADE;
+                    // The skin: the design's crystal and edges on this face, a hair proud of it, mapped by where across the blade each corner is
+                    // and lit smoothly by how the face turns to the light.
+                    Vec3 fn = a1.subtract(a0).cross(b0.subtract(a0)).normalize();
+                    Vec3 nrm = fn.scale(px * .3);
+                    float ua0 = su(192 * k + 3 * (32 + RING_X[f] * h0)), ua1 = su(192 * k + 3 * (32 + RING_X[g] * h0));
+                    float ub0 = su(192 * k + 3 * (32 + RING_X[f] * h1)), ub1 = su(192 * k + 3 * (32 + RING_X[g] * h1));
+                    int lit = mix(SHADE, 0xFFFFFF, .35 + .65 * Math.abs(fn.dot(SUN)));
                     e.vertex(a0.add(nrm), lit, a, ua0, v0); e.vertex(a1.add(nrm), lit, a, ua1, v0);
                     e.vertex(b1.add(nrm), lit, a, ub1, v1); e.vertex(b0.add(nrm), lit, a, ub0, v1);
                     e.quads++;
@@ -1197,10 +1244,16 @@ final class SwordRainDraw {
     }
     /** Half the blade's width at design row y, in design pixels (the dragon design's outline). */
     static double bladeHalf(double y) { return 15.5 * Math.pow(Math.min(1, Math.max(0, (y - 3) / 36)), .6) * (1 - .05 * (y - 3) / 181); }
+    static final Vec3 SUN = new Vec3(.35, .85, .4).normalize();
+    /** Round the blade's section: where across it each corner is (of the half width) and how far out of the flat (of the thickness). Edge, bevel,
+     *  ridge, bevel on each face: a bevelled diamond, so the light rolls over it instead of breaking on one crease. */
+    static final double[] RING_X = {1, .55, 0, -.55, -1, -.55, 0, .55}, RING_T = {0, .78, 1, .78, 0, -.78, -1, -.78};
     private static Vec3[] bladeRing(Vec3 tip, Vec3 axis, Vec3 side, Vec3 n, double y, double px, double pxw, Vec3 drift) {
         Vec3 c = tip.subtract(axis.scale(y * px)).add(drift);
         double h = bladeHalf(y) * pxw, t = h * .38;
-        return new Vec3[]{c.add(side.scale(h)), c.add(n.scale(t)), c.subtract(side.scale(h)), c.subtract(n.scale(t))};
+        Vec3[] q = new Vec3[RING_X.length];
+        for (int i = 0; i < q.length; i++) q[i] = c.add(side.scale(h * RING_X[i])).add(n.scale(t * RING_T[i]));
+        return q;
     }
     /** How far the piece at design row y has gone, 0..1 (pieces go from the pommel, y 246, toward the point). */
     private static double pieceGone(double crumble, double y) { return clamp01((crumble * 1.25 - (1 - y / 250)) / .25); }
@@ -1223,12 +1276,21 @@ final class SwordRainDraw {
         for (int[] q : f) solidFace(e, p[q[0]], p[q[1]], p[q[2]], p[q[3]], alpha, false);
     }
     /** One opaque face, shaded by a fixed sun from high behind: crystal-gold for the blade, deeper gold for the hilt. */
+    private static final int[] BLADE_SHADES = {0x7E5418, 0xC08A32, 0xEDC066, 0xFFE8A6, 0xFFF6DC}, HILT_SHADES = {0x5E3E10, 0x9C6A22, 0xD39A3A, 0xF2C463, 0xFFE3A0};
+    static int mix(int a, int b, double t) {
+        int r = (int) ((a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * t), g = (int) ((a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * t);
+        int bl = (int) ((a & 255) + ((b & 255) - (a & 255)) * t);
+        return r << 16 | g << 8 | bl;
+    }
     private static void solidFace(Emit e, Vec3 a, Vec3 b, Vec3 c, Vec3 d, double alpha, boolean blade) {
         Vec3 nrm = b.subtract(a).cross(d.subtract(a));
         if (nrm.lengthSqr() < 1e-12) return;
-        double lit = Math.abs(nrm.normalize().dot(new Vec3(.35, .85, .4).normalize()));
-        int col = blade ? (lit > .7 ? 0xFFE8A6 : lit > .45 ? 0xEDC066 : lit > .2 ? 0xC08A32 : 0x7E5418)
-                : (lit > .7 ? 0xF2C463 : lit > .45 ? 0xD39A3A : lit > .2 ? 0x9C6A22 : 0x5E3E10);
+        double lit = Math.abs(nrm.normalize().dot(SUN));
+        // Shaded smoothly between the stops (owner, 2026-11-26: polish the model - the steps of shade read as banding).
+        int[] stops = blade ? BLADE_SHADES : HILT_SHADES;
+        double u = clamp01(lit) * (stops.length - 1);
+        int i0 = Math.min(stops.length - 2, (int) u);
+        int col = mix(stops[i0], stops[i0 + 1], u - i0);
         e.quad(a, b, c, d, col, alpha);
     }
 

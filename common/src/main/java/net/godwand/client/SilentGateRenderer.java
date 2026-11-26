@@ -523,7 +523,10 @@ public final class SilentGateRenderer {
         else if (!cast && savedClouds != null) { option.set(savedClouds); savedClouds = null; }
     }
     public static void reset() {
-        CASTS.clear(); LATEST.clear(); CLOSED.clear(); world = null; GateNight.reset(); SilentGateSoundscape.reset();
+        // Only a real change of world forgets the clock: with no gate cast yet there is no world here, and forgetting it every tick made a Sword
+        // Rain night take its own night for the true time (owner, 2026-11-26: the sky did not come back smoothly).
+        if (world != null) GateNight.reset();
+        CASTS.clear(); LATEST.clear(); CLOSED.clear(); world = null; SilentGateSoundscape.reset();
         if (savedClouds != null) vanillaClouds(Minecraft.getInstance(), false);
     }
 }

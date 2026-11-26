@@ -51,6 +51,25 @@ public final class SwordRainProbe implements ClientModInitializer {
         return n;
     }
 
+    private void hills(net.minecraft.server.level.ServerLevel level) {
+        net.minecraft.world.level.block.state.BlockState stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), grass = net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState();
+        net.minecraft.world.level.block.state.BlockState log = net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState(), leaves = net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState();
+        var rnd = new Random(11);
+        for (int x = -140; x <= 140; x++) for (int z = -90; z <= 230; z++) {
+            double near = Math.min(1, Math.hypot(x, z) / 14);  // the caster's own spot stays level
+            double h = near * (9 * Math.sin(x / 15.0) * Math.cos(z / 19.0) + 6 * Math.sin((x + z) / 27.0) + 4 * Math.cos((x - 2 * z) / 11.0) + 9);
+            int top = (int) Math.max(0, h);
+            for (int y = 0; y < top; y++) level.setBlock(new BlockPos(OX + x, ground + y, OZ + z), y == top - 1 ? grass : stone, 2);
+            if (top > 3 && rnd.nextInt(260) == 0) {
+                int by = ground + top;
+                for (int y = 0; y < 5; y++) level.setBlock(new BlockPos(OX + x, by + y, OZ + z), log, 2);
+                for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int y = 3; y <= 6; y++)
+                    if (Math.abs(dx) + Math.abs(dz) + Math.max(0, y - 5) * 2 < 4 && level.getBlockState(new BlockPos(OX + x + dx, by + y, OZ + z + dz)).isAir())
+                        level.setBlock(new BlockPos(OX + x + dx, by + y, OZ + z + dz), leaves, 2);
+            }
+        }
+    }
+
     private void tick(Minecraft c) {
         var server = c.getSingleplayerServer();
         if (c.player == null || c.level == null || server == null
@@ -79,6 +98,8 @@ public final class SwordRainProbe implements ClientModInitializer {
                 level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false, server);
                 level.setDayTime(6000); level.setWeatherParameters(60000, 0, false, false);
                 ground = level.getHeight(Heightmap.Types.WORLD_SURFACE, OX, OZ);
+                // build/fuga-qa/hills: rolling hills, ridges and a few trees over the whole field, like a real world (owner, 2026-11-26: swords stopping in mid-air).
+                if (Files.exists(c.gameDirectory.toPath().getParent().resolve("hills"))) hills(level);
                 var rnd = new Random(7);
                 for (int i = 0; i < 30; i++) {
                     // 1 ravager (the target 開天 is aimed at), 25 zombies and 4 skeletons, 12-120 blocks ahead (+Z), spread to the sides.
@@ -152,6 +173,25 @@ public final class SwordRainProbe implements ClientModInitializer {
 
     private void aftermath(Minecraft c, net.minecraft.server.MinecraftServer server) {
         int t = ticks - since;
+        if (t == 5) {
+            // Every sword left standing must be in the land: the block just past its point is solid (none hangs in the air on hills).
+            try {
+                var fld = net.godwand.client.SwordRainRenderer.class.getDeclaredField("PLANTED");
+                fld.setAccessible(true);
+                int n = 0, air = 0;
+                for (Object o : (java.util.Collection<?>) fld.get(null)) {
+                    var p = (net.godwand.client.SwordRainRenderer.Planted) o;
+                    var in = p.at().add(p.dir().scale(.6));
+                    n++;
+                    if (c.level.getBlockState(BlockPos.containing(in)).isAir() && c.level.getBlockState(BlockPos.containing(in.add(0, -1, 0))).isAir()) {
+                        air++;
+                        int gy = c.level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(in.x), (int) Math.floor(in.z));
+                        if (air <= 25) System.out.println("SWORD_QA FLOAT at=" + p.at() + " from=" + Math.hypot(in.x - OX - 6, in.z - OZ - 40) + " groundNow=" + gy + " tick=" + p.tick());
+                    }
+                }
+                System.out.println("SWORD_QA PLANTED n=" + n + " floating=" + air);
+            } catch (ReflectiveOperationException e) { System.out.println("SWORD_QA PLANTED unreadable " + e); }
+        }
         if (t == 5) server.submit(() -> {
             var level = server.getPlayerList().getPlayer(c.player.getUUID()).serverLevel();
             int dead = 0;

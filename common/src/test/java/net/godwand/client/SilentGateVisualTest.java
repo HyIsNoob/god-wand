@@ -444,6 +444,10 @@ class SilentGateVisualTest {
         assertEquals(12000, Math.abs(GateNight.toMidnight(6000)), "noon is half a day from midnight");
         assertEquals(3000, GateNight.toMidnight(15000), "dusk runs forward");
         assertEquals(-5000, GateNight.toMidnight(23000), "late night runs back");
+        // A night begun in the morning keeps running back through dawn after the clock passes noon (no swing over to dusk).
+        GateNight.toward(3000);
+        long past = Math.floorMod(GateNight.shown(6200, .9), GateNight.DAY);
+        assertTrue(past > GateNight.MIDNIGHT || past < 6200, "still the dawn side: " + past);
         assertEquals(6000, GateNight.shown(6000, 0));
         assertEquals(18000, GateNight.shown(6000, 1));
         assertEquals(Math.floorMod(GateNight.MIDNIGHT, GateNight.DAY), Math.floorMod(GateNight.shown(1000, 1), GateNight.DAY));
