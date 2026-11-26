@@ -44,10 +44,11 @@ public final class SwordRainCinematic {
             return new Rig(f, f.anchor(), fw, r, SwordRainDraw.caster(f), f.finisher() == null ? f.anchor() : f.finisher(), ground);
         }
         Vec3 rel(Vec3 o, double ahead, double right, double up) { return o.add(fw.scale(ahead)).add(r.scale(right)).add(0, up, 0); }
-        /** At least {@code clear} blocks above the ground at {@code q}. */
+        /** At least {@code clear} blocks above the cast's own ground (the lower of the caster's and the target's): every shot keeps the framing it
+         *  has on level land and passes through the hills and trees in its way (owner, 2026-11-26: lifted over them, the shots lost the caster). */
         Vec3 above(Vec3 q, double clear) {
-            double g = ground == null ? a.y : ground.y(q.x, q.z);
-            return Double.isFinite(g) && q.y < g + clear ? new Vec3(q.x, g + clear, q.z) : q;
+            double g = Math.min(a.y, p.y);
+            return q.y < g + clear ? new Vec3(q.x, g + clear, q.z) : q;
         }
         /** Horizontal unit from the finisher point back toward the caster. */
         Vec3 home() { Vec3 d = new Vec3(a.x - p.x, 0, a.z - p.z); return d.lengthSqr() < 1e-6 ? fw.scale(-1) : d.normalize(); }
@@ -389,25 +390,6 @@ public final class SwordRainCinematic {
             Vec3 eye = client.player.getEyePosition(delta);
             pose = FugaCinematic.blend(pose, look(eye, eye.add(client.player.getViewVector(delta).scale(10))), (float) homeEase(home));
         }
-        // On uneven land a shot can sink into a hill (owner, 2026-11-23): lift the camera clear of the ground round it -
-        // after the glide home too, whose straight line can cut through a hill on the way (owner, 2026-11-24).
-        if (pose != null && (home <= 0 || homeEase(home) < .9)) {
-            Vec3 p = pose.position();
-            // Three blocks round, so it never drops into the cracks the blades tore open and looks through their walls. Each column counts less the
-            // further its centre is from the camera (a cone over the ground), so the floor slides up and down smoothly as the camera moves instead
-            // of stepping a whole block each time it passes a block's edge (owner, 2026-11-24: pulling back over hills it climbed in jerks).
-            double floor = Double.NEGATIVE_INFINITY;
-            int bx = Mth.floor(p.x), bz = Mth.floor(p.z);
-            for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
-                double h = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx + dx, bz + dz);
-                double d = Math.hypot(bx + dx + .5 - p.x, bz + dz + .5 - p.z);
-                floor = Math.max(floor, h - .45 * Math.max(0, d - .7));
-            }
-            // And eased the same both ways, never snapping: the shot drifts up over a rise and settles after it.
-            double need = Math.max(0, floor + 1.6 - p.y);
-            groundLift += (need - groundLift) * (need > groundLift ? .22 : .08);
-            if (groundLift > 1e-3) pose = new AtomicCinematic.Pose(new Vec3(p.x, p.y + Math.max(groundLift, need - 1.2), p.z), pose.yaw(), pose.pitch());
-        }
         return pose;
     }
 
@@ -584,7 +566,6 @@ public final class SwordRainCinematic {
         RenderSystem.disableBlend();
     }
     /** How far the last shot has glided home, 0..1: in and out very gently (smootherstep). */
-    private static double groundLift;
     static double homeEase(double home) { double u = Math.max(0, Math.min(1, home / HOME_TICKS)); return u * u * u * (u * (u * 6 - 15) + 10); }
     /** The field of view while the director has the screen (owner, 2026-11-23: a wide personal FOV such as Quake Pro spoils the shots): every
      *  shot is framed on a 70 degree lens whatever the player's setting, the shots' own zooms kept; gliding home it eases back to theirs. */
