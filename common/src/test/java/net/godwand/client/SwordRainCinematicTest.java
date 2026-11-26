@@ -63,18 +63,4 @@ class SwordRainCinematicTest {
         double calm = SwordRainCinematic.bars(SwordRainDrawTest.frame(500, IMPACT - 3, 6000)), bite = SwordRainCinematic.bars(SwordRainDrawTest.frame(500, IMPACT + 2, 6000));
         org.junit.jupiter.api.Assertions.assertTrue(bite > calm + .04, "the blow bites in: " + calm + " -> " + bite);
     }
-
-    @Test void aCameraInsideAHillGoesOnToOpenAirAlongItsSight() {
-        java.util.function.Predicate<Vec3> hill = q -> q.x >= 0 && q.x < 10 && q.y < 64;
-        Vec3 east = new Vec3(1, 0, 0);
-        assertEquals(0, SwordRainCinematic.pushThrough(new Vec3(-5, 62, 0), east, 48, hill), "in the open it stays where the shot put it");
-        double s = SwordRainCinematic.pushThrough(new Vec3(3, 62, 0), east, 48, hill);
-        assertTrue(s > 7 && s < 8.5, "out the far side of the hill: " + s);
-        assertEquals(20, SwordRainCinematic.pushThrough(new Vec3(3, 62, 0), east, 20, q -> true), 1e-9, "buried all the way: as close to the subject as the shot allows");
-        // Never on past what it looks at, even if the open air lies beyond it.
-        assertTrue(SwordRainCinematic.pushThrough(new Vec3(3, 62, 0), east, 5, hill) <= 5, "stops short of the subject");
-        // A pocket of air inside the hill is not out of it.
-        java.util.function.Predicate<Vec3> pocket = q -> hill.test(q) && !(q.x >= 5 && q.x < 7);
-        assertTrue(SwordRainCinematic.pushThrough(new Vec3(3, 62, 0), east, 48, pocket) > 7, "on through the pocket to the far side");
-    }
 }

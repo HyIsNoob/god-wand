@@ -22,6 +22,7 @@ uniform float Glitch;
 // Sword Rain: the lens broken by a sword (2026-11-24), 0..1 - the frame split into shards of glass round the point, each slid, colour-split and
 // shaded on its own, jittering, with bright seams between: a broken, glitching picture rather than cracks drawn over it.
 uniform float Shatter;
+uniform float Grade;
 in vec2 texCoord;
 out vec4 fragColor;
 
@@ -98,6 +99,19 @@ void main() {
         scene *= mix(1.0, 0.7 + 0.6 * shardH.x, Shatter);
         if (shardH.y > 0.93 && fract(WarpTime * 3.5 + shardH.x) < 0.3) scene = mix(scene, vec3(1.0) - scene, Shatter);
         scene = mix(scene, vec3(1.0, 0.97, 0.9), seam * 0.6 * Shatter);
+    }
+    // Sword Rain's night (art review, 2026-11-26): the world cooled to a dim blue-teal and less colourful, the bright light kept as it is, so the
+    // white and gold of the spell stand out from everything else.
+    if (Grade > 0.0 && Ink < 6.5) {  // not under the censor shot: its key colour must stay as it is
+        float l = dot(scene, vec3(0.2126, 0.7152, 0.0722));
+        vec3 cool = mix(vec3(l), scene, 0.45) * vec3(0.80, 0.94, 1.12) * 0.82;
+        scene = mix(scene, cool, Grade * (1.0 - smoothstep(0.45, 0.8, l)));
+        // One film over everything (owner, 2026-11-26: light and smoke looked pasted on): a fine moving grain and a soft dark edge, so the
+        // world and the spell's light sit in the same picture.
+        float grain = fract(sin(dot(texCoord * OutSize + floor(WarpTime * 24.0) * 17.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+        scene += grain * 0.035 * Grade;
+        vec2 v = texCoord - 0.5;
+        scene *= 1.0 - Grade * 0.35 * smoothstep(0.25, 0.75, dot(v, v) * 2.0);
     }
     // The scope bars stay black: the frame flips, not the screen.
     if (Ink < 0.5 || texCoord.y < Bar || texCoord.y > 1.0 - Bar) {

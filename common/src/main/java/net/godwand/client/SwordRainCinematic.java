@@ -107,11 +107,12 @@ public final class SwordRainCinematic {
                 Vec3 back = SwordRainDraw.straight(g.f().yaw()), flatBack = new Vec3(back.x, 0, back.z).normalize();
                 Vec3 o = SwordRainDraw.lensCam(g.f(), g.ground(), Math.min(t, SwordRainDraw.LENS_HIT)).add(flatBack.scale(SwordRainCinematic.recoil));
                 double s = t - SwordRainDraw.LENS_HIT;
-                if (s <= 0) return look(o, o.subtract(back.scale(40)));
+                // Owner, 2026-11-26: the shot sat too far up - looking up at the wall less steeply.
+                if (s <= 0) return look(o, o.subtract(back.add(flatBack).scale(.5).scale(40)));
                 // Struck (owner, 2026-11-23): knocked back off its feet - hurled back and up, flipping over backwards as the glass flies.
                 // Thrown onto its back, looking up into the sky - not over the top (going past straight up the view would turn round at once).
-                double k = 1 - Math.exp(-s / 5), flip = ease(Math.min(1, s / SwordRainDraw.TUMBLE)) * Math.toRadians(84);
-                Vec3 at = o.add(flatBack.scale(9 * k)).add(0, 3.5 * Math.sin(Math.PI * Math.min(1, s / SwordRainDraw.TUMBLE)) + .8 * k, 0);
+                double k = 1 - Math.exp(-s / 5), flip = ease(Math.min(1, s / SwordRainDraw.TUMBLE)) * Math.toRadians(40);
+                Vec3 at = o.add(flatBack.scale(9 * k)).add(0, 1.6 * Math.sin(Math.PI * Math.min(1, s / SwordRainDraw.TUMBLE)) + .5 * k, 0);
                 Vec3 fwd = flatBack.scale(-1), dir = fwd.scale(Math.cos(flip)).add(0, Math.sin(flip), 0);
                 return look(at, at.add(dir.scale(10)));
             }),
@@ -395,54 +396,36 @@ public final class SwordRainCinematic {
             Vec3 eye = client.player.getEyePosition(delta);
             pose = FugaCinematic.blend(pose, look(eye, eye.add(client.player.getViewVector(delta).scale(10))), (float) homeEase(home));
         }
-        if (pose != null) pose = clearOfBlocks(pose, level);
+        if (pose != null) pose = overLand(pose, level, home <= 0);  // gliding home it keeps the turn of the glide
         return pose;
     }
 
-    /** What the last shot looked at (the camera never pushes on past it). */
+    /** What the last shot looked at: a shot lifted over the land turns to keep it in frame. */
     private static Vec3 lookedAt;
     static AtomicCinematic.Pose look(Vec3 position, Vec3 target) { lookedAt = target; return FugaCinematic.look(position, target); }
-
-    /** How far {@link #clearOfBlocks} has the camera pushed on, and where the shot put it last frame (a jump of more than a few blocks is a cut). */
-    private static double pushIn;
+    /** How far the camera is lifted over the land now, and where the shot put it last frame (a jump of more than a few blocks is a cut). */
+    private static double groundLift;
     private static Vec3 lastShot;
-    /** A shot passes through hills (owner, 2026-11-26), but a camera left inside a block shows its hollow underside: inside one, the camera goes
-     *  on along its own line of sight to the first open air - toward what it looks at, so the framing holds - eased in and out, snapped on a cut. */
-    static AtomicCinematic.Pose clearOfBlocks(AtomicCinematic.Pose pose, net.minecraft.client.multiplayer.ClientLevel level) {
-        Vec3 p = pose.position(), d = Vec3.directionFromRotation(pose.pitch(), pose.yaw());
-        double limit = lookedAt == null ? 48 : Math.min(48, lookedAt.subtract(p).dot(d) - 1.5);
-        double want = pushThrough(p, d, limit, q -> {
-            var pos = net.minecraft.core.BlockPos.containing(q);
-            return level.getBlockState(pos).isSolidRender(level, pos);
-        });
-        boolean cut = lastShot == null || lastShot.distanceToSqr(p) > 36;
-        pushIn = cut ? want : pushIn + (want - pushIn) * (want > pushIn ? .45 : .15);
-        lastShot = p;
-        return pushIn > 1e-3 ? new AtomicCinematic.Pose(p.add(d.scale(pushIn)), pose.yaw(), pose.pitch()) : pose;
-    }
-    /** How far along {@code d} from {@code p} the camera must go to stand in open air (0 when it already does), never past {@code limit}
-     *  (just short of what it looks at). */
-    static double pushThrough(Vec3 p, Vec3 d, double limit, java.util.function.Predicate<Vec3> solid) {
-        if (!inside(p, solid)) return 0;
-        // Out into air with a clear view ahead (owner, 2026-11-26: a pocket in the hill is not out - the shot stared at its wall), the view only
-        // as far as what it looks at (a caster in a hollow is seen from its rim, not passed).
-        for (double s = .5; s <= limit; s += .5) if (clearAhead(p.add(d.scale(s)), d, Math.min(4, limit - s), solid)) return Math.min(limit, s + .4);
-        // Nowhere open before it: as close as the shot allows, in front of the subject.
-        return Math.max(0, limit);
-    }
-    private static boolean clearAhead(Vec3 q, Vec3 d, double far, java.util.function.Predicate<Vec3> solid) {
-        if (inside(q, solid)) return false;
-        for (double s = 1; s <= far; s += 1) if (solid.test(q.add(d.scale(s)))) return false;
-        return true;
-    }
-    /** In a block, or close enough to one that its faces would cut the near plane. */
-    private static boolean inside(Vec3 q, java.util.function.Predicate<Vec3> solid) {
-        if (solid.test(q)) return true;
-        for (int a = 0; a < 3; a++) for (int sg = -1; sg <= 1; sg += 2) {
-            double o = .2 * sg;
-            if (solid.test(q.add(a == 0 ? o : 0, a == 1 ? o : 0, a == 2 ? o : 0))) return true;
+    /** On uneven land a shot made for level ground runs into the hills (owner, 2026-11-26: pushed through them or held back by them it stuck,
+     *  and inside them it showed the hollow undersides): the camera rides up over the land under it - a cone over the ground round it, so it rises
+     *  and settles smoothly, leaves not counted - and turns to keep what it looks at in the middle of the frame, so nothing is lost or held. */
+    static AtomicCinematic.Pose overLand(AtomicCinematic.Pose pose, net.minecraft.client.multiplayer.ClientLevel level, boolean reaim) {
+        Vec3 p = pose.position();
+        double floor = Double.NEGATIVE_INFINITY;
+        int bx = Mth.floor(p.x), bz = Mth.floor(p.z);
+        for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
+            double h = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx + dx, bz + dz);
+            floor = Math.max(floor, h - .45 * Math.max(0, Math.hypot(bx + dx + .5 - p.x, bz + dz + .5 - p.z) - .7));
         }
-        return false;
+        double need = Math.max(0, floor + 1.2 - p.y);
+        boolean cut = lastShot == null || lastShot.distanceToSqr(p) > 36;
+        lastShot = p;
+        groundLift = cut ? need : groundLift + (need - groundLift) * (need > groundLift ? .3 : .1);
+        double lift = Math.max(groundLift, need - .8);  // never more than a little inside while it eases up
+        if (lift < 1e-3) return pose;
+        Vec3 q = p.add(0, lift, 0);
+        if (!reaim || lookedAt == null || lookedAt.distanceToSqr(q) < 1) return new AtomicCinematic.Pose(q, pose.yaw(), pose.pitch());
+        return look(q, lookedAt);
     }
 
     /** The lens breaking: a white flash; the broken glass itself is the post chain's (GatePostFx.shatter), set in the renderer. */
@@ -648,6 +631,13 @@ public final class SwordRainCinematic {
         if (bh > 0) { graphics.fill(0, 0, width, bh, 0xFF020103); graphics.fill(0, height - bh, width, height, 0xFF020103); }
         speedLines(graphics, f, width, height, bh);
         if (directing() && !censor(f)) impactLines(graphics, f, width, height);
+        // The hit itself (art review, 2026-11-26: no single moment hit): a white flash over everything as each blade goes in, gone in a few ticks.
+        for (int i = 0; i < IMPACTS.length; i++) {
+            double t = f.attackAge() - IMPACTS[i];
+            if (t < 0 || t >= 4 || !GodWandConfig.CLIENT.impactFrames) continue;
+            int a = (int) (255 * (i == 0 ? .9 : .55) * Math.pow(1 - t / 4, 1.6));
+            if (a > 0) graphics.fill(0, 0, width, height, a << 24 | 0xFFF6E4);
+        }
         if (censor(f)) censorSlashes(graphics, f.attackAge(), width, height);
         if (f.phase() == WAIT) {
             String hint = Component.translatable("message.godwand.sword_command").getString(), stop = Component.translatable("message.godwand.sword_cancel").getString();

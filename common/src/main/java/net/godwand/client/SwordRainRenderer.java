@@ -385,11 +385,12 @@ public final class SwordRainRenderer {
             ab = Math.max(ab, .018 * g);
         }
         GatePostFx.aberration = (float) ab;
+        GatePostFx.grade = (float) (.85 * on);  // the world cooled and dimmed while the spell holds the sky
         Vec3 src = at.subtract(camera.getPosition());
         var clip = new org.joml.Vector4f((float) src.x, (float) src.y, (float) src.z, 1)
                 .mul(pose.last().pose()).mul(RenderSystem.getModelViewMatrix()).mul(RenderSystem.getProjectionMatrix());
         boolean seen = clip.w > .001f;
-        bloom = new float[]{(float) (net.godwand.config.GodWandConfig.CLIENT.bloomStrength * (f.attackAge() >= 0 ? 1.25 : .9) * on), (float) (seen ? burst : 0),
+        bloom = new float[]{(float) (net.godwand.config.GodWandConfig.CLIENT.bloomStrength * (f.attackAge() >= 0 ? 1.6 : 1.05) * on), (float) (seen ? burst : 0),
                 seen ? clip.x / clip.w * .5f + .5f : .5f, seen ? clip.y / clip.w * .5f + .5f : .5f, partial, seen ? (float) warp : 0, (float) radius, (float) (f.age() / 20)};
     }
 

@@ -32,7 +32,7 @@ final class GatePostFx {
     static void process(float strength, float burst, float cx, float cy, float delta) { process(strength, burst, cx, cy, delta, 0, 0); }
 
     /** A smear of motion over the frame along (blurX, blurY), blur long (a share of the width); set every frame by Sword Rain's cinematic, 0 otherwise. */
-    static float blur, blurX = 1, blurY, aberration, glitch, shatter;
+    static float blur, blurX = 1, blurY, aberration, glitch, shatter, grade;
 
     /** True while the chain will run this frame: what it does for the picture (the inked impact frames) need not be faked another way. */
     static boolean ready() {
@@ -74,7 +74,8 @@ final class GatePostFx {
             chain.setUniform("Aberration", aberration);
             chain.setUniform("Glitch", glitch);
             chain.setUniform("Shatter", shatter);
-            blur = 0; aberration = 0; glitch = 0; shatter = 0;  // used once: the cinematic sets it again each frame it wants it
+            chain.setUniform("Grade", grade);
+            blur = 0; aberration = 0; glitch = 0; shatter = 0; grade = 0;  // used once: the cinematic sets it again each frame it wants it
             RenderSystem.disableBlend(); RenderSystem.disableDepthTest(); RenderSystem.resetTextureMatrix();
             chain.process(delta);
         } catch (Exception error) {
