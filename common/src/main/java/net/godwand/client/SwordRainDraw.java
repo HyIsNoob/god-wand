@@ -1191,7 +1191,7 @@ final class SwordRainDraw {
         return side.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : side.normalize();
     }
     static void giantModel(Emit e, Vec3 tip, Vec3 axis, double len, double alpha, int k, double crumble) {
-        if (alpha <= .02 || crumble >= 1 || !(e.body() || e.swords())) return;
+        if (alpha <= .02 || crumble >= 1 || !(e.body() || e.swords() || e.glow())) return;
         Vec3 side = giantSide(axis);
         Vec3 n = side.cross(axis).normalize();
         double px = len / 256;  // one design pixel along the blade; across, the atlas is 64 wide for len/4
@@ -1213,7 +1213,16 @@ final class SwordRainDraw {
             for (int f = 0; f < sides; f++) {
                 int g = (f + 1) % sides;
                 Vec3 a0 = q0[f], a1 = q0[g], b1 = q1[g], b0 = q1[f];
-                if (e.body()) solidFace(e, a0, a1, b1, b0, a, true);
+                // A blade of light, not a pillar (art review, 2026-11-26: it read as opaque orange plastic): no solid body; in the light pass each
+                // face glows faintly where it faces the lens and brightly where it turns away (a rim on the silhouette), pale gold going to white.
+                if (e.glow()) {
+                    Vec3 fn = a1.subtract(a0).cross(b0.subtract(a0)).normalize(), mid = a0.add(b1).scale(.5), view = mid.subtract(e.eye).normalize();
+                    // Only the faces turned to the lens: the far side would add the same light again over a screenful of pixels.
+                    Vec3 core = tip.subtract(axis.scale((y0 + y1) * .5 * px)).add(drift);
+                    if (mid.subtract(core).dot(view) > 0) continue;
+                    double rim = Math.pow(1 - Math.abs(fn.dot(view)), 2.2);
+                    e.quad(a0, a1, b1, b0, mix(GIANT_GLOW[k], WHITE, .35 + .5 * rim), a * (.07 + .5 * rim));
+                }
                 if (e.swords()) {
                     // The skin: the design's crystal and edges on this face, a hair proud of it, mapped by where across the blade each corner is
                     // and lit smoothly by how the face turns to the light.
@@ -1221,29 +1230,56 @@ final class SwordRainDraw {
                     Vec3 nrm = fn.scale(px * .3);
                     float ua0 = su(192 * k + 3 * (32 + RING_X[f] * h0)), ua1 = su(192 * k + 3 * (32 + RING_X[g] * h0));
                     float ub0 = su(192 * k + 3 * (32 + RING_X[f] * h1)), ub1 = su(192 * k + 3 * (32 + RING_X[g] * h1));
-                    int lit = mix(SHADE, 0xFFFFFF, .35 + .65 * Math.abs(fn.dot(SUN)));
-                    e.vertex(a0.add(nrm), lit, a, ua0, v0); e.vertex(a1.add(nrm), lit, a, ua1, v0);
-                    e.vertex(b1.add(nrm), lit, a, ub1, v1); e.vertex(b0.add(nrm), lit, a, ub0, v1);
+                    // The engraving as light inside the blade: pale, see-through.
+                    int lit = mix(0xFFE9B8, 0xFFFFFF, .5 + .5 * Math.abs(fn.dot(SUN)));
+                    double sa = a * .5;
+                    e.vertex(a0.add(nrm), lit, sa, ua0, v0); e.vertex(a1.add(nrm), lit, sa, ua1, v0);
+                    e.vertex(b1.add(nrm), lit, sa, ub1, v1); e.vertex(b0.add(nrm), lit, sa, ub0, v1);
                     e.quads++;
                 }
             }
         }
+        if (e.glow()) spine(e, tip, axis, side, n, px, pxw, len, alpha, k, crumble);
         if (!e.body()) return;
         // The hilt, in gold.
         // Owner, 2026-11-24: the grip floated apart from the blade - every piece now overlaps the next, blade into guard into collar into grip into pommel.
-        hiltBox(e, tip, axis, side, n, px, pxw, 180, 8, 21, 3.4, crumble, alpha, k, 1);       // the guard
-        hiltBox(e, tip, axis, side, n, px, pxw, 170, 4, 23, 2.2, crumble, alpha, k, 2);       // the swept wings
+        // Art review, 2026-11-26: fewer, bigger shapes that read from far off - a broad guard, a wrapped grip, a heavy pommel.
+        hiltBox(e, tip, axis, side, n, px, pxw, 180, 7, 31, 4.2, crumble, alpha, k, 1);       // the guard
+        hiltBox(e, tip, axis, side, n, px, pxw, 172, 3, 24, 3, crumble, alpha, k, 2);         // its lip over the blade
         for (int sd = -1; sd <= 1; sd += 2) {
-            Vec3 hornAt = tip.subtract(axis.scale(164 * px)).add(side.scale(sd * 23 * pxw));
-            double go = pieceGone(crumble, 164);
-            if (go < 1) box3s(e, hornAt.add(pieceDrift(side, n, len, go, 40 + sd + k)), axis, side, n, 3 * pxw, 2.4 * pxw, 6 * px, alpha * (1 - go * go));
+            Vec3 hornAt = tip.subtract(axis.scale(170 * px)).add(side.scale(sd * 31 * pxw));
+            double go = pieceGone(crumble, 170);
+            if (go < 1) box3s(e, hornAt.add(pieceDrift(side, n, len, go, 40 + sd + k)), axis, side, n, 4 * pxw, 3.6 * pxw, 12 * px, alpha * (1 - go * go));
         }
-        hiltBox(e, tip, axis, side, n, px, pxw, 191, 5, 7.5, 4.4, crumble, alpha, k, 3);      // the collar
-        hiltBox(e, tip, axis, side, n, px, pxw, 211, 17, 4.4, 4.4, crumble, alpha, k, 4);     // the grip
-        hiltBox(e, tip, axis, side, n, px, pxw, 232, 6, 6, 6, crumble, alpha, k, 5);          // the pommel
+        hiltBox(e, tip, axis, side, n, px, pxw, 191, 5, 8.5, 5.4, crumble, alpha, k, 3);      // the collar
+        for (int w = 0; w < 6; w++)                                                         // the grip, wrapped: thick and thin bands
+            hiltBox(e, tip, axis, side, n, px, pxw, 198 + w * 5.4, 2.7, w % 2 == 0 ? 5.2 : 4.4, w % 2 == 0 ? 5.2 : 4.4, crumble, alpha, k, 4 + w * 7);
+        hiltBox(e, tip, axis, side, n, px, pxw, 234, 8, 8.5, 8.5, crumble, alpha, k, 5);      // the pommel
     }
-    /** Half the blade's width at design row y, in design pixels (the dragon design's outline). */
-    static double bladeHalf(double y) { return 15.5 * Math.pow(Math.min(1, Math.max(0, (y - 3) / 36)), .6) * (1 - .05 * (y - 3) / 181); }
+    /** Half the blade's width at design row y, in design pixels: slim and tapering the whole way to a long point (art review, 2026-11-26: it
+     *  read as a column - near the same width from the point to the guard). */
+    static double bladeHalf(double y) { return 13 * Math.pow(Math.min(1, Math.max(0, (y - 3) / 30)), .65) * (.58 + .42 * Math.min(1, (y - 3) / 181)); }
+    /** The light inside a blade of 開天: a white-hot core down its spine, both faces, and a soft halo round its whole length (glow pass). */
+    private static void spine(Emit e, Vec3 tip, Vec3 axis, Vec3 side, Vec3 n, double px, double pxw, double len, double alpha, int k, double crumble) {
+        int segs = 14;
+        Vec3 prev = null;
+        double prevW = 0, prevA = 0;
+        for (int i = 0; i <= segs; i++) {
+            double y = 3 + 181 * Math.pow(i / (double) segs, 1.3), go = pieceGone(crumble, y);
+            Vec3 p = tip.subtract(axis.scale(y * px));
+            double w = bladeHalf(y) * pxw * .22, a = alpha * (1 - go) * (.55 + .25 * Math.min(1, y / 40));
+            if (prev != null && e.room()) {
+                Vec3 cw = p.subtract(prev).cross(p.subtract(e.eye));
+                if (cw.lengthSqr() > 1e-10) {
+                    cw = cw.normalize();
+                    e.grad(prev.subtract(cw.scale(prevW)), prev.add(cw.scale(prevW)), p.add(cw.scale(w)), p.subtract(cw.scale(w)), WHITE, prevA, prevA, a, a);
+                    e.grad(prev.subtract(cw.scale(prevW * 2.6)), prev.add(cw.scale(prevW * 2.6)), p.add(cw.scale(w * 2.6)), p.subtract(cw.scale(w * 2.6)), GIANT_GLOW[k], prevA * .3, prevA * .3, a * .3, a * .3);
+                }
+            }
+            if (i % 2 == 1) e.sprite(p, bladeHalf(y) * pxw * 4.5, alpha * (1 - go) * .09, GIANT_GLOW[k], GateAtlas.GLOW);
+            prev = p; prevW = w; prevA = a;
+        }
+    }
     static final Vec3 SUN = new Vec3(.35, .85, .4).normalize();
     /** Round the blade's section: where across it each corner is (of the half width) and how far out of the flat (of the thickness). Edge, bevel,
      *  ridge, bevel on each face: a bevelled diamond, so the light rolls over it instead of breaking on one crease. */
@@ -1276,7 +1312,7 @@ final class SwordRainDraw {
         for (int[] q : f) solidFace(e, p[q[0]], p[q[1]], p[q[2]], p[q[3]], alpha, false);
     }
     /** One opaque face, shaded by a fixed sun from high behind: crystal-gold for the blade, deeper gold for the hilt. */
-    private static final int[] BLADE_SHADES = {0x7E5418, 0xC08A32, 0xEDC066, 0xFFE8A6, 0xFFF6DC}, HILT_SHADES = {0x5E3E10, 0x9C6A22, 0xD39A3A, 0xF2C463, 0xFFE3A0};
+    private static final int[] BLADE_SHADES = {0x7E5418, 0xC08A32, 0xEDC066, 0xFFE8A6, 0xFFF6DC}, HILT_SHADES = {0x24160A, 0x5C3A12, 0xA06B22, 0xE4B456, 0xFFF0C4};
     static int mix(int a, int b, double t) {
         int r = (int) ((a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * t), g = (int) ((a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * t);
         int bl = (int) ((a & 255) + ((b & 255) - (a & 255)) * t);

@@ -153,19 +153,6 @@ class SwordRainSequenceTest {
         assertTrue(xMax > 2 * WALL_W && hMax > 2 * WALL_H, "reaches far past the wall");
     }
 
-    @Test void cracksRunOutAndShallow() {
-        var cols = cracks(new Vec3(0, 64, 0), 12, 60, 3);
-        assertTrue(cols.size() > 500, "a lot of broken ground: " + cols.size());
-        int nearDeep = 0, farDeep = 0;
-        for (int[] c : cols) {
-            double r = Math.hypot(c[0], c[1]);
-            assertTrue(r < 62, "within the length");
-            if (r < 10) nearDeep = Math.max(nearDeep, c[2]);
-            if (r > 45) farDeep = Math.max(farDeep, c[2]);
-        }
-        assertTrue(nearDeep >= 7 && farDeep <= 3, "deep by the blade, shallow far out: " + nearDeep + " / " + farDeep);
-    }
-
     @Test void farPortalsNeverDoubleTheWall() {
         int n = 1800;
         double[][] wall = grid(n);

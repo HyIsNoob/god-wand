@@ -240,7 +240,13 @@ public final class SwordRainCinematic {
     public static boolean hidesHand() {
         var client = Minecraft.getInstance();
         var f = SwordRainRenderer.localFrame(0);
-        return present(client, f) && !menuOpen(client) && directing() && (directed(f) || f.phase() == WAIT);
+        return present(client, f) && !menuOpen(client) && directing() && (directed(f) || f.phase() == WAIT) || quietHud();
+    }
+    /** The aftermath, while 開天's blades stand over the land and crumble (art review, 2026-11-26): the hand and the cooldown line would sit in
+     *  the middle of the view, so they wait until the blades are gone. */
+    public static boolean quietHud() {
+        var f = SwordRainRenderer.localFrame(0);
+        return f != null && f.attackAge() >= FINISH_TO && f.attackAge() < FINISH_TO + SwordRainDraw.CRUMBLE_FROM + SwordRainDraw.CRUMBLE_TICKS;
     }
 
     /** The director owns the screen (crosshair, hand and toasts hidden). */
