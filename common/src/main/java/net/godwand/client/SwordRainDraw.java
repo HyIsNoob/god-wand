@@ -139,7 +139,7 @@ final class SwordRainDraw {
         if (s.lengthSqr() < 1e-10) return;
         s = s.normalize();
         double dist = mid.distanceTo(e.eye);
-        if (!nearOk) alpha *= smooth((dist - 1.5) / 5);
+        alpha *= smooth((dist - 1.5) / 5);
         if (alpha <= 0.003) return;
         // The sprite is four times as long as wide; far off it never drops under a pixel (it would flicker).
         Vec3 w = s.scale(Math.max(len / 8, dist * .004));
@@ -280,7 +280,6 @@ final class SwordRainDraw {
         finale(e, f, ground);
         impact(e, f, ground);
         debris(e, f, ground);
-        groundLight(e, f, ground);
         sparkles(e, f);
         vanish(e, f);
         if (aim != null && f.attackAge() < 0) reticle(e, aim, f.age());
@@ -659,7 +658,7 @@ final class SwordRainDraw {
                 Vec3 p = hit.subtract(dir.scale((1 - t / 6) * 54));
                 sword(e, p.subtract(dir.scale(SKY_SWORD * .9)), dir, SKY_SWORD * 1.2, 1, Math.min(t * 9, 18), k);
             } else if (!last) sword(e, hit.subtract(dir.scale(SKY_SWORD * .75)), dir, SKY_SWORD * 1.2, 1, 0, k);
-            else if (c < A3) stuckInLens(e, c - LENS_HIT, k);
+            // Stuck in the lens it is drawn by the HUD, over the black bars (SwordRainCinematic.lensSword).
         }
     }
     /** The censor shot's swords (owner, 2026-11-24: "xing xing xing"): one after another, faster and faster, from every side, each streaking in and
@@ -683,36 +682,6 @@ final class SwordRainDraw {
             sword(e, tip.subtract(dir.scale(len)), dir, len, 1, k < 1 ? 10 : 0, j);
         }
     }
-    /** The sword that struck the lens stays in it (owner, 2026-11-24): its point through the glass at the middle of the frame, the blade running
-     *  back up and to the left into the scene, quivering from the blow; held in the camera's own frame (roll included) so it rides the tumble. */
-    private static void stuckInLens(Emit e, double s, int variant) {
-        Vec3 fw = view;
-        if (fw == null) return;
-        Vec3 right = fw.cross(new Vec3(0, 1, 0));
-        if (right.lengthSqr() < 1e-6) right = new Vec3(1, 0, 0);
-        right = right.normalize();
-        Vec3 up = right.cross(fw).normalize();
-        double roll = Math.toRadians(GodWandCinematicEngine.dutch), cr = Math.cos(roll), sr = Math.sin(roll);
-        Vec3 r = right.scale(cr).subtract(up.scale(sr)), u = up.scale(cr).add(right.scale(sr));
-        double q = Math.exp(-s / 4) * Math.sin(s * 2.6) * .06;
-        Vec3 point = fw.scale(.55).add(e.eye);
-        Vec3 d = fw.scale(-.5).add(r.scale(.66 + q)).add(u.scale(-.5 + q * .6)).normalize();  // hilt to point: in from the upper left
-        double len = SKY_SWORD * .9;
-        nearOk = true;
-        // Drawn three times over: one layer of the clear crystal is all but invisible this close.
-        try { for (int n = 0; n < 3; n++) sword(e, point.subtract(d.scale(len)), d, len, 1, 0, variant); } finally { nearOk = false; }
-        // The crystal reads as nothing this close: a bright edge down the blade to its point, so the eye follows it into the crack.
-        Vec3 hilt = point.subtract(d.scale(len * .8)), side = d.cross(point.subtract(e.eye)).normalize();
-        float cu = su(608), cv = sv(32);  // the white heart of the glow sprite
-        for (int k = 0; k < 2; k++) {
-            Vec3 w0 = side.scale(k == 0 ? .05 : .012), w1 = side.scale(k == 0 ? .012 : .003);
-            e.vertex(hilt.subtract(w0), k == 0 ? GOLD : WHITE, .8, cu, cv); e.vertex(hilt.add(w0), k == 0 ? GOLD : WHITE, .8, cu, cv);
-            e.vertex(point.add(w1), k == 0 ? GOLD : WHITE, .95, cu, cv); e.vertex(point.subtract(w1), k == 0 ? GOLD : WHITE, .95, cu, cv);
-            e.quads++;
-        }
-    }
-    /** Lets one sword be drawn right at the lens (the rest fade there, a near blade being a big blur). */
-    private static boolean nearOk;
     /** Light the portal gives off (owner: rays of light that set the sword off): a soft halo, a short beam out along the sword and a few faint rays
      *  round the rim that slowly breathe. */
     static void rays(Emit e, Vec3 c, Vec3 n, double alpha, double phase) {
@@ -1538,30 +1507,6 @@ final class SwordRainDraw {
         }
     }
 
-    /** The wall's light on the land (owner, 2026-11-23): a warm pool of gold laid over the ground in front of the wall, brightest under it, as the
-     *  portals open, dimming as they shut. Glow pass, a grid that follows the ground. */
-    static void groundLight(Emit e, Frame f, Ground ground) {
-        if (!e.glow() || ground == null) return;
-        double c = f.attackAge();
-        double on = clamp01((f.age() - WAVE) / (double) SPREAD) * (c < 0 ? 1 : 1 - smooth((c - A6) / 25.0)) * out(f);
-        if (on <= 0) return;
-        double yr = Math.toRadians(f.yaw());
-        Vec3 fw = new Vec3(-Math.sin(yr), 0, Math.cos(yr)), r = new Vec3(-fw.z, 0, fw.x), o = f.anchor().subtract(fw.scale(WALL_BACK));
-        int nx = 16, nz = 10;
-        double W = 2.4 * WALL_W, L = 110;
-        Vec3[][] g = new Vec3[nx + 1][nz + 1];
-        double[][] al = new double[nx + 1][nz + 1];
-        for (int i = 0; i <= nx; i++) for (int j = 0; j <= nz; j++) {
-            double x = (i / (double) nx * 2 - 1) * W, z = j / (double) nz * L;
-            Vec3 p = o.add(r.scale(x)).add(fw.scale(z));
-            double y = ground.y(p.x, p.z);
-            g[i][j] = new Vec3(p.x, (Double.isFinite(y) ? y : f.anchor().y) + .12, p.z);
-            double side = Math.abs(x) / W, near = 1 - z / L;
-            al[i][j] = .16 * on * near * near * (1 - side * side);
-        }
-        for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++)
-            e.grad(g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1], GOLD, al[i][j], al[i + 1][j], al[i + 1][j + 1], al[i][j + 1]);
-    }
     /** The air of the cast (owner, 2026-11-23: very much wanted): gold dust hanging and twinkling all round the lens, and a faint haze lying low over
      *  the land, lit gold. Both sit still in the world (a grid round the eye), so the camera moves through them. Dust in the glow pass, haze in the
      *  clouds pass. */

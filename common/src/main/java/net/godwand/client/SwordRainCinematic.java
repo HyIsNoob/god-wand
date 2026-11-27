@@ -576,6 +576,24 @@ public final class SwordRainCinematic {
         return i < 0 ? 0 : i % 2 == 0 ? 1 : 2;
     }  // owner, 2026-11-23: back to the player slowly
     static double recoil;
+    /** The sword that struck the lens, stuck in it to the cut (owner, 2026-11-27: let it break out over the black bars, lying on top of them, so it
+     *  comes out of the picture): drawn over the frame, its point in the glass at the middle, the blade running back up to the left past the
+     *  top bar and the frame's edge, quivering from the blow and punched in a little as it lands. */
+    static void lensSword(GuiGraphics g, Frame f, int width, int height) {
+        double s = f.attackAge() - SwordRainDraw.LENS_HIT;
+        if (s < 0 || f.attackAge() >= A3 || !directing()) return;
+        double q = Math.exp(-s / 4) * Math.sin(s * 2.6), pop = 1 + .12 * Math.exp(-s / 1.5);
+        float L = (float) (height * 1.05 * pop);
+        var pose = g.pose();
+        pose.pushPose();
+        pose.translate(width * .5f, height * .52f, 0);
+        pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees((float) (128 + 2.5 * q)));  // hilt up and to the left of the point
+        pose.scale(L / 256f, L / 256f, 1);
+        RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc();
+        g.blit(SwordRainRenderer.ATLAS, -32, 0, 64, 256, 64 * 2, 0, 64, 256, 1024, 1024);
+        RenderSystem.disableBlend();
+        pose.popPose();
+    }
     /** On the impact frames of 開天's blows: thick ink strokes bursting out from the centre (the drawn speed burst of an anime impact frame). */
     static void impactLines(GuiGraphics g, Frame f, int width, int height) {
         double c = f.attackAge();
@@ -630,6 +648,7 @@ public final class SwordRainCinematic {
         SwordRainRenderer.bar = (float) bar;
         int bh = (int) Math.round(height * bar);
         if (bh > 0) { graphics.fill(0, 0, width, bh, 0xFF020103); graphics.fill(0, height - bh, width, height, 0xFF020103); }
+        lensSword(graphics, f, width, height);
         speedLines(graphics, f, width, height, bh);
         if (directing() && !censor(f)) impactLines(graphics, f, width, height);
         // The hit itself (art review, 2026-11-26: no single moment hit): a white flash over everything as each blade goes in, gone in a few ticks.
