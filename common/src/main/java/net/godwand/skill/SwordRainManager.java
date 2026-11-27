@@ -314,6 +314,7 @@ public final class SwordRainManager {
             }
         if (cfg.terrain(cfg.swordTerrainDamage)) {
             double gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(p.x), (int) Math.floor(p.z));
+            fling(task.world, new Vec3(p.x, gy, p.z), 4, 30, 45, task.seed + k);
             sphere(task.world, new Vec3(p.x, gy, p.z), 20);  // a clean bowl: the radial trenches left pillars standing between them (art review, 2026-11-26)
         }
         fx(task, p, .9f, 24);
@@ -330,9 +331,29 @@ public final class SwordRainManager {
             var pos = new net.minecraft.core.BlockPos(x, y, z);
             var state = task.world.getBlockState(pos);
             if (!state.isAir()) task.world.levelEvent(2001, pos, net.minecraft.world.level.block.Block.getId(state));
+            if (i == 0) fling(task.world, new Vec3(x + .5, y + .5, z + .5), 0, 2, 2, task.seed * 7 + age);  // a clod or two thrown up
             sphere(task.world, new Vec3(x + .5, y + .5, z + .5), 2 + rnd.nextInt(2));
         }
     }
+    /** Throws {@code count} blocks of the land's surface between {@code rMin} and {@code rMax} from {@code at} up and out as falling blocks, which
+     *  land as debris where they come down (owner, 2026-11-27: the destruction should be seen flying). Unbreakable blocks, block entities and
+     *  fluids stay; nothing is dropped as an item. */
+    static void fling(ServerLevel world, Vec3 at, double rMin, double rMax, int count, long seed) {
+        var rnd = new java.util.Random(seed * 131 + 17);
+        for (int i = 0; i < count; i++) {
+            double th = rnd.nextDouble() * Math.PI * 2, r = rMin + (rMax - rMin) * Math.sqrt(rnd.nextDouble());
+            int x = (int) Math.floor(at.x + Math.cos(th) * r), z = (int) Math.floor(at.z + Math.sin(th) * r);
+            var pos = new net.minecraft.core.BlockPos(x, world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+            if (!world.hasChunkAt(pos)) continue;
+            var state = world.getBlockState(pos);
+            if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty() || state.getDestroySpeed(world, pos) < 0) continue;
+            var block = net.minecraft.world.entity.item.FallingBlockEntity.fall(world, pos, state);
+            block.dropItem = false;
+            double out = .35 + .9 * rnd.nextDouble() * (1 - r / (rMax + 1) * .5), up = .7 + 1.1 * rnd.nextDouble();
+            block.setDeltaMovement(Math.cos(th) * out, up, Math.sin(th) * out);
+        }
+    }
+
     /** Queues a bowl of blocks round {@code at} for 開天's own digging: the full radius above and across, but only {@link #BOWL} of it down
      *  (owner, 2026-11-26: shallower - a deep ball cost the frame its blocks and was hardly seen). */
     private static void sphere(ServerLevel world, Vec3 at, int r) {
@@ -386,6 +407,7 @@ public final class SwordRainManager {
                 if (d <= r) SpellDamage.hurt(e, source, (float) (full * Math.max(.25, 1 - d / r)));
             }
         if (cfg.terrain(cfg.swordTerrainDamage))
+            fling(task.world, p, 6, 44, 90, task.seed);  // the land thrown up before the bowl is cut (owner, 2026-11-27: see it fly)
             sphere(task.world, p, 30);  // owner, 2026-11-27: far more destruction
         // Where the giant blade went in: a crater to match its size, then the fissure along its edge (owner: destroy far more of the world).
         if (cfg.terrain(cfg.swordTerrainDamage)) {

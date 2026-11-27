@@ -117,6 +117,18 @@ final class SwordRainDraw {
         double end = f.attackAge() >= DROP_AT ? f.attackAge() - DROP_AT : -1;
         return f.anchor().add(0, hover(f.age(), end), 0);
     }
+    /** The picture's own clock through each blow of 開天 (owner, 2026-11-27: more weight): a hit-stop - all but frozen for a few ticks as the blade
+     *  goes in (the camera still shaking), then running at double speed until it has caught the true time again. Only what is drawn waits; the
+     *  server's blows and craters keep the true time. */
+    static double hitStop(double c) {
+        for (int k = 0; k < IMPACTS.length; k++) {
+            double d = c - IMPACTS[k], hold = k == 0 ? 4 : 2.5;
+            if (d < 0 || d >= 2 * hold) continue;
+            double shown = d < hold ? .08 * d : .08 * hold + (d - hold) * (2 - .08);
+            return IMPACTS[k] + shown;
+        }
+        return c;
+    }
     /** How much of the whole scene is left as it ends (1 until the finisher's dust settles, 0 at the very end). */
     static double out(Frame f) { return f.attackAge() < 0 ? 1 : 1 - smooth((f.attackAge() - FINISH_TO + 10) / (END_TICKS + 10.0)); }
     /** How deep the night is: falls with the rise, lifts with the end. */
@@ -500,10 +512,10 @@ final class SwordRainDraw {
                     Vec3 p = home.add(fly.scale(c / T * path));
                     double dist = p.distanceTo(e.eye);
                     if (e.swords()) {
-                        sword(e, p.subtract(fly.scale(SKY_SWORD / 2)), fly, SKY_SWORD, out, Math.min(c * 6, 16), i + s);
+                        sword(e, p.subtract(fly.scale(SKY_SWORD / 2)), fly, SKY_SWORD, out, Math.min(c * 8, 30), i + s);  // a longer trail (owner, 2026-11-27: speed)
                         e.near = Math.min(e.near, dist);
                     }
-                    else if (e.glow()) streak(e, p.add(fly.scale(SKY_SWORD / 2)), fly, Math.min(c * 7, 22), out, dist);
+                    else if (e.glow()) streak(e, p.add(fly.scale(SKY_SWORD / 2)), fly, Math.min(c * 9, 38), out, dist);
                     else if (e.clouds() && dist < 110) trailSmoke(e, home, fly, path, T, c, out, i + s);
                 }
                 held = HALF * smooth((c - 4) / (EMERGE_TICKS * .6));
@@ -829,7 +841,7 @@ final class SwordRainDraw {
                 for (int q = 0; q < 6; q++) e.sprite(tip.subtract(axis.scale(L * (.1 + .14 * q))), L * .09, pre * .3 * (.7 + .3 * Math.sin(f.age() * .5 + q)), CORE, GateAtlas.GLOW);
             }
             if (through) escort(e, tip, axis, k == 0 ? GIANT_LENGTH : FLANK_LENGTH, c, k);
-            if (c >= IMPACTS[k]) { footLight(e, f, ground, k, c - IMPACTS[k], a * Math.max(0, 1 - crumble)); footDust(e, f, ground, k, c - IMPACTS[k], a); }
+            if (c >= IMPACTS[k]) { footLight(e, f, ground, k, c - IMPACTS[k], a * Math.max(0, 1 - crumble)); footDust(e, f, ground, k, c - IMPACTS[k], a); shockwave(e, f, ground, k, c - IMPACTS[k]); }
             double drop = bladeDrop(c, k);
             if (through && c < IMPACTS[k] && drop > .02) shockRings(e, tip, axis, w, drop, c);
         }
@@ -864,6 +876,37 @@ final class SwordRainDraw {
             e.sprite(foot.add(0, 4, 0), (k == 0 ? 70 : 45) * (1 + t / 8), alpha * fl, WHITE, GateAtlas.STAR);
             e.sprite(foot.add(0, 4, 0), (k == 0 ? 55 : 36), alpha * .8 * fl, CORE, GateAtlas.GLOW);
         }
+    }
+    /** The blow's shockwave over the land (owner, 2026-11-27: more weight): a bright ring racing out from the blade's foot along the ground as it
+     *  lies, fading as it widens, with a wall of dust rolling along its front. */
+    static void shockwave(Emit e, Frame f, Ground ground, int k, double t) {
+        if (t >= 26 || ground == null || !(e.glow() || e.clouds())) return;
+        Vec3 foot = bladeGround(f, k, ground);
+        double R = (k == 0 ? 120 : 75) * (1 - Math.exp(-t / 7)), w = 4 + t * .6, fade = Math.pow(1 - t / 26, 1.4);
+        int rays = 56;
+        if (e.glow()) {
+            Vec3[] in = new Vec3[rays], mid = new Vec3[rays], out = new Vec3[rays];
+            for (int j = 0; j < rays; j++) {
+                double th = j * Math.PI * 2 / rays, cx = Math.cos(th), cz = Math.sin(th);
+                in[j] = onGround(ground, foot, cx, cz, Math.max(0, R - w));
+                mid[j] = onGround(ground, foot, cx, cz, R);
+                out[j] = onGround(ground, foot, cx, cz, R + w * .35);
+            }
+            for (int j = 0; j < rays && e.room(); j++) {
+                int jj = (j + 1) % rays;
+                e.grad(in[j], in[jj], mid[jj], mid[j], CORE, 0, 0, .55 * fade, .55 * fade);
+                e.grad(mid[j], mid[jj], out[jj], out[j], WHITE, .55 * fade, .55 * fade, 0, 0);
+            }
+        }
+        if (e.clouds()) for (int j = 0; j < 36 && e.room(); j++) {
+            double th = (j + hash(j, 241 + k)) * Math.PI * 2 / 36;
+            Vec3 p = onGround(ground, foot, Math.cos(th), Math.sin(th), R - w * .3).add(0, 2 + 2 * hash(j, 242), 0);
+            e.puff(p, 6 + t * .35, .5 * fade, mix(0x7A6A56, 0xC4AE88, hash(j, 243)), j * 2.1 + t * .02);
+        }
+    }
+    private static Vec3 onGround(Ground ground, Vec3 c, double cx, double cz, double r) {
+        double x = c.x + cx * r, z = c.z + cz * r, y = ground.y(x, z);
+        return new Vec3(x, (Double.isFinite(y) ? y : c.y) + .3, z);
     }
     /** Dust thrown up round a blade's foot as it goes in (clouds pass): a ring of warm grey puffs rolling out and up and thinning over eight seconds. */
     static void footDust(Emit e, Frame f, Ground ground, int k, double t, double alpha) {

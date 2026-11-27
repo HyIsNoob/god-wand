@@ -80,7 +80,8 @@ public final class SwordRainRenderer {
     }
 
     static Frame frameOf(int id, Cast c, double now) {
-        return new Frame(id, c.startedAt, c.phase, now - c.startedAt, c.attackAt < 0 ? -1 : now - c.attackAt, c.anchor, c.yaw, c.seed, c.sky, c.radius,
+        double attack = c.attackAt < 0 ? -1 : now - c.attackAt, held = attack < 0 ? 0 : attack - SwordRainDraw.hitStop(attack);
+        return new Frame(id, c.startedAt, c.phase, now - c.startedAt - held, attack - held, c.anchor, c.yaw, c.seed, c.sky, c.radius,
                 c.finisher, c.featured);
     }
     public static List<Frame> frames(float partial) {

@@ -31,6 +31,14 @@ class SwordRainDrawTest {
         assertEquals(-SwordRainDraw.UNSEEN_DROP, SwordRainDraw.landing(new Vec3(0, 50, 0), rain, (x, z) -> Double.NaN, 0), 1e-9);
     }
 
+    @Test void eachBlowHoldsThePictureThenCatchesUp() {
+        assertEquals(IMPACTS[0] - 5, SwordRainDraw.hitStop(IMPACTS[0] - 5), 1e-9, "true time before the blow");
+        assertTrue(SwordRainDraw.hitStop(IMPACTS[0] + 3) - IMPACTS[0] < .5, "all but frozen just after it");
+        assertEquals(IMPACTS[0] + 8, SwordRainDraw.hitStop(IMPACTS[0] + 8), 1e-9, "caught up again");
+        double last = -1;
+        for (double c = IMPACTS[0] - 2; c < IMPACTS[0] + 10; c += .25) { double v = SwordRainDraw.hitStop(c); assertTrue(v >= last - 1e-9, "never runs back"); last = v; }
+    }
+
     @Test void sceneStaysUnderBudget() {
         SwordRainDraw.Ground flat = (x, z) -> 64;
         Vec3[] eyes = {A.add(0, 21.6, 0), A.add(30, 2, -40), A.add(0, 100, 0)};
