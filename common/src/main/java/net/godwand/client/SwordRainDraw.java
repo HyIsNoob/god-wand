@@ -151,7 +151,7 @@ final class SwordRainDraw {
         if (s.lengthSqr() < 1e-10) return;
         s = s.normalize();
         double dist = mid.distanceTo(e.eye);
-        alpha *= smooth((dist - 1.5) / 5);
+        if (!nearOk) alpha *= smooth((dist - 1.5) / 5);
         if (alpha <= 0.003) return;
         // The sprite is four times as long as wide; far off it never drops under a pixel (it would flicker).
         Vec3 w = s.scale(Math.max(len / 8, dist * .004));
@@ -517,7 +517,7 @@ final class SwordRainDraw {
                     }
                     else if (e.glow()) streak(e, p.add(fly.scale(SKY_SWORD / 2)), fly, Math.min(c * 9, 38), out, dist);
                     else if (e.clouds() && dist < 110) trailSmoke(e, home, fly, path, T, c, out, i + s);
-                }
+                } else if (c - T < 7 && e.glow() && (j & 1) == 0) strikeSparks(e, home.add(fly.scale(path)), fly, c - T, out, j);
                 held = HALF * smooth((c - 4) / (EMERGE_TICKS * .6));
             }
             // A6: the last sword leaves upward to join the others in the storm; then the portal closes.
@@ -670,7 +670,7 @@ final class SwordRainDraw {
                 Vec3 p = hit.subtract(dir.scale((1 - t / 6) * 54));
                 sword(e, p.subtract(dir.scale(SKY_SWORD * .9)), dir, SKY_SWORD * 1.2, 1, Math.min(t * 9, 18), k);
             } else if (!last) sword(e, hit.subtract(dir.scale(SKY_SWORD * .75)), dir, SKY_SWORD * 1.2, 1, 0, k);
-            // Stuck in the lens it is drawn by the HUD, over the black bars (SwordRainCinematic.lensSword).
+            else if (c < A3) stuckInLens(e, c - LENS_HIT, k);
         }
     }
     /** The censor shot's swords (owner, 2026-11-24: "xing xing xing"): one after another, faster and faster, from every side, each streaking in and
@@ -694,6 +694,36 @@ final class SwordRainDraw {
             sword(e, tip.subtract(dir.scale(len)), dir, len, 1, k < 1 ? 10 : 0, j);
         }
     }
+    /** The sword that struck the lens stays in it (owner, 2026-11-24): its point through the glass at the middle of the frame, the blade running
+     *  back up and to the left into the scene, quivering from the blow; held in the camera's own frame (roll included) so it rides the tumble. */
+    private static void stuckInLens(Emit e, double s, int variant) {
+        Vec3 fw = view;
+        if (fw == null) return;
+        Vec3 right = fw.cross(new Vec3(0, 1, 0));
+        if (right.lengthSqr() < 1e-6) right = new Vec3(1, 0, 0);
+        right = right.normalize();
+        Vec3 up = right.cross(fw).normalize();
+        double roll = Math.toRadians(GodWandCinematicEngine.dutch), cr = Math.cos(roll), sr = Math.sin(roll);
+        Vec3 r = right.scale(cr).subtract(up.scale(sr)), u = up.scale(cr).add(right.scale(sr));
+        double q = Math.exp(-s / 4) * Math.sin(s * 2.6) * .06;
+        Vec3 point = fw.scale(.55).add(e.eye);
+        Vec3 d = fw.scale(-.5).add(r.scale(.66 + q)).add(u.scale(-.5 + q * .6)).normalize();  // hilt to point: in from the upper left
+        double len = SKY_SWORD * .9;
+        nearOk = true;
+        // Drawn three times over: one layer of the clear crystal is all but invisible this close.
+        try { for (int n = 0; n < 3; n++) sword(e, point.subtract(d.scale(len)), d, len, 1, 0, variant); } finally { nearOk = false; }
+        // The crystal reads as nothing this close: a bright edge down the blade to its point, so the eye follows it into the crack.
+        Vec3 hilt = point.subtract(d.scale(len * .8)), side = d.cross(point.subtract(e.eye)).normalize();
+        float cu = su(608), cv = sv(32);  // the white heart of the glow sprite
+        for (int k = 0; k < 2; k++) {
+            Vec3 w0 = side.scale(k == 0 ? .05 : .012), w1 = side.scale(k == 0 ? .012 : .003);
+            e.vertex(hilt.subtract(w0), k == 0 ? GOLD : WHITE, .8, cu, cv); e.vertex(hilt.add(w0), k == 0 ? GOLD : WHITE, .8, cu, cv);
+            e.vertex(point.add(w1), k == 0 ? GOLD : WHITE, .95, cu, cv); e.vertex(point.subtract(w1), k == 0 ? GOLD : WHITE, .95, cu, cv);
+            e.quads++;
+        }
+    }
+    /** Lets one sword be drawn right at the lens (the rest fade there, a near blade being a big blur). */
+    private static boolean nearOk;
     /** Light the portal gives off (owner: rays of light that set the sword off): a soft halo, a short beam out along the sword and a few faint rays
      *  round the rim that slowly breathe. */
     static void rays(Emit e, Vec3 c, Vec3 n, double alpha, double phase) {
@@ -804,9 +834,10 @@ final class SwordRainDraw {
         return Double.isFinite(gy) ? new Vec3(p.x, gy, p.z) : p;
     }
     /** Tip of blade {@code k}: hanging high while 開天 forms, falling onto its point by its own impact, then sunk a quarter of its length. */
-    static Vec3 bladeTip(Frame f, int k, Ground ground) {
+    static Vec3 bladeTip(Frame f, int k, Ground ground) { return bladeTipAt(f, k, ground, f.attackAge()); }
+    static Vec3 bladeTipAt(Frame f, int k, Ground ground, double c) {
         Vec3 target = bladeGround(f, k, ground), axis = giantAxis(f);
-        double len = k == 0 ? GIANT_LENGTH : FLANK_LENGTH, c = f.attackAge();
+        double len = k == 0 ? GIANT_LENGTH : FLANK_LENGTH;
         if (c >= IMPACTS[k]) return target.add(axis.scale(len * .25 * smooth((c - IMPACTS[k]) / 3.0)));
         // Every blade waits above the storm, out of sight, until its own fall (owner: nothing seen through the cloud until it is torn).
         Vec3 from = k == 0 ? finisherFrom(f.anchor(), f.finisher()) : target.subtract(axis.scale(330));
@@ -841,9 +872,10 @@ final class SwordRainDraw {
                 for (int q = 0; q < 6; q++) e.sprite(tip.subtract(axis.scale(L * (.1 + .14 * q))), L * .09, pre * .3 * (.7 + .3 * Math.sin(f.age() * .5 + q)), CORE, GateAtlas.GLOW);
             }
             if (through) escort(e, tip, axis, k == 0 ? GIANT_LENGTH : FLANK_LENGTH, c, k);
+            if (c >= IMPACTS[k] + 20) embers(e, f, ground, k, c - IMPACTS[k], a * Math.max(0, 1 - crumble));
             if (c >= IMPACTS[k]) { footLight(e, f, ground, k, c - IMPACTS[k], a * Math.max(0, 1 - crumble)); footDust(e, f, ground, k, c - IMPACTS[k], a); shockwave(e, f, ground, k, c - IMPACTS[k]); }
             double drop = bladeDrop(c, k);
-            if (through && c < IMPACTS[k] && drop > .02) shockRings(e, tip, axis, w, drop, c);
+            if (through && c < IMPACTS[k] && drop > .02) { shockRings(e, tip, axis, w, drop, c); afterimages(e, f, ground, k, c, a); }
         }
     }
 
@@ -877,6 +909,78 @@ final class SwordRainDraw {
             e.sprite(foot.add(0, 4, 0), (k == 0 ? 55 : 36), alpha * .8 * fl, CORE, GateAtlas.GLOW);
         }
     }
+    /** Where a falling blade of 開天 was a moment ago (owner, 2026-11-27: weight and speed): three fading copies of its silhouette strung out
+     *  behind it up its line, the nearest brightest - the smear of something too fast and too heavy for the eye (light pass). */
+    static void afterimages(Emit e, Frame f, Ground ground, int k, double c, double alpha) {
+        if (!e.glow()) return;
+        Vec3 axis = giantAxis(f), now = bladeTipAt(f, k, ground, c);
+        double len = k == 0 ? GIANT_LENGTH : FLANK_LENGTH, half = GIANT_WIDTH * (k == 0 ? 1 : .7) * .5;
+        for (int g = 1; g <= 3 && e.room(); g++) {
+            Vec3 tip = bladeTipAt(f, k, ground, c - g * 1.3);
+            if (tip.distanceToSqr(now) < 4) continue;
+            Vec3 top = tip.subtract(axis.scale(len * .8)), mid = tip.subtract(axis.scale(len * .4));
+            Vec3 w = axis.cross(mid.subtract(e.eye));
+            if (w.lengthSqr() < 1e-8) continue;
+            w = w.normalize().scale(half);
+            double a = alpha * .22 * (1 - g / 4.0);
+            e.grad(tip, tip, top.add(w), top.subtract(w), GIANT_GLOW[k], a, a, a * .2, a * .2);
+            e.grad(tip, tip.add(w.scale(.6)).subtract(axis.scale(len * .1)), mid.add(w), mid.subtract(w), WHITE, a * .5, a * .3, 0, 0);
+        }
+    }
+
+    /** Where a sword of the rain goes in (owner, 2026-11-27: the rain should hit): a hot point of light on the ground and a handful of short
+     *  sparks thrown back up off it, falling as they fade (light pass, near swords only). */
+    static void strikeSparks(Emit e, Vec3 at, Vec3 fly, double t, double alpha, int seed) {
+        double d2 = at.distanceToSqr(e.eye);
+        if (d2 > 110 * 110 || !e.room()) return;
+        double fade = alpha * Math.pow(1 - t / 7, 1.5);
+        if (t < 3) e.sprite(at.add(0, .3, 0), 1.6 + t, fade * .8, CORE, GateAtlas.GLOW);
+        Vec3 back = new Vec3(-fly.x, .2, -fly.z);
+        for (int i = 0; i < 5 && e.room(); i++) {
+            double th = (hash(seed, 251 + i) - .5) * 2.4, sp = .5 + .6 * hash(seed, 256 + i);
+            Vec3 dir = new Vec3(back.x * Math.cos(th) - back.z * Math.sin(th), 0, back.x * Math.sin(th) + back.z * Math.cos(th)).normalize().scale(sp);
+            Vec3 p = at.add(dir.scale(t * .9)).add(0, t * (.9 + .5 * hash(seed, 261 + i)) - .08 * t * t, 0);
+            Vec3 v = dir.add(0, .9 - .16 * t, 0).normalize();
+            Vec3 w = v.cross(p.subtract(e.eye));
+            if (w.lengthSqr() < 1e-8) continue;
+            w = w.normalize().scale(.05);
+            Vec3 q = p.subtract(v.scale(.9));
+            e.grad(p.subtract(w), p.add(w), q, q, i % 2 == 0 ? WHITE : CORE, fade, fade, 0, 0);
+        }
+    }
+
+    /** Embers going up round a standing blade (owner, 2026-11-27: the aftermath): small hot sparks rising from its foot, drifting on the air and
+     *  winking out, a slow steady stream for as long as it stands (light pass). */
+    static void embers(Emit e, Frame f, Ground ground, int k, double t, double alpha) {
+        if (!e.glow() || alpha <= .02) return;
+        Vec3 foot = bladeGround(f, k, ground);
+        if (foot.distanceToSqr(e.eye) > 220 * 220) return;
+        double R = k == 0 ? 14 : 9, life = 70;
+        for (int i = 0; i < 46 && e.room(); i++) {
+            double born = hash(i, 271 + k) * life, age = (t + born) % life, u = age / life;
+            int gen = (int) ((t + born) / life);
+            double th = hash(i * 7 + gen, 272) * Math.PI * 2, r = R * Math.sqrt(hash(i * 7 + gen, 273));
+            double sway = Math.sin(age * .13 + i) * 1.6 * u;
+            Vec3 p = foot.add(Math.cos(th) * r + sway, 1 + age * (.45 + .3 * hash(i, 274)), Math.sin(th) * r + Math.cos(age * .11 + i) * 1.2 * u);
+            double a = alpha * Math.sin(Math.PI * u) * (.6 + .4 * Math.sin(age * .9 + i));
+            e.sprite(p, .35 + .25 * hash(i, 275), a, i % 3 == 0 ? WHITE : i % 3 == 1 ? 0xFFB34A : 0xFF6A2A, GateAtlas.GLOW);
+        }
+    }
+
+    /** A petal of light (owner, 2026-11-27: the blades come apart as petals on the wind, of the east): a small pointed oval, red going to gold,
+     *  turning as it drifts. */
+    static void petal(Emit e, Vec3 at, double size, double alpha, double spin, int seed) {
+        if (alpha <= .01 || !e.room()) return;
+        Vec3 look = at.subtract(e.eye);
+        Vec3 r = look.cross(UP);
+        if (r.lengthSqr() < 1e-8) return;
+        r = r.normalize();
+        Vec3 u = r.cross(look).normalize();
+        Vec3 a = r.scale(Math.cos(spin)).add(u.scale(Math.sin(spin))).scale(size * 1.6), b = u.scale(Math.cos(spin)).subtract(r.scale(Math.sin(spin))).scale(size * .6 * Math.abs(Math.cos(spin * 1.7)) + size * .15);
+        int col = seed % 3 == 0 ? 0xE0402E : seed % 3 == 1 ? 0xFF8A3A : 0xFFD27A;
+        e.grad(at.subtract(a), at.add(b), at.add(a), at.subtract(b), col, alpha * .2, alpha, alpha * .2, alpha);
+    }
+
     /** The blow's shockwave over the land (owner, 2026-11-27: more weight): a bright ring racing out from the blade's foot along the ground as it
      *  lies, fading as it widens, with a wall of dust rolling along its front. */
     static void shockwave(Emit e, Frame f, Ground ground, int k, double t) {
@@ -1220,7 +1324,8 @@ final class SwordRainDraw {
                         Vec3 spinDir = new Vec3(Math.cos(m * .4 + j), Math.sin(m * .3 + j), Math.sin(m * .5 + j * .7)).normalize();
                         shown(e, p, spinDir, len * (.012 + .012 * hash(j, 188)), fade, 0, 1, j);
                     }
-                } else if (e.glow()) e.sprite(p, len * (.005 + .006 * hash(j, 185)), fade, j % 3 == 0 ? WHITE : GIANT_GLOW[k], GateAtlas.GLOW);
+                } else if (e.glow() && j % 4 == 1) petal(e, p, len * (.006 + .005 * hash(j, 185)), fade, m * .3 + j, j);
+                else if (e.glow()) e.sprite(p, len * (.005 + .006 * hash(j, 185)), fade, j % 3 == 0 ? WHITE : GIANT_GLOW[k], GateAtlas.GLOW);
             }
         }
         if (crumble >= 1) return;

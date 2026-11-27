@@ -452,6 +452,8 @@ public final class SwordRainCinematic {
             return .1 * ease(Math.min(1, a / 15)) + kick(a - BANG, .05);
         }
         double base = c < F1 ? .1 * ease(Math.min(1, c / 6)) : .1 + .035 * ease(Math.min(1, (c - F1) / 20));
+        // The sword in the lens (owner, 2026-11-27): the bars draw back off the frame as it strikes, so the blade runs out to the frame's edge.
+        if (c >= SwordRainDraw.LENS_HIT && c < A3) return base * (1 - ease(Math.min(1, (c - SwordRainDraw.LENS_HIT) / 2.5)));
         double k = kick(c, .06) + kick(c - SwordRainDraw.LENS_HIT, .04);
         for (int i = 0; i < IMPACTS.length; i++) k += kick(c - IMPACTS[i], i == 0 ? .07 : .045);
         double out = 1 - ease(Math.max(0, Math.min(1, (c - FINISH_TO + 10) / 25)));
@@ -576,24 +578,6 @@ public final class SwordRainCinematic {
         return i < 0 ? 0 : i % 2 == 0 ? 1 : 2;
     }  // owner, 2026-11-23: back to the player slowly
     static double recoil;
-    /** The sword that struck the lens, stuck in it to the cut (owner, 2026-11-27: let it break out over the black bars, lying on top of them, so it
-     *  comes out of the picture): drawn over the frame, its point in the glass at the middle, the blade running back up to the left past the
-     *  top bar and the frame's edge, quivering from the blow and punched in a little as it lands. */
-    static void lensSword(GuiGraphics g, Frame f, int width, int height) {
-        double s = f.attackAge() - SwordRainDraw.LENS_HIT;
-        if (s < 0 || f.attackAge() >= A3 || !directing()) return;
-        double q = Math.exp(-s / 4) * Math.sin(s * 2.6), pop = 1 + .12 * Math.exp(-s / 1.5);
-        float L = (float) (height * 1.05 * pop);
-        var pose = g.pose();
-        pose.pushPose();
-        pose.translate(width * .5f, height * .52f, 0);
-        pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees((float) (128 + 2.5 * q)));  // hilt up and to the left of the point
-        pose.scale(L / 256f, L / 256f, 1);
-        RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc();
-        g.blit(SwordRainRenderer.ATLAS, -32, 0, 64, 256, 64 * 2, 0, 64, 256, 1024, 1024);
-        RenderSystem.disableBlend();
-        pose.popPose();
-    }
     /** On the impact frames of 開天's blows: thick ink strokes bursting out from the centre (the drawn speed burst of an anime impact frame). */
     static void impactLines(GuiGraphics g, Frame f, int width, int height) {
         double c = f.attackAge();
@@ -648,7 +632,6 @@ public final class SwordRainCinematic {
         SwordRainRenderer.bar = (float) bar;
         int bh = (int) Math.round(height * bar);
         if (bh > 0) { graphics.fill(0, 0, width, bh, 0xFF020103); graphics.fill(0, height - bh, width, height, 0xFF020103); }
-        lensSword(graphics, f, width, height);
         speedLines(graphics, f, width, height, bh);
         if (directing() && !censor(f)) impactLines(graphics, f, width, height);
         // The hit itself (art review, 2026-11-26: no single moment hit): a white flash over everything as each blade goes in, gone in a few ticks.
@@ -673,7 +656,14 @@ public final class SwordRainCinematic {
         int w = (int) (width * .62 * pop), h = w * KAITIAN_H / KAITIAN_W, x = (width - w) / 2, y = (height - h) / 2;
         RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc();
         graphics.setColor(1, 1, 1, (float) k);
-        graphics.blit(KAITIAN, x, y, w, h, 0, 0, KAITIAN_W, KAITIAN_H, KAITIAN_W, KAITIAN_H);
+        // Written in one sweep of the brush (owner, 2026-11-27): the characters revealed left to right over two ticks, not all at once.
+        double sweep = Math.min(1, (f.attackAge() - KAITIAN_FROM) / 2.0);
+        int shown = (int) (w * sweep * sweep * (3 - 2 * sweep));
+        if (shown > 0) {
+            graphics.enableScissor(x, 0, x + shown, height);
+            graphics.blit(KAITIAN, x, y, w, h, 0, 0, KAITIAN_W, KAITIAN_H, KAITIAN_W, KAITIAN_H);
+            graphics.disableScissor();
+        }
         graphics.setColor(1, 1, 1, 1);
         RenderSystem.disableBlend();
     }
