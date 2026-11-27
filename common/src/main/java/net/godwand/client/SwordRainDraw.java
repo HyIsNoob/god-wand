@@ -151,7 +151,7 @@ final class SwordRainDraw {
         if (s.lengthSqr() < 1e-10) return;
         s = s.normalize();
         double dist = mid.distanceTo(e.eye);
-        if (!nearOk) alpha *= smooth((dist - 1.5) / 5);
+        alpha *= smooth((dist - 1.5) / 5);
         if (alpha <= 0.003) return;
         // The sprite is four times as long as wide; far off it never drops under a pixel (it would flicker).
         Vec3 w = s.scale(Math.max(len / 8, dist * .004));
@@ -206,7 +206,8 @@ final class SwordRainDraw {
         Vec3 a = normal.cross(Math.abs(normal.y) > .9 ? new Vec3(1, 0, 0) : UP).normalize(), b = normal.cross(a).normalize();
         Vec3 x = a.scale(Math.cos(spin)).add(b.scale(Math.sin(spin))), y = b.scale(Math.cos(spin)).subtract(a.scale(Math.sin(spin)));
         // The heart: soft white-hot light (owner, 2026-11-23: no picture - light welling up, rings spreading out of it like gold water).
-        disc(e, c, x.scale(size * .8), y.scale(size * .8), alpha);
+        double breathe = 1 + .06 * Math.sin(spin * 2.3);  // the heart swells and settles, never quite still
+        disc(e, c, x.scale(size * .8 * breathe), y.scale(size * .8 * breathe), alpha);
         int rings = c.distanceToSqr(e.eye) < 120 * 120 ? 3 : 1;
         // A soft light round the near ones (owner, 2026-11-26: less like a cut-out); far off it is smaller than the glow the bloom gives.
         if (c.distanceToSqr(e.eye) < 40 * 40) disc(e, c.subtract(normal.scale(.03)), x.scale(size * 2.3), y.scale(size * 2.3), alpha * .16);
@@ -236,6 +237,24 @@ final class SwordRainDraw {
                 Vec3 l = along.scale(size * 1.5), w = across.scale(size * .035), p = c.add(normal.scale(.1));
                 e.vertex(p.subtract(l), 0xFFF4D2, 0, su0, sv0); e.vertex(p.subtract(w), 0xFFF4D2, alpha * .7, su0, sv0);
                 e.vertex(p.add(l), 0xFFF4D2, 0, su0, sv0); e.vertex(p.add(w), 0xFFF4D2, alpha * .7, su0, sv0);
+                e.quads++;
+            }
+        }
+        // A spark running round the rim of the near ones (owner, 2026-11-27: polish the portals).
+        if (c.distanceToSqr(e.eye) < 40 * 40) {
+            double th = spin * 2.1;
+            Vec3 at = c.add(a.scale(Math.cos(th) * size * 1.12)).add(b.scale(Math.sin(th) * size * 1.12)).add(normal.scale(.07));
+            disc(e, at, x.scale(size * .14), y.scale(size * .14), alpha * .9);
+        }
+        // Opening: a glint as it catches the light - a long cross of light flashing out and gone, so the wall sparkles as it spreads.
+        if (ripple > 0 && ripple < .35) {
+            double g = 1 - ripple / .35;
+            float su0 = su(608), sv0 = sv(32);
+            for (int k = 0; k < 2 && e.room(); k++) {
+                Vec3 along = k == 0 ? a : b, across = k == 0 ? b : a;
+                Vec3 l = along.scale(size * (2 + 3 * (1 - g))), w = across.scale(size * .05), p = c.add(normal.scale(.12));
+                e.vertex(p.subtract(l), 0xFFFFFF, 0, su0, sv0); e.vertex(p.subtract(w), 0xFFFFFF, alpha * g, su0, sv0);
+                e.vertex(p.add(l), 0xFFFFFF, 0, su0, sv0); e.vertex(p.add(w), 0xFFFFFF, alpha * g, su0, sv0);
                 e.quads++;
             }
         }
@@ -281,6 +300,7 @@ final class SwordRainDraw {
         if (out <= 0) { giant(e, f, ground); return e.quads; }
         // First, before the wall fills the budget: the swords at the lens are the ones that must never be dropped.
         lensSwords(e, f, ground);
+        lensBlade(e, f);
         dial(e, f, out);
         pillar(e, f);
         rise(e, f);
@@ -670,7 +690,7 @@ final class SwordRainDraw {
                 Vec3 p = hit.subtract(dir.scale((1 - t / 6) * 54));
                 sword(e, p.subtract(dir.scale(SKY_SWORD * .9)), dir, SKY_SWORD * 1.2, 1, Math.min(t * 9, 18), k);
             } else if (!last) sword(e, hit.subtract(dir.scale(SKY_SWORD * .75)), dir, SKY_SWORD * 1.2, 1, 0, k);
-            else if (c < A3) stuckInLens(e, c - LENS_HIT, k);
+            // Stuck in the lens it is drawn by lensBlade.
         }
     }
     /** The censor shot's swords (owner, 2026-11-24: "xing xing xing"): one after another, faster and faster, from every side, each streaking in and
@@ -694,36 +714,22 @@ final class SwordRainDraw {
             sword(e, tip.subtract(dir.scale(len)), dir, len, 1, k < 1 ? 10 : 0, j);
         }
     }
-    /** The sword that struck the lens stays in it (owner, 2026-11-24): its point through the glass at the middle of the frame, the blade running
-     *  back up and to the left into the scene, quivering from the blow; held in the camera's own frame (roll included) so it rides the tumble. */
-    private static void stuckInLens(Emit e, double s, int variant) {
-        Vec3 fw = view;
-        if (fw == null) return;
-        Vec3 right = fw.cross(new Vec3(0, 1, 0));
+    /** The sword in the lens drawn as a small 開天 of its own (owner, 2026-11-27: the clear crystal could hardly be seen there): a solid gold blade
+     *  with its cloud guard, red stones and tassel, point in the glass, in the body and skin passes. */
+    static void lensBlade(Emit e, Frame f) {
+        double s = f.attackAge() - LENS_HIT;
+        if (s < 0 || f.attackAge() >= A3 || !(e.body() || e.swords()) || view == null) return;
+        Vec3 fw = view, right = fw.cross(new Vec3(0, 1, 0));
         if (right.lengthSqr() < 1e-6) right = new Vec3(1, 0, 0);
         right = right.normalize();
         Vec3 up = right.cross(fw).normalize();
         double roll = Math.toRadians(GodWandCinematicEngine.dutch), cr = Math.cos(roll), sr = Math.sin(roll);
         Vec3 r = right.scale(cr).subtract(up.scale(sr)), u = up.scale(cr).add(right.scale(sr));
         double q = Math.exp(-s / 4) * Math.sin(s * 2.6) * .06;
-        Vec3 point = fw.scale(.55).add(e.eye);
-        Vec3 d = fw.scale(-.5).add(r.scale(.66 + q)).add(u.scale(-.5 + q * .6)).normalize();  // hilt to point: in from the upper left
-        double len = SKY_SWORD * .9;
-        nearOk = true;
-        // Drawn three times over: one layer of the clear crystal is all but invisible this close.
-        try { for (int n = 0; n < 3; n++) sword(e, point.subtract(d.scale(len)), d, len, 1, 0, variant); } finally { nearOk = false; }
-        // The crystal reads as nothing this close: a bright edge down the blade to its point, so the eye follows it into the crack.
-        Vec3 hilt = point.subtract(d.scale(len * .8)), side = d.cross(point.subtract(e.eye)).normalize();
-        float cu = su(608), cv = sv(32);  // the white heart of the glow sprite
-        for (int k = 0; k < 2; k++) {
-            Vec3 w0 = side.scale(k == 0 ? .05 : .012), w1 = side.scale(k == 0 ? .012 : .003);
-            e.vertex(hilt.subtract(w0), k == 0 ? GOLD : WHITE, .8, cu, cv); e.vertex(hilt.add(w0), k == 0 ? GOLD : WHITE, .8, cu, cv);
-            e.vertex(point.add(w1), k == 0 ? GOLD : WHITE, .95, cu, cv); e.vertex(point.subtract(w1), k == 0 ? GOLD : WHITE, .95, cu, cv);
-            e.quads++;
-        }
+        Vec3 point = fw.scale(.6).add(e.eye);
+        Vec3 d = fw.scale(-.5).add(r.scale(.66 + q)).add(u.scale(-.5 + q * .6)).normalize();
+        giantModel(e, point, d, SKY_SWORD * 1.3, 1, 0, 0, f.age());
     }
-    /** Lets one sword be drawn right at the lens (the rest fade there, a near blade being a big blur). */
-    private static boolean nearOk;
     /** Light the portal gives off (owner: rays of light that set the sword off): a soft halo, a short beam out along the sword and a few faint rays
      *  round the rim that slowly breathe. */
     static void rays(Emit e, Vec3 c, Vec3 n, double alpha, double phase) {

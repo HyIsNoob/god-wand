@@ -396,7 +396,10 @@ public final class SwordRainCinematic {
             Vec3 eye = client.player.getEyePosition(delta);
             pose = FugaCinematic.blend(pose, look(eye, eye.add(client.player.getViewVector(delta).scale(10))), (float) homeEase(home));
         }
-        if (pose != null) pose = overLand(pose, level, home <= 0);  // gliding home it keeps the turn of the glide
+        // Not the fast pull-out of the wide (owner, 2026-11-27: lifted up and down over the land as it raced back, it felt like many cuts): it
+        // passes through whatever is in its way.
+        boolean wide = f.phase() == 0 && f.age() >= B4 && f.age() < B5;
+        if (pose != null && !wide) pose = overLand(pose, level, home <= 0);  // gliding home it keeps the turn of the glide
         return pose;
     }
 
