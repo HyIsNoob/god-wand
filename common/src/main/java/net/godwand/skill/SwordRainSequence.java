@@ -253,7 +253,7 @@ public final class SwordRainSequence {
             long h = (seed * 31 + s) * 0x9E3779B97F4A7C15L;
             int jag = (int) ((h >>> 61) % 3) - 1;
             // Owner, 2026-11-26: half as deep - the depth was barely seen and its blocks stalled the frame as they were cut.
-            int depth = Math.max(6, (int) Math.round(8 + 22 * (1 - k * k)) + jag);
+            int depth = Math.max(8, (int) Math.round(12 + 34 * (1 - k * k)) + jag);  // owner, 2026-11-27: deeper again, dug under the impact frame
             for (int lat = -width; lat <= width; lat++) {
                 // One V cut, deepest down the middle (art review, 2026-11-26), not a box with steps at its walls.
                 int col = Math.max(1, (int) Math.round(depth * (1 - Math.abs(lat) / (width + 1.0))));

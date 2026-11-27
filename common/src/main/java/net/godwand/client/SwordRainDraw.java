@@ -633,7 +633,7 @@ final class SwordRainDraw {
         Vec3 fw = new Vec3(-Math.sin(y), 0, Math.cos(y)), r = new Vec3(-fw.z, 0, fw.x);
         Vec3 p = (f.finisher() == null ? fieldAhead(f.anchor(), f.yaw()) : f.finisher()).add(fw.scale(35)).add(r.scale(5));
         double g = ground == null ? p.y : ground.y(p.x, p.z);
-        return new Vec3(p.x, (Double.isFinite(g) ? g : p.y) + 1.4, p.z);
+        return new Vec3(p.x, (Double.isFinite(g) ? g : p.y) + 5, p.z);  // owner, 2026-11-27: higher off the ground
     }
     /** The A2 camera this tick: the spot, drifting slowly sideways (owner: no camera stands still). */
     static Vec3 lensCam(Frame f, Ground ground, double c) {
@@ -654,7 +654,7 @@ final class SwordRainDraw {
             double at = last ? LENS_HIT : A2 + 8 + k * 4.5, t = c - (at - 6);
             if (t < 0) continue;
             double r = last ? 0 : 7 - k * .6, th = k * 2.3;
-            Vec3 hit = last ? lens : spot.add(Math.cos(th) * r, -1.4, Math.sin(th) * r);
+            Vec3 hit = last ? lens : spot.add(Math.cos(th) * r, -5, Math.sin(th) * r);
             if (t < 6) {
                 Vec3 p = hit.subtract(dir.scale((1 - t / 6) * 54));
                 sword(e, p.subtract(dir.scale(SKY_SWORD * .9)), dir, SKY_SWORD * 1.2, 1, Math.min(t * 9, 18), k);
@@ -1300,48 +1300,60 @@ final class SwordRainDraw {
             }
         }
         if (!e.body()) return;
-        // The hilt of an eastern straight sword (owner, 2026-11-26: the cross-guard read western, and this spell is of the east): a short, thick guard
-        // whose ends curl up toward the blade like clouds, with a pointed head over the blade's root; a long grip bound in dark red cord between
-        // gold ferrules; a round pommel with a ring, and a red tassel hanging from it, stirring in the wind. Every piece overlaps the next.
-        hiltBox(e, tip, axis, side, n, px, pxw, 186, 4.5, 14, 6.5, crumble, alpha, k, 1, HILT_SHADES);     // the guard
-        hiltBox(e, tip, axis, side, n, px, pxw, 178, 4, 5.5, 7, crumble, alpha, k, 2, HILT_SHADES);        // its head over the blade's root
-        for (int sd = -1; sd <= 1; sd += 2) {
-            hiltBoxAt(e, tip, axis, side, n, px, pxw, 181, sd * 14.5, 5, 4, 4.8, crumble, alpha, k, 40 + sd, HILT_SHADES);   // the ends, curling
-            hiltBoxAt(e, tip, axis, side, n, px, pxw, 175, sd * 17.5, 3.5, 2.6, 3.4, crumble, alpha, k, 44 + sd, HILT_SHADES); // up toward the blade
+        // The hilt of an eastern straight sword after the owner's reference (2026-11-27): gold set with red jade. A sheath-mouth over the blade's
+        // root; a guard of cloud scrolls, each side curling up toward the blade, a red stone in its heart; a dark grip studded with gold between
+        // gold ferrules; a pommel with cloud ears and its own red stone, a ring, and a red tassel streaming in the wind. Every piece overlaps the next.
+        hiltBox(e, tip, axis, side, n, px, pxw, 176, 4, 17.5, 8, crumble, alpha, k, 1, HILT_SHADES);        // the mouth over the blade's root
+        hiltBox(e, tip, axis, side, n, px, pxw, 184, 4, 16, 9, crumble, alpha, k, 2, HILT_SHADES);          // the guard
+        hiltBox(e, tip, axis, side, n, px, pxw, 184, 2.6, 3.4, 10, crumble, alpha, k, 3, GEM_SHADES);      // its red stone, both faces
+        for (int sd = -1; sd <= 1; sd += 2) {                                                               // the cloud scrolls, curling up
+            hiltBoxAt(e, tip, axis, side, n, px, pxw, 181, sd * 18, 5.5, 4.2, 6.5, crumble, alpha, k, 40 + sd, HILT_SHADES);
+            hiltBoxAt(e, tip, axis, side, n, px, pxw, 175, sd * 22, 4.2, 3.2, 5.5, crumble, alpha, k, 44 + sd, HILT_SHADES);
+            hiltBoxAt(e, tip, axis, side, n, px, pxw, 170, sd * 19.5, 2.6, 3.2, 4.6, crumble, alpha, k, 48 + sd, HILT_SHADES);
+            hiltBoxAt(e, tip, axis, side, n, px, pxw, 181, sd * 18, 1.6, 1.6, 7.2, crumble, alpha, k, 52 + sd, GEM_SHADES);  // a bead in each scroll
         }
-        hiltBox(e, tip, axis, side, n, px, pxw, 191.5, 1.8, 5.6, 5.6, crumble, alpha, k, 3, HILT_SHADES);  // ferrule
-        for (int w = 0; w < 8; w++)                                                                           // the grip, bound in cord
-            hiltBox(e, tip, axis, side, n, px, pxw, 195.5 + w * 4, 2.1, w % 2 == 0 ? 4.7 : 4.1, w % 2 == 0 ? 4.7 : 4.1, crumble, alpha, k, 4 + w * 7, CORD_SHADES);
-        hiltBox(e, tip, axis, side, n, px, pxw, 227.5, 1.8, 5.6, 5.6, crumble, alpha, k, 60, HILT_SHADES); // ferrule
-        hiltBox(e, tip, axis, side, n, px, pxw, 232, 3, 7.2, 7.2, crumble, alpha, k, 5, HILT_SHADES);      // the pommel
-        hiltBox(e, tip, axis, side, n, px, pxw, 237, 2.2, 3.2, 1.4, crumble, alpha, k, 6, HILT_SHADES);    // its ring
+        hiltBox(e, tip, axis, side, n, px, pxw, 190, 1.8, 5.8, 5.8, crumble, alpha, k, 4, HILT_SHADES);     // ferrule
+        hiltBox(e, tip, axis, side, n, px, pxw, 206.5, 15.5, 4.6, 4.6, crumble, alpha, k, 5, GRIP_SHADES);  // the grip
+        for (int w = 0; w < 5; w++)                                                                           // its gold studs, both faces
+            hiltBox(e, tip, axis, side, n, px, pxw, 195 + w * 6.5, 1.3, 1.3, 5.4, crumble, alpha, k, 60 + w, HILT_SHADES);
+        hiltBox(e, tip, axis, side, n, px, pxw, 223, 1.8, 5.8, 5.8, crumble, alpha, k, 6, HILT_SHADES);     // ferrule
+        hiltBox(e, tip, axis, side, n, px, pxw, 229, 4.5, 7, 6.6, crumble, alpha, k, 7, HILT_SHADES);       // the pommel
+        for (int sd = -1; sd <= 1; sd += 2)
+            hiltBoxAt(e, tip, axis, side, n, px, pxw, 229, sd * 8, 3, 2.2, 4.2, crumble, alpha, k, 70 + sd, HILT_SHADES);  // its cloud ears
+        hiltBox(e, tip, axis, side, n, px, pxw, 229, 2.2, 2.7, 7.4, crumble, alpha, k, 8, GEM_SHADES);      // its red stone
+        hiltBox(e, tip, axis, side, n, px, pxw, 234.5, 1.6, 4, 4, crumble, alpha, k, 9, HILT_SHADES);       // the cap
+        hiltBox(e, tip, axis, side, n, px, pxw, 238, 2, 2.8, 1.3, crumble, alpha, k, 10, HILT_SHADES);      // the ring
         tassel(e, tip, axis, side, px, pxw, len, alpha, k, crumble, age);
     }
-    private static final int[] CORD_SHADES = {0x1C0605, 0x4A0E0C, 0x7C1B16, 0xA8302A, 0xC85044};
+    private static final int[] GRIP_SHADES = {0x0E0505, 0x241010, 0x3C1A16, 0x5A2A22, 0x7A4034};
+    private static final int[] GEM_SHADES = {0x3A0408, 0x7A0A14, 0xB81A28, 0xE8404A, 0xFFB0A8};
     private static final int[] EDGE_SHADES = {0x8A7A58, 0xC8BC92, 0xEEE6C8, 0xFFFBEA, 0xFFFFFF};
-    /** The tassel on the pommel's ring: a gold knot and three red silk strands hanging from it, swaying (body pass). */
+    /** The tassel on the pommel's ring (owner, 2026-11-27: it hung down through the grip): a gold knot and three red silk strands streaming out on
+     *  the wind, sideways and lifting, rippling along their length (body pass). */
     private static void tassel(Emit e, Vec3 tip, Vec3 axis, Vec3 side, double px, double pxw, double len, double alpha, int k, double crumble, double age) {
         double go = pieceGone(crumble, 238);
         if (go >= 1 || !e.room()) return;
         double a = alpha * (1 - go * go);
-        Vec3 ring = tip.subtract(axis.scale(239 * px)).add(pieceDrift(side, side.cross(axis), len, go, 70 + k));
-        box3s(e, ring.add(0, -2.5 * px, 0), axis, side, side.cross(axis).normalize(), 2.6 * pxw, 2.6 * pxw, 2.6 * px, a, HILT_SHADES);
-        int segs = 9;
-        double L = 46 * px, width = 2.4 * pxw;
+        Vec3 n = side.cross(axis).normalize();
+        Vec3 ring = tip.subtract(axis.scale(240 * px)).add(pieceDrift(side, n, len, go, 70 + k));
+        box3s(e, ring, axis, side, n, 2.6 * pxw, 2.6 * pxw, 2.6 * px, a, HILT_SHADES);
+        Vec3 out = axis.scale(-1);                                   // on past the pommel, away from the grip
+        Vec3 wind = side.scale(k == 2 ? -1 : 1);
+        int segs = 10;
+        double L = 70 * px, width = 2.6 * pxw;
         for (int st = -1; st <= 1; st++) {
-            Vec3 p = ring.add(side.scale(st * .9 * pxw)).add(0, -4 * px, 0);
+            Vec3 p = ring.add(out.scale(2 * px)).add(n.scale(st * 1.2 * pxw));
             double w = width;
             for (int i = 0; i < segs && e.room(); i++) {
-                double ph = age * .09 + i * .45 + st * .7 + k;
-                Vec3 sway = side.scale(Math.sin(ph) * .55).add(side.cross(UP).normalize().scale(Math.cos(ph * .8) * .35));
-                Vec3 dir = new Vec3(0, -1, 0).add(sway.scale((i + 1) / (double) segs)).normalize();
+                double f = (i + 1) / (double) segs, ph = age * .16 - i * .55 + st * .9 + k * 1.7;
+                Vec3 dir = out.scale(.9 - .5 * f).add(wind.scale(.25 + .9 * f)).add(UP.scale(.15 + .35 * f))
+                        .add(n.scale(Math.sin(ph) * (.25 + .45 * f))).add(side.scale(Math.cos(ph * .7) * .15 * f)).normalize();
                 Vec3 q = p.add(dir.scale(L / segs));
                 Vec3 cw = q.subtract(p).cross(q.subtract(e.eye));
                 if (cw.lengthSqr() > 1e-10) {
                     cw = cw.normalize();
-                    double w1 = w * (i < segs - 2 ? .97 : .55);
-                    int c0 = mix(0x9A1414, 0xE04C38, i / (double) segs), c1 = mix(0x9A1414, 0xE04C38, (i + 1) / (double) segs);
-                    e.grad(p.subtract(cw.scale(w)), p.add(cw.scale(w)), q.add(cw.scale(w1)), q.subtract(cw.scale(w1)), mix(c0, c1, .5), a, a, a, a);
+                    double w1 = w * (i < segs - 3 ? 1.02 : .7);
+                    e.grad(p.subtract(cw.scale(w)), p.add(cw.scale(w)), q.add(cw.scale(w1)), q.subtract(cw.scale(w1)), mix(0x9A1414, 0xE85A3A, f), a, a, a, a);
                     w = w1;
                 }
                 p = q;
@@ -1356,7 +1368,7 @@ final class SwordRainDraw {
     static final double[] RING_X = {1, .55, 0, -.55, -1, -.55, 0, .55}, RING_T = {0, .78, 1, .78, 0, -.78, -1, -.78};
     private static Vec3[] bladeRing(Vec3 tip, Vec3 axis, Vec3 side, Vec3 n, double y, double px, double pxw, Vec3 drift) {
         Vec3 c = tip.subtract(axis.scale(y * px)).add(drift);
-        double h = bladeHalf(y) * pxw, t = h * .38;
+        double h = bladeHalf(y) * pxw, t = h * .52;  // thick and heavy (owner, 2026-11-27)
         Vec3[] q = new Vec3[RING_X.length];
         for (int i = 0; i < q.length; i++) q[i] = c.add(side.scale(h * RING_X[i])).add(n.scale(t * RING_T[i]));
         return q;

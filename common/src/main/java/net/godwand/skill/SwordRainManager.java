@@ -33,7 +33,7 @@ public final class SwordRainManager {
     /** 開天's own digging (owner: destroy far more of the world): its fissure and craters are dug at DIG_PER_TICK blocks a tick, far faster than the
      *  Gate's shared queue, so the land breaks open while the dust is still up instead of crumbling away for seconds after. */
     private static final Map<ServerLevel, java.util.LinkedHashSet<Long>> DIG = new java.util.IdentityHashMap<>();
-    static final int DIG_PER_TICK = 2400;
+    static final int DIG_PER_TICK = 40000;  // owner, 2026-11-27: the craters go in all at once, under the impact frame that hides the stall
 
     private record Strike(long at, LivingEntity target, float damage) {}
 
@@ -238,6 +238,7 @@ public final class SwordRainManager {
     private static void attack(Task task, int age, long now) {
         var cfg = GodWandConfig.SERVER;
         if (age % 10 == 0) refreshCandidates(task);
+        if (age >= SwordRainSequence.A2 && age < SwordRainSequence.A6 && task.finisher != null && cfg.terrain(cfg.swordTerrainDamage)) rainCraters(task, age);
         for (var it = task.strikes.iterator(); it.hasNext();) {
             var s = it.next();
             if (s.at() > now) continue;
@@ -313,11 +314,25 @@ public final class SwordRainManager {
             }
         if (cfg.terrain(cfg.swordTerrainDamage)) {
             double gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(p.x), (int) Math.floor(p.z));
-            sphere(task.world, new Vec3(p.x, gy, p.z), 14);  // a clean bowl: the radial trenches left pillars standing between them (art review, 2026-11-26)
+            sphere(task.world, new Vec3(p.x, gy, p.z), 20);  // a clean bowl: the radial trenches left pillars standing between them (art review, 2026-11-26)
         }
         fx(task, p, .9f, 24);
     }
 
+    /** The rain breaks the land it falls on (owner, 2026-11-27: the spell left too little of the world broken): every tick of the rain a few small
+     *  pits blown into the field round the target, each with the dust of its broken block. */
+    private static void rainCraters(Task task, int age) {
+        var rnd = new java.util.Random(task.seed * 31 + age);
+        for (int i = 0; i < 4; i++) {
+            double th = rnd.nextDouble() * Math.PI * 2, r = 4 + 72 * Math.sqrt(rnd.nextDouble());
+            int x = (int) Math.floor(task.finisher.x + Math.cos(th) * r), z = (int) Math.floor(task.finisher.z + Math.sin(th) * r);
+            int y = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            var pos = new net.minecraft.core.BlockPos(x, y, z);
+            var state = task.world.getBlockState(pos);
+            if (!state.isAir()) task.world.levelEvent(2001, pos, net.minecraft.world.level.block.Block.getId(state));
+            sphere(task.world, new Vec3(x + .5, y + .5, z + .5), 2 + rnd.nextInt(2));
+        }
+    }
     /** Queues a bowl of blocks round {@code at} for 開天's own digging: the full radius above and across, but only {@link #BOWL} of it down
      *  (owner, 2026-11-26: shallower - a deep ball cost the frame its blocks and was hardly seen). */
     private static void sphere(ServerLevel world, Vec3 at, int r) {
@@ -329,7 +344,7 @@ public final class SwordRainManager {
             if ((x * x + z * z) / (double) (r * r) + v * v <= 1) queue.add(c.offset(x, y, z).asLong());
         }
     }
-    static final double BOWL = .4;
+    static final double BOWL = .6;
     /** Digs up to DIG_PER_TICK queued blocks: unbreakable blocks and unloaded chunks are skipped; water and lava go too; no drops and no neighbour
      *  update cascade (the same flags as the Gate's, Fuga's and Atomic's craters). */
     static void dig(ServerLevel world) {
@@ -371,7 +386,7 @@ public final class SwordRainManager {
                 if (d <= r) SpellDamage.hurt(e, source, (float) (full * Math.max(.25, 1 - d / r)));
             }
         if (cfg.terrain(cfg.swordTerrainDamage))
-            sphere(task.world, p, 22);
+            sphere(task.world, p, 30);  // owner, 2026-11-27: far more destruction
         // Where the giant blade went in: a crater to match its size, then the fissure along its edge (owner: destroy far more of the world).
         if (cfg.terrain(cfg.swordTerrainDamage)) {
             var queue = DIG.computeIfAbsent(task.world, w -> new java.util.LinkedHashSet<>());

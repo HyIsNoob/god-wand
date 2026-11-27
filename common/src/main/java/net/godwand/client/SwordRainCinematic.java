@@ -70,7 +70,7 @@ public final class SwordRainCinematic {
                 return look(g.rel(g.c(), 12 - 8.5 * k, .4, 2.2 - 1.4 * k), g.c().add(0, 1.4, 0));
             }),
             // 1b. Cut: from the ground where they stood, the dust still bursting, looking up - they are already high above (owner, 2026-11-23).
-            new Cut("B1b already above", JUMP, B2, .9, (g, u, t) -> look(g.rel(g.a(), 7 - 2 * u, 4, 1.2 + 1.5 * u), g.c().add(0, 1, 0))),
+            new Cut("B1b already above", JUMP, B2, .9, (g, u, t) -> look(g.rel(g.a(), 7 - 2 * u, 4, 5 + 2 * u), g.c().add(0, 1, 0))),
             // 2. A cut: close on the face, pulling slowly out; the arms go up and the camera is thrown back hard, dust and light bursting, the first portals glinting.
             new Cut("B2 face, then thrown back", B2, B3, .75, (g, u, t) -> {
                 // Thrown back fast and still flying back, slower and slower, when the cut comes (owner, 2026-11-23: it must never come to rest).
@@ -158,7 +158,7 @@ public final class SwordRainCinematic {
                 // turns slowly as the blade drills down through the cloud, which is thrown out into a ring round it (refs 24, 25).
                 double m = ease(Math.max(0, Math.min(1, (t - F2) / (double) (TUNNEL + 6 - F2))));
                 double v = Math.max(0, Math.min(1, (t - TUNNEL) / (double) (F3 - TUNNEL)));
-                Vec3 far = g.above(g.p().add(g.home().scale(95)).add(g.r().scale(22)).add(0, 3, 0), 3);
+                Vec3 far = g.above(g.p().add(g.home().scale(80)).add(g.r().scale(18)).add(0, 14, 0), 12);  // owner, 2026-11-27: higher and nearer
                 Vec3 under = g.p().add(g.home().scale(6)).add(0, CLOUD_BASE - 45 - 6 * v, 0);
                 Vec3 o = far.add(under.subtract(far).scale(m));
                 double spin = v * .6;
@@ -166,23 +166,23 @@ public final class SwordRainCinematic {
                 return look(o, g.p().add(0, CLOUD_BASE + 15 + (CLOUD_TOP + 25 - CLOUD_BASE) * m, 0).add(lean));
             }),
             // 9. Close by the ground as it is about to land: 開天.
-            new Cut("F3 開天", F3, F4, .85, (g, u, t) -> look(g.above(g.p().add(g.home().scale(32 - 4 * u)).add(0, 2, 0), 2), SwordRainDraw.giantTip(g.f()))),
+            new Cut("F3 開天", F3, F4, .85, (g, u, t) -> look(g.above(g.p().add(g.home().scale(22 - 3 * u)).add(0, 10, 0), 9), SwordRainDraw.giantTip(g.f()))),
             // 10. Skimming the ground: thrown back low along the land by the blast, gliding on as the other two land in turn.
             new Cut("F4 skimming the ground", F4, FINALE - 4, 1.1, (g, u, t) -> {
                 double k = thrown(t, F4, 22);
-                return look(g.above(g.p().add(g.home().scale(14 + 110 * k + 10 * u)).add(g.r().scale(12 * Math.sin(u * Math.PI))), 1.6), g.p().add(0, 40 + 30 * k, 0));
+                return look(g.above(g.p().add(g.home().scale(10 + 70 * k + 8 * u)).add(g.r().scale(10 * Math.sin(u * Math.PI))), 8), g.p().add(0, 40 + 30 * k, 0));
             }),
             // 11. The second rain (owner, 2026-11-23): low beside the blades looking straight up at the torn storm as the risen swords come pouring
             //     back down out of it, rising slowly ...
             new Cut("F5 looking up", FINALE - 4, FINALE + FALL_LEAD + FINALE_FALL - 1, 1.2, (g, u, t) -> {
-                Vec3 o = g.above(g.p().add(g.home().scale(34)).add(g.r().scale(-14)), 3 + 2 * u);
+                Vec3 o = g.above(g.p().add(g.home().scale(24)).add(g.r().scale(-11)), 12 + 3 * u);
                 return look(o, g.p().add(g.home().scale(20)).add(0, 150 + 20 * u, 0));
             }),
             // 12. ... cut to the ground at the blades' feet: the swords strike in a wave running out from them, and the camera is driven back
             //     low over the land ahead of it, fast then slower, shaken by every sword that lands close.
             new Cut("F5b the wave", FINALE + FALL_LEAD + FINALE_FALL - 1, FINISH_TO, 1.15, (g, u, t) -> {
-                double s = Math.max(0, t - (FINALE + FALL_LEAD + FINALE_FALL - 1)), back = 14 + 120 * (1 - Math.exp(-s / 9)) + .8 * s;
-                Vec3 o = g.above(g.p().add(g.home().scale(back)).add(g.r().scale(8)), 1.6);
+                double s = Math.max(0, t - (FINALE + FALL_LEAD + FINALE_FALL - 1)), back = 10 + 80 * (1 - Math.exp(-s / 9)) + .6 * s;
+                Vec3 o = g.above(g.p().add(g.home().scale(back)).add(g.r().scale(8)), 8);
                 return look(o, g.p().add(0, 18 + 10 * (1 - Math.exp(-s / 9)), 0));
             }));
 
@@ -414,7 +414,8 @@ public final class SwordRainCinematic {
         double floor = Double.NEGATIVE_INFINITY;
         int bx = Mth.floor(p.x), bz = Mth.floor(p.z);
         for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
-            double h = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx + dx, bz + dz);
+            // Over the treetops too (owner, 2026-11-27: inside the leaves the opening shot saw nothing); it turns to its subject, so lifting loses nothing.
+            double h = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, bx + dx, bz + dz);
             floor = Math.max(floor, h - .45 * Math.max(0, Math.hypot(bx + dx + .5 - p.x, bz + dz + .5 - p.z) - .7));
         }
         double need = Math.max(0, floor + 1.2 - p.y);

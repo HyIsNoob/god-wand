@@ -106,10 +106,7 @@ void main() {
         float l = dot(scene, vec3(0.2126, 0.7152, 0.0722));
         vec3 cool = mix(vec3(l), scene, 0.45) * vec3(0.80, 0.94, 1.12) * 0.82;
         scene = mix(scene, cool, Grade * (1.0 - smoothstep(0.45, 0.8, l)));
-        // One film over everything (owner, 2026-11-26: light and smoke looked pasted on): a fine moving grain and a soft dark edge, so the
-        // world and the spell's light sit in the same picture.
-        float grain = fract(sin(dot(texCoord * OutSize + floor(WarpTime * 24.0) * 17.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-        scene += grain * 0.035 * Grade;
+        // A soft dark edge, so the world and the spell's light sit in one picture (owner, 2026-11-27: no grain - it read as noise).
         vec2 v = texCoord - 0.5;
         scene *= 1.0 - Grade * 0.35 * smoothstep(0.25, 0.75, dot(v, v) * 2.0);
     }
