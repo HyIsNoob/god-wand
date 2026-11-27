@@ -106,9 +106,11 @@ public final class SwordRainProbe implements ClientModInitializer {
                     double z = 12 + rnd.nextDouble() * 108, x = (rnd.nextDouble() * 2 - 1) * (8 + z * .7);
                     if (i == 0) { x = 6; z = 40; }
                     x += OX; z += OZ;
-                    Mob m = (Mob) (i == 0 ? EntityType.RAVAGER : i < 26 ? EntityType.ZOMBIE : EntityType.SKELETON).create(level);
+                    // build/fuga-qa/boss: a Wither hovering over the target spot instead of the ravager (a boss for the close shot and 開天).
+                    boolean boss = i == 0 && Files.exists(c.gameDirectory.toPath().getParent().resolve("boss"));
+                    Mob m = (Mob) (boss ? EntityType.WITHER : i == 0 ? EntityType.RAVAGER : i < 26 ? EntityType.ZOMBIE : EntityType.SKELETON).create(level);
                     int gy = level.getHeight(Heightmap.Types.WORLD_SURFACE, (int) Math.floor(x), (int) Math.floor(z));
-                    m.setPos(x, gy, z); m.setNoAi(true); m.setPersistenceRequired();
+                    m.setPos(x, gy + (boss ? 6 : 0), z); m.setNoAi(true); m.setPersistenceRequired();
                     level.addFreshEntity(m); targets.add(m.getUUID());
                     if (i == 0) ravager = m.getUUID();
                 }

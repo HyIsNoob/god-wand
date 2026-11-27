@@ -702,13 +702,16 @@ final class SwordRainDraw {
     static void censorSwords(Emit e, Frame f) {
         double c = f.attackAge();
         if (!e.swords() || f.finisher() == null || c < A4 || c >= A5) return;
-        Vec3 mob = f.finisher();
+        double[] s = SwordRainRenderer.subject(f);
+        Vec3 mob = new Vec3(s[0], s[1], s[2]);
+        double h = s[3], w = s[4];
         for (int j = 0; j < CENSOR_SWORDS && e.room(); j++) {
             double at = censorHitAt(j) - 2, t = c - at;
             if (t < 0) break;
             double az = hash(j, 401) * Math.PI * 2, el = Math.toRadians(-10 + 45 * hash(j, 402));
             Vec3 dir = new Vec3(-Math.cos(az) * Math.cos(el), -Math.sin(el), -Math.sin(az) * Math.cos(el));
-            Vec3 hit = mob.add((hash(j, 403) - .5) * .5, .25 + 1.5 * hash(j, 404), (hash(j, 405) - .5) * .5);
+            // Over the whole body (owner, 2026-11-27: a huge boss is struck in many places, not one).
+            Vec3 hit = mob.add((hash(j, 403) - .5) * .9 * w, h * (.1 + .8 * hash(j, 404)), (hash(j, 405) - .5) * .9 * w);
             double k = Math.min(1, t / 2.0), len = SKY_SWORD * (.55 + .25 * hash(j, 406));
             Vec3 tip = hit.subtract(dir.scale(16 * (1 - k))).add(dir.scale(.7 * k));
             sword(e, tip.subtract(dir.scale(len)), dir, len, 1, k < 1 ? 10 : 0, j);

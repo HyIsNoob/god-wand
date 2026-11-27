@@ -78,6 +78,10 @@ public final class SwordRainManager {
 
     /** How far from the aimed point the toughest creature is looked for, to be the close shot's and 開天's target. */
     static final double FEATURE_SNAP = 20;
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.entity.EntityType<?>> BOSSES =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "bosses"));
+    /** A boss: in the shared {@code c:bosses} tag (the Wither, the Ender Dragon, modded bosses that join it), or simply very tough. */
+    static boolean boss(LivingEntity e) { return e.getType().is(BOSSES) || e.getMaxHealth() >= 150; }
     /** Where 開天 lands: what the crosshair found, else the featured target, else the field centre in front of the caster. */
     static Vec3 finisherPoint(Vec3 anchor, double radius, Vec3 aimed, Vec3 featured, Vec3 fieldCentre) {
         if (usable(aimed, anchor, radius)) return aimed;
@@ -191,7 +195,10 @@ public final class SwordRainManager {
         Vec3 ahead = task.anchor.add(-Math.sin(Math.toRadians(task.yaw)) * 24, 0, Math.cos(Math.toRadians(task.yaw)) * 24);
         Vec3 centre = new Vec3(ahead.x, task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(ahead.x), (int) Math.floor(ahead.z)), ahead.z);
         task.finisher = finisherPoint(task.anchor, task.radius, aimed, task.featured == null ? null : task.featured.position(), centre);
-        if (task.featured != null && task.featured.position().distanceTo(task.finisher) > 4) task.featured = null;
+        // 開天 lands on the ground under the point, so a flying target (a Wither, a Dragon) never leaves the blade hanging in the air.
+        int fx = (int) Math.floor(task.finisher.x), fz = (int) Math.floor(task.finisher.z), gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, fx, fz);
+        if (gy > task.world.getMinBuildHeight() && gy < task.finisher.y) task.finisher = new Vec3(task.finisher.x, gy, task.finisher.z);
+        if (task.featured != null && Math.hypot(task.featured.getX() - task.finisher.x, task.featured.getZ() - task.finisher.z) > 4) task.featured = null;
         enter(task, Phase.ATTACK);
         fx(task, task.anchor, .6f, 12);
     }
@@ -279,7 +286,8 @@ public final class SwordRainManager {
         // The finisher's own target is spared by the rain; in the close-up (A4) a few swords still pin it, for show only.
         if (featured != null && age >= SwordRainSequence.A4 && age < SwordRainSequence.A5 && age % 3 == 0) add(task, featured, 0, ids, hits, now);
         // ... and the last of the censor shot's swords kills it (owner, 2026-11-24: kept for that shot, killed there).
-        if (featured != null && age == SwordRainSequence.A5 - 1)
+        // A boss (owner, 2026-11-27) is not killed by the close shot's swords: it is left standing for 開天, whose blow ends it.
+        if (featured != null && age == SwordRainSequence.A5 - 1 && !boss(featured))
             SpellDamage.hurt(featured, task.world.damageSources().indirectMagic(task.caster, task.caster), cfg.swordFinisherDamage * cfg.damageMultiplier);
         if (falling > 0) {
             var pool = task.candidates.stream().filter(e -> e != featured && e.isAlive() && !e.isRemoved()).toList();

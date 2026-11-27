@@ -79,6 +79,14 @@ public final class SwordRainRenderer {
         for (int i = 0; i < p.hitIds().length; i++) c.hits.add(new Hit(new Vec3(p.hits()[3 * i], p.hits()[3 * i + 1], p.hits()[3 * i + 2]), now, p.hitIds()[i]));
     }
 
+    /** The creature the close shot is on, as {x, y, z (its feet), height, width}: the featured creature itself while this client has it (a boss
+     *  is framed and struck all over its own body), else a creature-sized spot at the finisher point. */
+    static double[] subject(Frame f) {
+        if (world != null && f.featured() >= 0 && world.getEntity(f.featured()) instanceof net.minecraft.world.entity.LivingEntity l && l.isAlive())
+            return new double[]{l.getX(), l.getY(), l.getZ(), l.getBbHeight(), Math.max(1, l.getBbWidth())};
+        Vec3 p = f.finisher();
+        return new double[]{p.x, p.y, p.z, 2, 1};
+    }
     static Frame frameOf(int id, Cast c, double now) {
         double attack = c.attackAt < 0 ? -1 : now - c.attackAt, held = attack < 0 ? 0 : attack - SwordRainDraw.hitStop(attack);
         return new Frame(id, c.startedAt, c.phase, now - c.startedAt - held, attack - held, c.anchor, c.yaw, c.seed, c.sky, c.radius,
@@ -242,7 +250,7 @@ public final class SwordRainRenderer {
         Frame local = localFrame(partial);
         boolean censor = SwordRainCinematic.censor(local);
         try {
-            if (censor) censorBackdrop(pose.last().pose(), camera, eye, local.finisher(), ground);
+            if (censor) { double[] s = subject(local); censorBackdrop(pose.last().pose(), camera, eye, new Vec3(s[0], s[1], s[2]), ground); }
             // The solid giant swords first, writing depth, so light behind them does not show through.
             RenderSystem.depthMask(true); RenderSystem.defaultBlendFunc(); GateAtlas.bind();
             for (Frame f : frames) {

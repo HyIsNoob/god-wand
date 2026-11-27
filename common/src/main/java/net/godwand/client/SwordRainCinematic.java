@@ -124,10 +124,19 @@ public final class SwordRainCinematic {
             new Cut("A4 bristling", A4, A5, .8, (g, u, t) -> {
                 double punch = 0;
                 for (int st : SwordRainCinematic.STABS) if (t >= st) punch = Math.max(punch, Math.exp(-(t - st) / 3.5));
-                double a = -1.1 + 2.3 * ease(u), rad = 9 - 3.5 * u - 1.4 * punch;  // gentler punch-ins (owner, 2026-11-24: the shot jerked)
+                // On the creature itself and sized to it (owner, 2026-11-27: a boss filled none of the frame): framed round its own body.
+                double[] mob = SwordRainRenderer.subject(g.f());
+                Vec3 base = new Vec3(mob[0], mob[1], mob[2]);
+                double sz = Math.max(1, mob[3] / 2);
+                double a = -1.1 + 2.3 * ease(u), rad = (9 - 3.5 * u - 1.4 * punch) * sz;  // gentler punch-ins (owner, 2026-11-24: the shot jerked)
                 Vec3 dir = g.home().scale(Math.cos(a)).add(g.r().scale(Math.sin(a)));
-                Vec3 o = g.above(g.p().add(dir.scale(rad)).add(0, .7 + .9 * Math.sin(u * Math.PI) - .4 * punch, 0), 1.2);
-                return look(o, g.p().add(dir.scale(-.6 * punch)).add(0, 1.3 + .3 * punch, 0));
+                Vec3 o = g.above(base.add(dir.scale(rad)).add(0, (.7 + .9 * Math.sin(u * Math.PI) - .4 * punch) * sz, 0), 1.2);
+                // On a big body each stab draws the lens to a different place on it, so the blows land all over it.
+                Vec3 spot = Vec3.ZERO;
+                int last = -1;
+                for (int i = 0; i < SwordRainCinematic.STABS.length; i++) if (t >= SwordRainCinematic.STABS[i]) last = i;
+                if (sz > 1.5 && last >= 0) spot = new Vec3((hash01(last, 91) - .5) * .7 * mob[4], (hash01(last, 92) - .5) * .6 * mob[3], (hash01(last, 93) - .5) * .7 * mob[4]);
+                return look(o, base.add(spot.scale(Math.min(1, punch * 1.5 + .5))).add(dir.scale(-.6 * punch)).add(0, (1.3 + .3 * punch) * sz, 0));
             }),
             // 5. Far down the field looking back at the wall as it pours its swords at the lens.
             new Cut("A5 the wall firing", A5, A6, 1.0, (g, u, t) -> look(g.above(g.rel(g.a(), 190 - 15 * u, 8, 10), 4), g.rel(g.a(), 0, 0, WALL_UP - 4))),
@@ -524,7 +533,9 @@ public final class SwordRainCinematic {
     /** The skewering as an anime censor shot (owner, 2026-11-24): the whole close shot in two tones, nothing of the world left, only the creature
      *  and the swords driven into it, black on white, flipped to white on black on each stab. The renderer hides the world behind a key colour. */
     static boolean censor(Frame f) {
-        return f != null && f.finisher() != null && GodWandConfig.CLIENT.impactFrames && directing() && f.attackAge() >= A4 && f.attackAge() < A5;
+        // Only with the post chain: under a shader pack it is off, and the key colour it reads would show as it is (owner, 2026-11-27).
+        return f != null && f.finisher() != null && GodWandConfig.CLIENT.impactFrames && directing() && f.attackAge() >= A4 && f.attackAge() < A5
+                && GatePostFx.ready();
     }
     /** Whether the censor frame is flipped (white on black) now (owner, 2026-11-24): on the very tick a sword goes in, never even - about half the hits a
      *  short flip, every fourth a longer one, some a double (flip, back, flip again), the rest none - so the flicker stutters like the drawn kind. */
