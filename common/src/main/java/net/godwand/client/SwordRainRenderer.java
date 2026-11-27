@@ -309,9 +309,31 @@ public final class SwordRainRenderer {
                         ? l.getPosition(partial) : null, now);
                 draw(b);
             }
+            if (local != null) kaitianCard(pose.last().pose(), camera, local);
         } finally {
             RenderSystem.depthMask(true); RenderSystem.enableCull(); RenderSystem.defaultBlendFunc(); RenderSystem.disableBlend();
         }
+    }
+    /** 開天 behind the blade (owner, 2026-11-27: let the sword come down over the characters): once the stamp has landed it is a card in the world,
+     *  facing the lens past 開天 and sized to fill the same 90% of the frame the stamp did, so the swap does not show - and the blade, nearer,
+     *  is drawn over it. */
+    private static void kaitianCard(org.joml.Matrix4f m, net.minecraft.client.Camera camera, Frame f) {
+        double k = SwordRainCinematic.kaitian(f, true, net.godwand.config.GodWandConfig.CLIENT.impactFrames);
+        if (k <= 0 || f.attackAge() - SwordRainCinematic.KAITIAN_FROM < SwordRainCinematic.KAITIAN_SETTLED || f.finisher() == null) return;
+        Vec3 eye = camera.getPosition(), fw = new Vec3(camera.getLookVector()), up = new Vec3(camera.getUpVector()), right = fw.cross(up).normalize();
+        double d = eye.distanceTo(SwordRainDraw.giantTip(f)) + 30, m00 = RenderSystem.getProjectionMatrix().m00(), m11 = RenderSystem.getProjectionMatrix().m11();
+        double hw = .9 * d / m00, hh = hw * SwordRainCinematic.KAITIAN_H / SwordRainCinematic.KAITIAN_W;
+        if (!(hw > 0) || !Double.isFinite(hw) || m11 <= 0) return;
+        Vec3 c = fw.scale(d), r = right.scale(hw), u = up.scale(hh);
+        var b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        int a = (int) (255 * k);
+        Vec3[] q = {c.subtract(r).add(u), c.subtract(r).subtract(u), c.add(r).subtract(u), c.add(r).add(u)};
+        float[][] uv = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
+        for (int i = 0; i < 4; i++) b.addVertex(m, (float) q[i].x, (float) q[i].y, (float) q[i].z).setUv(uv[i][0], uv[i][1]).setColor(255, 255, 255, a);
+        RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); RenderSystem.enableDepthTest(); RenderSystem.depthMask(false); RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(0, SwordRainCinematic.KAITIAN);
+        draw(b);
     }
     /** The censor shot's ground (see SwordRainCinematic.censor): the world behind the creature and the land under it covered in a flat key colour,
      *  which the ink pass turns to the plain ground of the two-tone frame; whatever is left in front - the creature, the swords - is the figure. */

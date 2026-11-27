@@ -26,9 +26,11 @@ public final class SwordRainCinematic {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final int WAIT = Phase.WAIT.ordinal(), ATTACKING = Phase.ATTACK.ordinal();
     /** Attack ticks during which 開天 is stamped on the screen: the blade is about to land. */
-    static final int KAITIAN_FROM = 322, KAITIAN_TO = 333;  // held over the blow
-    private static final ResourceLocation KAITIAN = ResourceLocation.fromNamespaceAndPath("godwand", "textures/gui/kaitian.png");
-    private static final int KAITIAN_W = 512, KAITIAN_H = 256;
+    static final int KAITIAN_FROM = 322, KAITIAN_TO = 328;  // gone before the blade lands (owner, 2026-11-27: it hid the blow)
+    static final ResourceLocation KAITIAN = ResourceLocation.fromNamespaceAndPath("godwand", "textures/gui/kaitian.png");
+    static final int KAITIAN_W = 512, KAITIAN_H = 256;
+    /** Ticks after it lands that the stamp leaves the screen for a card in the world behind 開天 (see SwordRainRenderer.kaitianCard). */
+    static final int KAITIAN_SETTLED = 3;
     private static long cast = Long.MIN_VALUE, cancelSent = Long.MIN_VALUE, beatCast = Long.MIN_VALUE;
     private static boolean skipped, sneakHeld;
     private static double lastAge, lastCmd;
@@ -681,7 +683,8 @@ public final class SwordRainCinematic {
         }
         int w = (int) (full * pop), hh = (int) (h * pop);
         graphics.setColor(1, 1, 1, (float) k);
-        graphics.blit(KAITIAN, cx - w / 2 + jx, cy - hh / 2 + jy, w, hh, 0, 0, KAITIAN_W, KAITIAN_H, KAITIAN_W, KAITIAN_H);
+        // Settled, it is drawn in the world behind the blade instead, which then comes down over it.
+        if (t < KAITIAN_SETTLED) graphics.blit(KAITIAN, cx - w / 2 + jx, cy - hh / 2 + jy, w, hh, 0, 0, KAITIAN_W, KAITIAN_H, KAITIAN_W, KAITIAN_H);
         graphics.setColor(1, 1, 1, 1);
         RenderSystem.disableBlend();
     }
