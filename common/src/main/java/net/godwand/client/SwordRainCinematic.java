@@ -26,7 +26,7 @@ public final class SwordRainCinematic {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final int WAIT = Phase.WAIT.ordinal(), ATTACKING = Phase.ATTACK.ordinal();
     /** Attack ticks during which 開天 is stamped on the screen: the blade is about to land. */
-    static final int KAITIAN_FROM = 322, KAITIAN_SECOND = 326, KAITIAN_TO = 333;  // owner, 2026-11-27: two beats, one character each, held longer
+    static final int KAITIAN_FROM = 322, KAITIAN_TO = 333;  // held over the blow
     private static final ResourceLocation KAITIAN = ResourceLocation.fromNamespaceAndPath("godwand", "textures/gui/kaitian.png");
     private static final int KAITIAN_W = 512, KAITIAN_H = 256;
     private static long cast = Long.MIN_VALUE, cancelSent = Long.MIN_VALUE, beatCast = Long.MIN_VALUE;
@@ -666,18 +666,22 @@ public final class SwordRainCinematic {
         if (lens >= 0 && lens < SwordRainDraw.TUMBLE && directing()) shatter(graphics, width, height, lens);
         double k = kaitian(f, true, GodWandConfig.CLIENT.impactFrames);
         if (k <= 0) return;
-        // Stamped in two beats (owner, 2026-11-27: bigger, and one character at a time): 開 slams in, then 天 beside it, each thrown at the
-        // screen oversized and settling.
-        int full = (int) (width * .9), half = full / 2, h = full * KAITIAN_H / KAITIAN_W, y0 = height / 2;
+        // One stamp, big and hard (owner, 2026-11-27): thrown at the screen oversized and slammed down, shaking as it lands, an echo of it
+        // bursting outward and fading behind.
+        double t = f.attackAge() - KAITIAN_FROM;
+        int full = (int) (width * .9), h = full * KAITIAN_H / KAITIAN_W, cx = width / 2, cy = height / 2;
+        double pop = 1 + .7 * Math.pow(Math.max(0, 1 - t / 2.5), 2);
+        int jx = t < 3 ? (int) ((hash01((int) (t * 4), 31) - .5) * width * .02 * (1 - t / 3)) : 0, jy = t < 3 ? (int) ((hash01((int) (t * 4), 32) - .5) * height * .02 * (1 - t / 3)) : 0;
         RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc();
-        graphics.setColor(1, 1, 1, (float) k);
-        for (int ch = 0; ch < 2; ch++) {
-            double t = f.attackAge() - (ch == 0 ? KAITIAN_FROM : KAITIAN_SECOND);
-            if (t < 0) continue;
-            double pop = 1 + .45 * Math.pow(Math.max(0, 1 - t / 3), 2);
-            int w = (int) (half * pop), hh = (int) (h * pop), cx = width / 2 + (ch == 0 ? -half / 2 : half / 2);
-            graphics.blit(KAITIAN, cx - w / 2, y0 - hh / 2, w, hh, ch * KAITIAN_W / 2f, 0, KAITIAN_W / 2, KAITIAN_H, KAITIAN_W, KAITIAN_H);
+        if (t >= .5 && t < 5) {
+            double echo = 1 + .5 * (t - .5) / 4.5;
+            int w = (int) (full * echo), hh = (int) (h * echo);
+            graphics.setColor(1, 1, 1, (float) (k * .4 * (1 - (t - .5) / 4.5)));
+            graphics.blit(KAITIAN, cx - w / 2, cy - hh / 2, w, hh, 0, 0, KAITIAN_W, KAITIAN_H, KAITIAN_W, KAITIAN_H);
         }
+        int w = (int) (full * pop), hh = (int) (h * pop);
+        graphics.setColor(1, 1, 1, (float) k);
+        graphics.blit(KAITIAN, cx - w / 2 + jx, cy - hh / 2 + jy, w, hh, 0, 0, KAITIAN_W, KAITIAN_H, KAITIAN_W, KAITIAN_H);
         graphics.setColor(1, 1, 1, 1);
         RenderSystem.disableBlend();
     }
