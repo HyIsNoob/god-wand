@@ -132,7 +132,7 @@ final class SwordRainDraw {
     /** How much of the whole scene is left as it ends (1 until the finisher's dust settles, 0 at the very end). */
     static double out(Frame f) { return f.attackAge() < 0 ? 1 : 1 - smooth((f.attackAge() - FINISH_TO + 10) / (END_TICKS + 10.0)); }
     /** How deep the night is: falls with the rise, lifts with the end. */
-    static double night(Frame f) { return smooth((f.age() - BANG) / 10.0) * out(f); }
+    static double night(Frame f) { return smooth((f.age() - BANG + 2) / 6.0) * out(f); }
 
     /** A light sword from {@code base} (pommel) along {@code dir}: soft glow, gold blade, white core, guard and grip; far away only glow and blade. */
     static void sword(Emit e, Vec3 base, Vec3 dir, double len, double alpha, double trail, int variant) { shown(e, base, dir, len, alpha, trail, 1, variant); }
@@ -308,7 +308,6 @@ final class SwordRainDraw {
         sky(e, f, ground, out);
         if (hits != null) for (Hit h : hits) hit(e, f, h, now);
         summon(e, f, ground);
-        nightWave(e, f);
         giant(e, f, ground);
         finale(e, f, ground);
         impact(e, f, ground);
@@ -407,8 +406,7 @@ final class SwordRainDraw {
         for (int i = 0; i < 3; i++) {
             double ti = t - i * 2, rr = 2 + 45 * (1 - Math.pow(1 - clamp01(ti / 14), 2)), aa = Math.max(0, 1 - ti / 14) * .7;
             if (ti < 0) continue;
-            ring3(e, c, UP, rr, .25 + ti * .05, aa, CORE);
-            ring3(e, c, rainDir(f.yaw()).cross(UP).normalize(), rr * .7, .2 + ti * .04, aa * .6, GOLD);
+            ring3(e, c, UP, rr, .25 + ti * .05, aa, CORE);  // level only (owner, 2026-11-27: the upright one read as a strange streak shooting up)
         }
         double r = 4 + 90 * (1 - Math.pow(1 - clamp01(t / 18), 2)), w = 2 + t * .2, a = Math.max(0, 1 - t / 24);
         Vec3 y = f.anchor().add(0, .1, 0);
@@ -1629,52 +1627,11 @@ final class SwordRainDraw {
         e.sprite(c.add(0, 4.5 + bob, 0), 1.2, .8 * breath, WHITE, GateAtlas.GLOW);
     }
 
-    /** How far out from the caster the night's wave has run (owner, 2026-11-27: the sky going dark at the summon should be a blow, not a fade). */
+    /** How far out from the caster the stars have lit, running out to the horizon in half a second as the night falls. */
     static double waveRadius(Frame f) {
         double t = f.age() - BANG;
         return t < 0 ? 0 : 760 * (1 - Math.pow(1 - clamp01(t / 11), 2.2));
     }
-    /** The summon tears the day out of the sky: night runs out from above the caster as a wave - a disc of dark high overhead spreading to the
-     *  horizon with a bright rim on its front (clouds and light passes) - and forks of lightning crack out across the sky from over their head. The
-     *  clock's own night follows it in and the disc then fades. */
-    static void nightWave(Emit e, Frame f) {
-        double t = f.age() - BANG;
-        if (t < 0 || t > 34 || f.attackAge() >= 0) return;
-        Vec3 c = f.anchor();
-        double Rw = waveRadius(f), H = c.y + 230, hold = 1 - smooth((t - 10) / 22);
-        int rays = 48;
-        if (e.clouds() && hold > 0) {
-            double[] rs = {0, .55, .8, .92, 1};
-            for (int i = 0; i + 1 < rs.length && e.room(); i++) {
-                double r0 = Rw * rs[i], r1 = Rw * rs[i + 1], a0 = .9 * hold, a1 = i + 2 == rs.length ? 0 : .9 * hold;  // solid inside, soft at the front
-                for (int j = 0; j < rays && e.room(); j++) {
-                    double t0 = j * Math.PI * 2 / rays, t1 = (j + 1) * Math.PI * 2 / rays;
-                    Vec3 h = new Vec3(c.x, H, c.z);
-                    e.grad(ring(h, r0, t0), ring(h, r0, t1), ring(h, r1, t1), ring(h, r1, t0), 0x04050B, a0, a0, a1, a1);
-                }
-            }
-        }
-        if (e.glow() && t < 12) {
-            double rim = Math.pow(1 - t / 12, 1.3), w = 6 + t * 3;
-            Vec3 h = new Vec3(c.x, H - 1, c.z);
-            for (int j = 0; j < rays && e.room(); j++) {
-                double t0 = j * Math.PI * 2 / rays, t1 = (j + 1) * Math.PI * 2 / rays;
-                e.grad(ring(h, Rw - w, t0), ring(h, Rw - w, t1), ring(h, Rw, t1), ring(h, Rw, t0), CORE, 0, 0, .55 * rim, .55 * rim);
-                e.grad(ring(h, Rw, t0), ring(h, Rw, t1), ring(h, Rw + w * .4, t1), ring(h, Rw + w * .4, t0), WHITE, .55 * rim, .55 * rim, 0, 0);
-            }
-        }
-        // Lightning forking out from over the caster's head across the sky, a few flickering ticks.
-        if (e.glow() && t < 7) {
-            Vec3 top = caster(f).add(0, 22, 0);
-            double flick = (int) t % 2 == 0 ? 1 : .45;
-            for (int n = 0; n < 5 && e.room(); n++) {
-                double az = (n + hash(n, 281)) * Math.PI * 2 / 5, reach = Math.min(1, (t + 1) / 3);
-                Vec3 to = top.add(Math.cos(az) * 260 * reach, 90 + 70 * hash(n, 282), Math.sin(az) * 260 * reach);
-                bolt(e, top, to, (int) f.startedAt() * 7 + n, .7, flick * (1 - t / 7), 2);
-            }
-        }
-    }
-
     /** Stars flaring in the night sky of the cast (after an MV's sky): four-pointed sparkles - a cross of thin streaks round a bright heart -
      *  scattered over the dome, each twinkling on its own beat; and once the storm is torn, a faint ring of split colour round the hole. Glow pass. */
     static void sparkles(Emit e, Frame f) {
@@ -1687,7 +1644,7 @@ final class SwordRainDraw {
             double az = hash(i, 271) * Math.PI * 2, el = Math.toRadians(18 + 60 * hash(i, 272)), R = 320;
             Vec3 p = c0.add(Math.cos(az) * Math.cos(el) * R, Math.sin(el) * R, Math.sin(az) * Math.cos(el) * R);
             double tw = Math.pow(.5 + .5 * Math.sin(t * (.08 + .12 * hash(i, 273)) + i * 2.1), 3), size = 1.5 + 3 * hash(i, 274), a = on * (.25 + .75 * tw);
-            // Lit as the night's wave passes over it (owner, 2026-11-27), each with a flash as it catches.
+            // Lit in a wave running out from over the caster (owner, 2026-11-27), each with a flash as it catches.
             double past = waveRadius(f) - Math.cos(el) * R;
             a *= smooth(past / 30);
             if (past > 0 && past < 60) { a = Math.max(a, 1 - past / 60); size *= 1 + 1.2 * (1 - past / 60); }
