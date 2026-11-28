@@ -883,6 +883,7 @@ final class SwordRainDraw {
             }
             if (through) escort(e, tip, axis, k == 0 ? GIANT_LENGTH : FLANK_LENGTH, c, k);
             if (c >= IMPACTS[k] + 20) embers(e, f, ground, k, c - IMPACTS[k], a * Math.max(0, 1 - crumble));
+            if (c >= IMPACTS[k] + 6) smoulder(e, f, ground, k, c - IMPACTS[k]);
             if (c >= IMPACTS[k]) { footLight(e, f, ground, k, c - IMPACTS[k], a * Math.max(0, 1 - crumble)); footDust(e, f, ground, k, c - IMPACTS[k], a); shockwave(e, f, ground, k, c - IMPACTS[k]); }
             double drop = bladeDrop(c, k);
             if (through && c < IMPACTS[k] && drop > .02) { shockRings(e, tip, axis, w, drop, c); afterimages(e, f, ground, k, c, a); }
@@ -956,6 +957,26 @@ final class SwordRainDraw {
             w = w.normalize().scale(.05);
             Vec3 q = p.subtract(v.scale(.9));
             e.grad(p.subtract(w), p.add(w), q, q, i % 2 == 0 ? WHITE : CORE, fade, fade, 0, 0);
+        }
+    }
+
+    /** The crater's rim burning on after the blow (owner, 2026-11-28: final polish): points of fire flickering round its edge on the land as it
+     *  now lies, and a dull red glow in the pit where the magma is, dying away over twenty seconds. Light pass. */
+    static void smoulder(Emit e, Frame f, Ground ground, int k, double t) {
+        if (!e.glow() || ground == null || t > 420) return;
+        Vec3 foot = bladeGround(f, k, ground);
+        if (foot.distanceToSqr(e.eye) > 260 * 260) return;
+        double R = k == 0 ? 38 : 26, life = Math.pow(1 - t / 420, 1.3) * smooth((t - 6) / 20);
+        for (int i = 0; i < 40 && e.room(); i++) {
+            double th = (i + hash(i, 291 + k)) * Math.PI * 2 / 40, r = R * (.82 + .3 * hash(i, 292 + k));
+            Vec3 p = onGround(ground, foot, Math.cos(th), Math.sin(th), r).add(0, .4, 0);
+            double fl = .55 + .45 * Math.sin(f.age() * (.3 + .25 * hash(i, 293)) + i * 1.7);
+            e.sprite(p, 1.4 + 1.2 * hash(i, 294), life * .5 * fl, i % 4 == 0 ? 0xFFC060 : 0xFF5A1E, GateAtlas.GLOW);
+        }
+        for (int i = 0; i < 10 && e.room(); i++) {
+            double th = hash(i, 295 + k) * Math.PI * 2, r = R * .3 * Math.sqrt(hash(i, 296 + k));
+            Vec3 p = onGround(ground, foot, Math.cos(th), Math.sin(th), r).add(0, .6, 0);
+            e.sprite(p, 5 + 3 * hash(i, 297), life * .22 * (.7 + .3 * Math.sin(f.age() * .15 + i)), 0xFF4A14, GateAtlas.GLOW);
         }
     }
 

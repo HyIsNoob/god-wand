@@ -54,7 +54,7 @@
   "gui.godwand.config.sound_volume": "Skill Sounds: %s%%",
   "message.godwand.gate_command": "Right-click to command the gate",
   "message.godwand.gate_cancel": "Sneak to stop the spell",
-  "message.godwand.sword_command": "Right-click to loose the swords",
+  "message.godwand.sword_command": "Right-click to unleash the swords",
   "message.godwand.sword_cancel": "Sneak to stop the spell",
   "message.godwand.skill_cooldown": "%s: %ss",
   "message.godwand.skill_disabled": "%s is turned off on this server.",

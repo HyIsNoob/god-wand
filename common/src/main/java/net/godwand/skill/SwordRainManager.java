@@ -230,6 +230,7 @@ public final class SwordRainManager {
             }
         }
         dig(world);
+        scorch(world, now);
     }
 
     /** Holds the caster in the air above the anchor: no falling, no fall damage. */
@@ -322,8 +323,9 @@ public final class SwordRainManager {
             }
         if (cfg.terrain(cfg.swordTerrainDamage)) {
             double gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(p.x), (int) Math.floor(p.z));
-            fling(task.world, new Vec3(p.x, gy, p.z), 4, 30, 45, task.seed + k);
-            sphere(task.world, new Vec3(p.x, gy, p.z), 20);  // a clean bowl: the radial trenches left pillars standing between them (art review, 2026-11-26)
+            fling(task.world, new Vec3(p.x, gy, p.z), 4, 34, 45, task.seed + k);
+            sphere(task.world, new Vec3(p.x, gy, p.z), 26);  // owner, 2026-11-28: wider
+            scorchLater(task.world, new Vec3(p.x, gy, p.z), 26 * 1.7, task.world.getGameTime() + 5, task.seed + k);  // a clean bowl: the radial trenches left pillars standing between them (art review, 2026-11-26)
         }
         fx(task, p, .9f, 24);
     }
@@ -343,6 +345,45 @@ public final class SwordRainManager {
             sphere(task.world, new Vec3(x + .5, y + .5, z + .5), 2 + rnd.nextInt(2));
         }
     }
+    /** Land burnt by a blow, to be laid once its crater is cut. */
+    private record Scorch(ServerLevel world, Vec3 at, double radius, long due, long seed) {}
+    private static final List<Scorch> SCORCH = new ArrayList<>();
+    private static void scorchLater(ServerLevel world, Vec3 at, double radius, long due, long seed) { SCORCH.add(new Scorch(world, at, radius, due, seed)); }
+    /** The land round a crater burnt and broken (owner, 2026-11-28: the world more ravaged): its surface turned, more the nearer the centre, to
+     *  cobbled deepslate and basalt near the middle, coarse dirt further out, and a scatter of magma round the centre that glows on after.
+     *  Unbreakable blocks, block entities and fluids stay. */
+    private static void scorch(ServerLevel world, long now) {
+        for (var it = SCORCH.iterator(); it.hasNext();) {
+            Scorch s = it.next();
+            if (s.world() != world || s.due() > now) continue;
+            it.remove();
+            var rnd = new java.util.Random(s.seed() * 977 + 3);
+            int R = (int) Math.ceil(s.radius());
+            var deepslate = net.minecraft.world.level.block.Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+            var basalt = net.minecraft.world.level.block.Blocks.BASALT.defaultBlockState();
+            var coarse = net.minecraft.world.level.block.Blocks.COARSE_DIRT.defaultBlockState();
+            var magma = net.minecraft.world.level.block.Blocks.MAGMA_BLOCK.defaultBlockState();
+            for (int dx = -R; dx <= R; dx++) for (int dz = -R; dz <= R; dz++) {
+                double d = Math.hypot(dx, dz) / s.radius();
+                if (d > 1 || rnd.nextDouble() > .9 * Math.pow(1 - d, .6)) continue;
+                int x = (int) Math.floor(s.at().x) + dx, z = (int) Math.floor(s.at().z) + dz;
+                var pos = new net.minecraft.core.BlockPos(x, world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+                if (!world.hasChunkAt(pos)) continue;
+                var state = world.getBlockState(pos);
+                if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty() || state.getDestroySpeed(world, pos) < 0) continue;
+                double r = rnd.nextDouble();
+                var to = d < .3 && r < .14 ? magma : d < .6 ? (r < .55 ? deepslate : basalt) : (r < .75 ? coarse : deepslate);
+                world.setBlock(pos, to, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+                if (d < .5 && rnd.nextDouble() < .5) {  // a second block down, so the burn has depth on the crater's walls
+                    var below = pos.below();
+                    var bs = world.getBlockState(below);
+                    if (!bs.isAir() && !bs.hasBlockEntity() && bs.getFluidState().isEmpty() && bs.getDestroySpeed(world, below) >= 0)
+                        world.setBlock(below, rnd.nextDouble() < .5 ? deepslate : basalt, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+    }
+
     /** Throws {@code count} blocks of the land's surface between {@code rMin} and {@code rMax} from {@code at} up and out as falling blocks, which
      *  land as debris where they come down (owner, 2026-11-27: the destruction should be seen flying). Unbreakable blocks, block entities and
      *  fluids stay; nothing is dropped as an item. */
@@ -415,8 +456,9 @@ public final class SwordRainManager {
                 if (d <= r) SpellDamage.hurt(e, source, (float) (full * Math.max(.25, 1 - d / r)));
             }
         if (cfg.terrain(cfg.swordTerrainDamage))
-            fling(task.world, p, 6, 44, 90, task.seed);  // the land thrown up before the bowl is cut (owner, 2026-11-27: see it fly)
-            sphere(task.world, p, 30);  // owner, 2026-11-27: far more destruction
+            fling(task.world, p, 6, 52, 90, task.seed);  // the land thrown up before the bowl is cut (owner, 2026-11-27: see it fly)
+            sphere(task.world, p, 38);  // owner, 2026-11-27/28: far more destruction, and wider
+            scorchLater(task.world, p, 38 * 1.7, task.world.getGameTime() + 5, task.seed);
         // Where the giant blade went in: a crater to match its size, then the fissure along its edge (owner: destroy far more of the world).
         if (cfg.terrain(cfg.swordTerrainDamage)) {
             var queue = DIG.computeIfAbsent(task.world, w -> new java.util.LinkedHashSet<>());
