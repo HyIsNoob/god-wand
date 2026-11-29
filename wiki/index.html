@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>God Wand Wiki — Player &amp; Server Guide v1.7.1</title>
-  <meta name="description" content="Official wiki for Minecraft mod God Wand v1.7.1: ten skills (including Block Dominion, Purple, Silent Gate &amp; Fuga), pet protection, Safe Mode, 16 advancements, cutscenes, and complete server/client configuration.">
-  <meta name="keywords" content="Minecraft, God Wand, Minecraft mod, Block Dominion, Block Wings, Purple, Silent Gate, Fuga, I am Atomic, Supernova, Fabric, NeoForge, Forge, Minecraft 1.21.1, 1.20.1, 1.21.11, 26.1.2, 26.3">
+  <title>God Wand Wiki — Player &amp; Server Guide v1.8.0</title>
+  <meta name="description" content="Official wiki for Minecraft mod God Wand v1.8.0: eleven skills (including Sword Rain, Block Dominion, Purple, Silent Gate &amp; Fuga), pet protection, Safe Mode, 16 advancements, cutscenes, and complete server/client configuration.">
+  <meta name="keywords" content="Minecraft, God Wand, Minecraft mod, Sword Rain, Block Dominion, Block Wings, Purple, Silent Gate, Fuga, I am Atomic, Supernova, Fabric, NeoForge, Forge, Minecraft 1.21.1, 1.20.1, 1.21.11, 26.1.2, 26.3">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
   <link rel="canonical" href="https://god-wand-wiki.vercel.app/">
 
@@ -14,8 +14,8 @@
   <link rel="alternate" type="text/plain" href="llms-full.txt" title="Full LLM Context (Complete Knowledge Base)">
 
   <!-- Open Graph -->
-  <meta property="og:title" content="God Wand Wiki — Player &amp; Server Guide v1.7.1">
-  <meta property="og:description" content="Official wiki for God Wand v1.7.1: ten skills including Block Dominion and Purple, Safe Mode, pet protection by default, 16 advancements, cutscenes, and every server &amp; client setting explained.">
+  <meta property="og:title" content="God Wand Wiki — Player &amp; Server Guide v1.8.0">
+  <meta property="og:description" content="Official wiki for God Wand v1.8.0: eleven skills including Sword Rain, Block Dominion and Purple, Safe Mode, pet protection by default, 16 advancements, cutscenes, and every server &amp; client setting explained.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://god-wand-wiki.vercel.app/">
   <meta property="og:image" content="assets/god-wand-avatar.png">
@@ -34,8 +34,8 @@
     "name": "God Wand",
     "applicationCategory": "GameMod",
     "operatingSystem": "Java",
-    "softwareVersion": "1.7.1",
-    "description": "Minecraft magic mod featuring ten skills (Spatial Path, Singularity, Earth Drill, Supernova, Stone Cannon, I am Atomic, Fuga, Silent Gate, Purple, and Block Dominion), pet protection, Safe Mode, 16 advancements, custom wand appearances, and full server/client configuration.",
+    "softwareVersion": "1.8.0",
+    "description": "Minecraft magic mod featuring eleven skills (Spatial Path, Singularity, Earth Drill, Supernova, Stone Cannon, I am Atomic, Fuga, Silent Gate, Purple, Block Dominion, and Sword Rain), pet protection, Safe Mode, 16 advancements, custom wand appearances, and full server/client configuration.",
     "url": "https://god-wand-wiki.vercel.app/",
     "author": {
       "@type": "Person",
@@ -68,7 +68,7 @@
       <a href="#top" class="brand">
         <img src="assets/god-wand-avatar.png" alt="God Wand" class="brand-avatar">
         <span class="brand-title">God Wand</span>
-        <span class="brand-badge">v1.7.1</span>
+        <span class="brand-badge">v1.8.0</span>
       </a>
     </div>
 
@@ -92,7 +92,7 @@
 
     <div class="header-actions">
       <!-- Primary Config Builder Launch Button -->
-      <button type="button" class="builder-launch-btn open-config-builder" data-builder-file="server" aria-label="Open Full Config Builder" title="Edit all 78 server & 19 client settings visually and copy full JSON">
+      <button type="button" class="builder-launch-btn open-config-builder" data-builder-file="server" aria-label="Open Full Config Builder" title="Edit all 90 server & 20 client settings visually and copy full JSON">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
         <span class="lang-en">Config Builder</span>
         <span class="lang-vi">Tạo Config</span>
@@ -150,7 +150,7 @@
         </div>
         <ul class="sidebar-nav">
           <li><a href="#whats-new" class="active">
-            <span><span class="lang-en">What's New in 1.7.1</span><span class="lang-vi">Có gì mới ở 1.7.0</span><span class="lang-zh">1.7.1 更新内容</span></span>
+            <span><span class="lang-en">What's New in 1.8.0</span><span class="lang-vi">Có gì mới ở 1.8.0</span><span class="lang-zh">1.8.0 更新内容</span></span>
           </a></li>
           <li><a href="#overview">
             <span><span class="lang-en">Overview &amp; Controls</span><span class="lang-vi">Tổng quan &amp; Điều khiển</span><span class="lang-zh">概览与控制按键</span></span>
@@ -169,15 +169,18 @@
         </div>
         <ul class="sidebar-nav">
           <li><a href="#skills">
-            <span><span class="lang-en">Ten Skills</span><span class="lang-vi">Mười kỹ năng</span><span class="lang-zh">十大技能</span></span>
-            <span class="sidebar-count">10</span>
+            <span><span class="lang-en">Eleven Skills</span><span class="lang-vi">Mười một kỹ năng</span><span class="lang-zh">十一大技能</span></span>
+            <span class="sidebar-count">11</span>
           </a></li>
           <li><a href="#skill-purple">
             <span><span class="lang-en">9. Purple</span><span class="lang-vi">9. Purple</span><span class="lang-zh">9. 紫</span></span>
           </a></li>
           <li><a href="#skill-dominion">
             <span><span class="lang-en">10. Block Dominion</span><span class="lang-vi">10. Block Dominion</span><span class="lang-zh">10. 方块支配</span></span>
-            <span class="badge-new" style="font-size: 0.62rem;">1.7</span>
+          </a></li>
+          <li><a href="#skill-sword">
+            <span><span class="lang-en">11. Sword Rain</span><span class="lang-vi">11. Sword Rain</span><span class="lang-zh">11. 剑雨</span></span>
+            <span class="badge-new" style="font-size: 0.62rem;">1.8</span>
           </a></li>
           <li><a href="#cutscenes">
             <span><span class="lang-en">Cutscenes</span><span class="lang-vi">Cutscene</span><span class="lang-zh">过场动画</span></span>
@@ -204,11 +207,11 @@
           </a></li>
           <li><a href="#server-tables">
             <span>godwand-server.json</span>
-            <span class="sidebar-count">78</span>
+            <span class="sidebar-count">90</span>
           </a></li>
           <li><a href="#client-config">
             <span>godwand-client.json</span>
-            <span class="sidebar-count">19</span>
+            <span class="sidebar-count">20</span>
           </a></li>
           <li><a href="#presets">
             <span><span class="lang-en">Presets &amp; JSON</span><span class="lang-vi">Preset &amp; JSON</span><span class="lang-zh">预设与 JSON</span></span>
@@ -250,25 +253,25 @@
       <!-- Hero Banner -->
       <div class="hero-banner">
         <div class="hero-top-row">
-          <span class="hero-tag">Handbook v1.7.1</span>
+          <span class="hero-tag">Handbook v1.8.0 &bull; 100K Milestone</span>
           <div class="hero-quick-stats">
-            <span class="stat-chip"><span class="lang-en">10 skills</span><span class="lang-vi">10 kỹ năng</span><span class="lang-zh">10 技能</span></span>
+            <span class="stat-chip"><span class="lang-en">11 skills</span><span class="lang-vi">11 kỹ năng</span><span class="lang-zh">11 技能</span></span>
             <span class="stat-chip"><span class="lang-en">16 advancements</span><span class="lang-vi">16 thành tựu</span><span class="lang-zh">16 成就</span></span>
-            <span class="stat-chip"><span class="lang-en">78 + 19 config keys</span><span class="lang-vi">78 + 19 key cấu hình</span><span class="lang-zh">78 + 19 配置项</span></span>
+            <span class="stat-chip"><span class="lang-en">90 + 20 config keys</span><span class="lang-vi">90 + 20 key cấu hình</span><span class="lang-zh">90 + 20 配置项</span></span>
           </div>
         </div>
         <h1 class="hero-title">God Wand Wiki</h1>
         <p class="hero-desc lang-en">
-          <strong>One wand. Ten skills. Choose the spell, charge it, and decide when to release.</strong>
-          Version 1.7.0 introduces <strong>Block Dominion</strong> — command up to 48 orbiting blocks to form Block Wings, slash mobs at high speed, lock enemies in a Monolith Cage, and slam down in a Meteor Dive, with full Safe Mode when terrain damage is off.
+          <strong>One wand. Eleven skills. Choose the spell, charge it, and decide when to release.</strong>
+          Version 1.8.0 celebrates <strong>100,000 downloads</strong> with Skill #11 <strong>Sword Rain</strong> on Page 2 of the new multi-page Skill Wheel — summon up to 1,200 golden spirit swords under a darkened night sky and cleave the earth with <strong>開天</strong>.
         </p>
         <p class="hero-desc lang-vi">
-          <strong>Một cây trượng. Mười kỹ năng. Chọn chiêu, tụ lực và tự quyết định lúc tung ra.</strong>
-          Phiên bản 1.7.0 mang đến kỹ năng thứ 10 <strong>Block Dominion</strong> — điều khiển tối đa 48 khối bay quanh người để tạo Đôi Cánh Khối, bay lướt chém xuyên mob ở tốc độ cao, nhốt địch vào Lồng Đá và lao Meteor Dive từ trên trời, kèm Chế độ An toàn trọn vẹn khi tắt phá địa hình.
+          <strong>Một cây trượng. Mười một kỹ năng. Chọn chiêu, tụ lực và tự quyết định lúc tung ra.</strong>
+          Phiên bản 1.8.0 mừng cột mốc <strong>100.000 lượt tải</strong> với kỹ năng thứ 11 <strong>Sword Rain</strong> trên Trang 2 của Vòng Kỹ Năng mới — triệu hồi tới 1.200 thanh linh kiếm vàng giữa bầu trời đêm và chém nứt đại địa với nhát kết liễu <strong>開天 (Khai Thiên)</strong>.
         </p>
         <p class="hero-desc lang-zh">
-          <strong>一根法杖，十大技能。选择法术、蓄力，并由你决定释放的时机。</strong>
-          1.7.0 版本全新加入第十技能<strong>方块支配</strong>——操控多达 48 个环绕方块化作方块之翼、高速掠过斩击怪物、以石笼囚禁敌人并发动陨石俯冲，关闭地形破坏时自动启用无伤建筑的安全模式。
+          <strong>一根法杖，十一大技能。选择法术、蓄力，并由你决定释放的时机。</strong>
+          1.8.0 版本为庆祝<strong>十万下载里程碑</strong>重磅推出全新第 11 技能<strong>剑雨 (Sword Rain)</strong>（位于分页技能轮盘第 2 页）——在夜幕天穹召唤多达 1,200 柄金色灵剑倾泻而下，并以巨剑终结技<strong>「开天」</strong>劈裂大地。
         </p>
 
         <!-- Primary Action Strip -->
@@ -305,51 +308,51 @@
         </p>
       </div>
 
-      <!-- Section 0: What's New in 1.7.1 -->
+      <!-- Section 0: What's New in 1.8.0 -->
       <section id="whats-new" class="doc-section">
         <div class="section-header">
           <h2 class="section-title">
-            <span class="lang-en">What's New in 1.7.1</span>
-            <span class="lang-vi">Có Gì Mới Trong 1.7.1</span>
-            <span class="lang-zh">1.7.1 更新亮点</span>
+            <span class="lang-en">What's New in 1.8.0</span>
+            <span class="lang-vi">Có Gì Mới Trong 1.8.0</span>
+            <span class="lang-zh">1.8.0 更新亮点</span>
           </h2>
-          <p class="section-lead lang-en">Community-requested features, polish, and fixes for God Wand 1.7.1.</p>
-          <p class="section-lead lang-vi">Các tính năng mới từ cộng đồng, tinh chỉnh trải nghiệm và sửa lỗi trong God Wand 1.7.1.</p>
-          <p class="section-lead lang-zh">God Wand 1.7.1 社区精选新内容、体验优化与问题修复。</p>
+          <p class="section-lead lang-en">Celebrating 100,000 downloads with Skill #11 Sword Rain, a multi-page Skill Wheel, PvP flight balance, and cross-platform fixes.</p>
+          <p class="section-lead lang-vi">Mừng cột mốc 100.000 lượt tải với kỹ năng thứ 11 Sword Rain, Vòng Kỹ Năng phân trang, cân bằng bay PvP và nhiều bản sửa lỗi quan trọng.</p>
+          <p class="section-lead lang-zh">庆祝十万下载里程碑：全新第 11 技能剑雨、分页技能轮盘、PvP 飞行平衡与跨平台修复。</p>
         </div>
 
         <div class="cards-grid">
           <div class="card">
             <div class="card-title">
-              <span class="lang-en">Command Staff &amp; Sky Pillar (2x Shift)</span>
-              <span class="lang-vi">Trượng Command Staff &amp; Cột Đá Thoát Thân (2x Shift)</span>
-              <span class="lang-zh">命令法杖与升空石柱 (双击 Shift)</span>
+              <span class="lang-en">Skill #11: Sword Rain (100K Milestone!)</span>
+              <span class="lang-vi">Kỹ Năng #11: Sword Rain (Mừng 100K Tải!)</span>
+              <span class="lang-zh">第 11 技能：剑雨（十万下载纪念！）</span>
             </div>
-            <p class="lang-en">Added the <strong>Command Staff</strong> wand model <em>(Requested by PiuPiu2097)</em> as the AUTO default for <strong>Block Dominion</strong>. Double-tap <strong>Shift</strong> (4+ blocks) to raise a temporary <strong>Sky Pillar</strong> up to 48 blocks high — stop at any height, vault off with <strong>Space</strong>, or <strong>Double-tap Space</strong> to pull the whole pillar straight into Block Wings!</p>
-            <p class="lang-vi">Thêm mẫu trượng <strong>Command Staff</strong> <em>(Requested by PiuPiu2097)</em> làm ngoại hình mặc định (AUTO) cho <strong>Block Dominion</strong>. Bấm đúp <strong>Shift</strong> (từ 4 khối) để dựng <strong>Cột Đá</strong> tạm tối đa 48 block dưới chân — dừng ở bất kỳ độ cao nào, bấm <strong>Space</strong> bật nhảy hoặc <strong>2x Space</strong> thu toàn bộ cột bung thẳng Đôi Cánh Khối!</p>
-            <p class="lang-zh">新增<strong>命令法杖</strong>外观<em>（由 PiuPiu2097 提议）</em>作为<strong>方块支配</strong>自动默认模型。地面双击 <strong>Shift</strong>（4+ 方块）可在脚下升起最高 48 格的临时<strong>升空石柱</strong>——随时双击停驻、按 <strong>Space</strong> 腾跃，或<strong>双击 Space</strong>直接将整根石柱化为方块之翼起飞！</p>
+            <p class="lang-en">Rise into a darkened night sky as portals open behind you and summon up to <strong>1,200 golden spirit swords</strong>. Aim and right-click to unleash a storm of blades across the battlefield, then finish with <strong>開天 (Heaven-Cleaving Blade)</strong> — carving craters and a blazing fissure across the ground with its own soundtrack, cutscene, and 10 server settings.</p>
+            <p class="lang-vi">Bay lên giữa bầu trời đêm khi các cánh cổng mở ra sau lưng và triệu hồi tối đa <strong>1.200 thanh linh kiếm vàng</strong>. Ngắm và chuột phải để trút cơn mưa kiếm xuống chiến trường, rồi kết thúc bằng nhát <strong>開天 (Khai Thiên)</strong> chém ra hố nổ và vết nứt rực lửa trên mặt đất — có nhạc nền, cutscene và 10 tùy chọn server riêng.</p>
+            <p class="lang-zh">腾空升入暗夜天穹，在身后展开天门召唤多达 <strong>1,200 柄金色灵剑</strong>；瞄准并右键倾泻剑雨风暴，随后降下巨剑终结技<strong>「开天」</strong>劈出弹坑与炽热裂谷，配有专属双阶段配乐、过场动画与 10 项服务端配置。</p>
           </div>
 
           <div class="card">
             <div class="card-title">
-              <span class="lang-en">Glowing Edge Pulses, Clearer Shield &amp; Flat Atomic Crater</span>
-              <span class="lang-vi">Sóng Viền Sáng, Khiên Trong Suốt &amp; Hố Atomic Tròn Phẳng</span>
-              <span class="lang-zh">边缘光波、半透明护盾与平整原子弹坑</span>
+              <span class="lang-en">Multi-Page Skill Wheel &amp; PvP Flight Balance</span>
+              <span class="lang-vi">Vòng Kỹ Năng Phân Trang &amp; Cân Bằng Bay PvP</span>
+              <span class="lang-zh">分页技能轮盘与方块之翼 PvP 平衡</span>
             </div>
-            <p class="lang-en">Crisp glowing edge-outline pulses sweep across full 48/48 Block Wings, shields, parries, Volley charge, Monolith Cage, and Sky Pillar. <strong>I am Atomic</strong> leaves a completely flat circular crater, first-person Block Dominion shields turn gently see-through, Monolith Cage scales with mob size, and <code>"no_pets"</code> no longer makes custom-named modded mobs invincible.</p>
-            <p class="lang-vi">Hiệu ứng sóng viền phát sáng chạy mượt khi ghép đủ 48/48 cánh, dựng/đỡ khiên, tụ Volley, Lồng Đá và Cột Đá. <strong>I am Atomic</strong> tạo hố tròn phẳng hoàn toàn, khiên góc nhìn thứ nhất trong suốt nhẹ, Lồng Đá tự co giãn theo kích thước mob, và chế độ <code>"no_pets"</code> đã bỏ ngoại lệ name tag để quái/boss có tên từ mod khác không bị bất tử.</p>
-            <p class="lang-zh">满 48/48 方块之翼、护盾、弹反、齐射蓄力、石笼与石柱均带有清脆的边缘光波。<strong>吾即原子</strong>留下完全平整的圆形弹坑，第一人称护盾柔和半透明，石笼随怪物大小自动缩放，且 <code>"no_pets"</code> 移除了命名豁免以避免带自定义名称的模组怪物无敌。</p>
+            <p class="lang-en">The Skill Wheel now holds 10 skills per page — Page 1 has skills 1&ndash;10 and Page 2 opens with <strong>Sword Rain</strong>. Flip pages with your scroll wheel, the <code>&lt; / &gt;</code> center arrows, or <kbd>A</kbd>/<kbd>D</kbd>/Arrow keys/<kbd>Tab</kbd>. Slamming down with <strong>Meteor Dive</strong> or <strong>Hero Landing</strong> now starts Block Dominion's cooldown right away (toggleable), and servers can set a Block Wings flight timer (<code>blockDominionWingMaxTicks</code>).</p>
+            <p class="lang-vi">Vòng Kỹ Năng nay chia 10 chiêu mỗi trang — Trang 1 chứa chiêu 1&ndash;10, Trang 2 mở đầu bằng <strong>Sword Rain</strong>. Đổi trang bằng con lăn chuột, mũi tên <code>&lt; / &gt;</code> ở giữa hoặc phím <kbd>A</kbd>/<kbd>D</kbd>/Mũi tên/<kbd>Tab</kbd>. Đập đất bằng <strong>Meteor Dive</strong> hoặc <strong>Hero Landing</strong> nay tính hồi chiêu Block Dominion ngay lập tức (có thể bật/tắt), và chủ server có thể giới hạn thời gian bay cánh (<code>blockDominionWingMaxTicks</code>).</p>
+            <p class="lang-zh">技能轮盘现为每页 10 项——第 1 页为技能 1&ndash;10，第 2 页由<strong>剑雨</strong>开启，支持滚轮、中心 <code>&lt; / &gt;</code> 按钮或 <kbd>A</kbd>/<kbd>D</kbd>/方向键/<kbd>Tab</kbd> 翻页。使用<strong>陨石俯冲</strong>或<strong>震撼落地</strong>砸地现在会立即进入冷却（可开关），服务端还可设置翅膀飞行限时（<code>blockDominionWingMaxTicks</code>）。</p>
           </div>
 
           <div class="card">
             <div class="card-title">
-              <span class="lang-en">Shaders, Idle Wings FPS, Camera &amp; Compatibility Fixes</span>
-              <span class="lang-vi">Sửa Lỗi Shader Purple, Lag Cánh, Camera &amp; Tương Thích</span>
-              <span class="lang-zh">光影特效、悬停帧率、视角与多项兼容修复</span>
+              <span class="lang-en">Mac, Shaders, 3D Skin Layers &amp; Server Config Fixes</span>
+              <span class="lang-vi">Sửa Lỗi Mac, Shader, 3D Skin Layers &amp; Config Server</span>
+              <span class="lang-zh">macOS、光影性能、3D 皮肤层与服务端配置优化</span>
             </div>
-            <p class="lang-en">Fixed <strong>Purple / Blue / Red</strong> visuals going invisible with Iris, Oculus, OptiFine shaders or resource reloads, eliminated FPS drops while hovering idle on Block Wings, and fixed NeoForge 1.21.11 &amp; 26.1.2 wing camera alignment. Also fixed Nether/cave slams, portals, Spatial Path Phantoms/Evoker Fangs/grass bridges, Silent Gate left-side visuals, and duplicate hands with <strong>Punchy!</strong>.</p>
-            <p class="lang-vi">Sửa lỗi mất hiệu ứng <strong>Purple / Blue / Red</strong> khi dùng shader Iris/Oculus/OptiFine hoặc reload gói tài nguyên, khắc phục tụt FPS khi bay đứng yên bằng Đôi Cánh Khối, và sửa lỗi lệch camera cánh trên NeoForge 1.21.11 &amp; 26.1.2. Kèm sửa lỗi Nether/hang, cổng dịch chuyển, Phantom/Evoker Fangs/cầu cỏ của Spatial Path, mất hình bên trái Silent Gate và 2 tay phải với mod <strong>Punchy!</strong>.</p>
-            <p class="lang-zh">修复 <strong>紫/蓝/红</strong> 在 Iris/Oculus/OptiFine 光影或重载资源包后不可见的问题，消除方块之翼悬停掉帧，修复 NeoForge 1.21.11 与 26.1.2 翼部视角偏移；同时修复下界/洞穴重踏、跨维度、空间之径幻翼/尖牙/草地搭桥、静默之门左侧异常及 <strong>Punchy!</strong> 双右手问题。</p>
+            <p class="lang-en">Fixed <strong>Purple</strong> going invisible and <strong>Fuga</strong> turning pure white on macOS, improved frame rates during Purple cutscenes and movement with shaderpacks, and shifted Block Wings slightly further back so <strong>3D Skin Layers</strong> no longer clips or flickers. Disabling skills in <code>disabledSkills</code> now recognizes regular names like <code>"I am Atomic"</code> or <code>"Sword Rain"</code> and warns in the server log if a name is misspelled.</p>
+            <p class="lang-vi">Sửa lỗi mất hình <strong>Purple</strong> và trắng màn hình <strong>Fuga</strong> trên macOS, tăng FPS mượt hơn khi chạy cutscene và di chuyển cùng <strong>Purple</strong> có shaderpack, đồng thời đẩy Đôi Cánh Khối lùi nhẹ để không bị lồng/nhấp nháy với mod <strong>3D Skin Layers</strong>. Danh sách <code>disabledSkills</code> nay hiểu cả tên thường như <code>"I am Atomic"</code> hay <code>"Sword Rain"</code> và báo cảnh báo trong log server nếu gõ sai.</p>
+            <p class="lang-zh">修复 macOS 下<strong>紫</strong>不可见与 <strong>Fuga</strong> 纯白问题，大幅提升开光影时<strong>紫</strong>过场与移动时的帧率；微调方块之翼与背部间距以消除 <strong>3D Skin Layers</strong> 穿模闪烁；<code>disabledSkills</code> 现支持直接填写常规技能名（如 <code>"I am Atomic"</code>、<code>"Sword Rain"</code>），拼写错误时会在服务端日志中发出提示。</p>
           </div>
         </div>
       </section>
@@ -362,9 +365,9 @@
             <span class="lang-vi">Tổng Quan &amp; Điều Khiển</span>
             <span class="lang-zh">概览与控制按键</span>
           </h2>
-          <p class="section-lead lang-en">Supported Minecraft versions (10 builds), controls for all ten skills, admin commands, and survival crafting.</p>
-          <p class="section-lead lang-vi">Các phiên bản Minecraft được hỗ trợ (10 bản build), điều khiển cho cả mười kỹ năng, lệnh quản trị và công thức chế tạo.</p>
-          <p class="section-lead lang-zh">支持的 Minecraft 版本（10 个构建包）、十大技能操作说明、管理员指令与生存合成配方。</p>
+          <p class="section-lead lang-en">Supported Minecraft versions (10 builds), controls for all eleven skills, admin commands, and survival crafting.</p>
+          <p class="section-lead lang-vi">Các phiên bản Minecraft được hỗ trợ (10 bản build), điều khiển cho cả mười một kỹ năng, lệnh quản trị và công thức chế tạo.</p>
+          <p class="section-lead lang-zh">支持的 Minecraft 版本（10 个构建包）、十一大技能操作说明、管理员指令与生存合成配方。</p>
         </div>
 
         <div class="table-wrapper">
@@ -381,32 +384,32 @@
               <tr>
                 <td><strong>26.3</strong></td>
                 <td>Java 25</td>
-                <td><code>godwand-fabric-26.3-1.7.1.jar</code></td>
-                <td><code>godwand-neoforge-26.3-1.7.1.jar</code></td>
+                <td><code>godwand-fabric-26.3-1.8.0.jar</code></td>
+                <td><code>godwand-neoforge-26.3-1.8.0.jar</code></td>
               </tr>
               <tr>
                 <td><strong>26.1.2</strong></td>
                 <td>Java 25</td>
-                <td><code>godwand-fabric-26.1.2-1.7.1.jar</code></td>
-                <td><code>godwand-neoforge-26.1.2-1.7.1.jar</code></td>
+                <td><code>godwand-fabric-26.1.2-1.8.0.jar</code></td>
+                <td><code>godwand-neoforge-26.1.2-1.8.0.jar</code></td>
               </tr>
               <tr>
                 <td><strong>1.21.11</strong></td>
                 <td>Java 21</td>
-                <td><code>godwand-fabric-1.21.11-1.7.1.jar</code></td>
-                <td><code>godwand-neoforge-1.21.11-1.7.1.jar</code></td>
+                <td><code>godwand-fabric-1.21.11-1.8.0.jar</code></td>
+                <td><code>godwand-neoforge-1.21.11-1.8.0.jar</code></td>
               </tr>
               <tr>
                 <td><strong>1.21.1</strong></td>
                 <td>Java 21</td>
-                <td><code>godwand-fabric-1.7.1.jar</code></td>
-                <td><code>godwand-neoforge-1.7.1.jar</code></td>
+                <td><code>godwand-fabric-1.8.0.jar</code></td>
+                <td><code>godwand-neoforge-1.8.0.jar</code></td>
               </tr>
               <tr>
                 <td><strong>1.20.1</strong></td>
                 <td>Java 17</td>
-                <td><code>godwand-fabric-1.20.1-1.7.1.jar</code></td>
-                <td><code>godwand-forge-1.20.1-1.7.1.jar</code></td>
+                <td><code>godwand-fabric-1.20.1-1.8.0.jar</code></td>
+                <td><code>godwand-forge-1.20.1-1.8.0.jar</code></td>
               </tr>
             </tbody>
           </table>
@@ -415,15 +418,15 @@
         <div class="cards-grid">
           <div class="card">
             <div class="card-title"><kbd>V</kbd> <span class="lang-en">(Hold)</span><span class="lang-vi">(Giữ)</span><span class="lang-zh">(按住)</span></div>
-            <p class="lang-en">Open the skill wheel while holding the wand to switch between all ten skills (or bind <strong>Next skill</strong> / <strong>Previous skill</strong> in Controls for keyboard/gamepad).</p>
-            <p class="lang-vi">Mở vòng tròn kỹ năng khi đang cầm trượng để chọn nhanh giữa cả mười chiêu (hoặc gán phím <strong>Next skill</strong> / <strong>Previous skill</strong> trong Controls cho bàn phím/tay cầm).</p>
-            <p class="lang-zh">手持神之杖时按住打开技能轮盘，在全部十种技能间快速切换（也可在按键设置中绑定“上一个/下一个技能”供键盘或手柄使用）。</p>
+            <p class="lang-en">Open the multi-page Skill Wheel (10 skills per page) while holding the wand — scroll, click <code>&lt; / &gt;</code>, or press <kbd>A</kbd>/<kbd>D</kbd>/Arrow keys/<kbd>Tab</kbd> to switch pages (or bind <strong>Next skill</strong> / <strong>Previous skill</strong> in Controls for keyboard/gamepad).</p>
+            <p class="lang-vi">Mở Vòng Kỹ Năng phân trang (10 chiêu/trang) khi đang cầm trượng — cuộn chuột, bấm <code>&lt; / &gt;</code> hoặc phím <kbd>A</kbd>/<kbd>D</kbd>/Mũi tên/<kbd>Tab</kbd> để đổi trang (hoặc gán <strong>Next skill</strong> / <strong>Previous skill</strong> trong Controls cho bàn phím/tay cầm).</p>
+            <p class="lang-zh">手持神之杖时按住打开分页技能轮盘（每页 10 项）——滚轮、点击 <code>&lt; / &gt;</code> 或按 <kbd>A</kbd>/<kbd>D</kbd>/方向键/<kbd>Tab</kbd> 翻页（也可在按键设置中绑定“上一个/下一个技能”供键盘或手柄使用）。</p>
           </div>
           <div class="card">
             <div class="card-title"><span class="lang-en">Right-Click</span><span class="lang-vi">Chuột phải</span><span class="lang-zh">鼠标右键</span></div>
-            <p class="lang-en">Use the selected skill: tap or hold to charge, command Silent Gate while it waits, hold for <strong>Red</strong> in Purple mode, or fire blocks / hold for a rapid volley in <strong>Block Dominion</strong>.</p>
-            <p class="lang-vi">Dùng kỹ năng đang chọn: bấm hoặc giữ để tụ lực, ra lệnh cho Silent Gate khi cổng đang chờ, giữ tụ <strong>Red</strong> ở chế độ Purple, hoặc bắn khối / giữ xả liên thanh trong <strong>Block Dominion</strong>.</p>
-            <p class="lang-zh">释放当前技能：点击或按住蓄力、在静默之门待命时下达开火指令、在<strong>紫</strong>模式下蓄力<strong>红</strong>，或在<strong>方块支配</strong>中单发/长按连射方块。</p>
+            <p class="lang-en">Use the selected skill: tap or hold to charge, command <strong>Silent Gate</strong> or <strong>Sword Rain</strong> while waiting, hold for <strong>Red</strong> in Purple mode, or fire blocks / hold for a rapid volley in <strong>Block Dominion</strong>.</p>
+            <p class="lang-vi">Dùng kỹ năng đang chọn: bấm hoặc giữ để tụ lực, ra lệnh cho <strong>Silent Gate</strong> hoặc <strong>Sword Rain</strong> khi đang chờ, giữ tụ <strong>Red</strong> ở chế độ Purple, hoặc bắn khối / giữ xả liên thanh trong <strong>Block Dominion</strong>.</p>
+            <p class="lang-zh">释放当前技能：点击或按住蓄力、在<strong>静默之门</strong>或<strong>剑雨</strong>待命时下达开火指令、在<strong>紫</strong>模式下蓄力<strong>红</strong>，或在<strong>方块支配</strong>中单发/长按连射方块。</p>
           </div>
           <div class="card">
             <div class="card-title"><span class="lang-en">Left-Click (Purple / Block Dominion / Melee)</span><span class="lang-vi">Chuột trái (Purple / Block Dominion / Cận chiến)</span><span class="lang-zh">鼠标左键（紫 / 方块支配 / 近战）</span></div>
@@ -439,15 +442,15 @@
           </div>
           <div class="card">
             <div class="card-title"><kbd>Space</kbd> / <kbd>Shift</kbd> / <kbd>Esc</kbd> / <kbd>F5</kbd></div>
-            <p class="lang-en"><strong>Double-tap Space</strong> (Block Dominion, 6+ blocks) to fly on Block Wings (<kbd>Shift</kbd>+<kbd>Space</kbd> toggles Hover/Glide). <strong>Double-tap Shift</strong> (4+ blocks) to raise, stop, or recall a <strong>Sky Pillar</strong> (up to 48 blocks). Hold <kbd>Shift</kbd> for Spatial Path bridge, or to cancel Silent Gate / charging Red. Press <kbd>Esc</kbd> or <kbd>F5</kbd> during a cutscene to skip its camera.</p>
-            <p class="lang-vi"><strong>Bấm đúp Space</strong> (Block Dominion, từ 6 khối) để bung Đôi Cánh Khối (<kbd>Shift</kbd>+<kbd>Space</kbd> đổi Bay lơ lửng/Lượn). <strong>Bấm đúp Shift</strong> (từ 4 khối) để dựng, dừng hoặc thu <strong>Cột Đá</strong> (tối đa 48 block). Giữ <kbd>Shift</kbd> dựng cầu Spatial Path, hủy Silent Gate hoặc Red. Bấm <kbd>Esc</kbd>/<kbd>F5</kbd> để bỏ qua góc quay cutscene.</p>
-            <p class="lang-zh">在方块支配中（6 块以上）<strong>双击空格</strong>展开方块之翼（<kbd>Shift</kbd>+<kbd>Space</kbd> 切换悬停/滑翔），<strong>双击 Shift</strong>（4 块以上）升起、停驻或收回最高 48 格的<strong>升空石柱</strong>。按 <kbd>Shift</kbd> 铺设空间之径桥梁或取消静默之门/红；过场中按 <kbd>Esc</kbd>/<kbd>F5</kbd> 跳过镜头。</p>
+            <p class="lang-en"><strong>Double-tap Space</strong> (Block Dominion, 6+ blocks) to fly on Block Wings (<kbd>Shift</kbd>+<kbd>Space</kbd> toggles Hover/Glide). <strong>Double-tap Shift</strong> (4+ blocks) to raise, stop, or recall a <strong>Sky Pillar</strong> (up to 48 blocks). Hold <kbd>Shift</kbd> for Spatial Path bridge, or to cancel Silent Gate, waiting Sword Rain, or charging Red. Press <kbd>Esc</kbd> or <kbd>F5</kbd> during a cutscene to skip its camera (<kbd>Esc</kbd> also cancels waiting Sword Rain).</p>
+            <p class="lang-vi"><strong>Bấm đúp Space</strong> (Block Dominion, từ 6 khối) để bung Đôi Cánh Khối (<kbd>Shift</kbd>+<kbd>Space</kbd> đổi Bay lơ lửng/Lượn). <strong>Bấm đúp Shift</strong> (từ 4 khối) để dựng, dừng hoặc thu <strong>Cột Đá</strong> (tối đa 48 block). Giữ <kbd>Shift</kbd> dựng cầu Spatial Path, hủy Silent Gate, Sword Rain đang chờ hoặc Red. Bấm <kbd>Esc</kbd>/<kbd>F5</kbd> để bỏ qua góc quay cutscene (<kbd>Esc</kbd> cũng hủy Sword Rain lúc chờ).</p>
+            <p class="lang-zh">在方块支配中（6 块以上）<strong>双击空格</strong>展开方块之翼（<kbd>Shift</kbd>+<kbd>Space</kbd> 切换悬停/滑翔），<strong>双击 Shift</strong>（4 块以上）升起、停驻或收回最高 48 格的<strong>升空石柱</strong>。按 <kbd>Shift</kbd> 铺设空间之径桥梁，或取消静默之门、待命剑雨或蓄力红；过场中按 <kbd>Esc</kbd>/<kbd>F5</kbd> 跳过镜头（<kbd>Esc</kbd> 亦可取消待命剑雨）。</p>
           </div>
           <div class="card">
             <div class="card-title"><span class="lang-en">/godwand Admin Commands</span><span class="lang-vi">Lệnh Quản Trị /godwand</span><span class="lang-zh">/godwand 管理员指令</span></div>
-            <p class="lang-en"><code>/godwand lock &lt;skill&gt;</code> &amp; <code>/godwand unlock</code> (OP Lv.2) lock or unlock the held wand to a single skill (including <code>block_dominion</code>). <code>/godwand reset_cooldowns [players]</code> (OP Lv.4) clears every skill cooldown immediately.</p>
-            <p class="lang-vi"><code>/godwand lock &lt;skill&gt;</code> và <code>/godwand unlock</code> (OP cấp 2) khóa hoặc mở khóa cây trượng đang cầm vào 1 chiêu (gồm cả <code>block_dominion</code>). <code>/godwand reset_cooldowns [players]</code> (OP cấp 4) xóa sạch toàn bộ hồi chiêu ngay lập tức.</p>
-            <p class="lang-zh"><code>/godwand lock &lt;skill&gt;</code> 与 <code>/godwand unlock</code>（权限 2）将手持法杖锁定或解锁为单一技能（含 <code>block_dominion</code>）；<code>/godwand reset_cooldowns [players]</code>（权限 4）立即清除全部技能冷却。</p>
+            <p class="lang-en"><code>/godwand lock &lt;skill&gt;</code> &amp; <code>/godwand unlock</code> (OP Lv.2) lock or unlock the held wand to a single skill (including <code>block_dominion</code> and <code>sword_rain</code>). <code>/godwand reset_cooldowns [players]</code> (OP Lv.4) clears every skill cooldown immediately.</p>
+            <p class="lang-vi"><code>/godwand lock &lt;skill&gt;</code> và <code>/godwand unlock</code> (OP cấp 2) khóa hoặc mở khóa cây trượng đang cầm vào 1 chiêu (gồm cả <code>block_dominion</code> và <code>sword_rain</code>). <code>/godwand reset_cooldowns [players]</code> (OP cấp 4) xóa sạch toàn bộ hồi chiêu ngay lập tức.</p>
+            <p class="lang-zh"><code>/godwand lock &lt;skill&gt;</code> 与 <code>/godwand unlock</code>（权限 2）将手持法杖锁定或解锁为单一技能（含 <code>block_dominion</code> 与 <code>sword_rain</code>）；<code>/godwand reset_cooldowns [players]</code>（权限 4）立即清除全部技能冷却。</p>
           </div>
         </div>
 
@@ -473,25 +476,25 @@
         </div>
       </section>
 
-      <!-- Section 2: Ten Skills -->
+      <!-- Section 2: Eleven Skills -->
       <section id="skills" class="doc-section">
         <div class="section-header">
           <h2 class="section-title">
-            <span class="lang-en">Ten Skills</span>
-            <span class="lang-vi">Mười Kỹ Năng</span>
-            <span class="lang-zh">十大技能</span>
+            <span class="lang-en">Eleven Skills</span>
+            <span class="lang-vi">Mười Một Kỹ Năng</span>
+            <span class="lang-zh">十一大技能</span>
           </h2>
           <p class="section-lead lang-en">What each spell does, default timings (in seconds), and how they behave.</p>
           <p class="section-lead lang-vi">Cách hoạt động của từng kỹ năng, thông số mặc định (tính bằng giây và block) và lưu ý khi dùng.</p>
-          <p class="section-lead lang-zh">十大法术的玩法机制、默认数值（以秒与格为单位）与实用技巧。</p>
+          <p class="section-lead lang-zh">十一大法术的玩法机制、默认数值（以秒与格为单位）与实用技巧。</p>
         </div>
 
         <!-- In-Page Skill Quick Filter Tabs -->
         <div class="skill-tabs">
           <button class="skill-tab-btn active" data-filter="all">
-            <span class="lang-en">All 10 Skills</span>
-            <span class="lang-vi">Cả 10 kỹ năng</span>
-            <span class="lang-zh">全部 10 项技能</span>
+            <span class="lang-en">All 11 Skills</span>
+            <span class="lang-vi">Cả 11 kỹ năng</span>
+            <span class="lang-zh">全部 11 项技能</span>
           </button>
           <button class="skill-tab-btn" data-filter="spatial">1. Spatial Path</button>
           <button class="skill-tab-btn" data-filter="singularity">2. Singularity</button>
@@ -502,7 +505,8 @@
           <button class="skill-tab-btn" data-filter="fuga">7. Fuga</button>
           <button class="skill-tab-btn" data-filter="gate">8. Silent Gate</button>
           <button class="skill-tab-btn" data-filter="purple">9. Purple</button>
-          <button class="skill-tab-btn" data-filter="dominion">10. Block Dominion (1.7.0)</button>
+          <button class="skill-tab-btn" data-filter="dominion">10. Block Dominion</button>
+          <button class="skill-tab-btn" data-filter="sword">11. Sword Rain (1.8.0)</button>
         </div>
 
         <!-- Skill 1 -->
@@ -1064,7 +1068,7 @@
           </div>
         </div>
 
-        <!-- Skill 10: Block Dominion (NEW in 1.7.0) -->
+        <!-- Skill 10: Block Dominion -->
         <div id="skill-dominion" class="skill-card" data-skill="dominion">
           <div class="skill-header">
             <div class="skill-name">
@@ -1072,7 +1076,7 @@
               <span class="lang-vi">10. Block Dominion (Chúa Tể Khối)</span>
               <span class="lang-zh">10. 方块支配 (Block Dominion)</span>
             </div>
-            <span class="badge-new">New in 1.7.0</span>
+            <span class="badge">Toggle &bull; Safe Mode</span>
           </div>
           <p class="lang-en">
             Lift and control up to <strong>48 blocks</strong> around you — stone, iron, gold, obsidian, and more — to fight, fly on sculpted wings, trap mobs in stone cages, block hits, and crash down from the sky.
@@ -1142,21 +1146,84 @@
           </div>
         </div>
 
+        <!-- Skill 11: Sword Rain -->
+        <div id="skill-sword" class="skill-card" data-skill="sword">
+          <div class="skill-header">
+            <div class="skill-name">
+              <span class="lang-en">11. Sword Rain</span>
+              <span class="lang-vi">11. Sword Rain (Vạn Kiếm Quy Tông)</span>
+              <span class="lang-zh">11. 剑雨 (Sword Rain)</span>
+            </div>
+            <span class="badge-new">New in 1.8.0 &bull; 100K</span>
+          </div>
+          <p class="lang-en">
+            Found on <strong>Page 2 of the Skill Wheel</strong> (celebrating <strong>100,000 downloads</strong>!). Rise into a darkened night sky as celestial portals open behind you and summon up to <strong>1,200 golden spirit swords</strong>, unleash a storm of blades across the battlefield, and finish with <strong>開天 (Heaven-Cleaving Blade)</strong>.
+          </p>
+          <p class="lang-vi">
+            Nằm trên <strong>Trang 2 của Vòng Kỹ Năng</strong> (mừng cột mốc <strong>100.000 lượt tải</strong>!). Bay lên giữa bầu trời đêm khi các cánh cổng mở ra sau lưng và triệu hồi tối đa <strong>1.200 thanh linh kiếm vàng</strong>, trút cơn mưa kiếm xuống chiến trường rồi kết thúc bằng nhát <strong>開天 (Khai Thiên)</strong>.
+          </p>
+          <p class="lang-zh">
+            位于<strong>技能轮盘第 2 页</strong>（<strong>十万下载里程碑</strong>纪念技能！）。腾空升入暗夜天穹，在身后展开天门召唤多达 <strong>1,200 柄金色灵剑</strong>，向战场倾泻漫天剑雨，最后降下巨剑终结技<strong>「开天」</strong>。
+          </p>
+
+          <ul class="mechanics-list">
+            <li>
+              <span class="lang-en"><strong>Summon the storm:</strong> Right-click to ascend into a darkened night sky while celestial portals bloom behind you and fill the horizon with up to <strong>1,200 golden spirit swords</strong>.</span>
+              <span class="lang-vi"><strong>Triệu hồi kiếm trận:</strong> Nhấp chuột phải để bay lên giữa bầu trời đêm trong lúc các cánh cổng mở ra sau lưng, phủ kín bầu trời với tối đa <strong>1.200 thanh linh kiếm vàng</strong>.</span>
+              <span class="lang-zh"><strong>展开剑阵：</strong>点击右键升入暗夜高空，身后绽放天门，召唤多达 <strong>1,200 柄金色灵剑</strong>列阵天穹。</span>
+            </li>
+            <li>
+              <span class="lang-en"><strong>Unleash the barrage:</strong> Aim and <strong>right-click again</strong> (or wait ~7 seconds) to rain waves of spirit blades across the battlefield, skewering enemies from every angle and leaving swords planted in the ground.</span>
+              <span class="lang-vi"><strong>Trút mưa linh kiếm:</strong> Ngắm mục tiêu và <strong>nhấp chuột phải lần nữa</strong> (hoặc chờ ~7 giây) để phóng từng đợt linh kiếm xuống chiến trường, xuyên thủng kẻ địch từ mọi hướng và cắm kiếm đầy mặt đất.</span>
+              <span class="lang-zh"><strong>倾泻剑雨：</strong>瞄准并<strong>再次右键</strong>（或等待约 7 秒），万千灵剑如暴雨般席卷战场，从四面八方贯穿敌人并插满大地。</span>
+            </li>
+            <li>
+              <span class="lang-en"><strong>開天 (Heaven-Cleaving Blade):</strong> The storm converges into a colossal falling finisher that carves smouldering craters and a <strong>160-block</strong> blazing fissure across the terrain, accompanied by a two-stage orchestral soundtrack and full directed cutscene.</span>
+              <span class="lang-vi"><strong>開天 (Khai Thiên):</strong> Toàn bộ kiếm trận hợp nhất thành một thanh cự kiếm khổng lồ giáng xuống, tạo hố nổ rực cháy cùng vết nứt địa hình dài <strong>160 block</strong> kèm nhạc nền hai giai đoạn và góc quay cutscene điện ảnh.</span>
+              <span class="lang-zh"><strong>「开天」巨剑终结：</strong>剑阵汇聚为一柄擎天巨剑轰然坠落，在地面劈出炽热弹坑与长达 <strong>160 格</strong>的燃烧裂谷，配有双阶段交响配乐与专属过场镜头。</span>
+            </li>
+            <li>
+              <span class="lang-en"><strong>Cancel early:</strong> Sneak (<kbd>Shift</kbd>) or press <kbd>Esc</kbd> while waiting for your command to cancel the cast cleanly.</span>
+              <span class="lang-vi"><strong>Hủy sớm:</strong> Bấm <kbd>Shift</kbd> hoặc <kbd>Esc</kbd> trong lúc kiếm trận đang chờ lệnh để hủy chiêu gọn gàng.</span>
+              <span class="lang-zh"><strong>提前取消：</strong>待命阶段按 <kbd>Shift</kbd> 或 <kbd>Esc</kbd> 即可取消本次施法。</span>
+            </li>
+          </ul>
+
+          <div class="skill-specs">
+            <div>
+              <span class="spec-title"><span class="lang-en">Cooldown</span><span class="lang-vi">Hồi chiêu</span><span class="lang-zh">冷却时间</span></span>
+              <span class="spec-data">60 s (1200 ticks)</span>
+            </div>
+            <div>
+              <span class="spec-title"><span class="lang-en">Spirit Swords</span><span class="lang-vi">Số linh kiếm</span><span class="lang-zh">灵剑总数</span></span>
+              <span class="spec-data">1,200 (500 &ndash; 1,300)</span>
+            </div>
+            <div>
+              <span class="spec-title"><span class="lang-en">Barrage / Finisher DMG</span><span class="lang-vi">Sát thương / Kết liễu</span><span class="lang-zh">弹幕 / 终结伤害</span></span>
+              <span class="spec-data">40 / 9,999</span>
+            </div>
+            <div>
+              <span class="spec-title"><span class="lang-en">Range / Fissure</span><span class="lang-vi">Tầm quét / Vết nứt</span><span class="lang-zh">索敌半径 / 裂谷</span></span>
+              <span class="spec-data">224 b / 160 b</span>
+            </div>
+          </div>
+        </div>
+
         <!-- Shared Cutscenes Subsection -->
         <div id="cutscenes" class="callout tip" style="margin-top: 2rem;">
           <div class="callout-title">
-            <span class="lang-en">Cutscenes (Atomic, Fuga, Silent Gate &amp; Purple)</span>
-            <span class="lang-vi">Cutscene (Atomic, Fuga, Silent Gate &amp; Purple)</span>
-            <span class="lang-zh">过场动画（吾即原子、Fuga、静默之门与紫）</span>
+            <span class="lang-en">Cutscenes (Atomic, Fuga, Silent Gate, Purple &amp; Sword Rain)</span>
+            <span class="lang-vi">Cutscene (Atomic, Fuga, Silent Gate, Purple &amp; Sword Rain)</span>
+            <span class="lang-zh">过场动画（吾即原子、Fuga、静默之门、紫与剑雨）</span>
           </div>
           <p class="lang-en">
-            <strong>I am Atomic</strong>, <strong>Fuga</strong>, <strong>Silent Gate</strong>, and <strong>Purple</strong> each have their own cutscene and soundtrack. Press <kbd>Esc</kbd> or <kbd>F5</kbd> at any time to skip the camera. Open the settings menu (<kbd>K</kbd>) to toggle all four at once with the <strong>Cutscenes</strong> switch, or turn individual cutscenes on and off in <code>config/godwand-client.json</code> (<code>atomicCutscene</code>, <code>fugaCutscene</code>, <code>gateCutscene</code>, <code>purpleCutscene</code>).
+            <strong>I am Atomic</strong>, <strong>Fuga</strong>, <strong>Silent Gate</strong>, <strong>Purple</strong>, and <strong>Sword Rain</strong> each have their own cutscene and soundtrack. Press <kbd>Esc</kbd> or <kbd>F5</kbd> at any time to skip the camera. Open the settings menu (<kbd>K</kbd>) to toggle all five at once with the <strong>Cutscenes</strong> switch, or turn individual cutscenes on and off in <code>config/godwand-client.json</code> (<code>atomicCutscene</code>, <code>fugaCutscene</code>, <code>gateCutscene</code>, <code>swordCutscene</code>, <code>purpleCutscene</code>).
           </p>
           <p class="lang-vi">
-            <strong>I am Atomic</strong>, <strong>Fuga</strong>, <strong>Silent Gate</strong> và <strong>Purple</strong> đều có cutscene và nhạc nền riêng. Bấm <kbd>Esc</kbd> hoặc <kbd>F5</kbd> bất cứ lúc nào để bỏ qua góc quay. Mở menu cài đặt (<kbd>K</kbd>) để bật/tắt cả bốn bằng một công tắc <strong>Cutscenes</strong>, hoặc bật/tắt từng chiêu riêng trong <code>config/godwand-client.json</code> (<code>atomicCutscene</code>, <code>fugaCutscene</code>, <code>gateCutscene</code>, <code>purpleCutscene</code>).
+            <strong>I am Atomic</strong>, <strong>Fuga</strong>, <strong>Silent Gate</strong>, <strong>Purple</strong> và <strong>Sword Rain</strong> đều có cutscene và nhạc nền riêng. Bấm <kbd>Esc</kbd> hoặc <kbd>F5</kbd> bất cứ lúc nào để bỏ qua góc quay. Mở menu cài đặt (<kbd>K</kbd>) để bật/tắt cả năm bằng một công tắc <strong>Cutscenes</strong>, hoặc bật/tắt từng chiêu riêng trong <code>config/godwand-client.json</code> (<code>atomicCutscene</code>, <code>fugaCutscene</code>, <code>gateCutscene</code>, <code>swordCutscene</code>, <code>purpleCutscene</code>).
           </p>
           <p class="lang-zh">
-            <strong>吾即原子</strong>、<strong>Fuga（开）</strong>、<strong>静默之门</strong>和<strong>紫</strong>都配有专属过场动画与配乐。随时按 <kbd>Esc</kbd> 或 <kbd>F5</kbd> 即可跳过镜头。按 <kbd>K</kbd> 打开设置菜单可用<strong>过场动画</strong>总开关一键全部开关，也可以在 <code>config/godwand-client.json</code> 中逐项开关（<code>atomicCutscene</code>、<code>fugaCutscene</code>、<code>gateCutscene</code>、<code>purpleCutscene</code>）。
+            <strong>吾即原子</strong>、<strong>Fuga（开）</strong>、<strong>静默之门</strong>、<strong>紫</strong>和<strong>剑雨</strong>都配有专属过场动画与配乐。随时按 <kbd>Esc</kbd> 或 <kbd>F5</kbd> 即可跳过镜头。按 <kbd>K</kbd> 打开设置菜单可用<strong>过场动画</strong>总开关一键全部开关，也可以在 <code>config/godwand-client.json</code> 中逐项开关（<code>atomicCutscene</code>、<code>fugaCutscene</code>、<code>gateCutscene</code>、<code>swordCutscene</code>、<code>purpleCutscene</code>）。
           </p>
         </div>
 
@@ -1168,13 +1235,13 @@
             <span class="lang-zh">进度成就 (Advancements)</span>
           </h3>
           <p class="section-lead lang-en" style="margin-bottom: 1rem;">
-            God Wand includes 16 advancements under its own tab (including <strong>Sovereign of Stone</strong> for Block Dominion in 1.7.0). Skill-use advancements pop up once the spell finishes playing (after its cutscene), so they do not interrupt cinematics.
+            God Wand includes 16 advancements under its own tab. Skill-use advancements pop up once the spell finishes playing (after its cutscene), so they do not interrupt cinematics.
           </p>
           <p class="section-lead lang-vi" style="margin-bottom: 1rem;">
-            God Wand có 16 thành tựu trong tab riêng (gồm thành tựu mới <strong>Sovereign of Stone</strong> cho Block Dominion ở 1.7.0). Các thành tựu dùng kỹ năng sẽ hiện ra sau khi chiêu thức (và cutscene) chạy xong để không che mất hình ảnh.
+            God Wand có 16 thành tựu trong tab riêng. Các thành tựu dùng kỹ năng sẽ hiện ra sau khi chiêu thức (và cutscene) chạy xong để không che mất hình ảnh.
           </p>
           <p class="section-lead lang-zh" style="margin-bottom: 1rem;">
-            God Wand 在独立分页下共有 16 项进度成就（含 1.7.0 为方块支配新增的<strong>岩石主宰</strong>）。释放技能类成就会在法术（含过场动画）结束后弹出，不会打断演出画面。
+            God Wand 在独立分页下共有 16 项进度成就。释放技能类成就会在法术（含过场动画）结束后弹出，不会打断演出画面。
           </p>
 
           <pre class="adv-tree">God Wand (root)
@@ -1356,7 +1423,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><strong><span class="lang-en">Sovereign of Stone</span><span class="lang-vi">Sovereign of Stone</span><span class="lang-zh">岩石主宰</span></strong> <span class="badge-new">New in 1.7.0</span></td>
+                  <td><strong><span class="lang-en">Sovereign of Stone</span><span class="lang-vi">Sovereign of Stone</span><span class="lang-zh">岩石主宰</span></strong></td>
                   <td><code>use_9</code> &bull; <span class="frame-badge frame-task">Task</span></td>
                   <td><code>root</code></td>
                   <td>
@@ -1403,9 +1470,9 @@
                 <td><code>AUTO</code></td>
                 <td><span class="lang-en">Auto (Thematic)</span><span class="lang-vi">Tự động theo chiêu</span><span class="lang-zh">自动（按技能主题）</span></td>
                 <td>
-                  <span class="lang-en">Earth Drill &amp; Stone Cannon: Aqua Heartia; I am Atomic: Shadow Blade; Silent Gate: Silent Witch Staff; Block Dominion: Command Staff; all others (Spatial Path, Singularity, Supernova, Fuga, Purple): Eclipse</span>
-                  <span class="lang-vi">Earth Drill &amp; Stone Cannon: Aqua Heartia; I am Atomic: Shadow Blade; Silent Gate: Silent Witch Staff; Block Dominion: Command Staff; các chiêu còn lại (Spatial Path, Singularity, Supernova, Fuga, Purple): Eclipse</span>
-                  <span class="lang-zh">大地钻击与石炮：水之心；吾即原子：暗影之刃；静默之门：沉默魔女之杖；方块支配：命令法杖；其余技能（空间之径、奇点、超新星、Fuga、紫）：魔导科技法杖 (Eclipse)</span>
+                  <span class="lang-en">Earth Drill &amp; Stone Cannon: Aqua Heartia; I am Atomic: Shadow Blade; Silent Gate: Silent Witch Staff; Block Dominion: Command Staff; all others (Spatial Path, Singularity, Supernova, Fuga, Purple, Sword Rain): Eclipse</span>
+                  <span class="lang-vi">Earth Drill &amp; Stone Cannon: Aqua Heartia; I am Atomic: Shadow Blade; Silent Gate: Silent Witch Staff; Block Dominion: Command Staff; các chiêu còn lại (Spatial Path, Singularity, Supernova, Fuga, Purple, Sword Rain): Eclipse</span>
+                  <span class="lang-zh">大地钻击与石炮：水之心；吾即原子：暗影之刃；静默之门：沉默魔女之杖；方块支配：命令法杖；其余技能（空间之径、奇点、超新星、Fuga、紫、剑雨）：魔导科技法杖 (Eclipse)</span>
                 </td>
                 <td>5 DMG</td>
               </tr>
@@ -1556,9 +1623,9 @@
           <!-- Box 5b: disabledSkills -->
           <div class="card">
             <div class="card-title"><code>disabledSkills</code></div>
-            <p class="lang-en"><strong>Default: <code>[]</code></strong> &mdash; turns specific skills off server-wide (server config only, not in the <kbd>K</kbd> menu), e.g. <code>["fuga", "atomic"]</code>. Valid names match <code>/godwand lock</code>: <code>spatial_path</code>, <code>singularity</code>, <code>earth_drill</code>, <code>supernova</code>, <code>stone_cannon</code>, <code>atomic</code>, <code>fuga</code>, <code>silent_gate</code>, <code>purple</code>, <code>block_dominion</code>.</p>
-            <p class="lang-vi"><strong>Mặc định: <code>[]</code></strong> &mdash; tắt hẳn các kỹ năng chỉ định trên toàn server (chỉ sửa trong file config server, không có trong menu <kbd>K</kbd>), ví dụ <code>["fuga", "atomic"]</code>. Tên skill giống lệnh <code>/godwand lock</code>: <code>spatial_path</code>, <code>singularity</code>, <code>earth_drill</code>, <code>supernova</code>, <code>stone_cannon</code>, <code>atomic</code>, <code>fuga</code>, <code>silent_gate</code>, <code>purple</code>, <code>block_dominion</code>.</p>
-            <p class="lang-zh"><strong>默认：<code>[]</code></strong> &mdash; 在全服禁用指定技能（仅在服务端配置文件中修改，不在 <kbd>K</kbd> 菜单中），例如 <code>["fuga", "atomic"]</code>。技能名与 <code>/godwand lock</code> 相同：<code>spatial_path</code>、<code>singularity</code>、<code>earth_drill</code>、<code>supernova</code>、<code>stone_cannon</code>、<code>atomic</code>、<code>fuga</code>、<code>silent_gate</code>、<code>purple</code>、<code>block_dominion</code>。</p>
+            <p class="lang-en"><strong>Default: <code>[]</code></strong> &mdash; turns specific skills off server-wide (server config only, not in the <kbd>K</kbd> menu), e.g. <code>["fuga", "atomic"]</code> or regular names like <code>["I am Atomic", "Sword Rain"]</code>. Canonical IDs match <code>/godwand lock</code>: <code>spatial_path</code>, <code>singularity</code>, <code>earth_drill</code>, <code>supernova</code>, <code>stone_cannon</code>, <code>atomic</code>, <code>fuga</code>, <code>silent_gate</code>, <code>purple</code>, <code>block_dominion</code>, <code>sword_rain</code>. Misspelled entries print a warning in the server log.</p>
+            <p class="lang-vi"><strong>Mặc định: <code>[]</code></strong> &mdash; tắt hẳn các kỹ năng chỉ định trên toàn server (chỉ sửa trong file config server, không có trong menu <kbd>K</kbd>), ví dụ <code>["fuga", "atomic"]</code> hoặc tên thường như <code>["I am Atomic", "Sword Rain"]</code>. ID chuẩn giống lệnh <code>/godwand lock</code>: <code>spatial_path</code>, <code>singularity</code>, <code>earth_drill</code>, <code>supernova</code>, <code>stone_cannon</code>, <code>atomic</code>, <code>fuga</code>, <code>silent_gate</code>, <code>purple</code>, <code>block_dominion</code>, <code>sword_rain</code>. Nếu gõ sai tên, server sẽ in cảnh báo trong log.</p>
+            <p class="lang-zh"><strong>默认：<code>[]</code></strong> &mdash; 在全服禁用指定技能（仅在服务端配置文件中修改，不在 <kbd>K</kbd> 菜单中），既支持 ID（如 <code>["fuga", "atomic"]</code>）也支持常规名称（如 <code>["I am Atomic", "Sword Rain"]</code>）。标准 ID 与 <code>/godwand lock</code> 一致：<code>spatial_path</code>、<code>singularity</code>、<code>earth_drill</code>、<code>supernova</code>、<code>stone_cannon</code>、<code>atomic</code>、<code>fuga</code>、<code>silent_gate</code>、<code>purple</code>、<code>block_dominion</code>、<code>sword_rain</code>，拼写有误时会在服务端日志中提示。</p>
             <ul class="mechanics-list">
               <li>
                 <span class="lang-en">Disabled skills are hidden from the skill wheel, cannot be selected or cast, and show a notice that the skill is turned off on the server.</span>
@@ -1571,9 +1638,9 @@
                 <span class="lang-zh">若法杖当前正选中被禁用的技能，会自动切换至可用技能；由管理员锁定的单技能法杖保持不变。</span>
               </li>
               <li>
-                <span class="lang-en">If all 10 skills are listed, the list is ignored so wands never become unusable.</span>
-                <span class="lang-vi">Nếu ghi tên cả 10 skill thì mod sẽ bỏ qua danh sách để cây gậy không thành vô dụng.</span>
-                <span class="lang-zh">如果将全部 10 个技能都列入其中，模组会忽略该列表以免法杖彻底失效。</span>
+                <span class="lang-en">If all 11 skills are listed, the list is ignored so wands never become unusable.</span>
+                <span class="lang-vi">Nếu ghi tên cả 11 skill thì mod sẽ bỏ qua danh sách để cây gậy không thành vô dụng.</span>
+                <span class="lang-zh">如果将全部 11 个技能都列入其中，模组会忽略该列表以免法杖彻底失效。</span>
               </li>
             </ul>
           </div>
@@ -1587,14 +1654,14 @@
             </div>
             <ul class="mechanics-list">
               <li>
-                <span class="lang-en"><code>preserve-terrain.json</code>: turns off permanent craters and block lifting so spells only hurt mobs without changing terrain (setting <code>"terrainDamage": false</code> does this for all 10 skills, and puts Block Dominion in Safe Mode).</span>
-                <span class="lang-vi"><code>preserve-terrain.json</code>: tắt phá hố và bốc khối để chiêu chỉ gây sát thương mà không làm đổi địa hình (chỉ cần đặt <code>"terrainDamage": false</code> là áp dụng cho cả 10 chiêu và bật Chế độ An toàn cho Block Dominion).</span>
-                <span class="lang-zh"><code>preserve-terrain.json</code>：关闭永久破坏与方块抓取，使法术只造成伤害而不改变地形（设置 <code>"terrainDamage": false</code> 即可一键涵盖全部 10 项技能并让方块支配进入安全模式）。</span>
+                <span class="lang-en"><code>preserve-terrain.json</code>: turns off permanent craters and block lifting so spells only hurt mobs without changing terrain (setting <code>"terrainDamage": false</code> does this for all 11 skills, and puts Block Dominion in Safe Mode).</span>
+                <span class="lang-vi"><code>preserve-terrain.json</code>: tắt phá hố và bốc khối để chiêu chỉ gây sát thương mà không làm đổi địa hình (chỉ cần đặt <code>"terrainDamage": false</code> là áp dụng cho cả 11 chiêu và bật Chế độ An toàn cho Block Dominion).</span>
+                <span class="lang-zh"><code>preserve-terrain.json</code>：关闭永久破坏与方块抓取，使法术只造成伤害而不改变地形（设置 <code>"terrainDamage": false</code> 即可一键涵盖全部 11 项技能并让方块支配进入安全模式）。</span>
               </li>
               <li>
-                <span class="lang-en"><code>reversible-block-effects.json</code>: keeps Earth Drill and Supernova lifting blocks temporarily (restoring them afterward) while turning off all permanent terrain destruction (and enabling Safe Mode for Block Dominion).</span>
-                <span class="lang-vi"><code>reversible-block-effects.json</code>: giữ lại hiệu ứng bốc khối tạm thời của Earth Drill và Supernova (tự hoàn trả sau khi xong) nhưng tắt toàn bộ phá hủy vĩnh viễn (và bật Chế độ An toàn cho Block Dominion).</span>
-                <span class="lang-zh"><code>reversible-block-effects.json</code>：保留大地钻击与超新星的临时抓块特效（施法后方块自动归位），同时关闭所有永久地形破坏并开启方块支配安全模式。</span>
+                <span class="lang-en"><code>reversible-block-effects.json</code>: keeps Earth Drill and Supernova lifting blocks temporarily (restoring them afterward) while turning off all permanent terrain destruction (including Sword Rain) and enabling Safe Mode for Block Dominion.</span>
+                <span class="lang-vi"><code>reversible-block-effects.json</code>: giữ lại hiệu ứng bốc khối tạm thời của Earth Drill và Supernova (tự hoàn trả sau khi xong) nhưng tắt toàn bộ phá hủy vĩnh viễn (gồm cả Sword Rain) và bật Chế độ An toàn cho Block Dominion.</span>
+                <span class="lang-zh"><code>reversible-block-effects.json</code>：保留大地钻击与超新星的临时抓块特效（施法后方块自动归位），同时关闭所有永久地形破坏（含剑雨）并开启方块支配安全模式。</span>
               </li>
             </ul>
           </div>
@@ -1603,9 +1670,9 @@
         <!-- Server Tables -->
         <div id="server-tables" style="margin-top: 2.5rem;">
           <h3 class="subsection-title">
-            <span class="lang-en">Server Settings (<code>config/godwand-server.json</code> &mdash; 78 Keys)</span>
-            <span class="lang-vi">Cài Đặt Máy Chủ (<code>config/godwand-server.json</code> &mdash; 78 Keys)</span>
-            <span class="lang-zh">服务端配置详表（<code>config/godwand-server.json</code> &mdash; 共 78 项）</span>
+            <span class="lang-en">Server Settings (<code>config/godwand-server.json</code> &mdash; 90 Keys)</span>
+            <span class="lang-vi">Cài Đặt Máy Chủ (<code>config/godwand-server.json</code> &mdash; 90 Keys)</span>
+            <span class="lang-zh">服务端配置详表（<code>config/godwand-server.json</code> &mdash; 共 90 项）</span>
           </h3>
           <p class="section-lead lang-en" style="margin-bottom: 0.9rem;">Filter by group or click any key name to copy it to your clipboard.</p>
           <p class="section-lead lang-vi" style="margin-bottom: 0.9rem;">Lọc nhanh theo nhóm hoặc bấm trực tiếp vào tên key để sao chép.</p>
@@ -1613,13 +1680,16 @@
 
           <div class="config-filter-bar" role="group" aria-label="Filter server settings">
             <button class="filter-pill active" data-config-filter="all">
-              <span class="lang-en">All (78)</span><span class="lang-vi">Tất cả (78)</span><span class="lang-zh">全部 (78)</span>
+              <span class="lang-en">All (90)</span><span class="lang-vi">Tất cả (90)</span><span class="lang-zh">全部 (90)</span>
             </button>
             <button class="filter-pill" data-config-filter="new">
-              <span class="lang-en">New in 1.7.0 (7)</span><span class="lang-vi">Mới ở 1.7.0 (7)</span><span class="lang-zh">1.7.0 新增 (7)</span>
+              <span class="lang-en">New in 1.8.0 (12)</span><span class="lang-vi">Mới ở 1.8.0 (12)</span><span class="lang-zh">1.8.0 新增 (12)</span>
             </button>
             <button class="filter-pill" data-config-filter="general-safety">
               <span class="lang-en">General &amp; Safety</span><span class="lang-vi">Chung &amp; An toàn</span><span class="lang-zh">全局与安全</span>
+            </button>
+            <button class="filter-pill" data-config-filter="sword">
+              <span class="lang-en">11. Sword Rain</span><span class="lang-vi">11. Sword Rain</span><span class="lang-zh">11. 剑雨</span>
             </button>
             <button class="filter-pill" data-config-filter="dominion">
               <span class="lang-en">10. Block Dominion</span><span class="lang-vi">10. Block Dominion</span><span class="lang-zh">10. 方块支配</span>
@@ -1696,11 +1766,11 @@
                 <tr>
                   <td><code>disabledSkills</code></td>
                   <td><code>[]</code></td>
-                  <td><code>String[]</code> (skill IDs)</td>
+                  <td><code>String[]</code> (skill IDs or names)</td>
                   <td>
-                    <span class="lang-en">Skills turned off server-wide (e.g. <code>["fuga", "atomic"]</code>). Uses the same names as <code>/godwand lock</code> (<code>spatial_path</code>, <code>singularity</code>, <code>earth_drill</code>, <code>supernova</code>, <code>stone_cannon</code>, <code>atomic</code>, <code>fuga</code>, <code>silent_gate</code>, <code>purple</code>, <code>block_dominion</code>). Hidden from the wheel; wands on a disabled skill auto-switch to an allowed one (admin-locked wands keep their lock). Listing all 10 skills is ignored so the wand stays usable.</span>
-                    <span class="lang-vi">Danh sách skill bị tắt trên toàn server (ví dụ <code>["fuga", "atomic"]</code>). Dùng đúng tên trong lệnh <code>/godwand lock</code> (<code>spatial_path</code>, <code>singularity</code>, <code>earth_drill</code>, <code>supernova</code>, <code>stone_cannon</code>, <code>atomic</code>, <code>fuga</code>, <code>silent_gate</code>, <code>purple</code>, <code>block_dominion</code>). Skill bị tắt sẽ ẩn khỏi vòng chọn; gậy đang chọn skill bị tắt tự chuyển sang skill còn dùng được (gậy admin lock giữ nguyên). Ghi đủ cả 10 tên sẽ bị bỏ qua để gậy không vô dụng.</span>
-                    <span class="lang-zh">全服禁用的技能列表（如 <code>["fuga", "atomic"]</code>），名称同 <code>/godwand lock</code>（<code>spatial_path</code>、<code>singularity</code>、<code>earth_drill</code>、<code>supernova</code>、<code>stone_cannon</code>、<code>atomic</code>、<code>fuga</code>、<code>silent_gate</code>、<code>purple</code>、<code>block_dominion</code>）。被禁用技能将从轮盘隐藏且无法施放；正选中该技能的法杖会自动切换到可用技能（管理员锁定的法杖保持不变）；列入全部 10 项时会被忽略以免法杖失效。</span>
+                    <span class="lang-en">Skills turned off server-wide (e.g. <code>["fuga", "atomic"]</code> or <code>["I am Atomic", "Sword Rain"]</code>). Accepts canonical IDs (<code>spatial_path</code>, <code>singularity</code>, <code>earth_drill</code>, <code>supernova</code>, <code>stone_cannon</code>, <code>atomic</code>, <code>fuga</code>, <code>silent_gate</code>, <code>purple</code>, <code>block_dominion</code>, <code>sword_rain</code>) or display names, and warns in the server log if a name is misspelled. Hidden from the wheel; wands auto-switch to an allowed skill (admin-locked wands keep their lock). Listing all 11 skills is ignored so the wand stays usable.</span>
+                    <span class="lang-vi">Danh sách skill bị tắt trên toàn server (ví dụ <code>["fuga", "atomic"]</code> hoặc <code>["I am Atomic", "Sword Rain"]</code>). Chấp nhận ID chuẩn (<code>spatial_path</code>, <code>singularity</code>, <code>earth_drill</code>, <code>supernova</code>, <code>stone_cannon</code>, <code>atomic</code>, <code>fuga</code>, <code>silent_gate</code>, <code>purple</code>, <code>block_dominion</code>, <code>sword_rain</code>) lẫn tên thường, và báo cảnh báo trong log server nếu gõ sai. Skill bị tắt sẽ ẩn khỏi vòng chọn; gậy tự chuyển sang skill còn dùng được (gậy admin lock giữ nguyên). Ghi đủ cả 11 tên sẽ bị bỏ qua để gậy không vô dụng.</span>
+                    <span class="lang-zh">全服禁用的技能列表（如 <code>["fuga", "atomic"]</code> 或 <code>["I am Atomic", "Sword Rain"]</code>），支持标准 ID（<code>spatial_path</code>、<code>singularity</code>、<code>earth_drill</code>、<code>supernova</code>、<code>stone_cannon</code>、<code>atomic</code>、<code>fuga</code>、<code>silent_gate</code>、<code>purple</code>、<code>block_dominion</code>、<code>sword_rain</code>）及常规显示名称，拼写错误会在服务端日志提醒。被禁用技能将从轮盘隐藏且无法施放；正选中该技能的法杖会自动切换至可用技能（管理员锁定的法杖保持不变）；列入全部 11 项时会被忽略以免法杖失效。</span>
                   </td>
                 </tr>
               </tbody>
@@ -2600,13 +2670,12 @@
           </div>
         </div>
 
-        <!-- Group 12: 10. Block Dominion (7 keys — New in 1.7.0) -->
+        <!-- Group 12: 10. Block Dominion (9 keys) -->
         <div id="cfg-dominion" class="config-group" data-config-group="dominion">
           <h4 class="config-group-title">
-            <span class="lang-en">10. Block Dominion (7 Keys)</span>
-            <span class="lang-vi">10. Block Dominion (7 Keys)</span>
-            <span class="lang-zh">10. 方块支配 (7 项)</span>
-            <span class="badge-new">New in 1.7.0</span>
+            <span class="lang-en">10. Block Dominion (9 Keys)</span>
+            <span class="lang-vi">10. Block Dominion (9 Keys)</span>
+            <span class="lang-zh">10. 方块支配 (9 项)</span>
           </h4>
           <div class="table-wrapper">
             <table class="data-table">
@@ -2620,17 +2689,17 @@
               </thead>
               <tbody>
                 <tr>
-                  <td><code>blockDominionCooldownTicks</code> <span class="badge-new">New in 1.7.0</span></td>
+                  <td><code>blockDominionCooldownTicks</code></td>
                   <td><code>80</code> (4.0 s)</td>
                   <td><code>0 &ndash; 72000</code> ticks</td>
                   <td>
-                    <span class="lang-en">Cooldown after turning Block Dominion off.</span>
-                    <span class="lang-vi">Hồi chiêu sau khi tắt Block Dominion.</span>
-                    <span class="lang-zh">关闭方块支配后的冷却时间。</span>
+                    <span class="lang-en">Cooldown after turning Block Dominion off, dive-landing, or reaching the wing flight limit.</span>
+                    <span class="lang-vi">Hồi chiêu sau khi tắt Block Dominion, đập đất từ cánh hoặc hết thời gian bay.</span>
+                    <span class="lang-zh">关闭方块支配、俯冲落地或翅膀超时后的冷却时间。</span>
                   </td>
                 </tr>
                 <tr>
-                  <td><code>blockDominionCapacity</code> <span class="badge-new">New in 1.7.0</span></td>
+                  <td><code>blockDominionCapacity</code></td>
                   <td><code>48</code></td>
                   <td><code>4 &ndash; 96</code> blocks</td>
                   <td>
@@ -2640,7 +2709,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>blockDominionDamage</code> <span class="badge-new">New in 1.7.0</span></td>
+                  <td><code>blockDominionDamage</code></td>
                   <td><code>45.0</code></td>
                   <td><code>0.0 &ndash; 1,000,000.0</code></td>
                   <td>
@@ -2650,7 +2719,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>blockDominionBlastRadius</code> <span class="badge-new">New in 1.7.0</span></td>
+                  <td><code>blockDominionBlastRadius</code></td>
                   <td><code>2.5</code></td>
                   <td><code>0.0 &ndash; 16.0</code> blocks</td>
                   <td>
@@ -2660,7 +2729,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>blockDominionCraterRadius</code> <span class="badge-new">New in 1.7.0</span></td>
+                  <td><code>blockDominionCraterRadius</code></td>
                   <td><code>1.8</code></td>
                   <td><code>0.0 &ndash; 8.0</code> blocks</td>
                   <td>
@@ -2670,7 +2739,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>blockDominionProjectileSpeed</code> <span class="badge-new">New in 1.7.0</span></td>
+                  <td><code>blockDominionProjectileSpeed</code></td>
                   <td><code>3.2</code></td>
                   <td><code>0.5 &ndash; 10.0</code></td>
                   <td>
@@ -2680,7 +2749,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>blockDominionTerrainDamage</code> <span class="badge-new">New in 1.7.0</span></td>
+                  <td><code>blockDominionTerrainDamage</code></td>
                   <td><code>true</code></td>
                   <td><code>true</code> / <code>false</code></td>
                   <td>
@@ -2690,9 +2759,9 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>blockDominionWingMaxTicks</code> <span class="badge-new">New in 1.7.2</span></td>
+                  <td><code>blockDominionWingMaxTicks</code> <span class="badge-new">New in 1.8.0</span></td>
                   <td><code>0</code></td>
-                  <td><code>0 &ndash; 72000</code></td>
+                  <td><code>0 &ndash; 72000</code> ticks</td>
                   <td>
                     <span class="lang-en">Max continuous Block Wings flight duration in ticks (<code>0</code> = unlimited; e.g. <code>200</code> = 10 s for PvP balance). Auto-folds wings and starts cooldown when reached.</span>
                     <span class="lang-vi">Thời gian bay Block Wings liên tục tối đa theo tick (<code>0</code> = không giới hạn; ví dụ <code>200</code> = 10 giây để cân bằng PvP). Hết giờ tự gập cánh và tính hồi chiêu.</span>
@@ -2700,7 +2769,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>blockDominionLandingCooldown</code> <span class="badge-new">New in 1.7.2</span></td>
+                  <td><code>blockDominionLandingCooldown</code> <span class="badge-new">New in 1.8.0</span></td>
                   <td><code>true</code></td>
                   <td><code>true</code> / <code>false</code></td>
                   <td>
@@ -2714,23 +2783,146 @@
           </div>
         </div>
 
+        <!-- Group 13: 11. Sword Rain (10 Keys) -->
+        <div id="cfg-sword" class="config-group" data-config-group="sword">
+          <h4 class="config-group-title">
+            <span class="lang-en">11. Sword Rain (10 Keys)</span>
+            <span class="lang-vi">11. Sword Rain (10 Keys)</span>
+            <span class="lang-zh">11. 剑雨 (10 项)</span>
+          </h4>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Key</th>
+                  <th><span class="lang-en">Default</span><span class="lang-vi">Mặc định</span><span class="lang-zh">默认值</span></th>
+                  <th><span class="lang-en">Allowed Range / Values</span><span class="lang-vi">Phạm vi / Giá trị</span><span class="lang-zh">允许范围 / 取值</span></th>
+                  <th><span class="lang-en">What It Does</span><span class="lang-vi">Tác dụng</span><span class="lang-zh">说明</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>swordCooldownTicks</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>1200</code> (60.0 s)</td>
+                  <td><code>0 &ndash; 72000</code> ticks</td>
+                  <td>
+                    <span class="lang-en">Cooldown after Sword Rain finishes.</span>
+                    <span class="lang-vi">Hồi chiêu sau khi Sword Rain kết thúc.</span>
+                    <span class="lang-zh">剑雨结束后的冷却时间。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>swordDamage</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>40.0</code></td>
+                  <td><code>0.0 &ndash; 1,000,000.0</code></td>
+                  <td>
+                    <span class="lang-en">Damage dealt by each golden spirit sword during the storm barrage.</span>
+                    <span class="lang-vi">Sát thương mỗi thanh linh kiếm vàng trong đợt mưa kiếm.</span>
+                    <span class="lang-zh">剑雨弹幕阶段每柄金色灵剑的伤害。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>swordFinisherDamage</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>9999.0</code></td>
+                  <td><code>0.0 &ndash; 1,000,000.0</code></td>
+                  <td>
+                    <span class="lang-en">Damage dealt by the colossal <strong>開天 (Heaven-Cleaving Blade)</strong> finisher.</span>
+                    <span class="lang-vi">Sát thương của nhát cự kiếm kết liễu <strong>開天 (Khai Thiên)</strong>.</span>
+                    <span class="lang-zh">终结技<strong>「开天」</strong>巨剑造成的伤害。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>swordFinisherRadius</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>24</code></td>
+                  <td><code>0 &ndash; 48</code> blocks</td>
+                  <td>
+                    <span class="lang-en">Impact blast and crater radius of the finisher strike.</span>
+                    <span class="lang-vi">Bán kính vụ nổ và hố va chạm của nhát kiếm kết liễu.</span>
+                    <span class="lang-zh">终结技落地的爆炸与弹坑半径。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>swordTargetMode</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>"hostile"</code></td>
+                  <td><code>"hostile"</code>, <code>"all"</code></td>
+                  <td>
+                    <span class="lang-en">Which creatures the sword storm aims at: <code>"hostile"</code> targets monsters only; <code>"all"</code> targets all creatures (still respects <code>spellTargets</code> and <code>pvp</code> on hit).</span>
+                    <span class="lang-vi">Mưa kiếm tự ngắm sinh vật nào: <code>"hostile"</code> chỉ ngắm quái vật; <code>"all"</code> ngắm mọi sinh vật (khi trúng đòn vẫn tuân theo <code>spellTargets</code> và <code>pvp</code>).</span>
+                    <span class="lang-zh">剑雨自动瞄准的目标：<code>"hostile"</code> 仅瞄准怪物，<code>"all"</code> 瞄准所有生物（命中伤害仍受 <code>spellTargets</code> 与 <code>pvp</code> 限制）。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>swordTargetRadius</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>224</code></td>
+                  <td><code>8 &ndash; 256</code> blocks</td>
+                  <td>
+                    <span class="lang-en">How far around you the sword storm searches for targets.</span>
+                    <span class="lang-vi">Bán kính quét mục tiêu xung quanh người chơi.</span>
+                    <span class="lang-zh">以施法者为中心搜寻目标的半径。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>swordWaitTicks</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>139</code> (~7.0 s)</td>
+                  <td><code>40 &ndash; 1200</code> ticks</td>
+                  <td>
+                    <span class="lang-en">How long the portals wait for your right-click command before launching automatically.</span>
+                    <span class="lang-vi">Thời gian kiếm trận chờ bạn nhấp chuột phải ra lệnh trước khi tự khai hỏa.</span>
+                    <span class="lang-zh">剑阵展开后等待你右键下令的最长时长（超时后自动发射）。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>swordSkySwords</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>1200</code></td>
+                  <td><code>500 &ndash; 1300</code></td>
+                  <td>
+                    <span class="lang-en">Total number of golden spirit swords summoned in the sky. Lower this if players experience FPS drops.</span>
+                    <span class="lang-vi">Tổng số thanh linh kiếm vàng triệu hồi trên bầu trời. Có thể giảm xuống nếu máy yếu tụt FPS.</span>
+                    <span class="lang-zh">天空中召唤的金色灵剑总数，设备帧率偏低时可适当调小。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>swordTerrainDamage</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>true</code></td>
+                  <td><code>true</code> / <code>false</code></td>
+                  <td>
+                    <span class="lang-en">Allows Sword Rain craters and the blazing ground fissure (requires <code>terrainDamage: true</code>).</span>
+                    <span class="lang-vi">Cho phép tạo hố va chạm và vết nứt địa hình rực lửa (cần <code>terrainDamage: true</code>).</span>
+                    <span class="lang-zh">允许剑雨留下弹坑与炽热裂谷（需 <code>terrainDamage: true</code>）。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>swordFissureLength</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>160</code></td>
+                  <td><code>8 &ndash; 160</code> blocks</td>
+                  <td>
+                    <span class="lang-en">Length of the blazing ground fissure carved by the <strong>開天</strong> finisher.</span>
+                    <span class="lang-vi">Chiều dài vết nứt địa hình rực lửa do nhát kiếm <strong>開天</strong> chém ra.</span>
+                    <span class="lang-zh">终结技<strong>「开天」</strong>在地面劈出的炽热裂谷长度。</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
         </div><!-- /#server-tables -->
 
         <!-- Client Config -->
         <div id="client-config" style="margin-top: 3rem;">
           <h3 class="subsection-title">
-            <span class="lang-en">Client Settings (<code>config/godwand-client.json</code> &mdash; 19 Keys)</span>
-            <span class="lang-vi">Cài Đặt Cá Nhân (<code>config/godwand-client.json</code> &mdash; 19 Keys)</span>
-            <span class="lang-zh">客户端配置（<code>config/godwand-client.json</code> &mdash; 共 19 项）</span>
+            <span class="lang-en">Client Settings (<code>config/godwand-client.json</code> &mdash; 20 Keys)</span>
+            <span class="lang-vi">Cài Đặt Cá Nhân (<code>config/godwand-client.json</code> &mdash; 20 Keys)</span>
+            <span class="lang-zh">客户端配置（<code>config/godwand-client.json</code> &mdash; 共 20 项）</span>
           </h3>
           <p class="section-lead lang-en" style="margin-bottom: 1rem;">
-            Personal visuals and sound. Most options can be changed in-game by pressing <kbd>K</kbd> &mdash; including the new <strong>Cutscenes</strong> switch that turns all four cutscenes (<code>atomicCutscene</code>, <code>fugaCutscene</code>, <code>gateCutscene</code>, <code>purpleCutscene</code>) on or off at once. Individual cutscene toggles and <code>bloomDownsample</code> are edited in the JSON file.
+            Personal visuals and sound. Most options can be changed in-game by pressing <kbd>K</kbd> &mdash; including the <strong>Cutscenes</strong> switch that turns all five cutscenes (<code>atomicCutscene</code>, <code>fugaCutscene</code>, <code>gateCutscene</code>, <code>swordCutscene</code>, <code>purpleCutscene</code>) on or off at once. Individual cutscene toggles and <code>bloomDownsample</code> are edited in the JSON file.
           </p>
           <p class="section-lead lang-vi" style="margin-bottom: 1rem;">
-            Hình ảnh và âm thanh riêng của từng người chơi. Hầu hết đều chỉnh được ngay trong game qua phím <kbd>K</kbd> &mdash; gồm công tắc <strong>Cutscenes</strong> mới bật/tắt cùng lúc cả 4 cutscene (<code>atomicCutscene</code>, <code>fugaCutscene</code>, <code>gateCutscene</code>, <code>purpleCutscene</code>). Từng công tắc cutscene riêng và <code>bloomDownsample</code> được chỉnh trong file JSON.
+            Hình ảnh và âm thanh riêng của từng người chơi. Hầu hết đều chỉnh được ngay trong game qua phím <kbd>K</kbd> &mdash; gồm công tắc <strong>Cutscenes</strong> bật/tắt cùng lúc cả 5 cutscene (<code>atomicCutscene</code>, <code>fugaCutscene</code>, <code>gateCutscene</code>, <code>swordCutscene</code>, <code>purpleCutscene</code>). Từng công tắc cutscene riêng và <code>bloomDownsample</code> được chỉnh trong file JSON.
           </p>
           <p class="section-lead lang-zh" style="margin-bottom: 1rem;">
-            个人画面与音效偏好。大部分选项可在游戏中按 <kbd>K</kbd> 调整，包括新的<strong>过场动画 (Cutscenes)</strong> 总开关，可一键同时开关全部四段过场（<code>atomicCutscene</code>、<code>fugaCutscene</code>、<code>gateCutscene</code>、<code>purpleCutscene</code>）；单项过场开关与 <code>bloomDownsample</code> 在 JSON 文件中修改。
+            个人画面与音效偏好。大部分选项可在游戏中按 <kbd>K</kbd> 调整，包括<strong>过场动画 (Cutscenes)</strong> 总开关，可一键同时开关全部五段过场（<code>atomicCutscene</code>、<code>fugaCutscene</code>、<code>gateCutscene</code>、<code>swordCutscene</code>、<code>purpleCutscene</code>）；单项过场开关与 <code>bloomDownsample</code> 在 JSON 文件中修改。
           </p>
 
           <div class="config-group" style="margin-top: 1rem;">
@@ -2748,7 +2940,7 @@
                   <tr>
                     <td><code>wandSkin</code></td>
                     <td><code>"AUTO"</code></td>
-                    <td><code>AUTO</code>, <code>DEFAULT</code>, <code>AQUA_HEARTIA</code>, <code>SHADOW_BLADE</code>, <code>SILENT_WITCH</code></td>
+                    <td><code>AUTO</code>, <code>DEFAULT</code>, <code>AQUA_HEARTIA</code>, <code>SHADOW_BLADE</code>, <code>SILENT_WITCH</code>, <code>COMMAND_STAFF</code></td>
                     <td>
                       <span class="lang-en"><strong>Wand Model</strong> &mdash; chooses your wand appearance, or <code>AUTO</code> to swap with the selected skill.</span>
                       <span class="lang-vi"><strong>Wand Model</strong> &mdash; chọn ngoại hình trượng, hoặc để <code>AUTO</code> tự đổi theo kỹ năng.</span>
@@ -2810,9 +3002,9 @@
                     <td><code>true</code></td>
                     <td><code>true</code> / <code>false</code></td>
                     <td>
-                      <span class="lang-en">Plays the cinematic camera for I am Atomic. Toggled together with the other three by the <strong>Cutscenes</strong> switch in <kbd>K</kbd>.</span>
-                      <span class="lang-vi">Bật góc quay điện ảnh cho I am Atomic. Bật/tắt chung với 3 chiêu kia bằng nút <strong>Cutscenes</strong> trong menu <kbd>K</kbd>.</span>
-                      <span class="lang-zh">开启吾即原子的过场镜头；可随其余三项由 <kbd>K</kbd> 菜单中的<strong>过场动画</strong>总开关一同切换。</span>
+                      <span class="lang-en">Plays the cinematic camera for I am Atomic. Toggled together with the other four by the <strong>Cutscenes</strong> switch in <kbd>K</kbd>.</span>
+                      <span class="lang-vi">Bật góc quay điện ảnh cho I am Atomic. Bật/tắt chung với 4 chiêu kia bằng nút <strong>Cutscenes</strong> trong menu <kbd>K</kbd>.</span>
+                      <span class="lang-zh">开启吾即原子的过场镜头；可随其余四项由 <kbd>K</kbd> 菜单中的<strong>过场动画</strong>总开关一同切换。</span>
                     </td>
                   </tr>
                   <tr>
@@ -2836,13 +3028,23 @@
                     </td>
                   </tr>
                   <tr>
+                    <td><code>swordCutscene</code> <span class="badge-new">New in 1.8.0</span></td>
+                    <td><code>true</code></td>
+                    <td><code>true</code> / <code>false</code></td>
+                    <td>
+                      <span class="lang-en">Plays the cinematic camera for Sword Rain. Controlled together by <strong>Cutscenes</strong> in <kbd>K</kbd>.</span>
+                      <span class="lang-vi">Bật góc quay điện ảnh cho Sword Rain. Bật/tắt chung bằng nút <strong>Cutscenes</strong> trong menu <kbd>K</kbd>.</span>
+                      <span class="lang-zh">开启剑雨的过场镜头；由 <kbd>K</kbd> 菜单中的<strong>过场动画</strong>总开关一同控制。</span>
+                    </td>
+                  </tr>
+                  <tr>
                     <td><code>purpleCutscene</code></td>
                     <td><code>true</code></td>
                     <td><code>true</code> / <code>false</code></td>
                     <td>
-                      <span class="lang-en">Plays the cinematic camera for full Purple. Controlled together with Atomic, Fuga and Silent Gate by <strong>Cutscenes</strong> in <kbd>K</kbd>.</span>
-                      <span class="lang-vi">Bật góc quay điện ảnh cho Purple đầy đủ. Bật/tắt chung cùng Atomic, Fuga và Silent Gate bằng nút <strong>Cutscenes</strong> trong menu <kbd>K</kbd>.</span>
-                      <span class="lang-zh">开启完整紫的过场镜头；与吾即原子、Fuga、静默之门一起受 <kbd>K</kbd> 菜单<strong>过场动画</strong>总开关控制。</span>
+                      <span class="lang-en">Plays the cinematic camera for full Purple. Controlled together with Atomic, Fuga, Silent Gate and Sword Rain by <strong>Cutscenes</strong> in <kbd>K</kbd>.</span>
+                      <span class="lang-vi">Bật góc quay điện ảnh cho Purple đầy đủ. Bật/tắt chung cùng Atomic, Fuga, Silent Gate và Sword Rain bằng nút <strong>Cutscenes</strong> trong menu <kbd>K</kbd>.</span>
+                      <span class="lang-zh">开启完整紫的过场镜头；与吾即原子、Fuga、静默之门和剑雨一起受 <kbd>K</kbd> 菜单<strong>过场动画</strong>总开关控制。</span>
                     </td>
                   </tr>
                   <tr>
@@ -2866,7 +3068,7 @@
                     </td>
                   </tr>
                   <tr>
-                    <td><code>dominionGuide</code> <span class="badge-new">New in 1.7.0</span></td>
+                    <td><code>dominionGuide</code></td>
                     <td><code>true</code></td>
                     <td><code>true</code> / <code>false</code></td>
                     <td>
@@ -2950,17 +3152,17 @@
             <span class="lang-vi">Preset &amp; File JSON Mẫu Đầy Đủ</span>
             <span class="lang-zh">常用预设与完整示例 JSON</span>
           </h2>
-          <p class="section-lead lang-en">Switch tabs below for ready-to-paste snippets or the complete grouped 1.7.0 defaults.</p>
-          <p class="section-lead lang-vi">Chọn tab bên dưới để xem nhanh các preset chép sẵn hoặc toàn bộ cấu hình mặc định 1.7.0 theo nhóm.</p>
-          <p class="section-lead lang-zh">切换下方标签查看即拷即用的预设，或完整的 1.7.0 分组默认配置。</p>
+          <p class="section-lead lang-en">Switch tabs below for ready-to-paste snippets or the complete grouped 1.8.0 defaults.</p>
+          <p class="section-lead lang-vi">Chọn tab bên dưới để xem nhanh các preset chép sẵn hoặc toàn bộ cấu hình mặc định 1.8.0 theo nhóm.</p>
+          <p class="section-lead lang-zh">切换下方标签查看即拷即用的预设，或完整的 1.8.0 分组默认配置。</p>
         </div>
 
         <div class="builder-callout">
           <div class="builder-callout-text">
             <h3>
-              <span class="lang-en">Full Visual Config Builder (All 78 Server + 19 Client Keys)</span>
-              <span class="lang-vi">Trình Tạo Config Trực Quan Đầy Đủ (78 Server + 19 Client Keys)</span>
-              <span class="lang-zh">完整可视化配置生成器（全部 78 项服务端 + 19 项客户端）</span>
+              <span class="lang-en">Full Visual Config Builder (All 90 Server + 20 Client Keys)</span>
+              <span class="lang-vi">Trình Tạo Config Trực Quan Đầy Đủ (90 Server + 20 Client Keys)</span>
+              <span class="lang-zh">完整可视化配置生成器（全部 90 项服务端 + 20 项客户端）</span>
             </h3>
             <p class="lang-en">Edit every cooldown, damage, radius and safety switch visually, then copy or download the complete ready-to-paste JSON file.</p>
             <p class="lang-vi">Chỉnh mọi hồi chiêu, sát thương, bán kính và công tắc an toàn rồi bấm Copy (hoặc tải file) trọn bộ JSON đầy đủ, Ctrl+A Ctrl+V dùng ngay.</p>
@@ -2987,17 +3189,17 @@
             <span class="lang-en">Comfort / Low-End PC</span><span class="lang-vi">Nhẹ máy &amp; giảm chói</span><span class="lang-zh">低配与护眼</span>
           </button>
           <button class="preset-tab-btn" role="tab" data-preset="full-server">
-            <span class="lang-en">Full Server JSON (78)</span><span class="lang-vi">Server JSON đầy đủ (78)</span><span class="lang-zh">服务端完整 JSON (78)</span>
+            <span class="lang-en">Full Server JSON (90)</span><span class="lang-vi">Server JSON đầy đủ (90)</span><span class="lang-zh">服务端完整 JSON (90)</span>
           </button>
           <button class="preset-tab-btn" role="tab" data-preset="full-client">
-            <span class="lang-en">Full Client JSON (19)</span><span class="lang-vi">Client JSON đầy đủ (19)</span><span class="lang-zh">客户端完整 JSON (19)</span>
+            <span class="lang-en">Full Client JSON (20)</span><span class="lang-vi">Client JSON đầy đủ (20)</span><span class="lang-zh">客户端完整 JSON (20)</span>
           </button>
         </div>
 
         <div class="preset-panel active" data-preset-panel="coop">
-          <p class="preset-desc lang-en">Protects builds, teammates and pets across all ten skills with just three lines (Block Dominion enters Safe Mode automatically).</p>
-          <p class="preset-desc lang-vi">Bảo vệ công trình, đồng đội và thú cưng cho cả mười kỹ năng chỉ với ba dòng (Block Dominion tự động vào Chế độ An toàn).</p>
-          <p class="preset-desc lang-zh">只需三行，即可在全部十大技能下保护建筑、队友与宠物（方块支配自动进入安全模式）。</p>
+          <p class="preset-desc lang-en">Protects builds, teammates and pets across all eleven skills with just three lines (Block Dominion enters Safe Mode automatically).</p>
+          <p class="preset-desc lang-vi">Bảo vệ công trình, đồng đội và thú cưng cho cả mười một kỹ năng chỉ với ba dòng (Block Dominion tự động vào Chế độ An toàn).</p>
+          <p class="preset-desc lang-zh">只需三行，即可在全部十一大技能下保护建筑、队友与宠物（方块支配自动进入安全模式）。</p>
           <div class="code-box">
             <div class="code-header">
               <span>config/godwand-server.json (Safe Co-op)</span>
@@ -3038,6 +3240,7 @@
   "atomicTerrainDamage": false,
   "fugaTerrainDamage": false,
   "gateTerrainDamage": false,
+  "swordTerrainDamage": false,
   "blueTerrainDamage": false,
   "redTerrainDamage": false,
   "purpleTerrainDamage": false,
@@ -3065,6 +3268,7 @@
   "atomicCutscene": false,
   "fugaCutscene": false,
   "gateCutscene": false,
+  "swordCutscene": false,
   "purpleCutscene": false,
   "soundVolume": 0.7,
   "cameraShake": 0.0,
@@ -3075,12 +3279,12 @@
         </div>
 
         <div class="preset-panel" data-preset-panel="full-server">
-          <p class="preset-desc lang-en">All 78 server keys in the grouped 1.7.0 layout with default values.</p>
-          <p class="preset-desc lang-vi">Đầy đủ 78 key máy chủ theo bố cục nhóm của 1.7.0 với giá trị mặc định.</p>
-          <p class="preset-desc lang-zh">按 1.7.0 分组排布的全部 78 项服务端默认配置。</p>
+          <p class="preset-desc lang-en">All 90 server keys in the grouped 1.8.0 layout with default values.</p>
+          <p class="preset-desc lang-vi">Đầy đủ 90 key máy chủ theo bố cục nhóm của 1.8.0 với giá trị mặc định.</p>
+          <p class="preset-desc lang-zh">按 1.8.0 分组排布的全部 90 项服务端默认配置。</p>
           <div class="code-box">
             <div class="code-header">
-              <span>config/godwand-server.json (Full 1.7.0 Grouped Layout — 78 Keys)</span>
+              <span>config/godwand-server.json (Full 1.8.0 Grouped Layout — 90 Keys)</span>
               <button class="copy-btn">
                 <span class="lang-en">Copy</span>
                 <span class="lang-vi">Sao chép</span>
@@ -3143,6 +3347,17 @@
   "gateTerrainDamage": true,
   "gateCraterRadius": 3,
 
+  "swordCooldownTicks": 1200,
+  "swordDamage": 40.0,
+  "swordFinisherDamage": 9999.0,
+  "swordFinisherRadius": 24,
+  "swordTargetMode": "hostile",
+  "swordTargetRadius": 224,
+  "swordWaitTicks": 139,
+  "swordSkySwords": 1200,
+  "swordTerrainDamage": true,
+  "swordFissureLength": 160,
+
   "blueCooldownTicks": 60,
   "redCooldownTicks": 80,
   "purpleCooldownTicks": 1200,
@@ -3184,12 +3399,12 @@
         </div>
 
         <div class="preset-panel" data-preset-panel="full-client">
-          <p class="preset-desc lang-en">All 19 client visual and audio keys with default values.</p>
-          <p class="preset-desc lang-vi">Đầy đủ 19 key đồ họa và âm thanh phía client với giá trị mặc định.</p>
-          <p class="preset-desc lang-zh">全部 19 项客户端画面与音效默认配置。</p>
+          <p class="preset-desc lang-en">All 20 client visual and audio keys with default values.</p>
+          <p class="preset-desc lang-vi">Đầy đủ 20 key đồ họa và âm thanh phía client với giá trị mặc định.</p>
+          <p class="preset-desc lang-zh">全部 20 项客户端画面与音效默认配置。</p>
           <div class="code-box">
             <div class="code-header">
-              <span>config/godwand-client.json (Full 19 Keys)</span>
+              <span>config/godwand-client.json (Full 20 Keys)</span>
               <button class="copy-btn">
                 <span class="lang-en">Copy</span>
                 <span class="lang-vi">Sao chép</span>
@@ -3206,6 +3421,7 @@
   "atomicCutscene": true,
   "fugaCutscene": true,
   "gateCutscene": true,
+  "swordCutscene": true,
   "blueRedThirdPerson": false,
   "purpleCutscene": true,
   "soundVolume": 1.0,
@@ -3274,17 +3490,17 @@
             <span class="lang-vi">Tích Hợp AI &amp; Trợ Lý Ảo</span>
             <span class="lang-zh">AI 与大语言模型集成</span>
           </h2>
-          <p class="section-lead lang-en">Plain-text reference files and a 1-click button to share God Wand 1.7.0 documentation with AI assistants.</p>
-          <p class="section-lead lang-vi">Tập tin văn bản thuần và nút bấm 1 chạm để gửi toàn bộ tài liệu God Wand 1.7.0 cho trợ lý AI.</p>
-          <p class="section-lead lang-zh">纯文本知识库与一键复制按钮，方便将 God Wand 1.7.0 完整说明提供给 AI 助手。</p>
+          <p class="section-lead lang-en">Plain-text reference files and a 1-click button to share God Wand 1.8.0 documentation with AI assistants.</p>
+          <p class="section-lead lang-vi">Tập tin văn bản thuần và nút bấm 1 chạm để gửi toàn bộ tài liệu God Wand 1.8.0 cho trợ lý AI.</p>
+          <p class="section-lead lang-zh">纯文本知识库与一键复制按钮，方便将 God Wand 1.8.0 完整说明提供给 AI 助手。</p>
         </div>
 
         <div class="cards-grid">
           <div class="card">
             <div class="card-title">1-Click Copy AI Context</div>
-            <p class="lang-en">Click <strong>Copy for AI</strong> in the top bar or banner to copy the full 1.7.0 reference to your clipboard, ready to paste into ChatGPT, Claude, or Gemini.</p>
-            <p class="lang-vi">Bấm nút <strong>Hỏi AI</strong> ở thanh trên cùng hoặc banner để chép toàn bộ tài liệu 1.7.0 vào bộ nhớ tạm, sẵn sàng dán vào ChatGPT, Claude hoặc Gemini.</p>
-            <p class="lang-zh">点击顶部或横幅中的<strong>复制给 AI</strong> 按钮，即可复制完整 1.7.0 文档，直接粘贴给 ChatGPT、Claude 或 Gemini。</p>
+            <p class="lang-en">Click <strong>Copy for AI</strong> in the top bar or banner to copy the full 1.8.0 reference to your clipboard, ready to paste into ChatGPT, Claude, or Gemini.</p>
+            <p class="lang-vi">Bấm nút <strong>Hỏi AI</strong> ở thanh trên cùng hoặc banner để chép toàn bộ tài liệu 1.8.0 vào bộ nhớ tạm, sẵn sàng dán vào ChatGPT, Claude hoặc Gemini.</p>
+            <p class="lang-zh">点击顶部或横幅中的<strong>复制给 AI</strong> 按钮，即可复制完整 1.8.0 文档，直接粘贴给 ChatGPT、Claude 或 Gemini。</p>
           </div>
           <div class="card">
             <div class="card-title"><code>llms.txt</code></div>
@@ -3294,15 +3510,15 @@
           </div>
           <div class="card">
             <div class="card-title"><code>llms-full.txt</code></div>
-            <p class="lang-en">Complete plain-text guide with every 1.7.0 skill, advancement and config key (with defaults and ranges) at <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>.</p>
-            <p class="lang-vi">Tài liệu đầy đủ dạng văn bản thuần gồm mọi kỹ năng, thành tựu và toàn bộ key cấu hình 1.7.0 (kèm mặc định và giới hạn) tại <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>.</p>
-            <p class="lang-zh">完整纯文本知识库，涵盖 1.7.0 全部技能、成就及所有配置项的默认值与范围，位于 <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>。</p>
+            <p class="lang-en">Complete plain-text guide with every 1.8.0 skill, advancement and config key (with defaults and ranges) at <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>.</p>
+            <p class="lang-vi">Tài liệu đầy đủ dạng văn bản thuần gồm mọi kỹ năng, thành tựu và toàn bộ key cấu hình 1.8.0 (kèm mặc định và giới hạn) tại <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>.</p>
+            <p class="lang-zh">完整纯文本知识库，涵盖 1.8.0 全部技能、成就及所有配置项的默认值与范围，位于 <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>。</p>
           </div>
         </div>
       </section>
 
       <footer class="doc-footer">
-        <div>God Wand 1.7.1 Documentation &bull; <a href="https://hyisnoob.featurebase.app" target="_blank" rel="noopener noreferrer">Suggest Your Ideas</a></div>
+        <div>God Wand 1.8.0 Documentation &bull; <a href="https://hyisnoob.featurebase.app" target="_blank" rel="noopener noreferrer">Suggest Your Ideas</a></div>
         <div>MIT License (Java Code) &bull; All Rights Reserved (Audio &amp; Visual Assets)</div>
       </footer>
       </div><!-- /.content-inner -->

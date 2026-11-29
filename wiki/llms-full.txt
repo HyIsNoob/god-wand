@@ -1,6 +1,6 @@
-# God Wand v1.7.1 — Complete Knowledge Base & Configuration Reference
+# God Wand v1.8.0 — Complete Knowledge Base & Configuration Reference
 
-This document is the complete plain-text reference for the Minecraft mod **God Wand** (version 1.7.1).
+This document is the complete plain-text reference for the Minecraft mod **God Wand** (version 1.8.0).
 Reminder: 20 game ticks = 1 second.
 
 ## Flash Warning
@@ -10,13 +10,13 @@ This mod contains intense flashing lights and visual effects that may trigger se
 
 ## 1. Overview & Supported Versions
 
-One wand (`godwand:god_wand`). Ten skills. Install God Wand on both the client and the server.
+One wand (`godwand:god_wand`). Eleven skills across a multi-page Skill Wheel (10 per page). Install God Wand on both the client and the server.
 10 builds:
-- Minecraft 1.21.1: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.7.1.jar`, `godwand-neoforge-1.7.1.jar`, Java 21)
-- Minecraft 1.20.1: Fabric (+ Fabric API) & Forge (`godwand-fabric-1.20.1-1.7.1.jar`, `godwand-forge-1.20.1-1.7.1.jar`, Java 17)
-- Minecraft 1.21.11: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.21.11-1.7.1.jar`, `godwand-neoforge-1.21.11-1.7.1.jar`, Java 21)
-- Minecraft 26.1.2: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.1.2-1.7.1.jar`, `godwand-neoforge-26.1.2-1.7.1.jar`, Java 25)
-- Minecraft 26.3: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.3-1.7.1.jar`, `godwand-neoforge-26.3-1.7.1.jar`, Java 25)
+- Minecraft 1.21.1: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.8.0.jar`, `godwand-neoforge-1.8.0.jar`, Java 21)
+- Minecraft 1.20.1: Fabric (+ Fabric API) & Forge (`godwand-fabric-1.20.1-1.8.0.jar`, `godwand-forge-1.20.1-1.8.0.jar`, Java 17)
+- Minecraft 1.21.11: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.21.11-1.8.0.jar`, `godwand-neoforge-1.21.11-1.8.0.jar`, Java 21)
+- Minecraft 26.1.2: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.1.2-1.8.0.jar`, `godwand-neoforge-26.1.2-1.8.0.jar`, Java 25)
+- Minecraft 26.3: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.3-1.8.0.jar`, `godwand-neoforge-26.3-1.8.0.jar`, Java 25)
 
 Compatible with Iris, Oculus, and OptiFine shaderpacks (extra shaderpack optional) and animation mods (Emotecraft, Better Combat, Not Enough Animations, Yes Steve Model).
 
@@ -28,11 +28,11 @@ Unlocks automatically in the recipe book upon obtaining a Nether Star.
 
 ---
 
-## 2. What's New in 1.7.1
-1. **New Wand Skin — Command Staff *(Requested by PiuPiu2097)*:** Burgundy metallic staff holding an animated Minecraft Command Block in a right-side open frame. Now the AUTO default for **Block Dominion**, and selectable manually in the K menu.
-2. **New Block Dominion Move — Sky Pillar (`2x Shift`):** Double-tap Shift on the ground with 4+ blocks to raise a temporary stone column beneath your feet (up to 48 blocks). Double-tap Shift again at any height to stop and perch (or again to recall), press Space to vault off, or Double-tap Space to recall all pillar blocks straight into **Block Wings**. Works cleanly in Safe Mode without leaving clutter.
-3. **Glowing Edge Pulses, Flat Atomic Crater & Named-Mob Fix:** Crisp glowing edge-outline pulses sweep across full 48/48 Block Wings, shields/parries, Volley charge, Monolith Cage, and Sky Pillar. **I am Atomic** now leaves a clean, completely flat circular crater without the central pillar. Removed the name-tag immunity from `spellTargets: "no_pets"` so modded elites/bosses with automatic custom names take damage normally (tamed animals and leashed mobs remain protected).
-4. **Polish & Bugfixes:** Gently see-through first-person Block Dominion shields, mob-sized Monolith Cages, 3D wall/pillar block pickup, Purple/Blue/Red visibility fixes with Iris/Oculus/OptiFine shaders & reloads, smoother idle Block Wings FPS, NeoForge 1.21.11 & 26.1.2 wing camera alignment fixes, Nether/cave slams & dimension travel fixes, Spatial Path Phantom/Evoker Fang/grass-bridge fixes, Silent Gate left-side visual fix, and **Punchy!** bare-hand compatibility.
+## 2. What's New in 1.8.0 (100K Downloads Milestone!)
+1. **New Skill #11 — Sword Rain:** Rise into a darkened night sky as celestial portals open behind you and summon up to 1,200 golden spirit swords, aim and right-click to unleash a storm of blades across the battlefield, and finish with **開天 (Heaven-Cleaving Blade)** — carving massive craters and a blazing fissure across the ground with its own soundtrack and cutscene. Includes 10 new server config keys (`sword*`) and `swordCutscene` on the client.
+2. **Multi-Page Skill Wheel:** Fits 10 skills per page — Page 1 holds skills 1–10 and Page 2 opens with **Sword Rain**. Switch pages using your scroll wheel, the `< / >` arrows in the center, or `A` / `D` / Arrow keys / `Tab`.
+3. **Block Wings PvP Balance:** Slamming down with **Meteor Dive** or **Hero Landing** now starts Block Dominion's cooldown right away (`blockDominionLandingCooldown: true`), and server owners can set a flight time limit (`blockDominionWingMaxTicks`, `0` = unlimited) so players cannot stay in the sky forever.
+4. **Mac, Shaders, 3D Skin Layers & Server Config Fixes:** Fixed Purple effects being invisible and Fuga turning pure white on macOS; improved frame rate during Purple cutscenes and movement with shaderpacks; moved Block Wings slightly further off the player's back for **3D Skin Layers** compatibility; and updated `disabledSkills` to accept regular names like `"I am Atomic"`, `"Block Dominion"`, or `"Sword Rain"` (logging a helpful warning if a name is misspelled).
 5. **Community Feedback Board:** Suggest and vote on new ideas at https://hyisnoob.featurebase.app.
 
 ---
@@ -40,26 +40,26 @@ Unlocks automatically in the recipe book upon obtaining a Nether Star.
 ## 3. Controls & Commands
 
 ### Controls
-- **Hold V:** Open skill wheel (10 skills). You can also bind **Next skill** and **Previous skill** in Options -> Controls -> Key Binds -> God Wand (for keyboard or gamepad).
-- **Right-Click:** Use selected skill (tap/hold to charge; command Silent Gate while waiting; hold for Red in Purple mode; fire blocks or hold for a rapid volley in Block Dominion).
+- **Hold V:** Open the multi-page Skill Wheel (10 skills per page; scroll, click `< / >`, or press `A`/`D`/`←`/`→`/`Tab` to switch pages). You can also bind **Next skill** and **Previous skill** in Options -> Controls -> Key Binds -> God Wand (for keyboard or gamepad).
+- **Right-Click:** Use selected skill (tap/hold to charge; command Silent Gate or Sword Rain while waiting; hold for Red in Purple mode; fire blocks or hold for a rapid volley in Block Dominion).
 - **Left-Click:**
   - In **Purple**: hold for Blue; hold together with Right-Click for Purple sphere.
-  - In **Block Dominion**: `Shift + Left-Click` toggles it on/off; Left-Click lifts a block, pulls up to 24 blocks from the ground (aiming at air), or traps a mob in a Monolith Cage (8 blocks).
+  - In **Block Dominion**: `Shift + Left-Click` toggles it on/off; Left-Click lifts a block, pulls up to 24 blocks from the ground/walls/pillars (aiming at air), or traps a mob in a Monolith Cage (8 blocks).
   - In all other modes: normal melee attack dealing 5 damage.
 - **Double-tap Space (Block Dominion, 6+ blocks):** Spread or fold Block Wings (`Shift + Space` switches Hover/Glide, `Ctrl` or `Space` boosts, `Shift + Right-Click` rains blocks down, look straight down while flying for Meteor Dive).
 - **Double-tap Shift (Block Dominion, 4+ blocks):** Raise, stop, or recall a temporary **Sky Pillar** (4–48 blocks). Press `Space` to vault off, or `Double-tap Space` to recall all pillar blocks straight into Block Wings.
 - **K:** Open settings menu (wand appearance, Cutscenes, Skill Sounds volume, Skill HUD, Controls Guide, Bare Hand, Red Recoil, Purple: Third Person, visual effects).
-- **Shift:** Form temporary bridge in Spatial Path; cancel Silent Gate while forming; cancel charging Red.
-- **Esc or F5 during a cutscene:** Skip the cutscene camera.
+- **Shift:** Form temporary bridge in Spatial Path; cancel Silent Gate while forming, Sword Rain while waiting, or charging Red.
+- **Esc or F5 during a cutscene:** Skip the cutscene camera (`Esc` also cancels Sword Rain while waiting).
 
 ### Admin Commands
-- `/godwand lock <skill>` (OP Level 2): Lock held wand to one skill (`spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`).
+- `/godwand lock <skill>` (OP Level 2): Lock held wand to one skill (`spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`).
 - `/godwand unlock` (OP Level 2): Unlock held wand.
 - `/godwand reset_cooldowns [players]` (OP Level 4): Clear all skill cooldowns immediately.
 
 ---
 
-## 4. Ten Skills
+## 4. Eleven Skills
 
 ### 1. Spatial Path
 Temporary tunnel through solid terrain; blocks return behind you without breaking attached decorations or losing falling blocks (sand/gravel). Deflects incoming projectiles and pushes nearby mobs/players away. Hold Shift to create a temporary bridge across gaps. Cooldown: 1 s (20 ticks).
@@ -77,7 +77,7 @@ Hold right-click 7 seconds to summon a black hole and massive 120-block blast. E
 4-tier high-speed piercing stone projectile that explodes on block impact. Auto appearance: Aqua Heartia. Cooldown: 2 s / 4 s / 7 s / 11 s (`[40, 80, 140, 220]` ticks).
 
 ### 6. I am Atomic
-Hold right-click with invulnerability as a fortress rises and energy gathers into your sword; release during the dark heartbeat pause to detonate a 98-block light column (9,999 center damage, 15 shockwave damage, clears water/lava). Release early to cancel. Auto appearance: Shadow Blade. Has its own cutscene. Cooldown: 60 s (1200 ticks).
+Hold right-click with invulnerability as a fortress rises and energy gathers into your sword; release during the dark heartbeat pause to detonate a 98-block light column (9,999 center damage, 15 shockwave damage, flat circular crater, clears water/lava). Release early to cancel. Auto appearance: Shadow Blade. Has its own cutscene. Cooldown: 60 s (1200 ticks).
 
 ### 7. Fuga
 Hold right-click to gather fire and draw a bow of flame; release to fire an arrow that turns into a phoenix, summoning a falling meteor and fire pillar (9,999 core damage) that burns and slows enemies beneath. Release early to cancel. Has its own cutscene. Cooldown: 60 s (1200 ticks).
@@ -108,16 +108,24 @@ Lift and command up to `blockDominionCapacity` (48 default, 4–96) nearby block
 - **Turn on & gather:** Press **Shift + Left-click** to activate or deactivate. Left-click a block to lift it into orbit, or left-click the air to pull up to 24 exposed blocks from surrounding ground, walls, or pillars at once.
 - **Sky Pillar (`2x Shift`):** Double-tap **Shift** on the ground with 4+ blocks to raise a temporary stone column beneath your feet (up to 48 blocks high) for escaping mobs or launching high into the air. Double-tap **Shift** again at any height to stop and perch (or again to recall), press **Space** to vault off, or **Double-tap Space** to pull all pillar blocks straight into **Block Wings**.
 - **Block Wings & Flyby Wing Slash:** **Double-tap Space** (with 6+ blocks) to form Block Wings. Press **Shift + Space** to switch between **Hover** and **Glide**, hold **Ctrl** or **Space** to boost, or hold **Shift + Right-click** to rain blocks down on enemies below. Flying past mobs at high speed slashes right through them with your wings.
-- **Hero Landing & 3-Tier Meteor Dive:** Landing from flight sends a shockwave that throws nearby ground blocks into the air before slamming them back down. Looking straight down while flying enters a dive — wings fold tighter the higher you dive, building through three impact tiers up to a volcanic **Cataclysm** crash. Nearby multiplayer players also feel the shockwave based on distance.
+- **Hero Landing & 3-Tier Meteor Dive:** Landing from flight sends a shockwave that throws nearby ground blocks into the air before slamming them back down. Looking straight down while flying enters a dive — wings fold tighter the higher you dive, building through three impact tiers up to a volcanic **Cataclysm** crash. Nearby multiplayer players also feel the shockwave based on distance. By default (`blockDominionLandingCooldown: true`), slamming down from wings immediately triggers cooldown; server owners can also cap wing flight time via `blockDominionWingMaxTicks`.
 - **Monolith Cage:** Left-click a mob (uses 8 blocks) to lift and lock it in mid-air inside a stone cage (scaled dynamically for large mobs and bosses), then skewer it from six sides with stone lances.
 - **Block Shots, Volley & Passive Shield:** Right-click to fire a single block, or hold right-click for a rapid volley (base damage `blockDominionDamage` = 45.0, splash `blockDominionBlastRadius` = 2.5, crater `blockDominionCraterRadius` = 1.8, speed `blockDominionProjectileSpeed` = 3.2). Orbiting blocks automatically shield you (gently see-through in first-person view) and reflect projectiles back at the attacker — heavier hits consume more blocks, and attacks stronger than your remaining blocks break through your guard.
 - **Safe Mode:** When `terrainDamage: false` or `blockDominionTerrainDamage: false`, Block Dominion summons temporary blocks instead of taking or breaking world blocks, deals damage with no craters or terrain upheaval, and vanishes cleanly when turned off.
-- **Cooldown:** `blockDominionCooldownTicks` (4 s / 80 ticks) after turning Block Dominion off.
+- **Cooldown:** `blockDominionCooldownTicks` (4 s / 80 ticks) after turning Block Dominion off, dive-landing, or reaching wing flight limit.
+
+### 11. Sword Rain *(New in 1.8.0 — 100K Downloads Milestone!)*
+Found on **Page 2 of the Skill Wheel** (hold `V` and scroll, click `< / >`, or press `A`/`D`/`←`/`→`/`Tab`):
+- **Summon the storm:** Right-click to rise into a darkened night sky as celestial portals open behind you and summon up to `swordSkySwords` (1,200 default, 500–1,300) golden spirit swords.
+- **Unleash:** Aim and **right-click again** (or wait `swordWaitTicks`, ~7 s) to launch waves of spirit blades across the battlefield (dealing `swordDamage` = 40.0 each within `swordTargetRadius` = 224 blocks), skewering enemies from every angle and leaving blades planted in the ground.
+- **開天 (Heaven-Cleaving Blade):** The storm converges into a colossal falling finisher blade dealing `swordFinisherDamage` (9,999.0) within `swordFinisherRadius` (24 blocks) and carving smouldering craters plus a blazing ground fissure up to `swordFissureLength` (160 blocks) long when terrain damage is enabled. Accompanied by its own two-stage soundtrack and full cutscene.
+- **Cancel early:** Sneak (`Shift`) or press `Esc` while waiting to call off the cast.
+- **Cooldown:** `swordCooldownTicks` (60 s / 1200 ticks) after Sword Rain finishes.
 
 ---
 
 ## 5. Cutscenes
-I am Atomic, Fuga, Silent Gate and Purple each have their own cutscene and soundtrack. Press Esc or F5 to skip the camera. The settings menu (K) has one Cutscenes switch that toggles all four at once; individual switches (`atomicCutscene`, `fugaCutscene`, `gateCutscene`, `purpleCutscene`) are in `config/godwand-client.json`.
+I am Atomic, Fuga, Silent Gate, Purple, and Sword Rain each have their own cutscene and soundtrack. Press Esc or F5 to skip the camera. The settings menu (K) has one Cutscenes switch that toggles all five at once; individual switches (`atomicCutscene`, `fugaCutscene`, `gateCutscene`, `swordCutscene`, `purpleCutscene`) are in `config/godwand-client.json`.
 
 ---
 
@@ -138,11 +146,11 @@ Parent tree:
     - `godwand:red` — **Reversal** (Task, parent `blue`): Fire Red.
       - `godwand:purple` — **Imaginary Mass** (Goal, parent `red`): Fire Red into a Blue before it is ready (Small Purple), or fire a Purple sphere.
       - `godwand:purple_kill` — **Nah, I'd Win** (Challenge, parent `red`): Take something down with a full Purple detonation.
-  - `godwand:use_9` — **Sovereign of Stone** (Task, parent `root`) [New in 1.7.1]: Awaken Block Dominion.
+  - `godwand:use_9` — **Sovereign of Stone** (Task, parent `root`): Awaken Block Dominion.
 
 ---
 
-## 7. Server Configuration (`config/godwand-server.json` — 78 Keys)
+## 7. Server Configuration (`config/godwand-server.json` — 90 Keys)
 
 On a server, lives in the server's `config/` folder; in single-player, in the game's `config/` folder (reopening a single-player world picks up edits). Existing files automatically receive new keys while preserving custom values.
 
@@ -151,7 +159,7 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `cooldownMultiplier`: default `1.0`, range `0.1` to `10.0` — Multiplies every skill cooldown at once.
 - `damageMultiplier`: default `1.0`, range `0.0` to `100.0` — Multiplies spell damage for every skill at once.
 - `dimensionBlacklist`: default `[]`, range `String[]` — Dimension IDs where the wand cannot be used.
-- `disabledSkills`: default `[]`, range `String[]` (skill IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`) — Turns specific skills off server-wide (server config only, not in the K menu), e.g. `["fuga", "atomic"]`. Disabled skills are hidden from the skill wheel, cannot be selected or cast, and show a notice that the skill is turned off on the server. Wands currently set to a disabled skill automatically switch to an enabled skill (admin-locked wands keep their lock). Listing all 10 skills is ignored so wands never become unusable.
+- `disabledSkills`: default `[]`, range `String[]` (skill IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`; also accepts regular display names like `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, case-insensitive) — Turns specific skills off server-wide (server config only, not in the K menu), e.g. `["fuga", "atomic"]` or `["Sword Rain"]`. Warns in the server log if a name is misspelled. Disabled skills are hidden from the skill wheel, cannot be selected or cast, and show a notice that the skill is turned off on the server. Wands currently set to a disabled skill automatically switch to an enabled skill (admin-locked wands keep their lock). Listing all 11 skills is ignored so wands never become unusable.
 
 ### Terrain and Safety (3 keys)
 - `terrainDamage`: default `true`, range `boolean` — Master switch. When `false`, no skill breaks or lifts blocks (including Earth Drill/Supernova block lift and Singularity block pulling), and Block Dominion enters Safe Mode (summoning temporary blocks without breaking or taking world blocks). Spatial Path's auto-restoring path still works. When `true`, each skill's own switch decides.
@@ -240,23 +248,35 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `purpleNeedsFullRed`: default `true`, range `boolean` — Full Purple requires a fully charged Red (false allows any Red into a ready Blue).
 
 ### 10. Block Dominion (9 keys)
-- `blockDominionCooldownTicks` [New in 1.7.1]: default `80` (4.0 s), range `0` to `72000` ticks — Cooldown after turning Block Dominion off, dive-landing, or wing flight expiry.
-- `blockDominionCapacity` [New in 1.7.1]: default `48`, range `4` to `96` blocks — Maximum number of orbiting blocks you can control at once.
-- `blockDominionDamage` [New in 1.7.1]: default `45.0`, range `0.0` to `1,000,000.0` — Base damage for fired blocks, Hero Landing, Meteor Dive, wing slashes, and Monolith Cage.
-- `blockDominionBlastRadius` [New in 1.7.1]: default `2.5`, range `0.0` to `16.0` blocks — Splash damage radius when fired blocks hit.
-- `blockDominionCraterRadius` [New in 1.7.1]: default `1.8`, range `0.0` to `8.0` blocks — Crater radius when fired blocks hit (requires `terrainDamage` and `blockDominionTerrainDamage` enabled).
-- `blockDominionProjectileSpeed` [New in 1.7.1]: default `3.2`, range `0.5` to `10.0` — Flight speed of fired blocks.
-- `blockDominionTerrainDamage` [New in 1.7.1]: default `true`, range `boolean` — When `false`, enters Safe Mode: summons temporary blocks without taking or breaking any world blocks, leaves no craters, and vanishes cleanly when turned off.
-- `blockDominionWingMaxTicks` [New in 1.7.2]: default `0` (unlimited), range `0` to `72000` ticks — Max continuous Block Wings flight duration before auto-folding wings and triggering cooldown.
-- `blockDominionLandingCooldown` [New in 1.7.2]: default `true`, range `boolean` — Starts Block Dominion cooldown immediately when slamming down from Block Wings (Meteor Dive or Hero Landing).
+- `blockDominionCooldownTicks`: default `80` (4.0 s), range `0` to `72000` ticks — Cooldown after turning Block Dominion off, dive-landing, or wing flight expiry.
+- `blockDominionCapacity`: default `48`, range `4` to `96` blocks — Maximum number of orbiting blocks you can control at once.
+- `blockDominionDamage`: default `45.0`, range `0.0` to `1,000,000.0` — Base damage for fired blocks, Hero Landing, Meteor Dive, wing slashes, and Monolith Cage.
+- `blockDominionBlastRadius`: default `2.5`, range `0.0` to `16.0` blocks — Splash damage radius when fired blocks hit.
+- `blockDominionCraterRadius`: default `1.8`, range `0.0` to `8.0` blocks — Crater radius when fired blocks hit (requires `terrainDamage` and `blockDominionTerrainDamage` enabled).
+- `blockDominionProjectileSpeed`: default `3.2`, range `0.5` to `10.0` — Flight speed of fired blocks.
+- `blockDominionTerrainDamage`: default `true`, range `boolean` — When `false`, enters Safe Mode: summons temporary blocks without taking or breaking any world blocks, leaves no craters, and vanishes cleanly when turned off.
+- `blockDominionWingMaxTicks` [New in 1.8.0]: default `0` (unlimited), range `0` to `72000` ticks — Max continuous Block Wings flight duration before auto-folding wings and triggering cooldown.
+- `blockDominionLandingCooldown` [New in 1.8.0]: default `true`, range `boolean` — Starts Block Dominion cooldown immediately when slamming down from Block Wings (Meteor Dive or Hero Landing).
+
+### 11. Sword Rain (10 keys — New in 1.8.0)
+- `swordCooldownTicks` [New in 1.8.0]: default `1200` (60.0 s), range `0` to `72000` ticks — Cooldown after Sword Rain finishes.
+- `swordDamage` [New in 1.8.0]: default `40.0`, range `0.0` to `1,000,000.0` — Damage per spirit sword during the storm barrage.
+- `swordFinisherDamage` [New in 1.8.0]: default `9999.0`, range `0.0` to `1,000,000.0` — Damage of the colossal 開天 (Heaven-Cleaving Blade) finisher.
+- `swordFinisherRadius` [New in 1.8.0]: default `24`, range `0` to `48` blocks — Impact blast and crater radius of the finisher.
+- `swordTargetMode` [New in 1.8.0]: default `"hostile"`, values `"hostile"` | `"all"` — Which creatures the sword storm aims at (still respects `spellTargets` and `pvp` on hit).
+- `swordTargetRadius` [New in 1.8.0]: default `224`, range `8` to `256` blocks — Target search radius around the caster.
+- `swordWaitTicks` [New in 1.8.0]: default `139` (~7.0 s), range `40` to `1200` ticks — Standby wait time for your right-click command before launching automatically.
+- `swordSkySwords` [New in 1.8.0]: default `1200`, range `500` to `1300` — Total golden spirit swords summoned in the sky (lower for smoother FPS).
+- `swordTerrainDamage` [New in 1.8.0]: default `true`, range `boolean` — Allows Sword Rain craters and the blazing ground fissure (requires `terrainDamage: true`).
+- `swordFissureLength` [New in 1.8.0]: default `160`, range `8` to `160` blocks — Length of the blazing ground fissure carved by the finisher.
 
 ---
 
-## 8. Client Configuration (`config/godwand-client.json` — 19 Keys)
+## 8. Client Configuration (`config/godwand-client.json` — 20 Keys)
 
-Most options are also in the in-game settings menu (**K**). The **Cutscenes** switch in the K menu toggles `atomicCutscene`, `fugaCutscene`, `gateCutscene` and `purpleCutscene` all at once.
+Most options are also in the in-game settings menu (**K**). The **Cutscenes** switch in the K menu toggles `atomicCutscene`, `fugaCutscene`, `gateCutscene`, `swordCutscene`, and `purpleCutscene` all at once.
 
-- `wandSkin`: default `"AUTO"`, values `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH, COMMAND_STAFF (Command Staff, default for Block Dominion, requested by PiuPiu2097)` — Wand Model.
+- `wandSkin`: default `"AUTO"`, values `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH` | `COMMAND_STAFF` (Command Staff, default for Block Dominion, requested by PiuPiu2097) — Wand Model.
 - `postEffects`: default `true`, range `boolean` — Post Shaders.
 - `impactFrames`: default `true`, range `boolean` — Impact Frames.
 - `cameraFov`: default `true`, range `boolean` — Dynamic FOV.
@@ -265,11 +285,12 @@ Most options are also in the in-game settings menu (**K**). The **Cutscenes** sw
 - `atomicCutscene`: default `true`, range `boolean` — I am Atomic cutscene (JSON per-skill switch).
 - `fugaCutscene`: default `true`, range `boolean` — Fuga cutscene (JSON per-skill switch).
 - `gateCutscene`: default `true`, range `boolean` — Silent Gate cutscene (JSON per-skill switch).
+- `swordCutscene` [New in 1.8.0]: default `true`, range `boolean` — Sword Rain cutscene (JSON per-skill switch).
 - `blueRedThirdPerson`: default `false`, range `boolean` — Purple: Third Person (auto third-person while casting Blue/Red).
 - `purpleCutscene`: default `true`, range `boolean` — Purple cutscene (JSON per-skill switch).
 - `soundVolume`: default `1.0`, range `0.0` to `1.0` — Skill Sounds volume slider (mod sounds only).
 - `skillHud`: default `true`, range `boolean` — Skill HUD (Blue/Red crosshair rings and Block Dominion block counter).
-- `dominionGuide` [New in 1.7.1]: default `true`, range `boolean` — Controls Guide (compact Block Dominion controls guide in the bottom-left corner, independent from `skillHud`).
+- `dominionGuide`: default `true`, range `boolean` — Controls Guide (compact Block Dominion controls guide in the bottom-left corner, independent from `skillHud`).
 - `bareHand`: default `true`, range `boolean` — Bare Hand (first-person bare hand for Purple and Fuga).
 - `redRecoil`: default `true`, range `boolean` — Red Recoil (charged Red pushes shooter backward).
 - `cameraShake`: default `1.0`, range `0.0` to `1.0` — Camera Shake intensity.
@@ -279,5 +300,5 @@ Most options are also in the in-game settings menu (**K**). The **Cutscenes** sw
 ---
 
 ## 9. Terrain Presets (`docs/config-presets/`)
-- `preserve-terrain.json`: Disables permanent craters and block lifting so spells only damage creatures without changing the world (`"terrainDamage": false` does this for all 10 skills in one line and puts Block Dominion into Safe Mode).
-- `reversible-block-effects.json`: Keeps Earth Drill and Supernova lifting blocks temporarily (restoring them afterward) while disabling permanent terrain damage and enabling Block Dominion Safe Mode.
+- `preserve-terrain.json`: Disables permanent craters and block lifting so spells only damage creatures without changing the world (`"terrainDamage": false` does this for all 11 skills in one line and puts Block Dominion into Safe Mode).
+- `reversible-block-effects.json`: Keeps Earth Drill and Supernova lifting blocks temporarily (restoring them afterward) while disabling permanent terrain damage (including Sword Rain) and enabling Block Dominion Safe Mode.

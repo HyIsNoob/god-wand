@@ -1,38 +1,39 @@
-# God Wand 1.7.1
+# God Wand 1.8.0
 
-> God Wand is a Minecraft magic mod with one wand and ten skills: Spatial Path, Singularity, Earth Drill, Supernova, Stone Cannon, I am Atomic, Fuga, Silent Gate, Purple, and Block Dominion. Version 1.7.1 adds the Command Staff wand model (Requested by PiuPiu2097, AUTO default for Block Dominion), the Sky Pillar move (2x Shift, up to 48 blocks — stop anytime, vault off, or launch straight into Block Wings), glowing edge-outline pulses across Block Dominion formations, flat circular I am Atomic crater, see-through 1st-person Block Dominion shields, mob-sized Monolith Cages, named-mob mod compatibility (no_pets spares tamed & leashed mobs only), Purple/Blue/Red shader fixes, smoother idle Block Wings, NeoForge 1.21.11 & 26.1.2 wing camera alignment fixes, and Punchy! compatibility. Available across 10 builds (Fabric & NeoForge for 1.21.1, 1.21.11, 26.1.2, and 26.3; Fabric & Forge for 1.20.1).
+> God Wand is a Minecraft magic mod with one wand and eleven skills: Spatial Path, Singularity, Earth Drill, Supernova, Stone Cannon, I am Atomic, Fuga, Silent Gate, Purple, Block Dominion, and Sword Rain. Version 1.8.0 celebrates 100,000 downloads with Skill #11 **Sword Rain** (on Page 2 of the new multi-page Skill Wheel — summon up to 1,200 golden spirit swords under a darkened night sky and finish with 開天 Heaven-Cleaving Blade), plus Block Wings PvP balance options (`blockDominionWingMaxTicks` and `blockDominionLandingCooldown`), macOS graphics fixes for Purple and Fuga, smoother Purple frame rates with shaderpacks, 3D Skin Layers clearance on Block Wings, and easier `disabledSkills` name matching (accepting regular names like `"I am Atomic"` or `"Sword Rain"`). Available across 10 builds (Fabric & NeoForge for 1.21.1, 1.21.11, 26.1.2, and 26.3; Fabric & Forge for 1.20.1).
 
 ## Flash Warning
 This mod contains intense flashing lights and visual effects that may trigger seizures in people with photosensitive epilepsy. Impact Frames, Sky Blackout, Cutscenes and Camera Shake can be disabled in the in-game settings menu (K).
 
 ## Documentation Files
-- [Full LLM Knowledge Base](llms-full.txt): Complete plain-text guide with all ten skills, Purple & Block Dominion mechanics, cutscenes, all 16 advancements, presets, and every server (78 keys) and client (19 keys) config option with defaults and allowed ranges.
+- [Full LLM Knowledge Base](llms-full.txt): Complete plain-text guide with all eleven skills, Purple, Block Dominion & Sword Rain mechanics, cutscenes, all 16 advancements, presets, and every server (90 keys) and client (20 keys) config option with defaults and allowed ranges.
 - [Official Web Wiki](https://god-wand-wiki.vercel.app/): Interactive trilingual (English / Vietnamese / Simplified Chinese) wiki with dark/light theme, visual Config Builder, search, and copy buttons.
 - [Suggest Your Ideas (Featurebase)](https://hyisnoob.featurebase.app): Submit and vote on ideas for upcoming God Wand skills, wands, and improvements.
 - [CurseForge Page](https://www.curseforge.com/minecraft/mc-mods/god-wand): Mod downloads and release notes.
 - [GitHub Repository](https://github.com/HyIsNoob/god-wand): Source code and issue tracker.
 
-## Ten Skills
+## Eleven Skills
 - **1. Spatial Path:** Temporary tunnel through solid terrain; blocks restore behind you (including sand/gravel); shields projectiles; hold Shift for a temporary bridge. Cooldown: 1 s (20 ticks).
 - **2. Singularity:** 3-tier gravity orb pulling enemies and blocks; right-click again to collapse early; terrain restores afterward. Cooldown: 3 s / 6 s / 10 s.
 - **3. Earth Drill:** 4-tier spinning drill of lifted blocks slammed into the ground; auto skin Aqua Heartia. Cooldown: 4 s / 7 s / 11 s / 16 s.
 - **4. Supernova:** 7-second charged black hole and 120-block blast; executes mobs <= 50 HP; merges XP orbs. Cooldown: 45 s (900 ticks).
 - **5. Stone Cannon:** 4-tier piercing stone projectile with impact explosion; auto skin Aqua Heartia. Cooldown: 2 s / 4 s / 7 s / 11 s.
-- **6. I am Atomic:** Invulnerable charged stance; release to detonate a 98-block light column (9,999 center DMG) and clear fluids; auto skin Shadow Blade. Cooldown: 60 s (1200 ticks).
+- **6. I am Atomic:** Invulnerable charged stance; release to detonate a 98-block light column (9,999 center DMG), leaving a flat circular crater and clearing fluids; auto skin Shadow Blade. Cooldown: 60 s (1200 ticks).
 - **7. Fuga:** Draw a bow of flame; arrow becomes a phoenix, meteor and fire pillar (9,999 DMG) that slows enemies beneath. Cooldown: 60 s (1200 ticks).
 - **8. Silent Gate:** Giant sky circle and winged gate; right-click (or wait) to rain 80 DMG light beams and a 6x golden beam; auto skin Silent Witch Staff. Cooldown: 60 s (1200 ticks).
 - **9. Purple:** Blue (hold left-click, 3 s cooldown), Red (hold right-click, 4 s cooldown), Full Purple (full Red into ready Blue, cutscene, 48-block sphere, 9,999 DMG in 72 blocks, works across players, locks both 60 s), Small Purple (any other Red into Blue, 2.5 s delay, locks both 15 s), Purple sphere (hold both buttons for 2.5 s, fire straight ahead 90 blocks carving a 3-block tunnel, locks both 15 s).
 - **10. Block Dominion:** Shift + Left-click to control up to 48 nearby blocks (AUTO skin: Command Staff, requested by PiuPiu2097). Left-click a block to lift it, left-click air to pull up to 24 blocks from surrounding ground/walls/pillars, or left-click a mob (8 blocks) for a mob-sized Monolith Cage skewered by 6 stone lances. Double-tap Shift (4+ blocks) to raise a temporary Sky Pillar up to 48 blocks high (2x Shift again to stop/perch or recall, Space to vault off, 2x Space to pull pillar blocks straight into Block Wings). Right-click to fire a block or hold for a rapid volley. Double-tap Space (6+ blocks) for Block Wings: Shift + Space toggles Hover/Glide, Ctrl/Space boosts, high-speed flyby slashes right through mobs, Shift + Right-click rains blocks from above, landing sends a shockwave launching ground blocks, and diving straight down builds a 3-tier Meteor Dive up to Cataclysm. Orbiting blocks shield you (see-through in first person) and reflect projectiles back. Enters Safe Mode automatically when terrain damage is off. Cooldown: 4 s (80 ticks).
+- **11. Sword Rain (New in 1.8.0 — 100K Downloads Milestone!):** Found on Page 2 of the Skill Wheel. Right-click to rise into a darkened night sky as celestial portals open behind you and summon up to 1,200 golden spirit swords. Aim and right-click again (or wait ~7 s) to unleash a storm of spirit blades (40 DMG each, 224-block radius) that skewer enemies and plant into the ground, then finish with **開天 (Heaven-Cleaving Blade)** — a colossal falling sword (9,999 DMG, 24-block radius) that carves smouldering craters and a 160-block blazing fissure across the terrain, with its own two-stage soundtrack and cutscene. Sneak or press Esc while waiting to cancel early. Cooldown: 60 s (1200 ticks).
 
 ## Key Controls & Commands
-- Hold `V`: Skill wheel (10 skills); or bind **Next skill** / **Previous skill** in Controls.
-- `Right-Click`: Cast / charge selected skill (Purple: Red; Block Dominion: fire block / hold for rapid volley; Silent Gate: command while waiting).
+- Hold `V`: Multi-page Skill Wheel (10 skills per page — Page 1: skills 1–10, Page 2: Sword Rain; scroll, click `< / >`, or press `A`/`D`/Arrow keys/`Tab` to switch pages); or bind **Next skill** / **Previous skill** in Controls.
+- `Right-Click`: Cast / charge selected skill (Purple: Red; Block Dominion: fire block / hold for rapid volley; Silent Gate & Sword Rain: command while waiting).
 - `Left-Click`: Purple (hold for Blue; hold with Right-Click for Purple sphere); Block Dominion (`Shift + Left-Click` toggle, Left-Click lift / pull / Monolith Cage); other skills: 5 melee DMG.
 - `Double-tap Space` (Block Dominion, 6+ blocks): Block Wings (`Shift + Space` Hover/Glide, `Ctrl`/`Space` Boost, `Shift + Right-Click` Orbital Volley).
 - `Double-tap Shift` (Block Dominion, 4+ blocks): Sky Pillar (up to 48 blocks; `2x Shift` again stops/perches or recalls, `Space` vaults off, `2x Space` launches straight into Block Wings).
 - `K`: Settings menu (wand appearance, Cutscenes master switch, Skill Sounds volume, Skill HUD, Controls Guide, Bare Hand, Red Recoil, Purple: Third Person, visual effects).
-- `Shift`: Bridge in Spatial Path; cancel Silent Gate while forming or Red while charging.
-- `Esc` or `F5`: Skip cutscene camera (Atomic, Fuga, Silent Gate, Purple).
+- `Shift`: Bridge in Spatial Path; cancel Silent Gate while forming, Sword Rain while waiting, or Red while charging.
+- `Esc` or `F5`: Skip cutscene camera (Atomic, Fuga, Silent Gate, Purple, Sword Rain). `Esc` also cancels Sword Rain while waiting.
 - `/godwand lock <skill>` & `/godwand unlock` (OP Level 2); `/godwand reset_cooldowns [players]` (OP Level 4).
 
 ## Key Server Defaults
@@ -42,4 +43,5 @@ This mod contains intense flashing lights and visual effects that may trigger se
 - `blockDominionTerrainDamage`: `true` (set `false` to put Block Dominion into Safe Mode independently).
 - `blockDominionWingMaxTicks`: `0` (max continuous Block Wings flight ticks; `0` = unlimited, e.g. `200` = 10 s for PvP).
 - `blockDominionLandingCooldown`: `true` (starts Block Dominion cooldown on Meteor Dive / Hero Landing).
-- `disabledSkills`: `[]` (list of skill IDs turned off server-wide, e.g. `["fuga", "atomic"]`; uses `/godwand lock` names including `block_dominion`; listing all 10 is ignored; admin-locked wands stay locked).
+- `swordTerrainDamage`: `true` (allows Sword Rain craters and the blazing ground fissure; requires `terrainDamage: true`).
+- `disabledSkills`: `[]` (list of skills turned off server-wide; accepts canonical IDs like `"sword_rain"` or regular names like `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`; warns in server log if misspelled; listing all 11 is ignored; admin-locked wands stay locked).

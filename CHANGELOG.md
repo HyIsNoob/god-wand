@@ -4,20 +4,25 @@
 
 ### New Skill: Sword Rain *(100K Downloads Milestone!)*
 
-- **Skill #11 — Sword Rain (Page 2 of the Skill Wheel):** Ascend into a darkened night sky and summon up to **1,200 golden spirit swords** from celestial portals across the battlefield, aim and right-click to unleash a relentless storm of blades, and finish with **開天 (Heaven-Cleaving Blade)** — carving massive smouldering craters and a 160-block fissure with custom two-stage orchestral soundscape and full cinematic camera.
-- **Full server & client config support:** `swordCooldownTicks`, `swordDamage`, `swordFinisherDamage`, `swordFinisherRadius`, `swordTargetMode`, `swordTargetRadius`, `swordWaitTicks`, `swordSkySwords`, `swordTerrainDamage`, `swordFissureLength`, and `swordCutscene`.
+- **Skill #11 — Sword Rain (Page 2 of the Skill Wheel):** Thank you for **100,000 downloads**! Rise into a darkened night sky as portals open behind you and summon up to **1,200 golden spirit swords**, aim and right-click to unleash a storm of blades across the battlefield, and finish with **開天 (Heaven-Cleaving Blade)** — carving massive craters and a blazing fissure across the ground with its own soundtrack and cutscene.
+- **Server & client options:** Adjust Sword Rain's cooldown, damage, blade count, range, targeting, and terrain destruction in the server config, or toggle its cutscene in the settings menu (**K**).
 
 ### New & Improved
 
-- **Paginated Skill Wheel (10 skills per page):** Page 1 holds skills 1–10 and Page 2 opens with **Sword Rain** at 12 o'clock; flip pages smoothly with scroll wheel, `< / >` center arrows, or `A`/`D`/`←`/`→`/`Tab`.
-- **Block Wings PvP balance configs:** Added `blockDominionWingMaxTicks` (default `0` = unlimited; set e.g. `200` for a 10-second flight limit that folds wings and triggers cooldown on expiry) and `blockDominionLandingCooldown` (default `true` — slamming down with **Meteor Dive** or **Hero Landing** immediately starts Block Dominion's cooldown, and wings cannot reopen while cooling down).
+- **Multi-page Skill Wheel:** The Skill Wheel now fits 10 skills per page — Page 1 holds skills 1–10 and Page 2 opens with **Sword Rain**. Switch pages with your scroll wheel, the `< / >` arrows in the center, or `A` / `D` / Arrow keys / `Tab`.
+- **Block Wings PvP balance:** Slamming down with **Meteor Dive** or **Hero Landing** now starts Block Dominion's cooldown right away (can be toggled in server config), and server owners can also set a flight time limit for Block Wings so players can't stay in the sky forever.
 
 ### Fixed
 
-- **macOS shaders (Purple invisible & Fuga pure white):** Replaced undefined GLSL `pow(x <= 0, y)` calls across Blue/Red/Purple, Fuga/Atomic, and Block Dominion shaders with `sq()`/`safePow()`, eliminating Apple OpenGL 4.1 / Apple Silicon `NaN` artifacts that hid Purple effects and washed Fuga out to solid white.
-- **Purple FPS with shaders:** Removed redundant 3D noise passes in the 2D Purple cutscene shader, tuned procedural smoke/plasma noise octaves, and trimmed excessive smoke billboard overdraw so Purple cutscenes and movement stay much smoother with Oculus/Iris shaderpacks.
-- **Block Wings & 3D Skin Layers:** The wing spine and wing roots now sit further off your back, so 3D Skin Layers' raised outer skin no longer pokes through or flickers against the wings.
-- **Easier `disabledSkills` config:** `disabledSkills` now accepts display names, spaces, hyphens, uppercase, and `godwand:` prefixes (e.g. `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Fuga"`, `"block_dominion"`) instead of silently ignoring anything that wasn't exact lowercase `snake_case`, and logs a warning with valid IDs if a typo is found.
+- **Mac graphics fixes:** Fixed Purple effects being invisible and Fuga turning pure white on macOS.
+- **Smoother Purple with shaders:** Improved frame rate during Purple cutscenes and movement when playing with shaderpacks.
+- **3D Skin Layers compatibility:** Moved Block Wings slightly further off your back so 3D Skin Layers no longer clip or flicker through the wings.
+- **Easier skill disabling for servers:** Disabling skills in the server config now recognizes regular names like `"I am Atomic"`, `"Block Dominion"`, or `"Sword Rain"` (not just internal IDs) and warns in the server log if a name is misspelled.
+
+### Thanks
+
+Huge thanks to everyone for helping **God Wand** reach **100K downloads**!
+Got ideas or bug reports? Drop them at [hyisnoob.featurebase.app](https://hyisnoob.featurebase.app).
 
 ## [1.7.1]
 

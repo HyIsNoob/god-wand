@@ -110,8 +110,8 @@ Destructive spells can change a large area. **Terrain destruction is enabled by 
 *   **One switch turns off terrain damage for every skill.** Each skill also has its own switch — Earth Drill and Supernova can keep lifting blocks without permanent damage, and Block Dominion switches to Safe Mode, summoning temporary blocks instead of breaking or placing blocks in your world.
 *   **Your pets are safe by default.** Spells don't hurt or push tamed animals or mobs on a lead. Server owners can make spells hit everything, or monsters only.
 *   **PvP can be turned off,** so spells never hurt other players.
-*   **Server owners can remove skills from the wand.** `disabledSkills` accepts display names or IDs (e.g. `"I am Atomic"`, `"Sword Rain"`, `"block_dominion"`); removed skills disappear from the skill wheel and cannot be cast.
-*   **PvP flight balance:** Block Wings can be given a max flight duration (`blockDominionWingMaxTicks`) and automatically trigger cooldown on Meteor Dive / Hero Landing (`blockDominionLandingCooldown`, enabled by default).
+*   **Server owners can remove skills from the wand.** Removed skills disappear from the skill wheel and cannot be cast — just list their names (like `"I am Atomic"` or `"Sword Rain"`) in the server config.
+*   **PvP flight balance:** Server owners can set a flight time limit for Block Wings, and diving down with Meteor Dive or Hero Landing triggers cooldown right away by default.
 
 Damage, cooldowns and terrain ranges can be adjusted for each skill. Existing settings files gain new options automatically and keep your choices.
 
