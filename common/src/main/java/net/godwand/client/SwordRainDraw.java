@@ -546,10 +546,14 @@ final class SwordRainDraw {
             if (fired == SHOTS && rise >= 0) {
                 held = 0;
                 close = 1 - smooth(rise / 12);
-                if (rises && rise < RISE_TICKS && e.swords() && i % 2 == 0) {  // every other sword: the rivers read as dense, and the budget holds
-                    Vec3 p = risePath(f, home, i, rise / RISE_TICKS), q = risePath(f, home, i, Math.min(1, rise / RISE_TICKS + .02));
+                // Two swords to a portal (owner, 2026-11-29: thicker strands, many more swords; three cost too many frames), the second a beat behind.
+                for (int cp = 0; cp < 2 && rises && e.swords(); cp++) {
+                    double rc = rise - cp * 1.6;
+                    if (rc < 0 || rc >= RISE_TICKS) continue;
+                    int id = i * 3 + cp;
+                    Vec3 p = risePath(f, home, id, rc / RISE_TICKS), q = risePath(f, home, id, Math.min(1, rc / RISE_TICKS + .02));
                     Vec3 d = q.subtract(p);
-                    if (d.lengthSqr() > 1e-8) sword(e, p, d.normalize(), SKY_SWORD, out * (1 - smooth((rise - RISE_TICKS + 6) / 6)), Math.min(rise * 5, 14), i + 2);
+                    if (d.lengthSqr() > 1e-8) sword(e, p, d.normalize(), SKY_SWORD, out * (1 - smooth((rc - RISE_TICKS + 6) / 6)), Math.min(rc * 5, 14), id + 2);
                 }
             }
             // Shutting: the portal draws in on itself and bursts into a few motes (owner, 2026-11-23: no plain fade), near the lens only.
@@ -644,8 +648,8 @@ final class SwordRainDraw {
         // On up through the storm and round 開天 hanging over it (owner, 2026-11-24: the coil should wind round the giant blade too).
         double y0 = home.y + 4, y1 = finisherFrom(axis, axis).y + GIANT_LENGTH * .45, lane = hash(i, 104);
         double v = u * u * (2 - u) * .92 + .08 * u;
-        double th0 = Math.atan2(f.anchor().z - axis.z, f.anchor().x - axis.x) + side * Math.PI / 2 + (hash(i, 107) - .5) * .45;
-        Vec3 onSpiral = vortex(axis, th0, v, lane, y0, y1, v);
+        double th0 = Math.atan2(f.anchor().z - axis.z, f.anchor().x - axis.x) + side * Math.PI / 2 + (hash(i, 107) - .5) * .9;
+        Vec3 onSpiral = vortex(axis, th0, v, lane, hash(i, 108), y0, y1, v);
         // One continuous move (owner, 2026-11-23: smoother): the spiral starts turning at once and speeds up as it climbs, and the sword eases from
         // its portal onto it over the first quarter - no stop where it joins.
         double k = smooth(u / .28);
@@ -653,9 +657,10 @@ final class SwordRainDraw {
     }
     /** A point on one strand of the helix round {@code axis}: {@code turn} sets how far round, {@code up} how far up it is (0..1); {@code lane}
      *  spreads the blades a little across the ribbon. The coil draws in as it climbs until it hugs the giant blade (half its width 12). */
-    private static Vec3 vortex(Vec3 axis, double th0, double turn, double lane, double y0, double y1, double up) {
-        double r0 = 27 + 7 * lane, r = r0 + (15 + 4 * lane - r0) * up * up, th = th0 + turn * Math.PI * 7;
-        return new Vec3(axis.x + Math.cos(th) * r, y0 + (y1 - y0) * up + (lane - .5) * 4, axis.z + Math.sin(th) * r);
+    private static Vec3 vortex(Vec3 axis, double th0, double turn, double lane, double lift, double y0, double y1, double up) {
+        // A fat tube, not a ribbon (owner, 2026-11-29: thicker, bigger): spread across the radius and up and down alike, drawn in round the blade.
+        double r0 = 32 + 18 * lane, r = r0 + (17 + 9 * lane - r0) * up * up, th = th0 + turn * Math.PI * 7;
+        return new Vec3(axis.x + Math.cos(th) * r, y0 + (y1 - y0) * up + (lift - .5) * 14, axis.z + Math.sin(th) * r);
     }
 
     /** The A2 shot's place: low on the ground in the field, between the caster and the target (owner: from below, looking up, close to the ground; kept
