@@ -2,9 +2,9 @@
 
 [Wiki, controls and guides](https://god-wand-wiki.vercel.app/) · **[Suggest your ideas](https://hyisnoob.featurebase.app)**
 
-**One wand. Ten skills. Choose the spell, charge it, and decide when to release.**
+**One wand. Eleven skills. Choose the spell, charge it, and decide when to release.**
 
-Walk through mountains, pull enemies into a gravity orb, raise a drill from the ground, hold an Atomic blast until you are ready to let it go, draw a burning bow and fire Fuga's phoenix arrow, open a gate in the sky and rain light on an army, crash a blue and a red orb together into Purple, or command an armada of orbiting blocks in **Block Dominion** to soar on sculpted block wings and drop from the sky in a Meteor Dive.
+Walk through mountains, pull enemies into a gravity orb, raise a drill from the ground, hold an Atomic blast until you are ready to let it go, draw a burning bow and fire Fuga's phoenix arrow, open a gate in the sky and rain light on an army, crash a blue and a red orb together into Purple, command an armada of orbiting blocks in **Block Dominion** to soar on sculpted block wings and drop from the sky in a Meteor Dive, or darken the sky in **Sword Rain** to unleash a storm of 1,200 golden spirit swords and cleave the earth with **開天**.
 
 **⚠️ FLASH WARNING ⚠️**
 
@@ -12,7 +12,7 @@ This mod contains intense flashing lights and visual effects that may trigger se
 
 ## Authorized China Edition Port
 
-I authorize **Mailegebai** to develop, publish, and monetize a port of **God Wand** for the **NetEase-operated Minecraft China Edition**, subject to the terms agreed between us. Included 1.4.x!
+I authorize **Mailegebai** to develop, publish, and monetize a port of **God Wand** for the **NetEase-operated Minecraft China Edition**, subject to the terms agreed between us. Included 1.6.x!
 
 Original mod by **hyisnoob**. China Edition port by **Mailegebai**.
 
@@ -20,7 +20,7 @@ Enjoying my mods? Have an idea for a new skill or wand?
 
 **[Suggest your ideas](https://hyisnoob.featurebase.app)** · [Ko-fi](https://ko-fi.com/hyisnoob) · [Momo (Vietnamese)](https://drive.google.com/file/d/1C86kZ2Dm68TlNuiFgbo9ZFAUy3jghPGv/view?usp=sharing)
 
-## Ten skills
+## Eleven skills
 
 ### 1\. Spatial Path
 
@@ -78,11 +78,20 @@ Lift and control up to 48 blocks around you — stone, iron, gold, obsidian, and
 *   **Block Shots, Volley & Shield:** Right-click to fire a block, hold right-click for a rapid volley, and let orbiting blocks automatically block hits (gently see-through in first-person view) and reflect arrows back — heavier hits break more blocks, and huge attacks can shatter your guard.
 *   **Safe Mode:** When terrain destruction is turned off, Block Dominion summons temporary blocks instead of breaking your world, leaves no craters, and vanishes cleanly when turned off.
 
+### 11\. Sword Rain *(100K Downloads Milestone!)*
+
+Found on **Page 2 of the Skill Wheel** (hold **V** and scroll, click `< / >`, or press `A`/`D`/`←`/`→`/`Tab`).
+
+*   **Summon the storm:** Right-click to rise into a darkened night sky as celestial portals open behind you and summon up to **1,200 golden spirit swords**.
+*   **Unleash:** Aim and **right-click again** (or wait) to rain spirit blades across the battlefield, skewering enemies from every angle and leaving swords planted in the ground.
+*   **開天 (Heaven-Cleaving Blade):** The storm converges into a colossal falling finisher that carves smouldering craters and a 160-block fissure across the terrain, accompanied by a two-stage orchestral soundtrack and full directed camera.
+*   **Cancel early:** Sneak or press **Esc** while waiting to call off the cast.
+
 More on the [wiki](https://god-wand-wiki.vercel.app/). Have an idea? [Suggest it on Featurebase](https://hyisnoob.featurebase.app)!
 
 ### Cutscenes
 
-Atomic, Fuga, Silent Gate and Purple each have their own cutscene and soundtrack. Press Esc or F5 to skip the camera. Turn the cutscenes off in the settings menu (K), all at once or one by one.
+Atomic, Fuga, Silent Gate, Purple and Sword Rain each have their own cutscene and soundtrack. Press Esc or F5 to skip the camera. Turn the cutscenes off in the settings menu (K), all at once or one by one.
 
 ## Pick your wand's appearance
 
@@ -101,7 +110,8 @@ Destructive spells can change a large area. **Terrain destruction is enabled by 
 *   **One switch turns off terrain damage for every skill.** Each skill also has its own switch — Earth Drill and Supernova can keep lifting blocks without permanent damage, and Block Dominion switches to Safe Mode, summoning temporary blocks instead of breaking or placing blocks in your world.
 *   **Your pets are safe by default.** Spells don't hurt or push tamed animals or mobs on a lead. Server owners can make spells hit everything, or monsters only.
 *   **PvP can be turned off,** so spells never hurt other players.
-*   **Server owners can remove skills from the wand.** Removed skills disappear from the skill wheel and cannot be cast.
+*   **Server owners can remove skills from the wand.** `disabledSkills` accepts display names or IDs (e.g. `"I am Atomic"`, `"Sword Rain"`, `"block_dominion"`); removed skills disappear from the skill wheel and cannot be cast.
+*   **PvP flight balance:** Block Wings can be given a max flight duration (`blockDominionWingMaxTicks`) and automatically trigger cooldown on Meteor Dive / Hero Landing (`blockDominionLandingCooldown`, enabled by default).
 
 Damage, cooldowns and terrain ranges can be adjusted for each skill. Existing settings files gain new options automatically and keep your choices.
 
@@ -109,7 +119,7 @@ Damage, cooldowns and terrain ranges can be adjusted for each skill. Existing se
 
 | Key | Action |
 | --- | --- |
-| <strong>Hold V</strong> | Choose a skill while holding the wand |
+| <strong>Hold V</strong> | Choose a skill while holding the wand (scroll, `< / >`, or `A`/`D`/`←`/`→`/`Tab` to switch pages) |
 | <strong>Right-click</strong> | Use the selected skill; hold to charge where required |
 | <strong>Left-click (Purple)</strong> | Hold for Blue; hold with right-click for the Purple sphere |
 | <strong>Shift + Left-click (Block Dominion)</strong> | Toggle Block Dominion on or off |
@@ -118,7 +128,7 @@ Damage, cooldowns and terrain ranges can be adjusted for each skill. Existing se
 | <strong>Double-tap Shift (Block Dominion)</strong> | Raise, stop, or recall a Sky Pillar (4–48 blocks); Space vaults off, 2x Space launches Wings |
 | <strong>K</strong> | Wand appearance, cutscenes, HUD, controls guide, effects and sound |
 | <strong>Shift while Spatial Path is active</strong> | Use the temporary bridge |
-| <strong>Right-click while Silent Gate waits</strong> | Command the gate to fire |
+| <strong>Right-click while Silent Gate or Sword Rain waits</strong> | Command the barrage to unleash (Sneak or Esc cancels while waiting) |
 | <strong>Esc or F5 during a cutscene</strong> | Skip its camera |
 
 ## Crafting
