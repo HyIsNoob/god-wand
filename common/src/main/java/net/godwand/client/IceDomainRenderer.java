@@ -1,0 +1,252 @@
+package net.godwand.client;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.*;
+import net.godwand.config.GodWandConfig;
+import net.godwand.skill.IceDomainSequence;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * World renderer for Ice Domain: single-pass GateDraw.Record replay across translucent crystal body
+ * and additive glow layers, shaderpack defer (FugaRenderer.shaderPackDefers), and GatePostFx bloom/warp.
+ */
+public final class IceDomainRenderer {
+    private IceDomainRenderer() {}
+
+    static final int QUAD_BUDGET = SilentGateRenderer.QUAD_BUDGET;
+    private static final List<GateDraw.Record> RECORDS = new ArrayList<>();
+    private static int lastQuadCount;
+
+    private record Deferred(Matrix4f pose, Matrix4f modelView, Matrix4f projection, Camera camera, float partial) {}
+    private static Deferred deferred;
+    private static float[] bloom;
+
+    public static int lastQuads() { return lastQuadCount; }
+
+    public static boolean active() {
+        return !IceDomainCinematic.casts().isEmpty()
+                || !IceDomainCinematic.frozenVisuals().isEmpty()
+                || !IceDomainCinematic.shatters().isEmpty();
+    }
+
+    public static boolean deferForShaderPack(PoseStack pose, Camera camera, float partial) {
+        if (!active() || !FugaRenderer.shaderPackDefers()) return false;
+        deferred = new Deferred(new Matrix4f(pose.last().pose()), new Matrix4f(RenderSystem.getModelViewMatrix()),
+                new Matrix4f(RenderSystem.getProjectionMatrix()), camera, partial);
+        return true;
+    }
+
+    public static void flushDeferred() {
+        Deferred d = deferred;
+        deferred = null;
+        if (d != null) {
+            Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
+            var stack = RenderSystem.getModelViewStack();
+            stack.pushMatrix();
+            stack.set(d.modelView());
+            RenderSystem.applyModelViewMatrix();
+            RenderSystem.backupProjectionMatrix();
+            RenderSystem.setProjectionMatrix(d.projection(), VertexSorting.DISTANCE_TO_ORIGIN);
+            PoseStack pose = new PoseStack();
+            pose.last().pose().set(d.pose());
+            try {
+                render(pose, d.camera(), d.partial());
+            } finally {
+                RenderSystem.restoreProjectionMatrix();
+                stack.popMatrix();
+                RenderSystem.applyModelViewMatrix();
+            }
+        }
+        float[] b = bloom;
+        bloom = null;
+        if (b != null) {
+            GatePostFx.process(b[0], b[1], b[2], b[3], b[4], 0f, 0f, b[5], b[6], b[7]);
+        }
+    }
+
+    public static void render(PoseStack pose, Camera camera, float partial) {
+        Minecraft client = Minecraft.getInstance();
+        var level = client.level;
+        if (level == null || !active()) {
+            lastQuadCount = 0;
+            return;
+        }
+        GateAtlas.prepare();
+        double now = level.getGameTime() + partial;
+        Vec3 eye = camera.getPosition();
+        GateDraw.farPlane = client.gameRenderer.getDepthFar();
+
+        List<IceDomainCinematic.CastState> casts = IceDomainCinematic.casts();
+        List<IceDomainDraw.ShellBox> shells = collectShells(level, partial, now);
+        List<IceDomainDraw.ShatterState> shatters = collectShatters(now);
+        IceDomainDraw.Ground ground = (x, z) -> {
+            int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+            return gy <= level.getMinBuildHeight() ? Double.NaN : gy;
+        };
+
+        int sceneCount = Math.max(1, casts.size());
+        while (RECORDS.size() < sceneCount) RECORDS.add(new GateDraw.Record());
+
+        int totalQuads = 0;
+        if (casts.isEmpty()) {
+            // Standalone frozen shells / shatter bursts remaining after domain ended
+            GateDraw.Record rec = RECORDS.get(0);
+            rec.clear();
+            GateDraw.Ctx ctx = new GateDraw.Ctx();
+            ctx.eye = eye;
+            ctx.rec = rec;
+            ctx.nearMin = 0.8;
+            ctx.nearMax = 3.5;
+            for (var s : shells) IceDomainDraw.emitShell(ctx, s, now);
+            for (var sh : shatters) IceDomainDraw.emitShatter(ctx, sh);
+            rec.quads[rec.cur] = ctx.quads;
+            totalQuads = rec.quads[0] + rec.quads[1];
+        } else {
+            planBloom(pose, camera, casts, now, partial);
+            for (int i = 0; i < casts.size(); i++) {
+                IceDomainCinematic.CastState c = casts.get(i);
+                double age = now - c.startedAt();
+                double endAge = c.endedAt() < 0 ? -1.0 : now - c.endedAt();
+                GateDraw.Record rec = RECORDS.get(i);
+                rec.clear();
+                GateDraw.Ctx ctx = new GateDraw.Ctx();
+                ctx.eye = eye;
+                ctx.rec = rec;
+                // Attach shared entity shells & shatters once on the first cast pass
+                IceDomainDraw.emitScene(ctx, c, age, endAge, i == 0 ? shells : List.of(), i == 0 ? shatters : List.of(), ground);
+                totalQuads += rec.quads[0] + rec.quads[1];
+            }
+        }
+        lastQuadCount = totalQuads;
+
+        RenderSystem.enableBlend();
+        RenderSystem.enableDepthTest();
+        RenderSystem.disableCull();
+        RenderSystem.depthMask(false);
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        try {
+            // Layer 0: translucent faceted ice crystal body
+            GateDraw.premultiplied = false;
+            GateAtlas.bind();
+            RenderSystem.defaultBlendFunc();
+            for (int i = 0; i < sceneCount; i++) {
+                BufferBuilder b = begin();
+                RECORDS.get(i).replay(0, b, pose.last().pose());
+                draw(b);
+            }
+            // Layer 1: additive cyan-white glow, snowflake core, light shafts, and starlight sparkles
+            GateDraw.premultiplied = true;
+            GateAtlas.bindGlow();
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
+            for (int i = 0; i < sceneCount; i++) {
+                BufferBuilder b = begin();
+                RECORDS.get(i).replay(1, b, pose.last().pose());
+                draw(b);
+            }
+        } finally {
+            GateDraw.premultiplied = false;
+            RenderSystem.depthMask(true);
+            RenderSystem.enableCull();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+        }
+    }
+
+    private static List<IceDomainDraw.ShellBox> collectShells(net.minecraft.client.multiplayer.ClientLevel level, float partial, double now) {
+        var visuals = IceDomainCinematic.frozenVisuals();
+        if (visuals.isEmpty()) return List.of();
+        List<IceDomainDraw.ShellBox> out = new ArrayList<>(visuals.size());
+        for (var fv : visuals) {
+            Entity e = level.getEntity(fv.entityId());
+            if (e instanceof LivingEntity living && living.isAlive()) {
+                double progress = (now - fv.frozenAt()) / Math.max(1.0, fv.durationTicks());
+                out.add(new IceDomainDraw.ShellBox(living.getPosition(partial), living.getBbWidth(), living.getBbHeight(), progress));
+            }
+        }
+        return out;
+    }
+
+    private static List<IceDomainDraw.ShatterState> collectShatters(double now) {
+        var bursts = IceDomainCinematic.shatters();
+        if (bursts.isEmpty()) return List.of();
+        List<IceDomainDraw.ShatterState> out = new ArrayList<>(bursts.size());
+        for (var s : bursts) {
+            out.add(new IceDomainDraw.ShatterState(s.pos(), now - s.tick()));
+        }
+        return out;
+    }
+
+    private static void planBloom(PoseStack pose, Camera camera, List<IceDomainCinematic.CastState> casts, double now, float partial) {
+        IceDomainCinematic.CastState nearest = null;
+        double bestDist = Double.MAX_VALUE;
+        for (var c : casts) {
+            double d = c.centre().distanceToSqr(camera.getPosition());
+            if (d < bestDist) {
+                bestDist = d;
+                nearest = c;
+            }
+        }
+        if (nearest == null || bestDist > 256.0 * 256.0) return;
+
+        double age = now - nearest.startedAt();
+        double endAge = nearest.endedAt() < 0 ? -1.0 : now - nearest.endedAt();
+        double night = IceDomainSequence.nightDepth(age, endAge);
+        if (night <= 0.01) return;
+
+        double burst = 0.0, warp = 0.0, warpRadius = 0.0;
+        Vec3 lightPos = nearest.castSite().add(0, 1.0, 0);
+
+        // Snowflake core flare during Shot 1
+        if (age >= IceDomainSequence.SHOT_STARTS[1] && age < IceDomainSequence.SHOT_STARTS[2]) {
+            burst = 0.55;
+            lightPos = nearest.castSite().add(0, 0.5, 0);
+        }
+        // Ice column crown burst flare + shockwave ripple at tick 188
+        double bt = age - IceDomainSequence.CROWN_BURST;
+        if (bt >= 0.0 && bt < 28.0) {
+            burst = Math.max(burst, 0.95 * (1.0 - bt / 28.0));
+            lightPos = nearest.castSite().add(0, 23.0, 0);
+            if (bt < 16.0) {
+                warp = 0.9 * Math.pow(1.0 - bt / 16.0, 1.4);
+                warpRadius = 0.06 + bt * 0.07;
+            }
+        }
+
+        GatePostFx.grade = (float) (0.55 * night);
+        Vec3 rel = lightPos.subtract(camera.getPosition());
+        Vector4f clip = new Vector4f((float) rel.x, (float) rel.y, (float) rel.z, 1f)
+                .mul(pose.last().pose()).mul(RenderSystem.getModelViewMatrix()).mul(RenderSystem.getProjectionMatrix());
+        boolean seen = clip.w > 0.001f;
+        float cx = seen ? clip.x / clip.w * 0.5f + 0.5f : 0.5f;
+        float cy = seen ? clip.y / clip.w * 0.5f + 0.5f : 0.5f;
+        float strength = (float) (GodWandConfig.CLIENT.bloomStrength * (0.95 + 0.45 * burst) * night);
+        bloom = new float[]{strength, seen ? (float) burst : 0f, cx, cy, partial, seen ? (float) warp : 0f, (float) warpRadius, (float) (age / 20.0)};
+    }
+
+    private static BufferBuilder begin() {
+        return Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+    }
+
+    private static void draw(BufferBuilder buffer) {
+        var mesh = buffer.build();
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
+    }
+
+    public static void reset() {
+        deferred = null;
+        bloom = null;
+        lastQuadCount = 0;
+    }
+}
