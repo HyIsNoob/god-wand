@@ -234,7 +234,8 @@ def build():
     print(out)
     if '--sectors' not in __import__('sys').argv:
         return
-    sectors = Image.new('RGBA', ((N + 1) * 224, 224))
+    sectors_n = 10  # Wheel is paginated at 10 fixed sectors per page regardless of total skills.
+    sectors = Image.new('RGBA', ((sectors_n + 1) * 224, 224))
     sector_pen = ImageDraw.Draw(sectors)
     for y in range(-112, 112, 2):
         for x in range(-112, 112, 2):
@@ -242,12 +243,12 @@ def build():
             if not 48 <= radius <= 112:
                 continue
             angle = math.atan2(y + 1, x + 1) + math.pi / 2
-            mode = math.floor(angle / (math.tau / N) + .5) % N
-            if abs(math.remainder(angle - mode * math.tau / N, math.tau)) > math.pi / N - .025:
+            slot = math.floor(angle / (math.tau / sectors_n) + .5) % sectors_n
+            if abs(math.remainder(angle - slot * math.tau / sectors_n, math.tau)) > math.pi / sectors_n - .025:
                 continue
             idle = (18, 17, 20, 64)
             hover = (96, 87, 76, 105)
-            for column, paint in [(N, idle), (mode, hover)]:
+            for column, paint in [(sectors_n, idle), (slot, hover)]:
                 sector_pen.rectangle((column * 224 + x + 112, y + 112,
                                                    column * 224 + x + 113, y + 113), fill=paint)
     sectors.save(out.with_name('skill_sectors.png'))
