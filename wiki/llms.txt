@@ -40,4 +40,6 @@ This mod contains intense flashing lights and visual effects that may trigger se
 - `pvp`: `true` (controls whether spells hurt or push other players; caster is never hurt).
 - `terrainDamage`: `true` (master switch; set `false` to prevent all skills from breaking or lifting blocks, and put Block Dominion into Safe Mode).
 - `blockDominionTerrainDamage`: `true` (set `false` to put Block Dominion into Safe Mode independently).
+- `blockDominionWingMaxTicks`: `0` (max continuous Block Wings flight ticks; `0` = unlimited, e.g. `200` = 10 s for PvP).
+- `blockDominionLandingCooldown`: `true` (starts Block Dominion cooldown on Meteor Dive / Hero Landing).
 - `disabledSkills`: `[]` (list of skill IDs turned off server-wide, e.g. `["fuga", "atomic"]`; uses `/godwand lock` names including `block_dominion`; listing all 10 is ignored; admin-locked wands stay locked).

@@ -2689,6 +2689,26 @@
                     <span class="lang-zh">设为 <code>false</code> 时开启安全模式：召唤临时方块，绝不拿取或破坏任何世界方块，不留弹坑，关闭后无痕消散。</span>
                   </td>
                 </tr>
+                <tr>
+                  <td><code>blockDominionWingMaxTicks</code> <span class="badge-new">New in 1.7.2</span></td>
+                  <td><code>0</code></td>
+                  <td><code>0 &ndash; 72000</code></td>
+                  <td>
+                    <span class="lang-en">Max continuous Block Wings flight duration in ticks (<code>0</code> = unlimited; e.g. <code>200</code> = 10 s for PvP balance). Auto-folds wings and starts cooldown when reached.</span>
+                    <span class="lang-vi">Thời gian bay Block Wings liên tục tối đa theo tick (<code>0</code> = không giới hạn; ví dụ <code>200</code> = 10 giây để cân bằng PvP). Hết giờ tự gập cánh và tính hồi chiêu.</span>
+                    <span class="lang-zh">方块之翼单次最长飞行时间（单位 tick，<code>0</code> = 无限制，如 <code>200</code> = 10 秒）。超时后自动收翼并进入冷却。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>blockDominionLandingCooldown</code> <span class="badge-new">New in 1.7.2</span></td>
+                  <td><code>true</code></td>
+                  <td><code>true</code> / <code>false</code></td>
+                  <td>
+                    <span class="lang-en">Starts Block Dominion cooldown immediately when slamming into the ground from Block Wings (Meteor Dive or Hero Landing).</span>
+                    <span class="lang-vi">Tính hồi chiêu Block Dominion ngay khi dùng cánh lao xuống đập đất (Meteor Dive hoặc Hero Landing).</span>
+                    <span class="lang-zh">使用方块之翼俯冲砸地（陨石俯冲或英雄降临）时立即触发方块支配冷却。</span>
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -3155,6 +3175,8 @@
   "blockDominionCraterRadius": 1.8,
   "blockDominionProjectileSpeed": 3.2,
   "blockDominionTerrainDamage": true,
+  "blockDominionWingMaxTicks": 0,
+  "blockDominionLandingCooldown": true,
 
   "dimensionBlacklist": []
 }</code></pre>

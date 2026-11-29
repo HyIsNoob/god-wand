@@ -118,6 +118,15 @@ class BlockDominionRulesTest {
         assertEquals(0.0, BlockDominionRules.wingSlashHalfSpan(5), 1e-6);
         assertTrue(BlockDominionRules.wingSlashHalfSpan(48) > BlockDominionRules.wingSlashHalfSpan(6));
         assertEquals(0.0f, BlockDominionRules.wingSlashDamage(0.5, 45f, 1f, true), 1e-4f);
+
+        // PvP wing duration cap & dive-landing cooldown rules
+        assertFalse(BlockDominionRules.wingFlightExpired(500, 0));
+        assertFalse(BlockDominionRules.wingFlightExpired(199, 200));
+        assertTrue(BlockDominionRules.wingFlightExpired(200, 200));
+        assertTrue(BlockDominionRules.shouldStartLandingCooldown(true, true, false));
+        assertTrue(BlockDominionRules.shouldStartLandingCooldown(true, false, true));
+        assertFalse(BlockDominionRules.shouldStartLandingCooldown(true, false, false));
+        assertFalse(BlockDominionRules.shouldStartLandingCooldown(false, true, true));
         float swoopMob = BlockDominionRules.wingSlashDamage(1.1, 45f, 1f, true);
         float machMob = BlockDominionRules.wingSlashDamage(2.4, 45f, 1f, true);
         float machPlayer = BlockDominionRules.wingSlashDamage(2.4, 45f, 1f, false);

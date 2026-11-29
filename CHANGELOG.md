@@ -2,9 +2,15 @@
 
 ## [1.7.2]
 
+### New & Improved
+
+- **Block Wings PvP balance configs:** Added `blockDominionWingMaxTicks` (default `0` = unlimited; set e.g. `200` for a 10-second flight limit that folds wings and triggers cooldown on expiry) and `blockDominionLandingCooldown` (default `true` — slamming down with **Meteor Dive** or **Hero Landing** immediately starts Block Dominion's cooldown, and wings cannot reopen while cooling down).
+- **Paginated Skill Wheel (10 skills per page):** Prepared the skill wheel for future skills — when more than 10 skills exist, flip pages with scroll wheel, `< / >` center arrows, or `A`/`D`/`←`/`→`/`Tab`.
+
 ### Fixed
 
-- **Block Wings & 3D Skin Layers**: The wing spine and wing roots now sit a little further off your back, so 3D Skin Layers' raised outer skin no longer pokes through or flickers against the wings.
+- **Block Wings & 3D Skin Layers:** The wing spine and wing roots now sit further off your back, so 3D Skin Layers' raised outer skin no longer pokes through or flickers against the wings.
+- **Easier `disabledSkills` config:** `disabledSkills` now accepts display names, spaces, hyphens, uppercase, and `godwand:` prefixes (e.g. `"I am Atomic"`, `"Block Dominion"`, `"Fuga"`, `"block_dominion"`) instead of silently ignoring anything that wasn't exact lowercase `snake_case`, and logs a warning with valid IDs if a typo is found.
 
 ## [1.7.1]
 

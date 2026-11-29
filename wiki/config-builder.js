@@ -356,10 +356,18 @@
     { key: 'blockDominionTerrainDamage', group: 'dominion', type: 'bool', def: true, isNew: true,
       en: 'Off enables Safe Mode: summons temporary blocks without breaking or taking world blocks.',
       vi: 'Tắt để bật Chế độ An toàn: tự tạo khối tạm, không lấy hay phá block trong thế giới.',
-      zh: '关闭后启用安全模式：召唤临时方块，不破坏或拿取世界中的方块。' }
+      zh: '关闭后启用安全模式：召唤临时方块，不破坏或拿取世界中的方块。' },
+    { key: 'blockDominionWingMaxTicks', group: 'dominion', type: 'int', unit: 'ticks', def: 0, min: 0, max: 72000, isNew: true,
+      en: 'Max continuous Block Wings flight duration (0 = unlimited; e.g. 200 = 10 s for PvP). Folds wings and triggers cooldown when reached.',
+      vi: 'Thời gian bay Block Wings liên tục tối đa (0 = không giới hạn; ví dụ 200 = 10 giây cho PvP). Hết giờ sẽ tự gập cánh và tính hồi chiêu.',
+      zh: '方块之翼单次最长飞行时间（0 = 无限制；如 200 = 10 秒用于 PvP），超时后自动收翼并进入冷却。' },
+    { key: 'blockDominionLandingCooldown', group: 'dominion', type: 'bool', def: true, isNew: true,
+      en: 'Start Block Dominion cooldown immediately when slamming down from Block Wings (Meteor Dive or Hero Landing).',
+      vi: 'Tính hồi chiêu Block Dominion ngay khi dùng cánh lao xuống đập đất (Meteor Dive hoặc Hero Landing).',
+      zh: '使用方块之翼俯冲落地（陨石俯冲或英雄降临）时立即触发方块支配冷却。' }
   ];
 
-  // Canonical grouped output order matching GodWandConfig.java (1.7.0 grouped layout)
+  // Canonical grouped output order matching GodWandConfig.java (1.7.2 grouped layout)
   const SERVER_JSON_GROUPS = [
     ['cooldownDefaultsVersion', 'cooldownMultiplier', 'damageMultiplier', 'terrainDamage', 'pvp', 'spellTargets', 'disabledSkills'],
     ['spatialPathCooldownTicks'],
@@ -371,7 +379,7 @@
     ['fugaCooldownTicks', 'fugaDamage', 'fugaShockwaveDamageMultiplier', 'fugaIgniteEntities', 'fugaShockwaveKnockback', 'fugaSlowness', 'fugaTerrainDamage', 'fugaTerrainRadius'],
     ['gateCooldownTicks', 'gateBeamDamage', 'gateTargetMode', 'gateTargetRadius', 'gateBarrageTicks', 'gateWaitTicks', 'gateSkyCircles', 'gateTerrainDamage', 'gateCraterRadius'],
     ['blueCooldownTicks', 'redCooldownTicks', 'purpleCooldownTicks', 'blueReadyDamage', 'blueReadyKills', 'blueCoreDamage', 'bluePullRadius', 'blueEatRadius', 'blueChargeTicks', 'blueAnchorTicks', 'redChargeTicks', 'redDamage', 'redRange', 'redTunnelRadius', 'redCraterRadius', 'purpleRadius', 'purpleDamage', 'blueTerrainDamage', 'redTerrainDamage', 'purpleTerrainDamage', 'smallPurple', 'smallPurpleStrength', 'purpleAssist', 'purpleNeedsFullRed'],
-    ['blockDominionCooldownTicks', 'blockDominionCapacity', 'blockDominionDamage', 'blockDominionBlastRadius', 'blockDominionCraterRadius', 'blockDominionProjectileSpeed', 'blockDominionTerrainDamage'],
+    ['blockDominionCooldownTicks', 'blockDominionCapacity', 'blockDominionDamage', 'blockDominionBlastRadius', 'blockDominionCraterRadius', 'blockDominionProjectileSpeed', 'blockDominionTerrainDamage', 'blockDominionWingMaxTicks', 'blockDominionLandingCooldown'],
     ['dimensionBlacklist']
   ];
 
