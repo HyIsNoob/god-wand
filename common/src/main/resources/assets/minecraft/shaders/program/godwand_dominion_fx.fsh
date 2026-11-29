@@ -30,6 +30,9 @@ float hash21(vec2 p) {
     return fract(p.x * p.y);
 }
 
+float sq(float x) { return x * x; }
+float safePow(float x, float y) { return x <= 0.0 ? 0.0 : pow(x, y); }
+
 void main() {
     vec3 AccentColor = vec3(AccentR, AccentG, AccentB);
     vec2 uv = texCoord;
@@ -44,11 +47,11 @@ void main() {
     float rimHighlight = 0.0;
     if (ShockStrength > 0.002) {
         float diff = dist - ShockRadius;
-        float band = exp(-pow(diff / 0.075, 2.0));
+        float band = exp(-sq(diff / 0.075));
         float wave = -diff * band * ShockStrength * 0.62;
         uv = clamp(uv + (dir / aspect) * wave, vec2(0.001), vec2(0.999));
         caShift += band * ShockStrength * 0.0085;
-        rimHighlight = exp(-pow(diff / 0.022, 2.0)) * ShockStrength * 0.24;
+        rimHighlight = exp(-sq(diff / 0.022)) * ShockStrength * 0.24;
     }
 
     // 2. Aerodynamic radial motion blur during high-speed Mach / Jet flight (center stays razor-sharp!)
@@ -107,7 +110,7 @@ void main() {
 
         // Subtle organic radial fracture accent near the outer rim (never opaque fake stripes)
         float ang = atan(screenDelta.y, screenDelta.x);
-        float radialCrack = pow(hash21(vec2(floor(ang * 26.0), floor(VfxTime * 20.0))), 6.0)
+        float radialCrack = safePow(hash21(vec2(floor(ang * 26.0), floor(VfxTime * 20.0))), 6.0)
                           * smoothstep(0.36, 0.95, screenDist);
         tone = clamp(tone + radialCrack * 0.45, 0.0, 1.0);
 

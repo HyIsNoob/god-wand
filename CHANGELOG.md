@@ -9,6 +9,8 @@
 
 ### Fixed
 
+- **macOS shaders (Purple invisible & Fuga pure white):** Replaced undefined GLSL `pow(x <= 0, y)` calls across Blue/Red/Purple, Fuga/Atomic, and Block Dominion shaders with `sq()`/`safePow()`, eliminating Apple OpenGL 4.1 / Apple Silicon `NaN` artifacts that hid Purple effects and washed Fuga out to solid white.
+- **Purple FPS with shaders:** Removed redundant 3D noise passes in the 2D Purple cutscene shader, tuned procedural smoke/plasma noise octaves, and trimmed excessive smoke billboard overdraw so Purple cutscenes and movement stay much smoother with Oculus/Iris shaderpacks.
 - **Block Wings & 3D Skin Layers:** The wing spine and wing roots now sit further off your back, so 3D Skin Layers' raised outer skin no longer pokes through or flickers against the wings.
 - **Easier `disabledSkills` config:** `disabledSkills` now accepts display names, spaces, hyphens, uppercase, and `godwand:` prefixes (e.g. `"I am Atomic"`, `"Block Dominion"`, `"Fuga"`, `"block_dominion"`) instead of silently ignoring anything that wasn't exact lowercase `snake_case`, and logs a warning with valid IDs if a typo is found.
 

@@ -1546,31 +1546,31 @@ final class BlueRedDraw {
      *  heaving off the sphere itself. Dark and mid violets only. */
     static void purpleSmoke(Ctx c, Vec3 at, double s, double after, double fade) {
         double ground = Double.isNaN(groundY) ? at.y - BlueRedRules.PURPLE_LIFT - 2 : groundY;
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 24; i++) {
             long sd = 6100 + i;
             double a = i * 2.39996 + hash(sd) * .5, k = clamp01(after / (55 + 35 * hash(sd + 2)));
             double rad = 6 + (120 + 50 * hash(sd + 1)) * (1 - (1 - k) * (1 - k));
-            double y = ground + 2 + 9 * hash(sd + 3) + after * .1 * hash(sd + 4), size = 9 + 16 * hash(sd + 5) + after * .3;
-            double al = smooth(after / 5) * (1 - clamp01((after - 50) / 60)) * .5 * fade;
+            double y = ground + 2 + 9 * hash(sd + 3) + after * .1 * hash(sd + 4), size = (10 + 18 * hash(sd + 5) + after * .34);
+            double al = smooth(after / 5) * (1 - clamp01((after - 50) / 60)) * .55 * fade;
             fxSprite(c, new Vec3(at.x + Math.cos(a) * rad, y, at.z + Math.sin(a) * rad), size, SMOKE, (int) (sd % 977),
                     i % 3 == 0 ? NIGHT : i % 3 == 1 ? 0x4A1A80 : 0x7A3AC0, al, after * .008 + i);
         }
         // Dust thrown up behind the front (owner, round 45): violet plumes rising and leaning outward as the shock passes.
         double front = 200 * (1 - Math.pow(1 - clamp01(after / 60), 2));
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 24; i++) {
             long sd = 6500 + i;
             double a = i * 2.39996 + hash(sd) * .7, r = Math.max(6, front * (.25 + .7 * hash(sd + 1))), life = clamp01((after - r / 160 * 40) / 50);
             if (life <= 0 || life >= 1) continue;
-            double y = ground + 1 + 22 * life * (.5 + hash(sd + 2)), size = 4 + 14 * life + 6 * hash(sd + 3);
+            double y = ground + 1 + 22 * life * (.5 + hash(sd + 2)), size = 5 + 16 * life + 7 * hash(sd + 3);
             Vec3 q = new Vec3(at.x + Math.cos(a) * (r + 8 * life), y, at.z + Math.sin(a) * (r + 8 * life));
-            fxSprite(c, q, size, SMOKE, (int) (sd % 977), i % 3 == 0 ? 0x6A2AB0 : i % 3 == 1 ? 0x4A1A80 : 0x8A4AD0, .45 * Math.sin(Math.PI * life) * fade, after * .01 + i);
+            fxSprite(c, q, size, SMOKE, (int) (sd % 977), i % 3 == 0 ? 0x6A2AB0 : i % 3 == 1 ? 0x4A1A80 : 0x8A4AD0, .5 * Math.sin(Math.PI * life) * fade, after * .01 + i);
         }
-        for (int i = 0; i < 16; i++) {
+        for (int i = 0; i < 12; i++) {
             long sd = 6300 + i;
             Vec3 d = nvec(sd, 0).normalize();
             double grow = 1 - Math.pow(1 - clamp01(after / 40), 2);
-            fxSprite(c, at.add(d.scale(s * (.85 + .35 * grow * hash(sd + 1)))), s * (.3 + .25 * hash(sd + 2)) * (1 + .6 * grow), SMOKE, (int) (sd % 977),
-                    i % 2 == 0 ? 0x5A2096 : NIGHT, .35 * smooth(after / 4) * (1 - clamp01((after - 30) / 50)) * fade, after * .01 + i);
+            fxSprite(c, at.add(d.scale(s * (.85 + .35 * grow * hash(sd + 1)))), s * (.33 + .28 * hash(sd + 2)) * (1 + .6 * grow), SMOKE, (int) (sd % 977),
+                    i % 2 == 0 ? 0x5A2096 : NIGHT, .4 * smooth(after / 4) * (1 - clamp01((after - 30) / 50)) * fade, after * .01 + i);
         }
     }
 
@@ -1928,13 +1928,13 @@ final class BlueRedDraw {
         // Owner, 2026-11-18: the trail is as wide as the sphere itself, flat, shapeless and soft (overlapping smoke behind it), and dust
         // flies off it backwards, away from the other sphere.
         // Owner, 2026-11-19: little at first, then more and faster as they close, over a wider area.
-        for (int j = 0; j < 5 + (int) (6 * push); j++) {
+        for (int j = 0; j < 4 + (int) (4 * push); j++) {
             long sd = 4600 + side * 50 + j;
-            double d = r * (.35 + .6 * j) * (1 + 1.2 * push) + r * .3 * snoise(sd, age * .05), size = r * (1.7 - .08 * j) * (1 + .4 * push) * (1 + .12 * snoise(sd + 1, age * .07));
+            double d = r * (.35 + .75 * j) * (1 + 1.2 * push) + r * .3 * snoise(sd, age * .05), size = r * (1.85 - .08 * j) * (1 + .4 * push) * (1 + .12 * snoise(sd + 1, age * .07));
             Vec3 q = p.add(outward.scale(d)).add(up.scale(r * .35 * snoise(sd + 2, age * .04)));
-            fxSprite(c, q, size, SMOKE, (int) (sd % 977), j % 3 == 0 ? pal.mid() : j % 3 == 1 ? pal.deep() : pal.light(), Math.max(.04, .22 + .1 * push - .02 * j) * orbs, age * .02 * (j % 2 == 0 ? 1 : -1) + j);
+            fxSprite(c, q, size, SMOKE, (int) (sd % 977), j % 3 == 0 ? pal.mid() : j % 3 == 1 ? pal.deep() : pal.light(), Math.max(.05, .25 + .11 * push - .02 * j) * orbs, age * .02 * (j % 2 == 0 ? 1 : -1) + j);
         }
-        for (int j = 0; j < 15 + (int) (85 * push); j++) {
+        for (int j = 0; j < 12 + (int) (36 * push); j++) {
             long sd = 4700 + side * 100 + j;
             double life = 14 + 8 * hash(sd), ph = age / life + hash(sd + 1);
             long cyc = (long) Math.floor(ph);
@@ -1943,7 +1943,7 @@ final class BlueRedDraw {
             double ang = (hash(cs) - .5) * 3.0;
             Vec3 dir = outward.scale(Math.cos(ang)).add(up.scale(Math.sin(ang))).normalize();
             Vec3 q = p.add(dir.scale(r * (.85 + (3 + 5 * push) * u))).add(view.scale(.2));
-            fxSprite(c, q, r * (.06 + .09 * hash(cs + 2)) * (1 + 2 * u) * (1 + .5 * push), SMOKE, (int) (cs % 991), j % 2 == 0 ? pal.light() : pal.hot(), smooth(u / .1) * (1 - u) * .8 * orbs, u * 3);
+            fxSprite(c, q, r * (.075 + .11 * hash(cs + 2)) * (1 + 2 * u) * (1 + .5 * push), SMOKE, (int) (cs % 991), j % 2 == 0 ? pal.light() : pal.hot(), smooth(u / .1) * (1 - u) * .85 * orbs, u * 3);
         }
     }
 
@@ -2001,7 +2001,7 @@ final class BlueRedDraw {
                 // Over its face (owner, 2026-11-19): smoke and dust born on the side facing the other sphere, streaming across the surface and
                 // off behind it; a few at first, then more and faster as they close.
                 Vec3 across = up.cross(view).normalize();
-                for (int j = 0; j < 10 + (int) (60 * push); j++) {
+                for (int j = 0; j < 8 + (int) (26 * push); j++) {
                     long sd = 4750 + side * 100 + j;
                     double life = 12 + 8 * hash(sd), ph = age / life + hash(sd + 1);
                     long cyc = (long) Math.floor(ph);
@@ -2011,19 +2011,19 @@ final class BlueRedDraw {
                     double xx = start + (1.6 + 2.5 * push) * u;
                     Vec3 q = p.add(outward.scale(r * xx)).add(up.scale(r * yy * Math.sqrt(Math.max(0, 1 - Math.min(1, xx * xx) * .6)))).add(view.scale(r * .35));
                     double big = j % 4 == 0 ? 2.2 : 1;
-                    fxSprite(c, q, r * (.05 + .06 * hash(cs + 2)) * big * (1 + 1.5 * u), SMOKE, (int) (cs % 991), j % 2 == 0 ? pal.light() : pal.mid(),
-                            smooth(u / .12) * (1 - u) * (j % 4 == 0 ? .35 : .7) * orbs, u * 3);
+                    fxSprite(c, q, r * (.06 + .075 * hash(cs + 2)) * big * (1 + 1.5 * u), SMOKE, (int) (cs % 991), j % 2 == 0 ? pal.light() : pal.mid(),
+                            smooth(u / .12) * (1 - u) * (j % 4 == 0 ? .4 : .75) * orbs, u * 3);
                 }
                 // Brush bands from its front edge across it and out behind (ref 43).
-                for (int j = 0; j < 5; j++) {
+                for (int j = 0; j < 4; j++) {
                     long sd = 4800 + side * 30 + j;
                     double y = (hash(sd) - .5) * r * 1.5, L = r * (2.2 + 1.6 * hash(sd + 1)), drift = (age * .04 + hash(sd + 2)) % 1;
                     // Dust, like the 3D trails (owner, round 38): soft puffs along the band drifting back, not a torn brush stroke.
-                    for (int q = 0; q < 10; q++) {
-                        double t = ((q / 10.0) + drift) % 1;
+                    for (int q = 0; q < 6; q++) {
+                        double t = ((q / 6.0) + drift) % 1;
                         Vec3 pq = p.add(up.scale(y + r * .12 * snoise(sd + 3, t * 3 - age * .1))).add(outward.scale(-r * .85 + L * t)).add(view.scale(.15));
-                        fxSprite(c, pq, r * (.16 + .1 * hash(sd + q)) * (.8 + .6 * t), SMOKE, (int) ((sd * 13 + q) % 977), j % 2 == 0 ? pal.light() : pal.deep(),
-                                .3 * orbs * Math.sin(Math.PI * t), age * .03 + q);
+                        fxSprite(c, pq, r * (.20 + .12 * hash(sd + q)) * (.8 + .6 * t), SMOKE, (int) ((sd * 13 + q) % 977), j % 2 == 0 ? pal.light() : pal.deep(),
+                                .36 * orbs * Math.sin(Math.PI * t), age * .03 + q);
                     }
                 }
             }

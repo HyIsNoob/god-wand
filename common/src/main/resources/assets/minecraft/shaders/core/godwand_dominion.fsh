@@ -24,6 +24,10 @@ float hash(vec3 p) {
     return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
 }
 
+float sq(float x) {
+    return x * x;
+}
+
 float noise(vec3 x) {
     vec3 i = floor(x);
     vec3 f = fract(x);
@@ -95,7 +99,7 @@ void main() {
         // PLASMA / AERODYNAMIC SLIPSTREAM: gossamer vapor contrail eroded smoothly by wind turbulence
         float warp = fbm(vec3(p.x * 2.6 - t * 2.4, q.y * 1.4, seed * 0.41));
         float n = fbm(vec3(p.x * 4.0 - t * 3.2 + warp * 0.8, q.y * 2.4 + warp, seed * 0.73));
-        float across = exp(-pow((q.y + (warp - 0.5) * 0.30) / 0.46, 2.0));
+        float across = exp(-sq((q.y + (warp - 0.5) * 0.30) / 0.46));
         float tailFade = smoothstep(0.0, 0.22, p.x) * smoothstep(1.0, 0.86, p.x);
         float density = across * (0.45 + 0.72 * n) * tailFade;
         a = smoothstep(0.08, 0.52, density) * density;
@@ -105,15 +109,15 @@ void main() {
         // BRUSH / DARK WAKE: soft torn atmospheric dust ribbon (used delicately in BODY pass)
         float warp = fbm(vec3(p.x * 2.2 - t * 1.6, seed * 0.37, 0.5));
         float qy = q.y + (warp - 0.5) * 0.48;
-        float across = exp(-pow(qy / 0.52, 2.0));
+        float across = exp(-sq(qy / 0.52));
         float striae = fbm(vec3(p.x * 2.4 - t * 1.8, qy * 3.2 + warp * 1.6, seed * 1.3));
         a = across * smoothstep(0.32, 0.68, striae) * smoothstep(0.0, 0.14, p.x) * smoothstep(1.0, 0.86, p.x);
         col = tint * (0.75 + 0.35 * striae);
     } else if (effect == 3) {
         // BOLT: razor-thin, delicate electric filament (never thick white sticks!)
         float n = noise(vec3(p.x * 22.0 - t * 32.0, seed, 0.0));
-        float core = exp(-pow(q.y / 0.11, 2.0));
-        float glow = exp(-pow(q.y / 0.44, 2.0)) * 0.42;
+        float core = exp(-sq(q.y / 0.11));
+        float glow = exp(-sq(q.y / 0.44)) * 0.42;
         float flick = 0.62 + 0.38 * sin(t * 86.0 + seed * 3.1);
         float v = (core * 1.15 + glow) * (0.68 + n * 0.45) * flick * smoothstep(0.0, 0.10, p.x) * smoothstep(1.0, 0.90, p.x);
         float lum = dot(tint, vec3(0.3, 0.59, 0.11));
@@ -135,8 +139,8 @@ void main() {
             a = clamp(v, 0.0, 1.0);
         } else if (variant < 1.5) {
             // Thin aerodynamic velocity needle / spark streak (along local X)
-            float needle = exp(-pow(q.y / 0.14, 2.0)) * exp(-pow(q.x / 0.72, 2.0));
-            float tip = exp(-pow((q.x - 0.25) / 0.35, 2.0)) * exp(-pow(q.y / 0.09, 2.0)) * 0.6;
+            float needle = exp(-sq(q.y / 0.14)) * exp(-sq(q.x / 0.72));
+            float tip = exp(-sq((q.x - 0.25) / 0.35)) * exp(-sq(q.y / 0.09)) * 0.6;
             float v = (needle + tip) * smoothstep(1.0, 0.65, abs(q.x));
             col = ramp(tint, clamp(v, 0.0, 1.0));
             a = clamp(v, 0.0, 1.0);
