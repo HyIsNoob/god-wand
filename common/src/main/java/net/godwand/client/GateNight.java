@@ -87,7 +87,7 @@ final class GateNight {
         var data = level.getLevelData();
         long now = data.getDayTime();
         truth = follow(truth, written, now);
-        double k = Math.max(SilentGateRenderer.night(client, partial), SwordRainRenderer.night(client, partial));
+        double k = Math.max(Math.max(SilentGateRenderer.night(client, partial), SwordRainRenderer.night(client, partial)), IceDomainCinematic.night(client, partial));
         if (k <= 0) return;   // the tick puts the true time back
         depthNow = k;
         data.setDayTime(written = shown(truth, k));

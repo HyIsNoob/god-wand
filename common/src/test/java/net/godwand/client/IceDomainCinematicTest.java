@@ -1,0 +1,103 @@
+package net.godwand.client;
+
+import net.godwand.skill.IceDomainSequence;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class IceDomainCinematicTest {
+    private static final Vec3 SITE = new Vec3(0, 64, 0);
+
+    private static IceDomainCinematic.CastState state() {
+        return new IceDomainCinematic.CastState(1, 100L, SITE, SITE, 0f, 48, 1200, 300, -1L);
+    }
+
+    private static Vec3 forward(AtomicCinematic.Pose pose) {
+        double yaw = Math.toRadians(pose.yaw());
+        double pitch = Math.toRadians(pose.pitch());
+        double cp = Math.cos(pitch);
+        return new Vec3(-Math.sin(yaw) * cp, -Math.sin(pitch), Math.cos(yaw) * cp).normalize();
+    }
+
+    @Test
+    void shotsTileCutsceneTimeline() {
+        var cuts = IceDomainCinematic.CUTS;
+        assertEquals(7, cuts.size());
+        assertEquals(0, cuts.get(0).t0());
+        assertEquals(IceDomainSequence.CUTSCENE_TICKS, cuts.get(cuts.size() - 1).t1());
+        for (int i = 1; i < cuts.size(); i++) {
+            assertEquals(cuts.get(i - 1).t1(), cuts.get(i).t0(), cuts.get(i).name());
+        }
+    }
+
+    @Test
+    void cameraIsFiniteAndAboveGroundEverywhere() {
+        var s = state();
+        Vec3 mob = new Vec3(6, 64, 12);
+        Vec3 eye = SITE.add(0, 1.62, 0);
+        Vec3 look = new Vec3(0, 0, 1);
+        for (double t = 0; t < IceDomainSequence.CUTSCENE_TICKS; t += 0.5) {
+            var pose = IceDomainCinematic.cameraFor(s, t, mob, eye, look);
+            assertNotNull(pose, "directed pose at t=" + t);
+            assertTrue(Double.isFinite(pose.position().x + pose.position().y + pose.position().z)
+                    && Float.isFinite(pose.yaw()) && Float.isFinite(pose.pitch()), "finite at t=" + t);
+            assertTrue(pose.position().y >= SITE.y + 0.5, "camera above ground at t=" + t + ": " + pose.position().y);
+        }
+    }
+
+    @Test
+    void shotZeroAndShotOneKeepCasterInFrame() {
+        var s = state();
+        Vec3 casterMid = SITE.add(0, 1.1, 0);
+        Vec3 eye = SITE.add(0, 1.62, 0);
+        Vec3 look = new Vec3(0, 0, 1);
+
+        // Shot 0 (wand planted): camera looks toward caster
+        var p0 = IceDomainCinematic.cameraFor(s, 20.0, null, eye, look);
+        assertNotNull(p0);
+        Vec3 toCaster0 = casterMid.subtract(p0.position()).normalize();
+        assertTrue(forward(p0).dot(toCaster0) > 0.95, "Shot 0 must frame the caster");
+
+        // Shot 1 (MUST top-down snowflake): high overhead looking straight down at caster
+        var p1 = IceDomainCinematic.cameraFor(s, 65.0, null, eye, look);
+        assertNotNull(p1);
+        assertTrue(p1.position().y > SITE.y + 25.0, "Shot 1 must be high top-down");
+        Vec3 toCaster1 = SITE.subtract(p1.position()).normalize();
+        assertTrue(forward(p1).dot(toCaster1) > 0.95, "Shot 1 must keep caster centered");
+    }
+
+    @Test
+    void shotFourFramesIceColumnAndCrown() {
+        var s = state();
+        var p4 = IceDomainCinematic.cameraFor(s, 195.0, null, SITE.add(0, 1.62, 0), new Vec3(0, 0, 1));
+        assertNotNull(p4);
+        assertTrue(p4.pitch() < -15.0f, "Shot 4 must look upward at the ice column and crown, pitch=" + p4.pitch());
+    }
+
+    @Test
+    void afterCutsceneGivesCameraBack() {
+        var s = state();
+        assertNull(IceDomainCinematic.cameraFor(s, IceDomainSequence.CUTSCENE_TICKS, null, SITE.add(0, 1.62, 0), new Vec3(0, 0, 1)));
+        assertNull(IceDomainCinematic.cameraFor(s, IceDomainSequence.CUTSCENE_TICKS + 200, null, SITE.add(0, 1.62, 0), new Vec3(0, 0, 1)));
+    }
+
+    @Test
+    void nightHoldsThroughCutsceneAndDomainThenEasesOut() {
+        assertTrue(IceDomainSequence.nightDepth(0, -1) < 0.01);
+        assertEquals(1.0, IceDomainSequence.nightDepth(60, -1), 1e-4);
+        assertEquals(1.0, IceDomainSequence.nightDepth(800, -1), 1e-4);
+        assertTrue(IceDomainSequence.nightDepth(1460, 25) > 0.1 && IceDomainSequence.nightDepth(1460, 25) < 0.9);
+        assertEquals(0.0, IceDomainSequence.nightDepth(1520, 60), 1e-4);
+    }
+
+    @Test
+    void barsStayBoundedAndFadeOutAtEnd() {
+        for (int t = 0; t <= IceDomainSequence.CUTSCENE_TICKS + 10; t++) {
+            double b = IceDomainCinematic.bars(t);
+            assertTrue(b >= 0.0 && b <= 0.22, "bar at t=" + t + ": " + b);
+        }
+        assertTrue(IceDomainCinematic.bars(100) >= 0.08);
+        assertEquals(0.0, IceDomainCinematic.bars(IceDomainSequence.CUTSCENE_TICKS), 1e-4);
+    }
+}

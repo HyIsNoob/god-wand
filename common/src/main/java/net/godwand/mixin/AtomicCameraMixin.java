@@ -26,6 +26,7 @@ public abstract class AtomicCameraMixin {
         if(pose==null)pose=net.godwand.client.FugaCinematic.camera(delta,getPosition(),getYRot(),getXRot());
         if(pose==null)pose=net.godwand.client.SilentGateCinematic.camera(delta,getPosition(),getYRot(),getXRot());
         if(pose==null)pose=net.godwand.client.SwordRainCinematic.camera(delta,getPosition(),getYRot(),getXRot());
+        if(pose==null)pose=net.godwand.client.IceDomainCinematic.camera(delta,getPosition(),getYRot(),getXRot());
         if(pose==null)pose=net.godwand.client.PurpleCinematic.camera(delta,getPosition(),getYRot(),getXRot());
         if(pose==null)return;
         // Hide the local model before the shoulder blend enters its head.

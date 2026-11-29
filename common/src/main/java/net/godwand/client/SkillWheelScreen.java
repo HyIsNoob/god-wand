@@ -42,7 +42,7 @@ public final class SkillWheelScreen extends Screen {
 
     public static void handleKeyInput(Minecraft client) {
         while (OPEN_CONFIG.consumeClick()) {
-            if (client.player != null && !client.player.isUsingItem() && !AtomicCinematic.movementLocked() && !FugaCinematic.movementLocked() && !SilentGateCinematic.movementLocked() && !SwordRainCinematic.movementLocked()
+            if (client.player != null && !client.player.isUsingItem() && !AtomicCinematic.movementLocked() && !FugaCinematic.movementLocked() && !SilentGateCinematic.movementLocked() && !SwordRainCinematic.movementLocked() && !IceDomainCinematic.movementLocked()
                     && client.screen == null) {
                 client.setScreen(new net.godwand.client.gui.GodWandConfigScreen(client.screen));
             }
@@ -50,7 +50,7 @@ public final class SkillWheelScreen extends Screen {
         while (OPEN.consumeClick()) {
             if (client.screen != null || client.player == null || client.level == null
                     || !client.isWindowActive() || !client.player.isAlive()
-                    || client.player.isSpectator() || client.player.isUsingItem() || SilentGateCinematic.movementLocked() || SwordRainCinematic.movementLocked()) continue;
+                    || client.player.isSpectator() || client.player.isUsingItem() || SilentGateCinematic.movementLocked() || SwordRainCinematic.movementLocked() || IceDomainCinematic.movementLocked()) continue;
             InteractionHand hand = client.player.getMainHandItem().getItem() instanceof GodWandItem
                     ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
             ItemStack stack = client.player.getItemInHand(hand);
@@ -67,7 +67,7 @@ public final class SkillWheelScreen extends Screen {
         while (NEXT_SKILL.consumeClick()) step++;
         while (PREV_SKILL.consumeClick()) step--;
         if (step == 0 || client.screen != null || client.player == null || !client.player.isAlive()
-                || client.player.isSpectator() || client.player.isUsingItem() || SilentGateCinematic.movementLocked() || SwordRainCinematic.movementLocked()) return;
+                || client.player.isSpectator() || client.player.isUsingItem() || SilentGateCinematic.movementLocked() || SwordRainCinematic.movementLocked() || IceDomainCinematic.movementLocked()) return;
         InteractionHand hand = client.player.getMainHandItem().getItem() instanceof GodWandItem
                 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         ItemStack stack = client.player.getItemInHand(hand);

@@ -157,7 +157,7 @@ public final class SwordRainRenderer {
         expire(PLANTED, now);
         if (now % 4 == 0) settle(now);
         STUCK.removeIf(s -> world.getEntity(s.entity()) == null || now - s.tick() > PLANTED_FADE);
-        GateNight.tick(world, Math.max(SilentGateRenderer.night(client, 0), night(client, 0)));
+        GateNight.tick(world, Math.max(Math.max(SilentGateRenderer.night(client, 0), night(client, 0)), IceDomainCinematic.night(client, 0)));
         vanillaClouds(client, CASTS.values().stream().anyMatch(c -> c.anchor.distanceToSqr(client.player.position()) < 600 * 600
                 && (c.attackAt < 0 || world.getGameTime() - c.attackAt < FINISH_TO + END_TICKS)));  // not while only the blades remain
     }

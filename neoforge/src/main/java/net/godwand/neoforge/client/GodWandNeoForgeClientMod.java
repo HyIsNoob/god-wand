@@ -78,7 +78,7 @@ public class GodWandNeoForgeClientMod {
         registrar.playToClient(net.godwand.network.SwordRainPayload.ID, net.godwand.network.SwordRainPayload.CODEC,
                 (payload, context) -> context.enqueueWork(() -> net.godwand.client.SwordRainRenderer.receive(payload)));
         registrar.playToClient(net.godwand.network.IceDomainPayload.ID, net.godwand.network.IceDomainPayload.CODEC,
-                (payload, context) -> {});
+                (payload, context) -> context.enqueueWork(() -> net.godwand.client.IceDomainCinematic.onPayload(payload)));
         registrar.playToClient(net.godwand.network.BlueRedPayload.ID, net.godwand.network.BlueRedPayload.CODEC,
                 (payload, context) -> context.enqueueWork(() -> net.godwand.client.BlueRedRenderer.receive(payload)));
         registrar.playToClient(net.godwand.network.BlockDominionStatePayload.ID, net.godwand.network.BlockDominionStatePayload.CODEC,
@@ -239,6 +239,7 @@ public class GodWandNeoForgeClientMod {
                 net.godwand.client.FugaCinematic.render(event.getGuiGraphics(), event.getPartialTick());
                 net.godwand.client.SilentGateCinematic.render(event.getGuiGraphics(), event.getPartialTick());
                 net.godwand.client.SwordRainCinematic.render(event.getGuiGraphics(), event.getPartialTick());
+                net.godwand.client.IceDomainCinematic.render(event.getGuiGraphics(), event.getPartialTick());
                 net.godwand.client.SkillCooldownClient.render(event.getGuiGraphics());
                 net.godwand.client.BlueRedHud.render(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
                 net.godwand.client.BlockDominionRenderer.renderHud(event.getGuiGraphics());
@@ -256,6 +257,7 @@ public class GodWandNeoForgeClientMod {
             net.godwand.client.FugaCinematic.tick(client);
             net.godwand.client.SilentGateCinematic.tick(client);
             net.godwand.client.SwordRainCinematic.tick(client);
+            net.godwand.client.IceDomainCinematic.tick(client);
             net.godwand.client.BlueRedInput.tick(client);
             net.godwand.client.BlueRedRenderer.tick(client);
             net.godwand.client.BlockDominionInput.tick(client);
@@ -280,6 +282,7 @@ public class GodWandNeoForgeClientMod {
             net.godwand.client.FugaCinematic.reset();
             net.godwand.client.SilentGateCinematic.reset();
             net.godwand.client.SwordRainCinematic.reset();
+            net.godwand.client.IceDomainCinematic.reset();
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.BlockDominionInput.reset();

@@ -49,13 +49,13 @@ public abstract class GameRendererMixin {
         double current = cir.getReturnValue();
         double multiplier = GodWandCinematicEngine.getFovMultiplier(tickDelta)
                 * net.godwand.client.BlockDominionRenderer.fovMultiplier(tickDelta);
-        double adjusted = net.godwand.client.SwordRainCinematic.fov(net.godwand.client.PurpleCinematic.fov(net.godwand.client.FugaCinematic.fov(net.godwand.client.AtomicCinematic.fov(current * multiplier, tickDelta), tickDelta), tickDelta), tickDelta);
+        double adjusted = net.godwand.client.IceDomainCinematic.fov(net.godwand.client.SwordRainCinematic.fov(net.godwand.client.PurpleCinematic.fov(net.godwand.client.FugaCinematic.fov(net.godwand.client.AtomicCinematic.fov(current * multiplier, tickDelta), tickDelta), tickDelta), tickDelta), tickDelta);
         if (changingFov) net.godwand.client.FugaCinematic.recordFov(adjusted);
         if (adjusted != current) cir.setReturnValue(adjusted);
     }
 
     @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
     private void godwand$atomicHideHand(Camera camera, float delta, org.joml.Matrix4f matrix, CallbackInfo ci) {
-        if (net.godwand.client.AtomicCinematic.active()||net.godwand.client.FugaCinematic.active()||net.godwand.client.SilentGateCinematic.active()||net.godwand.client.SwordRainCinematic.hidesHand()||net.godwand.client.PurpleCinematic.active()) ci.cancel();
+        if (net.godwand.client.AtomicCinematic.active()||net.godwand.client.FugaCinematic.active()||net.godwand.client.SilentGateCinematic.active()||net.godwand.client.SwordRainCinematic.hidesHand()||net.godwand.client.IceDomainCinematic.hidesHand()||net.godwand.client.PurpleCinematic.active()) ci.cancel();
     }
 }
