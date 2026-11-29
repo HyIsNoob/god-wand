@@ -67,4 +67,44 @@ class GodWandGeometryTest {
             render.verify(RenderSystem::getDevice,never());
         } finally { GodWandGeometry.reset(); }
     }
+
+    @Test void resolvesTexturesBeforeOpeningRenderPass() throws Exception {
+        var client=mock(Minecraft.class,RETURNS_DEEP_STUBS);
+        var renderer=Minecraft.class.getDeclaredField("gameRenderer");
+        renderer.setAccessible(true);
+        renderer.set(client,mock(net.minecraft.client.renderer.GameRenderer.class,RETURNS_DEEP_STUBS));
+        var textureManager=mock(net.minecraft.client.renderer.texture.TextureManager.class,RETURNS_DEEP_STUBS);
+        when(client.getTextureManager()).thenReturn(textureManager);
+        var device=mock(GpuDevice.class,RETURNS_DEEP_STUBS);
+        var encoder=mock(CommandEncoder.class);
+        var pass=mock(RenderPass.class);
+        var sequential=mock(RenderSystem.AutoStorageIndexBuffer.class,RETURNS_DEEP_STUBS);
+        var uniforms=mock(DynamicGpuData.class,RETURNS_DEEP_STUBS);
+        when(device.createCommandEncoder()).thenReturn(encoder);
+        when(encoder.createRenderPass(any(),any(),any(),any(),any())).thenReturn(pass);
+        var texId=net.minecraft.resources.Identifier.fromNamespaceAndPath("godwand","textures/misc/sword_rain.png");
+        try(var clients=mockStatic(Minecraft.class);var render=mockStatic(RenderSystem.class)) {
+            clients.when(Minecraft::getInstance).thenReturn(client);
+            render.when(RenderSystem::getDevice).thenReturn(device);
+            render.when(RenderSystem::getDynamicUniforms).thenReturn(uniforms);
+            render.when(() -> RenderSystem.getSequentialBuffer(any())).thenReturn(sequential);
+            GodWandGeometry.enableBlend();GodWandGeometry.defaultBlendFunc();
+            GodWandGeometry.disableCull();GodWandGeometry.depthMask(false);GodWandGeometry.textured();
+            GodWandGeometry.setShaderTexture(0,texId);
+            var vertices=GodWandGeometry.begin(PrimitiveTopology.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
+            for(int i=0;i<4;i++) vertices.addVertex(i%2,i/2,-2).setUv(i%2,i/2).setColor(255,255,255,255);
+            GodWandGeometry.draw(vertices.buildOrThrow());
+            GodWandGeometry.flush(new Matrix4f());
+            var order=inOrder(textureManager,device,encoder,pass);
+            order.verify(textureManager).getTexture(texId);
+            order.verify(device).createCommandEncoder();
+            order.verify(encoder).createRenderPass(any(),any(),any(),any(),any());
+            order.verify(pass).drawIndexed(6,1,0,0,0);
+            order.verify(pass).close();
+            order.verify(encoder).submit();
+        } finally {
+            GodWandGeometry.reset();GodWandGeometry.colored();GodWandGeometry.depthMask(true);
+            GodWandGeometry.enableCull();GodWandGeometry.defaultBlendFunc();GodWandGeometry.disableBlend();
+        }
+    }
 }
