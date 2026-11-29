@@ -9,15 +9,16 @@ import static org.junit.jupiter.api.Assertions.*;
 class GodWandConfigTest {
     @TempDir Path directory;
 
-    @Test void swordRainOwnsSlotNineAndRedMovesToTen() {
+    @Test void blockDominionKeepsNineSwordRainTakesTenAndRedMovesToEleven() {
         var previous=GodWandConfig.SERVER;
         try {
             GodWandConfig.SERVER=new GodWandConfig.Server();
-            assertEquals("sword_rain",GodWandConfig.SKILL_IDS[9]);
-            assertEquals(10,GodWandConfig.SKILL_IDS.length);
-            assertEquals(1200,GodWandConfig.skillCooldownTicks(9,1));
-            assertEquals(GodWandConfig.SERVER.redCooldownTicks,GodWandConfig.skillCooldownTicks(10,1));
-            assertEquals(10,net.godwand.skill.SkillCooldownState.RED_SLOT);
+            assertEquals("block_dominion",GodWandConfig.SKILL_IDS[9]);
+            assertEquals("sword_rain",GodWandConfig.SKILL_IDS[10]);
+            assertEquals(11,GodWandConfig.SKILL_IDS.length);
+            assertEquals(1200,GodWandConfig.skillCooldownTicks(10,1));
+            assertEquals(GodWandConfig.SERVER.redCooldownTicks,GodWandConfig.skillCooldownTicks(11,1));
+            assertEquals(11,net.godwand.skill.SkillCooldownState.RED_SLOT);
         } finally { GodWandConfig.SERVER=previous; }
     }
 

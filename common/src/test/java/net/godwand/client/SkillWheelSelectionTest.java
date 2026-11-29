@@ -40,11 +40,11 @@ class SkillWheelSelectionTest {
   assertEquals(-1,SkillWheelSelection.slotAt(38,22));
  }
  @Test void cycleWrapsAndSkipsDisabledSkills() {
-  assertEquals(1,SkillWheelSelection.cycle(0,1,0));assertEquals(9,SkillWheelSelection.cycle(0,-1,0));
-  assertEquals(0,SkillWheelSelection.cycle(9,1,0));assertEquals(2,SkillWheelSelection.cycle(0,2,0));
+  assertEquals(1,SkillWheelSelection.cycle(0,1,0));assertEquals(10,SkillWheelSelection.cycle(0,-1,0));
+  assertEquals(10,SkillWheelSelection.cycle(9,1,0));assertEquals(0,SkillWheelSelection.cycle(10,1,0));assertEquals(2,SkillWheelSelection.cycle(0,2,0));
   assertEquals(3,SkillWheelSelection.cycle(0,1,0b110));assertEquals(0,SkillWheelSelection.cycle(3,-1,0b110));
-  assertEquals(1,SkillWheelSelection.cycle(7,1,0b1110000001));
-  assertEquals(4,SkillWheelSelection.cycle(4,1,0b1111101111));assertEquals(4,SkillWheelSelection.cycle(4,-3,0b1111101111));
-  assertEquals(5,SkillWheelSelection.cycle(4,1,0b1111011111));assertEquals(5,SkillWheelSelection.cycle(4,-1,0b1111011111));
+  assertEquals(1,SkillWheelSelection.cycle(7,1,0b11110000001));
+  assertEquals(4,SkillWheelSelection.cycle(4,1,0b11111101111));assertEquals(4,SkillWheelSelection.cycle(4,-3,0b11111101111));
+  assertEquals(5,SkillWheelSelection.cycle(4,1,0b11111011111));assertEquals(5,SkillWheelSelection.cycle(4,-1,0b11111011111));
  }
 }
