@@ -1,13 +1,587 @@
 package net.godwand.skill;
 
+import net.godwand.config.GodWandConfig;
+import net.godwand.item.GodWandItem;
+import net.godwand.network.CinematicFxPayload;
+import net.godwand.network.IceDomainPayload;
+import net.godwand.platform.Services;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
-/** Server manager for Ice Domain (stubbed in Task 1; full lifecycle in Task 3). */
+import java.util.*;
+
+/** Server owns the Ice Domain lifecycle: cutscene, moving frost domain, frozen-entity registry, drain, shatter, and thaw. */
 public final class IceDomainManager {
     private IceDomainManager() {}
 
+    interface Sender { void send(ServerLevel level, Vec3 pos, CustomPacketPayload payload); }
+    static Sender sender = (level, pos, payload) -> Services.NETWORK.sendToNearby(level, pos, 256, payload);
+
+    /** Seam to IceFrost (Task 4); tests can stub this without a world. */
+    interface Frost {
+        void reach(ServerLevel level, BlockPos centre, int radiusBlocks, double age);
+        void thawOutside(ServerLevel level, BlockPos centre, int radiusBlocks);
+        void thawAll(ServerLevel level, UUID caster);
+        void permanentClusters(ServerLevel level, BlockPos castSite, int count);
+    }
+
+    static final Frost NOOP_FROST = new Frost() {
+        @Override public void reach(ServerLevel level, BlockPos centre, int radiusBlocks, double age) {}
+        @Override public void thawOutside(ServerLevel level, BlockPos centre, int radiusBlocks) {}
+        @Override public void thawAll(ServerLevel level, UUID caster) {}
+        @Override public void permanentClusters(ServerLevel level, BlockPos castSite, int count) {}
+    };
+    static Frost frost = NOOP_FROST;
+
+    /** Pure bookkeeping for frozen entities so unit tests can verify overlap, compression, and release without a world. */
+    static final class FreezeBook {
+        record Released(UUID entityId, boolean isPlayer, boolean prevNoAi, boolean applyWeakness) {}
+
+        static final class Entry {
+            final UUID entityId;
+            final boolean isPlayer;
+            final boolean prevNoAi;
+            final Set<UUID> casters = new LinkedHashSet<>();
+            int ticksLeft;
+            int initialTicks;
+            double drainAccum;
+            long lastHitTick = Long.MIN_VALUE;
+            int networkId = -1;
+            ServerLevel world;
+            Vec3 anchorPos = Vec3.ZERO;
+            int weakTicks = 200;
+
+            Entry(UUID entityId, boolean isPlayer, boolean prevNoAi, int ticks) {
+                this.entityId = entityId;
+                this.isPlayer = isPlayer;
+                this.prevNoAi = prevNoAi;
+                this.ticksLeft = ticks;
+                this.initialTicks = ticks;
+            }
+        }
+
+        private final Map<UUID, Entry> entries = new LinkedHashMap<>();
+
+        Entry freeze(UUID entityId, UUID casterId, boolean isPlayer, boolean prevNoAi, int freezeTicks) {
+            int ticks = Math.max(1, freezeTicks);
+            Entry existing = entries.get(entityId);
+            if (existing != null) {
+                existing.casters.add(casterId);
+                if (ticks > existing.ticksLeft) {
+                    existing.ticksLeft = ticks;
+                    existing.initialTicks = Math.max(existing.initialTicks, ticks);
+                }
+                return existing;
+            }
+            Entry created = new Entry(entityId, isPlayer, prevNoAi, ticks);
+            created.casters.add(casterId);
+            entries.put(entityId, created);
+            return created;
+        }
+
+        boolean contains(UUID entityId) { return entries.containsKey(entityId); }
+        Entry get(UUID entityId) { return entries.get(entityId); }
+        int ticksLeft(UUID entityId) { Entry e = entries.get(entityId); return e == null ? 0 : e.ticksLeft; }
+        boolean prevNoAi(UUID entityId) { Entry e = entries.get(entityId); return e != null && e.prevNoAi; }
+        Collection<Entry> all() { return entries.values(); }
+        Set<UUID> ids() { return new ArrayList<>(entries.keySet()).isEmpty() ? Set.of() : new LinkedHashSet<>(entries.keySet()); }
+
+        /** When one caster's domain ends, compress remaining freeze for victims no longer held by any active domain. */
+        void onDomainEnd(UUID casterId, int thawTicks) {
+            for (Entry e : entries.values()) {
+                if (e.casters.remove(casterId) && e.casters.isEmpty()) {
+                    e.ticksLeft = IceDomainSequence.thawRemaining(e.ticksLeft, thawTicks);
+                }
+            }
+        }
+
+        /** Advances one tick; returns Released when the freeze expires, otherwise null. */
+        Released tickDown(UUID entityId) {
+            Entry e = entries.get(entityId);
+            if (e == null) return null;
+            e.ticksLeft--;
+            if (e.ticksLeft <= 0) {
+                entries.remove(entityId);
+                return new Released(e.entityId, e.isPlayer, e.prevNoAi, true);
+            }
+            return null;
+        }
+
+        Entry remove(UUID entityId) { return entries.remove(entityId); }
+        void clear() { entries.clear(); }
+    }
+
+    private static final class Task {
+        final ServerPlayer caster;
+        final ServerLevel world;
+        final long started;
+        final Vec3 castSite;
+        final int radiusBlocks;
+        final int domainTicks;
+        final int freezeTicks;
+        final int nearFreezeBlocks;
+        final int thawTicks;
+        final int weakTicks;
+        final int permanentClusters;
+        Vec3 centre;
+        boolean clustersPlaced;
+        boolean cutsceneDoneNotified;
+
+        Task(ServerPlayer player) {
+            var cfg = GodWandConfig.SERVER;
+            this.caster = player;
+            this.world = player.serverLevel();
+            this.started = world.getGameTime();
+            this.castSite = player.position();
+            this.centre = this.castSite;
+            this.radiusBlocks = cfg.iceDomainRadiusChunks * 16;
+            this.domainTicks = cfg.iceDomainTicks;
+            this.freezeTicks = cfg.iceFreezeTicks;
+            this.nearFreezeBlocks = cfg.iceNearFreezeBlocks;
+            this.thawTicks = cfg.iceThawTicks;
+            this.weakTicks = cfg.iceWeakTicks;
+            this.permanentClusters = cfg.terrain(cfg.iceTerrainDamage) ? cfg.icePermanentClusters : 0;
+        }
+
+        long age(long now) { return Math.max(0L, now - started); }
+        boolean inCutscene(long now) { return age(now) < IceDomainSequence.CUTSCENE_TICKS; }
+        long totalDuration() { return IceDomainSequence.CUTSCENE_TICKS + (long) domainTicks; }
+    }
+
+    private static final Map<UUID, Task> TASKS = new LinkedHashMap<>();
+    private static final FreezeBook BOOK = new FreezeBook();
+    /** Entities whose freeze expired while their chunk was unloaded: restore NoAI if they load again. */
+    private static final Map<UUID, Boolean> PENDING_UNFREEZE = new LinkedHashMap<>();
+    private static final ThreadLocal<Boolean> IN_HURT = ThreadLocal.withInitial(() -> false);
+
+    /** Target filter: freezes all living entities (including bosses and modded mobs) except the caster, creative/spectator players, and server-spared targets. */
+    public static boolean eligible(LivingEntity target, ServerPlayer caster) {
+        if (target == null || !target.isAlive() || target.isRemoved()) return false;
+        if (SpellDamage.isCaster(target, caster)) return false;
+        if (target instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
+        return SpellDamage.affects(target, caster);
+    }
+
     public static boolean click(ServerPlayer player, InteractionHand hand) {
+        if (player == null) return false;
+        Task active = TASKS.get(player.getUUID());
+        if (active != null) {
+            if (player.isShiftKeyDown()) {
+                endTask(active, true);
+                TASKS.remove(player.getUUID());
+                return true;
+            }
+            return false;
+        }
+        var world = player.serverLevel();
+        if (!player.isAlive() || player.isSpectator() || player.isPassenger()
+                || GodWandConfig.SERVER.skillDisabled(GodWandItem.MODE_ICE_DOMAIN)
+                || !GodWandConfig.SERVER.isDimensionAllowed(world.dimension().location().toString())
+                || !SkillCooldowns.ready(player, GodWandItem.MODE_ICE_DOMAIN)
+                || TASKS.values().stream().filter(t -> t.world == world).count() >= IceDomainSequence.MAX_TASKS_PER_WORLD
+                || !holding(player)) {
+            return false;
+        }
+        Task task = new Task(player);
+        TASKS.put(player.getUUID(), task);
+        broadcast(task, IceDomainPayload.START, task.castSite,
+                new int[]{task.radiusBlocks, task.domainTicks, task.freezeTicks});
+        return true;
+    }
+
+    public static boolean movementLocked(ServerPlayer player) {
+        if (player == null || !player.isAlive() || player.isSpectator()) return false;
+        if (frozen(player)) return true;
+        Task task = TASKS.get(player.getUUID());
+        return task != null && task.world == player.serverLevel() && task.inCutscene(task.world.getGameTime());
+    }
+
+    public static boolean invulnerable(ServerPlayer player) {
+        if (player == null) return false;
+        Task task = TASKS.get(player.getUUID());
+        return task != null && !invalid(task) && task.inCutscene(task.world.getGameTime());
+    }
+
+    public static boolean frozen(LivingEntity entity) {
+        return entity != null && BOOK.contains(entity.getUUID());
+    }
+
+    /**
+     * Intercepts damage on frozen entities.
+     * Frozen non-player mobs shatter immediately (instant kill, loot/XP to attacker).
+     * Frozen players hit by another player take double damage without shattering.
+     */
+    public static boolean onHurt(LivingEntity victim, DamageSource src, float amount) {
+        if (IN_HURT.get() || victim == null || src == null || victim.level().isClientSide()) return false;
+        if (amount <= 0f || !Float.isFinite(amount)) return false;
+        FreezeBook.Entry entry = BOOK.get(victim.getUUID());
+        if (entry == null) return false;
+
+        if (!(victim instanceof Player)) {
+            BOOK.remove(victim.getUUID());
+            if (victim instanceof Mob mob) {
+                mob.setNoAi(entry.prevNoAi);
+            }
+            Vec3 c = victim.getBoundingBox().getCenter();
+            if (victim.level() instanceof ServerLevel sl) {
+                sender.send(sl, c, new IceDomainPayload(IceDomainPayload.SHATTER, 0, sl.getGameTime(), c.x, c.y, c.z, new int[]{victim.getId()}));
+            }
+            IN_HURT.set(true);
+            try {
+                float lethal = Math.max(victim.getMaxHealth() * 4.0f, 10000.0f);
+                SpellDamage.hurt(victim, src, lethal);
+                if (victim.isAlive()) {
+                    victim.setHealth(0.0f);
+                    victim.die(src);
+                }
+            } finally {
+                IN_HURT.set(false);
+            }
+            return true;
+        }
+
+        // Frozen player: double damage only from another player's hits.
+        if (src.getEntity() instanceof Player attacker && !attacker.getUUID().equals(victim.getUUID())) {
+            IN_HURT.set(true);
+            try {
+                victim.hurt(src, amount * 2.0f);
+            } finally {
+                IN_HURT.set(false);
+            }
+            return true;
+        }
         return false;
+    }
+
+    /** Trapped player pressing the attack key speeds up thawing at the cost of the skipped ticks' drain. */
+    public static void onAttackKey(ServerPlayer player) {
+        if (player == null || !player.isAlive()) return;
+        FreezeBook.Entry entry = BOOK.get(player.getUUID());
+        if (entry == null) return;
+        long now = player.serverLevel().getGameTime();
+        if (now - entry.lastHitTick < 3) return;
+        entry.lastHitTick = now;
+
+        double cost = IceDomainSequence.hitThawDrain(player.getMaxHealth(), player.getHealth(), true, entry.ticksLeft);
+        if (cost > 0.0) {
+            float nextHp = (float) Math.max(IceDomainSequence.PLAYER_FLOOR_HP, player.getHealth() - cost);
+            player.setHealth(nextHp);
+        }
+        entry.ticksLeft = IceDomainSequence.thawTicksAfterHit(entry.ticksLeft);
+        if (entry.ticksLeft <= 0) {
+            BOOK.remove(player.getUUID());
+            applyReleaseEffects(player, entry.prevNoAi, entry.weakTicks);
+            sendThaw(player.serverLevel(), player.position(), new int[]{player.getId()});
+        }
+    }
+
+    /** Called on caster disconnect, death, or dimension change. */
+    public static void onLeave(ServerPlayer player) {
+        if (player == null) return;
+        Task task = TASKS.remove(player.getUUID());
+        if (task != null) {
+            endTask(task, true);
+        }
+        FreezeBook.Entry frozenSelf = BOOK.remove(player.getUUID());
+        if (frozenSelf != null && player.level() instanceof ServerLevel sl) {
+            sendThaw(sl, player.position(), new int[]{player.getId()});
+        }
+    }
+
+    public static void tick(ServerLevel world) {
+        long now = world.getGameTime();
+
+        // 1. Tick active domains in this world
+        for (var it = TASKS.values().iterator(); it.hasNext();) {
+            Task task = it.next();
+            if (task.world != world) continue;
+            if (invalid(task)) {
+                it.remove();
+                endTask(task, true);
+                continue;
+            }
+            long age = task.age(now);
+            if (age < IceDomainSequence.CUTSCENE_TICKS) {
+                pinCaster(task);
+                task.centre = task.castSite;
+                if (age >= IceDomainSequence.WAVE_START && age <= IceDomainSequence.WAVE_END + 2) {
+                    freezeByWave(task, age);
+                }
+                if (age >= IceDomainSequence.WAVE_START) {
+                    frost.reach(world, BlockPos.containing(task.castSite), task.radiusBlocks, age);
+                }
+                if (!task.clustersPlaced && age >= IceDomainSequence.CROWN_BURST) {
+                    task.clustersPlaced = true;
+                    if (task.permanentClusters > 0) {
+                        frost.permanentClusters(world, BlockPos.containing(task.castSite), task.permanentClusters);
+                    }
+                    sender.send(world, task.castSite, new CinematicFxPayload(CinematicFxPayload.EVENT_TRAUMA_SHAKE,
+                            task.castSite.x, task.castSite.y, task.castSite.z, 0.85f, 20));
+                }
+            } else {
+                if (!task.cutsceneDoneNotified) {
+                    task.cutsceneDoneNotified = true;
+                    task.caster.displayClientMessage(Component.translatable("message.godwand.ice_cancel"), true);
+                }
+                task.centre = task.caster.position();
+                BlockPos centerPos = BlockPos.containing(task.centre);
+                frost.reach(world, centerPos, task.radiusBlocks, age);
+                frost.thawOutside(world, centerPos, task.radiusBlocks);
+                tickDomainAura(task, age);
+            }
+
+            if (age >= task.totalDuration()) {
+                it.remove();
+                endTask(task, false);
+            }
+        }
+
+        // 2. Restore any previously unloaded mobs that just reloaded after thawing
+        if (!PENDING_UNFREEZE.isEmpty()) {
+            for (var it = PENDING_UNFREEZE.entrySet().iterator(); it.hasNext();) {
+                var e = it.next();
+                if (world.getEntity(e.getKey()) instanceof LivingEntity living) {
+                    applyReleaseEffects(living, e.getValue(), GodWandConfig.SERVER.iceWeakTicks);
+                    it.remove();
+                }
+            }
+        }
+
+        // 3. Tick every frozen entity in this world (even after domain ends or chunk unloads)
+        tickFrozenEntities(world, now);
+    }
+
+    public static void clearAllTasks() {
+        for (FreezeBook.Entry entry : BOOK.all()) {
+            if (entry.world != null && entry.world.getEntity(entry.entityId) instanceof Mob mob) {
+                mob.setNoAi(entry.prevNoAi);
+            }
+        }
+        TASKS.clear();
+        BOOK.clear();
+        PENDING_UNFREEZE.clear();
+    }
+
+    private static void pinCaster(Task task) {
+        task.caster.setDeltaMovement(Vec3.ZERO);
+        task.caster.fallDistance = 0;
+        if (task.caster.position().distanceToSqr(task.castSite) > 0.0025) {
+            task.caster.connection.teleport(task.castSite.x, task.castSite.y, task.castSite.z,
+                    task.caster.getYRot(), task.caster.getXRot());
+        }
+    }
+
+    private static void freezeByWave(Task task, long age) {
+        var box = new AABB(task.castSite, task.castSite).inflate(task.radiusBlocks, 64, task.radiusBlocks);
+        List<LivingEntity> candidates = task.world.getEntitiesOfClass(LivingEntity.class, box,
+                e -> eligible(e, task.caster));
+        List<Integer> newlyFrozen = new ArrayList<>();
+        for (LivingEntity e : candidates) {
+            double dist = Math.hypot(e.getX() - task.castSite.x, e.getZ() - task.castSite.z);
+            if (dist > task.radiusBlocks) continue;
+            if (age >= IceDomainSequence.waveArrival(dist, task.radiusBlocks)) {
+                if (freezeEntity(e, task)) {
+                    newlyFrozen.add(e.getId());
+                }
+            }
+        }
+        broadcastFrozen(task, newlyFrozen);
+    }
+
+    private static void tickDomainAura(Task task, long age) {
+        if (age % 4 != 0) return;
+        var box = new AABB(task.centre, task.centre).inflate(task.radiusBlocks, 48, task.radiusBlocks);
+        List<LivingEntity> nearby = task.world.getEntitiesOfClass(LivingEntity.class, box,
+                e -> eligible(e, task.caster) && !frozen(e));
+        List<Integer> newlyFrozen = new ArrayList<>();
+        double nearSq = (double) task.nearFreezeBlocks * task.nearFreezeBlocks;
+        for (LivingEntity e : nearby) {
+            double hDist = Math.hypot(e.getX() - task.centre.x, e.getZ() - task.centre.z);
+            if (hDist > task.radiusBlocks) continue;
+            if (!(e instanceof Player)) {
+                if (task.nearFreezeBlocks > 0 && e.distanceToSqr(task.caster) <= nearSq) {
+                    if (freezeEntity(e, task)) {
+                        newlyFrozen.add(e.getId());
+                    }
+                } else {
+                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1, false, false, true));
+                }
+            }
+        }
+        broadcastFrozen(task, newlyFrozen);
+    }
+
+    private static boolean freezeEntity(LivingEntity entity, Task task) {
+        boolean already = BOOK.contains(entity.getUUID());
+        boolean prevNoAi = entity instanceof Mob mob && mob.isNoAi();
+        FreezeBook.Entry entry = BOOK.freeze(entity.getUUID(), task.caster.getUUID(), entity instanceof Player, prevNoAi, task.freezeTicks);
+        entry.world = task.world;
+        entry.networkId = entity.getId();
+        entry.weakTicks = task.weakTicks;
+        if (!already) {
+            entry.anchorPos = entity.position();
+            entity.setDeltaMovement(Vec3.ZERO);
+            entity.fallDistance = 0;
+            if (entity instanceof Mob mob) {
+                mob.setNoAi(true);
+            }
+        }
+        return !already;
+    }
+
+    private static void tickFrozenEntities(ServerLevel world, long now) {
+        List<Integer> thawedIds = new ArrayList<>();
+        Vec3 thawPos = null;
+        for (UUID id : BOOK.ids()) {
+            FreezeBook.Entry entry = BOOK.get(id);
+            if (entry == null || entry.world != world) continue;
+            var raw = world.getEntity(id);
+            if (!(raw instanceof LivingEntity living)) {
+                // Chunk unloaded: keep ticking down so nothing stays frozen forever.
+                FreezeBook.Released rel = BOOK.tickDown(id);
+                if (rel != null) {
+                    PENDING_UNFREEZE.put(id, rel.prevNoAi());
+                    if (entry.networkId >= 0) {
+                        thawedIds.add(entry.networkId);
+                        if (thawPos == null) thawPos = entry.anchorPos;
+                    }
+                }
+                continue;
+            }
+            if (!living.isAlive() || living.isRemoved()) {
+                BOOK.remove(id);
+                if (living instanceof Mob mob) mob.setNoAi(entry.prevNoAi);
+                thawedIds.add(living.getId());
+                if (thawPos == null) thawPos = living.position();
+                continue;
+            }
+
+            // Hold completely motionless
+            living.setDeltaMovement(Vec3.ZERO);
+            living.fallDistance = 0;
+            if (living instanceof Mob mob && !mob.isNoAi()) {
+                mob.setNoAi(true);
+            }
+            if (living.position().distanceToSqr(entry.anchorPos) > 0.0025) {
+                if (living instanceof ServerPlayer sp) {
+                    sp.connection.teleport(entry.anchorPos.x, entry.anchorPos.y, entry.anchorPos.z, sp.getYRot(), sp.getXRot());
+                } else {
+                    living.setPos(entry.anchorPos.x, entry.anchorPos.y, entry.anchorPos.z);
+                }
+            }
+
+            // Apply steady freeze drain
+            double d = IceDomainSequence.drainPerTick(living.getMaxHealth(), living.getHealth(), entry.isPlayer, entry.ticksLeft);
+            entry.drainAccum += d;
+            if (entry.drainAccum >= 0.5 || entry.ticksLeft == 1) {
+                float apply = (float) entry.drainAccum;
+                entry.drainAccum -= apply;
+                if (entry.isPlayer) {
+                    float nextHp = Math.max(IceDomainSequence.PLAYER_FLOOR_HP, living.getHealth() - apply);
+                    living.setHealth(nextHp);
+                } else {
+                    float nextHp = living.getHealth() - apply;
+                    if (nextHp <= 0.05f || entry.ticksLeft == 1) {
+                        BOOK.remove(id);
+                        if (living instanceof Mob mob) mob.setNoAi(entry.prevNoAi);
+                        IN_HURT.set(true);
+                        try {
+                            DamageSource src = world.damageSources().freeze();
+                            SpellDamage.hurt(living, src, Math.max(living.getMaxHealth() * 2.0f, 1000.0f));
+                            if (living.isAlive()) {
+                                living.setHealth(0.0f);
+                                living.die(src);
+                            }
+                        } finally {
+                            IN_HURT.set(false);
+                        }
+                        thawedIds.add(living.getId());
+                        if (thawPos == null) thawPos = living.position();
+                        continue;
+                    } else {
+                        living.setHealth(nextHp);
+                    }
+                }
+            }
+
+            FreezeBook.Released rel = BOOK.tickDown(id);
+            if (rel != null) {
+                applyReleaseEffects(living, rel.prevNoAi(), entry.weakTicks);
+                thawedIds.add(living.getId());
+                if (thawPos == null) thawPos = living.position();
+            }
+        }
+        if (!thawedIds.isEmpty() && thawPos != null) {
+            int max = IceDomainPayload.MAX_IDS;
+            for (int from = 0; from < thawedIds.size(); from += max) {
+                int to = Math.min(thawedIds.size(), from + max);
+                sendThaw(world, thawPos, thawedIds.subList(from, to).stream().mapToInt(Integer::intValue).toArray());
+            }
+        }
+    }
+
+    private static void applyReleaseEffects(LivingEntity living, boolean prevNoAi, int weakTicks) {
+        if (living instanceof Mob mob) {
+            mob.setNoAi(prevNoAi);
+        }
+        if (living.isAlive() && weakTicks > 0) {
+            living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, weakTicks, 1));
+            living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, weakTicks, 1));
+        }
+    }
+
+    private static void endTask(Task task, boolean cancelled) {
+        BOOK.onDomainEnd(task.caster.getUUID(), task.thawTicks);
+        frost.thawAll(task.world, task.caster.getUUID());
+        broadcast(task, cancelled ? IceDomainPayload.CANCEL : IceDomainPayload.END, task.centre, new int[0]);
+        if (!task.caster.hasDisconnected()) {
+            SkillCooldowns.start(task.caster, GodWandItem.MODE_ICE_DOMAIN,
+                    GodWandConfig.skillCooldownTicks(GodWandItem.MODE_ICE_DOMAIN, 1));
+        }
+    }
+
+    private static boolean invalid(Task task) {
+        return !task.caster.isAlive() || task.caster.hasDisconnected() || task.caster.isSpectator()
+                || task.caster.serverLevel() != task.world;
+    }
+
+    private static boolean holding(ServerPlayer player) {
+        for (var hand : InteractionHand.values()) {
+            var stack = player.getItemInHand(hand);
+            if (stack.getItem() instanceof GodWandItem && GodWandItem.getSkillMode(stack) == GodWandItem.MODE_ICE_DOMAIN) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void broadcastFrozen(Task task, List<Integer> ids) {
+        if (ids.isEmpty()) return;
+        int max = IceDomainPayload.MAX_IDS;
+        for (int from = 0; from < ids.size(); from += max) {
+            int to = Math.min(ids.size(), from + max);
+            broadcast(task, IceDomainPayload.FREEZE, task.centre,
+                    ids.subList(from, to).stream().mapToInt(Integer::intValue).toArray());
+        }
+    }
+
+    private static void broadcast(Task task, int phase, Vec3 pos, int[] ids) {
+        sender.send(task.world, pos, new IceDomainPayload(phase, task.caster.getId(), task.started, pos.x, pos.y, pos.z, ids));
+    }
+
+    private static void sendThaw(ServerLevel world, Vec3 pos, int[] ids) {
+        sender.send(world, pos, new IceDomainPayload(IceDomainPayload.THAW, 0, world.getGameTime(), pos.x, pos.y, pos.z, ids));
     }
 }

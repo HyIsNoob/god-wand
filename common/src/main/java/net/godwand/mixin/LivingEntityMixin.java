@@ -16,6 +16,10 @@ public abstract class LivingEntityMixin {
     private void godwand$blockDominionDefend(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         if ((Object) this instanceof ServerPlayer player && BlockDominionManager.tryAbsorbDamage(player, source, amount)) {
             cir.setReturnValue(false);
+            return;
+        }
+        if (net.godwand.skill.IceDomainManager.onHurt((LivingEntity) (Object) this, source, amount)) {
+            cir.setReturnValue(true);
         }
     }
 }
