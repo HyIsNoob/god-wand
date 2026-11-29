@@ -77,7 +77,7 @@ public final class SwordRainManager {
     }
 
     /** How far from the aimed point the toughest creature is looked for, to be the close shot's and 開天's target. */
-    static final double FEATURE_SNAP = 20;
+    static final double FEATURE_SNAP = 20, FINISHER_MIN = 32;
     private static final net.minecraft.tags.TagKey<net.minecraft.world.entity.EntityType<?>> BOSSES =
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "bosses"));
     /** A boss: in the shared {@code c:bosses} tag (the Wither, the Ender Dragon, modded bosses that join it), or simply very tough. */
@@ -199,6 +199,14 @@ public final class SwordRainManager {
         int fx = (int) Math.floor(task.finisher.x), fz = (int) Math.floor(task.finisher.z), gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, fx, fz);
         if (gy > task.world.getMinBuildHeight() && gy < task.finisher.y) task.finisher = new Vec3(task.finisher.x, gy, task.finisher.z);
         if (task.featured != null && Math.hypot(task.featured.getX() - task.finisher.x, task.featured.getZ() - task.finisher.z) > 4) task.featured = null;
+        // Never right at the caster's feet (owner, 2026-11-29: standing close, the shots of 開天 came out wrong): the blade lands at least
+        // FINISHER_MIN out along the line to where they aimed, so every shot is framed the same; the featured creature keeps its close shot.
+        Vec3 off = new Vec3(task.finisher.x - task.anchor.x, 0, task.finisher.z - task.anchor.z);
+        if (off.length() < FINISHER_MIN) {
+            Vec3 dir = off.lengthSqr() > 1 ? off.normalize() : new Vec3(-Math.sin(Math.toRadians(task.yaw)), 0, Math.cos(Math.toRadians(task.yaw)));
+            int nx = (int) Math.floor(task.anchor.x + dir.x * FINISHER_MIN), nz = (int) Math.floor(task.anchor.z + dir.z * FINISHER_MIN);
+            task.finisher = new Vec3(nx + .5, task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, nx, nz), nz + .5);
+        }
         enter(task, Phase.ATTACK);
         fx(task, task.anchor, .6f, 12);
     }
@@ -239,7 +247,7 @@ public final class SwordRainManager {
         task.caster.setDeltaMovement(Vec3.ZERO);
         task.caster.fallDistance = 0;
         // The caster's own client moves them along the same line every tick (smooth); the server only puts them back if they drift.
-        if (task.caster.position().distanceToSqr(at) > .36)
+        if (task.caster.position().distanceToSqr(at) > 1)  // a block of slack: a busy server must not drag the caster back every tick
             task.caster.connection.teleport(at.x, at.y, at.z, task.caster.getYRot(), task.caster.getXRot());
     }
 
@@ -252,17 +260,11 @@ public final class SwordRainManager {
             if (s.at() > now) continue;
             it.remove();
             if (s.target().isAlive() && s.damage() > 0) {
-                SpellDamage.hurt(s.target(), task.world.damageSources().indirectMagic(task.caster, task.caster), s.damage());
-                // Each sword knocks the creature back, away from the wall (owner, 2026-11-23); 開天's own target stays where it is pinned.
-                if (s.target().isAlive() && s.target() != task.featured) {
-                    Vec3 away = s.target().position().subtract(task.anchor);
-                    away = new Vec3(away.x, 0, away.z);
-                    if (away.lengthSqr() > 1e-6) {
-                        away = away.normalize().scale(.35);
-                        s.target().push(away.x, .12, away.z);
-                        s.target().hurtMarked = true;
-                    }
-                }
+                // Each sword jolts the creature a little away from the wall (owner, 2026-11-23); 開天's own target stays where it is pinned.
+                Vec3 away = s.target().position().subtract(task.anchor);
+                away = new Vec3(away.x, 0, away.z);
+                Vec3 nudge = s.target() == task.featured || away.lengthSqr() < 1e-6 ? Vec3.ZERO : away.normalize().scale(.08).add(0, .04, 0);
+                hurtInPlace(s.target(), task.world.damageSources().indirectMagic(task.caster, task.caster), s.damage(), nudge);
             }
         }
         if (age == SwordRainSequence.IMPACTS[0] && !task.impacted) { impact(task); return; }
@@ -309,6 +311,22 @@ public final class SwordRainManager {
         task.strikes.add(new Strike(now + SwordRainSequence.fallTicks(height), target, damage));
     }
 
+    /** Damage without the game's own knockback (owner, 2026-11-29: a creature struck by many swords was blown far away, one shove per hit):
+     *  its motion is put back as it was, plus {@code nudge}. */
+    static void hurtInPlace(LivingEntity e, net.minecraft.world.damagesource.DamageSource source, float amount, Vec3 nudge) {
+        Vec3 before = e.getDeltaMovement();
+        SpellDamage.hurt(e, source, amount);
+        if (!e.isAlive()) return;
+        e.setDeltaMovement(before.add(nudge));
+        e.hurtMarked = true;
+    }
+    /** A blow's hop for whoever survives it near the blade: thrown a little up and out, more the nearer, never far. */
+    private static Vec3 hop(LivingEntity e, Vec3 at, double d, double r) {
+        Vec3 out = new Vec3(e.getX() - at.x, 0, e.getZ() - at.z);
+        double k = Math.max(0, 1 - d / r);
+        return (out.lengthSqr() < 1e-6 ? Vec3.ZERO : out.normalize().scale(.35 * k)).add(0, .25 + .2 * k, 0);
+    }
+
     /** A flank blade of 開天 lands: half the finisher's damage round it, and a crater where it stands. */
     private static void flank(Task task, int k) {
         var cfg = GodWandConfig.SERVER;
@@ -319,7 +337,7 @@ public final class SwordRainManager {
         if (r > 0)
             for (var e : task.world.getEntitiesOfClass(LivingEntity.class, new AABB(p, p).inflate(r), e -> SilentGateTargets.eligible(e, task.caster, cfg.swordTargetMode))) {
                 double d = e.position().distanceTo(p);
-                if (d <= r) SpellDamage.hurt(e, source, (float) (half * Math.max(.25, 1 - d / r)));
+                if (d <= r) hurtInPlace(e, source, (float) (half * Math.max(.25, 1 - d / r)), hop(e, p, d, r));
             }
         if (cfg.terrain(cfg.swordTerrainDamage)) {
             double gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(p.x), (int) Math.floor(p.z));
@@ -453,7 +471,7 @@ public final class SwordRainManager {
             for (var e : task.world.getEntitiesOfClass(LivingEntity.class, new AABB(p, p).inflate(r),
                     e -> e != task.featured && SilentGateTargets.eligible(e, task.caster, cfg.swordTargetMode))) {
                 double d = e.position().distanceTo(p);
-                if (d <= r) SpellDamage.hurt(e, source, (float) (full * Math.max(.25, 1 - d / r)));
+                if (d <= r) hurtInPlace(e, source, (float) (full * Math.max(.25, 1 - d / r)), hop(e, p, d, r));
             }
         if (cfg.terrain(cfg.swordTerrainDamage))
             fling(task.world, p, 6, 52, 90, task.seed);  // the land thrown up before the bowl is cut (owner, 2026-11-27: see it fly)

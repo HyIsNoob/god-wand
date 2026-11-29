@@ -647,9 +647,11 @@ public final class SwordRainCinematic {
         double bar = directing() ? bars(f) : 0;
         SwordRainRenderer.bar = (float) bar;
         int bh = (int) Math.round(height * bar);
-        if (bh > 0) { graphics.fill(0, 0, width, bh, 0xFF020103); graphics.fill(0, height - bh, width, height, 0xFF020103); }
+        // Everything drawn into the picture lies under the bars, always (owner, 2026-11-29: some shots' lines ran over them, some under).
         speedLines(graphics, f, width, height, bh);
         if (directing() && !censor(f)) impactLines(graphics, f, width, height);
+        if (censor(f)) censorSlashes(graphics, f.attackAge(), width, height);
+        if (bh > 0) { graphics.fill(0, 0, width, bh, 0xFF020103); graphics.fill(0, height - bh, width, height, 0xFF020103); }
         // The hit itself (art review, 2026-11-26: no single moment hit): a white flash over everything as each blade goes in, gone in a few ticks.
         for (int i = 0; i < IMPACTS.length; i++) {
             double t = f.attackAge() - IMPACTS[i];
@@ -657,7 +659,6 @@ public final class SwordRainCinematic {
             int a = (int) (255 * (i == 0 ? .9 : .55) * Math.pow(1 - t / 4, 1.6));
             if (a > 0) graphics.fill(0, 0, width, height, a << 24 | 0xFFF6E4);
         }
-        if (censor(f)) censorSlashes(graphics, f.attackAge(), width, height);
         if (f.phase() == WAIT) {
             String hint = Component.translatable("message.godwand.sword_command").getString(), stop = Component.translatable("message.godwand.sword_cancel").getString();
             graphics.drawString(client.font, hint, (width - client.font.width(hint)) / 2, height - 62, 0xFFFFE7A8, true);
