@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.7.2]
+
+### Fixed
+
+- **Block Wings & 3D Skin Layers**: The wing spine and wing roots now sit a little further off your back, so 3D Skin Layers' raised outer skin no longer pokes through or flickers against the wings.
+
 ## [1.7.1]
 
 ### New & Improved

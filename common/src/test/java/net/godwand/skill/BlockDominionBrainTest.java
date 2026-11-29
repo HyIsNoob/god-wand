@@ -241,4 +241,41 @@ class BlockDominionBrainTest {
         assertTrue(tier3Span < tier1Span * 0.55,
                 "Full Cataclysm dive folds wings dramatically tighter than Tier I (" + tier3Span + " vs " + tier1Span + ")");
     }
+
+    /**
+     * 3D Skin Layers draws the outer skin as voxels scaled 1.15x (body) / 1.18x (head), reaching ~0.22 behind the
+     * torso and arms and ~0.37 behind the head. Wing blocks over the body must stay behind that shell or the
+     * skin layer pokes through them.
+     */
+    @Test
+    void wingsClearThe3dSkinLayerShell() {
+        Vec3 look = new Vec3(0, 0, 1);
+        java.util.Map<String, Double> worst = new java.util.TreeMap<>();
+        for (float aero : new float[]{0f, 1f}) {
+            double anchorY = aero == 0f ? 1.25 : 0.95; // BlockDominionRenderer's liveWingAnchor height above the feet
+            for (boolean boosted : new boolean[]{false, true}) {
+                for (double time = 0; time < 60; time += 0.5) {
+                    for (int i = 0; i < 40; i++) {
+                        var p = BlockDominionBrain.wingPose(i, 40, time, look, boosted, 0f, 0f, aero);
+                        double hx = halfExtent(p, new Vec3(1, 0, 0)), hy = halfExtent(p, new Vec3(0, 1, 0));
+                        double x = p.offset().x, y = p.offset().y + anchorY;
+                        double nearZ = p.offset().z + halfExtent(p, new Vec3(0, 0, 1));
+                        String at = "block " + i + " aero=" + aero + " boosted=" + boosted;
+                        if (Math.abs(x) - hx < 0.55 && y - hy < 1.5 && y + hy > 0.75 && nearZ >= -0.23) {
+                            worst.merge("torso " + at, nearZ, Math::max);
+                        }
+                        if (Math.abs(x) - hx < 0.37 && y - hy < 2.12 && y + hy > 1.46 && nearZ >= -0.38) {
+                            worst.merge("hat " + at, nearZ, Math::max);
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(worst.isEmpty(), "Wing blocks inside the 3D skin layer shell (worst near-face z): " + worst);
+    }
+
+    private static double halfExtent(BlockDominionBrain.WingPose p, Vec3 dir) {
+        return (Math.abs(p.axisX().dot(dir)) * p.scale().x + Math.abs(p.axisY().dot(dir)) * p.scale().y
+                + Math.abs(p.axisZ().dot(dir)) * p.scale().z) * 0.5;
+    }
 }
