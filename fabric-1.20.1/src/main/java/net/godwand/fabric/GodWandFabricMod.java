@@ -87,6 +87,10 @@ public class GodWandFabricMod implements ModInitializer {
             var payload=net.godwand.network.SilentGateCancelPayload.read(buf);
             server.execute(() -> net.godwand.skill.SilentGateManager.cancelFromClient(player,payload.startedAt()));
         });
+        ServerPlayNetworking.registerGlobalReceiver(net.godwand.network.SwordRainCancelPayload.ID, (server,player,handler,buf,responseSender) -> {
+            var payload=net.godwand.network.SwordRainCancelPayload.read(buf);
+            server.execute(() -> net.godwand.skill.SwordRainManager.cancelFromClient(player,payload.startedAt()));
+        });
 
         ServerPlayNetworking.registerGlobalReceiver(SelectSkillPayload.ID, (server, player, handler, buf, responseSender) -> {
             SelectSkillPayload payload = SelectSkillPayload.read(buf);
@@ -156,6 +160,7 @@ public class GodWandFabricMod implements ModInitializer {
             SupernovaManager.tick(level);
             net.godwand.skill.AtomicManager.tick(level);
             net.godwand.skill.SilentGateManager.tick(level);
+            net.godwand.skill.SwordRainManager.tick(level);
             net.godwand.skill.FugaManager.tick(level);
             net.godwand.skill.BlueRedManager.tick(level);
             SpatialBridge.tickWorld(level);
@@ -191,6 +196,7 @@ public class GodWandFabricMod implements ModInitializer {
             net.godwand.skill.AtomicManager.clearAllTasks();
             net.godwand.skill.FugaManager.clearAllTasks();
             net.godwand.skill.SilentGateManager.clearAllTasks();
+            net.godwand.skill.SwordRainManager.clearAllTasks();
             net.godwand.skill.BlueRedManager.clearAll();
             for (ServerLevel level : server.getAllLevels()) {
                 SpatialBridge.clearVisuals(level);

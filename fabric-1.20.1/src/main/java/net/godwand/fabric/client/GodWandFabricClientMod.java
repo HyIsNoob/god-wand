@@ -145,6 +145,10 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             var payload = net.godwand.network.SilentGatePayload.read(buf);
             client.execute(() -> net.godwand.client.SilentGateRenderer.receive(payload));
         });
+        ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.SwordRainPayload.ID, (client, handler, buf, responseSender) -> {
+            var payload = net.godwand.network.SwordRainPayload.read(buf);
+            client.execute(() -> net.godwand.client.SwordRainRenderer.receive(payload));
+        });
 
         WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
             PoseStack matrices = context.matrixStack();
@@ -153,6 +157,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.AtomicRenderer.render(matrices,camera,tickDelta);
             if (!net.godwand.client.FugaRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.FugaRenderer.render(matrices, camera, tickDelta);
             if (!net.godwand.client.SilentGateRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SilentGateRenderer.render(matrices, camera, tickDelta);
+            if (!net.godwand.client.SwordRainRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SwordRainRenderer.render(matrices, camera, tickDelta);
             CannonPressureRenderer.render(matrices, camera, tickDelta);
             DrillWindRenderer.render(matrices, camera, tickDelta);
             ImpactDebrisRenderer.render(matrices, camera, tickDelta);
@@ -191,14 +196,17 @@ public class GodWandFabricClientMod implements ClientModInitializer {
         HudRenderCallback.EVENT.register((graphics,timer)->net.godwand.client.SkillCooldownClient.render(graphics));
         HudRenderCallback.EVENT.register(net.godwand.client.FugaCinematic::render);
         HudRenderCallback.EVENT.register(net.godwand.client.SilentGateCinematic::render);
+        HudRenderCallback.EVENT.register(net.godwand.client.SwordRainCinematic::render);
         HudRenderCallback.EVENT.register((graphics,partial)->net.godwand.client.BlueRedHud.render(graphics,partial));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             net.godwand.client.AtomicRenderer.tick(client);
             net.godwand.client.FugaRenderer.tick(client);
             net.godwand.client.SilentGateRenderer.tick(client);
+            net.godwand.client.SwordRainRenderer.tick(client);
             net.godwand.client.FugaCinematic.tick(client);
             net.godwand.client.SilentGateCinematic.tick(client);
+            net.godwand.client.SwordRainCinematic.tick(client);
             net.godwand.client.BlueRedInput.tick(client);
             net.godwand.client.BlueRedRenderer.tick(client);
             net.godwand.client.PurpleCinematic.tick(client);
@@ -217,8 +225,10 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.AtomicRenderer.reset();
             net.godwand.client.FugaRenderer.reset();
             net.godwand.client.SilentGateRenderer.reset();
+            net.godwand.client.SwordRainRenderer.reset();
             net.godwand.client.FugaCinematic.reset();
             net.godwand.client.SilentGateCinematic.reset();
+            net.godwand.client.SwordRainCinematic.reset();
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.PurpleCinematic.reset();
@@ -239,8 +249,10 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.AtomicRenderer.reset();
             net.godwand.client.FugaRenderer.reset();
             net.godwand.client.SilentGateRenderer.reset();
+            net.godwand.client.SwordRainRenderer.reset();
             net.godwand.client.FugaCinematic.reset();
             net.godwand.client.SilentGateCinematic.reset();
+            net.godwand.client.SwordRainCinematic.reset();
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.PurpleCinematic.reset();

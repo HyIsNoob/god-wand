@@ -76,6 +76,7 @@ public class GodWandForgeClientMod {
             event.registerAboveAll("atomic_cinematic", (gui, graphics, partialTick, width, height) -> {net.godwand.client.AtomicCinematic.render(graphics, partialTick);net.godwand.client.SkillCooldownClient.render(graphics);});
             event.registerAboveAll("fuga_cinematic", (gui, graphics, partialTick, width, height) -> net.godwand.client.FugaCinematic.render(graphics, partialTick));
             event.registerAboveAll("silent_gate_cinematic", (gui, graphics, partialTick, width, height) -> net.godwand.client.SilentGateCinematic.render(graphics, partialTick));
+            event.registerAboveAll("sword_rain_cinematic", (gui, graphics, partialTick, width, height) -> net.godwand.client.SwordRainCinematic.render(graphics, partialTick));
             event.registerAboveAll("blue_red_hud", (gui, graphics, partialTick, width, height) -> net.godwand.client.BlueRedHud.render(graphics, partialTick));
             event.registerAbove(VanillaGuiOverlay.VIGNETTE.id(), "impact_frame",
                     (gui, guiGraphics, partialTick, screenWidth, screenHeight) ->
@@ -87,12 +88,14 @@ public class GodWandForgeClientMod {
         @SubscribeEvent
         public static void onGuiOverlay(net.minecraftforge.client.event.RenderGuiOverlayEvent.Pre event) {
             if((net.godwand.client.AtomicCinematic.active()||net.godwand.client.FugaCinematic.active()||net.godwand.client.SilentGateCinematic.active()||net.godwand.client.PurpleCinematic.active()) && event.getOverlay().id().getNamespace().equals("minecraft"))event.setCanceled(true);
+            if((net.godwand.client.AtomicCinematic.active()||net.godwand.client.FugaCinematic.active()||net.godwand.client.SwordRainCinematic.active()||net.godwand.client.PurpleCinematic.active()) && event.getOverlay().id().getNamespace().equals("minecraft"))event.setCanceled(true);
         }
 
         // The cinematic camera owns the view: no first-person hand, as on the other loaders.
         @SubscribeEvent
         public static void onRenderHand(net.minecraftforge.client.event.RenderHandEvent event) {
             if(net.godwand.client.AtomicCinematic.active()||net.godwand.client.FugaCinematic.active()||net.godwand.client.SilentGateCinematic.active()||net.godwand.client.PurpleCinematic.active())event.setCanceled(true);
+            if(net.godwand.client.AtomicCinematic.active()||net.godwand.client.FugaCinematic.active()||net.godwand.client.SwordRainCinematic.active()||net.godwand.client.PurpleCinematic.active())event.setCanceled(true);
         }
 
         private static final org.joml.Matrix4f LEVEL_POSE = new org.joml.Matrix4f();
@@ -107,6 +110,7 @@ public class GodWandForgeClientMod {
                 net.godwand.client.AtomicRenderer.render(matrices, camera, tickDelta);
                 if (!net.godwand.client.FugaRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.FugaRenderer.render(matrices, camera, tickDelta);
                 if (!net.godwand.client.SilentGateRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SilentGateRenderer.render(matrices, camera, tickDelta);
+                if (!net.godwand.client.SwordRainRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SwordRainRenderer.render(matrices, camera, tickDelta);
                 net.godwand.client.AtomicPostFx.capture(matrices.last().pose(), event.getProjectionMatrix(), tickDelta);
                 LEVEL_POSE.set(matrices.last().pose());
                 LEVEL_NORMAL.set(matrices.last().normal());
@@ -140,8 +144,10 @@ public class GodWandForgeClientMod {
             net.godwand.client.AtomicRenderer.tick(client);
             net.godwand.client.FugaRenderer.tick(client);
             net.godwand.client.SilentGateRenderer.tick(client);
+            net.godwand.client.SwordRainRenderer.tick(client);
             net.godwand.client.FugaCinematic.tick(client);
             net.godwand.client.SilentGateCinematic.tick(client);
+            net.godwand.client.SwordRainCinematic.tick(client);
             net.godwand.client.BlueRedInput.tick(client);
             net.godwand.client.BlueRedRenderer.tick(client);
             net.godwand.client.PurpleCinematic.tick(client);
@@ -161,8 +167,10 @@ public class GodWandForgeClientMod {
             net.godwand.client.AtomicRenderer.reset();
             net.godwand.client.FugaRenderer.reset();
             net.godwand.client.SilentGateRenderer.reset();
+            net.godwand.client.SwordRainRenderer.reset();
             net.godwand.client.FugaCinematic.reset();
             net.godwand.client.SilentGateCinematic.reset();
+            net.godwand.client.SwordRainCinematic.reset();
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.PurpleCinematic.reset();

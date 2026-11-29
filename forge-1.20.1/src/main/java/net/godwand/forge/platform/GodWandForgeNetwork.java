@@ -173,6 +173,22 @@ public final class GodWandForgeNetwork {
                     if(player!=null)ctx.get().enqueueWork(() -> net.godwand.skill.SilentGateManager.cancelFromClient(player,payload.startedAt()));
                     ctx.get().setPacketHandled(true);
                 }).add();
+        // Sword Rain: the state to the clients near the caster, and the caster's cancel back (new ids after every older message).
+        CHANNEL.messageBuilder(net.godwand.network.SwordRainPayload.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(net.godwand.network.SwordRainPayload::write)
+                .decoder(net.godwand.network.SwordRainPayload::read)
+                .consumerMainThread((payload, ctx) -> {
+                    handleSwordRain(payload);
+                    ctx.get().setPacketHandled(true);
+                }).add();
+        CHANNEL.messageBuilder(net.godwand.network.SwordRainCancelPayload.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(net.godwand.network.SwordRainCancelPayload::write)
+                .decoder(net.godwand.network.SwordRainCancelPayload::read)
+                .consumerMainThread((payload,ctx) -> {
+                    var player=ctx.get().getSender();
+                    if(player!=null)ctx.get().enqueueWork(() -> net.godwand.skill.SwordRainManager.cancelFromClient(player,payload.startedAt()));
+                    ctx.get().setPacketHandled(true);
+                }).add();
     }
 
     public static void sendToPlayer(ServerPlayer player, GodWandPacket packet) {
@@ -191,6 +207,8 @@ public final class GodWandForgeNetwork {
     private static void handleFuga(net.godwand.network.FugaFxPayload payload) { net.godwand.client.FugaRenderer.receive(payload); }
     @OnlyIn(Dist.CLIENT)
     private static void handleSilentGate(net.godwand.network.SilentGatePayload payload) { net.godwand.client.SilentGateRenderer.receive(payload); }
+    @OnlyIn(Dist.CLIENT)
+    private static void handleSwordRain(net.godwand.network.SwordRainPayload payload) { net.godwand.client.SwordRainRenderer.receive(payload); }
     @OnlyIn(Dist.CLIENT)
     private static void handleBlueRed(net.godwand.network.BlueRedPayload payload) { net.godwand.client.BlueRedRenderer.receive(payload); }
     private static void handleSkillCooldown(net.godwand.network.SkillCooldownPayload payload) {net.godwand.client.SkillCooldownClient.receive(payload);}

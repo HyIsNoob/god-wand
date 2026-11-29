@@ -140,6 +140,7 @@ public class GodWandForgeMod {
             SupernovaManager.tick(level);
             net.godwand.skill.AtomicManager.tick(level);
             net.godwand.skill.SilentGateManager.tick(level);
+            net.godwand.skill.SwordRainManager.tick(level);
             net.godwand.skill.FugaManager.tick(level);
             net.godwand.skill.BlueRedManager.tick(level);
             SpatialBridge.tickWorld(level);
@@ -234,6 +235,7 @@ public class GodWandForgeMod {
         net.godwand.skill.AtomicManager.clearAllTasks();
         net.godwand.skill.FugaManager.clearAllTasks();
         net.godwand.skill.SilentGateManager.clearAllTasks();
+        net.godwand.skill.SwordRainManager.clearAllTasks();
         net.godwand.skill.BlueRedManager.clearAll();
         for (ServerLevel level : event.getServer().getAllLevels()) {
             SpatialBridge.clearVisuals(level);

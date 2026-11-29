@@ -1,0 +1,9 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "package net.godwand.network;\n\nimport net.minecraft.network.RegistryFriendlyByteBuf;\nimport net.minecraft.network.codec.StreamCodec;\nimport net.minecraft.network.protocol.common.custom.CustomPacketPayload;\nimport net.minecraft.resources.ResourceLocation;\n\npublic record SwordRainCancelPayload(long startedAt) implements CustomPacketPayload {\n    public static final Type<SwordRainCancelPayload> ID=new Type<>(ResourceLocation.fromNamespaceAndPath(\"godwand\",\"sword_rain_cancel\"));\n    public static final StreamCodec<RegistryFriendlyByteBuf,SwordRainCancelPayload> CODEC=new StreamCodec<>() {\n        public SwordRainCancelPayload decode(RegistryFriendlyByteBuf buf) { return new SwordRainCancelPayload(buf.readLong()); }\n        public void encode(RegistryFriendlyByteBuf buf,SwordRainCancelPayload value) { buf.writeLong(value.startedAt()); }\n    };\n    public Type<? extends CustomPacketPayload> type() { return ID; }\n}\n",
+      "after": "package net.godwand.network;\n\nimport net.minecraft.network.FriendlyByteBuf;\nimport net.minecraft.resources.ResourceLocation;\n\npublic record SwordRainCancelPayload(long startedAt) implements GodWandPacket {\n    public static final ResourceLocation ID=new ResourceLocation(\"godwand\",\"sword_rain_cancel\");\n    public ResourceLocation getId() { return ID; }\n    public static SwordRainCancelPayload read(FriendlyByteBuf buf) { return new SwordRainCancelPayload(buf.readLong()); }\n        public void write(FriendlyByteBuf buf) { SwordRainCancelPayload value = this; buf.writeLong(value.startedAt()); }\n}\n"
+    }
+  ]
+}

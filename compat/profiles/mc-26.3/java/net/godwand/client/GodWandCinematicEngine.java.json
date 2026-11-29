@@ -2,6 +2,10 @@
   "reason": "Minecraft 26.3 API adapter",
   "changes": [
     {
+      "before": "    /** A directed shot's tilt in degrees (a Dutch angle), set every frame by the shot that wants it and 0 otherwise. */\n    public static float dutch;\n    public static void applyScreenShake(PoseStack matrices, float tickDelta) {\n        if (dutch != 0) matrices.mulPose(Axis.ZP.rotationDegrees(dutch));\n        if (trauma <= 0.001f) return;\n\n        // Mô hình phi tuyến tính Trauma² giúp rung chấn mạnh mẽ, gãy gọn ở mức cao\n",
+      "after": "    /** A directed shot's tilt in degrees (a Dutch angle), set every frame by the shot that wants it and 0 otherwise. */\n    public static float dutch;\n    public static void applyScreenShake(PoseStack matrices, float tickDelta) {\n        if (dutch != 0) matrices.rotate(Axis.ZP.rotationDegrees(dutch));\n        if (trauma <= 0.001f) return;\n\n        // Mô hình phi tuyến tính Trauma² giúp rung chấn mạnh mẽ, gãy gọn ở mức cao\n"
+    },
+    {
       "before": "        float transZ = (float) (Math.sin(t * 1.1) * 0.045) * intensity;\n\n        matrices.translate(transX, transY, transZ);\n        matrices.mulPose(Axis.ZP.rotationDegrees(roll));\n        matrices.mulPose(Axis.XP.rotationDegrees(pitch));\n        matrices.mulPose(Axis.YP.rotationDegrees(yaw));\n    }\n\n    /**\n",
       "after": "        float transZ = (float) (Math.sin(t * 1.1) * 0.045) * intensity;\n\n        matrices.translate(transX, transY, transZ);\n        matrices.rotate(Axis.ZP.rotationDegrees(roll));\n        matrices.rotate(Axis.XP.rotationDegrees(pitch));\n        matrices.rotate(Axis.YP.rotationDegrees(yaw));\n    }\n\n    /**\n"
     }

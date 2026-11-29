@@ -82,6 +82,7 @@ public class GodWandFabricMod implements ModInitializer {
         PayloadTypeRegistry.playS2C().register(AtomicFxPayload.ID, AtomicFxPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(net.godwand.network.FugaFxPayload.ID, net.godwand.network.FugaFxPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(net.godwand.network.SilentGatePayload.ID, net.godwand.network.SilentGatePayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(net.godwand.network.SwordRainPayload.ID, net.godwand.network.SwordRainPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(net.godwand.network.BlueRedPayload.ID, net.godwand.network.BlueRedPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(net.godwand.network.SkillCooldownPayload.ID, net.godwand.network.SkillCooldownPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(SpatialAuraPayload.ID, SpatialAuraPayload.CODEC);
@@ -92,6 +93,7 @@ public class GodWandFabricMod implements ModInitializer {
         PayloadTypeRegistry.playC2S().register(SelectSkillPayload.ID, SelectSkillPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(net.godwand.network.AtomicSkipPayload.ID, net.godwand.network.AtomicSkipPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(net.godwand.network.SilentGateCancelPayload.ID, net.godwand.network.SilentGateCancelPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(net.godwand.network.SwordRainCancelPayload.ID, net.godwand.network.SwordRainCancelPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(net.godwand.network.BlueInputPayload.ID, net.godwand.network.BlueInputPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(net.godwand.network.BlueInputPayload.ID, (payload, context) ->
                 context.server().execute(() -> net.godwand.skill.BlueRedManager.input(context.player(), payload.held())));
@@ -99,6 +101,8 @@ public class GodWandFabricMod implements ModInitializer {
                 context.server().execute(() -> net.godwand.skill.AtomicManager.releaseMovement(context.player(),payload.startedAt())));
         ServerPlayNetworking.registerGlobalReceiver(net.godwand.network.SilentGateCancelPayload.ID, (payload, context) ->
                 context.server().execute(() -> net.godwand.skill.SilentGateManager.cancelFromClient(context.player(),payload.startedAt())));
+        ServerPlayNetworking.registerGlobalReceiver(net.godwand.network.SwordRainCancelPayload.ID, (payload, context) ->
+                context.server().execute(() -> net.godwand.skill.SwordRainManager.cancelFromClient(context.player(),payload.startedAt())));
 
 
         ServerPlayNetworking.registerGlobalReceiver(SelectSkillPayload.ID, (payload, context) -> {
@@ -167,6 +171,7 @@ public class GodWandFabricMod implements ModInitializer {
             SupernovaManager.tick(level);
             AtomicManager.tick(level);
             net.godwand.skill.SilentGateManager.tick(level);
+            net.godwand.skill.SwordRainManager.tick(level);
             net.godwand.skill.BlueRedManager.tick(level);
             net.godwand.skill.FugaManager.tick(level);
             SpatialBridge.tickWorld(level);
@@ -202,6 +207,7 @@ public class GodWandFabricMod implements ModInitializer {
             AtomicManager.clearAllTasks();
             net.godwand.skill.FugaManager.clearAllTasks();
             net.godwand.skill.SilentGateManager.clearAllTasks();
+            net.godwand.skill.SwordRainManager.clearAllTasks();
             net.godwand.skill.BlueRedManager.clearAll();
             for (ServerLevel level : server.getAllLevels()) {
                 SpatialBridge.clearVisuals(level);

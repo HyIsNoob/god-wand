@@ -1,0 +1,9 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "        void vertex(Vec3 p, int color, double alpha, float u, float w) {\n            Vec3 q = GateDraw.pull(p.subtract(eye), GateDraw.farPlane);\n            double a = GateDraw.clamp01(alpha), k = premultiplied ? a : 1;\n            v.addVertex(m, (float) q.x, (float) q.y, (float) q.z)\n                    .setColor((int) (((color >> 16) & 255) * k), (int) (((color >> 8) & 255) * k), (int) ((color & 255) * k), premultiplied && layer != 2 ? 255 : (int) (a * 255)).setUv(u, w);  // the swords pass blends (premultiplied over): crystal shows its colour\n        }\n        void grad(Vec3 a, Vec3 b, Vec3 d, Vec3 e, int color, double aa, double ab, double ad, double ae) {\n            if (!room() || aa <= 0 && ab <= 0 && ad <= 0 && ae <= 0) return;\n",
+      "after": "        void vertex(Vec3 p, int color, double alpha, float u, float w) {\n            Vec3 q = GateDraw.pull(p.subtract(eye), GateDraw.farPlane);\n            double a = GateDraw.clamp01(alpha), k = premultiplied ? a : 1;\n            v.vertex(m, (float) q.x, (float) q.y, (float) q.z).uv(u, w)\n                    .color((int) (((color >> 16) & 255) * k), (int) (((color >> 8) & 255) * k), (int) ((color & 255) * k), premultiplied && layer != 2 ? 255 : (int) (a * 255)).endVertex();  // the swords pass blends (premultiplied over): crystal shows its colour\n        }\n        void grad(Vec3 a, Vec3 b, Vec3 d, Vec3 e, int color, double aa, double ab, double ad, double ae) {\n            if (!room() || aa <= 0 && ab <= 0 && ad <= 0 && ae <= 0) return;\n"
+    }
+  ]
+}

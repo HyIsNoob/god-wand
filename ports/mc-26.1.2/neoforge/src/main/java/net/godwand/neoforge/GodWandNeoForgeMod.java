@@ -148,6 +148,10 @@ public class GodWandNeoForgeMod {
                 (payload,context) -> context.enqueueWork(() -> {
                     if(context.player() instanceof ServerPlayer player)net.godwand.skill.SilentGateManager.cancelFromClient(player,payload.startedAt());
                 }));
+        registrar.playToServer(net.godwand.network.SwordRainCancelPayload.ID, net.godwand.network.SwordRainCancelPayload.CODEC,
+                (payload,context) -> context.enqueueWork(() -> {
+                    if(context.player() instanceof ServerPlayer player)net.godwand.skill.SwordRainManager.cancelFromClient(player,payload.startedAt());
+                }));
                     registrar.playToServer(net.godwand.network.BlueInputPayload.ID, net.godwand.network.BlueInputPayload.CODEC,
                             (payload,context) -> context.enqueueWork(() -> {
                                 if(context.player() instanceof ServerPlayer player)net.godwand.skill.BlueRedManager.input(player,payload.held());
@@ -180,6 +184,7 @@ public class GodWandNeoForgeMod {
             registrar.playToClient(AtomicFxPayload.ID, AtomicFxPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.FugaFxPayload.ID, net.godwand.network.FugaFxPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.SilentGatePayload.ID, net.godwand.network.SilentGatePayload.CODEC, (payload, context) -> {});
+            registrar.playToClient(net.godwand.network.SwordRainPayload.ID, net.godwand.network.SwordRainPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.BlueRedPayload.ID, net.godwand.network.BlueRedPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.SkillCooldownPayload.ID, net.godwand.network.SkillCooldownPayload.CODEC, (payload, context) -> {});
         }
@@ -196,6 +201,7 @@ public class GodWandNeoForgeMod {
             SupernovaManager.tick(level);
             AtomicManager.tick(level);
             net.godwand.skill.SilentGateManager.tick(level);
+            net.godwand.skill.SwordRainManager.tick(level);
             net.godwand.skill.BlueRedManager.tick(level);
             net.godwand.skill.FugaManager.tick(level);
             SpatialBridge.tickWorld(level);
@@ -282,6 +288,7 @@ public class GodWandNeoForgeMod {
         AtomicManager.clearAllTasks();
         net.godwand.skill.FugaManager.clearAllTasks();
         net.godwand.skill.SilentGateManager.clearAllTasks();
+        net.godwand.skill.SwordRainManager.clearAllTasks();
         net.godwand.skill.BlueRedManager.clearAll();
         for (ServerLevel level : event.getServer().getAllLevels()) {
             SpatialBridge.clearVisuals(level);
