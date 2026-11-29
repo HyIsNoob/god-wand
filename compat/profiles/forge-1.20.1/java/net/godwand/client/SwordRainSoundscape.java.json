@@ -1,0 +1,9 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "        return t;\n    }\n\n    private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(\"godwand\", path); }\n\n    private static void stop(Cast c) { for (Track t : new Track[]{c.active, c.unleash}) if (t != null) t.target = 0; }\n\n",
+      "after": "        return t;\n    }\n\n    private static ResourceLocation id(String path) { return new ResourceLocation(\"godwand\", path); }\n\n    private static void stop(Cast c) { for (Track t : new Track[]{c.active, c.unleash}) if (t != null) t.target = 0; }\n\n"
+    }
+  ]
+}

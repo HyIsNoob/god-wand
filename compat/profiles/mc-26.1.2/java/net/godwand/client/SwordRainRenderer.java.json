@@ -18,8 +18,8 @@
       "after": "    private static double groundY(double x, double z, double fallback) {\n        if (world == null) return fallback;\n        int y = world.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z));\n        return y <= world.getMinY() || y < fallback - 96 ? fallback : y;\n    }\n\n    public static void tick(Minecraft client) {\n"
     },
     {
-      "before": "    }\n\n    public static void reset() {\n        CASTS.clear(); PLANTED.clear(); STUCK.clear(); world = null; bloom = null; deferred = null;\n        if (savedClouds != null) vanillaClouds(Minecraft.getInstance(), false);\n    }\n\n",
-      "after": "    }\n\n    public static void reset() {\n        CASTS.clear(); PLANTED.clear(); STUCK.clear(); world = null; bloom = null;\n        if (savedClouds != null) vanillaClouds(Minecraft.getInstance(), false);\n    }\n\n"
+      "before": "    }\n\n    public static void reset() {\n        CASTS.clear(); PLANTED.clear(); STUCK.clear(); world = null; bloom = null; deferred = null; SwordRainSoundscape.reset();\n        if (savedClouds != null) vanillaClouds(Minecraft.getInstance(), false);\n    }\n\n",
+      "after": "    }\n\n    public static void reset() {\n        CASTS.clear(); PLANTED.clear(); STUCK.clear(); world = null; bloom = null; SwordRainSoundscape.reset();\n        if (savedClouds != null) vanillaClouds(Minecraft.getInstance(), false);\n    }\n\n"
     },
     {
       "before": "        if (world == null || !active()) return;\n        List<Frame> frames = frames(partial);\n        double now = world.getGameTime() + partial;\n        GateDraw.farPlane = Minecraft.getInstance().gameRenderer.getDepthFar();\n        // While the caster aims 開天, where their aim meets the ground.\n        Frame mine = localFrame(partial);\n        var player = Minecraft.getInstance().player;\n",

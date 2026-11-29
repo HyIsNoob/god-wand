@@ -26,6 +26,12 @@
       }
     ]
   },
+  "sword_active": {
+    "sounds": [{"name":"godwand:sword_active","stream":true}]
+  },
+  "sword_unleash": {
+    "sounds": [{"name":"godwand:sword_unleash","stream":true}]
+  },
   "gate_build": {
     "sounds": [{"name":"godwand:gate_build","stream":true}]
   },

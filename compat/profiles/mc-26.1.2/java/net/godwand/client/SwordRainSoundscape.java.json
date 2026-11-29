@@ -1,0 +1,17 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "import net.minecraft.client.Minecraft;\nimport net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;\nimport net.minecraft.client.resources.sounds.SoundInstance;\nimport net.minecraft.resources.ResourceLocation;\nimport net.minecraft.sounds.SoundEvent;\nimport net.minecraft.sounds.SoundSource;\nimport net.minecraft.util.Mth;\n",
+      "after": "import net.minecraft.client.Minecraft;\nimport net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;\nimport net.minecraft.client.resources.sounds.SoundInstance;\nimport net.minecraft.resources.Identifier;\nimport net.minecraft.sounds.SoundEvent;\nimport net.minecraft.sounds.SoundSource;\nimport net.minecraft.util.Mth;\n"
+    },
+    {
+      "before": "        return t;\n    }\n\n    private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(\"godwand\", path); }\n\n    private static void stop(Cast c) { for (Track t : new Track[]{c.active, c.unleash}) if (t != null) t.target = 0; }\n\n",
+      "after": "        return t;\n    }\n\n    private static Identifier id(String path) { return Identifier.fromNamespaceAndPath(\"godwand\", path); }\n\n    private static void stop(Cast c) { for (Track t : new Track[]{c.active, c.unleash}) if (t != null) t.target = 0; }\n\n"
+    },
+    {
+      "before": "    private static final class Track extends AbstractTickableSoundInstance {\n        float target, fade = .03f;\n        void cut() { target = 0; fade = .25f; }\n        Track(ResourceLocation sound, float start) {\n            super(SoundEvent.createVariableRangeEvent(sound), SoundSource.PLAYERS, RandomSource.create());\n            looping = false; delay = 0; relative = true;\n            attenuation = SoundInstance.Attenuation.NONE;\n",
+      "after": "    private static final class Track extends AbstractTickableSoundInstance {\n        float target, fade = .03f;\n        void cut() { target = 0; fade = .25f; }\n        Track(Identifier sound, float start) {\n            super(SoundEvent.createVariableRangeEvent(sound), SoundSource.PLAYERS, RandomSource.create());\n            looping = false; delay = 0; relative = true;\n            attenuation = SoundInstance.Attenuation.NONE;\n"
+    }
+  ]
+}

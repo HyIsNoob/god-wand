@@ -157,6 +157,7 @@ public final class SwordRainRenderer {
         expire(PLANTED, now);
         if (now % 4 == 0) settle(now);
         STUCK.removeIf(s -> world.getEntity(s.entity()) == null || now - s.tick() > PLANTED_FADE);
+        SwordRainSoundscape.tick(client, frames(0));
         GateNight.tick(world, Math.max(SilentGateRenderer.night(client, 0), night(client, 0)));
         vanillaClouds(client, CASTS.values().stream().anyMatch(c -> c.anchor.distanceToSqr(client.player.position()) < 600 * 600
                 && (c.attackAt < 0 || world.getGameTime() - c.attackAt < FINISH_TO + END_TICKS)));  // not while only the blades remain
@@ -222,7 +223,7 @@ public final class SwordRainRenderer {
     }
 
     public static void reset() {
-        CASTS.clear(); PLANTED.clear(); STUCK.clear(); world = null; bloom = null; deferred = null;
+        CASTS.clear(); PLANTED.clear(); STUCK.clear(); world = null; bloom = null; deferred = null; SwordRainSoundscape.reset();
         if (savedClouds != null) vanillaClouds(Minecraft.getInstance(), false);
     }
 
