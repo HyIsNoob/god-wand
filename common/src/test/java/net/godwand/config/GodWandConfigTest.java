@@ -9,17 +9,57 @@ import static org.junit.jupiter.api.Assertions.*;
 class GodWandConfigTest {
     @TempDir Path directory;
 
-    @Test void blockDominionKeepsNineSwordRainTakesTenAndRedMovesToEleven() {
+    @Test void blockDominionKeepsNineSwordRainTakesTenAndRedMovesToTwelve() {
         var previous=GodWandConfig.SERVER;
         try {
             GodWandConfig.SERVER=new GodWandConfig.Server();
             assertEquals("block_dominion",GodWandConfig.SKILL_IDS[9]);
             assertEquals("sword_rain",GodWandConfig.SKILL_IDS[10]);
-            assertEquals(11,GodWandConfig.SKILL_IDS.length);
+            assertEquals("ice_domain",GodWandConfig.SKILL_IDS[11]);
+            assertEquals(12,GodWandConfig.SKILL_IDS.length);
             assertEquals(1200,GodWandConfig.skillCooldownTicks(10,1));
-            assertEquals(GodWandConfig.SERVER.redCooldownTicks,GodWandConfig.skillCooldownTicks(11,1));
-            assertEquals(11,net.godwand.skill.SkillCooldownState.RED_SLOT);
+            assertEquals(GodWandConfig.SERVER.redCooldownTicks,GodWandConfig.skillCooldownTicks(12,1));
+            assertEquals(12,net.godwand.skill.SkillCooldownState.RED_SLOT);
         } finally { GodWandConfig.SERVER=previous; }
+    }
+
+    @Test void iceDomainOwnsSlotEleven() {
+        var previous=GodWandConfig.SERVER;
+        try {
+            GodWandConfig.SERVER=new GodWandConfig.Server();
+            GodWandConfig.SERVER.cooldownMultiplier=1;
+            assertEquals("ice_domain",GodWandConfig.SKILL_IDS[11]);
+            assertEquals(12,GodWandConfig.SKILL_IDS.length);
+            assertEquals(12,net.godwand.skill.SkillCooldownState.RED_SLOT);
+            assertEquals(2400,GodWandConfig.skillCooldownTicks(11,1));
+        } finally { GodWandConfig.SERVER=previous; }
+    }
+
+    @Test void iceConfigClamps() {
+        var s=new GodWandConfig.Server();
+        s.iceDomainRadiusChunks=50;
+        s.icePermanentClusters=99;
+        s.iceCooldownTicks=-5;
+        s.iceDomainTicks=1;
+        s.iceFreezeTicks=99999;
+        s.iceNearFreezeBlocks=-2;
+        s.iceThawTicks=0;
+        s.iceWeakTicks=99999;
+        s.validate();
+        assertEquals(8,s.iceDomainRadiusChunks);
+        assertEquals(12,s.icePermanentClusters);
+        assertEquals(0,s.iceCooldownTicks);
+        assertTrue(s.iceDomainTicks>=100);
+        assertTrue(s.iceFreezeTicks<=2400);
+        assertEquals(0,s.iceNearFreezeBlocks);
+        assertTrue(s.iceThawTicks>=10);
+        assertTrue(s.iceWeakTicks<=2400);
+
+        s.iceDomainRadiusChunks=0;
+        s.icePermanentClusters=-1;
+        s.validate();
+        assertEquals(1,s.iceDomainRadiusChunks);
+        assertEquals(0,s.icePermanentClusters);
     }
 
     @Test void swordConfigClamps() {

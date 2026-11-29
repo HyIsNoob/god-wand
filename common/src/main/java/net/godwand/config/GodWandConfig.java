@@ -27,6 +27,7 @@ public final class GodWandConfig {
         public boolean fugaCutscene = true;
         public boolean gateCutscene = true;
         public boolean swordCutscene = true;
+        public boolean iceCutscene = true;
         /** Switch to third person while casting Blue/Red, and back after (owner, 2026-11-20). */
         public boolean blueRedThirdPerson = false;
         /** Purple's own cutscene switch (the screen's Cutscenes switch sets this and the others). */
@@ -41,8 +42,8 @@ public final class GodWandConfig {
         public boolean bareHand = true;
         /** A fully charged Red throws its shooter back. */
         public boolean redRecoil = true;
-        public boolean cutscenes() { return atomicCutscene && fugaCutscene && gateCutscene && purpleCutscene && swordCutscene; }
-        public void cutscenes(boolean on) { atomicCutscene = fugaCutscene = gateCutscene = purpleCutscene = swordCutscene = on; }
+        public boolean cutscenes() { return atomicCutscene && fugaCutscene && gateCutscene && purpleCutscene && swordCutscene && iceCutscene; }
+        public void cutscenes(boolean on) { atomicCutscene = fugaCutscene = gateCutscene = purpleCutscene = swordCutscene = iceCutscene = on; }
         public float cameraShake = 1;
         public float bloomStrength = .85f;
         public int bloomDownsample = 4;
@@ -68,7 +69,7 @@ public final class GodWandConfig {
     }
 
     /** Each skill's name in commands and settings, by its mode number. */
-    public static final String[] SKILL_IDS = {"spatial_path", "singularity", "earth_drill", "supernova", "stone_cannon", "atomic", "fuga", "silent_gate", "purple", "block_dominion", "sword_rain"};
+    public static final String[] SKILL_IDS = {"spatial_path", "singularity", "earth_drill", "supernova", "stone_cannon", "atomic", "fuga", "silent_gate", "purple", "block_dominion", "sword_rain", "ice_domain"};
 
     public static final class Server {
         // Grouped by skill: the file is written in this order, a blank line between skills (see format).
@@ -151,6 +152,16 @@ public final class GodWandConfig {
         public boolean swordTerrainDamage = true;
         public int swordFissureLength = 160;
 
+        public int iceCooldownTicks = 2400;
+        public int iceDomainRadiusChunks = 3;
+        public int iceDomainTicks = 1200;
+        public int iceFreezeTicks = 300;
+        public int iceNearFreezeBlocks = 4;
+        public int iceThawTicks = 60;
+        public int iceWeakTicks = 200;
+        public boolean iceTerrainDamage = true;
+        public int icePermanentClusters = 5;
+
         public int blueCooldownTicks = 60;
         public int redCooldownTicks = 80;
         public int purpleCooldownTicks = 1200;
@@ -217,6 +228,14 @@ public final class GodWandConfig {
             swordWaitTicks=Mth.clamp(swordWaitTicks,40,1200);
             swordSkySwords=Mth.clamp(swordSkySwords,500,1300);  // owner, 2026-11-24: fewer portals, further apart (a saved 1800 comes down too)
             swordFissureLength=Mth.clamp(swordFissureLength,8,160);
+            iceCooldownTicks=Mth.clamp(iceCooldownTicks,0,72000);
+            iceDomainRadiusChunks=Mth.clamp(iceDomainRadiusChunks,1,8);
+            iceDomainTicks=Mth.clamp(iceDomainTicks,100,7200);
+            iceFreezeTicks=Mth.clamp(iceFreezeTicks,40,2400);
+            iceNearFreezeBlocks=Mth.clamp(iceNearFreezeBlocks,0,16);
+            iceThawTicks=Mth.clamp(iceThawTicks,10,600);
+            iceWeakTicks=Mth.clamp(iceWeakTicks,0,2400);
+            icePermanentClusters=Mth.clamp(icePermanentClusters,0,12);
             fugaShockwaveDamageMultiplier=finiteClamp(fugaShockwaveDamageMultiplier,0,1000,.08f);
             blueCooldownTicks=Mth.clamp(blueCooldownTicks,0,72000);
             redCooldownTicks=Mth.clamp(redCooldownTicks,0,72000);
@@ -355,7 +374,7 @@ public final class GodWandConfig {
     }
 
     /** Skill prefixes of the server file, in order; a blank line separates one skill's keys from the next. */
-    private static final String[] GROUPS = {"spatialPath", "singularity", "earthDrill", "stoneCannon", "supernova", "atomic", "fuga", "gate", "sword", "blue", "red", "purple", "smallPurple", "blockDominion", "dimension"};
+    private static final String[] GROUPS = {"spatialPath", "singularity", "earthDrill", "stoneCannon", "supernova", "atomic", "fuga", "gate", "sword", "ice", "blue", "red", "purple", "smallPurple", "blockDominion", "dimension"};
     private static final java.util.regex.Pattern LIST = java.util.regex.Pattern.compile("\\[([^\\[\\]{}]*)\\]");
     private static final java.util.regex.Pattern KEY = java.util.regex.Pattern.compile("^  \"(\\w+)\":");
 
@@ -405,6 +424,7 @@ public final class GodWandConfig {
             case 8 -> SERVER.blueCooldownTicks;
             case 9 -> SERVER.blockDominionCooldownTicks;
             case 10 -> SERVER.swordCooldownTicks;
+            case 11 -> SERVER.iceCooldownTicks;
             default -> 0;
         };
         return ticks==0?0:cooldownTicks(ticks);

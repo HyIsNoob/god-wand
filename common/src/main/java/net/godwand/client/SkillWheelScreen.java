@@ -273,6 +273,7 @@ public final class SkillWheelScreen extends Screen {
             case 8 -> 0xFF5A8CFF;
             case 9 -> 0xFFEBC64E;
             case 10 -> 0xFFFFCF5A;
+            case 11 -> 0xFFB8F0FF;
             default -> 0xFFC17AF2;
         };
     }

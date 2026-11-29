@@ -8,6 +8,7 @@
   "fugaTerrainDamage": false,
   "gateTerrainDamage": false,
   "swordTerrainDamage": false,
+  "iceTerrainDamage": false,
   "blueTerrainDamage": false,
   "redTerrainDamage": false,
   "purpleTerrainDamage": false,

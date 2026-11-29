@@ -16,7 +16,8 @@ class SelectSkillPayloadTest {
         assertTrue(new SelectSkillPayload(8, 2).matchesHeldSlot(2));
         assertTrue(new SelectSkillPayload(9, 2).matchesHeldSlot(2));
         assertTrue(new SelectSkillPayload(10, 2).matchesHeldSlot(2));
-        assertFalse(new SelectSkillPayload(11, 2).matchesHeldSlot(2));
+        assertTrue(new SelectSkillPayload(11, 2).matchesHeldSlot(2));
+        assertFalse(new SelectSkillPayload(12, 2).matchesHeldSlot(2));
         assertFalse(new SelectSkillPayload(0, -1).matchesHeldSlot(-1));
         assertFalse(new SelectSkillPayload(0, 9).matchesHeldSlot(9));
         assertFalse(new SelectSkillPayload(0, 39).matchesHeldSlot(2));

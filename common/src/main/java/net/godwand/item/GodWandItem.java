@@ -48,7 +48,8 @@ public class GodWandItem extends Item {
     public static final int MODE_BLUE_RED = 8;
     public static final int MODE_BLOCK_DOMINION = 9;
     public static final int MODE_SWORD_RAIN = 10;
-    public static final int TOTAL_MODES = 11;
+    public static final int MODE_ICE_DOMAIN = 11;
+    public static final int TOTAL_MODES = 12;
 
     /** Client-only hook registered by BlockDominionInput so common GodWandItem never references client classes on dedicated servers. */
     public static volatile java.util.function.BooleanSupplier clientCanUseBlockDominion = () -> false;
@@ -186,6 +187,11 @@ public class GodWandItem extends Item {
             case MODE_SWORD_RAIN -> {
                 if (user instanceof ServerPlayer player)
                     return net.godwand.skill.SwordRainManager.click(player, hand) ? InteractionResultHolder.success(stack) : InteractionResultHolder.fail(stack);
+                return InteractionResultHolder.success(stack);
+            }
+            case MODE_ICE_DOMAIN -> {
+                if (user instanceof ServerPlayer player)
+                    return net.godwand.skill.IceDomainManager.click(player, hand) ? InteractionResultHolder.success(stack) : InteractionResultHolder.fail(stack);
                 return InteractionResultHolder.success(stack);
             }
             case MODE_BLUE_RED -> {
