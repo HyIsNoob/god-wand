@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.8.0]
+
+### New Skill: Sword Rain *(100K Downloads Milestone!)*
+
+- **Skill #11 — Sword Rain (Page 2 of the Skill Wheel):** Ascend into a darkened night sky and summon up to **1,200 golden spirit swords** from celestial portals across the battlefield, aim and right-click to unleash a relentless storm of blades, and finish with **開天 (Heaven-Cleaving Blade)** — carving massive smouldering craters and a 160-block fissure with custom two-stage orchestral soundscape and full cinematic camera.
+- **Full server & client config support:** `swordCooldownTicks`, `swordDamage`, `swordFinisherDamage`, `swordFinisherRadius`, `swordTargetMode`, `swordTargetRadius`, `swordWaitTicks`, `swordSkySwords`, `swordTerrainDamage`, `swordFissureLength`, and `swordCutscene`.
+
+### New & Improved
+
+- **Paginated Skill Wheel (10 skills per page):** Page 1 holds skills 1–10 and Page 2 opens with **Sword Rain** at 12 o'clock; flip pages smoothly with scroll wheel, `< / >` center arrows, or `A`/`D`/`←`/`→`/`Tab`.
+- **Block Wings PvP balance configs:** Added `blockDominionWingMaxTicks` (default `0` = unlimited; set e.g. `200` for a 10-second flight limit that folds wings and triggers cooldown on expiry) and `blockDominionLandingCooldown` (default `true` — slamming down with **Meteor Dive** or **Hero Landing** immediately starts Block Dominion's cooldown, and wings cannot reopen while cooling down).
+
+### Fixed
+
+- **macOS shaders (Purple invisible & Fuga pure white):** Replaced undefined GLSL `pow(x <= 0, y)` calls across Blue/Red/Purple, Fuga/Atomic, and Block Dominion shaders with `sq()`/`safePow()`, eliminating Apple OpenGL 4.1 / Apple Silicon `NaN` artifacts that hid Purple effects and washed Fuga out to solid white.
+- **Purple FPS with shaders:** Removed redundant 3D noise passes in the 2D Purple cutscene shader, tuned procedural smoke/plasma noise octaves, and trimmed excessive smoke billboard overdraw so Purple cutscenes and movement stay much smoother with Oculus/Iris shaderpacks.
+- **Block Wings & 3D Skin Layers:** The wing spine and wing roots now sit further off your back, so 3D Skin Layers' raised outer skin no longer pokes through or flickers against the wings.
+- **Easier `disabledSkills` config:** `disabledSkills` now accepts display names, spaces, hyphens, uppercase, and `godwand:` prefixes (e.g. `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Fuga"`, `"block_dominion"`) instead of silently ignoring anything that wasn't exact lowercase `snake_case`, and logs a warning with valid IDs if a typo is found.
+
 ## [1.7.1]
 
 ### New & Improved

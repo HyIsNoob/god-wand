@@ -92,6 +92,10 @@ public final class BlockDominionBrain {
      * 0 = spine/scapula core, 1 = curved upper wing arch/bone spar, 2 = long splayed primary flight feathers,
      * 3 = overlapping secondary coverts & lower plumes.
      */
+    /** Room left behind the body for 3D Skin Layers' voxel shell (~0.22 behind the torso, ~0.37 behind the head). */
+    private static final double SPINE_SKIN_CLEARANCE = 0.18;
+    private static final double ROOT_SKIN_CLEARANCE = 0.28;
+
     public record WingPose(Vec3 offset, Vec3 scale, Vec3 axisX, Vec3 axisY, Vec3 axisZ, int tier) {}
 
     private BlockDominionBrain() {}
@@ -594,7 +598,7 @@ public final class BlockDominionBrain {
         int spineCount = count >= 12 ? 2 : 0;
         if (index < spineCount) {
             double yOff = index == 0 ? 0.24 : -0.22;
-            double back = Mth.lerp(horizFrac, boosted ? -0.52 : -0.44, -0.34);
+            double back = Mth.lerp(horizFrac, boosted ? -0.52 : -0.44, -0.34) - SPINE_SKIN_CLEARANCE;
             Vec3 pos = forward.scale(back).add(up.scale(yOff + Math.sin(time * 0.14 + index) * 0.025));
             Vec3 sc = index == 0 ? new Vec3(0.42, 0.64, 0.24) : new Vec3(0.32, 0.46, 0.20);
             Vec3 yA = up;
@@ -717,8 +721,10 @@ public final class BlockDominionBrain {
             upSweepBack = -0.44 - u * 0.60 + flapBack;
         }
 
+        // Pull the wing root (u = 0) off the back, fading out toward the tip, so the root clears 3D skin layers.
+        double rootClear = ROOT_SKIN_CLEARANCE * (1.0 - u) * (1.0 - u);
         if (horizFrac <= 0.001f) {
-            return right.scale(side * upSpan).add(forward.scale(upSweepBack)).add(up.scale(upArchY));
+            return right.scale(side * upSpan).add(forward.scale(upSweepBack - rootClear)).add(up.scale(upArchY));
         }
 
         // Horizontal Glide / Mach Jet wing geometry in body frame (before 80 deg pitch!):
@@ -732,7 +738,7 @@ public final class BlockDominionBrain {
 
         double span = Mth.lerp(horizFrac, upSpan, hSpan);
         double archY = Mth.lerp(horizFrac, upArchY, hSpine);
-        double sweepBack = Mth.lerp(horizFrac, upSweepBack, hBack);
+        double sweepBack = Mth.lerp(horizFrac, upSweepBack, hBack) - rootClear;
         return right.scale(side * span).add(forward.scale(sweepBack)).add(up.scale(archY));
     }
 

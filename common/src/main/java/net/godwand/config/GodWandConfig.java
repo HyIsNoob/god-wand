@@ -70,6 +70,30 @@ public final class GodWandConfig {
     /** Each skill's name in commands and settings, by its mode number. */
     public static final String[] SKILL_IDS = {"spatial_path", "singularity", "earth_drill", "supernova", "stone_cannon", "atomic", "fuga", "silent_gate", "purple", "block_dominion", "sword_rain"};
 
+    /** Resolves a skill name from config or commands (accepts canonical IDs, display names, spaces, hyphens, or godwand: prefix). */
+    public static int resolveSkillMode(String raw) {
+        if (raw == null) return -1;
+        String cleaned = raw.trim().toLowerCase(java.util.Locale.ROOT);
+        if (cleaned.startsWith("godwand:")) cleaned = cleaned.substring("godwand:".length()).trim();
+        if (cleaned.isEmpty()) return -1;
+        String snake = cleaned.replaceAll("[\\s\\-]+", "_").replaceAll("_+", "_");
+        String compact = snake.replace("_", "");
+        for (int m = 0; m < SKILL_IDS.length; m++) {
+            if (SKILL_IDS[m].equals(snake) || SKILL_IDS[m].replace("_", "").equals(compact)) return m;
+        }
+        return switch (compact) {
+            case "spatial" -> 0;
+            case "drill" -> 2;
+            case "cannon" -> 4;
+            case "iamatomic" -> 5;
+            case "gate" -> 7;
+            case "bluered", "blue", "red", "hollowpurple" -> 8;
+            case "dominion", "blocks" -> 9;
+            case "sword" -> 10;
+            default -> -1;
+        };
+    }
+
     public static final class Server {
         // Grouped by skill: the file is written in this order, a blank line between skills (see format).
         public int cooldownDefaultsVersion = 3;
@@ -83,12 +107,17 @@ public final class GodWandConfig {
         /** Who spells hurt and push: "all"; "no_pets" (spares tamed and leashed mobs); "hostile" (monsters only). Other
          *  players follow pvp. */
         public String spellTargets = "no_pets";
-        /** Skills taken out of every wand on this server (owner, 2026-11-21), by the names of /godwand lock: they cannot be chosen or cast. */
+        /** Skills taken out of every wand on this server (owner, 2026-11-21), by skill ID or display name: they cannot be chosen or cast. */
         public List<String> disabledSkills = new ArrayList<>();
         /** Bit n set: skill n is disabled. Never every skill (a wand with nothing left would be useless). */
         public int disabledMask() {
             int mask = 0;
-            if (disabledSkills != null) for (String name : disabledSkills) for (int m = 0; m < SKILL_IDS.length; m++) if (SKILL_IDS[m].equals(name)) mask |= 1 << m;
+            if (disabledSkills != null) {
+                for (String name : disabledSkills) {
+                    int m = resolveSkillMode(name);
+                    if (m >= 0) mask |= 1 << m;
+                }
+            }
             return mask == (1 << SKILL_IDS.length) - 1 ? 0 : mask;
         }
         public boolean skillDisabled(int mode) { return mode >= 0 && (disabledMask() >> mode & 1) != 0; }
@@ -187,6 +216,10 @@ public final class GodWandConfig {
         public float blockDominionCraterRadius = 1.8f;
         public float blockDominionProjectileSpeed = 3.2f;
         public boolean blockDominionTerrainDamage = true;
+        /** Maximum continuous Block Wings flight duration in ticks (0 = unlimited; e.g. 200 = 10 s for PvP balance). */
+        public int blockDominionWingMaxTicks = 0;
+        /** Trigger Block Dominion cooldown immediately when slamming down from Block Wings (Hero Landing / Meteor Dive). */
+        public boolean blockDominionLandingCooldown = true;
 
         public List<String> dimensionBlacklist = new ArrayList<>();
 
@@ -241,6 +274,7 @@ public final class GodWandConfig {
             blockDominionBlastRadius=finiteClamp(blockDominionBlastRadius,0,16,2.5f);
             blockDominionCraterRadius=finiteClamp(blockDominionCraterRadius,0,8,1.8f);
             blockDominionProjectileSpeed=finiteClamp(blockDominionProjectileSpeed,0.5f,10,3.2f);
+            blockDominionWingMaxTicks=Mth.clamp(blockDominionWingMaxTicks,0,72000);
             singularityCooldownTicks=validatedCooldowns(singularityCooldownTicks,new int[]{60,120,200});
             earthDrillCooldownTicks=validatedCooldowns(earthDrillCooldownTicks,new int[]{80,140,220,320});
             stoneCannonCooldownTicks=validatedCooldowns(stoneCannonCooldownTicks,new int[]{40,80,140,220});
@@ -258,6 +292,11 @@ public final class GodWandConfig {
             atomicShockwaveDamage=finiteClamp(atomicShockwaveDamage,0,1_000_000,15);
             if(dimensionBlacklist==null)dimensionBlacklist=new ArrayList<>();
             if(disabledSkills==null)disabledSkills=new ArrayList<>();
+            for(String entry:disabledSkills) {
+                if(resolveSkillMode(entry)<0) {
+                    GodWandMod.LOGGER.warn("Unknown skill '{}' in disabledSkills; valid IDs: {}",entry,String.join(", ",SKILL_IDS));
+                }
+            }
         }
     }
 

@@ -248,6 +248,16 @@ public final class BlockDominionRules {
         return 2.6 + Math.min(3.4, (blockCount - MIN_FLIGHT_BLOCKS) * 0.085);
     }
 
+    /** True when a configured wing flight duration limit (> 0 ticks) has been reached. */
+    public static boolean wingFlightExpired(int elapsedTicks, int maxTicks) {
+        return maxTicks > 0 && elapsedTicks >= maxTicks;
+    }
+
+    /** True when slamming down from Block Wings (Meteor Dive or Hero Landing) should immediately trigger cooldown. */
+    public static boolean shouldStartLandingCooldown(boolean enabled, boolean meteorImpact, boolean heroLand) {
+        return enabled && (meteorImpact || heroLand);
+    }
+
     /** High-speed flyby slash damage dealt to targets clipped by the sculpted Block Wings. */
     public static float wingSlashDamage(double speed, float configuredDamage, float damageMultiplier, boolean isMob) {
         if (!Double.isFinite(speed) || speed < WING_SLASH_MIN_SPEED || configuredDamage <= 0.0f || damageMultiplier <= 0.0f) {

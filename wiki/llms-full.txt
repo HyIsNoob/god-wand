@@ -239,14 +239,16 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `purpleAssist`: default `2.0`, range `>= 0.0` blocks (float) — Extra catch distance a ready Blue reaches out for a passing Red.
 - `purpleNeedsFullRed`: default `true`, range `boolean` — Full Purple requires a fully charged Red (false allows any Red into a ready Blue).
 
-### 10. Block Dominion (7 keys — All New in 1.7.1)
-- `blockDominionCooldownTicks` [New in 1.7.1]: default `80` (4.0 s), range `0` to `72000` ticks — Cooldown after turning Block Dominion off.
+### 10. Block Dominion (9 keys)
+- `blockDominionCooldownTicks` [New in 1.7.1]: default `80` (4.0 s), range `0` to `72000` ticks — Cooldown after turning Block Dominion off, dive-landing, or wing flight expiry.
 - `blockDominionCapacity` [New in 1.7.1]: default `48`, range `4` to `96` blocks — Maximum number of orbiting blocks you can control at once.
 - `blockDominionDamage` [New in 1.7.1]: default `45.0`, range `0.0` to `1,000,000.0` — Base damage for fired blocks, Hero Landing, Meteor Dive, wing slashes, and Monolith Cage.
 - `blockDominionBlastRadius` [New in 1.7.1]: default `2.5`, range `0.0` to `16.0` blocks — Splash damage radius when fired blocks hit.
 - `blockDominionCraterRadius` [New in 1.7.1]: default `1.8`, range `0.0` to `8.0` blocks — Crater radius when fired blocks hit (requires `terrainDamage` and `blockDominionTerrainDamage` enabled).
 - `blockDominionProjectileSpeed` [New in 1.7.1]: default `3.2`, range `0.5` to `10.0` — Flight speed of fired blocks.
 - `blockDominionTerrainDamage` [New in 1.7.1]: default `true`, range `boolean` — When `false`, enters Safe Mode: summons temporary blocks without taking or breaking any world blocks, leaves no craters, and vanishes cleanly when turned off.
+- `blockDominionWingMaxTicks` [New in 1.7.2]: default `0` (unlimited), range `0` to `72000` ticks — Max continuous Block Wings flight duration before auto-folding wings and triggering cooldown.
+- `blockDominionLandingCooldown` [New in 1.7.2]: default `true`, range `boolean` — Starts Block Dominion cooldown immediately when slamming down from Block Wings (Meteor Dive or Hero Landing).
 
 ---
 

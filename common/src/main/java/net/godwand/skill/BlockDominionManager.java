@@ -80,6 +80,7 @@ public final class BlockDominionManager {
         boolean stowed;
         boolean hiddenInCutscene;
         boolean resumeFlightAfterCutscene;
+        int pausedWingFlightTicks;
         boolean volleyCharging;
         int volleyChargeTicks;
         boolean volleyAerial;
@@ -102,6 +103,7 @@ public final class BlockDominionManager {
         boolean liquidStrideActive;
         boolean sovereignPerchActive;
         boolean meteorDiveActive;
+        int wingFlightTicks;
         int hoverIdleTicks;
         int meteorDiveTicks;
         int meteorDiveTier;
@@ -346,7 +348,9 @@ public final class BlockDominionManager {
                 return false;
             }
             if (st.wingFlying) return true;
+            if (!SkillCooldowns.ready(player, GodWandItem.MODE_BLOCK_DOMINION)) return false;
             st.wingFlying = true;
+            st.wingFlightTicks = 0;
             st.wingBoosting = false;
             st.airStairsActive = false;
             Vec3 cur = player.getDeltaMovement();
@@ -688,9 +692,17 @@ public final class BlockDominionManager {
         return false;
     }
 
+    private static void startWingCooldown(ServerPlayer player) {
+        int cd = GodWandConfig.skillCooldownTicks(GodWandItem.MODE_BLOCK_DOMINION, 1);
+        if (cd > 0) {
+            SkillCooldowns.start(player, GodWandItem.MODE_BLOCK_DOMINION, cd);
+        }
+    }
+
     private static void stopWingFlightInternal(ServerPlayer player, PlayerState st, boolean broadcast) {
         if (!st.wingFlying) return;
         st.wingFlying = false;
+        st.wingFlightTicks = 0;
         st.wingBoosting = false;
         st.meteorDiveActive = false;
         st.meteorDiveTicks = 0;
@@ -745,8 +757,10 @@ public final class BlockDominionManager {
             if (st != null && st.wingFlying) {
                 setWingFlight(player, false);
             } else if (holdsBlockDominion(player) || (st != null && st.mode == BlockDominionRules.Mode.MANUAL)) {
-                // Launching into Block Wings from a Sky Pillar automatically recalls the pillar's blocks straight into your wings!
+                // Launching into Block Wings from a Sky Pillar recalls the pillar's blocks straight into your wings
+                // only when Block Dominion is off cooldown (don't drop the player off their pillar while cooling down).
                 if (st != null && st.activePillar != null) {
+                    if (!SkillCooldowns.ready(player, GodWandItem.MODE_BLOCK_DOMINION)) return;
                     recallActivePillar(world, player, st, true);
                 }
                 setWingFlight(player, true);
@@ -2020,16 +2034,19 @@ public final class BlockDominionManager {
             boolean landingFromFlight = grounded && !st.volleyCharging
                     && (st.meteorDiveActive || (st.wingGlideMode && st.flightVel.y <= 0.08)
                     || (st.flightVertical < 0 && st.flightVel.y <= 0.02));
+            boolean wingExpired = BlockDominionRules.wingFlightExpired(st.wingFlightTicks, GodWandConfig.SERVER.blockDominionWingMaxTicks);
             if (st.hiddenInCutscene) {
                 // Pause flight safely during cutscenes and auto-resume once the cutscene ends!
                 st.resumeFlightAfterCutscene = true;
+                st.pausedWingFlightTicks = st.wingFlightTicks;
                 stopWingFlightInternal(player, st, false);
                 st.safeFallUntil = now + 40;
                 mobilityEvent = BlockDominionRules.EVENT_FLIGHT_END;
                 mobilityChanged = true;
             } else if (st.mode != BlockDominionRules.Mode.MANUAL
                     || st.reserve.size() < BlockDominionRules.MIN_FLIGHT_BLOCKS
-                    || landingFromFlight) {
+                    || landingFromFlight
+                    || wingExpired) {
                 // Only trigger Meteor Strike if Tier I+ actually ignited during a deliberate steep plunge!
                 boolean meteorImpact = landingFromFlight && st.meteorDiveActive && st.meteorDiveTier >= 1;
                 boolean heroLand = landingFromFlight && !meteorImpact
@@ -2043,6 +2060,9 @@ public final class BlockDominionManager {
                     // Multi-tier Meteor Strike detonation: blazing volcanic crater + apocalyptic AoE + zero fall damage!
                     st.safeFallUntil = now + 20;
                     detonateMeteorStrike(world, player, st, landVel, impactTier, impactCharge);
+                    if (BlockDominionRules.shouldStartLandingCooldown(GodWandConfig.SERVER.blockDominionLandingCooldown, true, false)) {
+                        startWingCooldown(player);
+                    }
                     mobilityEvent = BlockDominionRules.EVENT_METEOR_STRIKE;
                     mobEventBlockId = impactTier;
                     mobEy = player.getY() + 0.15;
@@ -2077,13 +2097,21 @@ public final class BlockDominionManager {
                     if (canModifyTerrain()) {
                         startSeismicWave(st, world, landPos, 1.55, 8.2, 0.85, 1.0, 240);
                     }
+                    if (BlockDominionRules.shouldStartLandingCooldown(GodWandConfig.SERVER.blockDominionLandingCooldown, false, true)) {
+                        startWingCooldown(player);
+                    }
                     mobilityEvent = BlockDominionRules.EVENT_HERO_LAND;
                     mobEy = player.getY() + 0.1;
+                } else if (wingExpired) {
+                    st.safeFallUntil = Math.max(st.safeFallUntil, now + 40);
+                    startWingCooldown(player);
+                    mobilityEvent = BlockDominionRules.EVENT_FLIGHT_END;
                 } else {
                     mobilityEvent = BlockDominionRules.EVENT_FLIGHT_END;
                 }
                 mobilityChanged = true;
             } else {
+                st.wingFlightTicks++;
                 if (player.getAbilities().flying) {
                     player.getAbilities().flying = false;
                     player.onUpdateAbilities();
@@ -2207,10 +2235,14 @@ public final class BlockDominionManager {
         } else {
             if (st.resumeFlightAfterCutscene && !st.hiddenInCutscene) {
                 st.resumeFlightAfterCutscene = false;
+                int resumedTicks = st.pausedWingFlightTicks;
+                st.pausedWingFlightTicks = 0;
                 if (st.mode == BlockDominionRules.Mode.MANUAL
                         && st.reserve.size() >= BlockDominionRules.MIN_FLIGHT_BLOCKS
                         && !player.onGround() && player.isAlive() && !player.isSpectator()) {
-                    setWingFlight(player, true);
+                    if (setWingFlight(player, true)) {
+                        st.wingFlightTicks = resumedTicks;
+                    }
                     st.safeFallUntil = now + 20;
                     mobilityChanged = true;
                 }

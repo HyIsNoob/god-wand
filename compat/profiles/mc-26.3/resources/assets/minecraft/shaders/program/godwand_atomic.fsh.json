@@ -18,12 +18,12 @@
       "after": "            }\n            extinction=max(extinction,(1.0-transmit)*.8);\n        }\n        if(depth>.00001) {\n            float bounce=exp(-length(surface-vec3(0,1,0))*.1)*charge*.38;\n            emission+=vec3(.42,.035,.8)*bounce;\n        }\n"
     },
     {
-      "before": "            extinction=1.0-transmittance;\n        }\n        float wave=ShockRadius;\n        if(depth<.99999) {\n            float r=length(surface.xz);\n            float groundMask=exp(-abs(surface.y)*.10);\n            float rim=exp(-pow((r-wave)/max(.6,1.2+t*.03),2.0));\n",
-      "after": "            extinction=1.0-transmittance;\n        }\n        float wave=ShockRadius;\n        if(depth>.00001) {\n            float r=length(surface.xz);\n            float groundMask=exp(-abs(surface.y)*.10);\n            float rim=exp(-pow((r-wave)/max(.6,1.2+t*.03),2.0));\n"
+      "before": "            extinction=1.0-transmittance;\n        }\n        float wave=ShockRadius;\n        if(depth<.99999) {\n            float r=length(surface.xz);\n            float groundMask=exp(-abs(surface.y)*.10);\n            float rim=exp(-sq((r-wave)/max(.6,1.2+t*.03)));\n",
+      "after": "            extinction=1.0-transmittance;\n        }\n        float wave=ShockRadius;\n        if(depth>.00001) {\n            float r=length(surface.xz);\n            float groundMask=exp(-abs(surface.y)*.10);\n            float rim=exp(-sq((r-wave)/max(.6,1.2+t*.03)));\n"
     },
     {
-      "before": "            extinction=1.0-(1.0-extinction)*transmit;\n        }\n        float scar=phase(Age,644.0,734.0)*(1.0-phase(Age,814.0,SequenceEnd));\n        if(depth<.99999) {\n            float r=length(surface.xz), a=atan(surface.z,surface.x);\n            float paths=exp(-pow(sin(a*12.0)*r/12.0/.45,2.0));\n            float bands=max(exp(-pow((r-74.48)/.45,2.0)),exp(-pow((r-98.0)/.45,2.0)))*step(.1,sin(a*8.0));\n",
-      "after": "            extinction=1.0-(1.0-extinction)*transmit;\n        }\n        float scar=phase(Age,644.0,734.0)*(1.0-phase(Age,814.0,SequenceEnd));\n        if(depth>.00001) {\n            float r=length(surface.xz), a=atan(surface.z,surface.x);\n            float paths=exp(-pow(sin(a*12.0)*r/12.0/.45,2.0));\n            float bands=max(exp(-pow((r-74.48)/.45,2.0)),exp(-pow((r-98.0)/.45,2.0)))*step(.1,sin(a*8.0));\n"
+      "before": "            extinction=1.0-(1.0-extinction)*transmit;\n        }\n        float scar=phase(Age,644.0,734.0)*(1.0-phase(Age,814.0,SequenceEnd));\n        if(depth<.99999) {\n            float r=length(surface.xz), a=atan(surface.z,surface.x);\n            float paths=exp(-sq(sin(a*12.0)*r/12.0/.45));\n            float bands=max(exp(-sq((r-74.48)/.45)),exp(-sq((r-98.0)/.45)))*step(.1,sin(a*8.0));\n",
+      "after": "            extinction=1.0-(1.0-extinction)*transmit;\n        }\n        float scar=phase(Age,644.0,734.0)*(1.0-phase(Age,814.0,SequenceEnd));\n        if(depth>.00001) {\n            float r=length(surface.xz), a=atan(surface.z,surface.x);\n            float paths=exp(-sq(sin(a*12.0)*r/12.0/.45));\n            float bands=max(exp(-sq((r-74.48)/.45)),exp(-sq((r-98.0)/.45)))*step(.1,sin(a*8.0));\n"
     }
   ]
 }
