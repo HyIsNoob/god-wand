@@ -66,9 +66,11 @@ def targets(current):
 
 
 def inline(line):
-    # CurseForge gets HTML, so the changelog's **bold** and `code` become tags instead of showing as raw markdown.
+    # CurseForge gets HTML, so the changelog's **bold**, *italic*, [links](https://...), and `code` become tags instead of showing as raw markdown.
     line = html.escape(line)
+    line = re.sub(r"\[([^\]]+)\]\((https://[^)\s]+)\)", r'<a href="\2">\1</a>', line)
     line = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", line)
+    line = re.sub(r"\*(.+?)\*", r"<em>\1</em>", line)
     return re.sub(r"`(.+?)`", r"<code>\1</code>", line)
 
 

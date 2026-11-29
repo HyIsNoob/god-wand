@@ -1,6 +1,6 @@
-# God Wand v1.7.0 — Complete Knowledge Base & Configuration Reference
+# God Wand v1.7.1 — Complete Knowledge Base & Configuration Reference
 
-This document is the complete plain-text reference for the Minecraft mod **God Wand** (version 1.7.0).
+This document is the complete plain-text reference for the Minecraft mod **God Wand** (version 1.7.1).
 Reminder: 20 game ticks = 1 second.
 
 ## Flash Warning
@@ -12,11 +12,11 @@ This mod contains intense flashing lights and visual effects that may trigger se
 
 One wand (`godwand:god_wand`). Ten skills. Install God Wand on both the client and the server.
 10 builds:
-- Minecraft 1.21.1: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.7.0.jar`, `godwand-neoforge-1.7.0.jar`, Java 21)
-- Minecraft 1.20.1: Fabric (+ Fabric API) & Forge (`godwand-fabric-1.20.1-1.7.0.jar`, `godwand-forge-1.20.1-1.7.0.jar`, Java 17)
-- Minecraft 1.21.11: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.21.11-1.7.0.jar`, `godwand-neoforge-1.21.11-1.7.0.jar`, Java 21)
-- Minecraft 26.1.2: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.1.2-1.7.0.jar`, `godwand-neoforge-26.1.2-1.7.0.jar`, Java 25)
-- Minecraft 26.3: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.3-1.7.0.jar`, `godwand-neoforge-26.3-1.7.0.jar`, Java 25)
+- Minecraft 1.21.1: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.7.1.jar`, `godwand-neoforge-1.7.1.jar`, Java 21)
+- Minecraft 1.20.1: Fabric (+ Fabric API) & Forge (`godwand-fabric-1.20.1-1.7.1.jar`, `godwand-forge-1.20.1-1.7.1.jar`, Java 17)
+- Minecraft 1.21.11: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.21.11-1.7.1.jar`, `godwand-neoforge-1.21.11-1.7.1.jar`, Java 21)
+- Minecraft 26.1.2: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.1.2-1.7.1.jar`, `godwand-neoforge-26.1.2-1.7.1.jar`, Java 25)
+- Minecraft 26.3: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.3-1.7.1.jar`, `godwand-neoforge-26.3-1.7.1.jar`, Java 25)
 
 Compatible with Iris, Oculus, and OptiFine shaderpacks (extra shaderpack optional) and animation mods (Emotecraft, Better Combat, Not Enough Animations, Yes Steve Model).
 
@@ -28,11 +28,12 @@ Unlocks automatically in the recipe book upon obtaining a Nether Star.
 
 ---
 
-## 2. What's New in 1.7.0
-1. **New skill: 10. Block Dominion:** Command up to 48 nearby blocks around you. Spread **Block Wings** (double-tap Space), slash right through mobs at high speed, rain blocks from above, lock enemies in a **Monolith Cage** skewered by 6 stone lances, fire block shots / rapid volleys, let orbiting blocks shield you and reflect projectiles back (heavier hits break more blocks), and crash down from the sky with Hero Landing upheaval or a 3-tier **Meteor Dive** up to Cataclysm.
-2. **Full Safe Mode when terrain damage is off:** Setting `terrainDamage: false` or `blockDominionTerrainDamage: false` puts Block Dominion in Safe Mode — it summons temporary blocks without taking or breaking anything in the world, leaves no craters, and vanishes cleanly when turned off.
-3. **HUD, Controls Guide, Advancement & Server Settings:** Adds a bottom-right block counter (`skillHud`), a bottom-left **Controls Guide** (`dominionGuide`, toggleable independently in the K menu), the **Sovereign of Stone** advancement (`use_9`), and 7 `blockDominion*` server settings.
-4. **Multiplayer shockwaves, shaders & 1.6.x fixes:** Nearby players feel ground-slam and meteor shockwaves based on distance. Includes all 1.6.1–1.6.3 updates (controller Next/Previous skill binds, OptiFine/Iris/Oculus shader support, Spatial Path falling-block safety, and faster Silent Gate performance).
+## 2. What's New in 1.7.1
+1. **New Wand Skin — Command Staff *(Requested by PiuPiu2097)*:** Burgundy metallic staff holding an animated Minecraft Command Block in a right-side open frame. Now the AUTO default for **Block Dominion**, and selectable manually in the K menu.
+2. **New Block Dominion Move — Sky Pillar (`2x Shift`):** Double-tap Shift on the ground with 4+ blocks to raise a temporary stone column beneath your feet (up to 48 blocks). Double-tap Shift again at any height to stop and perch (or again to recall), press Space to vault off, or Double-tap Space to recall all pillar blocks straight into **Block Wings**. Works cleanly in Safe Mode without leaving clutter.
+3. **Glowing Edge Pulses, Flat Atomic Crater & Named-Mob Fix:** Crisp glowing edge-outline pulses sweep across full 48/48 Block Wings, shields/parries, Volley charge, Monolith Cage, and Sky Pillar. **I am Atomic** now leaves a clean, completely flat circular crater without the central pillar. Removed the name-tag immunity from `spellTargets: "no_pets"` so modded elites/bosses with automatic custom names take damage normally (tamed animals and leashed mobs remain protected).
+4. **Polish & Bugfixes:** Gently see-through first-person Block Dominion shields, mob-sized Monolith Cages, 3D wall/pillar block pickup, Purple/Blue/Red visibility fixes with Iris/Oculus/OptiFine shaders & reloads, smoother idle Block Wings FPS, NeoForge 1.21.11 & 26.1.2 wing camera alignment fixes, Nether/cave slams & dimension travel fixes, Spatial Path Phantom/Evoker Fang/grass-bridge fixes, Silent Gate left-side visual fix, and **Punchy!** bare-hand compatibility.
+5. **Community Feedback Board:** Suggest and vote on new ideas at https://hyisnoob.featurebase.app.
 
 ---
 
@@ -46,6 +47,7 @@ Unlocks automatically in the recipe book upon obtaining a Nether Star.
   - In **Block Dominion**: `Shift + Left-Click` toggles it on/off; Left-Click lifts a block, pulls up to 24 blocks from the ground (aiming at air), or traps a mob in a Monolith Cage (8 blocks).
   - In all other modes: normal melee attack dealing 5 damage.
 - **Double-tap Space (Block Dominion, 6+ blocks):** Spread or fold Block Wings (`Shift + Space` switches Hover/Glide, `Ctrl` or `Space` boosts, `Shift + Right-Click` rains blocks down, look straight down while flying for Meteor Dive).
+- **Double-tap Shift (Block Dominion, 4+ blocks):** Raise, stop, or recall a temporary **Sky Pillar** (4–48 blocks). Press `Space` to vault off, or `Double-tap Space` to recall all pillar blocks straight into Block Wings.
 - **K:** Open settings menu (wand appearance, Cutscenes, Skill Sounds volume, Skill HUD, Controls Guide, Bare Hand, Red Recoil, Purple: Third Person, visual effects).
 - **Shift:** Form temporary bridge in Spatial Path; cancel Silent Gate while forming; cancel charging Red.
 - **Esc or F5 during a cutscene:** Skip the cutscene camera.
@@ -101,13 +103,14 @@ Two orbs, one in each hand:
 - Other players: Only with `pvp` on (both)
 - Cooldown: Full Purple = Both locked 60 s | Small Purple = Both locked 15 s
 
-### 10. Block Dominion [NEW in 1.7.0]
-Lift and command up to `blockDominionCapacity` (48 default, 4–96) nearby blocks:
-- **Turn on & gather:** Press **Shift + Left-click** to activate or deactivate. Left-click a block to lift it into orbit, or left-click the air to pull up to 24 blocks out of the ground at once.
+### 10. Block Dominion
+Lift and command up to `blockDominionCapacity` (48 default, 4–96) nearby blocks (AUTO skin: **Command Staff**, requested by PiuPiu2097):
+- **Turn on & gather:** Press **Shift + Left-click** to activate or deactivate. Left-click a block to lift it into orbit, or left-click the air to pull up to 24 exposed blocks from surrounding ground, walls, or pillars at once.
+- **Sky Pillar (`2x Shift`):** Double-tap **Shift** on the ground with 4+ blocks to raise a temporary stone column beneath your feet (up to 48 blocks high) for escaping mobs or launching high into the air. Double-tap **Shift** again at any height to stop and perch (or again to recall), press **Space** to vault off, or **Double-tap Space** to pull all pillar blocks straight into **Block Wings**.
 - **Block Wings & Flyby Wing Slash:** **Double-tap Space** (with 6+ blocks) to form Block Wings. Press **Shift + Space** to switch between **Hover** and **Glide**, hold **Ctrl** or **Space** to boost, or hold **Shift + Right-click** to rain blocks down on enemies below. Flying past mobs at high speed slashes right through them with your wings.
 - **Hero Landing & 3-Tier Meteor Dive:** Landing from flight sends a shockwave that throws nearby ground blocks into the air before slamming them back down. Looking straight down while flying enters a dive — wings fold tighter the higher you dive, building through three impact tiers up to a volcanic **Cataclysm** crash. Nearby multiplayer players also feel the shockwave based on distance.
-- **Monolith Cage:** Left-click a mob (uses 8 blocks) to lift and lock it in mid-air inside a stone cage, then skewer it from six sides with stone lances.
-- **Block Shots, Volley & Passive Shield:** Right-click to fire a single block, or hold right-click for a rapid volley (base damage `blockDominionDamage` = 45.0, splash `blockDominionBlastRadius` = 2.5, crater `blockDominionCraterRadius` = 1.8, speed `blockDominionProjectileSpeed` = 3.2). Orbiting blocks automatically shield you from incoming hits and reflect projectiles back at the attacker — heavier hits consume more blocks, and attacks stronger than your remaining blocks break through your guard.
+- **Monolith Cage:** Left-click a mob (uses 8 blocks) to lift and lock it in mid-air inside a stone cage (scaled dynamically for large mobs and bosses), then skewer it from six sides with stone lances.
+- **Block Shots, Volley & Passive Shield:** Right-click to fire a single block, or hold right-click for a rapid volley (base damage `blockDominionDamage` = 45.0, splash `blockDominionBlastRadius` = 2.5, crater `blockDominionCraterRadius` = 1.8, speed `blockDominionProjectileSpeed` = 3.2). Orbiting blocks automatically shield you (gently see-through in first-person view) and reflect projectiles back at the attacker — heavier hits consume more blocks, and attacks stronger than your remaining blocks break through your guard.
 - **Safe Mode:** When `terrainDamage: false` or `blockDominionTerrainDamage: false`, Block Dominion summons temporary blocks instead of taking or breaking world blocks, deals damage with no craters or terrain upheaval, and vanishes cleanly when turned off.
 - **Cooldown:** `blockDominionCooldownTicks` (4 s / 80 ticks) after turning Block Dominion off.
 
@@ -135,7 +138,7 @@ Parent tree:
     - `godwand:red` — **Reversal** (Task, parent `blue`): Fire Red.
       - `godwand:purple` — **Imaginary Mass** (Goal, parent `red`): Fire Red into a Blue before it is ready (Small Purple), or fire a Purple sphere.
       - `godwand:purple_kill` — **Nah, I'd Win** (Challenge, parent `red`): Take something down with a full Purple detonation.
-  - `godwand:use_9` — **Sovereign of Stone** (Task, parent `root`) [New in 1.7.0]: Awaken Block Dominion.
+  - `godwand:use_9` — **Sovereign of Stone** (Task, parent `root`) [New in 1.7.1]: Awaken Block Dominion.
 
 ---
 
@@ -153,7 +156,7 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 ### Terrain and Safety (3 keys)
 - `terrainDamage`: default `true`, range `boolean` — Master switch. When `false`, no skill breaks or lifts blocks (including Earth Drill/Supernova block lift and Singularity block pulling), and Block Dominion enters Safe Mode (summoning temporary blocks without breaking or taking world blocks). Spatial Path's auto-restoring path still works. When `true`, each skill's own switch decides.
 - `pvp`: default `true`, range `boolean` — Whether spells can hurt or push other players. Caster is never hurt.
-- `spellTargets`: default `"no_pets"`, values `"no_pets"` | `"all"` | `"hostile"` — Controls who spells hurt and push/pull. `"no_pets"` spares tamed animals, named mobs, and leashed mobs (villagers, golems, armor stands and other mobs are still hit); `"all"` hits everything; `"hostile"` hits monsters only. Other players follow `pvp`.
+- `spellTargets`: default `"no_pets"`, values `"no_pets"` | `"all"` | `"hostile"` — Controls who spells hurt and push/pull. `"no_pets"` spares tamed animals and leashed mobs (named mobs, villagers, golems, armor stands and other mobs are still hit); `"all"` hits everything; `"hostile"` hits monsters only. Other players follow `pvp`.
 
 ### 1. Spatial Path (1 key)
 - `spatialPathCooldownTicks`: default `20` (1.0 s), range `0` to `72000` ticks — Toggle cooldown.
@@ -236,14 +239,14 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `purpleAssist`: default `2.0`, range `>= 0.0` blocks (float) — Extra catch distance a ready Blue reaches out for a passing Red.
 - `purpleNeedsFullRed`: default `true`, range `boolean` — Full Purple requires a fully charged Red (false allows any Red into a ready Blue).
 
-### 10. Block Dominion (7 keys — All New in 1.7.0)
-- `blockDominionCooldownTicks` [New in 1.7.0]: default `80` (4.0 s), range `0` to `72000` ticks — Cooldown after turning Block Dominion off.
-- `blockDominionCapacity` [New in 1.7.0]: default `48`, range `4` to `96` blocks — Maximum number of orbiting blocks you can control at once.
-- `blockDominionDamage` [New in 1.7.0]: default `45.0`, range `0.0` to `1,000,000.0` — Base damage for fired blocks, Hero Landing, Meteor Dive, wing slashes, and Monolith Cage.
-- `blockDominionBlastRadius` [New in 1.7.0]: default `2.5`, range `0.0` to `16.0` blocks — Splash damage radius when fired blocks hit.
-- `blockDominionCraterRadius` [New in 1.7.0]: default `1.8`, range `0.0` to `8.0` blocks — Crater radius when fired blocks hit (requires `terrainDamage` and `blockDominionTerrainDamage` enabled).
-- `blockDominionProjectileSpeed` [New in 1.7.0]: default `3.2`, range `0.5` to `10.0` — Flight speed of fired blocks.
-- `blockDominionTerrainDamage` [New in 1.7.0]: default `true`, range `boolean` — When `false`, enters Safe Mode: summons temporary blocks without taking or breaking any world blocks, leaves no craters, and vanishes cleanly when turned off.
+### 10. Block Dominion (7 keys — All New in 1.7.1)
+- `blockDominionCooldownTicks` [New in 1.7.1]: default `80` (4.0 s), range `0` to `72000` ticks — Cooldown after turning Block Dominion off.
+- `blockDominionCapacity` [New in 1.7.1]: default `48`, range `4` to `96` blocks — Maximum number of orbiting blocks you can control at once.
+- `blockDominionDamage` [New in 1.7.1]: default `45.0`, range `0.0` to `1,000,000.0` — Base damage for fired blocks, Hero Landing, Meteor Dive, wing slashes, and Monolith Cage.
+- `blockDominionBlastRadius` [New in 1.7.1]: default `2.5`, range `0.0` to `16.0` blocks — Splash damage radius when fired blocks hit.
+- `blockDominionCraterRadius` [New in 1.7.1]: default `1.8`, range `0.0` to `8.0` blocks — Crater radius when fired blocks hit (requires `terrainDamage` and `blockDominionTerrainDamage` enabled).
+- `blockDominionProjectileSpeed` [New in 1.7.1]: default `3.2`, range `0.5` to `10.0` — Flight speed of fired blocks.
+- `blockDominionTerrainDamage` [New in 1.7.1]: default `true`, range `boolean` — When `false`, enters Safe Mode: summons temporary blocks without taking or breaking any world blocks, leaves no craters, and vanishes cleanly when turned off.
 
 ---
 
@@ -251,7 +254,7 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 
 Most options are also in the in-game settings menu (**K**). The **Cutscenes** switch in the K menu toggles `atomicCutscene`, `fugaCutscene`, `gateCutscene` and `purpleCutscene` all at once.
 
-- `wandSkin`: default `"AUTO"`, values `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH` — Wand Model.
+- `wandSkin`: default `"AUTO"`, values `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH, COMMAND_STAFF (Command Staff, default for Block Dominion, requested by PiuPiu2097)` — Wand Model.
 - `postEffects`: default `true`, range `boolean` — Post Shaders.
 - `impactFrames`: default `true`, range `boolean` — Impact Frames.
 - `cameraFov`: default `true`, range `boolean` — Dynamic FOV.
@@ -264,7 +267,7 @@ Most options are also in the in-game settings menu (**K**). The **Cutscenes** sw
 - `purpleCutscene`: default `true`, range `boolean` — Purple cutscene (JSON per-skill switch).
 - `soundVolume`: default `1.0`, range `0.0` to `1.0` — Skill Sounds volume slider (mod sounds only).
 - `skillHud`: default `true`, range `boolean` — Skill HUD (Blue/Red crosshair rings and Block Dominion block counter).
-- `dominionGuide` [New in 1.7.0]: default `true`, range `boolean` — Controls Guide (compact Block Dominion controls guide in the bottom-left corner, independent from `skillHud`).
+- `dominionGuide` [New in 1.7.1]: default `true`, range `boolean` — Controls Guide (compact Block Dominion controls guide in the bottom-left corner, independent from `skillHud`).
 - `bareHand`: default `true`, range `boolean` — Bare Hand (first-person bare hand for Purple and Fuga).
 - `redRecoil`: default `true`, range `boolean` — Red Recoil (charged Red pushes shooter backward).
 - `cameraShake`: default `1.0`, range `0.0` to `1.0` — Camera Shake intensity.

@@ -182,9 +182,16 @@ public class GodWandNeoForgeClientMod {
             net.godwand.client.SilentGateRenderer.render(matrices,camera,tickDelta);
             net.godwand.client.BlueRedRenderer.render(matrices, camera, tickDelta);
             net.godwand.client.BlueRedRenderer.renderOverlay();
-            var domBuf = Minecraft.getInstance().renderBuffers().bufferSource();
-            net.godwand.client.BlockDominionRenderer.renderBlocks(matrices, camera, domBuf, tickDelta);
-            domBuf.endBatch();
+            var mvStack = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+            mvStack.pushMatrix();
+            mvStack.set(event.getModelViewMatrix());
+            try {
+                var domBuf = Minecraft.getInstance().renderBuffers().bufferSource();
+                net.godwand.client.BlockDominionRenderer.renderBlocks(new PoseStack(), camera, domBuf, tickDelta);
+                domBuf.endBatch();
+            } finally {
+                mvStack.popMatrix();
+            }
             net.godwand.client.BlockDominionRenderer.renderVolumetric(matrices, camera, tickDelta);
             net.godwand.client.compat.GodWandGeometry.flush(event.getModelViewMatrix());
         }

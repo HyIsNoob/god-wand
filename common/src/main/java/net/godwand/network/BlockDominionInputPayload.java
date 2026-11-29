@@ -19,9 +19,11 @@ public record BlockDominionInputPayload(int action, BlockPos targetPos) implemen
     public static final int ACTION_TOGGLE_FLIGHT_STYLE = 5;
     public static final int ACTION_STAIR_INTENT = 6;
     public static final int ACTION_CAGE_ENTITY = 7;
+    public static final int ACTION_TOGGLE_PILLAR = 8;
+    public static final int ACTION_PILLAR_JUMP = 9;
 
     public BlockDominionInputPayload {
-        if (action < ACTION_CYCLE_MODE || action > ACTION_CAGE_ENTITY) {
+        if (action < ACTION_CYCLE_MODE || action > ACTION_PILLAR_JUMP) {
             throw new IllegalArgumentException("Invalid Block Dominion input action: " + action);
         }
         if (targetPos == null) targetPos = BlockPos.ZERO;

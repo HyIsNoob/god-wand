@@ -172,6 +172,12 @@ public final class BlockDominionRenderer {
         long unfoldStartTick = -1000;
         long shieldStartTick = -1000;
         long lastFlapSoundTick = -1000;
+        long edgeSpreadStartTick = -1000;
+        Vec3 edgeSpreadOriginOffset = Vec3.ZERO;
+        double edgeSpreadMaxDist = 5.8;
+        double edgeSpreadDuration = 16.0;
+        float edgeSpreadIntensity = 1.0f;
+        boolean fullWingArmed = true;
         long lastUpdateTick;
         Vec3 lastOwnerChest;
         final List<VisualBlock> blocks = new ArrayList<>();
@@ -226,6 +232,8 @@ public final class BlockDominionRenderer {
         boolean impaled;
         long impaleTick = -1;
         boolean victimKilled;
+        float bbWidth = 0.7f;
+        float bbHeight = 1.8f;
 
         ClientCage(int casterId, int targetId, Vec3 anchor, List<BlockState> blocks,
                    List<Vec3> launchOrigins, long startTick, BlockDominionPalette palette, double yawOffset) {
@@ -237,6 +245,54 @@ public final class BlockDominionRenderer {
             this.startTick = startTick;
             this.palette = palette;
             this.yawOffset = yawOffset;
+        }
+    }
+
+    /** Temporary rising Sky Pillar (2x Shift, up to 48 blocks) for escaping mobs or launching straight into Block Wings! */
+    private static final class ClientPillar {
+        final int casterId;
+        final double baseX, baseY, baseZ;
+        final int maxBlocks;
+        final long startTick;
+        final BlockDominionPalette palette;
+        final List<BlockState> blocks = new ArrayList<>();
+        final List<Vec3> blockOrigins = new ArrayList<>();
+        final List<Double> blockBornTicks = new ArrayList<>();
+        double height = 0.0;
+        double prevHeight = 0.0;
+        boolean rising = true;
+        long stoppedAtTick = -1;
+        long spreadStartTick;
+
+        ClientPillar(int casterId, double baseX, double baseY, double baseZ, int maxBlocks,
+                     long startTick, BlockDominionPalette palette) {
+            this.casterId = casterId;
+            this.baseX = baseX;
+            this.baseY = baseY;
+            this.baseZ = baseZ;
+            this.maxBlocks = Math.max(1, maxBlocks);
+            this.startTick = startTick;
+            this.palette = palette;
+            this.spreadStartTick = startTick;
+        }
+
+        void addSegment(BlockState state, Vec3 origin, double bornTick) {
+            blocks.add(state);
+            blockOrigins.add(origin);
+            blockBornTicks.add(bornTick);
+        }
+
+        double renderedHeight(Entity caster, float tickDelta) {
+            double h = Math.max(0.18, Mth.lerp(tickDelta, prevHeight, height));
+            if (caster != null) {
+                Vec3 cPos = caster.getPosition(tickDelta);
+                double dx = cPos.x - baseX;
+                double dz = cPos.z - baseZ;
+                if (dx * dx + dz * dz <= 1.65 * 1.65 && (rising || cPos.y < baseY + h)) {
+                    h = Math.min(h, Math.max(0.18, cPos.y - baseY));
+                }
+            }
+            return h;
         }
     }
 
@@ -261,6 +317,7 @@ public final class BlockDominionRenderer {
 
     private static final Map<Integer, ClientFormation> FORMATIONS = new HashMap<>();
     private static final Map<Long, ClientCage> ACTIVE_CAGES = new HashMap<>();
+    private static final Map<Integer, ClientPillar> ACTIVE_PILLARS = new HashMap<>();
     private static final List<ImpaledMonument> IMPALED_MONUMENTS = new ArrayList<>();
     private static final List<MuzzleTracer> MUZZLE_TRACERS = new ArrayList<>();
     private static final List<MeteorBlast> METEOR_BLASTS = new ArrayList<>();
@@ -288,6 +345,7 @@ public final class BlockDominionRenderer {
     public static void reset() {
         FORMATIONS.clear();
         ACTIVE_CAGES.clear();
+        ACTIVE_PILLARS.clear();
         IMPALED_MONUMENTS.clear();
         MUZZLE_TRACERS.clear();
         METEOR_BLASTS.clear();
@@ -334,6 +392,44 @@ public final class BlockDominionRenderer {
 
     public static boolean hasLocalActiveCage() {
         return localActiveCageCount() > 0;
+    }
+
+    public static boolean hasLocalPillar() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc != null && mc.player != null && ACTIVE_PILLARS.containsKey(mc.player.getId());
+    }
+
+    public static boolean isLocalPillarRising() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return false;
+        ClientPillar p = ACTIVE_PILLARS.get(mc.player.getId());
+        return p != null && p.rising;
+    }
+
+    public static int localPillarBlockCount() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return 0;
+        ClientPillar p = ACTIVE_PILLARS.get(mc.player.getId());
+        return p == null ? 0 : Math.max(p.blocks.size(), Mth.ceil(p.height));
+    }
+
+    /** Returns {baseX, baseY, baseZ, height, risingFlag} for the local player's Sky Pillar, or null if none. */
+    public static double[] localPillarState() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return null;
+        ClientPillar p = ACTIVE_PILLARS.get(mc.player.getId());
+        if (p == null) return null;
+        return new double[]{p.baseX, p.baseY, p.baseZ, p.height, p.rising ? 1.0 : 0.0};
+    }
+
+    private static void triggerEdgeSpread(ClientFormation f, long startTick, Vec3 originOffset,
+                                          double maxDist, double duration, float intensity) {
+        if (f == null) return;
+        f.edgeSpreadStartTick = startTick;
+        f.edgeSpreadOriginOffset = originOffset == null ? Vec3.ZERO : originOffset;
+        f.edgeSpreadMaxDist = maxDist;
+        f.edgeSpreadDuration = duration;
+        f.edgeSpreadIntensity = intensity;
     }
 
     public static int localActiveCageCount() {
@@ -421,6 +517,7 @@ public final class BlockDominionRenderer {
         BlockDominionRules.Mode mode = BlockDominionRules.Mode.byOrdinal(payload.mode());
         if (mode == BlockDominionRules.Mode.OFF && payload.blockStateIds().length == 0) {
             FORMATIONS.remove(payload.playerId());
+            ACTIVE_PILLARS.remove(payload.playerId());
             BlockDominionSounds.stopLoop(payload.playerId());
             BlockDominionSounds.stopVolleyCharge(payload.playerId());
             return;
@@ -567,6 +664,7 @@ public final class BlockDominionRenderer {
                 if (isLocal) {
                     DominionPostFx.triggerShockwave(0.88f, 14, pal);
                 }
+                triggerEdgeSpread(f, now + 12, Vec3.ZERO, 4.8, 14.0, 0.78f);
                 BlockDominionSounds.play(base, BlockDominionSounds.SURGE, 1.05f, 0.96f);
             }
             case BlockDominionRules.EVENT_FIRE -> {
@@ -584,6 +682,7 @@ public final class BlockDominionRenderer {
                 if (isLocal) {
                     DominionPostFx.triggerShockwave(0.36f, 9, pal);
                 }
+                triggerEdgeSpread(f, now + 4, Vec3.ZERO, 4.4, 13.0, 0.72f);
                 BlockDominionSounds.play(ownerPos, BlockDominionSounds.UNFOLD, 0.7f, 1.05f);
             }
             case BlockDominionRules.EVENT_VOLLEY, BlockDominionRules.EVENT_ORBITAL_BARRAGE -> {
@@ -613,6 +712,7 @@ public final class BlockDominionRenderer {
                 if (isLocal) {
                     DominionPostFx.triggerShockwave(0.42f, 8, pal);
                 }
+                triggerEdgeSpread(f, now, threatDir.normalize().scale(1.35), 4.6, 13.0, 1.0f);
             }
             case BlockDominionRules.EVENT_HERO_LAND -> {
                 f.leftWingTrail.clear();
@@ -744,9 +844,9 @@ public final class BlockDominionRenderer {
                     int gx = Mth.floor(hitPos.x), gz = Mth.floor(hitPos.z);
                     double pinY = hitPos.y - 0.85;
                     if (world != null && world.getChunkSource().hasChunk(gx >> 4, gz >> 4)) {
-                        int groundY = world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz);
-                        if (Math.abs(groundY - hitPos.y) <= 6.0) {
-                            pinY = groundY + 0.44;
+                        int groundY = findLocalGroundY(world, gx, gz, Mth.floor(hitPos.y), 4, 7);
+                        if (groundY != Integer.MIN_VALUE) {
+                            pinY = groundY + 1.44;
                         }
                     }
                     List<BlockState> mats = cage != null ? cage.blocks : List.of(Blocks.DEEPSLATE_BRICKS.defaultBlockState());
@@ -804,7 +904,123 @@ public final class BlockDominionRenderer {
                 BlockDominionSounds.play(stepPos, SoundEvents.DEEPSLATE_STEP, 0.58f, 0.96f + (float) ((now % 4) * 0.04));
                 BlockDominionSounds.play(stepPos, BlockDominionSounds.STEP, 0.34f, 0.98f + (float) ((now % 4) * 0.04));
             }
+            case BlockDominionRules.EVENT_WING_REBALANCE -> {
+                // One wing clipped terrain & shattered: the intact wing splits half its blocks across the back to rebalance!
+                int brokenSide = payload.eventBlockId() < 0 ? -1 : 1; // -1 = left shattered, +1 = right shattered
+                int count = f.blocks.size();
+                if (owner != null && count > 0) {
+                    Vec3 yawFwd = yawForward(owner);
+                    float wPitch = BlockDominionPose.bodyPitchDegrees(owner.getId(), 1.0f);
+                    float wRoll = BlockDominionPose.bodyRollDegrees(owner.getId(), 1.0f);
+                    float wAero = BlockDominionPose.glideWeight(owner.getId(), 1.0f);
+                    Vec3 wingAnchor = owner.position().add(0, Mth.lerp(wAero, 1.25, 0.95), 0);
+                    boolean boosted = f.formation == BlockDominionBrain.FormationKind.WINGS_BOOST;
+                    int spineCount = count >= 12 ? 2 : 0;
+                    int transferred = 0;
+                    int totalTransfer = Math.max(1, (count - spineCount) / 2);
+                    for (int i = 0; i < count; i++) {
+                        VisualBlock vb = f.blocks.get(i);
+                        int targetSide = (i < spineCount) ? 0 : (((i - spineCount) & 1) == 0 ? -1 : 1);
+                        if (targetSide == brokenSide) {
+                            // Originate from the opposite (intact) wing's matching feather slot and arc smoothly across!
+                            int mirrorIdx = (i - spineCount) % 2 == 0 ? Math.min(count - 1, i + 1) : Math.max(spineCount, i - 1);
+                            BlockDominionBrain.WingPose intactWp = BlockDominionBrain.wingPose(
+                                    mirrorIdx, Math.max(count, mirrorIdx + 1), now, yawFwd, boosted, wPitch, wRoll, wAero);
+                            Vec3 srcPos = wingAnchor.add(intactWp.offset());
+                            vb.pos = srcPos;
+                            vb.prevPos = srcPos;
+                            vb.morphOrigin = srcPos;
+                            vb.morphStartTick = now;
+                            vb.morphDelay = Math.min(6, (transferred * 6) / totalTransfer);
+                            vb.morphDuration = 8;
+                            vb.morphArcLift = 0.62;
+                            vb.lockSparked = false;
+                            transferred++;
+                        } else {
+                            vb.morphOrigin = vb.pos;
+                            vb.morphStartTick = now;
+                            vb.morphDelay = 0;
+                            vb.morphDuration = 6;
+                            vb.morphArcLift = 0.14;
+                            vb.lockSparked = true;
+                        }
+                    }
+                    // Radiant edge-outline wave sweeps outward right as the transferred wing blocks snap into balance!
+                    triggerEdgeSpread(f, now + 9, Vec3.ZERO, 5.6, 16.0, 0.92f);
+                    BlockDominionSounds.play(ownerPos, BlockDominionSounds.SHIELD_LOCK, 0.56f, 1.26f);
+                }
+            }
+            case BlockDominionRules.EVENT_PILLAR_START -> {
+                int maxH = Math.max(1, payload.eventBlockId());
+                ClientPillar pillar = new ClientPillar(
+                        payload.playerId(), payload.eventX(), payload.eventY(), payload.eventZ(), maxH, now, pal);
+                if (!removedBlocks.isEmpty()) {
+                    for (VisualBlock src : removedBlocks) {
+                        pillar.addSegment(src.state, src.pos, now);
+                    }
+                } else {
+                    BlockState bs = f.blocks.isEmpty()
+                            ? Blocks.DEEPSLATE_BRICKS.defaultBlockState()
+                            : f.blocks.get(f.blocks.size() - 1).state;
+                    pillar.addSegment(bs, ownerPos, now);
+                }
+                ACTIVE_PILLARS.put(payload.playerId(), pillar);
+                Vec3 base = new Vec3(pillar.baseX, pillar.baseY + 0.15, pillar.baseZ);
+                DominionParticles.spawnRingBurst(base, new Vec3(0, 1, 0), 1.55, 22, 0.22,
+                        pal.primaryR, pal.primaryG, pal.primaryB, DominionParticles.STYLE_SHARD);
+                BlockDominionSounds.play(base, BlockDominionSounds.SHIELD_LOCK, 0.80f, 0.86f);
+            }
+            case BlockDominionRules.EVENT_PILLAR_STOP -> {
+                ClientPillar pillar = ACTIVE_PILLARS.get(payload.playerId());
+                if (pillar != null) {
+                    for (VisualBlock src : removedBlocks) {
+                        pillar.addSegment(src.state, src.pos, now);
+                    }
+                    pillar.rising = false;
+                    pillar.height = Math.max(0.5, payload.eventY());
+                    pillar.prevHeight = pillar.height;
+                    pillar.stoppedAtTick = now;
+                    pillar.spreadStartTick = now;
+                    Vec3 top = new Vec3(pillar.baseX, pillar.baseY + pillar.height, pillar.baseZ);
+                    DominionParticles.spawnRingBurst(top, new Vec3(0, 1, 0), 1.35, 18, 0.20,
+                            pillar.palette.hotR, pillar.palette.hotG, pillar.palette.hotB, DominionParticles.STYLE_SHARD);
+                    BlockDominionSounds.play(top, BlockDominionSounds.SHIELD_LOCK, 0.68f, 1.18f);
+                }
+            }
+            case BlockDominionRules.EVENT_PILLAR_END -> {
+                ClientPillar old = ACTIVE_PILLARS.remove(payload.playerId());
+                double baseX = old != null ? old.baseX : payload.eventX();
+                double baseY = old != null ? old.baseY : (payload.eventY() - 2.0);
+                double baseZ = old != null ? old.baseZ : payload.eventZ();
+                double h = old != null ? old.height : 2.0;
+                int startIdx = Math.max(0, f.blocks.size() - toAdd.size());
+                int returned = Math.max(1, f.blocks.size() - startIdx);
+                for (int i = startIdx; i < f.blocks.size(); i++) {
+                    VisualBlock vb = f.blocks.get(i);
+                    double frac = (i - startIdx + 0.5) / (double) returned;
+                    Vec3 segPos = new Vec3(baseX, baseY + frac * h, baseZ);
+                    vb.pos = segPos;
+                    vb.prevPos = segPos;
+                    vb.pickupOrigin = segPos;
+                    vb.pickupStartTick = now;
+                    vb.pickupDelay = 0;
+                    vb.pickupDuration = 8;
+                    vb.surgeTech = false;
+                }
+                triggerEdgeSpread(f, now + 6, Vec3.ZERO, 5.2, 14.0, 0.82f);
+            }
             default -> {
+                ClientPillar pillar = ACTIVE_PILLARS.get(payload.playerId());
+                if (pillar != null && pillar.rising) {
+                    for (int ri = 0; ri < removedBlocks.size(); ri++) {
+                        VisualBlock src = removedBlocks.get(ri);
+                        pillar.addSegment(src.state, src.pos, now + ri * 0.35);
+                    }
+                    if (payload.eventBlockId() > 0) {
+                        double serverH = Mth.clamp(payload.eventY() - pillar.baseY, 0.0, pillar.maxBlocks);
+                        pillar.height = Math.max(pillar.height, serverH);
+                    }
+                }
                 if (wasStowed && !f.stowed) {
                     f.unfoldStartTick = now;
                     addWave(payload.playerId(), new Vec3(0, 1, 0), 3.3, 14, now, pal);
@@ -815,11 +1031,13 @@ public final class BlockDominionRenderer {
 
         if (!prevFormation.isShield() && f.formation.isShield() && !f.blocks.isEmpty()) {
             f.shieldStartTick = now;
+            triggerEdgeSpread(f, now + 4, f.threatPrimary.normalize().scale(1.4), 4.6, 15.0, 0.92f);
             BlockDominionSounds.play(ownerPos, BlockDominionSounds.SHIELD_LOCK, 0.72f,
                     f.formation == BlockDominionBrain.FormationKind.SHIELD_DOME ? 0.85f : 1.08f);
         }
 
         if (!wasVolley && f.volleyCharging) {
+            triggerEdgeSpread(f, now + 4, Vec3.ZERO, 5.2, 15.0, 0.82f);
             int pid = payload.playerId();
             BlockDominionSounds.startVolleyCharge(pid,
                     () -> {
@@ -943,7 +1161,9 @@ public final class BlockDominionRenderer {
      * Wings, Shields, Railgun Ring, Volley Fan, or Stepping Stones.
      */
     private static void triggerFormationAssemblyWave(ClientFormation f, BlockDominionBrain.FormationKind prev, long now) {
-        if (prev.isWings() && f.formation.isWings()) return; // Keep Hover <-> Boost <-> Meteor seamless!
+        boolean perchShift = (prev == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH)
+                != (f.formation == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH);
+        if (prev.isWings() && f.formation.isWings() && !perchShift) return; // Keep Hover <-> Boost <-> Meteor seamless!
         if (prev.isStepping() && f.formation.isStepping()) return;
         int n = f.blocks.size();
         for (int i = 0; i < n; i++) {
@@ -951,7 +1171,13 @@ public final class BlockDominionRenderer {
             vb.morphOrigin = vb.pos;
             vb.morphStartTick = now;
             vb.lockSparked = false;
-            if (f.formation.isWings()) {
+            if (prev.isWings() && f.formation.isWings() && perchShift) {
+                // Smooth short glide when furling/unfurling between Hover and Sovereign Perch (zero 1-frame snap!)
+                vb.morphDelay = 0;
+                vb.morphDuration = 5;
+                vb.morphArcLift = 0.12;
+                vb.lockSparked = true;
+            } else if (f.formation.isWings()) {
                 // Inner spine -> shoulder -> outer wingtip mechanical suit-up cascade
                 vb.morphDelay = Math.min(10, (i * 11) / Math.max(1, n));
                 vb.morphDuration = 7;
@@ -1026,6 +1252,15 @@ public final class BlockDominionRenderer {
         METEOR_BLASTS.removeIf(b -> now - b.startTick > 38);
         LANDING_FLASHES.removeIf(lf -> now - lf.startTick > (lf.meteor ? 18 : 14));
         ACTIVE_CAGES.entrySet().removeIf(e -> now - e.getValue().startTick > BlockDominionRules.CAGE_DURATION_TICKS + 6);
+        ACTIVE_PILLARS.entrySet().removeIf(e -> {
+            ClientPillar p = e.getValue();
+            p.prevHeight = p.height;
+            if (p.rising) {
+                p.height = Math.min(p.maxBlocks, p.height + BlockDominionRules.PILLAR_RISE_SPEED);
+                return now - p.startTick > 140;
+            }
+            return p.stoppedAtTick >= 0 && now - p.stoppedAtTick > BlockDominionRules.PILLAR_HOLD_TICKS + 30;
+        });
         IMPALED_MONUMENTS.removeIf(m -> now - m.startTick > BlockDominionRules.CAGE_MONUMENT_TICKS);
         if (now % 3 == 0 && !IMPALED_MONUMENTS.isEmpty()) {
             for (ImpaledMonument mon : IMPALED_MONUMENTS) {
@@ -1153,6 +1388,7 @@ public final class BlockDominionRenderer {
 
                 Vec3 target;
                 Vec3 targetScale;
+                BlockDominionBrain.WingPose cachedWingPose = null;
                 boolean isAnchoredStep = f.formation.isStepping() && i < f.stepCount && f.stepSlots[i] != null;
                 boolean isLiveFootStep = f.formation.isStepping() && i == 0 && f.stepSlots[0] != null;
                 boolean isAheadStep = f.formation.isStepping() && i == 1 && f.stepSlots[1] != null;
@@ -1162,20 +1398,20 @@ public final class BlockDominionRenderer {
                             ? new Vec3(0.96, 0.42, 0.96)
                             : new Vec3(0.90, 0.36, 0.90);
                 } else if (perch) {
-                    BlockDominionBrain.WingPose wp = BlockDominionBrain.sovereignPerchPose(i, count, now, yawFwd);
-                    target = chest.add(wp.offset());
-                    targetScale = wp.scale();
+                    cachedWingPose = BlockDominionBrain.sovereignPerchPose(i, count, now, yawFwd);
+                    target = chest.add(cachedWingPose.offset());
+                    targetScale = cachedWingPose.scale();
                 } else if (f.formation.isMeteorDive()) {
-                    BlockDominionBrain.WingPose wp = BlockDominionBrain.meteorDivePose(
+                    cachedWingPose = BlockDominionBrain.meteorDivePose(
                             i, count, now, yawFwd, wingPitchDeg, wingRollDeg, f.meteorFold);
-                    target = wingAnchor.add(wp.offset());
-                    targetScale = wp.scale();
+                    target = wingAnchor.add(cachedWingPose.offset());
+                    targetScale = cachedWingPose.scale();
                 } else if (f.formation.isWings()) {
-                    BlockDominionBrain.WingPose wp = BlockDominionBrain.wingPose(
+                    cachedWingPose = BlockDominionBrain.wingPose(
                             i, count, now, yawFwd, f.formation == BlockDominionBrain.FormationKind.WINGS_BOOST,
                             wingPitchDeg, wingRollDeg, wingAeroFrac);
-                    target = wingAnchor.add(wp.offset());
-                    targetScale = wp.scale();
+                    target = wingAnchor.add(cachedWingPose.offset());
+                    targetScale = cachedWingPose.scale();
                 } else {
                     Vec3 offset = BlockDominionBrain.slotOffset(
                             f.formation, i, count, now, look, f.threatPrimary, f.threatSecondary, unfoldProgress, volleyProgress);
@@ -1257,6 +1493,9 @@ public final class BlockDominionRenderer {
                                         BlockDominionSounds.play(chest, BlockDominionSounds.SHIELD_LOCK, 0.42f, 1.38f);
                                         DominionParticles.spawnRingBurst(chest, new Vec3(0, 1, 0), 1.65, 18, 0.20,
                                                 f.hr(), f.hg(), f.hb(), DominionParticles.STYLE_STAR);
+                                        if (f.formation.isWings() && count >= BlockDominionRules.DEFAULT_CAPACITY && f.fullWingArmed) {
+                                            triggerFullWingLockFlash(client, f, owner, chest, now);
+                                        }
                                     }
                                 }
                             }
@@ -1308,6 +1547,9 @@ public final class BlockDominionRenderer {
                                 BlockDominionSounds.play(target, SoundEvents.IRON_TRAPDOOR_CLOSE,
                                         0.16f, 1.22f + frac * 0.58f);
                             }
+                            if (i == count - 1 && f.formation.isWings() && count >= BlockDominionRules.DEFAULT_CAPACITY && f.fullWingArmed) {
+                                triggerFullWingLockFlash(client, f, owner, chest, now);
+                            }
                         }
                     }
                 } else {
@@ -1346,8 +1588,13 @@ public final class BlockDominionRenderer {
                 vb.spinPhase += f.stowed ? 0.06f : (f.volleyCharging ? 0.11f : 0.036f);
 
                 // Smooth quaternion slerp for every block so formation changes never snap rotation in 1 frame!
-                Quaternionf targetRot = computeTargetOrientation(f, i, count, vb.pos, chest, look, yawFwd, now,
-                        vb.spinPhase, wingPitchDeg, wingRollDeg, wingAeroFrac);
+                Quaternionf targetRot = cachedWingPose != null
+                        ? new Quaternionf().setFromNormalized(new Matrix3f(
+                                (float) cachedWingPose.axisX().x, (float) cachedWingPose.axisX().y, (float) cachedWingPose.axisX().z,
+                                (float) cachedWingPose.axisY().x, (float) cachedWingPose.axisY().y, (float) cachedWingPose.axisY().z,
+                                (float) cachedWingPose.axisZ().x, (float) cachedWingPose.axisZ().y, (float) cachedWingPose.axisZ().z))
+                        : computeTargetOrientation(f, i, count, vb.pos, chest, look, yawFwd, now,
+                                vb.spinPhase, wingPitchDeg, wingRollDeg, wingAeroFrac);
                 if (!vb.rotInit) {
                     vb.rot.set(targetRot);
                     vb.prevRot.set(targetRot);
@@ -1366,9 +1613,49 @@ public final class BlockDominionRenderer {
                 }
             }
 
+            if (!f.formation.isWings() || count < BlockDominionRules.DEFAULT_CAPACITY) {
+                f.fullWingArmed = true;
+            } else if (f.fullWingArmed) {
+                boolean anyAssembling = false;
+                for (int i = 0; i < count; i++) {
+                    VisualBlock vb = f.blocks.get(i);
+                    if (vb.pickupOrigin != null || vb.morphOrigin != null) {
+                        anyAssembling = true;
+                        break;
+                    }
+                }
+                if (!anyAssembling) {
+                    triggerFullWingLockFlash(client, f, owner, chest, now);
+                }
+            }
+
             emitTickParticles(f, owner, wingAnchor, yawFwd, now, wingPitchDeg, wingRollDeg, wingAeroFrac);
         }
         BlockDominionPose.prune(now);
+    }
+
+    /** Fires the iconic radiant edge-outline spread wave when a full 48+ block Block Wings set snaps completely into place! */
+    private static void triggerFullWingLockFlash(Minecraft client, ClientFormation f, Entity owner, Vec3 chest, long now) {
+        f.fullWingArmed = false;
+        triggerEdgeSpread(f, now, Vec3.ZERO, 5.8, 18.0, 1.12f);
+        int n = f.blocks.size();
+        for (int i = 0; i < n; i++) {
+            VisualBlock vb = f.blocks.get(i);
+            vb.scale = vb.scale.scale(1.12);
+            if (i % 2 == 0) {
+                Vec3 out = vb.pos.subtract(chest);
+                Vec3 dir = out.lengthSqr() > 1e-4 ? out.normalize() : new Vec3(0, 1, 0);
+                DominionParticles.spawn(vb.pos, dir.scale(0.11).add(0, 0.04, 0), 0.19f, 12, 0.86, 0.0,
+                        255, 246, 212, DominionParticles.STYLE_STAR);
+            }
+        }
+        DominionParticles.spawnRingBurst(chest, new Vec3(0, 1, 0), 2.35, 26, 0.26,
+                f.hr(), f.hg(), f.hb(), DominionParticles.STYLE_STAR);
+        BlockDominionSounds.play(chest, BlockDominionSounds.SHIELD_LOCK, 0.58f, 1.48f);
+        BlockDominionSounds.play(chest, SoundEvents.AMETHYST_BLOCK_CHIME, 0.72f, 1.24f);
+        if (client != null && client.player != null && owner.getId() == client.player.getId()) {
+            DominionPostFx.triggerShockwave(0.30f, 10, f.palette);
+        }
     }
 
     /** Drives smooth aerodynamic camera roll (Glide/Hover banking), dynamic speed/charge FOV, and DominionPostFx uniforms. */
@@ -1449,18 +1736,29 @@ public final class BlockDominionRenderer {
             if (f.formation.isWings() && f.formation != BlockDominionBrain.FormationKind.SOVEREIGN_PERCH) {
                 boolean meteor = f.formation.isMeteorDive();
                 boolean boosted = f.formation == BlockDominionBrain.FormationKind.WINGS_BOOST || meteor;
+                double speedSq = owner.getDeltaMovement().lengthSqr();
+                boolean movingFast = boosted || meteor || speedSq > 0.22 * 0.22;
                 Vec3 lTip = meteor
                         ? wingAnchor.add(BlockDominionBrain.meteorWingTipOffset(true, now, yawFwd, wingPitchDeg, wingRollDeg, f.meteorFold))
                         : wingAnchor.add(BlockDominionBrain.wingTipOffset(true, now, yawFwd, boosted, wingPitchDeg, wingRollDeg, wingAeroFrac));
                 Vec3 rTip = meteor
                         ? wingAnchor.add(BlockDominionBrain.meteorWingTipOffset(false, now, yawFwd, wingPitchDeg, wingRollDeg, f.meteorFold))
                         : wingAnchor.add(BlockDominionBrain.wingTipOffset(false, now, yawFwd, boosted, wingPitchDeg, wingRollDeg, wingAeroFrac));
-                pushTrail(f.leftWingTrail, lTip);
-                pushTrail(f.rightWingTrail, rTip);
+                // Only emit wingtip slipstream trails while moving; when hovering idle, smoothly drain existing points
+                // so we never stack dozens of expensive overlapping FBM plasma quads on one spot!
+                if (movingFast) {
+                    Vec3 prevL = f.leftWingTrail.peekLast();
+                    if (prevL == null || prevL.distanceToSqr(lTip) > 0.14 * 0.14) pushTrail(f.leftWingTrail, lTip);
+                    Vec3 prevR = f.rightWingTrail.peekLast();
+                    if (prevR == null || prevR.distanceToSqr(rTip) > 0.14 * 0.14) pushTrail(f.rightWingTrail, rTip);
+                } else {
+                    if (!f.leftWingTrail.isEmpty()) f.leftWingTrail.pollFirst();
+                    if (!f.rightWingTrail.isEmpty()) f.rightWingTrail.pollFirst();
+                }
 
                 Vec3 wake = owner.getDeltaMovement().scale(-0.32);
                 if (!meteor) {
-                    if (boosted || now % 2 == 0) {
+                    if (boosted || (speedSq > 0.04 && now % 2 == 0)) {
                         DominionParticles.spawn(lTip, wake.add((Math.random() - 0.5) * 0.04, (Math.random() - 0.5) * 0.04, (Math.random() - 0.5) * 0.04),
                                 boosted ? 0.16f : 0.11f, boosted ? 10 : 12, 0.88, 0.0,
                                 boosted ? hr : pr, boosted ? hg : pg, boosted ? hb : pb, DominionParticles.STYLE_STAR);
@@ -1483,23 +1781,27 @@ public final class BlockDominionRenderer {
                     }
                 }
 
-                // Low-Altitude Ground Wash: blowing radial smoke clouds & stone dust off the earth when skimming low!
-                double alt = altitudeAboveTerrain(owner);
-                if (alt >= 0.2 && alt <= 6.5) {
-                    double kWash = (1.0 - alt / 6.5) * (boosted ? 1.4 : 1.0);
-                    Vec3 groundPt = new Vec3(owner.getX(), owner.getY() - alt + 0.15, owner.getZ());
-                    int puffs = boosted ? 4 : 2;
-                    for (int p = 0; p < puffs; p++) {
-                        double ang = Math.random() * Math.PI * 2.0;
-                        double rOut = 0.8 + Math.random() * 1.6;
-                        double spd = (0.14 + Math.random() * 0.18) * kWash;
-                        Vec3 dir = new Vec3(Math.cos(ang), 0.0, Math.sin(ang));
-                        DominionParticles.spawnSmoke(groundPt.add(dir.scale(rOut)), dir.scale(spd).add(0, 0.04, 0),
-                                (float) (0.52 + 0.35 * kWash), 16, (p & 1) == 0 ? mr : dr, (p & 1) == 0 ? mg : dg, (p & 1) == 0 ? mb : db,
-                                Mth.clamp((int) (135 * kWash), 40, 170));
-                        if (p == 0) {
-                            DominionParticles.spawn(groundPt.add(dir.scale(rOut)), dir.scale(spd * 1.4).add(0, 0.08, 0),
-                                    0.15f, 12, 0.88, 0.004, pr, pg, pb, DominionParticles.STYLE_SHARD);
+                // Low-Altitude Ground Wash: throttle gently while hovering idle to prevent dense FBM smoke overdraw right under the player!
+                boolean idleHover = !boosted && speedSq < 0.30 * 0.30;
+                if (!idleHover || now % 4 == 0) {
+                    double alt = altitudeAboveTerrain(owner);
+                    if (alt >= 0.2 && alt <= 6.5) {
+                        double kWash = (1.0 - alt / 6.5) * (boosted ? 1.4 : 1.0);
+                        Vec3 groundPt = new Vec3(owner.getX(), owner.getY() - alt + 0.15, owner.getZ());
+                        int puffs = boosted ? 4 : (idleHover ? 1 : 2);
+                        for (int p = 0; p < puffs; p++) {
+                            double ang = Math.random() * Math.PI * 2.0;
+                            double rOut = 0.8 + Math.random() * 1.6;
+                            double spd = (0.14 + Math.random() * 0.18) * kWash;
+                            Vec3 dir = new Vec3(Math.cos(ang), 0.0, Math.sin(ang));
+                            float puffSize = idleHover ? (float) (0.42 + 0.24 * kWash) : (float) (0.52 + 0.35 * kWash);
+                            DominionParticles.spawnSmoke(groundPt.add(dir.scale(rOut)), dir.scale(spd).add(0, 0.04, 0),
+                                    puffSize, idleHover ? 12 : 16, (p & 1) == 0 ? mr : dr, (p & 1) == 0 ? mg : dg, (p & 1) == 0 ? mb : db,
+                                    Mth.clamp((int) ((idleHover ? 95 : 135) * kWash), 35, 170));
+                            if (p == 0 && !idleHover) {
+                                DominionParticles.spawn(groundPt.add(dir.scale(rOut)), dir.scale(spd * 1.4).add(0, 0.08, 0),
+                                        0.15f, 12, 0.88, 0.004, pr, pg, pb, DominionParticles.STYLE_SHARD);
+                            }
                         }
                     }
                 }
@@ -1534,8 +1836,27 @@ public final class BlockDominionRenderer {
         if (world == null || owner == null) return 99.0;
         int bx = Mth.floor(owner.getX()), bz = Mth.floor(owner.getZ());
         if (!world.getChunkSource().hasChunk(bx >> 4, bz >> 4)) return 99.0;
-        int groundY = world.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
-        return owner.getY() - groundY;
+        int groundY = findLocalGroundY(world, bx, bz, Mth.floor(owner.getY()), 0, 8);
+        if (groundY == Integer.MIN_VALUE) return 99.0;
+        return owner.getY() - (groundY + 1);
+    }
+
+    /** Finds the top Y of the nearest local solid floor block near {@code refY} (Nether & cave safe!). */
+    private static int findLocalGroundY(ClientLevel level, int bx, int bz, int refY, int up, int down) {
+        int lo = Math.max(level.getMinBuildHeight(), refY - down);
+        int hi = Math.min(level.getMaxBuildHeight() - 2, refY + up);
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (int y = hi; y >= lo; y--) {
+            cursor.set(bx, y, bz);
+            BlockState st = level.getBlockState(cursor);
+            if (st.isAir() || !st.getFluidState().isEmpty() || !st.isCollisionShapeFullBlock(level, cursor)) continue;
+            cursor.set(bx, y + 1, bz);
+            BlockState above = level.getBlockState(cursor);
+            if (above.isAir() || !above.isCollisionShapeFullBlock(level, cursor)) {
+                return y;
+            }
+        }
+        return Integer.MIN_VALUE;
     }
 
     private static void pushTrail(ArrayDeque<Vec3> trail, Vec3 pt) {
@@ -1633,7 +1954,7 @@ public final class BlockDominionRenderer {
             reset();
             world = client.level;
         }
-        if (FORMATIONS.isEmpty() && ACTIVE_CAGES.isEmpty() && IMPALED_MONUMENTS.isEmpty() && PARRIES.isEmpty()) return;
+        if (FORMATIONS.isEmpty() && ACTIVE_CAGES.isEmpty() && ACTIVE_PILLARS.isEmpty() && IMPALED_MONUMENTS.isEmpty() && PARRIES.isEmpty()) return;
 
         Vec3 camPos = camera.getPosition();
         double time = world.getGameTime() + tickDelta;
@@ -1699,13 +2020,18 @@ public final class BlockDominionRenderer {
                     }
                     if (firstPerson && isObstructingFirstPerson(renderWorld, camPos, camLook, f.formation, i)) continue;
 
+                    MultiBufferSource blockDst = bufferSource;
+                    if (firstPerson) {
+                        float fpAlpha = firstPersonBlockAlpha(renderWorld, camPos, camLook, f.formation);
+                        blockDst = TranslucentBlockBuffer.wrap(bufferSource, fpAlpha);
+                    }
                     int light = sampleLight(renderWorld, owner);
                     matrices.pushPose();
                     matrices.translate(renderWorld.x - camPos.x, renderWorld.y - camPos.y, renderWorld.z - camPos.z);
                     matrices.mulPose(renderRot);
                     matrices.scale((float) sc.x, (float) sc.y, (float) sc.z);
                     matrices.translate(-0.5, -0.5, -0.5);
-                    blockRenderer.renderSingleBlock(vb.state, matrices, bufferSource, light, OverlayTexture.NO_OVERLAY);
+                    blockRenderer.renderSingleBlock(vb.state, matrices, blockDst, light, OverlayTexture.NO_OVERLAY);
                     matrices.popPose();
                 }
 
@@ -1740,6 +2066,10 @@ public final class BlockDominionRenderer {
         // 2b. Render active Monolith Cages: Steady Rock-Solid Hexagonal Jail (NO spinning!) + 6 Converging Stone Lances!
         for (ClientCage cage : ACTIVE_CAGES.values()) {
             Entity target = world.getEntity(cage.targetId);
+            if (target != null) {
+                cage.bbWidth = target.getBbWidth();
+                cage.bbHeight = target.getBbHeight();
+            }
             Vec3 center = target != null && target.isAlive()
                     ? target.getPosition(tickDelta).add(0, target.getBbHeight() * 0.52, 0)
                     : cage.anchor;
@@ -1755,8 +2085,12 @@ public final class BlockDominionRenderer {
             double shatterEase = 1.0 - (1.0 - shatterT) * (1.0 - shatterT);
             float shatterScale = (float) Math.max(0.0, 1.0 - shatterT * 0.85);
 
-            // Steady fixed orientation (zero continuous spinning!) — cleanly seals, locks, and impales!
-            double lockRadius = 1.22;
+            // Dynamic mob-size scaling so Ravagers, Iron Golems, Wardens, and Ghasts fit cleanly inside the monolith prison!
+            double lockRadius = Mth.clamp(cage.bbWidth * 0.85 + 0.62, 1.18, 4.6);
+            double halfH = Mth.clamp(cage.bbHeight * 0.56 + 0.22, 1.14, 4.2);
+            double scaleR = lockRadius / 1.22;
+            double scaleH = halfH / 1.16;
+            float thickScale = (float) Mth.clamp(Math.sqrt(scaleR), 1.0, 1.65);
             double baseYaw = cage.yawOffset;
 
             // 6 carved vertical monolith pillars + interlocking top & bottom horizontal shackle beams!
@@ -1768,20 +2102,20 @@ public final class BlockDominionRenderer {
                     double flyEase = 1.0 - (1.0 - flyT) * (1.0 - flyT) * (1.0 - flyT);
                     double lockT = Mth.clamp((barAge - 4.8) / 2.6, 0.0, 1.0);
                     double lockEase = 1.0 - (1.0 - lockT) * (1.0 - lockT);
-                    double snapBounce = (lockT > 0.0 && lockT < 1.0) ? -Math.sin(lockT * Math.PI) * 0.12 : 0.0;
+                    double snapBounce = (lockT > 0.0 && lockT < 1.0) ? -Math.sin(lockT * Math.PI) * 0.12 * scaleR : 0.0;
 
                     Vec3 radialOut = new Vec3(Math.cos(ang), 0.0, Math.sin(ang));
-                    Vec3 finalPos = center.add(radialOut.scale(lockRadius + snapBounce + shatterEase * 2.85))
-                            .add(0, shatterEase * (0.65 - (i % 2) * 0.45), 0);
+                    Vec3 finalPos = center.add(radialOut.scale(lockRadius + snapBounce + shatterEase * 2.85 * scaleR))
+                            .add(0, shatterEase * (0.65 - (i % 2) * 0.45) * scaleH, 0);
                     Vec3 origin = cage.launchOrigins.get(i % originsN);
-                    Vec3 preLockPos = center.add(radialOut.scale(2.45));
-                    Vec3 arcMid = origin.lerp(preLockPos, 0.48).add(radialOut.scale(1.15)).add(0, 0.72, 0);
+                    Vec3 preLockPos = center.add(radialOut.scale(lockRadius * 2.0));
+                    Vec3 arcMid = origin.lerp(preLockPos, 0.48).add(radialOut.scale(1.15 * scaleR)).add(0, 0.72 * scaleH, 0);
                     Vec3 flightPos = origin.lerp(arcMid, flyEase).lerp(arcMid.lerp(preLockPos, flyEase), flyEase);
                     Vec3 p = flyT < 1.0 ? flightPos : preLockPos.lerp(finalPos, lockEase);
 
-                    float sx = (float) Mth.lerp(flyEase, 0.50, 0.25) * shatterScale;
-                    float sy = (float) Mth.lerp(flyEase, 0.50, 2.32) * shatterScale;
-                    float sz = (float) Mth.lerp(flyEase, 0.50, 0.23) * shatterScale;
+                    float sx = (float) Mth.lerp(flyEase, 0.50, 0.25 * thickScale) * shatterScale;
+                    float sy = (float) Mth.lerp(flyEase, 0.50, 2.32 * scaleH) * shatterScale;
+                    float sz = (float) Mth.lerp(flyEase, 0.50, 0.23 * thickScale) * shatterScale;
                     float shatterTilt = (float) (shatterEase * 120.0 * ((i & 1) == 0 ? 1.0 : -1.0));
 
                     matrices.pushPose();
@@ -1798,15 +2132,15 @@ public final class BlockDominionRenderer {
                         double nextAng = baseYaw + (Math.PI / 3.0) * ((i + 1) % 6);
                         double midAng = (ang + nextAng) * 0.5;
                         Vec3 midRad = new Vec3(Math.cos(midAng), 0.0, Math.sin(midAng));
-                        double beamR = (lockRadius * 0.88) + shatterEase * 2.4;
+                        double beamR = (lockRadius * 0.88) + shatterEase * 2.4 * scaleR;
                         float beamScale = (float) Mth.clamp((lockT - 0.25) / 0.75, 0.0, 1.0) * shatterScale;
                         for (int rim = 0; rim < 2; rim++) {
-                            double rimY = (rim == 0 ? 0.96 : -0.92) + (rim == 0 ? shatterEase * 0.8 : -shatterEase * 0.4);
+                            double rimY = (rim == 0 ? 0.96 : -0.92) * scaleH + (rim == 0 ? shatterEase * 0.8 : -shatterEase * 0.4);
                             Vec3 bp = center.add(midRad.scale(beamR)).add(0, rimY, 0);
                             matrices.pushPose();
                             matrices.translate(bp.x - camPos.x, bp.y - camPos.y, bp.z - camPos.z);
                             matrices.mulPose(Axis.YP.rotationDegrees((float) (-Math.toDegrees(midAng))));
-                            matrices.scale(0.18f * beamScale, 0.18f * beamScale, (float) (lockRadius * 1.02) * beamScale);
+                            matrices.scale(0.18f * thickScale * beamScale, 0.18f * thickScale * beamScale, (float) (lockRadius * 1.02) * beamScale);
                             matrices.translate(-0.5, -0.5, -0.5);
                             blockRenderer.renderSingleBlock(cage.blocks.get((i + rim + 1) % n), matrices, bufferSource, light, OverlayTexture.NO_OVERLAY);
                             matrices.popPose();
@@ -1816,22 +2150,22 @@ public final class BlockDominionRenderer {
 
                 // Top & bottom hexagonal prison seal plates slamming shut cleanly without spinning!
                 for (int cap = 0; cap < 2; cap++) {
-                    double capY = cap == 0 ? 1.18 : -1.08;
+                    double capY = (cap == 0 ? 1.18 : -1.08) * scaleH;
                     double capAge = Math.max(0.0, age - (2.4 + cap * 0.8));
                     double flyT = Mth.clamp(capAge / 5.6, 0.0, 1.0);
                     double flyEase = 1.0 - (1.0 - flyT) * (1.0 - flyT) * (1.0 - flyT);
                     double slamT = Mth.clamp((capAge - 4.4) / 2.4, 0.0, 1.0);
                     double slamEase = 1.0 - (1.0 - slamT) * (1.0 - slamT);
                     Vec3 origin = cage.launchOrigins.get((6 + cap) % originsN);
-                    Vec3 preSlam = center.add(0, cap == 0 ? 2.75 : -2.45, 0);
-                    Vec3 finalCap = center.add(0, capY + (cap == 0 ? shatterEase * 1.8 : -shatterEase * 0.7), 0);
-                    Vec3 arcMid = origin.lerp(preSlam, 0.5).add(0, cap == 0 ? 1.35 : -0.65, 0);
+                    Vec3 preSlam = center.add(0, (cap == 0 ? 2.75 : -2.45) * scaleH, 0);
+                    Vec3 finalCap = center.add(0, capY + (cap == 0 ? shatterEase * 1.8 : -shatterEase * 0.7) * scaleH, 0);
+                    Vec3 arcMid = origin.lerp(preSlam, 0.5).add(0, (cap == 0 ? 1.35 : -0.65) * scaleH, 0);
                     Vec3 pos = flyT < 1.0
                             ? origin.lerp(arcMid, flyEase).lerp(arcMid.lerp(preSlam, flyEase), flyEase)
                             : preSlam.lerp(finalCap, slamEase);
 
-                    float platW = (float) Mth.lerp(flyEase, 0.50, 1.56) * shatterScale;
-                    float platH = (float) Mth.lerp(flyEase, 0.50, 0.17) * shatterScale;
+                    float platW = (float) Mth.lerp(flyEase, 0.50, 1.56 * scaleR) * shatterScale;
+                    float platH = (float) Mth.lerp(flyEase, 0.50, 0.17 * thickScale) * shatterScale;
                     for (int k = 0; k < 2; k++) {
                         matrices.pushPose();
                         matrices.translate(pos.x - camPos.x, pos.y - camPos.y, pos.z - camPos.z);
@@ -1847,6 +2181,8 @@ public final class BlockDominionRenderer {
             // Phase 2 & 3: 6 Sculpted 3-Piece Stone Lances assembling piece-by-piece -> cock-back tension -> rapid-fire supersonic IMPALE!
             if (age >= BlockDominionRules.CAGE_SPEAR_FORM_TICK || cage.impaled) {
                 Vec3[] dirs = BlockDominionBrain.cageSpearDirections(BlockDominionRules.CAGE_SPEAR_COUNT, cage.yawOffset);
+                double lanceDistScale = Math.max(1.0, scaleR);
+                float lanceSizeScale = (float) Mth.clamp(Math.sqrt(scaleR), 1.0, 1.55);
                 for (int s = 0; s < dirs.length; s++) {
                     double spearAge = Math.max(0.0, age - BlockDominionRules.CAGE_SPEAR_FORM_TICK - s * 0.85);
                     double formFrac = cage.impaled ? 1.0 : Mth.clamp(spearAge / 8.5, 0.0, 1.0);
@@ -1857,15 +2193,15 @@ public final class BlockDominionRenderer {
                         double impAge = Math.max(0.0, (time - cage.impaleTick) - s * 0.45);
                         double slam = Mth.clamp(impAge / 2.6, 0.0, 1.0);
                         double slamEase = 1.0 - (1.0 - slam) * (1.0 - slam) * (1.0 - slam);
-                        thrustDist = Mth.lerp(slamEase, 4.35, -0.42);
+                        thrustDist = Mth.lerp(slamEase, 4.35 * lanceDistScale, -0.42 * lanceDistScale);
                     } else {
                         double chargeFrac = Mth.clamp((age - BlockDominionRules.CAGE_SPEAR_FORM_TICK)
                                 / (double) Math.max(1, BlockDominionRules.CAGE_IMPALE_TICK - BlockDominionRules.CAGE_SPEAR_FORM_TICK), 0.0, 1.0);
                         // Unmistakable anime cock-back anticipation pull right before release!
                         double cockBack = chargeFrac > 0.66
-                                ? Math.pow((chargeFrac - 0.66) / 0.34, 1.5) * 1.15
+                                ? Math.pow((chargeFrac - 0.66) / 0.34, 1.5) * 1.15 * lanceDistScale
                                 : 0.0;
-                        thrustDist = Mth.lerp(formEase, 4.95, 3.35) + cockBack;
+                        thrustDist = Mth.lerp(formEase, 4.95 * lanceDistScale, 3.35 * lanceDistScale) + cockBack;
                     }
                     Vec3 dir = dirs[s];
                     double jitter = (!cage.impaled && age > BlockDominionRules.CAGE_SPEAR_FORM_TICK + 9)
@@ -1874,7 +2210,7 @@ public final class BlockDominionRenderer {
                     BlockState tipMat = cage.blocks.get((s * 2) % n);
                     BlockState shaftMat = cage.blocks.get((s * 2 + 1) % n);
                     renderStoneLance(matrices, bufferSource, blockRenderer, lanceAnchor, dir, camPos,
-                            (float) Mth.clamp(formEase * 1.12, 0.0, 1.0), (float) formFrac, tipMat, shaftMat, light);
+                            (float) Mth.clamp(formEase * 1.12, 0.0, 1.0) * lanceSizeScale, (float) formFrac, tipMat, shaftMat, light);
                 }
             }
         }
@@ -1901,6 +2237,70 @@ public final class BlockDominionRenderer {
                         (float) (0.96 * fade), tipMat, shaftMat, light);
             }
         }
+
+        // 2d. Render active Sky Pillars (2x Shift — crisp zero-overlap assembled column directly beneath the player's boots!)
+        for (ClientPillar pillar : ACTIVE_PILLARS.values()) {
+            Entity caster = world.getEntity(pillar.casterId);
+            double h = pillar.renderedHeight(caster, tickDelta);
+            Vec3 topCenter = new Vec3(pillar.baseX, pillar.baseY + h, pillar.baseZ);
+            if (topCenter.distanceToSqr(camPos) > 128.0 * 128.0) continue;
+
+            double capH = 0.22;
+            double shaftTop = Math.max(0.0, h - capH);
+            int segCount = shaftTop > 0.08 ? Mth.ceil(shaftTop) : 0;
+            int matCount = Math.max(1, pillar.blocks.size());
+            BlockState fallback = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
+
+            for (int i = 0; i < segCount; i++) {
+                double segFrac = Mth.clamp(shaftTop - i, 0.0, 1.0);
+                if (segFrac <= 0.08) continue;
+                Vec3 slotPos = new Vec3(pillar.baseX, pillar.baseY + i + segFrac * 0.5, pillar.baseZ);
+                BlockState state = pillar.blocks.isEmpty() ? fallback : pillar.blocks.get(i % matCount);
+
+                // Smooth arc-in assembly animation as each orbiting block snaps into the rising shaft!
+                double born = i < pillar.blockBornTicks.size()
+                        ? pillar.blockBornTicks.get(i)
+                        : (pillar.startTick + i / BlockDominionRules.PILLAR_RISE_SPEED);
+                double flyT = Mth.clamp((time - born) / 4.8, 0.0, 1.0);
+                double flyEase = 1.0 - (1.0 - flyT) * (1.0 - flyT) * (1.0 - flyT);
+                Vec3 drawPos = slotPos;
+                float scaleMul = 1.0f;
+                if (flyT < 1.0) {
+                    Vec3 origin;
+                    if (i < pillar.blockOrigins.size()) {
+                        origin = pillar.blockOrigins.get(i);
+                    } else {
+                        double ang = i * 2.3999632;
+                        origin = slotPos.add(Math.cos(ang) * 2.1, 0.75, Math.sin(ang) * 2.1);
+                    }
+                    Vec3 arcMid = origin.lerp(slotPos, 0.5).add(0.0, 0.42, 0.0);
+                    drawPos = origin.lerp(arcMid, flyEase).lerp(arcMid.lerp(slotPos, flyEase), flyEase);
+                    scaleMul = (float) Mth.lerp(flyEase, 0.52, 1.0);
+                }
+
+                // 0.94 block pitch leaves a clean 0.06m architectural seam — ZERO z-fighting between stacked blocks!
+                float sx = 0.94f * scaleMul;
+                float sy = (float) (0.94 * segFrac) * scaleMul;
+                float sz = 0.94f * scaleMul;
+                int light = sampleLight(drawPos, caster != null ? caster : client.player);
+                matrices.pushPose();
+                matrices.translate(drawPos.x - camPos.x, drawPos.y - camPos.y, drawPos.z - camPos.z);
+                matrices.scale(sx, sy, sz);
+                matrices.translate(-0.5, -0.5, -0.5);
+                blockRenderer.renderSingleBlock(state, matrices, bufferSource, light, OverlayTexture.NO_OVERLAY);
+                matrices.popPose();
+            }
+
+            // Crisp top standing pedestal flush directly beneath the player's boots (never overlaps shaft below!)
+            BlockState capState = pillar.blocks.isEmpty() ? fallback : pillar.blocks.get(Math.max(0, segCount - 1) % matCount);
+            int capLight = sampleLight(topCenter, caster != null ? caster : client.player);
+            matrices.pushPose();
+            matrices.translate(pillar.baseX - camPos.x, (pillar.baseY + h - capH * 0.5) - camPos.y, pillar.baseZ - camPos.z);
+            matrices.scale(1.12f, (float) capH, 1.12f);
+            matrices.translate(-0.5, -0.5, -0.5);
+            blockRenderer.renderSingleBlock(capState, matrices, bufferSource, capLight, OverlayTexture.NO_OVERLAY);
+            matrices.popPose();
+        }
     }
 
     /**
@@ -1910,7 +2310,7 @@ public final class BlockDominionRenderer {
      */
     public static boolean deferForShaderPack(PoseStack matrices, Camera camera, float tickDelta) {
         if (!AtomicPostFx.shaderPackActive()) return false;
-        if (FORMATIONS.isEmpty() && ACTIVE_CAGES.isEmpty() && MUZZLE_TRACERS.isEmpty()
+        if (FORMATIONS.isEmpty() && ACTIVE_CAGES.isEmpty() && ACTIVE_PILLARS.isEmpty() && MUZZLE_TRACERS.isEmpty()
                 && METEOR_BLASTS.isEmpty() && PARRIES.isEmpty() && WAVES.isEmpty()
                 && STEP_FLASHES.isEmpty() && LANDING_FLASHES.isEmpty() && PROJECTILE_WAKES.isEmpty()) {
             return true;
@@ -1960,7 +2360,7 @@ public final class BlockDominionRenderer {
             reset();
             world = client.level;
         }
-        if (FORMATIONS.isEmpty() && ACTIVE_CAGES.isEmpty() && MUZZLE_TRACERS.isEmpty()
+        if (FORMATIONS.isEmpty() && ACTIVE_CAGES.isEmpty() && ACTIVE_PILLARS.isEmpty() && MUZZLE_TRACERS.isEmpty()
                 && METEOR_BLASTS.isEmpty() && PARRIES.isEmpty() && WAVES.isEmpty()
                 && STEP_FLASHES.isEmpty() && LANDING_FLASHES.isEmpty() && PROJECTILE_WAKES.isEmpty()) {
             return;
@@ -1993,6 +2393,22 @@ public final class BlockDominionRenderer {
             return distSq < 0.85 * 0.85;
         }
         return distSq < 0.42 * 0.42;
+    }
+
+    /** First-person opacity for controlled blocks: shields turn clearly see-through while non-shield formations stay gently translucent. */
+    private static float firstPersonBlockAlpha(Vec3 pos, Vec3 camPos, Vec3 camLook, BlockDominionBrain.FormationKind form) {
+        if (form.isShield()) {
+            return 0.34f;
+        }
+        Vec3 rel = pos.subtract(camPos);
+        double distSq = rel.lengthSqr();
+        if (distSq > 1e-4) {
+            double dot = rel.normalize().dot(camLook);
+            if (dot > 0.68 && distSq < 3.2 * 3.2) {
+                return 0.38f;
+            }
+        }
+        return 0.56f;
     }
 
     private static void renderSatelliteStoneSwarm(PoseStack matrices, MultiBufferSource bufferSource,
@@ -2043,14 +2459,14 @@ public final class BlockDominionRenderer {
             double wz = base.z + Math.sin(angle) * dist;
             int bx = Mth.floor(wx), bz = Mth.floor(wz);
             if (!world.getChunkSource().hasChunk(bx >> 4, bz >> 4)) continue;
-            int groundY = world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
-            if (Math.abs(groundY - base.y) > 7) continue;
-            BlockPos samplePos = new BlockPos(bx, groundY - 1, bz);
+            int groundTopY = findLocalGroundY(world, bx, bz, Mth.floor(base.y), 5, 7);
+            if (groundTopY == Integer.MIN_VALUE) continue;
+            BlockPos samplePos = new BlockPos(bx, groundTopY, bz);
             BlockState ground = world.getBlockState(samplePos);
             if (ground.isAir() || !ground.getFluidState().isEmpty() || !ground.isCollisionShapeFullBlock(world, samplePos)) {
                 ground = Blocks.DEEPSLATE.defaultBlockState();
             }
-            double hoverY = groundY + 0.45 + DominionShader.hash(sd + 2) * 1.45 + Math.sin(time * 0.11 + i * 1.3) * 0.24;
+            double hoverY = (groundTopY + 1) + 0.45 + DominionShader.hash(sd + 2) * 1.45 + Math.sin(time * 0.11 + i * 1.3) * 0.24;
             Vec3 p = new Vec3(wx, hoverY, wz);
             if (firstPerson && p.distanceToSqr(camPos) < 1.25 * 1.25) continue;
 
@@ -2186,7 +2602,7 @@ public final class BlockDominionRenderer {
         Vector3f upV = camera.getUpVector();
         Vec3 camRight = new Vec3(-leftV.x, -leftV.y, -leftV.z);
         Vec3 camUp = new Vec3(upV.x, upV.y, upV.z);
-        float seconds = (float) (time / 20.0);
+        float seconds = (float) ((time / 20.0) % 3600.0);
 
         RenderSystem.enableBlend();
         if (bodyPass) {
@@ -2197,6 +2613,7 @@ public final class BlockDominionRenderer {
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         DominionShader.bind(seconds);
 
         try {
@@ -2258,6 +2675,10 @@ public final class BlockDominionRenderer {
                         emitted = true;
                     } else if (f.formation.isWings() && f.formation != BlockDominionBrain.FormationKind.SOVEREIGN_PERCH) {
                         emitWingsVfx(buffer, mat, f, owner, chest, look, forward, camRight, camUp, time, tickDelta, camPos, firstPerson, bodyPass);
+                        emitted = true;
+                    }
+                    // Universal radiant block-edge outline spread across Wings, Shields, Parries, Volley, Rebalance, Surge & Unfold!
+                    if (!bodyPass && emitFormationEdgeSpread(buffer, mat, f, owner, chest, time, tickDelta, camPos, firstPerson)) {
                         emitted = true;
                     }
                 }
@@ -2332,6 +2753,38 @@ public final class BlockDominionRenderer {
                     if (center.lengthSqr() > 96.0 * 96.0) continue;
                     double age = Math.max(0.0, time - cage.startTick);
 
+                    if (age >= 6.5 && age < 21.0 && !cage.impaled) {
+                        // Crisp glowing edge-outline wave racing outward across the 6 locked Monolith Cage pillars!
+                        double cAge = age - 6.5;
+                        float cEnv = (float) Math.max(0.0, 1.0 - cAge / 14.5);
+                        double lockRadius = Mth.clamp(cage.bbWidth * 0.85 + 0.62, 1.18, 4.6);
+                        double halfH = Mth.clamp(cage.bbHeight * 0.56 + 0.22, 1.14, 4.2);
+                        double scaleR = lockRadius / 1.22;
+                        double scaleH = halfH / 1.16;
+                        float thickScale = (float) Mth.clamp(Math.sqrt(scaleR), 1.0, 1.65);
+                        double waveR = (cAge / 9.5) * (lockRadius + halfH + 1.2);
+                        for (int i = 0; i < 6; i++) {
+                            double ang = cage.yawOffset + (Math.PI / 3.0) * i;
+                            Vec3 rad = new Vec3(Math.cos(ang), 0.0, Math.sin(ang));
+                            Vec3 pPos = center.add(rad.scale(lockRadius));
+                            double d = pPos.distanceTo(center);
+                            float band = Math.max(0f, 1.0f - (float) Math.abs(d - waveR) / 1.45f);
+                            float intensity = Math.min(1.0f, band * band * 1.15f + 0.28f) * cEnv;
+                            if (intensity <= 0.05f) continue;
+                            Vec3 az = rad;
+                            Vec3 ay = new Vec3(0, 1, 0);
+                            Vec3 ax = ay.cross(az).normalize();
+                            int rC = Mth.clamp((int) Mth.lerp(band, cage.palette.hotR, 255f), 0, 255);
+                            int gC = Mth.clamp((int) Mth.lerp(band, cage.palette.hotG, 248f), 0, 255);
+                            int bC = Mth.clamp((int) Mth.lerp(band, cage.palette.hotB, 224f), 0, 255);
+                            int aC = Mth.clamp((int) (intensity * 230f), 0, 255);
+                            emitBlockEdgeWireframe(buffer, mat, pPos, ax, ay, az,
+                                    0.128 * thickScale, 1.17 * scaleH, 0.118 * thickScale,
+                                    0.014 + band * 0.018, 170 + i, rC, gC, bC, aC);
+                        }
+                        emitted = true;
+                    }
+
                     if (age >= BlockDominionRules.CAGE_SPEAR_FORM_TICK || cage.impaled) {
                         Vec3[] dirs = BlockDominionBrain.cageSpearDirections(BlockDominionRules.CAGE_SPEAR_COUNT, cage.yawOffset);
                         if (cage.impaled && cage.impaleTick >= 0) {
@@ -2372,6 +2825,66 @@ public final class BlockDominionRenderer {
                                 }
                                 emitted = true;
                             }
+                        }
+                    }
+                }
+
+                // Sky Pillar VFX: glowing edge-outline pulse chasing the rising tip & sweeping down the shaft on stop!
+                for (ClientPillar pillar : ACTIVE_PILLARS.values()) {
+                    Entity caster = world.getEntity(pillar.casterId);
+                    double h = pillar.renderedHeight(caster, tickDelta);
+                    Vec3 topRel = new Vec3(pillar.baseX - camPos.x, pillar.baseY + h - camPos.y, pillar.baseZ - camPos.z);
+                    if (topRel.lengthSqr() > 128.0 * 128.0) continue;
+                    Vec3 ax = new Vec3(1, 0, 0);
+                    Vec3 ay = new Vec3(0, 1, 0);
+                    Vec3 az = new Vec3(0, 0, 1);
+                    double capH = 0.22;
+                    double shaftTop = Math.max(0.0, h - capH);
+                    int segCount = shaftTop > 0.08 ? Mth.ceil(shaftTop) : 0;
+                    if (pillar.rising) {
+                        // Crisp bright edge-outline halo glowing across the top 5 rising pillar blocks + pedestal cap
+                        int first = Math.max(0, segCount - 5);
+                        for (int i = first; i < segCount; i++) {
+                            double segFrac = Mth.clamp(shaftTop - i, 0.0, 1.0);
+                            if (segFrac <= 0.08) continue;
+                            float band = 1.0f - (float) (segCount - 1 - i) / 5.0f;
+                            float intensity = 0.28f + band * band * 0.72f;
+                            Vec3 p = new Vec3(pillar.baseX - camPos.x, pillar.baseY + i + segFrac * 0.5 - camPos.y, pillar.baseZ - camPos.z);
+                            int rC = Mth.clamp((int) Mth.lerp(band, pillar.palette.hotR, 255f), 0, 255);
+                            int gC = Mth.clamp((int) Mth.lerp(band, pillar.palette.hotG, 250f), 0, 255);
+                            int bC = Mth.clamp((int) Mth.lerp(band, pillar.palette.hotB, 228f), 0, 255);
+                            int aC = Mth.clamp((int) (intensity * 235f), 0, 255);
+                            emitBlockEdgeWireframe(buffer, mat, p, ax, ay, az,
+                                    0.476, 0.476 * segFrac, 0.476,
+                                    0.013 + band * 0.016, 200 + (i & 31), rC, gC, bC, aC);
+                        }
+                        emitBlockEdgeWireframe(buffer, mat, topRel.add(0, -capH * 0.5, 0), ax, ay, az,
+                                0.568, capH * 0.5 + 0.005, 0.568, 0.022, 232, 255, 248, 224, 240);
+                        emitted = true;
+                    } else {
+                        double spreadAge = time - pillar.spreadStartTick;
+                        if (spreadAge >= 0.0 && spreadAge < 18.0) {
+                            float env = (float) Math.max(0.0, 1.0 - spreadAge / 18.0);
+                            int maxShown = Math.min(segCount, 18);
+                            double waveDepth = (spreadAge / 11.0) * (maxShown + 2.0);
+                            for (int k = 0; k < maxShown; k++) {
+                                int i = segCount - 1 - k;
+                                double segFrac = Mth.clamp(shaftTop - i, 0.0, 1.0);
+                                if (segFrac <= 0.08) continue;
+                                float band = Math.max(0f, 1.0f - (float) Math.abs(k - waveDepth) / 2.2f);
+                                float trail = k < waveDepth ? Math.max(0f, 1.0f - (float) ((waveDepth - k) / 4.0)) * 0.35f : 0f;
+                                float intensity = Math.min(1.0f, band * band * 1.20f + trail) * env;
+                                if (intensity <= 0.05f) continue;
+                                Vec3 p = new Vec3(pillar.baseX - camPos.x, pillar.baseY + i + segFrac * 0.5 - camPos.y, pillar.baseZ - camPos.z);
+                                int rC = Mth.clamp((int) Mth.lerp(band, pillar.palette.hotR, 255f), 0, 255);
+                                int gC = Mth.clamp((int) Mth.lerp(band, pillar.palette.hotG, 250f), 0, 255);
+                                int bC = Mth.clamp((int) Mth.lerp(band, pillar.palette.hotB, 228f), 0, 255);
+                                int aC = Mth.clamp((int) (intensity * 240f), 0, 255);
+                                emitBlockEdgeWireframe(buffer, mat, p, ax, ay, az,
+                                        0.476, 0.476 * segFrac, 0.476,
+                                        0.013 + band * 0.018, 200 + (i & 31), rC, gC, bC, aC);
+                            }
+                            emitted = true;
                         }
                     }
                 }
@@ -2689,8 +3202,8 @@ public final class BlockDominionRenderer {
         for (Vec3 p : trail) pts[i++] = p.subtract(camPos);
         // Pin the leading head vertex dead-exact onto the live interpolated wingtip (ZERO detachment gap!)
         pts[i] = liveTipCamRel;
-        // 2x Chaikin corner-cutting subdivision -> silky curved aerodynamic contrail with ZERO polygonal kinks!
-        for (int pass = 0; pass < 2 && pts.length >= 3; pass++) {
+        // 1x Chaikin corner-cutting subdivision -> silky curved aerodynamic contrail at half the GPU fragment cost!
+        for (int pass = 0; pass < 1 && pts.length >= 3; pass++) {
             Vec3[] next = new Vec3[(pts.length - 1) * 2];
             next[0] = pts[0];
             int w = 1;
@@ -2712,5 +3225,101 @@ public final class BlockDominionRenderer {
         int coreAlpha = meteor ? 245 : (boosted ? 232 : 165);
         DominionShader.emitTrail(v, m, pts, width, DominionShader.FX_PLASMA, seed, outR, outG, outB, outAlpha);
         DominionShader.emitTrail(v, m, pts, width * 0.42, DominionShader.FX_PLASMA, seed + 19, coreR, coreG, coreB, coreAlpha);
+    }
+
+    /** Universal radiant block-edge outline wave spreading across any Block Dominion formation (Wings, Shields, Parries, Volley, Rebalance, Surge). */
+    private static boolean emitFormationEdgeSpread(VertexConsumer v, Matrix4f m, ClientFormation f, Entity owner, Vec3 chest,
+                                                   double time, float tickDelta, Vec3 camPos, boolean firstPerson) {
+        double age = time - f.edgeSpreadStartTick;
+        if (age < 0.0 || age >= f.edgeSpreadDuration || f.blocks.isEmpty()) return false;
+        float env = (float) Math.max(0.0, 1.0 - age / f.edgeSpreadDuration);
+        double waveRadius = (age / Math.max(1.0, f.edgeSpreadDuration * 0.64)) * f.edgeSpreadMaxDist;
+        int n = f.blocks.size();
+        float viewScale = firstPerson ? (f.formation.isShield() ? 0.72f : 0.55f) : 1.0f;
+
+        boolean isWings = f.formation.isWings();
+        boolean perch = f.formation == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH;
+        boolean meteor = f.formation.isMeteorDive();
+        boolean boosted = f.formation == BlockDominionBrain.FormationKind.WINGS_BOOST || meteor;
+        Vec3 yawFwd = isWings ? liveBodyYawForward(owner, tickDelta) : Vec3.ZERO;
+        float wingPitchDeg = (isWings && !perch) ? BlockDominionPose.bodyPitchDegrees(owner.getId(), tickDelta) : 0f;
+        float wingRollDeg = (isWings && !perch) ? BlockDominionPose.bodyRollDegrees(owner.getId(), tickDelta) : 0f;
+        float wingAeroFrac = (isWings && !perch) ? BlockDominionPose.glideWeight(owner.getId(), tickDelta) : 0f;
+        float liveFold = isWings ? Mth.lerp(tickDelta, f.prevMeteorFold, f.meteorFold) : 0f;
+        Vec3 wingAnchor = chest.add(0, Mth.lerp(wingAeroFrac, 0.0, -0.30), 0);
+        Vec3 waveOrigin = (isWings && !perch ? wingAnchor : chest).add(f.edgeSpreadOriginOffset);
+
+        boolean drew = false;
+        for (int i = 0; i < n; i++) {
+            VisualBlock vb = f.blocks.get(i);
+            Vec3 sc = vb.prevScale.lerp(vb.scale, tickDelta);
+            if (sc.x < 0.04 && sc.y < 0.04 && sc.z < 0.04) continue;
+            Vec3 center;
+            Vec3 ax, ay, az;
+            if (isWings && vb.pickupOrigin == null && vb.morphOrigin == null) {
+                BlockDominionBrain.WingPose wp = perch
+                        ? BlockDominionBrain.sovereignPerchPose(i, n, time, yawFwd)
+                        : meteor ? BlockDominionBrain.meteorDivePose(i, n, time, yawFwd, wingPitchDeg, wingRollDeg, liveFold)
+                        : BlockDominionBrain.wingPose(i, n, time, yawFwd, boosted, wingPitchDeg, wingRollDeg, wingAeroFrac);
+                center = (perch ? chest : wingAnchor).add(wp.offset());
+                ax = wp.axisX();
+                ay = wp.axisY();
+                az = wp.axisZ();
+            } else {
+                center = vb.prevPos.lerp(vb.pos, tickDelta).subtract(camPos);
+                Quaternionf q = new Quaternionf(vb.prevRot).slerp(vb.rot, tickDelta);
+                Vector3f vx = q.transform(new Vector3f(1, 0, 0));
+                Vector3f vy = q.transform(new Vector3f(0, 1, 0));
+                Vector3f vz = q.transform(new Vector3f(0, 0, 1));
+                ax = new Vec3(vx.x, vx.y, vx.z);
+                ay = new Vec3(vy.x, vy.y, vy.z);
+                az = new Vec3(vz.x, vz.y, vz.z);
+            }
+
+            double d = center.distanceTo(waveOrigin);
+            float frontDist = (float) Math.abs(d - waveRadius);
+            float band = Math.max(0f, 1.0f - frontDist / 1.32f);
+            float trail = d < waveRadius ? Math.max(0f, 1.0f - (float) ((waveRadius - d) / 2.0)) * 0.40f : 0f;
+            float intensity = Math.min(1.0f, (band * band * 1.22f + trail) * f.edgeSpreadIntensity) * env * viewScale;
+            if (intensity <= 0.05f) continue;
+
+            int rCol = Mth.clamp((int) Mth.lerp(band, f.hr(), 255f), 0, 255);
+            int gCol = Mth.clamp((int) Mth.lerp(band, f.hg(), 250f), 0, 255);
+            int bCol = Mth.clamp((int) Mth.lerp(band, f.hb(), 228f), 0, 255);
+            int alpha = Mth.clamp((int) (intensity * 245f), 0, 255);
+            double edgeW = 0.014 + band * 0.020;
+            emitBlockEdgeWireframe(v, m, center, ax, ay, az, sc.x * 0.506, sc.y * 0.506, sc.z * 0.506,
+                    edgeW, 140 + (i & 31), rCol, gCol, bCol, alpha);
+            drew = true;
+        }
+        return drew;
+    }
+
+    /** Draws all 12 crisp razor-sharp glowing edges of a rotated block cube (camera-relative coords) for the Full-48 Wing spread pulse. */
+    private static void emitBlockEdgeWireframe(VertexConsumer v, Matrix4f m, Vec3 center,
+                                               Vec3 ax, Vec3 ay, Vec3 az,
+                                               double hx, double hy, double hz,
+                                               double halfWidth, int seed, int r, int g, int b, int alpha) {
+        if (alpha <= 3) return;
+        Vec3 ex = ax.scale(hx), ey = ay.scale(hy), ez = az.scale(hz);
+        Vec3 c000 = center.subtract(ex).subtract(ey).subtract(ez);
+        Vec3 c100 = center.add(ex).subtract(ey).subtract(ez);
+        Vec3 c010 = center.subtract(ex).add(ey).subtract(ez);
+        Vec3 c110 = center.add(ex).add(ey).subtract(ez);
+        Vec3 c001 = center.subtract(ex).subtract(ey).add(ez);
+        Vec3 c101 = center.add(ex).subtract(ey).add(ez);
+        Vec3 c011 = center.subtract(ex).add(ey).add(ez);
+        Vec3 c111 = center.add(ex).add(ey).add(ez);
+
+        double[] ws = {halfWidth, halfWidth};
+        Vec3[][] edges = {
+                {c000, c100}, {c010, c110}, {c001, c101}, {c011, c111},
+                {c000, c010}, {c100, c110}, {c001, c011}, {c101, c111},
+                {c000, c001}, {c100, c101}, {c010, c011}, {c110, c111}
+        };
+        for (int e = 0; e < edges.length; e++) {
+            DominionShader.emitCurvedRibbon(v, m, edges[e], ws, null, DominionShader.FX_BOLT,
+                    (seed + e) % 97, r, g, b, alpha);
+        }
     }
 }

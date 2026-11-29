@@ -1,21 +1,21 @@
-# God Wand 1.7.0
+# God Wand 1.7.1
 
 One wand with ten skills: walk through mountains, pull enemies into a gravity orb, raise a drill, unleash Supernova, fire a stone projectile, hold **I am Atomic** until you choose to release, fire Fuga’s blazing arrow, open the **Silent Gate**, collide Blue and Red into **Purple**, or command up to 48 orbiting blocks in **Block Dominion** to fly on sculpted block wings, lock enemies in a Monolith Cage, and slam down in a Cataclysmic Meteor Dive.
 
-[Wiki and guides](https://god-wand-wiki.vercel.app/) · [CurseForge downloads](https://www.curseforge.com/minecraft/mc-mods/god-wand) · [Full mod description](DESCRIPTION.md) · [Changelog](CHANGELOG.md)
+[Wiki and guides](https://god-wand-wiki.vercel.app/) · [Suggest your ideas](https://hyisnoob.featurebase.app) · [CurseForge downloads](https://www.curseforge.com/minecraft/mc-mods/god-wand) · [Full mod description](DESCRIPTION.md) · [Changelog](CHANGELOG.md)
 
 | Minecraft | Loader | Java | Installable file |
 | --- | --- | --- | --- |
-| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.7.0.jar` |
-| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.7.0.jar` |
-| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.7.0.jar` |
-| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.7.0.jar` |
-| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.7.0.jar` |
-| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.7.0.jar` |
-| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.7.0.jar` |
-| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.7.0.jar` |
-| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.7.0.jar` |
-| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.7.0.jar` |
+| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.7.1.jar` |
+| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.7.1.jar` |
+| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.7.1.jar` |
+| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.7.1.jar` |
+| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.7.1.jar` |
+| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.7.1.jar` |
+| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.7.1.jar` |
+| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.7.1.jar` |
+| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.7.1.jar` |
+| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.7.1.jar` |
 
 Install one God Wand jar matching your exact Minecraft version and loader. The mod is required on the client and server. For multiplayer, update God Wand on both the server and every player’s client.
 
@@ -32,9 +32,9 @@ Hold **V** with the wand to select a skill (or bind **Next skill** / **Previous 
 7. **Fuga:** hold to form a fire arrow, aim while standing still, then release to fire. Releasing before the arrow is ready cancels. Toggle its camera in **K**.
 8. **Silent Gate:** a giant magic circle opens the sky and a winged gate descends. Right-click to command it (or wait about seven seconds and it fires by itself): hundreds of circles rain beams on every monster around you and a golden beam finishes the strongest. Sneak while it forms to stop it. Toggle its camera in **K**.
 9. **Purple:** hold left-click for **Blue** (gravity orb), hold right-click for **Red** (repulsive blast), fire Red into Blue to fuse them into **Purple**, or hold both buttons to launch a purple sphere straight ahead.
-10. **Block Dominion:** **Shift + Left-click** to turn on and control up to 48 nearby blocks. Left-click a block to lift it, left-click air to pull up to 24 blocks from the ground, or left-click a mob to trap it in a **Monolith Cage** (8 blocks) and skewer it with stone lances. Right-click to fire a block or hold right-click for a rapid volley. **Double-tap Space** (with 6+ blocks) to form **Block Wings** with Hover/Glide (`Shift + Space`), Boost (`Ctrl` / `Space`), high-speed flyby wing slashes, Orbital Volley (`Shift + RMB`), Hero Landing shockwave upheaval, and a 3-tier **Meteor Dive** when diving straight down. Orbiting blocks also shield you and reflect projectiles back (heavier hits break more blocks).
+10. **Block Dominion:** **Shift + Left-click** to turn on and control up to 48 nearby blocks. Left-click a block to lift it, left-click air to pull up to 24 blocks from surrounding ground/walls/pillars, or left-click a mob to trap it in a mob-sized **Monolith Cage** (8 blocks) and skewer it with stone lances. **Double-tap Shift** (4+ blocks) to raise a temporary **Sky Pillar** up to 48 blocks high (double-tap Shift again to stop at any height or recall, **Space** to vault off, or **Double-tap Space** to recall the pillar straight into Block Wings). Right-click to fire a block or hold right-click for a rapid volley. **Double-tap Space** (6+ blocks) to form **Block Wings** with Hover/Glide (`Shift + Space`), Boost (`Ctrl` / `Space`), high-speed flyby wing slashes, Orbital Volley (`Shift + RMB`), Hero Landing shockwave upheaval, and a 3-tier **Meteor Dive** when diving straight down. Orbiting blocks also shield you (gently see-through in first person) and reflect projectiles back.
 
-AUTO selects Aqua Heartia for skills 3/5, Shadow Blade for skill 6, Silent Witch Staff for skill 8, and Eclipse for the others. **K** also supports manual model choice and separate toggles for the skill HUD and Block Dominion controls guide.
+AUTO selects Aqua Heartia for skills 3/5, Shadow Blade for skill 6, Silent Witch Staff for skill 8, Command Staff *(Requested by PiuPiu2097)* for skill 10, and Eclipse for the others. **K** also supports manual model choice and separate toggles for the skill HUD and Block Dominion controls guide.
 
 ## Terrain and modpacks
 
@@ -73,7 +73,7 @@ See [development](docs/DEVELOPMENT.md) for individual builds and tests, and [sha
 
 ## Release status
 
-1.7.0 adds **Block Dominion**, the tenth skill, with Block Wings flight and flyby wing slashes, Hero Landing shockwave upheaval, 3-tier Meteor Dive, Monolith Cage, damage-scaled block shield & projectile deflect, Safe Mode when terrain damage is off, and smooth shaderpack support. It includes all 1.6.x fixes (including 1.6.3 shaderpack/OptiFine detection, Spatial Path falling-block safety, and Silent Gate CPU optimization). Update both server and clients together. See the [changelog](CHANGELOG.md).
+1.7.1 adds the **Command Staff** wand model *(Requested by PiuPiu2097, default for Block Dominion)*, the **Sky Pillar** (`2x Shift`, up to 48 blocks — stop anytime, vault off, or launch straight into Block Wings), glowing edge-outline pulses across Block Dominion formations, a clean flat circular **I am Atomic** crater without the central pillar, see-through first-person Block Dominion shields, mob-sized Monolith Cages, 3D wall/pillar block pickup, named-mob mod compatibility (`no_pets` now spares tamed & leashed mobs only), Purple/Blue/Red shader & reload fixes, smoother idle Block Wings, NeoForge 1.21.11 & 26.1.2 wing camera alignment fixes, Nether & dimension-travel fixes, Spatial Path Phantom & grass-bridge fixes, Silent Gate left-side visual fixes, and **Punchy!** bare-hand compatibility. Update both server and clients together. See the [changelog](CHANGELOG.md), or [suggest ideas for future updates](https://hyisnoob.featurebase.app).
 
 All ten version/loader targets pass automated build and test checks, and flagship targets (Forge 1.20.1, NeoForge 1.21.1, and NeoForge 26.3) have additionally been verified via live in-game client QA. See [boss compatibility and limits](docs/BOSS_COMPATIBILITY.md).
 

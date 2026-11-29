@@ -52,6 +52,7 @@ public final class GodWandConfig {
                 case 2, 4 -> WandSkin.AQUA_HEARTIA;
                 case 5 -> WandSkin.SHADOW_BLADE;
                 case 7 -> WandSkin.SILENT_WITCH;
+                case 9 -> WandSkin.COMMAND_STAFF;
                 default -> WandSkin.DEFAULT;
             };
         }
@@ -78,7 +79,7 @@ public final class GodWandConfig {
         public boolean terrain(boolean skill) { return terrainDamage && skill; }
         /** Spells hurting other players. */
         public boolean pvp = true;
-        /** Who spells hurt and push: "all"; "no_pets" (spares tamed, named and leashed mobs); "hostile" (monsters only). Other
+        /** Who spells hurt and push: "all"; "no_pets" (spares tamed and leashed mobs); "hostile" (monsters only). Other
          *  players follow pvp. */
         public String spellTargets = "no_pets";
         /** Skills taken out of every wand on this server (owner, 2026-11-21), by the names of /godwand lock: they cannot be chosen or cast. */

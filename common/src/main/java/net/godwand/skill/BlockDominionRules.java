@@ -80,7 +80,17 @@ public final class BlockDominionRules {
     public static final int EVENT_CAGE_END = 15;
     public static final int EVENT_METEOR_STRIKE = 16;
     public static final int EVENT_CAGE_IMPALE = 17;
-    public static final int MAX_EVENT = EVENT_CAGE_IMPALE;
+    public static final int EVENT_WING_REBALANCE = 18;
+    public static final int EVENT_PILLAR_START = 19;
+    public static final int EVENT_PILLAR_STOP = 20;
+    public static final int EVENT_PILLAR_END = 21;
+    public static final int MAX_EVENT = EVENT_PILLAR_END;
+
+    public static final int PILLAR_MIN_BLOCKS = 4;
+    public static final int PILLAR_MAX_BLOCKS = DEFAULT_CAPACITY;
+    public static final int PILLAR_HOLD_TICKS = 200;
+    public static final double PILLAR_RISE_SPEED = 0.54;
+    public static final int PILLAR_COOLDOWN_TICKS = 14;
 
     public static final int METEOR_DIVE_TRIGGER_TICKS = 14;
     public static final double METEOR_DIVE_MIN_LOOK_Y = -0.74;
@@ -125,6 +135,12 @@ public final class BlockDominionRules {
 
     public static int clampCapacity(int configured) {
         return Mth.clamp(configured, MIN_CAPACITY, MAX_CAPACITY);
+    }
+
+    /** Clamps Sky Pillar maximum height to available orbiting blocks (up to 48). */
+    public static int pillarMaxHeight(int reserveCount) {
+        if (reserveCount < PILLAR_MIN_BLOCKS) return 0;
+        return Math.min(PILLAR_MAX_BLOCKS, reserveCount);
     }
 
     /** Block filter: excludes air, fluids, block entities, non-full-cube blocks (grass/flowers/fire), unbreakable & protected blocks. */

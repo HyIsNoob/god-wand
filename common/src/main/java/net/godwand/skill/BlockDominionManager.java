@@ -79,6 +79,7 @@ public final class BlockDominionManager {
         boolean conjuredReserve;
         boolean stowed;
         boolean hiddenInCutscene;
+        boolean resumeFlightAfterCutscene;
         boolean volleyCharging;
         int volleyChargeTicks;
         boolean volleyAerial;
@@ -115,13 +116,38 @@ public final class BlockDominionManager {
         long lastPickupTick = -1000;
         long lastSurgeTick = -1000;
         long lastCageTick = -1000;
+        long lastPillarTick = -1000;
         long safeFallUntil = -1;
         Vec3 flightVel = Vec3.ZERO;
+        ActivePillar activePillar;
         final List<ActiveCage> activeCages = new ArrayList<>();
         final List<SeismicWave> seismicWaves = new ArrayList<>();
         final ArrayDeque<QueuedShot> volleyQueue = new ArrayDeque<>();
         final Map<Integer, Long> wingSlashCooldowns = new HashMap<>();
         RecallSnapshot recall;
+    }
+
+    /** Temporary rising Sky Pillar (2x Shift, up to 48 blocks) for escaping mobs or launching straight into Block Wings! */
+    private static final class ActivePillar {
+        final List<BlockState> blocks = new ArrayList<>();
+        final ResourceKey<Level> dimension;
+        final double baseX, baseY, baseZ;
+        final int maxBlocks;
+        final long startTick;
+        double height;
+        boolean rising = true;
+        long stoppedAtTick = -1;
+        int awayTicks;
+
+        ActivePillar(ResourceKey<Level> dimension, double baseX, double baseY, double baseZ, int maxBlocks, long startTick) {
+            this.dimension = dimension;
+            this.baseX = baseX;
+            this.baseY = baseY;
+            this.baseZ = baseZ;
+            this.maxBlocks = maxBlocks;
+            this.startTick = startTick;
+            this.height = 0.0;
+        }
     }
 
     /** Rolling real-terrain aftershock wave that rips actual ground blocks & trees skyward via SpatialDisplacementManager. */
@@ -574,11 +600,16 @@ public final class BlockDominionManager {
                 if (!wave.visitedCols.add(colKey)) continue;
                 if (!world.getChunkSource().hasChunk(bx >> 4, bz >> 4)) continue;
 
-                int groundY = world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
-                int surfY = world.getHeight(Heightmap.Types.WORLD_SURFACE, bx, bz);
-                if (Math.abs(groundY - wave.center.y) > 7.0) continue;
+                int groundY = findLocalSurfaceY(world, bx, bz, Mth.floor(wave.center.y), 5, 7);
+                if (groundY == Integer.MIN_VALUE) continue;
 
-                int topY = Math.min(maxY, Math.min(groundY + 7, Math.max(groundY, surfY) - 1));
+                int topY = groundY;
+                int maxTreeY = Math.min(maxY, groundY + 6);
+                for (int y = groundY + 1; y <= maxTreeY; y++) {
+                    BlockState aboveSt = world.getBlockState(new BlockPos(bx, y, bz));
+                    if (aboveSt.isAir() || !aboveSt.getFluidState().isEmpty()) break;
+                    topY = y;
+                }
                 int botY = Math.max(minY, groundY - 1);
                 if (topY < botY) continue;
 
@@ -621,6 +652,40 @@ public final class BlockDominionManager {
             }
         }
         return nextR >= wave.maxRadius - 1e-4 || wave.displacedCount >= wave.maxBlocks;
+    }
+
+    /**
+     * Finds the local solid ground block Y near {@code refY} (works in the Nether, End, and caves where Heightmap hits the roof).
+     * Returns {@code Integer.MIN_VALUE} if no exposed solid floor exists in {@code [refY - down, refY + up]}.
+     */
+    private static int findLocalSurfaceY(ServerLevel world, int bx, int bz, int refY, int up, int down) {
+        int lo = Math.max(world.getMinBuildHeight() + 1, refY - down);
+        int hi = Math.min(world.getMaxBuildHeight() - 2, refY + up);
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (int y = hi; y >= lo; y--) {
+            cursor.set(bx, y, bz);
+            BlockState st = world.getBlockState(cursor);
+            if (st.isAir() || !st.getFluidState().isEmpty() || !st.isCollisionShapeFullBlock(world, cursor)) continue;
+            cursor.set(bx, y + 1, bz);
+            BlockState above = world.getBlockState(cursor);
+            if (above.isAir() || !above.isCollisionShapeFullBlock(world, cursor)) {
+                return y;
+            }
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    private static boolean isExposedBlock(ServerLevel world, BlockPos pos) {
+        for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
+            BlockPos adj = pos.relative(dir);
+            if (!world.isInWorldBounds(adj)) return true;
+            if (!world.hasChunkAt(adj)) continue;
+            BlockState adjState = world.getBlockState(adj);
+            if (adjState.isAir() || !adjState.isCollisionShapeFullBlock(world, adj)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void stopWingFlightInternal(ServerPlayer player, PlayerState st, boolean broadcast) {
@@ -680,6 +745,10 @@ public final class BlockDominionManager {
             if (st != null && st.wingFlying) {
                 setWingFlight(player, false);
             } else if (holdsBlockDominion(player) || (st != null && st.mode == BlockDominionRules.Mode.MANUAL)) {
+                // Launching into Block Wings from a Sky Pillar automatically recalls the pillar's blocks straight into your wings!
+                if (st != null && st.activePillar != null) {
+                    recallActivePillar(world, player, st, true);
+                }
                 setWingFlight(player, true);
             }
             return;
@@ -705,7 +774,227 @@ public final class BlockDominionManager {
             triggerEarthenSurge(player);
         } else if (payload.action() == BlockDominionInputPayload.ACTION_CAGE_ENTITY) {
             triggerMonolithCage(player, payload.cageEntityId());
+        } else if (payload.action() == BlockDominionInputPayload.ACTION_TOGGLE_PILLAR) {
+            toggleSkyPillar(player);
+        } else if (payload.action() == BlockDominionInputPayload.ACTION_PILLAR_JUMP) {
+            jumpOffSkyPillar(player);
         }
+    }
+
+    /**
+     * Sky Pillar (2x Shift): raises a temporary stone column beneath the player (up to 48 blocks) for quick escapes
+     * or as a springboard straight into Block Wings!
+     * - Press 2x Shift while rising to stop at any height and perch on top.
+     * - Press 2x Shift while perched to recall the pillar blocks back to your orbiting reserve.
+     * - Press Space to vault off the pillar, or 2x Space to recall all pillar blocks straight into Block Wings!
+     */
+    public static boolean toggleSkyPillar(ServerPlayer player) {
+        if (player == null || !player.isAlive() || player.isSpectator()) return false;
+        PlayerState st = STATES.get(player.getUUID());
+        if (st == null || st.mode != BlockDominionRules.Mode.MANUAL) return false;
+        if (st.stowed || st.hiddenInCutscene) return false;
+        ServerLevel world = player.serverLevel();
+        long now = world.getGameTime();
+
+        if (st.activePillar != null) {
+            if (st.activePillar.rising) {
+                stopSkyPillar(world, player, st, now);
+            } else {
+                recallActivePillar(world, player, st, true);
+            }
+            return true;
+        }
+        if (st.wingFlying || st.volleyCharging || !st.volleyQueue.isEmpty()) return false;
+        if (now - st.lastPillarTick < BlockDominionRules.PILLAR_COOLDOWN_TICKS) return false;
+        int maxH = BlockDominionRules.pillarMaxHeight(st.reserve.size());
+        if (maxH <= 0) return false;
+
+        ActivePillar pillar = new ActivePillar(world.dimension(), player.getX(), player.getY(), player.getZ(), maxH, now);
+        pillar.blocks.add(st.reserve.remove(st.reserve.size() - 1));
+        if (st.reserve.isEmpty()) st.conjuredReserve = false;
+        st.activePillar = pillar;
+        st.lastPillarTick = now;
+        st.safeFallUntil = now + 40;
+
+        player.setNoGravity(true);
+        player.fallDistance = 0.0f;
+        player.setDeltaMovement(0.0, BlockDominionRules.PILLAR_RISE_SPEED, 0.0);
+        player.hurtMarked = true;
+
+        world.playSound(null, pillar.baseX, pillar.baseY, pillar.baseZ,
+                SoundEvents.DEEPSLATE_PLACE, SoundSource.PLAYERS, 1.05f, 0.72f);
+        world.playSound(null, pillar.baseX, pillar.baseY, pillar.baseZ,
+                IMPACT_SFX, SoundSource.PLAYERS, 0.52f, 0.90f);
+        world.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, pillar.blocks.get(0)),
+                pillar.baseX, pillar.baseY + 0.25, pillar.baseZ, 20, 0.55, 0.2, 0.55, 0.14);
+        Services.NETWORK.sendToPlayer(player, new CinematicFxPayload(
+                CinematicFxPayload.EVENT_TRAUMA_SHAKE, pillar.baseX, pillar.baseY, pillar.baseZ, 0.18f, 5));
+        sync(player, st, BlockDominionRules.EVENT_PILLAR_START, pillar.baseX, pillar.baseY, pillar.baseZ, maxH);
+        return true;
+    }
+
+    /** Stops a rising Sky Pillar (if rising) and launches the player cleanly upward off the pillar top! */
+    public static boolean jumpOffSkyPillar(ServerPlayer player) {
+        if (player == null || !player.isAlive() || player.isSpectator()) return false;
+        PlayerState st = STATES.get(player.getUUID());
+        if (st == null || st.activePillar == null) return false;
+        ServerLevel world = player.serverLevel();
+        long now = world.getGameTime();
+        ActivePillar pillar = st.activePillar;
+        if (!world.dimension().equals(pillar.dimension)) {
+            st.activePillar = null;
+            player.setNoGravity(false);
+            return false;
+        }
+        if (pillar.rising) {
+            stopSkyPillar(world, player, st, now);
+        }
+        player.setNoGravity(false);
+        player.fallDistance = 0.0f;
+        st.safeFallUntil = Math.max(st.safeFallUntil, now + 45);
+        Vec3 cur = player.getDeltaMovement();
+        player.setDeltaMovement(cur.x, Math.max(0.66, cur.y), cur.z);
+        player.hurtMarked = true;
+        pillar.awayTicks = Math.max(pillar.awayTicks, 4);
+        world.playSound(null, player.getX(), player.getY(), player.getZ(),
+                UNFOLD_SFX, SoundSource.PLAYERS, 0.55f, 1.24f);
+        return true;
+    }
+
+    private static void stopSkyPillar(ServerLevel world, ServerPlayer player, PlayerState st, long now) {
+        ActivePillar pillar = st.activePillar;
+        if (pillar == null || !pillar.rising) return;
+        pillar.rising = false;
+        pillar.stoppedAtTick = now;
+        st.lastPillarTick = now;
+        if (player.getY() > pillar.baseY + 0.25) {
+            pillar.height = Mth.clamp(player.getY() - pillar.baseY, 0.5, Math.max(0.5, pillar.height));
+        }
+        double topY = pillar.baseY + pillar.height;
+        if (Math.abs(player.getY() - topY) < 2.2) {
+            player.setDeltaMovement(player.getDeltaMovement().x * 0.4, 0.0, player.getDeltaMovement().z * 0.4);
+            player.hurtMarked = true;
+        }
+        world.playSound(null, pillar.baseX, topY, pillar.baseZ,
+                SoundEvents.DEEPSLATE_PLACE, SoundSource.PLAYERS, 0.92f, 1.08f);
+        sync(player, st, BlockDominionRules.EVENT_PILLAR_STOP, pillar.baseX, pillar.height, pillar.baseZ, pillar.blocks.size());
+    }
+
+    private static void recallActivePillar(ServerLevel world, ServerPlayer player, PlayerState st, boolean broadcast) {
+        ActivePillar pillar = st.activePillar;
+        if (pillar == null) return;
+        st.activePillar = null;
+        if (!st.wingFlying) {
+            player.setNoGravity(false);
+        }
+        int cap = BlockDominionRules.clampCapacity(GodWandConfig.SERVER.blockDominionCapacity);
+        for (BlockState bs : pillar.blocks) {
+            if (st.reserve.size() >= cap) break;
+            st.reserve.add(bs);
+        }
+        if (broadcast) {
+            double topY = pillar.baseY + pillar.height;
+            world.playSound(null, pillar.baseX, topY, pillar.baseZ,
+                    UNFOLD_SFX, SoundSource.PLAYERS, 0.65f, 1.18f);
+            sync(player, st, BlockDominionRules.EVENT_PILLAR_END, pillar.baseX, topY, pillar.baseZ, pillar.blocks.size());
+        }
+    }
+
+    private static void tickActivePillar(ServerLevel world, ServerPlayer player, PlayerState st, long now) {
+        ActivePillar pillar = st.activePillar;
+        if (pillar == null) return;
+        if (!world.dimension().equals(pillar.dimension)) {
+            st.activePillar = null;
+            if (!st.wingFlying) player.setNoGravity(false);
+            return;
+        }
+        if (st.wingFlying || st.stowed || st.hiddenInCutscene) {
+            recallActivePillar(world, player, st, true);
+            return;
+        }
+
+        double dx0 = player.getX() - pillar.baseX;
+        double dz0 = player.getZ() - pillar.baseZ;
+        double horizSq = dx0 * dx0 + dz0 * dz0;
+
+        if (pillar.rising) {
+            // Stop cleanly if a solid ceiling blocks the player's head or if they left the pillar column
+            BlockPos head1 = BlockPos.containing(pillar.baseX, player.getY() + 2.05, pillar.baseZ);
+            BlockPos head2 = BlockPos.containing(pillar.baseX, player.getY() + 2.75, pillar.baseZ);
+            boolean ceilingHit = isPillarCeiling(world, head1) || isPillarCeiling(world, head2);
+            if (ceilingHit || horizSq > 2.2 * 2.2) {
+                stopSkyPillar(world, player, st, now);
+                return;
+            }
+
+            double nextHeight = Math.min(pillar.maxBlocks, pillar.height + BlockDominionRules.PILLAR_RISE_SPEED);
+            int targetBlocks = Mth.ceil(nextHeight);
+            boolean outOfReserve = false;
+            while (pillar.blocks.size() < targetBlocks) {
+                if (st.reserve.isEmpty()) {
+                    outOfReserve = true;
+                    break;
+                }
+                pillar.blocks.add(st.reserve.remove(st.reserve.size() - 1));
+                if (pillar.blocks.size() % 3 == 0) {
+                    float pitch = 0.76f + Math.min(0.55f, pillar.blocks.size() * 0.012f);
+                    world.playSound(null, pillar.baseX, pillar.baseY + pillar.height, pillar.baseZ,
+                            SoundEvents.DEEPSLATE_PLACE, SoundSource.PLAYERS, 0.58f, pitch);
+                    world.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, pillar.blocks.get(pillar.blocks.size() - 1)),
+                            pillar.baseX, pillar.baseY + pillar.height, pillar.baseZ, 5, 0.45, 0.15, 0.45, 0.08);
+                }
+            }
+            if (st.reserve.isEmpty()) st.conjuredReserve = false;
+            pillar.height = Math.min(nextHeight, pillar.blocks.size());
+
+            double targetY = pillar.baseY + pillar.height;
+            double pullX = (pillar.baseX - player.getX()) * 0.22;
+            double pullZ = (pillar.baseZ - player.getZ()) * 0.22;
+            player.setNoGravity(true);
+            player.fallDistance = 0.0f;
+            player.setDeltaMovement(pullX, BlockDominionRules.PILLAR_RISE_SPEED, pullZ);
+            if (now % 3 == 0) {
+                sync(player, st, BlockDominionRules.EVENT_SYNC, pillar.baseX, targetY, pillar.baseZ, pillar.blocks.size());
+            }
+
+            if (outOfReserve || pillar.height >= pillar.maxBlocks - 1e-4) {
+                stopSkyPillar(world, player, st, now);
+            }
+            return;
+        }
+
+        // Perched / stopped state: hold player steadily atop the pillar until they jump off, open wings, or timeout
+        double topY = pillar.baseY + pillar.height;
+        boolean onTop = horizSq <= 0.95 * 0.95 && player.getY() >= topY - 1.15 && player.getY() <= topY + 0.65;
+        if (onTop) {
+            pillar.awayTicks = 0;
+            player.fallDistance = 0.0f;
+            if (player.getY() <= topY + 0.08) {
+                player.setNoGravity(true);
+                Vec3 cur = player.getDeltaMovement();
+                double vy = player.getY() < topY - 0.04 ? Math.min(0.32, (topY - player.getY()) * 0.70) : Math.max(0.0, cur.y);
+                player.setDeltaMovement(cur.x, vy, cur.z);
+            } else {
+                player.setNoGravity(false);
+            }
+        } else {
+            player.setNoGravity(false);
+            pillar.awayTicks++;
+            if (pillar.awayTicks >= 10) {
+                recallActivePillar(world, player, st, true);
+                return;
+            }
+        }
+        if (pillar.stoppedAtTick >= 0 && now - pillar.stoppedAtTick >= BlockDominionRules.PILLAR_HOLD_TICKS) {
+            st.safeFallUntil = Math.max(st.safeFallUntil, now + 40);
+            recallActivePillar(world, player, st, true);
+        }
+    }
+
+    private static boolean isPillarCeiling(ServerLevel world, BlockPos pos) {
+        if (!world.isInWorldBounds(pos) || !world.hasChunkAt(pos)) return false;
+        BlockState bs = world.getBlockState(pos);
+        return !bs.isAir() && bs.getFluidState().isEmpty() && !bs.getCollisionShape(world, pos).isEmpty();
     }
 
     /**
@@ -760,7 +1049,11 @@ public final class BlockDominionManager {
             cageBlocks.add(st.reserve.remove(st.reserve.size() - 1));
         }
         if (st.reserve.isEmpty()) st.conjuredReserve = false;
-        Vec3 anchor = target.position().add(0, 1.45, 0);
+        if (target instanceof ServerPlayer spTarget && isWingFlying(spTarget)) {
+            setWingFlight(spTarget, false);
+        }
+        double liftY = Math.max(1.45, target.getBbHeight() * 0.55 + 0.45);
+        Vec3 anchor = target.position().add(0, liftY, 0);
         st.activeCages.add(new ActiveCage(target.getId(), cageBlocks, anchor,
                 now, now + BlockDominionRules.CAGE_DURATION_TICKS, world.dimension()));
         st.lastCageTick = now;
@@ -909,9 +1202,10 @@ public final class BlockDominionManager {
         BlockPos feet = player.blockPosition();
         BlockPos under1 = feet.below();
         BlockPos under2 = under1.below();
+        boolean airborne = st.wingFlying || !player.onGround();
         int r = BlockDominionRules.SURGE_RADIUS;
-        int minY = Math.max(world.getMinBuildHeight(), feet.getY() - 5);
-        int maxY = Math.min(world.getMaxBuildHeight() - 1, feet.getY() + 3);
+        int minY = Math.max(world.getMinBuildHeight(), feet.getY() - 6);
+        int maxY = Math.min(world.getMaxBuildHeight() - 1, feet.getY() + 6);
 
         // Safe Mode (terrainDamage or blockDominionTerrainDamage is OFF):
         // Never remove real world blocks — conjure virtual blocks matching nearby terrain (or stone palette)!
@@ -924,9 +1218,9 @@ public final class BlockDominionManager {
                     int bx = feet.getX() + dx;
                     int bz = feet.getZ() + dz;
                     if (!world.getChunkSource().hasChunk(bx >> 4, bz >> 4)) continue;
-                    for (int y = maxY; y >= minY; y--) {
+                    for (int y = maxY; y >= minY && sampledPalette.size() < wanted; y--) {
                         BlockPos pos = new BlockPos(bx, y, bz);
-                        if (isCopyableVisualBlock(world, pos) && world.getBlockState(pos.above()).isAir()) {
+                        if (isCopyableVisualBlock(world, pos) && isExposedBlock(world, pos)) {
                             sampledPalette.add(world.getBlockState(pos));
                             break;
                         }
@@ -960,21 +1254,26 @@ public final class BlockDominionManager {
         }
 
         List<BlockPos> candidates = new ArrayList<>();
+        double maxDistSq = (r + 1.5) * (r + 1.5);
 
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                 int h2 = dx * dx + dz * dz;
-                if (h2 < 4 || h2 > r * r) continue; // keep a 2-block safe footing island right under the player
+                if (h2 > r * r) continue;
                 int bx = feet.getX() + dx;
                 int bz = feet.getZ() + dz;
                 if (!world.getChunkSource().hasChunk(bx >> 4, bz >> 4)) continue;
-                for (int y = maxY; y >= minY; y--) {
+                int colFound = 0;
+                for (int y = maxY; y >= minY && colFound < 3; y--) {
+                    // When grounded, keep a 2-block safe footing island beneath feet (still allow pulling vertical walls above!)
+                    if (!airborne && h2 < 4 && y <= feet.getY()) continue;
                     BlockPos pos = new BlockPos(bx, y, bz);
                     if (pos.equals(under1) || pos.equals(under2)) continue;
+                    if (pos.distSqr(feet) > maxDistSq) continue;
                     if (!canPickUpWorldBlock(world, pos)) continue;
-                    if (world.getBlockState(pos.above()).isAir()) {
+                    if (isExposedBlock(world, pos)) {
                         candidates.add(pos);
-                        break;
+                        colFound++;
                     }
                 }
             }
@@ -1026,6 +1325,7 @@ public final class BlockDominionManager {
         cancelVolleyInternal(player, st, false);
         stopWingFlightInternal(player, st, false);
         releaseAllCages(player, st, true);
+        recallActivePillar(world, player, st, true);
         st.airStairsActive = false;
         st.liquidStrideActive = false;
         st.sovereignPerchActive = false;
@@ -1720,7 +2020,14 @@ public final class BlockDominionManager {
             boolean landingFromFlight = grounded && !st.volleyCharging
                     && (st.meteorDiveActive || (st.wingGlideMode && st.flightVel.y <= 0.08)
                     || (st.flightVertical < 0 && st.flightVel.y <= 0.02));
-            if (st.mode != BlockDominionRules.Mode.MANUAL || st.hiddenInCutscene
+            if (st.hiddenInCutscene) {
+                // Pause flight safely during cutscenes and auto-resume once the cutscene ends!
+                st.resumeFlightAfterCutscene = true;
+                stopWingFlightInternal(player, st, false);
+                st.safeFallUntil = now + 40;
+                mobilityEvent = BlockDominionRules.EVENT_FLIGHT_END;
+                mobilityChanged = true;
+            } else if (st.mode != BlockDominionRules.Mode.MANUAL
                     || st.reserve.size() < BlockDominionRules.MIN_FLIGHT_BLOCKS
                     || landingFromFlight) {
                 // Only trigger Meteor Strike if Tier I+ actually ignited during a deliberate steep plunge!
@@ -1898,6 +2205,16 @@ public final class BlockDominionManager {
                 }
             }
         } else {
+            if (st.resumeFlightAfterCutscene && !st.hiddenInCutscene) {
+                st.resumeFlightAfterCutscene = false;
+                if (st.mode == BlockDominionRules.Mode.MANUAL
+                        && st.reserve.size() >= BlockDominionRules.MIN_FLIGHT_BLOCKS
+                        && !player.onGround() && player.isAlive() && !player.isSpectator()) {
+                    setWingFlight(player, true);
+                    st.safeFallUntil = now + 20;
+                    mobilityChanged = true;
+                }
+            }
             st.hoverIdleTicks = 0;
             st.meteorDiveTicks = 0;
             st.meteorDiveStartY = Double.NaN;
@@ -1907,6 +2224,11 @@ public final class BlockDominionManager {
                 st.meteorDiveTier = 0;
                 mobilityChanged = true;
             }
+        }
+
+        // Tick active Sky Pillar lift / perch support
+        if (st.activePillar != null) {
+            tickActivePillar(world, player, st, now);
         }
 
         // Tick up to 3 simultaneous active Monolith Cages: Phase 1 seal -> Phase 2 spear forging -> Phase 3 impale execution!
@@ -1962,8 +2284,8 @@ public final class BlockDominionManager {
             player.fallDistance = 0.0f;
         }
 
-        // Prevent dedicated Survival servers (allow-flight=false) from kicking players using Block Wings, Stairs or Liquid Stride!
-        if ((st.wingFlying || st.airStairsActive || st.liquidStrideActive || st.safeFallUntil >= now) && player.connection != null) {
+        // Prevent dedicated Survival servers (allow-flight=false) from kicking players using Block Wings, Sky Pillar, Stairs or Liquid Stride!
+        if ((st.wingFlying || st.activePillar != null || st.airStairsActive || st.liquidStrideActive || st.safeFallUntil >= now) && player.connection != null) {
             ((net.godwand.mixin.ServerGamePacketListenerAccessor) player.connection).godwand$setAboveGroundTickCount(0);
         }
 
@@ -2146,9 +2468,9 @@ public final class BlockDominionManager {
                     parriedState = st.reserve.remove(st.reserve.size() - 1);
                 }
                 if (st.reserve.isEmpty()) st.conjuredReserve = false;
+                st.postParryInvulnUntil = now + BlockDominionRules.PARRY_INVULN_TICKS;
+                st.postParryBlockedAmount = estDamage;
             }
-            st.postParryInvulnUntil = now + BlockDominionRules.PARRY_INVULN_TICKS;
-            st.postParryBlockedAmount = Math.max(st.postParryBlockedAmount, estDamage);
 
             Vec3 threatDir = proj.position().subtract(center);
             threatDir = threatDir.lengthSqr() > 1e-4 ? threatDir.normalize() : player.getViewVector(1.0f);
@@ -2257,6 +2579,14 @@ public final class BlockDominionManager {
         cancelVolleyInternal(player, st, false);
         stopWingFlightInternal(player, st, false);
         releaseAllCages(player, st, true);
+        if (st.activePillar != null) {
+            if (!died) {
+                recallActivePillar(player.serverLevel(), player, st, true);
+            } else {
+                st.activePillar = null;
+                player.setNoGravity(false);
+            }
+        }
         st.airStairsActive = false;
         st.liquidStrideActive = false;
         st.sovereignPerchActive = false;
@@ -2277,6 +2607,51 @@ public final class BlockDominionManager {
     public static void onLeave(ServerPlayer player, boolean died) {
         deactivate(player, died);
         if (died) STATES.remove(player.getUUID());
+    }
+
+    /**
+     * Cleanly transitions Block Dominion across Nether/End portals without losing reserve or leaving stale gameTime timers.
+     * Deactivates cleanly only if the destination dimension is blacklisted.
+     */
+    public static void onDimensionChange(ServerPlayer player) {
+        if (player == null) return;
+        PlayerState st = STATES.get(player.getUUID());
+        if (st == null) return;
+        ServerLevel world = player.serverLevel();
+        if (!GodWandConfig.SERVER.isDimensionAllowed(world.dimension().location().toString())) {
+            deactivate(player, false);
+            return;
+        }
+        cancelVolleyInternal(player, st, false);
+        stopWingFlightInternal(player, st, false);
+        releaseAllCages(player, st, false);
+        if (st.activePillar != null) {
+            recallActivePillar(world, player, st, false);
+        }
+        st.seismicWaves.clear();
+        st.volleyQueue.clear();
+        st.wingSlashCooldowns.clear();
+        st.resumeFlightAfterCutscene = false;
+        st.rapidFiring = false;
+        st.recall = null;
+        // Reset all per-dimension gameTime timestamps so cooldowns/heartbeats never freeze on a dimension with a different clock
+        st.lastHeartbeatTick = -1;
+        st.lastFlightPacketTick = -1000;
+        st.lastStepEventTick = -1000;
+        st.lastPickupTick = -1000;
+        st.lastSurgeTick = -1000;
+        st.lastCageTick = -1000;
+        st.lastPillarTick = -1000;
+        st.postParryInvulnUntil = -1;
+        st.postParryBlockedAmount = 0.0f;
+        st.safeFallUntil = world.getGameTime() + 20;
+        if (st.mode != BlockDominionRules.Mode.OFF) {
+            st.stowed = !holdsBlockDominion(player);
+            st.hiddenInCutscene = inCutscene(player);
+            sync(player, st, BlockDominionRules.EVENT_SYNC, player.getX(), player.getY() + 1.2, player.getZ(), 0);
+            // Force a rapid follow-up heartbeat 8 ticks later in case client finished loading destination ClientLevel after portal packet
+            st.lastHeartbeatTick = world.getGameTime() - 32;
+        }
     }
 
     public static void clearAll() {

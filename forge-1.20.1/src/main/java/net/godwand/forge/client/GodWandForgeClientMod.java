@@ -70,7 +70,13 @@ public class GodWandForgeClientMod {
 
         @SubscribeEvent
         public static void onRegisterClientReloadListeners(RegisterClientReloadListenersEvent event) {
-            event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> { GodWandPostFxManager.reloadShaders(); net.godwand.client.AtomicPostFx.reload(); net.godwand.client.DominionPostFx.close(); });
+            event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
+                GodWandPostFxManager.reloadShaders();
+                net.godwand.client.AtomicPostFx.reload();
+                net.godwand.client.DominionPostFx.close();
+                net.godwand.client.BlueRedShader.reload();
+                net.godwand.client.DominionShader.reload();
+            });
         }
 
         @SubscribeEvent
@@ -135,8 +141,6 @@ public class GodWandForgeClientMod {
                 level.last().normal().set(LEVEL_NORMAL);
                 net.godwand.client.BlueRedRenderer.render(level, event.getCamera(), event.getPartialTick());
                 net.godwand.client.BlueRedRenderer.renderOverlay();
-                GodWandPostFxManager.renderAfterWorld();
-                net.godwand.client.AtomicPostFx.renderAfterWorld();
             }
         }
 

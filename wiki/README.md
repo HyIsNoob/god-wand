@@ -1,4 +1,4 @@
-# God Wand 1.7.0 Wiki — Deployment Guide
+# God Wand 1.7.1 Wiki — Deployment Guide
 
 Trang wiki chính thức cho mod **God Wand**. Được xây dựng bằng **HTML5 / CSS3 / Vanilla JS**, không cần Node.js build step, tải siêu tốc, hỗ trợ 3 ngôn ngữ (Tiếng Anh / Tiếng Việt / Tiếng Trung - EN / VI / ZH), tích hợp chuẩn `llms.txt` và nút 1-click **Copy Context cho AI**.
 
@@ -27,7 +27,7 @@ vercel --prod
 
 ## Cấu Trúc Thư Mục
 
-- `index.html`: Giao diện chính đa ngôn ngữ (EN / VI / ZH), gồm 10 kỹ năng (thêm Block Dominion), phần Cutscenes chung, 16 thành tựu (Advancements), 4 ngoại hình trượng, 78 tham số server config và 19 tham số client config.
+- `index.html`: Giao diện chính đa ngôn ngữ (EN / VI / ZH), gồm 10 kỹ năng (thêm Block Dominion & Sky Pillar), phần Cutscenes chung, 16 thành tựu (Advancements), 5 ngoại hình trượng (thêm Command Staff), 78 tham số server config và 19 tham số client config.
 - `config-builder.js`: Trình tạo config trực quan đầy đủ 78 server keys + 19 client keys (hỗ trợ 3 ngôn ngữ, preview ẩn mặc định, copy trọn file JSON hoặc tải xuống).
 - `style.css`: Hệ màu Dark/Light, responsive trên cả máy tính và điện thoại.
 - `script.js`: Xử lý chuyển ngôn ngữ (dropdown EN / VI / ZH + `?lang=`), tìm kiếm nhanh có highlight & nhảy kết quả, lọc kỹ năng, sao chép JSON và gom ngữ cảnh AI.

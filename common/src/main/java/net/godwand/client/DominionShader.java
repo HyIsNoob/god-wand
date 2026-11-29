@@ -42,6 +42,14 @@ public final class DominionShader {
         return shader != null && !failed;
     }
 
+    public static void reload() {
+        if (shader != null) {
+            try { shader.close(); } catch (Exception ignored) {}
+        }
+        shader = null;
+        failed = false;
+    }
+
     public static void bind(float seconds) {
         if (shader == null && !failed) {
             try {

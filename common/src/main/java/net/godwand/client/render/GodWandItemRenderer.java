@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.godwand.GodWandMod;
 import net.godwand.client.model.AquaHeartiaModel;
+import net.godwand.client.model.CommandStaffModel;
 import net.godwand.client.model.GodWandModel;
 import net.godwand.client.model.ShadowBladeModel;
 import net.godwand.client.model.SilentWitchModel;
@@ -19,10 +20,13 @@ import net.minecraft.world.item.ItemStack;
 
 public class GodWandItemRenderer {
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GodWandMod.MOD_ID, "textures/item/eclipse_materials.png");
+    private static final ResourceLocation CMD_FRONT_SPRITE = ResourceLocation.fromNamespaceAndPath("minecraft", "block/command_block_back");
+    private static final ResourceLocation CMD_SIDE_SPRITE = ResourceLocation.fromNamespaceAndPath("minecraft", "block/command_block_side");
     private final GodWandModel model;
     private final AquaHeartiaModel aquaHeartiaModel;
     private final ShadowBladeModel shadowBladeModel;
     private final SilentWitchModel silentWitchModel;
+    private final CommandStaffModel commandStaffModel;
     private static ItemStack chargingStack, releasedStack;
     private static float previousCharge;
     private static long releaseTick = -100;
@@ -78,6 +82,7 @@ public class GodWandItemRenderer {
         this.aquaHeartiaModel = new AquaHeartiaModel(AquaHeartiaModel.getTexturedModelData().bakeRoot());
         this.shadowBladeModel = new ShadowBladeModel(ShadowBladeModel.getTexturedModelData().bakeRoot());
         this.silentWitchModel = new SilentWitchModel(SilentWitchModel.getTexturedModelData().bakeRoot());
+        this.commandStaffModel = new CommandStaffModel(CommandStaffModel.getTexturedModelData().bakeRoot());
     }
 
     public void render(ItemStack stack, ItemDisplayContext mode, PoseStack matrices,
@@ -104,6 +109,11 @@ public class GodWandItemRenderer {
         if(swordView&&(mode==ItemDisplayContext.THIRD_PERSON_RIGHT_HAND||mode==ItemDisplayContext.THIRD_PERSON_LEFT_HAND
                 ||mode==ItemDisplayContext.GUI||mode==ItemDisplayContext.FIXED)) applySwordDisplayTransform(matrices,mode);
         else applyDisplayTransform(matrices, mode);
+        if (activeSkin == WandSkin.COMMAND_STAFF && (mode == ItemDisplayContext.GUI || mode == ItemDisplayContext.FIXED)) {
+            // Center Command Staff (y = -11.4..+30.2, mid +9.4) squarely in the inventory/hotbar/frame slot!
+            matrices.translate(0.0F, -19.4F / 16.0F, 0.0F);
+            matrices.scale(1.12F, 1.12F, 1.12F);
+        }
         if(swordView&&currentMode==GodWandItem.MODE_ATOMIC
                 &&(mode==ItemDisplayContext.THIRD_PERSON_RIGHT_HAND||mode==ItemDisplayContext.THIRD_PERSON_LEFT_HAND)) {
             var frame=net.godwand.client.AtomicRenderer.heldFrame(stack,tickDelta);
@@ -149,6 +159,18 @@ public class GodWandItemRenderer {
             this.silentWitchModel.renderWand(matrices,
                     () -> vertexConsumers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)),
                     () -> vertexConsumers.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE)),
+                    light, overlay, coreColor(currentMode, chargeRatio));
+        } else if (activeSkin == WandSkin.COMMAND_STAFF) {
+            this.commandStaffModel.setupProceduralAnimations(time, chargeRatio, currentMode);
+            var blockAtlas = client.getTextureAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS);
+            var frontSp = blockAtlas.apply(CMD_FRONT_SPRITE);
+            var sideSp = blockAtlas.apply(CMD_SIDE_SPRITE);
+            this.commandStaffModel.renderWand(matrices,
+                    () -> vertexConsumers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)),
+                    () -> vertexConsumers.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE)),
+                    () -> vertexConsumers.getBuffer(RenderType.entityCutoutNoCull(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)),
+                    frontSp.getU0(), frontSp.getV0(), frontSp.getU1(), frontSp.getV1(),
+                    sideSp.getU0(), sideSp.getV0(), sideSp.getU1(), sideSp.getV1(),
                     light, overlay, coreColor(currentMode, chargeRatio));
         } else {
             this.model.setupProceduralAnimations(time, chargeRatio, currentMode);
@@ -275,6 +297,17 @@ public class GodWandItemRenderer {
             this.shadowBladeModel.setupProceduralAnimations(time, .6f, GodWandItem.MODE_SILENT_GATE);
             this.shadowBladeModel.renderBlade(matrices, () -> buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)),
                     () -> buffers.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE)), light, noOverlay, 0xFF5CD8FF);
+        } else if (activeSkin == WandSkin.COMMAND_STAFF) {
+            this.commandStaffModel.setupProceduralAnimations(time, .6f, GodWandItem.MODE_SILENT_GATE);
+            var blockAtlas = Minecraft.getInstance().getTextureAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS);
+            var frontSp = blockAtlas.apply(CMD_FRONT_SPRITE);
+            var sideSp = blockAtlas.apply(CMD_SIDE_SPRITE);
+            this.commandStaffModel.renderWand(matrices, () -> buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)),
+                    () -> buffers.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE)),
+                    () -> buffers.getBuffer(RenderType.entityCutoutNoCull(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)),
+                    frontSp.getU0(), frontSp.getV0(), frontSp.getU1(), frontSp.getV1(),
+                    sideSp.getU0(), sideSp.getV0(), sideSp.getU1(), sideSp.getV1(),
+                    light, noOverlay, 0xFF5CD8FF);
         } else if (activeSkin == WandSkin.DEFAULT) {
             this.model.setupProceduralAnimations(time, .6f, GodWandItem.MODE_SILENT_GATE);
             this.model.renderWand(matrices, () -> buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)),
@@ -290,5 +323,6 @@ public class GodWandItemRenderer {
     public static void endFloating(MultiBufferSource.BufferSource buffers) {
         buffers.endBatch(RenderType.entityCutoutNoCull(TEXTURE));
         buffers.endBatch(RenderType.entityTranslucentEmissive(TEXTURE));
+        buffers.endBatch(RenderType.entityCutoutNoCull(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS));
     }
 }

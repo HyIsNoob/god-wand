@@ -606,7 +606,8 @@ public final class BlueRedRenderer {
 
     private static void draw(PoseStack pose, Camera camera, float partial) {
         if (BLUES.isEmpty() && CHARGES.isEmpty() && FLIGHTS.isEmpty() && BURSTS.isEmpty() && FIZZLES.isEmpty() && PURPLES.isEmpty() && AFTERMATHS.isEmpty() && SMALLS.isEmpty() && SHOTS.isEmpty() && IMPACTS.isEmpty()) return;
-        RenderSystem.enableBlend(); RenderSystem.enableDepthTest(); RenderSystem.depthMask(false); RenderSystem.disableCull();
+        RenderSystem.enableBlend(); RenderSystem.enableDepthTest(); RenderSystem.depthFunc(515); RenderSystem.depthMask(false); RenderSystem.disableCull();
+        RenderSystem.colorMask(true, true, true, true); RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         BlueRedAtlas.bind(); BlueRedShader.bind((float) (((clock + partial) / 20.0) % 3600));
         try {
             for (int layer : new int[]{0, 1}) {
@@ -632,6 +633,7 @@ public final class BlueRedRenderer {
         Overlay o = overlay; overlay = null;
         if (o == null || IMPACTS.isEmpty() && !(PurpleCinematic.inVoid() && !PURPLES.isEmpty())) return;
         RenderSystem.enableBlend(); RenderSystem.disableDepthTest(); RenderSystem.depthMask(false); RenderSystem.disableCull();
+        RenderSystem.colorMask(true, true, true, true); RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         BlueRedAtlas.bind(); BlueRedShader.bind((float) (((clock + o.partial()) / 20.0) % 3600));
         try {
             var look = o.camera().getLookVector();

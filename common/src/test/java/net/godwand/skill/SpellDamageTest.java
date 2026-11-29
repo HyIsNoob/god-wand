@@ -17,6 +17,8 @@ class SpellDamageTest {
             var caster = mock(Player.class);
             var pet = mock(net.minecraft.world.entity.animal.Wolf.class);
             when(pet.getOwnerUUID()).thenReturn(java.util.UUID.randomUUID());
+            var leashed = mock(net.minecraft.world.entity.animal.Cow.class);
+            when(leashed.isLeashed()).thenReturn(true);
             var named = mock(net.minecraft.world.entity.animal.Cow.class);
             when(named.hasCustomName()).thenReturn(true);
             var cow = mock(net.minecraft.world.entity.animal.Cow.class);
@@ -26,7 +28,8 @@ class SpellDamageTest {
 
             cfg.spellTargets = "no_pets";
             assertFalse(SpellDamage.affects(pet, caster), "a tamed pet");
-            assertFalse(SpellDamage.affects(named, caster), "a named mob");
+            assertFalse(SpellDamage.affects(leashed, caster), "a leashed mob");
+            assertTrue(SpellDamage.affects(named, caster), "named mobs (including modded elites/bosses) take damage");
             assertTrue(SpellDamage.affects(villager, caster), "owner, 2026-11-20: villagers are fair game");
             assertTrue(SpellDamage.affects(cow, caster), "a wild animal");
             assertTrue(SpellDamage.affects(zombie, caster), "a monster");

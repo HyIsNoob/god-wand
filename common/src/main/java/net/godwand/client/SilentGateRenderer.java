@@ -142,7 +142,7 @@ public final class SilentGateRenderer {
     }
 
     // ---- geometry: great circle in GateCircles; sky discs, ground ring, gate and beams are still milestone-1 placeholders ----
-    static final int QUAD_BUDGET = 20000;
+    static final int QUAD_BUDGET = 48000;
     /** One built scene per visible cast, reused every frame (render thread only). */
     private static final List<GateDraw.Record> RECORDS = new java.util.ArrayList<>();
     static final double BEAM_TICKS = GateBeams.LIFE;
@@ -384,6 +384,8 @@ public final class SilentGateRenderer {
         int count = Math.max(0, Math.min(f.skyCircles(), SilentGateSequence.MAX_CIRCLES));
         double wave = f.commandAge() >= 0 ? f.commandAge() * GateMinor.WAVE_SPEED : -1;
         double now = f.startedAt() + age;
+        // Emit the sculpted gate body BEFORE the 220 minor sky circles so the gate itself can never starve of quad budget (fixes left-side clipping).
+        gate(c, anchor, f.yaw(), age, f.commandAge(), e, front);
         if (!front) {
         GateSky.dome(c, gate, age);
         Vec3 sky = GateCircles.center(anchor, gate);
@@ -401,7 +403,6 @@ public final class SilentGateRenderer {
         if (f.commandAge() >= 0) GateFx.castBurst(c, anchor, f.commandAge(), 1.8);
         GateMinor.wave(c, gate, f.yaw(), wave);
         }
-        gate(c, anchor, f.yaw(), age, f.commandAge(), e, front);
         // Beams from a circle's nozzle to the hit point. No circle moves: the beam leans as it must. The kill beam's circle gathers light first.
         // Flying over the scope bars is an accent, not a habit: only the first volley after the command and the kill beam do it.
         // Decided by when each beam fired, not by the clock: a live beam that switched layers dropped under the bars mid-flight (owner, 2026-11-15: "not smooth").

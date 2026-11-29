@@ -275,7 +275,7 @@ public class GodWandNeoForgeMod {
     private void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
-            net.godwand.skill.BlockDominionManager.onLeave(serverPlayer, false);
+            net.godwand.skill.BlockDominionManager.onDimensionChange(serverPlayer);
         }
     }
 

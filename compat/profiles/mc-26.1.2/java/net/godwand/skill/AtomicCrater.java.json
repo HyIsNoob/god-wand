@@ -6,8 +6,8 @@
       "after": "center.getY()<world.getMinY() || center.getY()>=(world.getMaxY() + 1)"
     },
     {
-      "before": "world.getMinBuildHeight(), center.getY() - AtomicSequence.CRATER_DEPTH",
-      "after": "world.getMinY(), center.getY() - AtomicSequence.CRATER_DEPTH"
+      "before": "int minBuildY = world.getMinBuildHeight();",
+      "after": "int minBuildY = world.getMinY();"
     },
     {
       "before": "world.getMaxBuildHeight()-1,center.getY()+AtomicSequence.BEAM_HEIGHT",

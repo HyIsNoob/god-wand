@@ -70,8 +70,8 @@
       "after": "            return 0;\n        }\n        ServerLevel world = player.level();\n        long now = world.getGameTime();\n        if (now - st.lastSurgeTick < BlockDominionRules.SURGE_COOLDOWN_TICKS) {\n"
     },
     {
-      "before": "        BlockPos under2 = under1.below();\n        int r = BlockDominionRules.SURGE_RADIUS;\n        int minY = Math.max(world.getMinBuildHeight(), feet.getY() - 5);\n        int maxY = Math.min(world.getMaxBuildHeight() - 1, feet.getY() + 3);\n\n        // Safe Mode (terrainDamage or blockDominionTerrainDamage is OFF):\n",
-      "after": "        BlockPos under2 = under1.below();\n        int r = BlockDominionRules.SURGE_RADIUS;\n        int minY = Math.max(world.getMinY(), feet.getY() - 5);\n        int maxY = Math.min((world.getMaxY() + 1) - 1, feet.getY() + 3);\n\n        // Safe Mode (terrainDamage or blockDominionTerrainDamage is OFF):\n"
+      "before": "        BlockPos under2 = under1.below();\n        boolean airborne = st.wingFlying || !player.onGround();\n        int r = BlockDominionRules.SURGE_RADIUS;\n        int minY = Math.max(world.getMinBuildHeight(), feet.getY() - 6);\n        int maxY = Math.min(world.getMaxBuildHeight() - 1, feet.getY() + 6);\n\n        // Safe Mode (terrainDamage or blockDominionTerrainDamage is OFF):\n",
+      "after": "        BlockPos under2 = under1.below();\n        boolean airborne = st.wingFlying || !player.onGround();\n        int r = BlockDominionRules.SURGE_RADIUS;\n        int minY = Math.max(world.getMinY(), feet.getY() - 6);\n        int maxY = Math.min((world.getMaxY() + 1) - 1, feet.getY() + 6);\n\n        // Safe Mode (terrainDamage or blockDominionTerrainDamage is OFF):\n"
     },
     {
       "before": "    /** Shift + Left Click: cleanly toggles Block Dominion OFF <-> ON (no Auto mode, no auto-recall of old blocks). */\n    public static void cycleMode(ServerPlayer player) {\n        ServerLevel world = player.serverLevel();\n        PlayerState st = stateOf(player.getUUID());\n        BlockDominionRules.Mode previous = st.mode;\n",
@@ -152,6 +152,38 @@
     {
       "before": "\n    private static void sync(ServerPlayer player, PlayerState st, int eventKind, double ex, double ey, double ez, int eventBlockId) {\n        ServerLevel world = player.serverLevel();\n        st.lastHeartbeatTick = world.getGameTime();\n        int flags = (st.stowed ? BlockDominionRules.FLAG_STOWED : 0)\n",
       "after": "\n    private static void sync(ServerPlayer player, PlayerState st, int eventKind, double ex, double ey, double ez, int eventBlockId) {\n        ServerLevel world = player.level();\n        st.lastHeartbeatTick = world.getGameTime();\n        int flags = (st.stowed ? BlockDominionRules.FLAG_STOWED : 0)\n"
+    },
+    {
+      "before": "    private static int findLocalSurfaceY(ServerLevel world, int bx, int bz, int refY, int up, int down) {\n        int lo = Math.max(world.getMinBuildHeight() + 1, refY - down);\n        int hi = Math.min(world.getMaxBuildHeight() - 2, refY + up);\n",
+      "after": "    private static int findLocalSurfaceY(ServerLevel world, int bx, int bz, int refY, int up, int down) {\n        int lo = Math.max(world.getMinY() + 1, refY - down);\n        int hi = Math.min((world.getMaxY() + 1) - 2, refY + up);\n"
+    },
+    {
+      "before": "        ServerLevel world = player.serverLevel();\n        if (!GodWandConfig.SERVER.isDimensionAllowed(world.dimension().location().toString())) {\n            deactivate(player, false);\n            return;\n        }\n",
+      "after": "        ServerLevel world = player.level();\n        if (!GodWandConfig.SERVER.isDimensionAllowed(world.dimension().identifier().toString())) {\n            deactivate(player, false);\n            return;\n        }\n"
+    },
+    {
+      "before": "        if (st.stowed || st.hiddenInCutscene) return false;\n        ServerLevel world = player.serverLevel();\n        long now = world.getGameTime();\n\n        if (st.activePillar != null) {\n",
+      "after": "        if (st.stowed || st.hiddenInCutscene) return false;\n        ServerLevel world = player.level();\n        long now = world.getGameTime();\n\n        if (st.activePillar != null) {\n"
+    },
+    {
+      "before": "        player.setDeltaMovement(0.0, BlockDominionRules.PILLAR_RISE_SPEED, 0.0);\n        player.hurtMarked = true;\n",
+      "after": "        player.setDeltaMovement(0.0, BlockDominionRules.PILLAR_RISE_SPEED, 0.0);\n        player.syncVelocity = true;\n"
+    },
+    {
+      "before": "        if (st == null || st.activePillar == null) return false;\n        ServerLevel world = player.serverLevel();\n        long now = world.getGameTime();\n",
+      "after": "        if (st == null || st.activePillar == null) return false;\n        ServerLevel world = player.level();\n        long now = world.getGameTime();\n"
+    },
+    {
+      "before": "        player.setDeltaMovement(cur.x, Math.max(0.66, cur.y), cur.z);\n        player.hurtMarked = true;\n",
+      "after": "        player.setDeltaMovement(cur.x, Math.max(0.66, cur.y), cur.z);\n        player.syncVelocity = true;\n"
+    },
+    {
+      "before": "            player.setDeltaMovement(player.getDeltaMovement().x * 0.4, 0.0, player.getDeltaMovement().z * 0.4);\n            player.hurtMarked = true;\n",
+      "after": "            player.setDeltaMovement(player.getDeltaMovement().x * 0.4, 0.0, player.getDeltaMovement().z * 0.4);\n            player.syncVelocity = true;\n"
+    },
+    {
+      "before": "        if (st.activePillar != null) {\n            if (!died) {\n                recallActivePillar(player.serverLevel(), player, st, true);\n            } else {\n",
+      "after": "        if (st.activePillar != null) {\n            if (!died) {\n                recallActivePillar(player.level(), player, st, true);\n            } else {\n"
     }
   ]
 }

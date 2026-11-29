@@ -63,6 +63,16 @@ class BlockDominionPayloadTest {
         assertEquals(cage, cageRt);
         assertEquals(777, cageRt.cageEntityId());
 
+        var togglePillar = new BlockDominionInputPayload(BlockDominionInputPayload.ACTION_TOGGLE_PILLAR, BlockPos.ZERO);
+        assertEquals(togglePillar, roundTrip(BlockDominionInputPayload.CODEC, togglePillar));
+
+        var pillarJump = new BlockDominionInputPayload(BlockDominionInputPayload.ACTION_PILLAR_JUMP, BlockPos.ZERO);
+        assertEquals(pillarJump, roundTrip(BlockDominionInputPayload.CODEC, pillarJump));
+
+        assertEquals(0, BlockDominionRules.pillarMaxHeight(3));
+        assertEquals(12, BlockDominionRules.pillarMaxHeight(12));
+        assertEquals(48, BlockDominionRules.pillarMaxHeight(72));
+
         var state = new BlockDominionStatePayload(
                 42,
                 BlockDominionRules.Mode.MANUAL.ordinal(),
@@ -81,7 +91,7 @@ class BlockDominionPayloadTest {
 
     @Test
     void rejectsOutOfRangeActionsModesFormationsAndBlockCounts() {
-        assertThrows(IllegalArgumentException.class, () -> new BlockDominionInputPayload(8, BlockPos.ZERO));
+        assertThrows(IllegalArgumentException.class, () -> new BlockDominionInputPayload(BlockDominionInputPayload.ACTION_PILLAR_JUMP + 1, BlockPos.ZERO));
         assertThrows(IllegalArgumentException.class, () -> new BlockDominionStatePayload(
                 1, 3, 0, 0, 0, 0, 0, 1, 0, 0, 0, new int[0], 0, 0, 0, 0, 0));
         assertThrows(IllegalArgumentException.class, () -> new BlockDominionStatePayload(

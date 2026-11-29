@@ -70,6 +70,8 @@ public class GodWandFabricClientMod implements ClientModInitializer {
                         GodWandPostFxManager.reloadShaders();
                         AtomicPostFx.reload();
                         net.godwand.client.DominionPostFx.close();
+                        net.godwand.client.BlueRedShader.reload();
+                        net.godwand.client.DominionShader.reload();
                     }
                 });
 

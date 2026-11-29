@@ -66,7 +66,7 @@ class AtomicCraterTest {
         when(world.setBlock(any(),any(),anyInt())).thenAnswer(call -> {
             BlockPos pos=call.getArgument(0);int kind=Math.floorMod(pos.getX(),states.length);
             assertTrue(kind<12,"Only the unbreakable fixture must stay protected");
-            assertTrue(pos.getX()*pos.getX()+pos.getZ()*pos.getZ()>9);
+            assertTrue(pos.getX()*pos.getX()+pos.getZ()*pos.getZ()<=64);
             assertTrue(((net.minecraft.world.level.block.state.BlockState)call.getArgument(1)).isAir());
             removed.add(kind);return true;
         });
@@ -97,7 +97,6 @@ class AtomicCraterTest {
         when(world.setBlock(any(),any(),anyInt())).thenAnswer(call -> {
             BlockPos p=call.getArgument(0);
             assertTrue(p.getX()*p.getX()+p.getZ()*p.getZ()<=256);
-            assertTrue(p.getX()*p.getX()+p.getZ()*p.getZ()>9,"Caster pedestal was carved");
             assertTrue(writes.add(p.immutable()),"A block was carved twice");
             return true;
         });
@@ -109,11 +108,14 @@ class AtomicCraterTest {
         }
         assertTrue(crater.finished());
         assertTrue(writes.size()>1000,"The crater must reach the outer columns");
+        assertTrue(writes.stream().anyMatch(p -> p.getX()==0 && p.getZ()==0),"Central pillar must be removed");
         assertTrue(writes.stream().anyMatch(p -> p.getZ()==0),"Storage blocks in the blast must also be removed");
         long lookups=mockingDetails(chunks).getInvocations().stream().filter(call -> call.getMethod().getName().equals("getChunkNow")).count();
         assertTrue(lookups<writes.size()/3,"Surface and resumed depth slices must still share chunk lookups across multiple blocks");
         verify(world,never()).getChunk(anyInt(),anyInt());
-        assertEquals(54,writes.stream().mapToInt(BlockPos::getY).min().orElseThrow(),"Terrain stops sixteen blocks below the cast origin");
+        assertEquals(54,writes.stream().mapToInt(BlockPos::getY).min().orElseThrow(),"Center stops sixteen blocks below the cast origin");
+        int outerMinY = writes.stream().filter(p -> p.getX()==15 && p.getZ()==0).mapToInt(BlockPos::getY).min().orElseThrow();
+        assertEquals(54, outerMinY, "Flat circular crater must stay level all the way to the outer wall");
         assertEquals(30,AtomicSequence.BEAM_DEPTH,"Reducing terrain depth must not shorten the visible beam");
     }
 

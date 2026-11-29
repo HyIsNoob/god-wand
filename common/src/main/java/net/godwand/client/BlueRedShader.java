@@ -12,10 +12,18 @@ import net.minecraft.client.renderer.ShaderInstance;
  * VFX atlas without vanilla's alpha cut-off. Built straight from the resource manager, so no loader registration is needed; if it cannot be built the
  * vanilla shader stands in and the procedural quads simply look wrong rather than crash.
  */
-final class BlueRedShader {
+public final class BlueRedShader {
     private BlueRedShader() {}
     private static ShaderInstance shader;
     private static boolean failed;
+
+    public static void reload() {
+        if (shader != null) {
+            try { shader.close(); } catch (Exception ignored) {}
+        }
+        shader = null;
+        failed = false;
+    }
 
     static void bind(float seconds) {
         if (shader == null && !failed) {

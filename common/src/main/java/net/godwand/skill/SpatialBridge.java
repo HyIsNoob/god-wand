@@ -95,9 +95,12 @@ public final class SpatialBridge {
         int built = 0;
         for (BlockPos target : wanted) {
             if (built >= 3) break;
+            BlockState targetState = world.getBlockState(target);
+            boolean clearForBridge = targetState.isAir()
+                    || (targetState.canBeReplaced() && targetState.getFluidState().isEmpty() && !targetState.hasBlockEntity());
             if (!world.isInWorldBounds(target) || !world.getWorldBorder().isWithinBounds(target)
                     || !world.getChunkSource().hasChunk(target.getX() >> 4, target.getZ() >> 4)
-                    || !world.getBlockState(target).isAir()
+                    || !clearForBridge
                     || SpatialDisplacementManager.isPositionDisplaced(world.dimension(), target)
                     || world.players().stream().anyMatch(p -> !p.isSpectator() && p.getBoundingBox().intersects(new AABB(target)))) continue;
             DisplacedBlockRecord source = null;

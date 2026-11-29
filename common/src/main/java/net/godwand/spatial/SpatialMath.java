@@ -243,6 +243,14 @@ public final class SpatialMath {
         return new Vec3(response.x, Mth.clamp(response.y, -0.15, 0.15), response.z);
     }
 
+    /** Stronger uncapped 3D radial repulsion for swooping/flying mobs (e.g. Phantoms) so they cannot dive through Spatial Path. */
+    public static Vec3 auraFlyingMobVelocity(Vec3 velocity, Vec3 normal, double distance) {
+        double radial = velocity.dot(normal);
+        double force = Mth.clamp((4.4 - distance) * 0.28, 0.16, 0.78);
+        Vec3 response = velocity.add(normal.scale(Math.max(force, radial) - radial));
+        return new Vec3(response.x, Mth.clamp(response.y, -0.55, 0.75), response.z);
+    }
+
     public static float auraVisibility(double facing) {
         double t = Mth.clamp((facing - 0.25) / 0.65, 0, 1);
         return (float) (1 - 0.94 * t * t * (3 - 2 * t));

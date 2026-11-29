@@ -27,6 +27,7 @@
   "skin.godwand.aqua_heartia": "Aqua Heartia",
   "skin.godwand.shadow_blade": "Shadow Blade",
   "skin.godwand.silent_witch": "Silent Witch Staff",
+  "skin.godwand.command_staff": "Command Staff",
   "gui.godwand.config.title": "God Wand Configuration",
   "gui.godwand.config.wand_skin": "Wand Model",
   "gui.godwand.config.post_effects": "Post Shaders",

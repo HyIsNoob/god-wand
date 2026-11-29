@@ -21,11 +21,11 @@ class AtomicTerrainPlannerTest {
             int packed=plan.offsets()[i], x=(short)packed, z=(short)(packed>>16);
             assertTrue(seen.add(packed));
             assertEquals(x*x+z*z,plan.distances()[i]);
-            assertTrue(plan.distances()[i]>9 && plan.distances()[i]<=radius*radius);
+            assertTrue(plan.distances()[i]>=0 && plan.distances()[i]<=radius*radius);
         }
         int expected=0;
         for(int x=-radius;x<=radius;x++)for(int z=-radius;z<=radius;z++)
-            if(x*x+z*z>9 && x*x+z*z<=radius*radius)expected++;
+            if(x*x+z*z<=radius*radius)expected++;
         assertEquals(expected,seen.size());
         assertEquals(0,AtomicTerrainPlanner.plan(0).offsets().length);
         assertThrows(IllegalArgumentException.class,()->AtomicTerrainPlanner.plan(99));

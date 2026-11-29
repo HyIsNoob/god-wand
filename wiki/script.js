@@ -782,7 +782,7 @@ Use this reference to explain skills, controls, advancements, and server/client 
 - Crafting: 2 Echo Shards, 1 Nether Star, 2 Amethyst Shards, 1 Netherite Ingot, 1 Blaze Rod.
 
 ## Safety Defaults
-- spellTargets = "no_pets" (default): protects tamed animals, mobs with a name tag, and mobs on a lead from both damage and pulls/knockback. Villagers, golems, armor stands and other mobs are still hit. Also supports "all" and "hostile".
+- spellTargets = "no_pets" (default): protects tamed animals and mobs on a lead from both damage and pulls/knockback. Named mobs, villagers, golems, armor stands and other mobs are still hit. Also supports "all" and "hostile".
 - pvp = true (default): controls whether spells can hurt or push other players (caster is never hurt).
 - terrainDamage = true (default): one master switch. When false, no skill breaks or lifts blocks (and Block Dominion enters Safe Mode, summoning temporary blocks instead of taking world blocks).
 - disabledSkills = [] (default): server-wide list of disabled skill IDs (spatial_path, singularity, earth_drill, supernova, stone_cannon, atomic, fuga, silent_gate, purple, block_dominion). Hidden from wheel; wands auto-switch off disabled skills (admin-locked wands stay locked); listing all 10 is ignored.

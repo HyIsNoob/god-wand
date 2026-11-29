@@ -195,7 +195,7 @@ public class GodWandFabricMod implements ModInitializer {
 
         net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> {
             net.godwand.skill.BlueRedManager.onLeave(player);
-            net.godwand.skill.BlockDominionManager.onLeave(player, false);
+            net.godwand.skill.BlockDominionManager.onDimensionChange(player);
         });
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {

@@ -12,15 +12,16 @@ final class AtomicTerrainPlanner {
                 thread.setDaemon(true); return thread;
             }, new ThreadPoolExecutor.AbortPolicy());
 
-    static CompletableFuture<Columns> request(int radius) { return request(radius,true); }
+    static CompletableFuture<Columns> request(int radius) { return request(radius,false); }
     static CompletableFuture<Columns> request(int radius,boolean keepPedestal) {
         try { return CompletableFuture.supplyAsync(() -> plan(radius,keepPedestal), WORKER); }
         catch (RejectedExecutionException busy) { return null; }
     }
-    static Columns plan(int radius) { return plan(radius,true); }
+    static Columns plan(int radius) { return plan(radius,false); }
     static Columns plan(int radius,boolean keepPedestal) {
         if (radius < 0 || radius > AtomicSequence.MAX_RADIUS)
             throw new IllegalArgumentException("Atomic terrain radius out of bounds");
+        if (radius == 0) return new Columns(new int[0], new int[0]);
         var offsets = new IntArrayList(); var distances = new IntArrayList();
         var cursor = new SupernovaCraterCursor(radius);
         while (!cursor.finished()) {

@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.7.1]
+
+### New & Improved
+
+- **Command Staff** *(requested by PiuPiu2097)*: New wand skin with an animated Command Block — now the default for **Block Dominion** on **AUTO**.
+- **Sky Pillar (`2x Shift`)**: Raise a temporary stone column up to **48 blocks** beneath you; `2x Shift` again to stop or recall, `Space` to vault off, or `2x Space` to launch straight into **Block Wings**.
+- **Block Dominion polish**: Glowing edge-outline pulses (full 48/48 wings, shields, parries, Volley, Cage, Pillar), see-through blocks/shields in first person, grabbing blocks from walls & pillars, mob-scaled **Monolith Cage**, and auto-resuming flight after cutscenes.
+- **Flat "I am Atomic" crater**: Clean circular crater floor with no central pillar and safe landing.
+
+### Fixed
+
+- **Nether & dimensions**: Fixed Hero Landing / Meteor Dive shockwaves in the Nether and caves, plus Nether/End portal transitions in Block Dominion.
+- **Spatial Path & Silent Gate**: Blocked Phantoms and Evoker Fangs inside Spatial Path, allowed Spatial Bridge to step through grass/snow, and fixed gaps under Silent Gate.
+- **Shaders & performance**: Fixed invisible Blue/Red/Purple effects with shaders or reloads, idle Block Wings FPS drops, NeoForge 1.21.11 / 26.1.2 camera alignment, and duplicate hands with **Punchy!**.
+- **Combat & audio**: Removed name-tag immunity from `no_pets` (fixes invincible modded mobs/bosses; tamed pets and leashed mobs stay safe), polished skill switching/parry/PvP edge cases, and fixed Block Dominion surge audio playback.
+
+### Thanks
+
+Huge thanks to **Dao Dan Retzbach (Wendigo)**, **phoenixminecraft908**, **PiuPiu2097** *(Command Staff request)*, and all players across CurseForge, GitHub, and TikTok for the feedback, bug reports, and ideas!
+Got ideas or bug reports? Drop them at [hyisnoob.featurebase.app](https://hyisnoob.featurebase.app).
+
 ## [1.7.0]
 
 ### New skill: Block Dominion

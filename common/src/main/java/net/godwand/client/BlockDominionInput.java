@@ -24,6 +24,8 @@ public final class BlockDominionInput {
 
     private static boolean prevJumpDown;
     private static int jumpTapWindow;
+    private static boolean prevShiftDown;
+    private static int shiftTapWindow;
     private static int flightPacketCooldown;
     private static int stairPacketCooldown;
     private static int lastSentFwd, lastSentStrafe, lastSentVert;
@@ -31,6 +33,13 @@ public final class BlockDominionInput {
     private static boolean lastSentAscend;
     private static Vec3 localFlightVel = Vec3.ZERO;
     private static boolean wasLocalFlying;
+    private static boolean wasLocalOnPillar;
+    private static net.minecraft.client.multiplayer.ClientLevel lastLevel;
+
+    static {
+        GodWandItem.clientCanUseBlockDominion = () ->
+                BlockDominionRenderer.isLocalManualActive() && BlockDominionRenderer.localReserveCount() > 0;
+    }
 
     private BlockDominionInput() {}
 
@@ -107,9 +116,14 @@ public final class BlockDominionInput {
 
     /** Per-client-tick handler for continuous pickup, double-tap Space wing toggle, Hover/Glide flight & Air-Step stairs. */
     public static void tick(Minecraft client) {
-        if (client == null || client.player == null || client.getConnection() == null) {
+        if (client == null || client.player == null || client.getConnection() == null || client.level == null) {
+            lastLevel = null;
             reset();
             return;
+        }
+        if (client.level != lastLevel) {
+            lastLevel = client.level;
+            reset();
         }
         LocalPlayer player = client.player;
         boolean inGui = client.screen != null;
@@ -138,14 +152,33 @@ public final class BlockDominionInput {
         boolean jumpDown = !inGui && client.options.keyJump.isDown();
         boolean shiftDown = !inGui && client.options.keyShift.isDown();
         boolean freshJump = jumpDown && !prevJumpDown;
+        boolean freshShift = shiftDown && !prevShiftDown;
         prevJumpDown = jumpDown;
+        prevShiftDown = shiftDown;
         if (jumpTapWindow > 0) jumpTapWindow--;
+        if (shiftTapWindow > 0) shiftTapWindow--;
 
         boolean localManual = BlockDominionRenderer.isLocalManualActive();
         int localBlocks = BlockDominionRenderer.localReserveCount();
         boolean localFlying = BlockDominionRenderer.isLocalWingFlying();
         boolean localGlide = BlockDominionRenderer.isLocalGlideMode();
         boolean localStairs = BlockDominionRenderer.isLocalAirStairs();
+        double[] pillar = BlockDominionRenderer.localPillarState();
+        boolean hasPillar = pillar != null;
+        int pillarBlocks = BlockDominionRenderer.localPillarBlockCount();
+
+        // Double-tap Shift on the ground raises, stops, or recalls the temporary Sky Pillar (up to 48 blocks)!
+        if (freshShift && !localFlying && localManual && eligible(player)
+                && !BlockDominionRenderer.isLocalVolleyCharging()
+                && (hasPillar || localBlocks >= BlockDominionRules.PILLAR_MIN_BLOCKS)) {
+            if (shiftTapWindow > 0) {
+                shiftTapWindow = 0;
+                Services.NETWORK.sendToServer(new BlockDominionInputPayload(
+                        BlockDominionInputPayload.ACTION_TOGGLE_PILLAR, BlockPos.ZERO));
+            } else {
+                shiftTapWindow = 8;
+            }
+        }
 
         // While flying, Shift + Space cleanly toggles between Hover Mode and Elytra Glide Mode!
         if (localFlying && freshJump && shiftDown) {
@@ -155,16 +188,36 @@ public final class BlockDominionInput {
             return;
         }
 
-        // Double-tap Space toggles Block Wings flight ON/OFF
-        if (freshJump && !shiftDown && localManual && (localFlying || (localBlocks >= BlockDominionRules.MIN_FLIGHT_BLOCKS && !player.onGround()))) {
-            if (jumpTapWindow > 0) {
+        // Space on Sky Pillar vaults cleanly off; Double-tap Space recalls pillar blocks straight into Block Wings!
+        boolean canToggleWings = localFlying
+                || ((localBlocks + pillarBlocks) >= BlockDominionRules.MIN_FLIGHT_BLOCKS
+                && (!player.onGround() || hasPillar));
+        if (freshJump && !shiftDown && localManual) {
+            if (jumpTapWindow > 0 && canToggleWings) {
                 jumpTapWindow = 0;
+                wasLocalOnPillar = false;
                 Services.NETWORK.sendToServer(new BlockDominionInputPayload(
                         BlockDominionInputPayload.ACTION_TOGGLE_FLIGHT, BlockPos.ZERO));
                 if (!localFlying && player.getAbilities().flying) {
                     player.getAbilities().flying = false;
                 }
-            } else {
+            } else if (hasPillar && !localFlying) {
+                double dx = player.getX() - pillar[0];
+                double dz = player.getZ() - pillar[2];
+                double topY = pillar[1] + pillar[3];
+                if (dx * dx + dz * dz <= 1.85 * 1.85 && Math.abs(player.getY() - topY) <= 2.4) {
+                    Services.NETWORK.sendToServer(new BlockDominionInputPayload(
+                            BlockDominionInputPayload.ACTION_PILLAR_JUMP, BlockPos.ZERO));
+                    player.setNoGravity(false);
+                    player.fallDistance = 0.0f;
+                    Vec3 cur = player.getDeltaMovement();
+                    player.setDeltaMovement(cur.x, Math.max(0.66, cur.y), cur.z);
+                    wasLocalOnPillar = false;
+                    jumpTapWindow = 9;
+                } else if (canToggleWings) {
+                    jumpTapWindow = 8;
+                }
+            } else if (canToggleWings) {
                 jumpTapWindow = 8;
             }
         }
@@ -223,6 +276,50 @@ public final class BlockDominionInput {
             localFlightVel = Vec3.ZERO;
             player.setNoGravity(false);
         }
+
+        if (hasPillar) {
+            double bx = pillar[0], by = pillar[1], bz = pillar[2], h = pillar[3];
+            boolean rising = pillar[4] > 0.5;
+            double topY = by + h;
+            double dx = player.getX() - bx;
+            double dz = player.getZ() - bz;
+            double horizSq = dx * dx + dz * dz;
+            if (rising && horizSq <= 2.2 * 2.2) {
+                BlockPos head1 = BlockPos.containing(bx, topY + 1.95, bz);
+                BlockPos head2 = BlockPos.containing(bx, topY + 2.45, bz);
+                boolean blocked = !client.level.getBlockState(head1).getCollisionShape(client.level, head1).isEmpty()
+                        || !client.level.getBlockState(head2).getCollisionShape(client.level, head2).isEmpty();
+                double pullX = (bx - player.getX()) * 0.25;
+                double pullZ = (bz - player.getZ()) * 0.25;
+                player.setNoGravity(true);
+                player.fallDistance = 0.0f;
+                if (!blocked && player.getY() < topY) {
+                    player.setPos(player.getX(), topY, player.getZ());
+                }
+                player.setDeltaMovement(pullX, blocked ? 0.0 : BlockDominionRules.PILLAR_RISE_SPEED, pullZ);
+                wasLocalOnPillar = true;
+            } else if (!rising && horizSq <= 0.95 * 0.95 && player.getY() >= topY - 1.15 && player.getY() <= topY + 0.65) {
+                player.fallDistance = 0.0f;
+                if (player.getY() <= topY + 0.08) {
+                    if (player.getY() < topY) {
+                        player.setPos(player.getX(), topY, player.getZ());
+                    }
+                    player.setNoGravity(true);
+                    Vec3 cur = player.getDeltaMovement();
+                    player.setDeltaMovement(cur.x, Math.max(0.0, cur.y), cur.z);
+                    wasLocalOnPillar = true;
+                } else if (wasLocalOnPillar) {
+                    wasLocalOnPillar = false;
+                    player.setNoGravity(false);
+                }
+            } else if (wasLocalOnPillar) {
+                wasLocalOnPillar = false;
+                player.setNoGravity(false);
+            }
+        } else if (wasLocalOnPillar) {
+            wasLocalOnPillar = false;
+            player.setNoGravity(false);
+        }
     }
 
     public static void reset() {
@@ -230,6 +327,8 @@ public final class BlockDominionInput {
         holdCooldown = 0;
         prevJumpDown = false;
         jumpTapWindow = 0;
+        prevShiftDown = false;
+        shiftTapWindow = 0;
         flightPacketCooldown = 0;
         stairPacketCooldown = 0;
         lastSentFwd = lastSentStrafe = lastSentVert = 0;
@@ -237,5 +336,6 @@ public final class BlockDominionInput {
         lastSentAscend = false;
         localFlightVel = Vec3.ZERO;
         wasLocalFlying = false;
+        wasLocalOnPillar = false;
     }
 }

@@ -49,6 +49,9 @@ public class GodWandItem extends Item {
     public static final int MODE_BLOCK_DOMINION = 9;
     public static final int TOTAL_MODES = 10;
 
+    /** Client-only hook registered by BlockDominionInput so common GodWandItem never references client classes on dedicated servers. */
+    public static volatile java.util.function.BooleanSupplier clientCanUseBlockDominion = () -> false;
+
     public static String chargeMeter(int level, int maximum) {
         int filled = Mth.clamp(level, 0, maximum);
         return "\u00a7f[\u00a7b" + "\u25a0".repeat(filled) + "\u00a78" + "\u25a1".repeat(maximum - filled) + "\u00a7f]";
@@ -84,14 +87,15 @@ public class GodWandItem extends Item {
         ItemStack stack = user.getItemInHand(hand);
         if (!(stack.getItem() instanceof GodWandItem) || net.godwand.item.WandSkillLock.isLocked(stack)) return;
         if (!user.level().isClientSide() && net.godwand.config.GodWandConfig.SERVER.skillDisabled(mode)) return;
+        if (user instanceof ServerPlayer player) {
+            // Always clean up any active charge/hold state on skill switch (including non-useItem holds like Blue/Block Dominion).
+            SupernovaManager.cancelCharge(player);
+            AtomicManager.cancelCharge(player);
+            net.godwand.skill.FugaManager.cancelCharge(player);
+            net.godwand.skill.BlueRedManager.cancelRed(player);
+            net.godwand.skill.BlockDominionManager.cancelCharge(player);
+        }
         if (user.isUsingItem() && user.getUseItem() == stack) {
-            if (user instanceof ServerPlayer player) {
-                SupernovaManager.cancelCharge(player);
-                AtomicManager.cancelCharge(player);
-                net.godwand.skill.FugaManager.cancelCharge(player);
-                net.godwand.skill.BlueRedManager.cancelRed(player);
-                net.godwand.skill.BlockDominionManager.cancelCharge(player);
-            }
             user.stopUsingItem();
         }
         setSkillMode(stack, mode);
@@ -192,8 +196,11 @@ public class GodWandItem extends Item {
                     }
                     return InteractionResultHolder.success(stack);
                 }
-                user.startUsingItem(hand);
-                return InteractionResultHolder.consume(stack);
+                if (clientCanUseBlockDominion.getAsBoolean()) {
+                    user.startUsingItem(hand);
+                    return InteractionResultHolder.consume(stack);
+                }
+                return InteractionResultHolder.success(stack);
             }
             case MODE_ATOMIC -> {
                 if (user instanceof ServerPlayer player && !AtomicManager.beginCharge(player,hand))

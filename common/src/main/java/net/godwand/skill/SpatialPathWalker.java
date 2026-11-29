@@ -206,26 +206,60 @@ public class SpatialPathWalker {
     }
 
     static void repelMobs(ServerPlayer player) {
+        ServerLevel world = player.serverLevel();
         Vec3 center = player.position().add(0, 1.5, 0);
-        for (var mob : player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
-                player.getBoundingBox().inflate(5), e -> e != player && (e instanceof net.minecraft.world.entity.Mob || e instanceof net.minecraft.world.entity.player.Player)
+
+        // Block Evoker Fangs spawning inside the Spatial Path aura (boss counters Guardian laser & Warden sonic boom remain bypasses).
+        for (var fangs : world.getEntitiesOfClass(net.minecraft.world.entity.projectile.EvokerFangs.class,
+                player.getBoundingBox().inflate(4.0), e -> e.isAlive() && e.getOwner() != player)) {
+            Vec3 offset = fangs.position().subtract(center);
+            if (offset.lengthSqr() <= 3.7 * 3.7) {
+                Vec3 normal = offset.lengthSqr() > 1e-4 ? offset.normalize() : new Vec3(0, 1, 0);
+                fangs.discard();
+                sendAuraHit(player, normal);
+                if (shouldPlayShieldSound(player.getUUID(), player.tickCount)) {
+                    world.playSound(null, fangs.getX(), fangs.getY(), fangs.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.35f, 1.6f);
+                }
+            }
+        }
+
+        for (var mob : world.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
+                player.getBoundingBox().inflate(5.2), e -> e != player && (e instanceof net.minecraft.world.entity.Mob || e instanceof net.minecraft.world.entity.player.Player)
                         && e.isAlive() && !e.isSpectator() && !e.isPassengerOfSameVehicle(player))) {
+            // Sitting camels stay peaceful in place
+            if (mob instanceof net.minecraft.world.entity.animal.camel.Camel camel && camel.isCamelSitting()) continue;
             Vec3 offset = mob.getBoundingBox().getCenter().subtract(center);
             double distance = offset.length();
-            double reach = 3.3 + mob.getBbWidth() * 0.5;
+            double halfW = mob.getBbWidth() * 0.5;
+            double reach = 3.3 + halfW;
             if (distance > reach + 0.8) continue;
+            boolean airborne = !mob.onGround()
+                    || mob instanceof net.minecraft.world.entity.monster.Phantom
+                    || mob.isNoGravity();
             Vec3 normal;
             if (distance < 0.05) {
                 double angle = (mob.getUUID().getLeastSignificantBits() & 1023) * Math.PI * 2 / 1024;
-                normal = new Vec3(Math.cos(angle), 0, Math.sin(angle));
+                normal = new Vec3(Math.cos(angle), airborne ? 0.35 : 0, Math.sin(angle)).normalize();
             } else {
                 normal = offset.normalize();
-                if (mob.onGround()) {
+                if (!airborne && mob.onGround()) {
                     normal = new Vec3(normal.x, Math.max(0, normal.y), normal.z).normalize();
                     if (normal.lengthSqr() < 0.01) normal = new Vec3(1, 0, 0);
                 }
             }
-            mob.setDeltaMovement(SpatialMath.auraMobVelocity(mob.getDeltaMovement(), normal, distance - mob.getBbWidth() * 0.5));
+            double surfaceDist = distance - halfW;
+            Vec3 nextVel = airborne
+                    ? SpatialMath.auraFlyingMobVelocity(mob.getDeltaMovement(), normal, surfaceDist)
+                    : SpatialMath.auraMobVelocity(mob.getDeltaMovement(), normal, surfaceDist);
+            mob.setDeltaMovement(nextVel);
+
+            // Hard inner-barrier pushout so swooping Phantoms or players walking straight into a mob can never clip inside the aura!
+            double hardRadius = 2.45 + halfW;
+            if (distance < hardRadius) {
+                double pushDist = hardRadius - distance + 0.12;
+                Vec3 pushVec = airborne ? normal.scale(pushDist) : new Vec3(normal.x * pushDist, Math.max(0.0, normal.y * pushDist * 0.35), normal.z * pushDist);
+                mob.move(net.minecraft.world.entity.MoverType.SELF, pushVec);
+            }
             mob.hurtMarked = true;
             if (distance <= reach && (player.tickCount + mob.getId()) % 12 == 0) sendAuraHit(player, normal);
         }

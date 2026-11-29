@@ -171,6 +171,8 @@ public final class BlockDominionHud {
         boolean holding = BlockDominionInput.eligible(mc.player);
         if (!holding && !active) return;
 
+        boolean hasPillar = BlockDominionRenderer.hasLocalPillar();
+        boolean pillarRising = BlockDominionRenderer.isLocalPillarRising();
         String[][] rows = flying
                 ? new String[][]{
                         {"Shift + Space", "Hover / Glide"},
@@ -179,13 +181,22 @@ public final class BlockDominionHud {
                         {"Shift + RMB", "Orbital Volley"},
                         {"2x Space", "Land"}
                 }
+                : hasPillar
+                ? new String[][]{
+                        {"2x Shift", pillarRising ? "Stop Pillar" : "Recall Pillar"},
+                        {"Space", "Vault Off"},
+                        {"2x Space", "Launch Wings"},
+                        {"RMB / Hold", "Fire / Volley"},
+                        {"Shift + LMB", active ? "Off" : "On"}
+                }
                 : new String[][]{
                         {"Shift + LMB", active ? "Off" : "On"},
                         {"LMB Block", "Lift"},
                         {"LMB Air", "Surge"},
                         {"LMB Mob", "Cage (8)"},
                         {"RMB / Hold", "Fire / Volley"},
-                        {"2x Space", "Wings (6+)"}
+                        {"2x Space", "Wings (6+)"},
+                        {"2x Shift", "Pillar (4+)"}
                 };
 
         Font font = mc.font;

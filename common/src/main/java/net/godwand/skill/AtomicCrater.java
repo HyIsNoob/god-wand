@@ -26,6 +26,16 @@ final class AtomicCrater {
         if (this.radius>0) pending=AtomicTerrainPlanner.request(this.radius);
     }
     static int terrainRadius(int configuredRadius) { return Math.max(0, Math.min(configuredRadius, AtomicSequence.MAX_RADIUS)); }
+
+    /**
+     * Clean flat-bottomed circular crater floor Y across the entire blast footprint (zero central pillar,
+     * dead-flat floor out to the circular crater wall).
+     */
+    static int columnBottom(int minBuildY, int centerY, int distSq, int radius) {
+        if (radius <= 0) return Math.max(minBuildY, centerY);
+        return Math.max(minBuildY, centerY - AtomicSequence.CRATER_DEPTH);
+    }
+
     boolean finished() { return radius == 0 || columns!=null && column>=columns.offsets().length && surface.isEmpty(); }
 
     int carve(ServerLevel world,int budget) { return carve(world,budget,radius); }
@@ -40,7 +50,7 @@ final class AtomicCrater {
         if (center.getY()<world.getMinBuildHeight() || center.getY()>=world.getMaxBuildHeight()) {
             column=columns.offsets().length; surface.clear(); return 0;
         }
-        int bottom = Math.max(world.getMinBuildHeight(), center.getY() - AtomicSequence.CRATER_DEPTH);
+        int minBuildY = world.getMinBuildHeight();
         int ceiling = Math.min(world.getMaxBuildHeight()-1,center.getY()+AtomicSequence.BEAM_HEIGHT);
         int inspected=0;
         var chunks=new Long2ObjectOpenHashMap<LevelChunk>();
@@ -53,8 +63,9 @@ final class AtomicCrater {
             inspected++;
             var chunk=loadedChunk(world,chunks,x,z);
             if(chunk==null)continue;
+            int colBottom = columnBottom(minBuildY, center.getY(), columns.distances()[index], radius);
             int y=Math.min(ceiling,chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,x & 15,z & 15));
-            if(y>=bottom)surface.enqueue(((long)y<<32)|(index&0xffffffffL));
+            if(y>=colBottom)surface.enqueue(((long)y<<32)|(index&0xffffffffL));
         }
         var pos=new BlockPos.MutableBlockPos();
         while (!surface.isEmpty() && inspected<budget) {
@@ -71,7 +82,8 @@ final class AtomicCrater {
             var state=chunk.getBlockState(pos);
             if(SpatialDisplacementManager.canDisplace(world,pos,state))
                 world.setBlock(pos,Blocks.AIR.defaultBlockState(),Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
-            if(--y>=bottom)surface.enqueue(((long)y<<32)|(index&0xffffffffL));
+            int colBottom = columnBottom(minBuildY, center.getY(), columns.distances()[index], radius);
+            if(--y>=colBottom)surface.enqueue(((long)y<<32)|(index&0xffffffffL));
         }
         // shortcut: Depth remains budgeted at retraction; profile chunk batching if high terrain still cannot finish.
         return inspected;
