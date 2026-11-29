@@ -7,7 +7,8 @@ public enum WandSkin {
     DEFAULT("default", "skin.godwand.default"),
     AQUA_HEARTIA("aqua_heartia", "skin.godwand.aqua_heartia"),
     SHADOW_BLADE("shadow_blade", "skin.godwand.shadow_blade"),
-    SILENT_WITCH("silent_witch", "skin.godwand.silent_witch");
+    SILENT_WITCH("silent_witch", "skin.godwand.silent_witch"),
+    COMMAND_STAFF("command_staff", "skin.godwand.command_staff");
 
     private final String id;
     private final String translationKey;

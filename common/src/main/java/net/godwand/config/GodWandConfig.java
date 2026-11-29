@@ -33,8 +33,10 @@ public final class GodWandConfig {
         public boolean purpleCutscene = true;
         /** The mod's own sounds (godwand:*), 0..1, on top of the game's own volume sliders. */
         public float soundVolume = 1;
-        /** The Blue/Red rings round the crosshair. */
+        /** The Blue/Red rings round the crosshair and Block Dominion reserve gauge. */
         public boolean skillHud = true;
+        /** Compact Block Dominion controls cheat-sheet in the corner (independent from skillHud). */
+        public boolean dominionGuide = true;
         /** The bare hand in first person for Purple and Fuga (off: the wand, as for the other skills). */
         public boolean bareHand = true;
         /** A fully charged Red throws its shooter back. */
@@ -51,6 +53,7 @@ public final class GodWandConfig {
                 case 2, 4 -> WandSkin.AQUA_HEARTIA;
                 case 5 -> WandSkin.SHADOW_BLADE;
                 case 7 -> WandSkin.SILENT_WITCH;
+                case 9 -> WandSkin.COMMAND_STAFF;
                 default -> WandSkin.DEFAULT;
             };
         }
@@ -65,7 +68,7 @@ public final class GodWandConfig {
     }
 
     /** Each skill's name in commands and settings, by its mode number. */
-    public static final String[] SKILL_IDS = {"spatial_path", "singularity", "earth_drill", "supernova", "stone_cannon", "atomic", "fuga", "silent_gate", "purple", "sword_rain"};
+    public static final String[] SKILL_IDS = {"spatial_path", "singularity", "earth_drill", "supernova", "stone_cannon", "atomic", "fuga", "silent_gate", "purple", "block_dominion", "sword_rain"};
 
     public static final class Server {
         // Grouped by skill: the file is written in this order, a blank line between skills (see format).
@@ -77,7 +80,7 @@ public final class GodWandConfig {
         public boolean terrain(boolean skill) { return terrainDamage && skill; }
         /** Spells hurting other players. */
         public boolean pvp = true;
-        /** Who spells hurt and push: "all"; "no_pets" (spares tamed, named and leashed mobs); "hostile" (monsters only). Other
+        /** Who spells hurt and push: "all"; "no_pets" (spares tamed and leashed mobs); "hostile" (monsters only). Other
          *  players follow pvp. */
         public String spellTargets = "no_pets";
         /** Skills taken out of every wand on this server (owner, 2026-11-21), by the names of /godwand lock: they cannot be chosen or cast. */
@@ -177,6 +180,14 @@ public final class GodWandConfig {
         /** The cutscene Purple needs a fully charged Red (otherwise any Red into a ready Blue). */
         public boolean purpleNeedsFullRed = true;
 
+        public int blockDominionCooldownTicks = 80;
+        public int blockDominionCapacity = 48;
+        public float blockDominionDamage = 45;
+        public float blockDominionBlastRadius = 2.5f;
+        public float blockDominionCraterRadius = 1.8f;
+        public float blockDominionProjectileSpeed = 3.2f;
+        public boolean blockDominionTerrainDamage = true;
+
         public List<String> dimensionBlacklist = new ArrayList<>();
 
         public boolean isDimensionBlacklisted(String dimensionId) { return !isDimensionAllowed(dimensionId); }
@@ -224,6 +235,12 @@ public final class GodWandConfig {
             redCraterRadius=Mth.clamp(redCraterRadius,0,8);
             purpleRadius=Mth.clamp(purpleRadius,0,64);
             purpleDamage=finiteClamp(purpleDamage,0,1_000_000,9999);
+            blockDominionCooldownTicks=Mth.clamp(blockDominionCooldownTicks,0,72000);
+            blockDominionCapacity=Mth.clamp(blockDominionCapacity,4,96);
+            blockDominionDamage=finiteClamp(blockDominionDamage,0,1_000_000,45);
+            blockDominionBlastRadius=finiteClamp(blockDominionBlastRadius,0,16,2.5f);
+            blockDominionCraterRadius=finiteClamp(blockDominionCraterRadius,0,8,1.8f);
+            blockDominionProjectileSpeed=finiteClamp(blockDominionProjectileSpeed,0.5f,10,3.2f);
             singularityCooldownTicks=validatedCooldowns(singularityCooldownTicks,new int[]{60,120,200});
             earthDrillCooldownTicks=validatedCooldowns(earthDrillCooldownTicks,new int[]{80,140,220,320});
             stoneCannonCooldownTicks=validatedCooldowns(stoneCannonCooldownTicks,new int[]{40,80,140,220});
@@ -338,7 +355,7 @@ public final class GodWandConfig {
     }
 
     /** Skill prefixes of the server file, in order; a blank line separates one skill's keys from the next. */
-    private static final String[] GROUPS = {"spatialPath", "singularity", "earthDrill", "stoneCannon", "supernova", "atomic", "fuga", "gate", "sword", "blue", "red", "purple", "smallPurple", "dimension"};
+    private static final String[] GROUPS = {"spatialPath", "singularity", "earthDrill", "stoneCannon", "supernova", "atomic", "fuga", "gate", "sword", "blue", "red", "purple", "smallPurple", "blockDominion", "dimension"};
     private static final java.util.regex.Pattern LIST = java.util.regex.Pattern.compile("\\[([^\\[\\]{}]*)\\]");
     private static final java.util.regex.Pattern KEY = java.util.regex.Pattern.compile("^  \"(\\w+)\":");
 
@@ -375,6 +392,7 @@ public final class GodWandConfig {
     }
     private static int tierIndex(int level,int length) { return Mth.clamp(level-1,0,length-1); }
     public static int skillCooldownTicks(int skill,int level) {
+        if (skill == net.godwand.skill.SkillCooldownState.RED_SLOT) return SERVER.redCooldownTicks == 0 ? 0 : cooldownTicks(SERVER.redCooldownTicks);
         int ticks=switch(skill) {
             case 0 -> SERVER.spatialPathCooldownTicks;
             case 1 -> SERVER.singularityCooldownTicks[tierIndex(level,3)];
@@ -385,8 +403,8 @@ public final class GodWandConfig {
             case 6 -> SERVER.fugaCooldownTicks;
             case 7 -> SERVER.gateCooldownTicks;
             case 8 -> SERVER.blueCooldownTicks;
-            case 9 -> SERVER.swordCooldownTicks;
-            case 10 -> SERVER.redCooldownTicks;
+            case 9 -> SERVER.blockDominionCooldownTicks;
+            case 10 -> SERVER.swordCooldownTicks;
             default -> 0;
         };
         return ticks==0?0:cooldownTicks(ticks);

@@ -18,6 +18,7 @@ import java.util.*;
 
 public final class AtomicManager {
     private static final Map<UUID, Task> TASKS = new LinkedHashMap<>();
+    private static final Map<UUID, Long> SAFE_LAND_UNTIL = new HashMap<>();
     private static final class Task {
         final ServerLevel world;
         final ServerPlayer caster;
@@ -51,6 +52,8 @@ public final class AtomicManager {
         double age=AtomicSequence.castAge(task.world.getGameTime(),task.started,task.releasedAt);
         if(age<AtomicSequence.DETONATION||age>=AtomicSequence.END)return false;
         task.movementReleased=true;
+        SAFE_LAND_UNTIL.put(player.getUUID(), task.world.getGameTime() + 80);
+        player.fallDistance = 0;
         return true;
     }
     public static boolean beginCharge(ServerPlayer player,InteractionHand hand) {
@@ -82,6 +85,19 @@ public final class AtomicManager {
         broadcast(task,AtomicFxPayload.RELEASE);
     }
     public static void tick(ServerLevel world) {
+        if (!SAFE_LAND_UNTIL.isEmpty()) {
+            var server = world.getServer();
+            long now = world.getGameTime();
+            SAFE_LAND_UNTIL.entrySet().removeIf(e -> {
+                if (now > e.getValue() || server == null) return true;
+                var sp = server.getPlayerList().getPlayer(e.getKey());
+                if (sp != null && sp.serverLevel() == world) {
+                    sp.fallDistance = 0;
+                    if (sp.onGround()) return true;
+                }
+                return false;
+            });
+        }
         int terrainBudget = 32768;
         long terrainTime = 8_000_000L;
         for (var iterator = TASKS.values().iterator(); iterator.hasNext();) {
@@ -92,6 +108,10 @@ public final class AtomicManager {
                     || task.caster.getItemInHand(task.hand)!=task.wand || GodWandItem.getSkillMode(task.wand)!=GodWandItem.MODE_ATOMIC
                     || task.armed&&task.releasedAt<0&&!task.caster.isUsingItem();
             if ((!task.exploded && invalidCaster) || age >= AtomicSequence.END) {
+                if (task.exploded && task.caster.isAlive() && !task.caster.hasDisconnected()) {
+                    SAFE_LAND_UNTIL.put(task.caster.getUUID(), world.getGameTime() + 80);
+                    task.caster.fallDistance = 0;
+                }
                 broadcast(task, AtomicFxPayload.CANCEL); iterator.remove(); continue;
             }
             if(movementLocked(task.caster)) {
@@ -171,5 +191,5 @@ public final class AtomicManager {
         Services.NETWORK.sendToNearby(task.world, task.center, 256,
                 new AtomicFxPayload(task.caster.getId(), task.started, task.center.x, task.center.y, task.center.z, phase,task.releasedAt));
     }
-    public static void clearAllTasks() { TASKS.clear(); }
+    public static void clearAllTasks() { TASKS.clear(); SAFE_LAND_UNTIL.clear(); }
 }

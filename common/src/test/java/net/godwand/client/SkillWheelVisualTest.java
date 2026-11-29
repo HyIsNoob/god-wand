@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class SkillWheelVisualTest {
-    @Test void spritesAreSmallPixelArtWithNineDistinctSkillsAndThreeStates() throws Exception {
+    @Test void spritesAreSmallPixelArtWithTenDistinctSkillsAndThreeStates() throws Exception {
         try(var stream=getClass().getResourceAsStream("/assets/godwand/textures/gui/skill_wheel.png")) {
             assertNotNull(stream);
             var image=ImageIO.read(stream);
@@ -47,7 +47,7 @@ class SkillWheelVisualTest {
         }
     }
 
-    @Test void wheelUsesNineUnscaledSpritesWithSeparateHoverSelectionAndBoundedCooldown() throws Exception {
+    @Test void wheelUsesTenUnscaledSpritesWithSeparateHoverSelectionAndBoundedCooldown() throws Exception {
         var context=mock(GuiGraphics.class);
         List<int[]> sprites=new ArrayList<>(),fills=new ArrayList<>(),layers=new ArrayList<>();
         doAnswer(call -> {
@@ -77,5 +77,14 @@ class SkillWheelVisualTest {
         sprites.clear();fills.clear();layers.clear();SkillWheelScreen.drawWheel(context,5,5,new float[]{0,.5f,0,0,0,.35f,0,0,0,0});
         Path path=Path.of("build/previews/skill-wheel-draws.json");Files.createDirectories(path.getParent());
         Files.writeString(path,new com.google.gson.Gson().toJson(Map.of("sprites",sprites,"fills",fills,"layers",layers)));
+        // Page 2 with 11 skills draws only skill 10 at slot 0 (12 o'clock) on the fixed 10-sector ring.
+        sprites.clear();fills.clear();layers.clear();
+        SkillWheelScreen.drawWheel(context,10,10,new float[]{0,0,0,0,0,0,0,0,0,0,0.25f},0,1);
+        assertEquals(2,layers.size());
+        assertArrayEquals(new int[]{-112,-112,2240,0,224,224,2464,224},layers.get(0));
+        assertArrayEquals(new int[]{-112,-112,0,0,224,224,2464,224},layers.get(1));
+        assertEquals(1,sprites.size());
+        assertArrayEquals(new int[]{positions[0][0],positions[0][1],400,80,40,40,440,120},sprites.get(0));
+        assertEquals(2,fills.size());
     }
 }

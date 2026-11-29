@@ -152,9 +152,15 @@ final class GateModel {
             return uv;
         }
         interface Cell { void emit(Vec3[] p, double[] t); }
-        /** Hands the quad over whole when it spans at most 28 texels each way, else in a grid of cells that do (positions and texels interpolated). */
+        /** Hands the quad over whole when it spans at most 24 texels along each quad edge, else in a grid of cells that do (positions and texels interpolated). */
         static void cells(Vec3[] p, double[] t, Cell cell) {
-            int nu = Math.max(1, (int) Math.ceil(range(t, 0) / 28)), nv = Math.max(1, (int) Math.ceil(range(t, 1) / 28));
+            // Measure span along the actual quad edges (p0->p1 / p3->p2 for 'a', p0->p3 / p1->p2 for 'b')
+            // so rotated/transposed faces (e.g. top/bottom sill faces) subdivide the long axis instead of overflowing PIX_STONE.
+            double spanA = Math.max(Math.max(Math.abs(t[2] - t[0]), Math.abs(t[3] - t[1])),
+                    Math.max(Math.abs(t[4] - t[6]), Math.abs(t[5] - t[7])));
+            double spanB = Math.max(Math.max(Math.abs(t[6] - t[0]), Math.abs(t[7] - t[1])),
+                    Math.max(Math.abs(t[4] - t[2]), Math.abs(t[5] - t[3])));
+            int nu = Math.max(1, (int) Math.ceil(spanA / 24)), nv = Math.max(1, (int) Math.ceil(spanB / 24));
             if (nu == 1 && nv == 1) { cell.emit(p, t); return; }
             for (int i = 0; i < nu; i++) for (int j = 0; j < nv; j++) {
                 double[] a = {(double) i / nu, (double) (i + 1) / nu, (double) (i + 1) / nu, (double) i / nu}, b = {(double) j / nv, (double) j / nv, (double) (j + 1) / nv, (double) (j + 1) / nv};
@@ -394,7 +400,7 @@ final class GateModel {
 
         // ---- scroll hooks (tubes swept along a spiral in the gate plane) -----------------------------------------------
         void bigHook(int side) { hook(side * 7.8, 69.2, side * 3.4, 65.8, side > 0 ? 1 : -1, 1.1, .95, .26, 0); }
-        void smallHook(int side) { hook(side * 3.5, 5.2, side * .9, 8.6, side > 0 ? -1 : 1, 1.25, .52, .17, 0); }
+        void smallHook(int side) { hook(side * 3.5, 4.5, side * .9, 7.6, side > 0 ? -1 : 1, 1.25, .46, .16, 0); }
 
         /** Tube of radius r0 tapering to r1 along a spiral around (cx, cy) that starts at (px, py) and winds {@code turns} turns. */
         void hook(double cx, double cy, double px, double py, int dir, double turns, double r0, double r1, double z0) {

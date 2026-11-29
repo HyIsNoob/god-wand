@@ -36,8 +36,7 @@ public final class SpellDamage {
         if("all".equals(mode))return true;
         if("hostile".equals(mode))return living instanceof net.minecraft.world.entity.monster.Enemy;
         if(living instanceof net.minecraft.world.entity.OwnableEntity owned&&owned.getOwnerUUID()!=null)return false;
-        if(living.hasCustomName())return false;
-        // Only what a player has claimed (owner, 2026-11-20): villagers, golems and the rest are fair game.
+        // Only tamed pets and leashed mobs are spared; named mobs (including modded elites/bosses with custom names) take damage.
         return !(living instanceof net.minecraft.world.entity.Mob mob&&mob.isLeashed());
     }
 

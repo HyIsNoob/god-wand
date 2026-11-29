@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class SkillWheelVisualTest {
-    @Test void spritesAreSmallPixelArtWithNineDistinctSkillsAndThreeStates() throws Exception {
+    @Test void spritesAreSmallPixelArtWithTenDistinctSkillsAndThreeStates() throws Exception {
         try(var stream=getClass().getResourceAsStream("/assets/godwand/textures/gui/skill_wheel.png")) {
             assertNotNull(stream);
             var image=ImageIO.read(stream);
@@ -47,7 +47,7 @@ class SkillWheelVisualTest {
         }
     }
 
-    @Test void wheelUsesNineUnscaledSpritesWithSeparateHoverSelectionAndBoundedCooldown() throws Exception {
+    @Test void wheelUsesTenUnscaledSpritesWithSeparateHoverSelectionAndBoundedCooldown() throws Exception {
         var context=mock(GuiGraphics.class);
         List<int[]> sprites=new ArrayList<>(),fills=new ArrayList<>(),layers=new ArrayList<>();
         doAnswer(call -> {
@@ -72,7 +72,7 @@ class SkillWheelVisualTest {
             int[] a=sprites.get(mode);
             assertArrayEquals(new int[]{positions[mode][0],positions[mode][1],mode*40,mode==1?80:mode==5?40:0,40,40,400,120},a);
         }
-        assertEquals(4,fills.size(),"Both the selected skill and another cooling skill need separate bars");
+        assertEquals(4,fills.size(),"Each cooling skill needs its own bar");
         assertTrue(fills.stream().allMatch(a -> a[2]-a[0]<=28&&a[3]-a[1]<=3),"No opaque wheel plate or overflowing cooldown");
         sprites.clear();fills.clear();layers.clear();SkillWheelScreen.drawWheel(context,5,5,new float[]{0,.5f,0,0,0,.35f,0,0,0,0});
         Path path=Path.of("build/previews/skill-wheel-draws.json");Files.createDirectories(path.getParent());

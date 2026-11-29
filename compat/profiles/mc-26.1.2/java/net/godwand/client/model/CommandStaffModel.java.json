@@ -1,0 +1,25 @@
+{
+  "reason": "Modern Minecraft Model/RenderType API adapter",
+  "changes": [
+    {
+      "before": "import net.minecraft.client.renderer.LightTexture;\nimport net.minecraft.client.renderer.RenderType;\n",
+      "after": "import net.minecraft.client.renderer.rendertype.RenderType;\n"
+    },
+    {
+      "before": "public class CommandStaffModel extends Model {\n",
+      "after": "public class CommandStaffModel {\n"
+    },
+    {
+      "before": "    public CommandStaffModel(ModelPart root) {\n        super(RenderType::entityCutoutNoCull);\n        this.root = root;\n",
+      "after": "    public CommandStaffModel(ModelPart root) {\n        this.root = root;\n"
+    },
+    {
+      "before": "    @Override\n    public void renderToBuffer(PoseStack matrices, VertexConsumer vertexConsumer, int light, int overlay, int color) {\n",
+      "after": "    public void renderToBuffer(PoseStack matrices, VertexConsumer vertexConsumer, int light, int overlay, int color) {\n"
+    },
+    {
+      "before": "                renderQuads(matrices, emissive, BUTTON_QUADS[b], LightTexture.FULL_BRIGHT, overlay, glow, true);\n",
+      "after": "                renderQuads(matrices, emissive, BUTTON_QUADS[b], 0x00F000F0, overlay, glow, true);\n"
+    }
+  ]
+}

@@ -1,10 +1,10 @@
 # God Wand
 
-[Wiki, controls and guides](https://god-wand-wiki.vercel.app/)
+[Wiki, controls and guides](https://god-wand-wiki.vercel.app/) · **[Suggest your ideas](https://hyisnoob.featurebase.app)**
 
-**One wand. Nine skills. Choose the spell, charge it, and decide when to release.**
+**One wand. Ten skills. Choose the spell, charge it, and decide when to release.**
 
-Walk through mountains, pull enemies into a gravity orb, raise a drill from the ground, hold an Atomic blast until you are ready to let it go, draw a burning bow and fire Fuga's phoenix arrow, open a gate in the sky and rain light on an army, or crash a blue and a red orb together into Purple.
+Walk through mountains, pull enemies into a gravity orb, raise a drill from the ground, hold an Atomic blast until you are ready to let it go, draw a burning bow and fire Fuga's phoenix arrow, open a gate in the sky and rain light on an army, crash a blue and a red orb together into Purple, or command an armada of orbiting blocks in **Block Dominion** to soar on sculpted block wings and drop from the sky in a Meteor Dive.
 
 **⚠️ FLASH WARNING ⚠️**
 
@@ -16,11 +16,11 @@ I authorize **Mailegebai** to develop, publish, and monetize a port of **God Wan
 
 Original mod by **hyisnoob**. China Edition port by **Mailegebai**.
 
-Enjoying my mods? Consider supporting my work!
+Enjoying my mods? Have an idea for a new skill or wand?
 
-[Ko-fi](https://ko-fi.com/hyisnoob) or [Momo (Vietnamese)](https://drive.google.com/file/d/1C86kZ2Dm68TlNuiFgbo9ZFAUy3jghPGv/view?usp=sharing)
+**[Suggest your ideas](https://hyisnoob.featurebase.app)** · [Ko-fi](https://ko-fi.com/hyisnoob) · [Momo (Vietnamese)](https://drive.google.com/file/d/1C86kZ2Dm68TlNuiFgbo9ZFAUy3jghPGv/view?usp=sharing)
 
-## Nine skills
+## Ten skills
 
 ### 1\. Spatial Path
 
@@ -64,7 +64,21 @@ Two orbs, one in each hand.
 *   **Fire any other Red into a Blue:** a smaller Purple explodes on the spot.
 *   **Hold both buttons:** form a purple sphere in front of you, then let go to fire it straight ahead.
 
-Blue and Red each have their own cooldown; Purple puts both on cooldown. More on the [wiki](https://god-wand-wiki.vercel.app/).
+Blue and Red each have their own cooldown; Purple puts both on cooldown.
+
+### 10\. Block Dominion
+
+Lift and control up to 48 blocks around you — stone, iron, gold, obsidian, and more.
+
+*   **Turn on & gather:** Press **Shift + Left-click** to activate. Left-click a block to pull it into orbit, or left-click the air to rip up to 24 blocks from the ground, walls, or pillars around you.
+*   **Sky Pillar (Escape & Launchpad):** **Double-tap Shift** (with 4+ blocks) to raise a temporary stone column beneath your feet — up to 48 blocks high! Double-tap **Shift** again to stop at any height and perch on top (or again to recall the blocks), press **Space** to vault off, or **Double-tap Space** to pull the entire pillar straight into **Block Wings**.
+*   **Block Wings & Hero Landing:** **Double-tap Space** (with 6+ blocks) to form wings. Switch between Hover and Glide (**Shift + Space**), boost with **Ctrl** or **Space**, slash right through mobs as you fly past at high speed, rain blocks down (**Shift + Right-click**), or land with a shockwave that launches nearby ground blocks into the air.
+*   **Meteor Dive:** Look straight down while flying — your wings fold tighter the higher you dive, building through three impact tiers up to a huge volcanic **Cataclysm** slam.
+*   **Monolith Cage:** Left-click a mob (uses 8 blocks) to lock it in the air inside a stone cage (scaled to fit bosses and large mobs too), then skewer it from six angles with stone lances.
+*   **Block Shots, Volley & Shield:** Right-click to fire a block, hold right-click for a rapid volley, and let orbiting blocks automatically block hits (gently see-through in first-person view) and reflect arrows back — heavier hits break more blocks, and huge attacks can shatter your guard.
+*   **Safe Mode:** When terrain destruction is turned off, Block Dominion summons temporary blocks instead of breaking your world, leaves no craters, and vanishes cleanly when turned off.
+
+More on the [wiki](https://god-wand-wiki.vercel.app/). Have an idea? [Suggest it on Featurebase](https://hyisnoob.featurebase.app)!
 
 ### Cutscenes
 
@@ -76,15 +90,16 @@ Atomic, Fuga, Silent Gate and Purple each have their own cutscene and soundtrack
 *   **Aqua Heartia**
 *   **Shadow Blade**
 *   **Silent Witch Staff**
+*   **Command Staff** *(Requested by PiuPiu2097)*
 
-Choose one yourself, or use **AUTO** to switch with your skill: Aqua Heartia for Earth Drill and Stone Cannon, Shadow Blade for Atomic, Silent Witch Staff for Silent Gate, and Eclipse for the others.
+Choose one yourself, or use **AUTO** to switch with your skill: Aqua Heartia for Earth Drill and Stone Cannon, Shadow Blade for Atomic, Silent Witch Staff for Silent Gate, Command Staff for Block Dominion, and Eclipse for the others.
 
 ## Keep your builds and pets safe
 
 Destructive spells can change a large area. **Terrain destruction is enabled by default.**
 
-*   **One switch turns off terrain damage for every skill.** Each skill also has its own switch, and Earth Drill and Supernova can keep lifting blocks without leaving permanent damage.
-*   **Your pets are safe by default.** Spells don't hurt or push tamed animals, mobs with a name tag or mobs on a lead. Server owners can make spells hit everything, or monsters only.
+*   **One switch turns off terrain damage for every skill.** Each skill also has its own switch — Earth Drill and Supernova can keep lifting blocks without permanent damage, and Block Dominion switches to Safe Mode, summoning temporary blocks instead of breaking or placing blocks in your world.
+*   **Your pets are safe by default.** Spells don't hurt or push tamed animals or mobs on a lead. Server owners can make spells hit everything, or monsters only.
 *   **PvP can be turned off,** so spells never hurt other players.
 *   **Server owners can remove skills from the wand.** Removed skills disappear from the skill wheel and cannot be cast.
 
@@ -92,15 +107,19 @@ Damage, cooldowns and terrain ranges can be adjusted for each skill. Existing se
 
 ## Controls
 
-| Key                                                 | Action                                                |
-| --------------------------------------------------- | ----------------------------------------------------- |
-| <strong>Hold V</strong>                             | Choose a skill while holding the wand                 |
-| <strong>Right-click</strong>                        | Use the selected skill; hold to charge where required |
-| <strong>Left-click (Purple)</strong>                | Hold for Blue; hold with right-click for the Purple sphere |
-| <strong>K</strong>                                  | Choose a wand appearance, cutscenes, effects and sound |
-| <strong>Shift while Spatial Path is active</strong> | Use the temporary bridge                              |
-| <strong>Right-click while Silent Gate waits</strong> | Command the gate to fire                             |
-| <strong>Esc or F5 during a cutscene</strong>        | Skip its camera                                       |
+| Key | Action |
+| --- | --- |
+| <strong>Hold V</strong> | Choose a skill while holding the wand |
+| <strong>Right-click</strong> | Use the selected skill; hold to charge where required |
+| <strong>Left-click (Purple)</strong> | Hold for Blue; hold with right-click for the Purple sphere |
+| <strong>Shift + Left-click (Block Dominion)</strong> | Toggle Block Dominion on or off |
+| <strong>Left-click (Block Dominion)</strong> | Lift block, Earthen Surge (air), or Monolith Cage (mob) |
+| <strong>Double-tap Space (Block Dominion)</strong> | Spread / fold Block Wings (6+ blocks); Shift + Space toggles Hover/Glide |
+| <strong>Double-tap Shift (Block Dominion)</strong> | Raise, stop, or recall a Sky Pillar (4–48 blocks); Space vaults off, 2x Space launches Wings |
+| <strong>K</strong> | Wand appearance, cutscenes, HUD, controls guide, effects and sound |
+| <strong>Shift while Spatial Path is active</strong> | Use the temporary bridge |
+| <strong>Right-click while Silent Gate waits</strong> | Command the gate to fire |
+| <strong>Esc or F5 during a cutscene</strong> | Skip its camera |
 
 ## Crafting
 
@@ -115,13 +134,14 @@ Damage, cooldowns and terrain ranges can be adjusted for each skill. Existing se
 *   **Minecraft 1.20.1:** Fabric or Forge.
 *   Fabric requires **Fabric API**.
 *   Install God Wand on both your game and the server.
-*   An extra shaderpack is optional.
+*   An extra shaderpack is optional (Iris, Oculus and OptiFine shaders are supported).
 *   Cutscene animations work alongside animation mods such as Emotecraft, Better Combat and Not Enough Animations.
 
-## Contributors
+## Contributors & Community Thanks
 
-Special thanks to [KingIronMan2011](https://github.com/KingIronMan2011) for contributing Minecraft 26.1.2 version ports, Iris shader compatibility fixes, the mod icon and build improvements.
+*   [KingIronMan2011](https://github.com/KingIronMan2011) — Minecraft 26.1.2 ports, Iris shader fixes, mod icon and build improvements.
+*   **Dao Dan Retzbach (Wendigo)**, **phoenixminecraft908**, **PiuPiu2097** *(Command Staff idea)*, and everyone across CurseForge, GitHub, and TikTok — thank you for the detailed bug reports, feedback, and ideas!
 
-God Wand is created and maintained by hyisnoob.
+God Wand is created and maintained by **hyisnoob**. Share your ideas at [hyisnoob.featurebase.app](https://hyisnoob.featurebase.app).
 
 **Modpacks are welcome.**

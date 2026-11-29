@@ -66,7 +66,7 @@ class AtomicCraterTest {
         when(world.setBlock(any(),any(),anyInt())).thenAnswer(call -> {
             BlockPos pos=call.getArgument(0);int kind=Math.floorMod(pos.getX(),states.length);
             assertTrue(kind<12,"Only the unbreakable fixture must stay protected");
-            assertTrue(pos.getX()*pos.getX()+pos.getZ()*pos.getZ()>9);
+            assertTrue(pos.getX()*pos.getX()+pos.getZ()*pos.getZ()<=64);
             assertTrue(((net.minecraft.world.level.block.state.BlockState)call.getArgument(1)).isAir());
             removed.add(kind);return true;
         });
@@ -97,7 +97,6 @@ class AtomicCraterTest {
         when(world.setBlock(any(),any(),anyInt())).thenAnswer(call -> {
             BlockPos p=call.getArgument(0);
             assertTrue(p.getX()*p.getX()+p.getZ()*p.getZ()<=256);
-            assertTrue(p.getX()*p.getX()+p.getZ()*p.getZ()>9,"Caster pedestal was carved");
             assertTrue(writes.add(p.immutable()),"A block was carved twice");
             return true;
         });

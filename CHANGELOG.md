@@ -1,5 +1,53 @@
 # Changelog
 
+## [1.7.1]
+
+### New & Improved
+
+- **Command Staff** *(requested by PiuPiu2097)*: New wand skin with an animated Command Block — now the default for **Block Dominion** on **AUTO**.
+- **Sky Pillar (`2x Shift`)**: Raise a temporary stone column up to **48 blocks** beneath you; `2x Shift` again to stop or recall, `Space` to vault off, or `2x Space` to launch straight into **Block Wings**.
+- **Block Dominion polish**: Glowing edge-outline pulses (full 48/48 wings, shields, parries, Volley, Cage, Pillar), see-through blocks/shields in first person, grabbing blocks from walls & pillars, mob-scaled **Monolith Cage**, and auto-resuming flight after cutscenes.
+- **Flat "I am Atomic" crater**: Clean circular crater floor with no central pillar and safe landing.
+
+### Fixed
+
+- **Nether & dimensions**: Fixed Hero Landing / Meteor Dive shockwaves in the Nether and caves, plus Nether/End portal transitions in Block Dominion.
+- **Spatial Path & Silent Gate**: Blocked Phantoms and Evoker Fangs inside Spatial Path, allowed Spatial Bridge to step through grass/snow, and fixed gaps under Silent Gate.
+- **Shaders & performance**: Fixed invisible Blue/Red/Purple effects with shaders or reloads, idle Block Wings FPS drops, NeoForge 1.21.11 / 26.1.2 camera alignment, and duplicate hands with **Punchy!**.
+- **Combat & audio**: Removed name-tag immunity from `no_pets` (fixes invincible modded mobs/bosses; tamed pets and leashed mobs stay safe), polished skill switching/parry/PvP edge cases, and fixed Block Dominion surge audio playback.
+
+### Thanks
+
+Huge thanks to **Dao Dan Retzbach (Wendigo)**, **phoenixminecraft908**, **PiuPiu2097** *(Command Staff request)*, and all players across CurseForge, GitHub, and TikTok for the feedback, bug reports, and ideas!
+Got ideas or bug reports? Drop them at [hyisnoob.featurebase.app](https://hyisnoob.featurebase.app).
+
+## [1.7.0]
+
+### New skill: Block Dominion
+
+- **Take control of the blocks around you:** Press **Shift + Left-click** to turn Block Dominion on. Left-click a block to lift it into orbit around you, or left-click the air to pull up to 24 blocks out of the ground at once (up to 48 orbiting blocks by default).
+- **Block Wings:** **Double-tap Space** while you have at least 6 blocks to turn them into wings. Press **Shift + Space** to switch between Hover and Glide, hold **Ctrl** or **Space** to boost, or **Shift + Right-click** to rain blocks down from the sky. Flying past mobs at high speed slashes right through them with your wings.
+- **Hero Landing & Meteor Dive:** Touching down from flight sends a shockwave that throws nearby ground blocks up into the air before slamming them back down. Dive straight down from high up and your wings fold tighter as you build through three impact levels — all the way up to a huge volcanic **Cataclysm** crash.
+- **Monolith Cage:** Left-click a mob (uses 8 blocks) to trap it in the air inside a stone cage, then skewer it from six sides with stone lances.
+- **Block shots, volley & shield:** Right-click to fire a single block, or hold right-click for a rapid volley. Orbiting blocks also shield you from incoming hits and reflect projectiles back at the attacker — heavier hits break more blocks, and attacks stronger than your remaining blocks can break through your guard.
+- **Safe Mode when terrain damage is off:** If terrain destruction is disabled on your server, Block Dominion won't break or steal blocks from builds. It summons temporary blocks instead, leaves no craters, and makes them vanish cleanly when turned off.
+
+### Improvements
+
+- **Controls guide & HUD:** Added a small block counter in the bottom-right and a simple controls guide in the bottom-left (below chat). You can hide or show either one separately in the settings menu (**K**).
+- **Advancement & server options:** Added the **Sovereign of Stone** advancement, server settings for Block Dominion (damage, cooldown, max blocks, blast size, speed, and terrain damage), and `/godwand lock block_dominion`.
+- **Multiplayer & shaders:** Nearby players now feel ground-slam and meteor shockwaves based on distance, and Block Dominion works smoothly with Iris, Oculus, and OptiFine shaderpacks.
+- Includes all fixes and improvements from **1.6.3**.
+
+## [1.6.3]
+
+### Fixed
+
+- With a shaderpack, Fuga and Silent Gate could lose parts of their effects (missing layers, Fuga's bridge gone) when the mod's post effects were switched off or failed to load.
+- OptiFine shaders are now detected like Iris/Oculus shaderpacks.
+- Spatial Path no longer loses sand, gravel and other falling blocks: they used to fall as the path closed behind you instead of returning to their place.
+- Silent Gate is lighter on the CPU: its scene is built once per frame instead of once for each of its layers, so the barrage runs at a higher frame rate. It looks exactly the same.
+
 ## [1.6.2]
 
 ### Added

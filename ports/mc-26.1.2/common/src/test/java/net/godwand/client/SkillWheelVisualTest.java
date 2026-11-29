@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class SkillWheelVisualTest {
-    @Test void spritesAreSmallPixelArtWithNineDistinctSkillsAndThreeStates() throws Exception {
+    @Test void spritesAreSmallPixelArtWithTenDistinctSkillsAndThreeStates() throws Exception {
         try(var stream=getClass().getResourceAsStream("/assets/godwand/textures/gui/skill_wheel.png")) {
             assertNotNull(stream);
             var image=ImageIO.read(stream);
@@ -47,7 +47,7 @@ class SkillWheelVisualTest {
         }
     }
 
-    @Test void wheelUsesNineUnscaledSpritesWithSeparateHoverSelectionAndBoundedCooldown() throws Exception {
+    @Test void wheelUsesTenUnscaledSpritesWithSeparateHoverSelectionAndBoundedCooldown() throws Exception {
         var context=mock(GuiGraphicsExtractor.class);
         List<int[]> sprites=new ArrayList<>(),fills=new ArrayList<>(),layers=new ArrayList<>();
         doAnswer(call -> {

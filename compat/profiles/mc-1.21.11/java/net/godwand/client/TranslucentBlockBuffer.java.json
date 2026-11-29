@@ -1,0 +1,17 @@
+{
+  "reason": "Minecraft 1.21.11 RenderType/Sheets/VertexConsumer API adapter",
+  "changes": [
+    {
+      "before": "import net.minecraft.client.renderer.RenderType;",
+      "after": "import net.minecraft.client.renderer.rendertype.RenderType;"
+    },
+    {
+      "before": "        public VertexConsumer getBuffer(RenderType type) {\n            return new AlphaConsumer(delegate.getBuffer(Sheets.translucentCullBlockSheet()), alpha);\n        }",
+      "after": "        public VertexConsumer getBuffer(RenderType type) {\n            return new AlphaConsumer(delegate.getBuffer(Sheets.translucentBlockItemSheet()), alpha);\n        }"
+    },
+    {
+      "before": "        @Override\n        public VertexConsumer setNormal(float x, float y, float z) {\n            delegate.setNormal(x, y, z);\n            return this;\n        }\n\n        @Override\n        public void putBulkData(PoseStack.Pose pose, BakedQuad quad, float[] brightness, float red, float green, float blue,\n                                float alpha, int[] lights, int overlay, boolean readExistingColor) {\n            delegate.putBulkData(pose, quad, brightness, red, green, blue, alpha * alphaScale, lights, overlay, readExistingColor);\n        }",
+      "after": "        @Override\n        public VertexConsumer setNormal(float x, float y, float z) {\n            delegate.setNormal(x, y, z);\n            return this;\n        }\n\n        @Override\n        public VertexConsumer setLineWidth(float width) {\n            delegate.setLineWidth(width);\n            return this;\n        }\n\n        @Override\n        public VertexConsumer setColor(int argb) {\n            int a = (argb >>> 24) & 0xFF;\n            int na = Mth.clamp(Math.round(a * alphaScale), 1, 255);\n            delegate.setColor((na << 24) | (argb & 0x00FFFFFF));\n            return this;\n        }\n\n        @Override\n        public void putBulkData(PoseStack.Pose pose, BakedQuad quad, float[] brightness, float red, float green, float blue,\n                                float alpha, int[] lights, int overlay) {\n            delegate.putBulkData(pose, quad, brightness, red, green, blue, alpha * alphaScale, lights, overlay);\n        }"
+    }
+  ]
+}
