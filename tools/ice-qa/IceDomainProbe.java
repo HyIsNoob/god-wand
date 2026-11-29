@@ -1,0 +1,276 @@
+package net.godwand.qa;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.godwand.GodWandMod;
+import net.godwand.client.IceDomainRenderer;
+import net.godwand.config.GodWandConfig;
+import net.godwand.item.GodWandItem;
+import net.godwand.skill.IceDomainManager;
+import net.godwand.skill.IceDomainSequence;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+
+/**
+ * Development-only QA probe for Ice Domain:
+ * selects mode 11, spawns zombies + cow + target dummy + small pond & trees,
+ * right-clicks to cast, captures stills across all 7 cutscene shots (a-NNN) and domain play (d-NNN),
+ * hits a frozen zombie to verify instant shatter, cancels with sneak + right-click,
+ * and logs FPS per phase and max/avg quads per frame.
+ */
+public final class IceDomainProbe implements ClientModInitializer {
+    private static final int OX = 5000, OZ = 5000;
+    private static final int[] CUTSCENE_SHOTS = {12, 30, 50, 68, 84, 105, 128, 152, 165, 180, 192, 204, 222, 236, 250};
+    private static final int[] DOMAIN_SHOTS = {10, 30, 55, 85, 125};
+
+    private int ticks, stage, since, clickAt, ground;
+    private long cutFpsSum, cutFpsN, domFpsSum, domFpsN;
+    private int cutFpsMin = Integer.MAX_VALUE, domFpsMin = Integer.MAX_VALUE;
+    private long quadSum, quadN;
+    private int quadMax;
+    private boolean moved, shatteredTested, cancelledTested;
+    private UUID shatterZombie;
+    private final List<UUID> targets = new ArrayList<>();
+    private final Set<Integer> capturedCut = new HashSet<>();
+    private final Set<Integer> capturedDom = new HashSet<>();
+    private final String run = Long.toString(System.currentTimeMillis());
+
+    @Override
+    public void onInitializeClient() {
+        if (!Boolean.getBoolean("godwand.fuga.qa")) throw new IllegalStateException("QA flag required");
+        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+    }
+
+    private void grab(Minecraft c, String name) {
+        if (!Files.exists(c.gameDirectory.toPath().getParent().resolve("noshots"))) {
+            Screenshot.grab(c.gameDirectory, "ice-" + run + "/" + name + ".png", c.getMainRenderTarget(), m -> {});
+        }
+    }
+
+    private void buildScenicTestStage(net.minecraft.server.level.ServerLevel level) {
+        // Small reflective pond to the right-front so frozen water shows clearly in shots
+        for (int dx = 8; dx <= 20; dx++) {
+            for (int dz = 6; dz <= 18; dz++) {
+                if (Math.hypot(dx - 14, dz - 12) <= 6.2) {
+                    for (int dy = 1; dy <= 3; dy++) {
+                        level.setBlock(new BlockPos(OX + dx, ground - dy, OZ + dz), Blocks.WATER.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
+        // A few oak trees around the domain perimeter for crystal glazing & silhouette depth
+        int[][] treePos = {{-12, 14}, {18, 26}, {-18, 28}, {6, 32}};
+        var log = Blocks.OAK_LOG.defaultBlockState();
+        var leaves = Blocks.OAK_LEAVES.defaultBlockState();
+        for (int[] tp : treePos) {
+            int tx = OX + tp[0], tz = OZ + tp[1];
+            int ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, tx, tz);
+            for (int y = 0; y < 5; y++) level.setBlock(new BlockPos(tx, ty + y, tz), log, 2);
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    for (int y = 3; y <= 6; y++) {
+                        if (Math.abs(dx) + Math.abs(dz) + Math.max(0, y - 5) * 2 < 4) {
+                            BlockPos lp = new BlockPos(tx + dx, ty + y, tz + dz);
+                            if (level.getBlockState(lp).isAir()) level.setBlock(lp, leaves, 2);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private void tick(Minecraft c) {
+        var server = c.getSingleplayerServer();
+        if (c.player == null || c.level == null || server == null
+                || !c.gameDirectory.toPath().toAbsolutePath().normalize().endsWith(Path.of("build", "fuga-qa", "run"))) return;
+        c.options.pauseOnLostFocus = false;
+        if (Files.exists(c.gameDirectory.toPath().getParent().resolve("stop"))) { c.stop(); return; }
+        ticks++;
+
+        if (stage == 0 && !moved && ticks > 60 && c.screen == null) {
+            moved = true;
+            since = ticks;
+            server.submit(() -> {
+                var p = server.getPlayerList().getPlayer(c.player.getUUID());
+                p.setGameMode(GameType.CREATIVE);
+                p.connection.teleport(OX + 0.5, 100, OZ + 0.5, 0, 0);
+            }).join();
+        }
+
+        if (stage == 0 && moved && ticks - since > 160) {
+            c.getWindow().setWindowed(1280, 720);
+            c.options.framerateLimit().set(60);
+            c.options.renderDistance().set(8);
+            c.options.guiScale().set(2);
+            c.options.setCameraType(CameraType.FIRST_PERSON);
+            c.options.broadcastOptions();
+            GodWandConfig.CLIENT.iceCutscene = true;
+
+            server.submit(() -> {
+                var p = server.getPlayerList().getPlayer(c.player.getUUID());
+                var level = p.serverLevel();
+                p.setGameMode(GameType.CREATIVE);
+                level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false, server);
+                level.setDayTime(6000);
+                level.setWeatherParameters(60000, 0, false, false);
+                ground = level.getHeight(Heightmap.Types.WORLD_SURFACE, OX, OZ);
+                buildScenicTestStage(level);
+
+                // Spawn zombies, a cow, and an iron golem target dummy in front of caster
+                double[][] spawns = {
+                        {0, 8}, {-5, 12}, {5, 14}, {-2, 20}, {7, 22}, {-8, 18}
+                };
+                for (int i = 0; i < spawns.length; i++) {
+                    double sx = OX + spawns[i][0] + 0.5, sz = OZ + spawns[i][1] + 0.5;
+                    int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(sx), (int) Math.floor(sz));
+                    Mob m = (Mob) (i < 4 ? EntityType.ZOMBIE : i == 4 ? EntityType.COW : EntityType.IRON_GOLEM).create(level);
+                    m.setPos(sx, gy, sz);
+                    m.setPersistenceRequired();
+                    level.addFreshEntity(m);
+                    targets.add(m.getUUID());
+                    if (i == 0) shatterZombie = m.getUUID();
+                }
+
+                var wand = new ItemStack(GodWandMod.GOD_WAND_ITEM);
+                GodWandItem.setSkillMode(wand, GodWandItem.MODE_ICE_DOMAIN);
+                p.getInventory().setItem(0, wand);
+                p.getInventory().selected = 0;
+                p.getInventory().setItem(40, ItemStack.EMPTY);
+                p.connection.teleport(OX + 0.5, ground, OZ + 0.5, 0, 0);
+                p.inventoryMenu.broadcastChanges();
+            }).join();
+
+            c.player.getInventory().selected = 0;
+            c.player.connection.send(new ServerboundSetCarriedItemPacket(0));
+            try {
+                Files.createDirectories(c.gameDirectory.toPath().resolve("screenshots/ice-" + run));
+            } catch (java.io.IOException e) {
+                throw new RuntimeException(e);
+            }
+            stage = 1;
+            since = ticks;
+            System.out.println("ICE_QA SETUP run=" + run + " ground=" + ground + " targets=" + targets.size());
+        }
+
+        if (stage == 1 && ticks - since > 60 && GodWandItem.getSkillMode(c.player.getMainHandItem()) == GodWandItem.MODE_ICE_DOMAIN) {
+            stage = 2;
+            clickAt = ticks;
+            c.player.setYRot(0);
+            c.player.setXRot(0);
+            c.gameMode.useItem(c.player, InteractionHand.MAIN_HAND);
+            System.out.println("ICE_QA CAST");
+        }
+
+        if (stage != 2) return;
+        int age = ticks - clickAt;
+        if (age > 650) {
+            finish(c);
+            return;
+        }
+
+        int fps = c.getFps();
+        int quads = IceDomainRenderer.lastQuads();
+        if (quads > 0) {
+            quadSum += quads;
+            quadN++;
+            quadMax = Math.max(quadMax, quads);
+        }
+
+        if (age < IceDomainSequence.CUTSCENE_TICKS) {
+            if (ticks % 4 == 0 && fps > 0) {
+                cutFpsSum += fps;
+                cutFpsN++;
+                cutFpsMin = Math.min(cutFpsMin, fps);
+            }
+            for (int shot : CUTSCENE_SHOTS) {
+                if (age >= shot && capturedCut.add(shot)) {
+                    grab(c, String.format(Locale.ROOT, "a-%03d", shot));
+                    System.out.printf(Locale.ROOT, "ICE_QA SHOT a-%03d fps=%d quads=%d%n", shot, fps, quads);
+                }
+            }
+            if (age == 175) {
+                server.submit(() -> {
+                    var p = server.getPlayerList().getPlayer(c.player.getUUID());
+                    var lvl = p.serverLevel();
+                    int frozenCount = 0;
+                    for (UUID u : targets) {
+                        var e = lvl.getEntity(u);
+                        if (e instanceof net.minecraft.world.entity.LivingEntity l && IceDomainManager.frozen(l)) frozenCount++;
+                    }
+                    System.out.println("ICE_QA WAVE_FROZEN count=" + frozenCount + "/" + targets.size()
+                            + " locked=" + IceDomainManager.movementLocked(p) + " invuln=" + IceDomainManager.invulnerable(p));
+                }).join();
+            }
+        } else {
+            int domAge = age - IceDomainSequence.CUTSCENE_TICKS;
+            if (ticks % 4 == 0 && fps > 0) {
+                domFpsSum += fps;
+                domFpsN++;
+                domFpsMin = Math.min(domFpsMin, fps);
+            }
+            // Look slightly down at the frozen field & mobs during domain stills
+            if (domAge == 5) {
+                c.player.setYRot(0);
+                c.player.setXRot(12);
+            }
+            // Test instant shatter on the first frozen zombie at domain tick 45
+            if (!shatteredTested && domAge >= 45) {
+                shatteredTested = true;
+                server.submit(() -> {
+                    var p = server.getPlayerList().getPlayer(c.player.getUUID());
+                    var lvl = p.serverLevel();
+                    var z = lvl.getEntity(shatterZombie);
+                    if (z instanceof net.minecraft.world.entity.LivingEntity living) {
+                        boolean wasFrozen = IceDomainManager.frozen(living);
+                        living.hurt(lvl.damageSources().playerAttack(p), 1.0f);
+                        System.out.println("ICE_QA SHATTER wasFrozen=" + wasFrozen + " deadAfter1Dmg=" + !living.isAlive());
+                    }
+                }).join();
+                grab(c, "d-048-shatter");
+            }
+            for (int shot : DOMAIN_SHOTS) {
+                if (domAge >= shot && capturedDom.add(shot)) {
+                    grab(c, String.format(Locale.ROOT, "d-%03d", shot));
+                    System.out.printf(Locale.ROOT, "ICE_QA SHOT d-%03d fps=%d quads=%d%n", shot, fps, quads);
+                }
+            }
+            // Test sneak + right-click cancel at domain tick 110
+            if (!cancelledTested && domAge >= 110) {
+                cancelledTested = true;
+                server.submit(() -> {
+                    var p = server.getPlayerList().getPlayer(c.player.getUUID());
+                    p.setShiftKeyDown(true);
+                    boolean ok = IceDomainManager.click(p, InteractionHand.MAIN_HAND);
+                    p.setShiftKeyDown(false);
+                    System.out.println("ICE_QA CANCEL ok=" + ok);
+                }).join();
+            }
+            if (domAge >= 145) {
+                finish(c);
+            }
+        }
+    }
+
+    private void finish(Minecraft c) {
+        System.out.printf(Locale.ROOT, "ICE_QA SUMMARY cutFpsAvg=%.1f cutFpsMin=%d domFpsAvg=%.1f domFpsMin=%d quadsAvg=%.0f quadsMax=%d run=%s%n",
+                cutFpsN == 0 ? 0 : cutFpsSum / (double) cutFpsN, cutFpsMin == Integer.MAX_VALUE ? 0 : cutFpsMin,
+                domFpsN == 0 ? 0 : domFpsSum / (double) domFpsN, domFpsMin == Integer.MAX_VALUE ? 0 : domFpsMin,
+                quadN == 0 ? 0 : quadSum / (double) quadN, quadMax, run);
+        System.out.println("ICE_QA DONE");
+        c.stop();
+    }
+}

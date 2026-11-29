@@ -1,0 +1,1 @@
+{"required":true,"package":"net.godwand.iceqa.mixin","compatibilityLevel":"JAVA_21","client":["IceQaFocusMixin"],"injectors":{"defaultRequire":1}}
