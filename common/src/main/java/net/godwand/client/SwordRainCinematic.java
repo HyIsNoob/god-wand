@@ -177,7 +177,8 @@ public final class SwordRainCinematic {
                 return look(o, g.p().add(0, CLOUD_BASE + 15 + (CLOUD_TOP + 25 - CLOUD_BASE) * m, 0).add(lean));
             }),
             // 9. Close by the ground as it is about to land: 開天.
-            new Cut("F3 開天", F3, F4, .85, (g, u, t) -> look(g.above(g.p().add(g.home().scale(22 - 3 * u)).add(0, 10, 0), 9), SwordRainDraw.giantTip(g.f()))),
+            // A little further back than it was (owner, 2026-11-29: "too close, a bit further is ok").
+            new Cut("F3 開天", F3, F4, .85, (g, u, t) -> look(g.above(g.p().add(g.home().scale(28 - 3 * u)).add(0, 12, 0), 10), SwordRainDraw.giantTip(g.f()))),
             // 10. Skimming the ground: thrown back low along the land by the blast, gliding on as the other two land in turn.
             new Cut("F4 skimming the ground", F4, FINALE - 4, 1.1, (g, u, t) -> {
                 double k = thrown(t, F4, 22);

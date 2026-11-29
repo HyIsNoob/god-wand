@@ -144,6 +144,13 @@ public final class SwordRainManager {
     private static void cancelled(Task task) {
         broadcast(task, SwordRainPayload.CANCEL, new int[0], new double[0]);
         if (task.phase != Phase.BUILD) cooldown(task);
+        // Called off mid-air: set the caster back down where they cast from (owner, 2026-11-29), with no fall to take.
+        var p = task.caster;
+        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.serverLevel() == task.world) {
+            p.setDeltaMovement(Vec3.ZERO);
+            p.fallDistance = 0;
+            p.connection.teleport(task.anchor.x, task.anchor.y, task.anchor.z, p.getYRot(), p.getXRot());
+        }
     }
 
     private static void cooldown(Task task) {

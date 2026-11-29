@@ -104,7 +104,7 @@ public class GodWandForgeClientMod {
         @SubscribeEvent
         public static void onRenderHand(net.minecraftforge.client.event.RenderHandEvent event) {
             if(net.godwand.client.AtomicCinematic.active()||net.godwand.client.FugaCinematic.active()||net.godwand.client.SilentGateCinematic.active()||net.godwand.client.PurpleCinematic.active())event.setCanceled(true);
-            if(net.godwand.client.AtomicCinematic.active()||net.godwand.client.FugaCinematic.active()||net.godwand.client.SwordRainCinematic.active()||net.godwand.client.PurpleCinematic.active())event.setCanceled(true);
+            if(net.godwand.client.SwordRainCinematic.hidesHand())event.setCanceled(true);  // its WAIT and aftermath too, as the mixin does on the other loaders
         }
 
         private static final org.joml.Matrix4f LEVEL_POSE = new org.joml.Matrix4f();
