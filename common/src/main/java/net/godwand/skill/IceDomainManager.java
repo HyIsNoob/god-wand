@@ -29,21 +29,23 @@ public final class IceDomainManager {
     interface Sender { void send(ServerLevel level, Vec3 pos, CustomPacketPayload payload); }
     static Sender sender = (level, pos, payload) -> Services.NETWORK.sendToNearby(level, pos, 256, payload);
 
-    /** Seam to IceFrost (Task 4); tests can stub this without a world. */
+    /** Seam to IceFrost; tests can stub this without a world. */
     interface Frost {
-        void reach(ServerLevel level, BlockPos centre, int radiusBlocks, double age);
-        void thawOutside(ServerLevel level, BlockPos centre, int radiusBlocks);
+        void reach(ServerLevel level, BlockPos centre, int radiusBlocks, double age, UUID casterId);
+        void thawOutside(ServerLevel level, BlockPos centre, int radiusBlocks, UUID casterId);
         void thawAll(ServerLevel level, UUID caster);
         void permanentClusters(ServerLevel level, BlockPos castSite, int count);
+        void tickThaw(ServerLevel level);
     }
 
-    static final Frost NOOP_FROST = new Frost() {
-        @Override public void reach(ServerLevel level, BlockPos centre, int radiusBlocks, double age) {}
-        @Override public void thawOutside(ServerLevel level, BlockPos centre, int radiusBlocks) {}
-        @Override public void thawAll(ServerLevel level, UUID caster) {}
-        @Override public void permanentClusters(ServerLevel level, BlockPos castSite, int count) {}
+    static final Frost LIVE_FROST = new Frost() {
+        @Override public void reach(ServerLevel level, BlockPos centre, int radiusBlocks, double age, UUID casterId) { IceFrost.reach(level, centre, radiusBlocks, age, casterId); }
+        @Override public void thawOutside(ServerLevel level, BlockPos centre, int radiusBlocks, UUID casterId) { IceFrost.thawOutside(level, centre, radiusBlocks, casterId); }
+        @Override public void thawAll(ServerLevel level, UUID caster) { IceFrost.thawAll(level, caster); }
+        @Override public void permanentClusters(ServerLevel level, BlockPos castSite, int count) { IceFrost.permanentClusters(level, castSite, count); }
+        @Override public void tickThaw(ServerLevel level) { IceFrost.tickThaw(level); }
     };
-    static Frost frost = NOOP_FROST;
+    static Frost frost = LIVE_FROST;
 
     /** Pure bookkeeping for frozen entities so unit tests can verify overlap, compression, and release without a world. */
     static final class FreezeBook {
@@ -320,7 +322,7 @@ public final class IceDomainManager {
                     freezeByWave(task, age);
                 }
                 if (age >= IceDomainSequence.WAVE_START) {
-                    frost.reach(world, BlockPos.containing(task.castSite), task.radiusBlocks, age);
+                    frost.reach(world, BlockPos.containing(task.castSite), task.radiusBlocks, age, task.caster.getUUID());
                 }
                 if (!task.clustersPlaced && age >= IceDomainSequence.CROWN_BURST) {
                     task.clustersPlaced = true;
@@ -337,8 +339,8 @@ public final class IceDomainManager {
                 }
                 task.centre = task.caster.position();
                 BlockPos centerPos = BlockPos.containing(task.centre);
-                frost.reach(world, centerPos, task.radiusBlocks, age);
-                frost.thawOutside(world, centerPos, task.radiusBlocks);
+                frost.reach(world, centerPos, task.radiusBlocks, age, task.caster.getUUID());
+                frost.thawOutside(world, centerPos, task.radiusBlocks, task.caster.getUUID());
                 tickDomainAura(task, age);
             }
 
@@ -361,6 +363,9 @@ public final class IceDomainManager {
 
         // 3. Tick every frozen entity in this world (even after domain ends or chunk unloads)
         tickFrozenEntities(world, now);
+
+        // 4. Drain gradual frost thaw queue
+        frost.tickThaw(world);
     }
 
     public static void clearAllTasks() {

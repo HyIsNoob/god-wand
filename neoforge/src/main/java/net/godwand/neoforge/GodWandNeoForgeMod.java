@@ -320,6 +320,7 @@ public class GodWandNeoForgeMod {
         for (ServerLevel level : event.getServer().getAllLevels()) {
             SpatialBridge.clearVisuals(level);
             SpatialDisplacementManager.emergencyRestoreAll(level);
+            net.godwand.skill.IceFrost.restoreJournal(level);
         }
     }
 
@@ -327,12 +328,14 @@ public class GodWandNeoForgeMod {
         SpatialDisplacementManager.clearRuntimeState();
         SpatialBridge.resetRuntime();
         SpatialPathWalker.resetRuntime();
+        net.godwand.skill.IceFrost.clearRuntime();
     }
 
     private void onLevelLoad(LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level) {
             DisplacementPersistentState state = DisplacementPersistentState.getServerState(level);
             state.restoreAndCleanup(level);
+            net.godwand.skill.IceFrost.restoreJournal(level);
         }
     }
 }

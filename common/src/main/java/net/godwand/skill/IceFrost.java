@@ -1,0 +1,455 @@
+package net.godwand.skill;
+
+import net.godwand.GodWandMod;
+import net.godwand.config.GodWandConfig;
+import net.godwand.spatial.SpatialDisplacementManager;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+import java.util.*;
+
+/**
+ * Server terrain engine for Ice Domain: thick temporary snow layers into air/replaceable plants,
+ * 3-deep frozen water, persistent crash-safe restoration journal, gradual glittering thaw,
+ * and optional permanent crystal clusters at the cast site.
+ */
+public final class IceFrost {
+    private IceFrost() {}
+
+    public static final int BUDGET_PER_TICK = 1500;
+    public static final int WATER_FREEZE_DEPTH = 3;
+    public static final int SNOW_LAYERS = 4;
+    private static final UUID DEFAULT_CASTER = new UUID(0L, 0L);
+    private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+
+    // ---- Pure testable data types & planners ----
+
+    enum Kind { AIR, REPLACEABLE, SOLID, WATER, LAVA, BLOCK_ENTITY, PROTECTED }
+    enum Placement { SNOW_4, ICE }
+    record Cell(int y, Kind kind, Object state) {}
+    record BlockEdit(BlockPos pos, Placement placement) {}
+    record ClusterSpec(BlockPos base, int height, double leanX, double leanZ) {}
+
+    /**
+     * Plans temporary frost placements for one vertical column (cells ordered bottom-to-top).
+     * Never replaces a solid block, block entity, lava, or protected block.
+     */
+    static List<BlockEdit> planColumn(int x, int z, List<Cell> ascendingCells) {
+        if (ascendingCells == null || ascendingCells.isEmpty()) return List.of();
+        int top = ascendingCells.size() - 1;
+        // Scan down from top through air and replaceable plants to find the supporting block.
+        int supportIdx = top;
+        while (supportIdx >= 0 && (ascendingCells.get(supportIdx).kind() == Kind.AIR
+                || ascendingCells.get(supportIdx).kind() == Kind.REPLACEABLE)) {
+            supportIdx--;
+        }
+        if (supportIdx < 0) return List.of();
+        Cell support = ascendingCells.get(supportIdx);
+        return switch (support.kind()) {
+            case LAVA, BLOCK_ENTITY, PROTECTED -> List.of();
+            case WATER -> {
+                List<BlockEdit> out = new ArrayList<>(WATER_FREEZE_DEPTH);
+                for (int d = 0; d < WATER_FREEZE_DEPTH && supportIdx - d >= 0; d++) {
+                    Cell c = ascendingCells.get(supportIdx - d);
+                    if (c.kind() != Kind.WATER) break;
+                    out.add(new BlockEdit(new BlockPos(x, c.y(), z), Placement.ICE));
+                }
+                yield out;
+            }
+            case SOLID -> {
+                int aboveIdx = supportIdx + 1;
+                if (aboveIdx >= ascendingCells.size()) yield List.of();
+                Cell above = ascendingCells.get(aboveIdx);
+                if (above.kind() == Kind.AIR || above.kind() == Kind.REPLACEABLE) {
+                    yield List.of(new BlockEdit(new BlockPos(x, above.y(), z), Placement.SNOW_4));
+                }
+                yield List.of();
+            }
+            default -> List.of();
+        };
+    }
+
+    /** Shared multi-caster journal: records a position's original state once and releases it only when no caster still owns it. */
+    static final class Journal<S> {
+        private final Map<Long, S> originals = new LinkedHashMap<>();
+        private final Map<Long, Set<UUID>> owners = new LinkedHashMap<>();
+
+        boolean record(long posLong, S original, UUID casterId) {
+            owners.computeIfAbsent(posLong, k -> new LinkedHashSet<>()).add(casterId);
+            if (originals.containsKey(posLong)) return false;
+            originals.put(posLong, original);
+            return true;
+        }
+
+        S original(long posLong) { return originals.get(posLong); }
+        boolean contains(long posLong) { return originals.containsKey(posLong); }
+        int size() { return originals.size(); }
+
+        Map<Long, S> releaseOutside(BlockPos centre, int radiusBlocks, UUID casterId) {
+            double rSq = (double) radiusBlocks * radiusBlocks;
+            Map<Long, S> released = new LinkedHashMap<>();
+            for (var it = owners.entrySet().iterator(); it.hasNext();) {
+                var e = it.next();
+                if (!e.getValue().contains(casterId)) continue;
+                BlockPos p = BlockPos.of(e.getKey());
+                double dx = p.getX() - centre.getX(), dz = p.getZ() - centre.getZ();
+                if (dx * dx + dz * dz <= rSq) continue;
+                e.getValue().remove(casterId);
+                if (e.getValue().isEmpty()) {
+                    it.remove();
+                    S orig = originals.remove(e.getKey());
+                    if (orig != null) released.put(e.getKey(), orig);
+                }
+            }
+            return released;
+        }
+
+        Map<Long, S> releaseAll(UUID casterId) {
+            Map<Long, S> released = new LinkedHashMap<>();
+            for (var it = owners.entrySet().iterator(); it.hasNext();) {
+                var e = it.next();
+                if (!e.getValue().remove(casterId)) continue;
+                if (e.getValue().isEmpty()) {
+                    it.remove();
+                    S orig = originals.remove(e.getKey());
+                    if (orig != null) released.put(e.getKey(), orig);
+                }
+            }
+            return released;
+        }
+
+        Map<Long, S> drainAll() {
+            Map<Long, S> out = new LinkedHashMap<>(originals);
+            originals.clear();
+            owners.clear();
+            return out;
+        }
+    }
+
+    /** Plans permanent ice spire clusters at the cast site: 8..20 blocks tall, distance (3, 24], none when terrain damage is off. */
+    static List<ClusterSpec> planClusters(BlockPos castSite, int count, boolean terrainAllowed, long seed) {
+        if (!terrainAllowed || count <= 0 || castSite == null) return List.of();
+        Random rng = new Random(seed * 0x9E3779B97F4A7C15L ^ castSite.asLong());
+        List<ClusterSpec> out = new ArrayList<>(count);
+        double baseAngle = rng.nextDouble() * Math.PI * 2.0;
+        for (int i = 0; i < count; i++) {
+            double angle = baseAngle + i * (Math.PI * 2.0 / count) + (rng.nextDouble() - 0.5) * 0.45;
+            double dist = 6.5 + rng.nextDouble() * 16.5; // strictly within (3, 24]
+            int bx = castSite.getX() + (int) Math.round(Math.cos(angle) * dist);
+            int bz = castSite.getZ() + (int) Math.round(Math.sin(angle) * dist);
+            int height = 8 + rng.nextInt(13); // 8..20 inclusive
+            double leanMag = 0.12 + rng.nextDouble() * 0.22;
+            double leanX = Math.cos(angle) * leanMag;
+            double leanZ = Math.sin(angle) * leanMag;
+            out.add(new ClusterSpec(new BlockPos(bx, castSite.getY(), bz), height, leanX, leanZ));
+        }
+        return out;
+    }
+
+    // ---- World-side runtime state ----
+
+    private static final class WorldFrost {
+        final Journal<BlockState> journal = new Journal<>();
+        /** Positions queued for gradual glittering thaw (posLong -> original BlockState). */
+        final LinkedHashMap<Long, BlockState> thawQueue = new LinkedHashMap<>();
+        /** Per-caster columns already frosted (packed (x << 32) | (z & 0xFFFFFFFFL)) to avoid re-scanning unchanged columns every tick. */
+        final Map<UUID, Set<Long>> frostedColumns = new HashMap<>();
+    }
+
+    private static final Map<ServerLevel, WorldFrost> WORLDS = new IdentityHashMap<>();
+    private static long budgetTick = Long.MIN_VALUE;
+    private static int budgetLeft;
+
+    private static WorldFrost worldFrost(ServerLevel level) {
+        return WORLDS.computeIfAbsent(level, w -> new WorldFrost());
+    }
+
+    private static int budget(ServerLevel level) {
+        long now = level.getGameTime();
+        if (now != budgetTick) {
+            budgetTick = now;
+            budgetLeft = BUDGET_PER_TICK;
+        }
+        return budgetLeft;
+    }
+
+    private static long colKey(int x, int z) {
+        return ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+    }
+
+    // ---- Public world API ----
+
+    public static void reach(ServerLevel level, BlockPos centre, int radiusBlocks, double age) {
+        reach(level, centre, radiusBlocks, age, DEFAULT_CASTER);
+    }
+
+    public static void reach(ServerLevel level, BlockPos centre, int radiusBlocks, double age, UUID casterId) {
+        if (level == null || centre == null || radiusBlocks <= 0) return;
+        int avail = budget(level);
+        if (avail <= 0) return;
+
+        double waveR = age < IceDomainSequence.CUTSCENE_TICKS
+                ? IceDomainSequence.waveRadius(age, radiusBlocks)
+                : radiusBlocks;
+        if (waveR < 0.5) return;
+
+        WorldFrost wf = worldFrost(level);
+        Set<Long> done = wf.frostedColumns.computeIfAbsent(casterId, k -> new HashSet<>());
+        IceFrostState persistent = IceFrostState.get(level);
+        BlockState snow4 = Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, SNOW_LAYERS);
+        BlockState ice = Blocks.ICE.defaultBlockState();
+
+        int maxR = (int) Math.ceil(waveR);
+        double waveRSq = waveR * waveR;
+        int cx = centre.getX(), cz = centre.getZ();
+
+        // Expand outward in concentric rings so frost spreads radially from the caster.
+        for (int r = 0; r <= maxR && avail > 0; r++) {
+            for (int dx = -r; dx <= r && avail > 0; dx++) {
+                int dzMax = r;
+                for (int side = 0; side < 2 && avail > 0; side++) {
+                    int dz = (Math.abs(dx) == r) ? (side == 0 ? -r : r) : (side == 0 ? -dzMax : dzMax);
+                    if (Math.abs(dx) == r && side == 1) break;
+                    if (Math.abs(dx) == r) {
+                        for (int zOff = -r; zOff <= r && avail > 0; zOff++) {
+                            avail = frostColumn(level, wf, persistent, done, casterId, cx + dx, cz + zOff,
+                                    dx * dx + zOff * zOff, waveRSq, snow4, ice, avail);
+                        }
+                    } else {
+                        if (side == 1 && dz == 0) break;
+                        avail = frostColumn(level, wf, persistent, done, casterId, cx + dx, cz + dz,
+                                dx * dx + dz * dz, waveRSq, snow4, ice, avail);
+                    }
+                }
+            }
+        }
+        budgetLeft = avail;
+    }
+
+    private static int frostColumn(ServerLevel level, WorldFrost wf, IceFrostState persistent, Set<Long> done,
+                                   UUID casterId, int x, int z, double distSq, double waveRSq,
+                                   BlockState snow4, BlockState ice, int avail) {
+        if (avail <= 0 || distSq > waveRSq) return avail;
+        long ck = colKey(x, z);
+        if (done.contains(ck)) return avail;
+        if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) return avail;
+        done.add(ck);
+
+        int surfaceY = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+        int minY = Math.max(level.getMinBuildHeight(), surfaceY - 8);
+        int maxY = Math.min(level.getMaxBuildHeight() - 1, surfaceY + 1);
+        List<Cell> cells = new ArrayList<>(maxY - minY + 1);
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (int y = minY; y <= maxY; y++) {
+            cursor.set(x, y, z);
+            BlockState s = level.getBlockState(cursor);
+            cells.add(new Cell(y, classify(level, cursor, s), s));
+        }
+        List<BlockEdit> edits = planColumn(x, z, cells);
+        for (BlockEdit edit : edits) {
+            if (avail <= 0) break;
+            BlockPos pos = edit.pos();
+            if (!level.isInWorldBounds(pos)) continue;
+            if (SpatialDisplacementManager.isPositionDisplaced(level.dimension(), pos)) continue;
+            BlockState current = level.getBlockState(pos);
+            // If this position was queued to thaw, cancel its pending thaw and reclaim it.
+            BlockState queuedOrig = wf.thawQueue.remove(pos.asLong());
+            BlockState original = queuedOrig != null ? queuedOrig : current;
+            wf.journal.record(pos.asLong(), original, casterId);
+            persistent.putIfAbsent(pos.asLong(), original);
+
+            BlockState target = edit.placement() == Placement.ICE ? ice : snow4;
+            if (!current.equals(target)) {
+                level.setBlock(pos, target, FLAGS);
+                avail--;
+            }
+        }
+        return avail;
+    }
+
+    private static Kind classify(ServerLevel level, BlockPos pos, BlockState state) {
+        if (SpatialDisplacementManager.isPositionDisplaced(level.dimension(), pos)) return Kind.PROTECTED;
+        if (state.isAir()) return Kind.AIR;
+        if (state.hasBlockEntity()) return Kind.BLOCK_ENTITY;
+        var fluid = state.getFluidState();
+        if (!fluid.isEmpty()) {
+            if (fluid.is(FluidTags.LAVA)) return Kind.LAVA;
+            if (fluid.is(FluidTags.WATER) && state.is(Blocks.WATER)) return Kind.WATER;
+            return Kind.PROTECTED;
+        }
+        if (state.is(Blocks.BEDROCK) || state.is(Blocks.BARRIER) || state.is(Blocks.END_PORTAL)
+                || state.is(Blocks.END_PORTAL_FRAME) || state.is(Blocks.COMMAND_BLOCK)) {
+            return Kind.PROTECTED;
+        }
+        if (state.getBlock() instanceof DoublePlantBlock) return Kind.PROTECTED;
+        if (state.canBeReplaced() || state.is(BlockTags.SMALL_FLOWERS)) {
+            return Kind.REPLACEABLE;
+        }
+        return Kind.SOLID;
+    }
+
+    public static void thawOutside(ServerLevel level, BlockPos centre, int radiusBlocks) {
+        thawOutside(level, centre, radiusBlocks, DEFAULT_CASTER);
+    }
+
+    public static void thawOutside(ServerLevel level, BlockPos centre, int radiusBlocks, UUID casterId) {
+        if (level == null || centre == null) return;
+        WorldFrost wf = WORLDS.get(level);
+        if (wf == null) return;
+
+        // Also forget column cache entries outside the radius so walking back re-frosts them.
+        Set<Long> done = wf.frostedColumns.get(casterId);
+        if (done != null && !done.isEmpty()) {
+            double rSq = (double) radiusBlocks * radiusBlocks;
+            done.removeIf(ck -> {
+                int x = (int) (ck >> 32);
+                int z = (int) (long) ck;
+                double dx = x - centre.getX(), dz = z - centre.getZ();
+                return dx * dx + dz * dz > rSq;
+            });
+        }
+
+        Map<Long, BlockState> released = wf.journal.releaseOutside(centre, radiusBlocks, casterId);
+        if (!released.isEmpty()) {
+            wf.thawQueue.putAll(released);
+        }
+        drainThaw(level, wf);
+    }
+
+    public static void thawAll(ServerLevel level, UUID caster) {
+        if (level == null) return;
+        WorldFrost wf = WORLDS.get(level);
+        if (wf == null) return;
+        UUID key = caster == null ? DEFAULT_CASTER : caster;
+        wf.frostedColumns.remove(key);
+        Map<Long, BlockState> released = wf.journal.releaseAll(key);
+        if (!released.isEmpty()) {
+            wf.thawQueue.putAll(released);
+        }
+    }
+
+    /** Called once per world tick so queued gradual thaws keep draining smoothly after a domain ends. */
+    public static void tickThaw(ServerLevel level) {
+        if (level == null) return;
+        WorldFrost wf = WORLDS.get(level);
+        if (wf == null || wf.thawQueue.isEmpty()) return;
+        drainThaw(level, wf);
+    }
+
+    private static void drainThaw(ServerLevel level, WorldFrost wf) {
+        int avail = budget(level);
+        if (avail <= 0 || wf.thawQueue.isEmpty()) return;
+        IceFrostState persistent = IceFrostState.get(level);
+        int scan = avail * 4;
+        var iceParticle = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ICE.defaultBlockState());
+
+        for (var it = wf.thawQueue.entrySet().iterator(); avail > 0 && scan-- > 0 && it.hasNext();) {
+            var e = it.next();
+            long posLong = e.getKey();
+            BlockPos pos = BlockPos.of(posLong);
+            if (!level.isInWorldBounds(pos)) {
+                it.remove();
+                persistent.remove(posLong);
+                continue;
+            }
+            if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) continue;
+            it.remove();
+            BlockState orig = e.getValue();
+            BlockState cur = level.getBlockState(pos);
+            if (cur.is(Blocks.SNOW) || cur.is(Blocks.ICE)) {
+                level.setBlock(pos, orig, FLAGS);
+                if ((posLong & 31L) == 0L) {
+                    level.sendParticles(iceParticle, pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5,
+                            3, 0.25, 0.15, 0.25, 0.06);
+                }
+                avail--;
+            }
+            persistent.remove(posLong);
+        }
+        budgetLeft = avail;
+    }
+
+    /** Restores every journaled frost block immediately (world load crash-recovery and server shutdown). */
+    public static void restoreJournal(ServerLevel level) {
+        if (level == null) return;
+        Map<Long, BlockState> all = new LinkedHashMap<>();
+        WorldFrost wf = WORLDS.remove(level);
+        if (wf != null) {
+            all.putAll(wf.thawQueue);
+            all.putAll(wf.journal.drainAll());
+        }
+        IceFrostState persistent = IceFrostState.get(level);
+        all.putAll(persistent.snapshotAndClear());
+        if (all.isEmpty()) return;
+
+        int restored = 0;
+        for (var e : all.entrySet()) {
+            BlockPos pos = BlockPos.of(e.getKey());
+            if (!level.isInWorldBounds(pos)) continue;
+            BlockState cur = level.getBlockState(pos);
+            if (cur.is(Blocks.SNOW) || cur.is(Blocks.ICE)) {
+                level.setBlock(pos, e.getValue(), FLAGS);
+                restored++;
+            }
+        }
+        if (restored > 0) {
+            GodWandMod.LOGGER.info("IceFrost: restored {} temporary frost blocks in {}", restored, level.dimension().location());
+        }
+    }
+
+    public static void clearRuntime() {
+        WORLDS.clear();
+        budgetTick = Long.MIN_VALUE;
+    }
+
+    /** Builds permanent jagged crystal spires at the cast site when terrain damage is enabled (never journaled). */
+    public static void permanentClusters(ServerLevel level, BlockPos castSite, int count) {
+        if (level == null || castSite == null) return;
+        boolean allowed = GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.iceTerrainDamage);
+        List<ClusterSpec> specs = planClusters(castSite, count, allowed, level.getGameTime());
+        if (specs.isEmpty()) return;
+
+        BlockState blueIce = Blocks.BLUE_ICE.defaultBlockState();
+        BlockState packedIce = Blocks.PACKED_ICE.defaultBlockState();
+        BlockState ice = Blocks.ICE.defaultBlockState();
+
+        for (ClusterSpec spec : specs) {
+            int bx = spec.base().getX(), bz = spec.base().getZ();
+            if (level.getChunkSource().getChunkNow(bx >> 4, bz >> 4) == null) continue;
+            int by = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+            int h = spec.height();
+            double baseRad = 1.6 + (h - 8) * 0.14;
+            for (int yOff = -1; yOff < h; yOff++) {
+                double frac = Math.max(0.0, yOff / (double) h);
+                double rad = Math.max(0.45, baseRad * (1.0 - frac * 0.88));
+                double cx = bx + spec.leanX() * yOff;
+                double cz = bz + spec.leanZ() * yOff;
+                int ir = (int) Math.ceil(rad);
+                for (int dx = -ir; dx <= ir; dx++) {
+                    for (int dz = -ir; dz <= ir; dz++) {
+                        double d = Math.hypot(dx, dz);
+                        if (d > rad) continue;
+                        BlockPos p = new BlockPos((int) Math.round(cx) + dx, by + yOff, (int) Math.round(cz) + dz);
+                        if (!level.isInWorldBounds(p) || level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) == null) continue;
+                        if (SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
+                        BlockState cur = level.getBlockState(p);
+                        if (cur.hasBlockEntity() || cur.getDestroySpeed(level, p) < 0) continue;
+                        BlockState pick = (frac < 0.35 && d < rad * 0.55) ? blueIce
+                                : (frac > 0.72 || d > rad * 0.72) ? ice : packedIce;
+                        level.setBlock(p, pick, FLAGS);
+                    }
+                }
+            }
+        }
+    }
+}

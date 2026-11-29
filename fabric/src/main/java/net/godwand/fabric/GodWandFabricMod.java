@@ -236,6 +236,7 @@ public class GodWandFabricMod implements ModInitializer {
             for (ServerLevel level : server.getAllLevels()) {
                 SpatialBridge.clearVisuals(level);
                 SpatialDisplacementManager.emergencyRestoreAll(level);
+                net.godwand.skill.IceFrost.restoreJournal(level);
             }
         });
 
@@ -243,11 +244,13 @@ public class GodWandFabricMod implements ModInitializer {
             SpatialDisplacementManager.clearRuntimeState();
             SpatialBridge.resetRuntime();
             SpatialPathWalker.resetRuntime();
+            net.godwand.skill.IceFrost.clearRuntime();
         });
 
         ServerWorldEvents.LOAD.register((server, level) -> {
             DisplacementPersistentState state = DisplacementPersistentState.getServerState(level);
             state.restoreAndCleanup(level);
+            net.godwand.skill.IceFrost.restoreJournal(level);
         });
 
         GodWandMod.LOGGER.info("God Wand Fabric initialized.");
