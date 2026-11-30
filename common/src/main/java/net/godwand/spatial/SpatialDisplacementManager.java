@@ -123,6 +123,33 @@ public class SpatialDisplacementManager {
         }
     }
 
+    /**
+     * Spawns a visual-only {@link BlockDisplay} clone at {@code pos} without touching any world block.
+     * Tagged {@code godwand_managed_displacement} so chunk reloads after task cleanup never leave orphan entities.
+     */
+    public static BlockDisplay spawnVisualDisplay(ServerLevel world, BlockPos pos, BlockState state) {
+        BlockDisplay display = new BlockDisplay(EntityType.BLOCK_DISPLAY, world);
+        display.addTag("godwand_displaced");
+        display.addTag("godwand_managed_displacement");
+        display.setPos(pos.getX(), pos.getY(), pos.getZ());
+        display.setBlockState(state);
+        display.setGlowingTag(false);
+        display.setGlowColorOverride(-1);
+        display.setTransformationInterpolationDelay(0);
+        display.setTransformationInterpolationDuration(0);
+        display.setTransformation(Transformation.identity());
+        world.addFreshEntity(display);
+        ACTIVE_ENTITIES.put(display.getUUID(), display);
+        return display;
+    }
+
+    public static void discardVisualDisplay(BlockDisplay original) {
+        if (original == null) return;
+        BlockDisplay loaded = getActiveEntity(original.getUUID());
+        untrackEntity(original.getUUID());
+        (loaded != null ? loaded : original).discard();
+    }
+
     public static DisplacedBlockRecord removeActiveRecord(ResourceKey<Level> worldKey, BlockPos pos) {
         DisplacedBlockRecord rec = ACTIVE_RECORDS.remove(new DimensionPos(worldKey, pos));
         if (rec != null && rec.bridgeDestination != null) BRIDGE_DESTINATIONS.remove(new DimensionPos(rec.worldKey, rec.bridgeDestination));

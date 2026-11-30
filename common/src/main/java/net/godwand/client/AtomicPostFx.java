@@ -19,7 +19,7 @@ public final class AtomicPostFx {
     private static boolean failed;
 
     public static void capture(Matrix4f view, Matrix4f projection, float delta) {
-        pending = GodWandConfig.CLIENT.postEffects && (AtomicRenderer.nearestFrame(delta) != null || FugaRenderer.shaderFrame(delta) != null)
+        pending = GodWandConfig.CLIENT.postEffects && (AtomicRenderer.nearestFrame(delta) != null || FugaRenderer.shaderFrame(delta) != null || BlueRedRenderer.purpleWorld(delta) != null)
                 ? new Frame(new Matrix4f(view), new Matrix4f(projection), delta) : null;
     }
     public static boolean available() { return GodWandConfig.CLIENT.postEffects&&chain!=null&&!failed; }
@@ -27,6 +27,7 @@ public final class AtomicPostFx {
     public static void reload() {
         if (chain != null) chain.close();
         chain = null; failed = false; width = height = downsample = 0;
+        GatePostFx.close();
     }
     /** Whether the post shader is meant to draw this frame (configured and not failed), regardless of whether the chain
      *  has been built yet: mesh stand-ins keyed to it must not flicker on and off between frames. */

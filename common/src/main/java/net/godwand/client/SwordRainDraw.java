@@ -112,10 +112,12 @@ final class SwordRainDraw {
         double r = Math.toRadians(yaw);
         return new Vec3(-Math.sin(r) * .45, -1, Math.cos(r) * .45).normalize();
     }
-    /** Point where the caster stands this frame (hovering). */
+    /** Ceiling-clamped hover limit for the active local cast (updated from the client world each tick; defaults to HOVER in tests). */
+    static volatile double activeHoverLimit = HOVER;
+    /** Point where the caster stands this frame (hovering, clamped beneath any ceiling). */
     static Vec3 caster(Frame f) {
         double end = f.attackAge() >= DROP_AT ? f.attackAge() - DROP_AT : -1;
-        return f.anchor().add(0, hover(f.age(), end), 0);
+        return f.anchor().add(0, Math.min(hover(f.age(), end), activeHoverLimit), 0);
     }
     /** The picture's own clock through each blow of 開天 (owner, 2026-11-27: more weight): a hit-stop - all but frozen for a few ticks as the blade
      *  goes in (the camera still shaking), then running at double speed until it has caught the true time again. Only what is drawn waits; the

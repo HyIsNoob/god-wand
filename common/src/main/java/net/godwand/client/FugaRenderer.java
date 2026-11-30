@@ -104,6 +104,7 @@ public final class FugaRenderer {
             long age = world.getGameTime() - p.phaseAt();
             return caster != null && !caster.isAlive() || age < -FUTURE_TOLERANCE
                     || p.phase() == 0 && world.getGameTime()-RECEIVED.getOrDefault(p.casterId(),0L)>20
+                    && (caster == null || caster instanceof net.minecraft.world.entity.player.Player)
                     && (!(caster instanceof LivingEntity living) || !living.isUsingItem()
                     || !(living.getUseItem().getItem() instanceof GodWandItem)
                     || GodWandItem.getSkillMode(living.getUseItem()) != GodWandItem.MODE_FUGA)
@@ -359,6 +360,7 @@ public final class FugaRenderer {
      *  blending, alpha cut), so the mesh is recorded here and drawn by flushDeferred after the level pass. */
     public static boolean deferForShaderPack(PoseStack pose, Camera camera, float partial) {
         if (!shaderPackDefers()) return false;
+        if (ACTIVE.isEmpty() && AFTERMATH.isEmpty()) { deferred = null; return true; }
         deferred = new Deferred(new Matrix4f(pose.last().pose()), new Matrix4f(RenderSystem.getModelViewMatrix()),
                 new Matrix4f(RenderSystem.getProjectionMatrix()), camera, partial);
         return true;

@@ -259,6 +259,11 @@ class GodWandConfigTest {
 
         client.wandSkin = WandSkin.SHADOW_BLADE;
         assertEquals(WandSkin.SHADOW_BLADE, client.getActiveSkin(1));
+
+        client.wandSkin = WandSkin.FIST;
+        assertEquals(WandSkin.FIST, client.getActiveSkin(0));
+        assertEquals(WandSkin.FIST, client.getActiveSkin(7));
+        assertEquals(WandSkin.FIST, WandSkin.fromId("fist"));
     }
 
     @Test
@@ -301,6 +306,7 @@ class GodWandConfigTest {
         var server = new GodWandConfig.Server();
         assertEquals(0, server.blockDominionWingMaxTicks);
         assertTrue(server.blockDominionLandingCooldown);
+        assertFalse(server.blockDominionAllowUnbreakable);
         server.blockDominionWingMaxTicks = -50;
         server.validate();
         assertEquals(0, server.blockDominionWingMaxTicks);

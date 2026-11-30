@@ -50,6 +50,17 @@ public final class BlockDominionInput {
                 && GodWandItem.getSkillMode(player.getMainHandItem()) == GodWandItem.MODE_BLOCK_DOMINION;
     }
 
+    /** True when either main hand or offhand holds God Wand on Block Dominion (for non-combat mobility like Sky Pillar). */
+    public static boolean holdsDominionWand(Player player) {
+        if (player == null || player.isSpectator()) return false;
+        if (player.getMainHandItem().getItem() instanceof GodWandItem
+                && GodWandItem.getSkillMode(player.getMainHandItem()) == GodWandItem.MODE_BLOCK_DOMINION) {
+            return true;
+        }
+        return player.getOffhandItem().getItem() instanceof GodWandItem
+                && GodWandItem.getSkillMode(player.getOffhandItem()) == GodWandItem.MODE_BLOCK_DOMINION;
+    }
+
     /** Called from Minecraft.startAttack when eligible; always consumes left-click so blocks are never broken. */
     public static void onStartAttack(Minecraft client) {
         if (client == null || client.player == null || client.getConnection() == null) return;
@@ -167,8 +178,8 @@ public final class BlockDominionInput {
         boolean hasPillar = pillar != null;
         int pillarBlocks = BlockDominionRenderer.localPillarBlockCount();
 
-        // Double-tap Shift on the ground raises, stops, or recalls the temporary Sky Pillar (up to 48 blocks)!
-        if (freshShift && !localFlying && localManual && eligible(player)
+        // Double-tap Shift raises, stops, or recalls the temporary Sky Pillar (works in main hand OR offhand)!
+        if (freshShift && !localFlying && localManual && (holdsDominionWand(player) || hasPillar)
                 && !BlockDominionRenderer.isLocalVolleyCharging()
                 && (hasPillar || localBlocks >= BlockDominionRules.PILLAR_MIN_BLOCKS)) {
             if (shiftTapWindow > 0) {
@@ -298,15 +309,27 @@ public final class BlockDominionInput {
                 }
                 player.setDeltaMovement(pullX, blocked ? 0.0 : BlockDominionRules.PILLAR_RISE_SPEED, pullZ);
                 wasLocalOnPillar = true;
-            } else if (!rising && horizSq <= 0.95 * 0.95 && player.getY() >= topY - 1.15 && player.getY() <= topY + 0.65) {
+            } else if (!rising && horizSq <= 1.25 * 1.25 && player.getY() >= topY - 1.15 && player.getY() <= topY + 0.65) {
                 player.fallDistance = 0.0f;
                 if (player.getY() <= topY + 0.08) {
-                    if (player.getY() < topY) {
-                        player.setPos(player.getX(), topY, player.getZ());
+                    double targetX = player.getX();
+                    double targetZ = player.getZ();
+                    if (shiftDown && horizSq > 0.72 * 0.72) {
+                        double scale = 0.72 / Math.sqrt(horizSq);
+                        targetX = bx + dx * scale;
+                        targetZ = bz + dz * scale;
+                    }
+                    if (player.getY() < topY || targetX != player.getX() || targetZ != player.getZ()) {
+                        player.setPos(targetX, Math.max(topY, player.getY()), targetZ);
                     }
                     player.setNoGravity(true);
+                    player.setOnGround(true);
                     Vec3 cur = player.getDeltaMovement();
-                    player.setDeltaMovement(cur.x, Math.max(0.0, cur.y), cur.z);
+                    if (player.hurtTime > 0) {
+                        player.setDeltaMovement(cur.x * 0.15 + (bx - player.getX()) * 0.25, Math.max(0.0, cur.y), cur.z * 0.15 + (bz - player.getZ()) * 0.25);
+                    } else {
+                        player.setDeltaMovement(cur.x, Math.max(0.0, cur.y), cur.z);
+                    }
                     wasLocalOnPillar = true;
                 } else if (wasLocalOnPillar) {
                     wasLocalOnPillar = false;

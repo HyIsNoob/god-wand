@@ -454,10 +454,30 @@ public final class BlockDominionBrain {
     public static WingPose wingPose(int index, int count, double time, Vec3 lookDir, boolean boosted,
                                     float bodyPitchDeg, float bankRollDeg, float aeroFrac) {
         float af = Mth.clamp(aeroFrac, 0f, 1f);
-        WingPose base = wingPoseInternal(index, count, time, lookDir, boosted, af);
+        WingPose base = wingPoseInternal(index, count, time, lookDir, boosted, af, false);
         if (Math.abs(bodyPitchDeg) < 0.05f && Math.abs(bankRollDeg) < 0.05f) return base;
         double horizLift = Math.max(0.0, Math.sin(Math.toRadians(bodyPitchDeg))) * af * 0.08;
         Vec3 off = rotateWingVec(base.offset(), lookDir, bodyPitchDeg, bankRollDeg).add(0, horizLift, 0);
+        Vec3 xA = rotateWingVec(base.axisX(), lookDir, bodyPitchDeg, bankRollDeg).normalize();
+        Vec3 yA = rotateWingVec(base.axisY(), lookDir, bodyPitchDeg, bankRollDeg).normalize();
+        Vec3 zA = xA.cross(yA).normalize();
+        return new WingPose(off, base.scale(), xA, yA, zA, base.tier());
+    }
+
+    /**
+     * Active Wingbeats (alternative idle midair hover animation when Sovereign Perch is disabled):
+     * keeps the wings at full majestic wingspan (no shrinking, no foot platform) and drives strong,
+     * rhythmic avian power-strokes that visually hold the player aloft.
+     */
+    public static WingPose activeHoverWingPose(int index, int count, double time, Vec3 lookDir) {
+        return activeHoverWingPose(index, count, time, lookDir, 0f, 0f);
+    }
+
+    public static WingPose activeHoverWingPose(int index, int count, double time, Vec3 lookDir,
+                                               float bodyPitchDeg, float bankRollDeg) {
+        WingPose base = wingPoseInternal(index, count, time, lookDir, false, 0f, true);
+        if (Math.abs(bodyPitchDeg) < 0.05f && Math.abs(bankRollDeg) < 0.05f) return base;
+        Vec3 off = rotateWingVec(base.offset(), lookDir, bodyPitchDeg, bankRollDeg);
         Vec3 xA = rotateWingVec(base.axisX(), lookDir, bodyPitchDeg, bankRollDeg).normalize();
         Vec3 yA = rotateWingVec(base.axisY(), lookDir, bodyPitchDeg, bankRollDeg).normalize();
         Vec3 zA = xA.cross(yA).normalize();
@@ -585,10 +605,14 @@ public final class BlockDominionBrain {
      * - Tier 3: Layered secondary coverts filling the inner wing membrane for a dense, majestic silhouette.
      */
     public static WingPose wingPose(int index, int count, double time, Vec3 lookDir, boolean boosted) {
-        return wingPoseInternal(index, count, time, lookDir, boosted, 0f);
+        return wingPoseInternal(index, count, time, lookDir, boosted, 0f, false);
     }
 
     private static WingPose wingPoseInternal(int index, int count, double time, Vec3 lookDir, boolean boosted, float horizFrac) {
+        return wingPoseInternal(index, count, time, lookDir, boosted, horizFrac, false);
+    }
+
+    private static WingPose wingPoseInternal(int index, int count, double time, Vec3 lookDir, boolean boosted, float horizFrac, boolean activeBeat) {
         Vec3 forward = new Vec3(lookDir.x, 0, lookDir.z);
         if (forward.lengthSqr() < 1e-4) forward = new Vec3(0, 0, 1);
         else forward = forward.normalize();
@@ -623,9 +647,9 @@ public final class BlockDominionBrain {
         if (localIdx < archCount) {
             // Tier 1: Continuous overlapping leading-edge wing arch spar (zero gaps at any block count!)
             double u = archCount <= 1 ? 0.4 : (localIdx / (double) (archCount - 1));
-            Vec3 pos = wingArchPoint(side < 0, u, time, lookDir, boosted, horizFrac);
-            Vec3 next = wingArchPoint(side < 0, Math.min(1.0, u + 0.08), time, lookDir, boosted, horizFrac);
-            Vec3 prev = wingArchPoint(side < 0, Math.max(0.0, u - 0.08), time, lookDir, boosted, horizFrac);
+            Vec3 pos = wingArchPointInternal(side < 0, u, time, lookDir, boosted, horizFrac, activeBeat);
+            Vec3 next = wingArchPointInternal(side < 0, Math.min(1.0, u + 0.08), time, lookDir, boosted, horizFrac, activeBeat);
+            Vec3 prev = wingArchPointInternal(side < 0, Math.max(0.0, u - 0.08), time, lookDir, boosted, horizFrac, activeBeat);
             Vec3 xA = next.subtract(prev);
             xA = xA.lengthSqr() > 1e-6 ? xA.normalize() : right.scale(side);
             // Keep zA aligned with wing thickness normal (forward in body frame) so horizontal wings stay razor-flat!
@@ -647,8 +671,8 @@ public final class BlockDominionBrain {
             int fi = localIdx - archCount;
             double u = primaryCount <= 1 ? 0.6 : (fi / (double) (primaryCount - 1));
             double archU = 0.08 + u * 0.92;
-            Vec3 root = wingArchPoint(side < 0, archU, time, lookDir, boosted, horizFrac);
-            Vec3 tip = wingFeatherTip(side < 0, u, time, lookDir, boosted, horizFrac);
+            Vec3 root = wingArchPointInternal(side < 0, archU, time, lookDir, boosted, horizFrac, activeBeat);
+            Vec3 tip = wingFeatherTipInternal(side < 0, u, time, lookDir, boosted, horizFrac, activeBeat);
 
             double featherLen = Math.max(0.85, root.distanceTo(tip));
             double featherSpacing = (boosted ? 3.05 : 2.85) / Math.max(2, primaryCount);
@@ -673,8 +697,8 @@ public final class BlockDominionBrain {
         int ci = localIdx - archCount - primaryCount;
         double u = covertCount <= 1 ? 0.5 : (ci / (double) (covertCount - 1));
         double archU = 0.04 + u * 0.76;
-        Vec3 root = wingArchPoint(side < 0, archU, time, lookDir, boosted, horizFrac);
-        Vec3 tip = wingFeatherTip(side < 0, u * 0.84, time, lookDir, boosted, horizFrac);
+        Vec3 root = wingArchPointInternal(side < 0, archU, time, lookDir, boosted, horizFrac, activeBeat);
+        Vec3 tip = wingFeatherTipInternal(side < 0, u * 0.84, time, lookDir, boosted, horizFrac, activeBeat);
         double covertDepth = Mth.lerp(horizFrac, boosted ? -0.13 : -0.10, -0.07);
         Vec3 center = root.lerp(tip, 0.36).add(forward.scale(covertDepth));
         double covertSpacing = 2.45 / Math.max(1, covertCount);
@@ -699,6 +723,10 @@ public final class BlockDominionBrain {
      * to flat swept-back aerodynamic Glide/Jet wings ({@code horizFrac = 1}).
      */
     public static Vec3 wingArchPoint(boolean left, double u, double time, Vec3 lookDir, boolean boosted, float horizFrac) {
+        return wingArchPointInternal(left, u, time, lookDir, boosted, horizFrac, false);
+    }
+
+    private static Vec3 wingArchPointInternal(boolean left, double u, double time, Vec3 lookDir, boolean boosted, float horizFrac, boolean activeBeat) {
         Vec3 forward = new Vec3(lookDir.x, 0, lookDir.z);
         if (forward.lengthSqr() < 1e-4) forward = new Vec3(0, 0, 1);
         else forward = forward.normalize();
@@ -712,6 +740,16 @@ public final class BlockDominionBrain {
             upArchY = 0.24 + Math.sin(u * Math.PI * 0.76) * 1.02 + u * 0.22
                     + Math.sin(time * 1.35 + u * 6.0) * 0.022 * u;
             upSweepBack = -0.44 - u * 1.12;
+        } else if (activeBeat) {
+            // Steady, weighty avian wingbeats holding the player aloft at full wingspan without frantic snapping.
+            double beat = time * 0.27 - u * 1.10;
+            double stroke = Math.sin(beat) - 0.14 * Math.sin(2.0 * beat);
+            double flapY = stroke * (0.16 + u * 0.64);
+            double flapBack = -Math.cos(beat) * (0.10 + u * 0.24);
+            double spanBreath = Math.sin(beat + 0.35) * (0.04 + u * 0.12);
+            upSpan = 0.44 + u * 2.80 + spanBreath;
+            upArchY = 0.26 + Math.sin(Math.pow(u, 0.78) * Math.PI * 0.86) * 1.50 + u * 0.18 + flapY;
+            upSweepBack = -0.44 - u * 0.58 + flapBack;
         } else {
             double flapPhase = time * 0.22 - u * 1.15;
             double flapY = Math.sin(flapPhase) * (0.12 + u * 0.48);
@@ -748,6 +786,10 @@ public final class BlockDominionBrain {
     }
 
     public static Vec3 wingFeatherTip(boolean left, double u, double time, Vec3 lookDir, boolean boosted, float horizFrac) {
+        return wingFeatherTipInternal(left, u, time, lookDir, boosted, horizFrac, false);
+    }
+
+    private static Vec3 wingFeatherTipInternal(boolean left, double u, double time, Vec3 lookDir, boolean boosted, float horizFrac, boolean activeBeat) {
         Vec3 forward = new Vec3(lookDir.x, 0, lookDir.z);
         if (forward.lengthSqr() < 1e-4) forward = new Vec3(0, 0, 1);
         else forward = forward.normalize();
@@ -756,7 +798,7 @@ public final class BlockDominionBrain {
         int side = left ? -1 : 1;
 
         double archU = 0.16 + u * 0.84;
-        Vec3 root = wingArchPoint(left, archU, time, lookDir, boosted, horizFrac);
+        Vec3 root = wingArchPointInternal(left, archU, time, lookDir, boosted, horizFrac, activeBeat);
         double len = (boosted ? 0.92 : 0.96) + Math.sin(u * Math.PI * 0.88) * (boosted ? 0.56 : 0.72);
         // Upright splay sweeps downward-outward; horizontal Glide splay streams straight backward (-spine) along the flat wing plane!
         double uprightSplay = Mth.lerp(u, Math.toRadians(-72.0), Math.toRadians(boosted ? -8.0 : -14.0));
@@ -768,7 +810,13 @@ public final class BlockDominionBrain {
         double horizTrailBack = -0.04 - u * 0.04;
         double trailBack = Mth.lerp(horizFrac, upTrailBack, horizTrailBack);
         double waveAmp = Mth.lerp(horizFrac, boosted ? 0.0 : 1.0, boosted ? 0.0 : 0.25);
-        double waveTip = waveAmp * Math.sin(time * 0.22 - archU * 1.25 - 0.55) * (0.14 + u * 0.22);
+        double waveTip;
+        if (activeBeat) {
+            double tipPhase = time * 0.27 - archU * 1.25 - 0.58;
+            waveTip = (Math.sin(tipPhase) - 0.12 * Math.sin(2.0 * tipPhase)) * (0.18 + u * 0.28);
+        } else {
+            waveTip = waveAmp * Math.sin(time * 0.22 - archU * 1.25 - 0.55) * (0.14 + u * 0.22);
+        }
         return root.add(right.scale(side * outX))
                 .add(up.scale(outY + waveTip))
                 .add(forward.scale(trailBack));

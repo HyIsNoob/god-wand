@@ -46,6 +46,13 @@ float fbm3(vec3 p) {
     return v * 1.1071429;
 }
 
+float fbm2(vec3 p) {
+    float v = 0.5 * noise(p);
+    p = p * 2.03 + vec3(1.7, 9.2, 3.1);
+    v += 0.25 * noise(p);
+    return v * 1.3333333;
+}
+
 vec3 ramp(vec3 tint, float v) {
     vec3 dark = tint * 0.16;
     // Ink stays ink: a near-black tint only lifts to a dark wine, it never burns to white.
@@ -56,7 +63,7 @@ vec3 ramp(vec3 tint, float v) {
 
 float ridge(float n) { return 1.0 - abs(n * 2.0 - 1.0); }
 float sq(float x) { return x * x; }
-float safePow(float x, float y) { return x <= 0.0 ? 0.0 : pow(x, y); }
+float safePow(float x, float y) { return !(x > 0.0) ? 0.0 : pow(x, y); }
 
 mat2 rot(float a) {
     float c = cos(a), s = sin(a);
@@ -97,6 +104,7 @@ void main() {
         bool isBlue = variant == 0.0, isRed = variant == 1.0, isPurple = variant == 2.0, isPlanet = variant == 3.0;
         float R = 1.0 / 1.55;
         float d = length(q) / R;
+        if (d > 1.56 && (!isBlue || abs(q.y) > 0.12)) discard;
         float ang = atan(q.y, q.x);
         vec2 dir = vec2(cos(ang), sin(ang));
         if (unstable) {
@@ -167,8 +175,8 @@ void main() {
         } else {
         // Blue's rim is never a clean circle: a slow lumpy swell plus fast crackle.
         // (Owner, 2026-11-18: soft and glossy, so only the slow swell and a little crackle: thicker and thinner in places, never noisy.)
-        float wob = isBlue ? (fbm3(vec3(dir * 1.3, t * 0.35)) - 0.5) * 0.22 + (fbm3(vec3(dir * 4.0, t * 1.1)) - 0.5) * 0.04
-                           : isPlanet ? 0.0 : (fbm3(vec3(dir * 2.5, t * 0.8)) - 0.5) * 0.03;
+        float wob = isBlue ? (fbm2(vec3(dir * 1.3, t * 0.35)) - 0.5) * 0.22 + (noise(vec3(dir * 4.0, t * 1.1)) - 0.5) * 0.04
+                           : isPlanet ? 0.0 : (fbm2(vec3(dir * 2.5, t * 0.8)) - 0.5) * 0.03;
         float dd = d - wob;
         vec3 hot = mix(tint, vec3(1.0), 0.6);
         float rimLine = exp(-sq((dd - 1.0) / (isBlue ? 0.035 : 0.022)));
@@ -244,20 +252,20 @@ void main() {
             }
         } else {
             float od = dd - 1.0;
-            float corona = fbm3(vec3(dir * 2.2, od * 4.0 - t * 1.4));
+            float corona = fbm2(vec3(dir * 2.2, od * 4.0 - t * 1.4));
             float glowF = exp(-od * (isBlue ? 7.0 : 11.0)) * (0.35 + 0.5 * corona);
             // Fine shards torn off the rim and spun away (ref 28): thin bands of noise along the angle.
             float shards = 0.0;
             if (!isPlanet && !isBlue) {
-                float shardN = fbm3(vec3(dir.x * 3.0 + t * 0.15, dir.y * 3.0, od * 3.0 - t * 1.1));
+                float shardN = fbm2(vec3(dir.x * 3.0 + t * 0.15, dir.y * 3.0, od * 3.0 - t * 1.1));
                 float spin = ang + od * 3.0 - t * 0.8;
                 float thin = safePow(ridge(noise(vec3(cos(spin) * 7.0, sin(spin) * 7.0, od * 2.0 + t))), 18.0);
                 shards = smoothstep(0.55, 0.66, shardN) * thin * smoothstep(0.5, 0.06, od) * (0.6 + 0.4 * level);
             }
-            float ink = isPurple ? smoothstep(0.6, 0.7, fbm3(vec3(dir * 3.5 - t * 0.1, od * 3.0 + 7.0))) * smoothstep(0.42, 0.08, od) * 0.85 : 0.0;
-            float flames = isRed ? smoothstep(0.58, 0.82, fbm3(vec3(dir * 4.0, od * 7.0 - t * 3.0))) * exp(-od * 9.0) : 0.0;
+            float ink = isPurple ? smoothstep(0.6, 0.7, fbm2(vec3(dir * 3.5 - t * 0.1, od * 3.0 + 7.0))) * smoothstep(0.42, 0.08, od) * 0.85 : 0.0;
+            float flames = isRed ? smoothstep(0.58, 0.82, fbm2(vec3(dir * 4.0, od * 7.0 - t * 3.0))) * exp(-od * 9.0) : 0.0;
             if (isBlue) {
-                float fire = fbm3(vec3(q.x * 4.0, q.y * 2.4 - t * 2.8, t * 0.35 + 3.0));
+                float fire = fbm2(vec3(q.x * 4.0, q.y * 2.4 - t * 2.8, t * 0.35 + 3.0));
                 fire = smoothstep(0.48, 0.78, fire) * exp(-od * 2.6) * (0.35 + smoothstep(-0.7, 1.0, q.y) * 1.1);
                 flames = max(flames, fire);
             }
@@ -279,8 +287,9 @@ void main() {
     } else if (effect == 1) {
         // FLOW: an energy ribbon, x along (tail 0, head 1), y across; noise streams along it and eats its edges.
         float across = 1.0 - abs(q.y);
-        float n = fbm3(vec3(p.x * 5.0 - t * 2.2, q.y * 1.5, seed));
-        float streak = fbm3(vec3(p.x * 14.0 - t * 4.0, q.y * 6.0, seed * 3.1));
+        if (across <= 0.01) discard;
+        float n = fbm2(vec3(p.x * 5.0 - t * 2.2, q.y * 1.5, seed));
+        float streak = fbm2(vec3(p.x * 14.0 - t * 4.0, q.y * 6.0, seed * 3.1));
         float shape = across * (0.25 + 0.75 * smoothstep(0.0, 0.25, p.x)) * smoothstep(1.0, 0.85, p.x);
         float v = shape * (0.6 + n * 0.8) + streak * 0.35 * across;
         col = ramp(tint, clamp(v * 1.1, 0.0, 1.0));
@@ -288,8 +297,9 @@ void main() {
     } else if (effect == 2) {
         // FLAME: base at y = 1, tip at y = 0; noise rises through it and bends its outline.
         float h = 1.0 - p.y;
-        float dist = fbm3(vec3(q.x * 3.0, h * 3.0 - t * 3.0, seed));
         float width = (1.0 - h) * 0.75 + 0.05;
+        if (abs(q.x) > width + 0.38) discard;
+        float dist = fbm2(vec3(q.x * 3.0, h * 3.0 - t * 3.0, seed));
         float body = smoothstep(width, width * 0.35, abs(q.x + (dist - 0.5) * 0.7 * h));
         float v = body * (1.25 - h) * (0.65 + dist * 0.7);
         col = ramp(tint, clamp(v, 0.0, 1.0));
@@ -297,13 +307,15 @@ void main() {
     } else if (effect == 3) {
         // SMOKE: a billowing puff, self-shaded.
         float d = length(q);
-        float n = fbm3(vec3(q * 2.0, t * 0.3 + seed));
+        if (d > 1.15) discard;
+        float n = fbm2(vec3(q * 2.0, t * 0.3 + seed));
         col = ramp(tint, 0.3 + n * 0.55);
         a = smoothstep(1.0, 0.2, d + (n - 0.5) * 0.7) * (0.5 + n * 0.5);
     } else if (effect == 4) {
         // SHOCK: a shockwave ring, noisy.
         float d = length(q);
-        float n = fbm3(vec3(q * 3.0, t + seed));
+        if (d > 1.02) discard;
+        float n = fbm2(vec3(q * 3.0, t + seed));
         float ring = exp(-sq((d - 0.82) / 0.06)) + exp(-sq((d - 0.82) / 0.25)) * 0.35 * step(d, 0.82);
         float v = ring * (0.6 + n * 0.7);
         col = ramp(tint, clamp(v, 0.0, 1.0));
@@ -345,28 +357,30 @@ void main() {
         // (warped centreline), its streaks are few and bent rather than ruled, its edges break sharply, and on some stretches it splits into
         // several thin strands. Light comes in local hot patches that drift along it, never as a highlight down the whole body. Ink is
         // uneven: thick in places, thin and see-through in others, with ember-red cracks.
-        float warp = fbm3(vec3(p.x * 2.0 - t * 1.2, seed, 0.5));
+        if (abs(q.y) > 0.98) discard;
+        float warp = fbm2(vec3(p.x * 2.0 - t * 1.2, seed, 0.5));
         float qy = q.y + (warp - 0.5) * 0.6;
         float across = 1.0 - abs(qy);
-        float striae = fbm3(vec3(p.x * 1.6 - t * 1.4, qy * 3.5 + warp * 2.0, seed * 1.7));
+        if (across <= 0.04) discard;
         float edgeN = noise(vec3(p.x * 9.0 - t * 1.5, qy > 0.0 ? seed : seed + 5.0, t * 0.7));
         float edge = 0.05 + 0.62 * edgeN * (1.0 - 0.45 * p.x);
         float body = smoothstep(edge, edge + 0.03, across);
+        if (body < 0.004) discard;
+        float striae = fbm2(vec3(p.x * 1.6 - t * 1.4, qy * 3.5 + warp * 2.0, seed * 1.7));
         float split = smoothstep(0.45, 0.65, noise(vec3(p.x * 3.0 - t * 0.8, seed + 2.0, 0.0)));
         float strands = smoothstep(0.25, 0.55, abs(sin((qy + warp) * 7.0 + seed)));
         // Ink tears, it does not split into bristles (strands on wide ink strokes read as a zigzag pattern).
-        bool inkTint = dot(tint, vec3(0.3, 0.59, 0.11)) < 0.08;
-        body *= mix(1.0, strands, split * (inkTint ? 0.2 : 1.0));
+        bool ink = dot(tint, vec3(0.3, 0.59, 0.11)) < 0.08;
+        body *= mix(1.0, strands, split * (ink ? 0.2 : 1.0));
         // Dry brush: the streaks punch holes along the stroke (more towards the tail) instead of shading it, so it never reads as a lit tube.
         float bristle = smoothstep(0.42, 0.56, striae + 0.45 * smoothstep(0.0, 0.5, p.x));
         a = body * bristle * smoothstep(1.0, 0.93, p.x);
-        float lum = dot(tint, vec3(0.3, 0.59, 0.11));
-        bool ink = lum < 0.08;
-        float hotN = fbm3(vec3(p.x * 2.5 - t * 2.0, qy * 1.5, seed + 9.0));
+        if (a < 0.004) discard;
+        float hotN = fbm2(vec3(p.x * 2.5 - t * 2.0, qy * 1.5, seed + 9.0));
         float hot = smoothstep(ink ? 0.68 : 0.58, ink ? 0.82 : 0.78, hotN) * across;
         // Ink is uneven: dense in places, thin and see-through in others.
         // Thin ink stays dark ink, not grey glass: it only thins to about half.
-        if (ink) a *= clamp(0.55 + 0.7 * fbm3(vec3(p.x * 3.0 - t * 0.5, qy * 2.0, seed + 4.0)), 0.0, 1.0);
+        if (ink) a *= clamp(0.55 + 0.7 * fbm2(vec3(p.x * 3.0 - t * 0.5, qy * 2.0, seed + 4.0)), 0.0, 1.0);
         vec3 bright = ink ? vec3(0.62, 0.02, 0.05) : mix(tint, vec3(1.0, 0.92, 0.9), 0.65);
         col = tint * (0.85 + 0.3 * striae);
         col = mix(col, bright, hot);
@@ -407,20 +421,24 @@ void main() {
         // PLASMA (Blue): liquid energy. A softer cousin of BRUSH: the body is eaten from the edges and from inside by slowly churning noise
         // (more towards the tail, which dissolves), its colour pools deep in thin parts and saturated in thick ones, and it glows in soft hot
         // spots that slide along it towards the head (inward).
-        float warp = fbm3(vec3(p.x * 2.0 - t * 1.6, q.y * 1.5, seed));
-        float n = fbm3(vec3(p.x * 3.0 - t * 2.4 + warp * 0.8, q.y * 2.5 + warp, seed * 1.3));
-        float edgeN = fbm3(vec3(p.x * 4.0 - t * 1.8, q.y * 0.5 + seed, t * 0.7));
+        if (abs(q.y) > 0.98) discard;
+        float warp = fbm2(vec3(p.x * 2.0 - t * 1.6, q.y * 1.5, seed));
         float across = 1.0 - abs(q.y + (warp - 0.5) * 0.35);
+        if (across <= 0.04) discard;
+        float n = fbm2(vec3(p.x * 3.0 - t * 2.4 + warp * 0.8, q.y * 2.5 + warp, seed * 1.3));
+        float edgeN = fbm2(vec3(p.x * 4.0 - t * 1.8, q.y * 0.5 + seed, t * 0.7));
         float erosion = 0.15 + 0.5 * (1.0 - smoothstep(0.0, 0.5, p.x));
         float m = across * (0.75 + 0.5 * edgeN) - erosion * (1.0 - n);
         a = smoothstep(0.08, 0.45, m) * smoothstep(1.0, 0.9, p.x);
+        if (a < 0.004) discard;
         float hot = smoothstep(0.62, 0.85, n) * (0.4 + 0.6 * p.x);
         col = mix(tint * 0.4, tint, smoothstep(0.1, 0.6, m)) + mix(tint, vec3(1.0), 0.6) * hot * 0.8;
     } else if (effect == 11) {
         // RING: a FLOW-shaped ribbon that keeps its colour (the owner's ref 40 red and blue rings): saturated body, soft frayed edges, only a thin
         // white thread down the middle.
         float across = 1.0 - abs(q.y);
-        float n = fbm3(vec3(p.x * 4.0 - t * 1.6, q.y * 1.2, seed));
+        if (across <= 0.01) discard;
+        float n = fbm2(vec3(p.x * 4.0 - t * 1.6, q.y * 1.2, seed));
         float shape = across * smoothstep(0.0, 0.2, p.x) * smoothstep(1.0, 0.9, p.x);
         float v = shape * (0.7 + n * 0.6);
         col = tint * (0.75 + 0.5 * n) + vec3(1.0) * smoothstep(0.82, 0.97, across) * 0.45 * shape;

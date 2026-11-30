@@ -1,0 +1,265 @@
+package net.godwand.api.client;
+
+import net.godwand.api.GodWandApi;
+import net.godwand.api.GodWandSkill;
+import net.godwand.client.AtomicCinematic;
+import net.godwand.client.AtomicRenderer;
+import net.godwand.client.BlockDominionRenderer;
+import net.godwand.client.BlueRedRenderer;
+import net.godwand.client.FugaCinematic;
+import net.godwand.client.FugaRenderer;
+import net.godwand.client.PurpleCinematic;
+import net.godwand.client.SilentGateCinematic;
+import net.godwand.client.SilentGateRenderer;
+import net.godwand.client.SwordRainCinematic;
+import net.godwand.client.SwordRainRenderer;
+import net.godwand.skill.AtomicSequence;
+import net.godwand.skill.SilentGateSequence;
+import net.godwand.skill.SwordRainSequence;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/**
+ * Client-only public API for animation, model, and camera compatibility addons
+ * (Epic Fight, Yes Steve Model, Better Third Person, Shoulder Surfing Reloaded, First-Person Model, PlayerAnimator).
+ * <p>
+ * Only load this class on the client side.
+ */
+public final class GodWandClientApi {
+    /** High-level animation/pose state of any entity wielding or casting God Wand skills. */
+    public enum CastPose {
+        NONE,
+        HOLDING_WAND,
+        CHARGING_GENERIC,
+        ATOMIC_CHARGE,
+        ATOMIC_RELEASE,
+        FUGA_DRAW,
+        FUGA_FIRE,
+        SILENT_GATE_BUILD,
+        SILENT_GATE_COMMAND,
+        SWORD_RAIN_BUILD,
+        SWORD_RAIN_COMMAND,
+        BLUE_HOLD,
+        RED_CHARGE,
+        PURPLE_SHOT,
+        BLOCK_DOMINION_IDLE,
+        BLOCK_DOMINION_VOLLEY,
+        BLOCK_DOMINION_FLYING
+    }
+
+    /** Immutable snapshot of an entity's current God Wand cast & animation state. */
+    public record EntityCastState(
+            GodWandSkill skill,
+            CastPose pose,
+            int phase,
+            float ageTicks,
+            boolean casting,
+            boolean cutsceneForLocalPlayer
+    ) {
+        public static final EntityCastState IDLE = new EntityCastState(null, CastPose.NONE, 0, 0f, false, false);
+    }
+
+    /** Camera pose currently directed by a God Wand cutscene. */
+    public record CameraPose(Vec3 position, float yaw, float pitch) {}
+
+    @FunctionalInterface
+    public interface PoseSuppressionPredicate {
+        /**
+         * Return {@code true} to suppress God Wand's built-in vanilla {@code PlayerModel} pose lock
+         * ({@code CastPoseLastMixin}) for {@code entity} so an external animation mod (Epic Fight,
+         * PlayerAnimator, Yes Steve Model, etc.) can drive the character's animation cleanly.
+         */
+        boolean shouldSuppressVanillaPose(LivingEntity entity, EntityCastState state);
+    }
+
+    private static final List<PoseSuppressionPredicate> POSE_SUPPRESSORS = new CopyOnWriteArrayList<>();
+
+    private GodWandClientApi() {}
+
+    /** True when any God Wand directed cutscene currently owns the local camera. */
+    public static boolean isCutsceneActive() {
+        return AtomicCinematic.active()
+                || FugaCinematic.active()
+                || SilentGateCinematic.active()
+                || SwordRainCinematic.active()
+                || PurpleCinematic.active();
+    }
+
+    /** Alias for {@link #isCutsceneActive()}; third-person/shoulder camera mods should yield control while true. */
+    public static boolean isCameraHijacked() {
+        return isCutsceneActive();
+    }
+
+    /** True when the local player's movement input is locked by an active God Wand cast/cutscene. */
+    public static boolean isMovementLocked() {
+        return AtomicCinematic.movementLocked()
+                || FugaCinematic.movementLocked()
+                || SilentGateCinematic.movementLocked()
+                || SwordRainCinematic.movementLocked()
+                || PurpleCinematic.movementLocked();
+    }
+
+    /** True when the local player's look rotation is locked by an active God Wand cutscene. */
+    public static boolean isRotationLocked() {
+        return FugaCinematic.rotationLocked()
+                || SilentGateCinematic.rotationLocked()
+                || SwordRainCinematic.rotationLocked()
+                || PurpleCinematic.active();
+    }
+
+    /**
+     * True when first-person body mods (e.g. First-Person Model) should suppress rendering the local body
+     * so shoulders/arms do not clip into a God Wand cutscene or shoulder-blended camera.
+     */
+    public static boolean shouldHideFirstPersonBody() {
+        return isCutsceneActive();
+    }
+
+    /** True when God Wand is hiding the local first-person held hand/item. */
+    public static boolean shouldHideFirstPersonHand() {
+        return isCutsceneActive()
+                || FugaRenderer.localFrame(0) != null
+                || AtomicRenderer.localFrame(0) != null;
+    }
+
+    /**
+     * True when the local player is actively aiming or charging a God Wand skill outside a hijacked cutscene.
+     * Useful for third-person camera mods (Better Third Person, Shoulder Surfing) to enable crosshair-aligned aiming.
+     */
+    public static boolean isThirdPersonAimActive() {
+        if (isCutsceneActive()) return false;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return false;
+        EntityCastState state = getEntityCastState(mc.player, 0f);
+        return state.casting() || state.pose() == CastPose.HOLDING_WAND;
+    }
+
+    /**
+     * Returns the directed camera pose currently active for the local player, or {@code null} when no cutscene owns the camera.
+     */
+    public static CameraPose getActiveCutsceneCamera(float partialTick) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return null;
+        Vec3 pos = mc.player.getEyePosition(partialTick);
+        float yaw = mc.player.getViewYRot(partialTick);
+        float pitch = mc.player.getViewXRot(partialTick);
+        AtomicCinematic.Pose pose = AtomicCinematic.camera(partialTick, pos, yaw, pitch);
+        if (pose == null) pose = FugaCinematic.camera(partialTick, pos, yaw, pitch);
+        if (pose == null) pose = SilentGateCinematic.camera(partialTick, pos, yaw, pitch);
+        if (pose == null) pose = SwordRainCinematic.camera(partialTick, pos, yaw, pitch);
+        if (pose == null) pose = PurpleCinematic.camera(partialTick, pos, yaw, pitch);
+        return pose == null ? null : new CameraPose(pose.position(), pose.yaw(), pose.pitch());
+    }
+
+    /** True if {@code entity} currently has Block Dominion active on the client. */
+    public static boolean isBlockDominionActive(LivingEntity entity) {
+        return entity != null && BlockDominionRenderer.isEntityActive(entity.getId());
+    }
+
+    /** True if {@code entity} is currently flying with Block Dominion wings on the client. */
+    public static boolean isBlockDominionWingFlying(LivingEntity entity) {
+        return entity != null && BlockDominionRenderer.isEntityWingFlying(entity.getId());
+    }
+
+    /** Convenience helper returning {@link #getEntityCastState} for the local player. */
+    public static EntityCastState getLocalPlayerCastState(float partialTick) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc == null || mc.player == null ? EntityCastState.IDLE : getEntityCastState(mc.player, partialTick);
+    }
+
+    /**
+     * Queries the current God Wand cast & animation state for any {@link LivingEntity} on the client
+     * (works for the local player, multiplayer players, and NPC/companion casters such as Touhou Little Maids).
+     */
+    public static EntityCastState getEntityCastState(LivingEntity entity, float partialTick) {
+        if (entity == null || !entity.isAlive()) return EntityCastState.IDLE;
+        int id = entity.getId();
+        Minecraft mc = Minecraft.getInstance();
+        boolean isLocal = mc != null && mc.player != null && mc.player.getId() == id;
+
+        // 1. Channeled / staged cinematic skills (highest priority)
+        AtomicRenderer.Frame atomic = AtomicRenderer.frameFor(id, partialTick);
+        if (atomic != null) {
+            boolean released = atomic.age() >= AtomicSequence.WAIT_TICK;
+            return new EntityCastState(GodWandSkill.ATOMIC, released ? CastPose.ATOMIC_RELEASE : CastPose.ATOMIC_CHARGE,
+                    released ? 1 : 0, atomic.age(), true, isLocal && AtomicCinematic.active());
+        }
+
+        FugaRenderer.Frame fuga = FugaRenderer.frameFor(id, partialTick);
+        if (fuga != null) {
+            CastPose pose = fuga.phase() == 0 ? CastPose.FUGA_DRAW : CastPose.FUGA_FIRE;
+            return new EntityCastState(GodWandSkill.FUGA, pose, fuga.phase(), (float) fuga.age(), true, isLocal && FugaCinematic.active());
+        }
+
+        SilentGateRenderer.Frame gate = SilentGateRenderer.frame(id, partialTick);
+        if (gate != null) {
+            CastPose pose = gate.phase() <= SilentGateSequence.Phase.WAIT.ordinal()
+                    ? CastPose.SILENT_GATE_BUILD : CastPose.SILENT_GATE_COMMAND;
+            return new EntityCastState(GodWandSkill.SILENT_GATE, pose, gate.phase(), (float) gate.age(), true, isLocal && SilentGateCinematic.active());
+        }
+
+        SwordRainRenderer.Frame sword = SwordRainRenderer.frame(id, partialTick);
+        if (sword != null) {
+            CastPose pose = sword.phase() <= SwordRainSequence.Phase.WAIT.ordinal()
+                    ? CastPose.SWORD_RAIN_BUILD : CastPose.SWORD_RAIN_COMMAND;
+            return new EntityCastState(GodWandSkill.SWORD_RAIN, pose, sword.phase(), (float) sword.age(), true, isLocal && SwordRainCinematic.active());
+        }
+
+        // 2. Blue / Red / Hollow Purple state
+        if (BlueRedRenderer.isChargingShot(id)) {
+            return new EntityCastState(GodWandSkill.PURPLE, CastPose.PURPLE_SHOT, 2, 0f, true, isLocal && PurpleCinematic.active());
+        }
+        if (BlueRedRenderer.isChargingRed(id)) {
+            return new EntityCastState(GodWandSkill.PURPLE, CastPose.RED_CHARGE, 1, 0f, true, isLocal && PurpleCinematic.active());
+        }
+        if (BlueRedRenderer.hasActiveBlue(id)) {
+            return new EntityCastState(GodWandSkill.PURPLE, CastPose.BLUE_HOLD, 0, 0f, true, isLocal && PurpleCinematic.active());
+        }
+
+        // 3. Block Dominion active formation / volley / wings
+        if (BlockDominionRenderer.isEntityActive(id)) {
+            CastPose pose = BlockDominionRenderer.isEntityVolleyCharging(id)
+                    ? CastPose.BLOCK_DOMINION_VOLLEY
+                    : (BlockDominionRenderer.isEntityWingFlying(id) ? CastPose.BLOCK_DOMINION_FLYING : CastPose.BLOCK_DOMINION_IDLE);
+            boolean activeCast = pose != CastPose.BLOCK_DOMINION_IDLE;
+            return new EntityCastState(GodWandSkill.BLOCK_DOMINION, pose, activeCast ? 1 : 0, 0f, activeCast, false);
+        }
+
+        // 4. Generic wand hold or right-click charge (Singularity, Earth Drill, Supernova, Stone Cannon)
+        ItemStack held = entity.getMainHandItem();
+        if (!GodWandApi.isGodWand(held)) held = entity.getOffhandItem();
+        if (GodWandApi.isGodWand(held)) {
+            GodWandSkill skill = GodWandApi.getSkill(held);
+            boolean charging = entity.isUsingItem() && GodWandApi.isGodWand(entity.getUseItem());
+            float useTicks = charging ? (float) entity.getTicksUsingItem() + partialTick : 0f;
+            return new EntityCastState(skill, charging ? CastPose.CHARGING_GENERIC : CastPose.HOLDING_WAND,
+                    charging ? 1 : 0, useTicks, charging, false);
+        }
+
+        return EntityCastState.IDLE;
+    }
+
+    /** Registers a predicate that can suppress God Wand's built-in vanilla {@code PlayerModel} pose lock. */
+    public static void registerPoseSuppressor(PoseSuppressionPredicate predicate) {
+        if (predicate != null && !POSE_SUPPRESSORS.contains(predicate)) POSE_SUPPRESSORS.add(predicate);
+    }
+
+    public static void unregisterPoseSuppressor(PoseSuppressionPredicate predicate) {
+        if (predicate != null) POSE_SUPPRESSORS.remove(predicate);
+    }
+
+    /** Internal query invoked by {@code CastPoseLastMixin}. */
+    public static boolean shouldSuppressVanillaPose(LivingEntity entity) {
+        if (POSE_SUPPRESSORS.isEmpty() || entity == null) return false;
+        EntityCastState state = getEntityCastState(entity, 0f);
+        for (PoseSuppressionPredicate predicate : POSE_SUPPRESSORS) {
+            if (predicate.shouldSuppressVanillaPose(entity, state)) return true;
+        }
+        return false;
+    }
+}

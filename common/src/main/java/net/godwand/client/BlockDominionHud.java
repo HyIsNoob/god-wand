@@ -168,6 +168,7 @@ public final class BlockDominionHud {
                 || SilentGateCinematic.active() || PurpleCinematic.active()) {
             return;
         }
+        if (BlueRedHand.holds(mc.player)) return;
         boolean holding = BlockDominionInput.eligible(mc.player);
         if (!holding && !active) return;
 
@@ -199,6 +200,11 @@ public final class BlockDominionHud {
                         {"2x Shift", "Pillar (4+)"}
                 };
 
+        drawGuideBox(g, mc, rows);
+    }
+
+    /** Shared compact bottom-left controls box used by Block Dominion and Hollow Purple. */
+    static void drawGuideBox(GuiGraphics g, Minecraft mc, String[][] rows) {
         Font font = mc.font;
         int maxKeyW = 0;
         int maxDescW = 0;

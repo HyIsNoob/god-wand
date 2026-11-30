@@ -70,6 +70,65 @@ public final class SwordRainSequence {
         return dropAge >= 0 || buildAge < JUMP ? 0 : HOVER;
     }
 
+    /** Clamps hover rise to available vertical headroom under a ceiling or roof (never negative, at most {@link #HOVER}). */
+    public static double clampHover(double maxClearance) {
+        return Math.max(0.0, Math.min(HOVER, maxClearance));
+    }
+
+    /**
+     * Scans upward above {@code anchor} for the lowest solid ceiling block within {@link #HOVER} + 3 blocks so
+     * casting Sword Rain indoors, under an overhang, or in the Nether never shoves the caster into a ceiling.
+     */
+    public static double maxHoverClearance(net.minecraft.world.level.Level world, Vec3 anchor) {
+        if (world == null || anchor == null) return HOVER;
+        int bx = (int) Math.floor(anchor.x), bz = (int) Math.floor(anchor.z);
+        int startY = (int) Math.floor(anchor.y) + 2;
+        int limitY = startY + HOVER + 3;
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (int y = startY; y <= limitY; y++) {
+            cursor.set(bx, y, bz);
+            if (!world.isInWorldBounds(cursor)) break;
+            var state = world.getBlockState(cursor);
+            if (!state.isAir() && state.getFluidState().isEmpty() && !state.getCollisionShape(world, cursor).isEmpty()) {
+                return clampHover((y - 2.2) - anchor.y);
+            }
+        }
+        return HOVER;
+    }
+
+    /** Ceiling-safe hover offset for live world ticks (both server pin and client movement). */
+    public static double hover(net.minecraft.world.level.Level world, Vec3 anchor, double buildAge, double dropAge) {
+        if (dropAge >= 0 || buildAge < JUMP) return 0;
+        return maxHoverClearance(world, anchor);
+    }
+
+    /**
+     * Roof-safe ground surface height near {@code refY}: in ceiling dimensions (the Nether) or underneath a roof,
+     * scans downward from just above {@code refY} instead of returning the bedrock roof heightmap at Y=128.
+     */
+    public static double localSurfaceY(net.minecraft.world.level.Level world, int x, int z, double refY) {
+        if (world == null) return refY;
+        int topH = world.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        boolean roofed = world.dimensionType().hasCeiling() || topH > refY + 10;
+        if (!roofed) return topH;
+        int startY = (int) Math.floor(refY) + 10;
+        int minScan = (int) Math.floor(refY) - 48;
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos above = new BlockPos.MutableBlockPos();
+        for (int y = startY; y >= minScan; y--) {
+            cursor.set(x, y, z);
+            above.set(x, y + 1, z);
+            if (!world.isInWorldBounds(cursor) || !world.isInWorldBounds(above)) continue;
+            var st = world.getBlockState(cursor);
+            var up = world.getBlockState(above);
+            if (!st.isAir() && !st.getCollisionShape(world, cursor).isEmpty()
+                    && (up.isAir() || up.getCollisionShape(world, above).isEmpty())) {
+                return y + 1.0;
+            }
+        }
+        return refY;
+    }
+
 
     private static final java.util.Map<Integer, double[][]> GRIDS = new java.util.concurrent.ConcurrentHashMap<>();
     /** The wall's cells for {@code count} swords: a honeycomb filling the wall, nearest the caster first; each {x across, h above WALL_UP, share of

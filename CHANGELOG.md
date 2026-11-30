@@ -1,5 +1,39 @@
 # Changelog
 
+## [1.8.1]
+
+### New & Improved
+
+- **Fist (Bare Hand) style:** Pick **Fist** in the settings menu (**K** → Wand Model) to cast every skill bare-handed while keeping the wand visible in your hotbar and inventory.
+- **Active Wingbeats option:** Turn off **Idle Hover Perch** in **K** to keep **Block Wings** at full size with active flapping instead of shrinking into a hover platform.
+- **In-game `/godwand config` commands (OP 4):** Change terrain damage, PvP, targeting, damage/cooldown multipliers, Block Wings limits, unbreakable block lifting, or enable/disable skills live without restarting.
+- **Optional Bedrock lifting:** Enable `blockDominionAllowUnbreakable` (off by default) to lift and throw Bedrock and other unbreakable blocks in sandbox worlds.
+- **Updated crafting recipe:** Crafting the God Wand now requires a **Dragon Egg** at the crown (`Echo Shards`, `Dragon Egg`, `Amethyst Shards`, `Nether Star`, `Netherite Ingots`, `Blaze Rod`).
+- **Purple / Hollow Nuke HUD guide:** Added a compact controls hint while holding **Purple** mode so players can easily trigger **Hollow Nuke**.
+- **Visual-only Singularity & Earth Drill:** When terrain destruction is turned off, both skills now summon temporary visual blocks so the full spectacle plays without breaking your world.
+- **Addon & compatibility API:** Added a public API so external addons can cast God Wand skills from mobs/companions and integrate custom cameras or animations.
+
+### Fixed
+
+- **Smoother shaders & restored screen effects:**
+  - Restored **Shattered Lens (glass break)**, **Anime Impact Frames**, **Glitch**, **Chromatic Aberration**, and **Block Dominion** screen effects while using Iris or Oculus shaderpacks.
+  - Fixed **Purple (Blue / Red / Hollow Purple)** VFX stuttering with shaders on Minecraft **1.20.1 (Oculus)** and **1.21.1 (Iris)**, and fixed dark speckles on the bottom of **Fuga**'s falling fireball.
+  - Restored full bloom, light shafts, impact frames, Hollow Purple blast effects, and Silent Gate's floating staff on **Minecraft 1.21.11, 26.1.2, and 26.3**.
+- **Sword Rain polish:**
+  - Respects solid ceilings (caves & the Nether roof) so your camera and hover height never clip into blocks.
+  - Skipping the cutscene (**Esc** / **F5**) or finishing it now unlocks player movement immediately.
+  - Fixed the **開天** finisher still damaging terrain when terrain destruction was turned off.
+- **Block Dominion & Sky Pillar:**
+  - Thrown blocks now shatter **End Crystals**, and the **Dragon Egg** can no longer be lifted or destroyed by blocks or craters.
+  - Orbiting blocks no longer waste charges on damage you're already immune to (Fire Resistance, Water Breathing, Slow Falling, freezing immunity).
+  - Fixed **Monolith Cage** spawning duplicate stone lances on the ground below.
+  - **Sky Pillar** now works in the offhand, lets you sneak safely on top without slipping or Phantom knockback, and no longer collapses early while you stand on it.
+  - Active **Block Dominion** and **Spatial Path** states now persist when rejoining a world or returning through the End exit portal.
+- **Stability, cooldowns & HUD:**
+  - Smoothed **Supernova** crater carving so huge blasts don't freeze weaker PCs or servers, and kept **Silent Gate**, **Sword Rain**, and **I am Atomic** animations smooth even when server TPS dips.
+  - Switching hotbar slots mid-cast now properly triggers cooldowns instead of giving free cancels.
+  - **Xaero's Minimap** and other third-party HUD overlays now hide cleanly during all cutscenes on every supported version.
+
 ## [1.8.0]
 
 ### New Skill: Sword Rain *(100K Downloads Milestone!)*

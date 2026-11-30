@@ -14,8 +14,12 @@
       "after": "            command(task);\n            return true;\n        }\n        var world = player.level();\n        if (!player.isAlive() || player.isSpectator() || player.isPassenger()\n                || !GodWandConfig.SERVER.isDimensionAllowed(world.dimension().identifier().toString())\n                || TASKS.values().stream().filter(t -> t.world == world).count() >= SwordRainSequence.MAX_TASKS_PER_WORLD\n                || !holding(player)) return false;\n        task = new Task(player);\n"
     },
     {
-      "before": "\n    public static boolean movementLocked(ServerPlayer player) {\n        Task task = TASKS.get(player.getUUID());\n        return task != null && player.isAlive() && !player.isSpectator() && task.world == player.serverLevel();\n    }\n\n    public static boolean invulnerable(ServerPlayer player) {\n",
-      "after": "\n    public static boolean movementLocked(ServerPlayer player) {\n        Task task = TASKS.get(player.getUUID());\n        return task != null && player.isAlive() && !player.isSpectator() && task.world == player.level();\n    }\n\n    public static boolean invulnerable(ServerPlayer player) {\n"
+      "before": "    public static boolean movementLocked(ServerPlayer player) {\n        Task task = TASKS.get(player.getUUID());\n        return task != null && shouldLockMovement(task.phase, task.releasedCaster)\n                && player.isAlive() && !player.isSpectator() && task.world == player.serverLevel();\n    }\n\n    public static boolean invulnerable(ServerPlayer player) {\n",
+      "after": "    public static boolean movementLocked(ServerPlayer player) {\n        Task task = TASKS.get(player.getUUID());\n        return task != null && shouldLockMovement(task.phase, task.releasedCaster)\n                && player.isAlive() && !player.isSpectator() && task.world == player.level();\n    }\n\n    public static boolean invulnerable(ServerPlayer player) {\n"
+    },
+    {
+      "before": "    private static void releaseCaster(Task task) {\n        task.releasedCaster = true;\n        var p = task.caster;\n        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.serverLevel() == task.world) {\n",
+      "after": "    private static void releaseCaster(Task task) {\n        task.releasedCaster = true;\n        var p = task.caster;\n        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.level() == task.world) {\n"
     },
     {
       "before": "\n    private static boolean invalid(Task task) {\n        return !task.caster.isAlive() || task.caster.hasDisconnected() || task.caster.isSpectator()\n                || task.caster.serverLevel() != task.world\n                || (task.phase == Phase.BUILD || task.phase == Phase.WAIT) && !holding(task.caster);\n    }\n\n",

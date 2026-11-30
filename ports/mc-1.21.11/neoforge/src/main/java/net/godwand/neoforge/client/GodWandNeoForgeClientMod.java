@@ -196,7 +196,7 @@ public class GodWandNeoForgeClientMod {
                 mvStack.popMatrix();
             }
             net.godwand.client.BlockDominionRenderer.renderVolumetric(matrices, camera, tickDelta);
-            net.godwand.client.compat.GodWandGeometry.flush(event.getModelViewMatrix());
+            net.godwand.client.compat.GodWandGeometry.deferFlush(event.getModelViewMatrix());
         }
 
         @SubscribeEvent

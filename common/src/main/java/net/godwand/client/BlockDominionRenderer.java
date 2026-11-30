@@ -232,6 +232,8 @@ public final class BlockDominionRenderer {
         boolean impaled;
         long impaleTick = -1;
         boolean victimKilled;
+        Vec3 impalePos;
+        Vec3[] impaleDirs;
         float bbWidth = 0.7f;
         float bbHeight = 1.8f;
 
@@ -294,6 +296,21 @@ public final class BlockDominionRenderer {
             }
             return h;
         }
+    }
+
+    /** Plants the lingering crossed Stone Lance monument at the kill spot; snaps to ground only for ground-level kills so aerial kills never teleport or duplicate onto the floor. */
+    private static void spawnImpaledMonument(ClientLevel world, Vec3 hitPos, List<BlockState> mats,
+                                             Vec3[] dirs, long now, BlockDominionPalette pal) {
+        double pinY = hitPos.y;
+        int gx = Mth.floor(hitPos.x), gz = Mth.floor(hitPos.z);
+        if (world != null && world.getChunkSource().hasChunk(gx >> 4, gz >> 4)) {
+            int groundY = findLocalGroundY(world, gx, gz, Mth.floor(hitPos.y), 4, 7);
+            if (groundY != Integer.MIN_VALUE && Math.abs(hitPos.y - (groundY + 1.44)) <= 2.4) {
+                pinY = groundY + 1.44;
+            }
+        }
+        if (IMPALED_MONUMENTS.size() >= 10) IMPALED_MONUMENTS.remove(0);
+        IMPALED_MONUMENTS.add(new ImpaledMonument(new Vec3(hitPos.x, pinY, hitPos.z), mats, dirs, now, pal));
     }
 
     /** Lingering crossed Stone Lance monument pinned through a slain victim's death spot into the ground (~4.8s). */
@@ -468,15 +485,45 @@ public final class BlockDominionRenderer {
         return f != null && f.volleyCharging;
     }
 
+    public static boolean isEntityActive(int entityId) {
+        ClientFormation f = FORMATIONS.get(entityId);
+        return f != null && f.mode != BlockDominionRules.Mode.OFF && !f.hiddenInCutscene;
+    }
+
+    public static boolean isEntityWingFlying(int entityId) {
+        ClientFormation f = FORMATIONS.get(entityId);
+        return f != null && f.mode == BlockDominionRules.Mode.MANUAL && f.flying && !f.hiddenInCutscene;
+    }
+
+    public static boolean isEntityVolleyCharging(int entityId) {
+        ClientFormation f = FORMATIONS.get(entityId);
+        return f != null && f.volleyCharging;
+    }
+
     public static BlockDominionPalette localPalette() {
         ClientFormation f = localFormation();
         return f == null ? BlockDominionPalette.SOVEREIGN_GOLD : f.palette;
     }
 
+    private static boolean useSovereignPerch(ClientFormation f) {
+        return f.formation == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH
+                && GodWandConfig.CLIENT.dominionWingPerch;
+    }
+
+    private static boolean useActiveHoverBeats(ClientFormation f) {
+        return f.formation == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH
+                && !GodWandConfig.CLIENT.dominionWingPerch;
+    }
+
     public static BlockDominionBrain.FormationKind formationOf(int entityId) {
         ClientFormation f = FORMATIONS.get(entityId);
-        return (f == null || f.mode != BlockDominionRules.Mode.MANUAL || f.hiddenInCutscene)
-                ? BlockDominionBrain.FormationKind.IDLE : f.formation;
+        if (f == null || f.mode != BlockDominionRules.Mode.MANUAL || f.hiddenInCutscene) {
+            return BlockDominionBrain.FormationKind.IDLE;
+        }
+        if (f.formation == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH && !GodWandConfig.CLIENT.dominionWingPerch) {
+            return BlockDominionBrain.FormationKind.WINGS_HOVER;
+        }
+        return f.formation;
     }
 
     private static ClientFormation localFormation() {
@@ -832,6 +879,8 @@ public final class BlockDominionRenderer {
                     cage.impaled = true;
                     cage.impaleTick = now;
                     cage.victimKilled = killed;
+                    cage.impalePos = hitPos;
+                    cage.impaleDirs = dirs;
                 }
                 for (Vec3 d : dirs) {
                     DominionParticles.spawnRingBurst(hitPos.add(d.scale(1.10)), d, 0.92, 12, 0.36,
@@ -839,19 +888,10 @@ public final class BlockDominionRenderer {
                     DominionParticles.spawn(hitPos.add(d.scale(0.55)), d.scale(0.42), 0.24f, 14, 0.90, 0.0,
                             pal.primaryR, pal.primaryG, pal.primaryB, DominionParticles.STYLE_EMBER);
                 }
-                if (killed) {
-                    // Plant a dramatic 6-Lance Crossed Monument pinned straight through the fallen corpse into the ground!
-                    int gx = Mth.floor(hitPos.x), gz = Mth.floor(hitPos.z);
-                    double pinY = hitPos.y - 0.85;
-                    if (world != null && world.getChunkSource().hasChunk(gx >> 4, gz >> 4)) {
-                        int groundY = findLocalGroundY(world, gx, gz, Mth.floor(hitPos.y), 4, 7);
-                        if (groundY != Integer.MIN_VALUE) {
-                            pinY = groundY + 1.44;
-                        }
-                    }
-                    List<BlockState> mats = cage != null ? cage.blocks : List.of(Blocks.DEEPSLATE_BRICKS.defaultBlockState());
-                    if (IMPALED_MONUMENTS.size() >= 10) IMPALED_MONUMENTS.remove(0);
-                    IMPALED_MONUMENTS.add(new ImpaledMonument(new Vec3(hitPos.x, pinY, hitPos.z), mats, dirs, now, pal));
+                // Only plant the monument immediately if the cage was never tracked on this client;
+                // otherwise EVENT_CAGE_END hands off smoothly so two sets of lances never overlap/duplicate.
+                if (killed && cage == null) {
+                    spawnImpaledMonument(world, hitPos, List.of(Blocks.DEEPSLATE_BRICKS.defaultBlockState()), dirs, now, pal);
                 }
                 if (isLocal) {
                     DominionPostFx.triggerShockwave(0.86f, 15, pal);
@@ -865,7 +905,14 @@ public final class BlockDominionRenderer {
                 int targetId = payload.eventBlockId();
                 ClientCage old = ACTIVE_CAGES.remove(cageKey(payload.playerId(), targetId));
                 if (old != null) {
-                    DominionParticles.spawnRingBurst(old.anchor, new Vec3(0, 1, 0), 1.35, 18, 0.20,
+                    Vec3 endPos = old.impalePos != null ? old.impalePos : old.anchor;
+                    if (old.impaled && old.victimKilled) {
+                        Vec3[] dirs = old.impaleDirs != null
+                                ? old.impaleDirs
+                                : BlockDominionBrain.cageSpearDirections(BlockDominionRules.CAGE_SPEAR_COUNT, old.yawOffset);
+                        spawnImpaledMonument(world, endPos, old.blocks, dirs, now, old.palette);
+                    }
+                    DominionParticles.spawnRingBurst(endPos, new Vec3(0, 1, 0), 1.35, 18, 0.20,
                             old.palette.primaryR, old.palette.primaryG, old.palette.primaryB, DominionParticles.STYLE_SHARD);
                 }
             }
@@ -1137,7 +1184,10 @@ public final class BlockDominionRenderer {
             if (f.formation == BlockDominionBrain.FormationKind.METEOR_DIVE) {
                 targets.add(wingAnchor.add(BlockDominionBrain.meteorDivePose(
                         i, n, now, yawFwd, wingPitchDeg, wingRollDeg).offset()));
-            } else if (f.formation.isWings() && f.formation != BlockDominionBrain.FormationKind.SOVEREIGN_PERCH) {
+            } else if (useActiveHoverBeats(f)) {
+                targets.add(wingAnchor.add(BlockDominionBrain.activeHoverWingPose(
+                        i, n, now, yawFwd, wingPitchDeg, wingRollDeg).offset()));
+            } else if (f.formation.isWings() && !useSovereignPerch(f)) {
                 targets.add(wingAnchor.add(BlockDominionBrain.wingPose(
                         i, n, now, yawFwd, f.formation == BlockDominionBrain.FormationKind.WINGS_BOOST,
                         wingPitchDeg, wingRollDeg, wingAeroFrac).offset()));
@@ -1161,8 +1211,9 @@ public final class BlockDominionRenderer {
      * Wings, Shields, Railgun Ring, Volley Fan, or Stepping Stones.
      */
     private static void triggerFormationAssemblyWave(ClientFormation f, BlockDominionBrain.FormationKind prev, long now) {
-        boolean perchShift = (prev == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH)
-                != (f.formation == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH);
+        boolean perchShift = GodWandConfig.CLIENT.dominionWingPerch
+                && ((prev == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH)
+                != (f.formation == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH));
         if (prev.isWings() && f.formation.isWings() && !perchShift) return; // Keep Hover <-> Boost <-> Meteor seamless!
         if (prev.isStepping() && f.formation.isStepping()) return;
         int n = f.blocks.size();
@@ -1259,7 +1310,7 @@ public final class BlockDominionRenderer {
                 p.height = Math.min(p.maxBlocks, p.height + BlockDominionRules.PILLAR_RISE_SPEED);
                 return now - p.startTick > 140;
             }
-            return p.stoppedAtTick >= 0 && now - p.stoppedAtTick > BlockDominionRules.PILLAR_HOLD_TICKS + 30;
+            return world.getEntity(e.getKey()) == null || !FORMATIONS.containsKey(e.getKey());
         });
         IMPALED_MONUMENTS.removeIf(m -> now - m.startTick > BlockDominionRules.CAGE_MONUMENT_TICKS);
         if (now % 3 == 0 && !IMPALED_MONUMENTS.isEmpty()) {
@@ -1373,10 +1424,11 @@ public final class BlockDominionRenderer {
             f.meteorFold = Mth.lerp(0.20f, f.meteorFold, targetFold);
 
             Vec3 yawFwd = yawForward(owner);
-            boolean perch = f.formation == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH;
+            boolean perch = useSovereignPerch(f);
+            boolean activeBeats = useActiveHoverBeats(f);
             float wingPitchDeg = perch ? 0f : BlockDominionPose.bodyPitchDegrees(owner.getId(), 1.0f);
             float wingRollDeg = perch ? 0f : BlockDominionPose.bodyRollDegrees(owner.getId(), 1.0f);
-            float wingAeroFrac = perch ? 0f : BlockDominionPose.glideWeight(owner.getId(), 1.0f);
+            float wingAeroFrac = (perch || activeBeats) ? 0f : BlockDominionPose.glideWeight(owner.getId(), 1.0f);
             Vec3 wingAnchor = owner.position().add(0, Mth.lerp(wingAeroFrac, 1.25, 0.95), 0);
 
             int count = f.blocks.size();
@@ -1400,6 +1452,10 @@ public final class BlockDominionRenderer {
                 } else if (perch) {
                     cachedWingPose = BlockDominionBrain.sovereignPerchPose(i, count, now, yawFwd);
                     target = chest.add(cachedWingPose.offset());
+                    targetScale = cachedWingPose.scale();
+                } else if (activeBeats) {
+                    cachedWingPose = BlockDominionBrain.activeHoverWingPose(i, count, now, yawFwd, wingPitchDeg, wingRollDeg);
+                    target = wingAnchor.add(cachedWingPose.offset());
                     targetScale = cachedWingPose.scale();
                 } else if (f.formation.isMeteorDive()) {
                     cachedWingPose = BlockDominionBrain.meteorDivePose(
@@ -1733,7 +1789,7 @@ public final class BlockDominionRenderer {
         int mr = f.mr(), mg = f.mg(), mb = f.mb();
 
         if (f.mode == BlockDominionRules.Mode.MANUAL && count > 0) {
-            if (f.formation.isWings() && f.formation != BlockDominionBrain.FormationKind.SOVEREIGN_PERCH) {
+            if (f.formation.isWings() && !useSovereignPerch(f)) {
                 boolean meteor = f.formation.isMeteorDive();
                 boolean boosted = f.formation == BlockDominionBrain.FormationKind.WINGS_BOOST || meteor;
                 double speedSq = owner.getDeltaMovement().lengthSqr();
@@ -1978,11 +2034,12 @@ public final class BlockDominionRenderer {
                 int count = f.blocks.size();
                 Vec3 camLook = new Vec3(camera.getLookVector().x(), camera.getLookVector().y(), camera.getLookVector().z());
                 boolean isWings = f.formation.isWings();
-                boolean perch = f.formation == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH;
+                boolean perch = useSovereignPerch(f);
+                boolean activeBeats = useActiveHoverBeats(f);
                 Vec3 liveYawFwd = isWings ? liveBodyYawForward(owner, tickDelta) : Vec3.ZERO;
                 float livePitch = (isWings && !perch) ? BlockDominionPose.bodyPitchDegrees(owner.getId(), tickDelta) : 0f;
                 float liveRoll = (isWings && !perch) ? BlockDominionPose.bodyRollDegrees(owner.getId(), tickDelta) : 0f;
-                float liveAero = (isWings && !perch) ? BlockDominionPose.glideWeight(owner.getId(), tickDelta) : 0f;
+                float liveAero = (isWings && !perch && !activeBeats) ? BlockDominionPose.glideWeight(owner.getId(), tickDelta) : 0f;
                 float liveFold = isWings ? Mth.lerp(tickDelta, f.prevMeteorFold, f.meteorFold) : 0f;
                 Vec3 liveWingAnchor = interpPos.add(0, Mth.lerp(liveAero, 1.25, 0.95), 0);
 
@@ -1999,6 +2056,9 @@ public final class BlockDominionRenderer {
                         if (perch) {
                             wp = BlockDominionBrain.sovereignPerchPose(i, count, time, liveYawFwd);
                             renderWorld = chest.add(wp.offset());
+                        } else if (activeBeats) {
+                            wp = BlockDominionBrain.activeHoverWingPose(i, count, time, liveYawFwd, livePitch, liveRoll);
+                            renderWorld = liveWingAnchor.add(wp.offset());
                         } else if (f.formation.isMeteorDive()) {
                             wp = BlockDominionBrain.meteorDivePose(i, count, time, liveYawFwd, livePitch, liveRoll, liveFold);
                             renderWorld = liveWingAnchor.add(wp.offset());
@@ -2070,9 +2130,11 @@ public final class BlockDominionRenderer {
                 cage.bbWidth = target.getBbWidth();
                 cage.bbHeight = target.getBbHeight();
             }
-            Vec3 center = target != null && target.isAlive()
-                    ? target.getPosition(tickDelta).add(0, target.getBbHeight() * 0.52, 0)
-                    : cage.anchor;
+            Vec3 center = cage.impaled && cage.impalePos != null
+                    ? cage.impalePos
+                    : (target != null && target.isAlive()
+                            ? target.getPosition(tickDelta).add(0, target.getBbHeight() * 0.52, 0)
+                            : cage.anchor);
             if (center.distanceToSqr(camPos) > 96.0 * 96.0) continue;
             double age = Math.max(0.0, time - cage.startTick);
             int n = Math.max(1, cage.blocks.size());
@@ -2503,8 +2565,16 @@ public final class BlockDominionRenderer {
             return new Quaternionf();
         } else if (f.formation == BlockDominionBrain.FormationKind.RAIN_UMBRELLA && index < 7) {
             return Axis.YP.rotationDegrees((float) (time * 1.4 + index * 60f));
-        } else if (f.formation == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH) {
+        } else if (useSovereignPerch(f)) {
             BlockDominionBrain.WingPose wp = BlockDominionBrain.sovereignPerchPose(index, count, time, yawFwd);
+            Matrix3f basisMat = new Matrix3f(
+                    (float) wp.axisX().x, (float) wp.axisX().y, (float) wp.axisX().z,
+                    (float) wp.axisY().x, (float) wp.axisY().y, (float) wp.axisY().z,
+                    (float) wp.axisZ().x, (float) wp.axisZ().y, (float) wp.axisZ().z
+            );
+            return new Quaternionf().setFromNormalized(basisMat);
+        } else if (useActiveHoverBeats(f)) {
+            BlockDominionBrain.WingPose wp = BlockDominionBrain.activeHoverWingPose(index, count, time, yawFwd, wingPitchDeg, wingRollDeg);
             Matrix3f basisMat = new Matrix3f(
                     (float) wp.axisX().x, (float) wp.axisX().y, (float) wp.axisX().z,
                     (float) wp.axisY().x, (float) wp.axisY().y, (float) wp.axisY().z,
@@ -2673,7 +2743,7 @@ public final class BlockDominionRenderer {
                     } else if (f.formation == BlockDominionBrain.FormationKind.RAIN_UMBRELLA) {
                         emitUmbrellaVfx(buffer, mat, f, chest, time, bodyPass);
                         emitted = true;
-                    } else if (f.formation.isWings() && f.formation != BlockDominionBrain.FormationKind.SOVEREIGN_PERCH) {
+                    } else if (f.formation.isWings() && !useSovereignPerch(f)) {
                         emitWingsVfx(buffer, mat, f, owner, chest, look, forward, camRight, camUp, time, tickDelta, camPos, firstPerson, bodyPass);
                         emitted = true;
                     }
@@ -3238,13 +3308,14 @@ public final class BlockDominionRenderer {
         float viewScale = firstPerson ? (f.formation.isShield() ? 0.72f : 0.55f) : 1.0f;
 
         boolean isWings = f.formation.isWings();
-        boolean perch = f.formation == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH;
+        boolean perch = useSovereignPerch(f);
+        boolean activeBeats = useActiveHoverBeats(f);
         boolean meteor = f.formation.isMeteorDive();
         boolean boosted = f.formation == BlockDominionBrain.FormationKind.WINGS_BOOST || meteor;
         Vec3 yawFwd = isWings ? liveBodyYawForward(owner, tickDelta) : Vec3.ZERO;
         float wingPitchDeg = (isWings && !perch) ? BlockDominionPose.bodyPitchDegrees(owner.getId(), tickDelta) : 0f;
         float wingRollDeg = (isWings && !perch) ? BlockDominionPose.bodyRollDegrees(owner.getId(), tickDelta) : 0f;
-        float wingAeroFrac = (isWings && !perch) ? BlockDominionPose.glideWeight(owner.getId(), tickDelta) : 0f;
+        float wingAeroFrac = (isWings && !perch && !activeBeats) ? BlockDominionPose.glideWeight(owner.getId(), tickDelta) : 0f;
         float liveFold = isWings ? Mth.lerp(tickDelta, f.prevMeteorFold, f.meteorFold) : 0f;
         Vec3 wingAnchor = chest.add(0, Mth.lerp(wingAeroFrac, 0.0, -0.30), 0);
         Vec3 waveOrigin = (isWings && !perch ? wingAnchor : chest).add(f.edgeSpreadOriginOffset);
@@ -3259,6 +3330,7 @@ public final class BlockDominionRenderer {
             if (isWings && vb.pickupOrigin == null && vb.morphOrigin == null) {
                 BlockDominionBrain.WingPose wp = perch
                         ? BlockDominionBrain.sovereignPerchPose(i, n, time, yawFwd)
+                        : activeBeats ? BlockDominionBrain.activeHoverWingPose(i, n, time, yawFwd, wingPitchDeg, wingRollDeg)
                         : meteor ? BlockDominionBrain.meteorDivePose(i, n, time, yawFwd, wingPitchDeg, wingRollDeg, liveFold)
                         : BlockDominionBrain.wingPose(i, n, time, yawFwd, boosted, wingPitchDeg, wingRollDeg, wingAeroFrac);
                 center = (perch ? chest : wingAnchor).add(wp.offset());

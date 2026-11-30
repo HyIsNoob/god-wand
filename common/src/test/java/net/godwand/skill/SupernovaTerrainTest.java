@@ -106,4 +106,35 @@ class SupernovaTerrainTest {
         } finally {GodWandConfig.SERVER=previous;}
     }
 
+    @Test void budgetedCraterCapsPerTickWorkAndProtectsDragonEgg() throws Exception {
+        var previous = GodWandConfig.SERVER;
+        try {
+            GodWandConfig.SERVER = new GodWandConfig.Server();
+            GodWandConfig.SERVER.supernovaTerrainRadius = 64;
+            var world = mock(ServerLevel.class);
+            var chunks = mock(ServerChunkCache.class);
+            var chunk = mock(LevelChunk.class);
+            when(world.getChunkSource()).thenReturn(chunks);
+            when(chunks.getChunkNow(anyInt(), anyInt())).thenReturn(chunk);
+            when(world.getMinBuildHeight()).thenReturn(0);
+            when(world.getMaxBuildHeight()).thenReturn(80);
+            when(chunk.getHeight(any(), anyInt(), anyInt())).thenReturn(65);
+            when(chunk.getBlockState(any(BlockPos.class))).thenAnswer(call -> {
+                BlockPos p = call.getArgument(0);
+                return (p.getX() == 0 && p.getY() == 65 && p.getZ() == 0)
+                        ? Blocks.DRAGON_EGG.defaultBlockState()
+                        : Blocks.STONE.defaultBlockState();
+            });
+            when(world.setBlock(any(), any(), anyInt())).thenAnswer(call -> {
+                BlockPos p = call.getArgument(0);
+                assertFalse(p.getX() == 0 && p.getY() == 65 && p.getZ() == 0, "Dragon Egg must never be carved by Supernova");
+                return true;
+            });
+            var task = new SupernovaManager.SupernovaTask(world, null, new BlockPos(0, 65, 0), Vec3.ZERO);
+            int carved = SupernovaManager.carveCraterBudgeted(task);
+            assertTrue(carved > 0, "Budgeted carver must carve blocks");
+            assertTrue(carved <= SupernovaManager.MAX_CARVE_BLOCKS_PER_TICK + 64, "Per-tick block cap must prevent single-tick stalls: carved=" + carved);
+            assertFalse(task.blastColumns.finished(), "Huge radius crater should span multiple ticks instead of stalling one tick");
+        } finally { GodWandConfig.SERVER = previous; }
+    }
 }

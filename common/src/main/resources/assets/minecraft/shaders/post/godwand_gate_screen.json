@@ -1,0 +1,17 @@
+{
+  "targets": [
+    "gate_screen"
+  ],
+  "passes": [
+    {
+      "name": "godwand_gate_ink",
+      "intarget": "minecraft:main",
+      "outtarget": "gate_screen"
+    },
+    {
+      "name": "blit",
+      "intarget": "gate_screen",
+      "outtarget": "minecraft:main"
+    }
+  ]
+}

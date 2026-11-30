@@ -38,7 +38,8 @@ float noise(vec3 p) {
                mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
 }
 float sq(float x) { return x * x; }
-float safePow(float x,float y) { return x <= 0.0 ? 0.0 : pow(x, y); }
+float safePow(float x,float y) { return !(x > 0.0) ? 0.0 : pow(x, y); }
+float safeAtan(float y,float x) { return abs(x) + abs(y) < 1e-5 ? 0.0 : atan(y, x); }
 vec2 cylinderHit(vec3 o,vec3 d,float radius,float height) {
     float a=dot(d.xz,d.xz), b=dot(o.xz,d.xz), c=dot(o.xz,o.xz)-radius*radius;
     float nearT=0.0, farT=1200.0;
@@ -256,7 +257,7 @@ void fugaFire() {
         }
         }
         heat=clamp(length(emission)*.1,0.0,1.0);transmit=exp(-length(emission)*.06);
-        if(VolumePass>.5) {fragColor=vec4(emission/(1.0+emission),transmit);return;}
+        if(VolumePass>.5) {vec3 safeE=clamp(emission,vec3(0.0),vec3(64.0));fragColor=vec4(safeE/(1.0+safeE),clamp(transmit,0.0,1.0));return;}
         // Ground and walls along the flight path catch orange light.
         if(!sky) {
             vec3 s=surface,a=vec3(0),b=-d*trail*.55;
@@ -341,7 +342,7 @@ void fugaFire() {
                     soot=0.0;
                     // The violet/blue energy gathers underneath, where the air is compressed, as in the reference.
                     float under=1.0-smoothstep(-.75,.1,q.y/shape);
-                    float bands=smoothstep(.55,.85,noise(vec3(atan(w.z,w.x)*2.0+q.y*.05,q.y*.07-age*.12,age*.05)));
+                    float bands=smoothstep(.55,.85,noise(vec3(safeAtan(w.z,w.x)*2.0+q.y*.05,q.y*.07-age*.12,age*.05)));
                     accent=(body*bands*(.08+.5*under)+(tongue*.55+gust*.3)*(.25+.75*under))*(1.0-implode);
                 } else {
                     float h=p.y,r=length(p.xz);
@@ -350,13 +351,13 @@ void fugaFire() {
                         float shell=exp(-sq((length(p)-fireball*(.7+.6*n))/(fireball*.22+1.0)));
                         density+=shell*.07*fireballFade*step(-6.0,h);temp+=shell*fireballFade*.9;
                         // Violet/blue energy dome torn by streaks, as in the reference blast.
-                        float streak=smoothstep(.55,.85,noise(vec3(atan(p.z,p.x)*6.0,h*.05,age*.2)));
+                        float streak=smoothstep(.55,.85,noise(vec3(safeAtan(p.z,p.x)*6.0,h*.05,age*.2)));
                         accent+=shell*fireballFade*(.5+1.2*streak)*smoothstep(-4.0,20.0,h);
                     }
                     if(h<H && R0>0.0) {
                         float flare=1.0+.75*exp(-max(h,0.0)/13.0),top=1.0+.35*smoothstep(160.0,384.0,h);
                         // Fast upward flow: the slowed clock otherwise made the column read as sluggish.
-                        float tw=atan(p.z,p.x)-h*.028+age*.14;
+                        float tw=safeAtan(p.z,p.x)-h*.028+age*.14;
                         float streams=smoothstep(.42,.78,noise(vec3(cos(tw)*2.6,sin(tw)*2.6,h*.035-age*.75)));
                         float tear=fbm(p*vec3(.07,.035,.07)+vec3(0,-age*.95,0));
                         float R=R0*flare*top*(.62+.66*tear);
@@ -395,12 +396,12 @@ void fugaFire() {
             vec2 sh=fireSphere(oo,dd,vec3(0),orbR*k*.96);
             if(sh.y>sh.x&&sh.x/dl<sceneDistance) {
                 vec3 n=normalize(oo+dd*sh.x);
-                float theta=acos(clamp(-n.y,-1.0,1.0)),az=atan(n.z,n.x);
+                float theta=acos(clamp(-n.y,-1.0,1.0)),az=safeAtan(n.z,n.x);
                 float nearG=1.0-smoothstep(0.0,10.0,gap),flow=.02*age+.0016*age*age,halo=0.0;
                 for(int b=0;b<3;b++) {
                     float life=fract(flow+float(b)/3.0),dk=theta-life*1.3;
                     float spike=safePow(noise(vec3(az*60.0,float(b)*7.3,age*.3)),3.0);
-                    float rim=exp(-sq(dk/.012))+step(0.0,dk)*exp(-dk/(.008+.09*spike))*.85;
+                    float rim=exp(-sq(dk/.012))+step(0.0,dk)*exp(-max(0.0,dk)/(.008+.09*spike))*.85;
                     float torn=.35+.65*smoothstep(.25,.6,noise(vec3(az*4.0+float(b)*2.1,life*5.0,0)));
                     halo+=rim*torn*smoothstep(0.0,.06,life)*(1.0-life);
                 }
@@ -422,7 +423,7 @@ void fugaFire() {
                 float st=(ah.y-ah.x)/18.0,at=1.0;vec3 ac=vec3(0);
                 for(int i=0;i<18;i++) {
                     vec3 p=o+ray*(ah.x+(float(i)+dither)*st);
-                    float r=length(p.xz),a=atan(p.z,p.x),travel=r-age*(3.4+5.0*nearGround*step(age,40.0));
+                    float r=length(p.xz),a=safeAtan(p.z,p.x),travel=r-age*(3.4+5.0*nearGround*step(age,40.0));
                     // Two turbulent layers rolling outward and up; the curl twists them around the pillar.
                     float flow=fbm(vec3(cos(a)*2.6+travel*.035,p.y*.045-age*.2,sin(a)*2.6-travel*.02));
                     float curl=noise(vec3(a*6.0+age*.06+p.y*.02,p.y*.1,travel*.08));
@@ -441,7 +442,7 @@ void fugaFire() {
             }
         }
         }
-        if(VolumePass>.5) {fragColor=vec4(emission/(1.0+emission),transmit);return;}
+        if(VolumePass>.5) {vec3 safeE=clamp(emission,vec3(0.0),vec3(64.0));fragColor=vec4(safeE/(1.0+safeE),clamp(transmit,0.0,1.0));return;}
         // Pressure rings and dust under the falling sphere, shockwave after detonation. They ride the terrain the view
         // actually hits (hills, walls, the crater) instead of a flat plane through the air, fading far above or below.
         // Under a shaderpack there is no real depth to ride on: FugaRenderer.groundRings draws them over the heightmap instead.
@@ -454,12 +455,12 @@ void fugaFire() {
                 for(int i=0;i<3;i++) {
                     // Same torn, buckled pressure rings as the pillar's, squeezed out from under the falling mass.
                     float f=fract(age*(.06+.16*nearGround)+float(i)/3.0),ringR=orbR*(.55+f*(1.9+1.6*nearGround));
-                    float ga=atan(g.z,g.x),buckle=(noise(vec3(ga*4.0,f*5.0+float(i)*3.1,age*.05))-.5)*(6.0+26.0*f);
+                    float ga=safeAtan(g.z,g.x),buckle=(noise(vec3(ga*4.0,f*5.0+float(i)*3.1,age*.05))-.5)*(6.0+26.0*f);
                     float torn=smoothstep(.25,.65,noise(vec3(ga*7.0+float(i),rg*.03,age*.08)));
                     emission+=vec3(3.0,1.1,.3)*exp(-sq((rg+buckle-ringR)/(3.0+f*9.0)))*(1.0-f)*pressure*torn*(.9+1.6*nearGround);
                 }
                 emission+=vec3(1.6,.4,.06)*exp(-rg/(orbR*.7))*pressure*.7;
-                float churn=fbm(vec3(g.xz*.045,age*.06)+vec3(0,0,atan(g.z,g.x)));
+                float churn=fbm(vec3(g.xz*.045,age*.06)+vec3(0,0,safeAtan(g.z,g.x)));
                 dust=smoothstep(orbR*.4,orbR*1.2,rg)*(1.0-smoothstep(orbR*1.5,orbR*3.0+pressure*30.0,rg))*smoothstep(.35,.7,churn)*pressure*.75;
                 float wave=4.0+230.0*easeOut((age-40.0)/30.0),waveFade=blast*(1.0-smoothstep(42.0,78.0,age))*relief;
                 emission+=vec3(3.2,1.7,.8)*exp(-sq((rg-wave)/(1.6+wave*.02)))*waveFade*.9;
@@ -467,7 +468,7 @@ void fugaFire() {
                 // Pressure keeps peeling off the pillar as torn, buckled hot rings rolling out over the ground.
                 for(int i=0;i<3;i++) {
                     float cyc=fract((age-40.0)/10.0+float(i)/3.0);
-                    float ga=atan(g.z,g.x),buckle=(noise(vec3(ga*4.0,cyc*5.0+float(i)*3.1,age*.05))-.5)*(6.0+26.0*cyc);
+                    float ga=safeAtan(g.z,g.x),buckle=(noise(vec3(ga*4.0,cyc*5.0+float(i)*3.1,age*.05))-.5)*(6.0+26.0*cyc);
                     float torn=smoothstep(.25,.65,noise(vec3(ga*7.0+float(i),rg*.03,age*.08)));
                     float peel=exp(-sq((rg+buckle-(R0+4.0+cyc*110.0))/(3.0+cyc*9.0)))*(1.0-cyc)*auraLife*torn*relief;
                     emission+=vec3(3.0,1.1,.3)*peel*.9;
@@ -507,7 +508,7 @@ void fugaFire() {
                 float angB=acos(clamp(dot(ray,toB/dB),-1.0,1.0)),angR=asin(clamp(rB/dB,0.0,.99));
                 float lens=exp(-sq((angB-angR*1.4)/(angR*.5+.002)))*smoothstep(30.0,50.0,Age)*(1.0-smoothstep(92.0,95.0,Age));
                 vec2 rad=(uv-light)*vec2(aspect,1.0);float rl=max(length(rad),.0001);
-                vec2 rd=rad/rl,tg=vec2(-rd.y,rd.x)*sin(atan(rad.y,rad.x)*3.0+Age*.12);
+                vec2 rd=rad/rl,tg=vec2(-rd.y,rd.x)*sin(safeAtan(rad.y,rad.x)*3.0+Age*.12);
                 ballLens=(rd*.45+tg*.2)*lens*angR*vec2(1.0/aspect,1.0);
             }
             vec2 bh=fireSphere(o,ray,mid,rB*1.4);
@@ -523,7 +524,7 @@ void fugaFire() {
                     float n=fbm(w/rB*1.6+vec3(0,-Age*.12,0));
                     float body=1.0-smoothstep(rB*.8,rB*1.08,r+(n-.5)*rB*.4);
                     // Red swirling marks through the yellow-white ball, as in the reference.
-                    float swirl=smoothstep(.55,.72,noise(vec3(atan(w.z,w.x)*2.0+w.y/rB*2.0,w.y/rB*1.5,r/rB*2.0)));
+                    float swirl=smoothstep(.55,.72,noise(vec3(safeAtan(w.z,w.x)*2.0+w.y/rB*2.0,w.y/rB*1.5,r/rB*2.0)));
                     float density=body*(.7+.6*n)*30.0*step(.001,ribbon)*(1.0-smoothstep(93.0,96.0,Age));
                     float temp=clamp(.46+.2*(1.0-r/rB)+.12*n-.42*swirl,0.0,1.0);
                     float op=1.0-exp(-density*st);
@@ -592,7 +593,7 @@ void fugaFire() {
         vec3 frame=lit?paper:ink;
         if(beat>3.5) {
             vec2 dv=(uv-light)*vec2(aspect,1.0);
-            float spoke=step(.8,fract(sin(floor(atan(dv.y,dv.x)*30.0)*91.7)*437.3));
+            float spoke=step(.8,fract(sin(floor(safeAtan(dv.y,dv.x)*30.0)*91.7)*437.3));
             frame=mix(frame,lit?ink:paper,spoke*smoothstep(.12,.45,length(dv)));
         }
         fragColor=vec4(frame,1);return;

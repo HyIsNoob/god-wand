@@ -210,19 +210,26 @@ public class GodWandNeoForgeClientMod {
                 if (!net.godwand.client.FugaRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.FugaRenderer.render(matrices, camera, tickDelta);
                 if (!net.godwand.client.SilentGateRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SilentGateRenderer.render(matrices, camera, tickDelta);
                 if (!net.godwand.client.SwordRainRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SwordRainRenderer.render(matrices, camera, tickDelta);
+                net.godwand.client.BlueRedRenderer.deferForShaderPack(
+                        matrices,
+                        new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()),
+                        new org.joml.Matrix4f(event.getProjectionMatrix()),
+                        camera, tickDelta);
             } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
                 float tickDelta = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-                // Draw Blue/Red/Purple after clouds, weather, and Fabulous composite directly onto the main target with the level camera view matrix.
-                var mvStack = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
-                mvStack.pushMatrix();
-                mvStack.set(event.getModelViewMatrix());
-                com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
-                try {
-                    net.godwand.client.BlueRedRenderer.render(new PoseStack(), event.getCamera(), tickDelta);
-                    net.godwand.client.BlueRedRenderer.renderOverlay();
-                } finally {
-                    mvStack.popMatrix();
+                if (!net.godwand.client.BlueRedRenderer.shaderPackDeferred()) {
+                    // Draw Blue/Red/Purple after clouds, weather, and Fabulous composite directly onto the main target with the level camera view matrix.
+                    var mvStack = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+                    mvStack.pushMatrix();
+                    mvStack.set(event.getModelViewMatrix());
                     com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
+                    try {
+                        net.godwand.client.BlueRedRenderer.render(new PoseStack(), event.getCamera(), tickDelta);
+                        net.godwand.client.BlueRedRenderer.renderOverlay();
+                    } finally {
+                        mvStack.popMatrix();
+                        com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
+                    }
                 }
                 GodWandPostFxManager.onWorldRender(event.getModelViewMatrix(), event.getProjectionMatrix(), tickDelta);
                 AtomicPostFx.capture(event.getModelViewMatrix(), event.getProjectionMatrix(), tickDelta);

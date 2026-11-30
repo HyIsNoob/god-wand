@@ -120,8 +120,9 @@ public final class GodWandGeometry {
     }
 
     private static Matrix4f deferredView;
-    /** Fabric queues geometry inside the level pass; Iris' final pass would overwrite it, so draw after the level finishes. */
+    /** Queues geometry inside the level pass; Iris' final pass would overwrite it, so draw after the level finishes. */
     public static void deferFlush() { deferredView = new Matrix4f(RenderSystem.getModelViewMatrix()); }
+    public static void deferFlush(org.joml.Matrix4fc view) { deferredView = new Matrix4f(view); }
     public static void flushDeferred() {
         if (deferredView == null) return;
         var view = deferredView;

@@ -30,6 +30,25 @@ public final class BlueRedHud {
             if (blue == 1) ring(g, cx, cy, 6, 32, 1, 0xFF8EEBFF, 0, 0);
             else ring(g, cx, cy, 6, 32, 1, 0x903A8CFF, 0, now * .08);
         }
+        if (GodWandConfig.CLIENT.dominionGuide
+                && !AtomicCinematic.active() && !FugaCinematic.active()
+                && !SilentGateCinematic.active() && !SwordRainCinematic.active()) {
+            BlockDominionHud.drawGuideBox(g, mc, guideRows(blue));
+        }
+    }
+
+    private static String[][] guideRows(int blueState) {
+        String nukeDesc = net.minecraft.network.chat.Component.translatable(
+                blueState == 1 ? "hud.godwand.purple.nuke_ready" : "hud.godwand.purple.nuke_desc").getString();
+        return new String[][]{
+                {net.minecraft.network.chat.Component.translatable("hud.godwand.purple.blue_key").getString(),
+                        net.minecraft.network.chat.Component.translatable("hud.godwand.purple.blue_desc").getString()},
+                {net.minecraft.network.chat.Component.translatable("hud.godwand.purple.red_key").getString(),
+                        net.minecraft.network.chat.Component.translatable("hud.godwand.purple.red_desc").getString()},
+                {net.minecraft.network.chat.Component.translatable("hud.godwand.purple.shot_key").getString(),
+                        net.minecraft.network.chat.Component.translatable("hud.godwand.purple.shot_desc").getString()},
+                {net.minecraft.network.chat.Component.translatable("hud.godwand.purple.nuke_key").getString(), nukeDesc}
+        };
     }
 
     /** A ring of 1-pixel dots, {@code fill} of it (from the top, clockwise) in {@code on}, the rest in {@code off} (0: not drawn). A non-zero

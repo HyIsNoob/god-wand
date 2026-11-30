@@ -57,4 +57,12 @@ class SwordRainManagerTest {
             assertEquals(p.fz(), q.fz()); assertEquals(p.featured(), q.featured()); assertEquals(p.skySwords(), q.skySwords());
         } finally { buf.release(); }
     }
+
+    @Test void movementUnlocksAtEndAndWhenCasterReleasedEarly() {
+        assertTrue(SwordRainManager.shouldLockMovement(Phase.BUILD, false));
+        assertTrue(SwordRainManager.shouldLockMovement(Phase.WAIT, false));
+        assertTrue(SwordRainManager.shouldLockMovement(Phase.ATTACK, false));
+        assertFalse(SwordRainManager.shouldLockMovement(Phase.END, false), "Phase.END must unlock movement as soon as camera returns");
+        assertFalse(SwordRainManager.shouldLockMovement(Phase.ATTACK, true), "Skipping cutscene early must unlock movement immediately");
+    }
 }

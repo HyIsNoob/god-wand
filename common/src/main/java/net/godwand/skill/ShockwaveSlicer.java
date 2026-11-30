@@ -37,9 +37,11 @@ public class ShockwaveSlicer {
         public final double maxRadius;
         public final int chargeLevel;
         public final Vec3 orbCenter;
-        public final ServerPlayer caster;
+        public final LivingEntity caster;
+        public final boolean visualOnly;
 
         public final List<BlockPos> displayedPositions = new ArrayList<>();
+        public final Map<BlockPos, BlockDisplay> visualDisplays = new HashMap<>();
         public final Map<BlockPos, BlockDisplay> beams = new HashMap<>();
         public final List<BlockPos> interiorPositions = new ArrayList<>();
         public final Map<BlockPos, Vec3> fullExpansionMap = new HashMap<>();
@@ -61,17 +63,26 @@ public class ShockwaveSlicer {
             this(world, center, maxRadius, orbCenter, null);
         }
 
-        public SingularityTask(ServerLevel world, BlockPos center, double maxRadius, Vec3 orbCenter, ServerPlayer caster) {
+        public SingularityTask(ServerLevel world, BlockPos center, double maxRadius, Vec3 orbCenter, LivingEntity caster, boolean allowTerrainDamage) {
             this.world = world;
             this.center = center.immutable();
             this.maxRadius = maxRadius;
             this.chargeLevel = maxRadius<=5?1:maxRadius<=10?2:3;
             this.orbCenter = orbCenter;
             this.caster = caster;
+            this.visualOnly = !allowTerrainDamage || !net.godwand.config.GodWandConfig.SERVER.terrainDamage;
+        }
+
+        public SingularityTask(ServerLevel world, BlockPos center, double maxRadius, Vec3 orbCenter, ServerPlayer caster) {
+            this(world, center, maxRadius, orbCenter,
+                    caster != null ? caster : API_CASTER.get(),
+                    API_ALLOW_TERRAIN.get() == null || API_ALLOW_TERRAIN.get());
         }
     }
 
     private static final Queue<SingularityTask> ACTIVE_TASKS = new ConcurrentLinkedQueue<>();
+    private static final ThreadLocal<LivingEntity> API_CASTER = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> API_ALLOW_TERRAIN = new ThreadLocal<>();
 
     private static boolean isExposedSurfaceBlock(ServerLevel world, BlockPos pos) {
         for (Direction dir : Direction.values()) {
@@ -128,16 +139,18 @@ public class ShockwaveSlicer {
         List<BlockPos> candidatePositions = new ArrayList<>(surfaceCandidates.size() + deepCandidates.size());
         candidatePositions.addAll(surfaceCandidates);
         candidatePositions.addAll(deepCandidates);
-        // Terrain damage off (owner, 2026-11-20): no block is lifted out of the ground at all.
-        if (!net.godwand.config.GodWandConfig.SERVER.terrainDamage) candidatePositions.clear();
 
-        int maxDisplays = Math.min(600, candidatePositions.size());
+        int maxDisplays = Math.min(task.visualOnly ? 480 : 600, candidatePositions.size());
 
         for (int i = 0; i < candidatePositions.size(); i++) {
             BlockPos pos = candidatePositions.get(i);
             boolean isDisplay = (i < maxDisplays);
+            if (task.visualOnly && !isDisplay) break;
 
             if (isDisplay) {
+                BlockState sampledState = world.getBlockState(pos);
+                if (task.visualOnly && (sampledState.isAir() || !sampledState.getFluidState().isEmpty())) continue;
+
                 float hashVal = (float) SpatialMath.hash01(pos);
                 float hashVal2 = (float) SpatialMath.hash01(pos.above());
 
@@ -171,20 +184,26 @@ public class ShockwaveSlicer {
                         .rotateY((float) (hashVal * Math.PI * 2.0))
                         .rotateX((float) Math.toRadians(25.0 + hashVal * 35.0));
 
-                SpatialDisplacementManager.displaceBlock(
-                        world,
-                        pos,
-                        new Vector3f(0, 0, 0),
-                        rot,
-                        new Vector3f(scale, scale, scale),
-                        140,
-                        0,
-                        true,
-                        DisplacedBlockRecord.DisplacementMode.CUSTOM_SCRIPTED,
-                        null,
-                        center.getCenter(),
-                        maxRadius
-                );
+                if (task.visualOnly) {
+                    // Terrain damage OFF: clone surrounding terrain as visual-only BlockDisplays with zero world block edits!
+                    BlockDisplay visual = SpatialDisplacementManager.spawnVisualDisplay(world, pos, sampledState);
+                    task.visualDisplays.put(pos, visual);
+                } else {
+                    SpatialDisplacementManager.displaceBlock(
+                            world,
+                            pos,
+                            new Vector3f(0, 0, 0),
+                            rot,
+                            new Vector3f(scale, scale, scale),
+                            140,
+                            0,
+                            true,
+                            DisplacedBlockRecord.DisplacementMode.CUSTOM_SCRIPTED,
+                            null,
+                            center.getCenter(),
+                            maxRadius
+                    );
+                }
 
                 task.displayedPositions.add(pos);
                 task.fullExpansionMap.put(pos, fullExpansionVec);
@@ -250,7 +269,7 @@ public class ShockwaveSlicer {
         Services.NETWORK.sendToNearby(world, task.orbCenter, 96.0, detCinematic);
 
         ACTIVE_TASKS.add(task);
-        SkillCooldowns.sync(task.caster,1);
+        if (task.caster instanceof ServerPlayer sp) SkillCooldowns.sync(sp, 1);
 
         if (caster != null) {
             caster.displayClientMessage(Component.literal("§dDeployed. Click to collapse."), true);
@@ -329,7 +348,7 @@ public class ShockwaveSlicer {
 
     private static void snapTask(SingularityTask task) {
         task.earlySnapped = true;
-        SkillCooldowns.sync(task.caster,1);
+        if (task.caster instanceof ServerPlayer sp) SkillCooldowns.sync(sp, 1);
         task.earlySnapTick = task.ageTicks;
         task.snappedBack = true;
         sendThreadFx(task, 4);
@@ -362,11 +381,8 @@ public class ShockwaveSlicer {
 
         // 3. Interpolate siêu tốc (4 ticks) kéo toàn bộ khối hiển thị về ô gốc (0,0,0)
         for (BlockPos pos : task.displayedPositions) {
-            DisplacedBlockRecord record = SpatialDisplacementManager.getActiveRecord(world.dimension(), pos);
-            if (record == null || record.displayEntityUuid == null) continue;
-
-            BlockDisplay display = SpatialDisplacementManager.getActiveEntity(record.displayEntityUuid);
-            if (display == null || !display.isAlive()) continue;
+            BlockDisplay display = resolveDisplay(task, pos);
+            if (display == null) continue;
 
             display.setTransformationInterpolationDelay(0);
             display.setTransformationInterpolationDuration(4);
@@ -486,10 +502,8 @@ public class ShockwaveSlicer {
                             SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.55f, 1.5f);
 
                     for (BlockPos pos : task.displayedPositions) {
-                        DisplacedBlockRecord record = SpatialDisplacementManager.getActiveRecord(world.dimension(), pos);
-                        if (record == null || record.displayEntityUuid == null) continue;
-                        BlockDisplay display = SpatialDisplacementManager.getActiveEntity(record.displayEntityUuid);
-                        if (display == null || !display.isAlive()) continue;
+                        BlockDisplay display = resolveDisplay(task, pos);
+                        if (display == null) continue;
 
                         Vec3 curOff = task.lastOffsetMap.getOrDefault(pos, task.fullExpansionMap.getOrDefault(pos, Vec3.ZERO));
                         Quaternionf curRot = task.lastRotationMap.getOrDefault(pos, task.baseRotationMap.getOrDefault(pos, new Quaternionf()));
@@ -514,11 +528,8 @@ public class ShockwaveSlicer {
                             SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.45f, 1.8f);
 
                     for (BlockPos pos : task.displayedPositions) {
-                        DisplacedBlockRecord record = SpatialDisplacementManager.getActiveRecord(world.dimension(), pos);
-                        if (record == null || record.displayEntityUuid == null) continue;
-
-                        BlockDisplay display = SpatialDisplacementManager.getActiveEntity(record.displayEntityUuid);
-                        if (display == null || !display.isAlive()) continue;
+                        BlockDisplay display = resolveDisplay(task, pos);
+                        if (display == null) continue;
 
                         // TRẢ SCALE VỀ ĐÚNG 1.0f ĐỂ KHỚP KHÍT TỪNG Ô GẠCH TRƯỚC KHI ĐẶT BLOCK THẬT!
                         display.setTransformationInterpolationDelay(0);
@@ -546,10 +557,8 @@ public class ShockwaveSlicer {
     private static void animateReturn(SingularityTask task, float progress) {
         float t = returnProgress(progress);
         for (BlockPos pos : task.displayedPositions) {
-            var record = SpatialDisplacementManager.getActiveRecord(task.world.dimension(), pos);
-            if (record == null || record.displayEntityUuid == null) continue;
-            var display = SpatialDisplacementManager.getActiveEntity(record.displayEntityUuid);
-            if (display == null || !display.isAlive()) continue;
+            BlockDisplay display = resolveDisplay(task, pos);
+            if (display == null) continue;
             Vec3 offset = task.lastOffsetMap.getOrDefault(pos, Vec3.ZERO).scale(1 - t);
             Quaternionf rotation = new Quaternionf(task.lastRotationMap.getOrDefault(pos, new Quaternionf())).slerp(new Quaternionf(), t);
             float scale = Mth.lerp(t, task.blockScaleMap.getOrDefault(pos, 1f), 1f);
@@ -562,22 +571,25 @@ public class ShockwaveSlicer {
 
     private static void executeRestoration(SingularityTask task) {
         clearBeams(task);
+        clearVisualDisplays(task);
         task.restored = true;
-        SkillCooldowns.sync(task.caster,1);
+        if (task.caster instanceof ServerPlayer sp) SkillCooldowns.sync(sp, 1);
         ServerLevel world = task.world;
 
-        List<DisplacedBlockRecord> toRestore = new ArrayList<>();
-        for (BlockPos pos : task.displayedPositions) {
-            DisplacedBlockRecord rec = SpatialDisplacementManager.getActiveRecord(world.dimension(), pos);
-            if (rec != null) toRestore.add(rec);
-        }
-        for (BlockPos pos : task.interiorPositions) {
-            DisplacedBlockRecord rec = SpatialDisplacementManager.getActiveRecord(world.dimension(), pos);
-            if (rec != null) toRestore.add(rec);
-        }
+        if (!task.visualOnly) {
+            List<DisplacedBlockRecord> toRestore = new ArrayList<>();
+            for (BlockPos pos : task.displayedPositions) {
+                DisplacedBlockRecord rec = SpatialDisplacementManager.getActiveRecord(world.dimension(), pos);
+                if (rec != null) toRestore.add(rec);
+            }
+            for (BlockPos pos : task.interiorPositions) {
+                DisplacedBlockRecord rec = SpatialDisplacementManager.getActiveRecord(world.dimension(), pos);
+                if (rec != null) toRestore.add(rec);
+            }
 
-        if (!toRestore.isEmpty()) {
-            SpatialDisplacementManager.executeTwoPassRestoration(world, toRestore);
+            if (!toRestore.isEmpty()) {
+                SpatialDisplacementManager.executeTwoPassRestoration(world, toRestore);
+            }
         }
 
         // Sát thương chôn vùi & ngạt thở (Entombment & Suffocation)
@@ -597,8 +609,8 @@ public class ShockwaveSlicer {
             }
         }
 
-        if (task.caster != null) {
-            task.caster.displayClientMessage(Component.literal("§dCollapsed!"), true);
+        if (task.caster instanceof ServerPlayer sp) {
+            sp.displayClientMessage(Component.literal("§dCollapsed!"), true);
         }
 
         // Hiệu ứng chớp sáng Manga & rung chấn cực mạnh khi địa hình khóa sập 1:1 liền mạch
@@ -645,11 +657,8 @@ public class ShockwaveSlicer {
         int previousBeamCount = task.beams.size();
 
         for (BlockPos pos : task.displayedPositions) {
-            DisplacedBlockRecord record = SpatialDisplacementManager.getActiveRecord(task.world.dimension(), pos);
-            if (record == null || record.displayEntityUuid == null) continue;
-
-            BlockDisplay display = SpatialDisplacementManager.getActiveEntity(record.displayEntityUuid);
-            if (display == null || !display.isAlive()) continue;
+            BlockDisplay display = resolveDisplay(task, pos);
+            if (display == null) continue;
 
             Vec3 fullExp = task.fullExpansionMap.getOrDefault(pos, Vec3.ZERO);
             Quaternionf rot = task.baseRotationMap.getOrDefault(pos, new Quaternionf());
@@ -709,6 +718,26 @@ public class ShockwaveSlicer {
         beam.setTransformation(SpatialMath.createThinBeamTransform(task.orbCenter, pos.getCenter().add(offset), 0.012f));
     }
 
+    private static BlockDisplay resolveDisplay(SingularityTask task, BlockPos pos) {
+        if (task.visualOnly) {
+            BlockDisplay d = task.visualDisplays.get(pos);
+            if (d == null) return null;
+            BlockDisplay loaded = SpatialDisplacementManager.getActiveEntity(d.getUUID());
+            return (loaded != null && loaded.isAlive()) ? loaded : (d.isAlive() ? d : null);
+        }
+        DisplacedBlockRecord record = SpatialDisplacementManager.getActiveRecord(task.world.dimension(), pos);
+        if (record == null || record.displayEntityUuid == null) return null;
+        BlockDisplay display = SpatialDisplacementManager.getActiveEntity(record.displayEntityUuid);
+        return (display != null && display.isAlive()) ? display : null;
+    }
+
+    private static void clearVisualDisplays(SingularityTask task) {
+        for (BlockDisplay d : task.visualDisplays.values()) {
+            SpatialDisplacementManager.discardVisualDisplay(d);
+        }
+        task.visualDisplays.clear();
+    }
+
     private static void clearBeams(SingularityTask task) {
         for (BlockDisplay original : task.beams.values()) {
             BlockDisplay loaded = SpatialDisplacementManager.getActiveEntity(original.getUUID());
@@ -718,8 +747,23 @@ public class ShockwaveSlicer {
         task.beams.clear();
     }
 
+    public static void queueCalamityDetonationAsEntity(ServerLevel world, BlockPos center, double maxRadius,
+                                                       LivingEntity caster, boolean allowTerrainDamage) {
+        API_CASTER.set(caster);
+        API_ALLOW_TERRAIN.set(allowTerrainDamage);
+        try {
+            queueCalamityDetonation(world, center, maxRadius, caster instanceof ServerPlayer sp ? sp : null);
+        } finally {
+            API_CASTER.remove();
+            API_ALLOW_TERRAIN.remove();
+        }
+    }
+
     public static void clearAllTasks() {
-        ACTIVE_TASKS.forEach(ShockwaveSlicer::clearBeams);
+        ACTIVE_TASKS.forEach(task -> {
+            clearBeams(task);
+            clearVisualDisplays(task);
+        });
         ACTIVE_TASKS.clear();
     }
 }

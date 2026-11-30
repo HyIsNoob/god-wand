@@ -28,9 +28,11 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.monster.Creeper;
@@ -517,7 +519,7 @@ public final class BlockDominionManager {
                     BlockPos pos = origin.offset(dx, dy, dz);
                     if (!world.isInWorldBounds(pos) || !world.hasChunkAt(pos)) continue;
                     BlockState st = world.getBlockState(pos);
-                    if (st.isAir() || st.getDestroySpeed(world, pos) < 0 || world.getBlockEntity(pos) != null) continue;
+                    if (st.isAir() || st.getDestroySpeed(world, pos) < 0 || st.is(Blocks.DRAGON_EGG) || world.getBlockEntity(pos) != null) continue;
                     if (dist <= radius) {
                         if (SpatialDisplacementManager.getActiveRecord(world.dimension(), pos) != null) {
                             SpatialDisplacementManager.removeActiveRecord(world.dimension(), pos);
@@ -779,7 +781,19 @@ public final class BlockDominionManager {
         if (payload.action() == BlockDominionInputPayload.ACTION_STAIR_INTENT) {
             return;
         }
-        if (!holdsBlockDominion(player)) return;
+        if (payload.action() == BlockDominionInputPayload.ACTION_PILLAR_JUMP) {
+            jumpOffSkyPillar(player);
+            return;
+        }
+        if (!holdsBlockDominion(player)) {
+            if (payload.action() == BlockDominionInputPayload.ACTION_TOGGLE_PILLAR) {
+                PlayerState st = STATES.get(player.getUUID());
+                if (st != null && st.activePillar != null) {
+                    toggleSkyPillar(player);
+                }
+            }
+            return;
+        }
         if (payload.action() == BlockDominionInputPayload.ACTION_CYCLE_MODE) {
             cycleMode(player);
         } else if (payload.action() == BlockDominionInputPayload.ACTION_PICKUP) {
@@ -790,8 +804,6 @@ public final class BlockDominionManager {
             triggerMonolithCage(player, payload.cageEntityId());
         } else if (payload.action() == BlockDominionInputPayload.ACTION_TOGGLE_PILLAR) {
             toggleSkyPillar(player);
-        } else if (payload.action() == BlockDominionInputPayload.ACTION_PILLAR_JUMP) {
-            jumpOffSkyPillar(player);
         }
     }
 
@@ -977,17 +989,26 @@ public final class BlockDominionManager {
             return;
         }
 
-        // Perched / stopped state: hold player steadily atop the pillar until they jump off, open wings, or timeout
+        // Perched / stopped state: hold player steadily atop the pillar until they leave, recall (2x Shift), or open wings
         double topY = pillar.baseY + pillar.height;
-        boolean onTop = horizSq <= 0.95 * 0.95 && player.getY() >= topY - 1.15 && player.getY() <= topY + 0.65;
+        boolean onTop = horizSq <= 1.25 * 1.25 && player.getY() >= topY - 1.15 && player.getY() <= topY + 0.65;
         if (onTop) {
             pillar.awayTicks = 0;
             player.fallDistance = 0.0f;
             if (player.getY() <= topY + 0.08) {
                 player.setNoGravity(true);
+                player.setOnGround(true);
                 Vec3 cur = player.getDeltaMovement();
                 double vy = player.getY() < topY - 0.04 ? Math.min(0.32, (topY - player.getY()) * 0.70) : Math.max(0.0, cur.y);
-                player.setDeltaMovement(cur.x, vy, cur.z);
+                if (player.hurtTime > 0) {
+                    // Resist Phantom / mob knockback so perched players cannot be booted off their own Sky Pillar.
+                    double pullX = (pillar.baseX - player.getX()) * 0.25;
+                    double pullZ = (pillar.baseZ - player.getZ()) * 0.25;
+                    player.setDeltaMovement(cur.x * 0.15 + pullX, vy, cur.z * 0.15 + pullZ);
+                    player.hurtMarked = true;
+                } else {
+                    player.setDeltaMovement(cur.x, vy, cur.z);
+                }
             } else {
                 player.setNoGravity(false);
             }
@@ -998,10 +1019,6 @@ public final class BlockDominionManager {
                 recallActivePillar(world, player, st, true);
                 return;
             }
-        }
-        if (pillar.stoppedAtTick >= 0 && now - pillar.stoppedAtTick >= BlockDominionRules.PILLAR_HOLD_TICKS) {
-            st.safeFallUntil = Math.max(st.safeFallUntil, now + 40);
-            recallActivePillar(world, player, st, true);
         }
     }
 
@@ -1374,10 +1391,11 @@ public final class BlockDominionManager {
         boolean hasBe = state.hasBlockEntity();
         float speed = state.getDestroySpeed(world, pos);
         boolean spatial = SpatialDisplacementManager.isPositionDisplaced(world.dimension(), pos);
-        boolean protectedBlock = state.is(Blocks.BEDROCK) || state.is(Blocks.BARRIER)
+        boolean protectedBlock = state.is(Blocks.BEDROCK) || state.is(Blocks.BARRIER) || state.is(Blocks.DRAGON_EGG)
                 || state.is(Blocks.END_PORTAL) || state.is(Blocks.END_PORTAL_FRAME) || state.is(Blocks.NETHER_PORTAL);
         boolean fullBlock = state.isCollisionShapeFullBlock(world, pos);
-        return BlockDominionRules.canPickUp(isAir, isFluid, hasBe, speed, spatial, protectedBlock, fullBlock);
+        return BlockDominionRules.canPickUp(isAir, isFluid, hasBe, speed, spatial, protectedBlock, fullBlock,
+                GodWandConfig.SERVER.blockDominionAllowUnbreakable);
     }
 
     /** Left click (or hold) on a block in MANUAL mode lifts it into the orbiting reserve. */
@@ -1721,8 +1739,12 @@ public final class BlockDominionManager {
         if (player.getUUID().equals(SHIELD_BREAK_BYPASS.get())) return false;
 
         boolean bypasses = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+        boolean effectImmune = (source.is(DamageTypeTags.IS_FIRE) && (player.hasEffect(MobEffects.FIRE_RESISTANCE) || player.fireImmune()))
+                || (source.is(DamageTypeTags.IS_DROWNING) && player.hasEffect(MobEffects.WATER_BREATHING))
+                || (source.is(DamageTypeTags.IS_FALL) && player.hasEffect(MobEffects.SLOW_FALLING))
+                || (source.is(DamageTypeTags.IS_FREEZING) && !player.canFreeze());
         boolean alreadyInvuln = player.isCreative() || player.isSpectator() || player.getAbilities().invulnerable
-                || inCutscene(player);
+                || inCutscene(player) || effectImmune;
         boolean ownDamage = isSelfDamage(player)
                 || (source.getDirectEntity() instanceof DominionBlockProjectileEntity proj && SpellDamage.isCaster(proj.getOwner(), player));
 
@@ -1878,10 +1900,15 @@ public final class BlockDominionManager {
         UUID previousSelf = SELF_DAMAGE_CASTER.get();
         if (owner != null) SELF_DAMAGE_CASTER.set(owner.getUUID());
         try {
-            if (hit instanceof EntityHitResult ehr && ehr.getEntity() instanceof LivingEntity victim
-                    && !SpellDamage.isCaster(victim, owner) && SpellDamage.affects(victim, owner) && projectile.markHit(victim)) {
-                float dmg = baseDamage * (victim instanceof Mob ? 2.0f : 1.0f);
-                SpellDamage.hurt(victim, world.damageSources().fallingBlock(owner), dmg);
+            if (hit instanceof EntityHitResult ehr) {
+                Entity hitEnt = ehr.getEntity();
+                if (hitEnt instanceof LivingEntity victim
+                        && !SpellDamage.isCaster(victim, owner) && SpellDamage.affects(victim, owner) && projectile.markHit(victim)) {
+                    float dmg = baseDamage * (victim instanceof Mob ? 2.0f : 1.0f);
+                    SpellDamage.hurt(victim, world.damageSources().fallingBlock(owner), dmg);
+                } else if (hitEnt instanceof EndCrystal crystal && crystal.isAlive() && projectile.markHit(crystal)) {
+                    SpellDamage.hurt(crystal, world.damageSources().fallingBlock(owner), baseDamage);
+                }
             }
 
             AABB aoe = new AABB(hitPos, hitPos).inflate(blastRadius);
@@ -1889,6 +1916,12 @@ public final class BlockDominionManager {
                     e -> e.position().distanceTo(hitPos) <= blastRadius
                             ? 2.0 * Math.max(baseDamage * 0.35, (1.0 - e.position().distanceTo(hitPos) / blastRadius) * baseDamage)
                             : 0.0);
+
+            for (EndCrystal crystal : world.getEntitiesOfClass(EndCrystal.class, aoe, Entity::isAlive)) {
+                if (crystal.position().distanceTo(hitPos) <= blastRadius && projectile.markHit(crystal)) {
+                    SpellDamage.hurt(crystal, world.damageSources().fallingBlock(owner), baseDamage);
+                }
+            }
 
             for (LivingEntity entity : world.getEntitiesOfClass(LivingEntity.class, aoe,
                     e -> e.isAlive() && !SpellDamage.isCaster(e, owner))) {
@@ -1936,7 +1969,7 @@ public final class BlockDominionManager {
                     BlockPos pos = origin.offset(dx, dy, dz);
                     if (!world.isInWorldBounds(pos) || !world.hasChunkAt(pos)) continue;
                     BlockState st = world.getBlockState(pos);
-                    if (st.isAir() || st.getDestroySpeed(world, pos) < 0) continue;
+                    if (st.isAir() || st.getDestroySpeed(world, pos) < 0 || st.is(Blocks.DRAGON_EGG)) continue;
                     if (SpatialDisplacementManager.getActiveRecord(world.dimension(), pos) != null) {
                         SpatialDisplacementManager.removeActiveRecord(world.dimension(), pos);
                         removedDisplacement = true;
@@ -2636,6 +2669,71 @@ public final class BlockDominionManager {
         }
     }
 
+    public record SavedState(BlockDominionRules.Mode mode, List<String> blockIds, boolean conjured) {}
+
+    /** Snapshots active Block Dominion mode + reserve (including active Sky Pillar blocks) for world persistence. */
+    public static SavedState snapshotForPersistence(ServerPlayer player) {
+        if (player == null) return null;
+        PlayerState st = STATES.get(player.getUUID());
+        if (st == null || st.mode == BlockDominionRules.Mode.OFF) return null;
+        int cap = BlockDominionRules.clampCapacity(GodWandConfig.SERVER.blockDominionCapacity);
+        List<String> ids = new ArrayList<>(Math.min(cap, st.reserve.size() + (st.activePillar == null ? 0 : st.activePillar.blocks.size())));
+        for (BlockState bs : st.reserve) {
+            if (ids.size() >= cap) break;
+            if (bs != null && !bs.isAir()) {
+                ids.add(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(bs.getBlock()).toString());
+            }
+        }
+        if (st.activePillar != null) {
+            for (BlockState bs : st.activePillar.blocks) {
+                if (ids.size() >= cap) break;
+                if (bs != null && !bs.isAir()) {
+                    ids.add(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(bs.getBlock()).toString());
+                }
+            }
+        }
+        return new SavedState(st.mode, ids, st.conjuredReserve);
+    }
+
+    /** Restores Block Dominion mode & saved orbiting reserve when a player rejoins the world. */
+    public static void restoreFromPersistence(ServerPlayer player, BlockDominionRules.Mode mode, List<BlockState> blocks, boolean conjured) {
+        if (player == null || mode == null || mode == BlockDominionRules.Mode.OFF) return;
+        int cap = BlockDominionRules.clampCapacity(GodWandConfig.SERVER.blockDominionCapacity);
+        PlayerState st = stateOf(player.getUUID());
+        st.mode = mode;
+        st.reserve.clear();
+        if (blocks != null) {
+            for (BlockState bs : blocks) {
+                if (st.reserve.size() >= cap) break;
+                if (bs != null && !bs.isAir()) st.reserve.add(bs);
+            }
+        }
+        st.conjuredReserve = conjured && !st.reserve.isEmpty();
+        st.stowed = !holdsBlockDominion(player);
+        st.hiddenInCutscene = inCutscene(player);
+        st.lastHeartbeatTick = -100;
+        sync(player, st, BlockDominionRules.EVENT_SYNC, player.getX(), player.getY() + 1.2, player.getZ(), 0);
+        // Trigger a rapid follow-up heartbeat so the client receives the full state even if ClientLevel finishes loading a few ticks after join.
+        st.lastHeartbeatTick = -100;
+    }
+
+    /** Clears runtime Block Dominion state on disconnect WITHOUT dropping saved reserve blocks onto the ground. */
+    public static void onDisconnectPreservingState(ServerPlayer player) {
+        if (player == null) return;
+        PlayerState st = STATES.remove(player.getUUID());
+        if (st == null) return;
+        cancelVolleyInternal(player, st, false);
+        stopWingFlightInternal(player, st, false);
+        releaseAllCages(player, st, true);
+        if (st.activePillar != null) {
+            st.activePillar = null;
+            player.setNoGravity(false);
+        }
+        st.reserve.clear();
+        st.volleyQueue.clear();
+        st.mode = BlockDominionRules.Mode.OFF;
+    }
+
     public static void onLeave(ServerPlayer player, boolean died) {
         deactivate(player, died);
         if (died) STATES.remove(player.getUUID());
@@ -2890,5 +2988,37 @@ public final class BlockDominionManager {
                 (float) st.threatSecondary.x, (float) st.threatSecondary.y, (float) st.threatSecondary.z,
                 ids, eventKind, ex, ey, ez, eventBlockId);
         Services.NETWORK.sendToNearby(world, player.position(), SYNC_RADIUS, payload);
+    }
+
+    /** Fires Block Dominion block projectiles from any {@link LivingEntity} without modifying world blocks. */
+    public static boolean castAsEntity(ServerLevel world, LivingEntity caster, Vec3 targetPos, int subAction) {
+        if (world == null || caster == null || targetPos == null) return false;
+        Vec3 eye = caster.getEyePosition();
+        Vec3 delta = targetPos.subtract(eye);
+        Vec3 dir = delta.lengthSqr() < 1e-4 ? caster.getLookAngle().normalize() : delta.normalize();
+        Vec3 right = dir.cross(new Vec3(0, 1, 0));
+        if (right.lengthSqr() < 1e-4) right = new Vec3(1, 0, 0);
+        else right = right.normalize();
+
+        BlockState sampled = world.getBlockState(caster.blockPosition().below());
+        if (sampled.isAir() || !sampled.getFluidState().isEmpty()) sampled = Blocks.DEEPSLATE.defaultBlockState();
+        BlockState[] palette = { sampled, Blocks.STONE.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState(), Blocks.BLACKSTONE.defaultBlockState(), Blocks.OBSIDIAN.defaultBlockState() };
+
+        boolean single = subAction == net.godwand.api.CastOptions.DOMINION_SINGLE;
+        int count = single ? 1 : 5;
+        double speed = single ? 3.2 : 3.6;
+        for (int i = 0; i < count; i++) {
+            double spread = count == 1 ? 0.0 : (i - (count - 1) * 0.5) * 0.9;
+            double lift = count == 1 ? 0.2 : 0.4 + Math.abs(i - 2) * 0.25;
+            Vec3 spawn = eye.add(dir.scale(1.6)).add(right.scale(spread)).add(0, lift, 0);
+            Vec3 aim = targetPos.subtract(spawn);
+            Vec3 shotDir = aim.lengthSqr() < 1e-4 ? dir : aim.normalize();
+            DominionBlockProjectileEntity proj = new DominionBlockProjectileEntity(world, caster, palette[i % palette.length], !single);
+            proj.setPos(spawn.x, spawn.y, spawn.z);
+            proj.setDeltaMovement(shotDir.scale(speed));
+            world.addFreshEntity(proj);
+        }
+        world.playSound(null, caster.getX(), caster.getY(), caster.getZ(), FIRE_SFX, SoundSource.PLAYERS, 1.0f, single ? 1.15f : 0.9f);
+        return true;
     }
 }

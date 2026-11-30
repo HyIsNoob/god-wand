@@ -268,10 +268,15 @@ public final class SwordRainCinematic {
         var f = SwordRainRenderer.localFrame(0);
         return present(client, f) && !menuOpen(client) && directing() && directed(f);
     }
-    /** The caster is held in the air for the whole cast; the server pins them too. */
+    static boolean shouldLockClientMovement(int phase, double attackAge, boolean directing) {
+        if (phase == 0 || phase == WAIT) return true;
+        return directing && attackAge < FINISH_TO;
+    }
+
+    /** The caster is held in the air during BUILD/WAIT and the directed attack; unlocked immediately when the camera returns at FINISH_TO or when skipping the cutscene. */
     public static boolean movementLocked() {
         var f = SwordRainRenderer.localFrame(0);
-        return present(Minecraft.getInstance(), f) && f.attackAge() < FINISH_TO + END_TICKS;
+        return present(Minecraft.getInstance(), f) && shouldLockClientMovement(f.phase(), f.attackAge(), directing());
     }
     /** While the director has the view the mouse turns nothing; in WAIT the player aims 開天. */
     public static boolean rotationLocked() { return active(); }
@@ -287,8 +292,9 @@ public final class SwordRainCinematic {
         if (age >= WAVE && age < WAVE + SPREAD && (int) age % 6 == 0) GodWandCinematicEngine.addTrauma(.05f, 6);
         if (lastCmd < 0 && cmd >= 0) GodWandCinematicEngine.addTrauma(.6f, 14);
         // Rising smoothly (owner, 2026-11-23: it stuttered): moved here on the client every tick along the same line the server holds it on.
+        SwordRainDraw.activeHoverLimit = maxHoverClearance(client.level, f.anchor());
         if (movementLocked() && client.player != null) {
-            Vec3 at = f.anchor().add(0, hover(age, cmd >= DROP_AT ? cmd - DROP_AT : -1), 0);
+            Vec3 at = f.anchor().add(0, hover(client.level, f.anchor(), age, cmd >= DROP_AT ? cmd - DROP_AT : -1), 0);
             client.player.setPos(at.x, at.y, at.z);
         }
         // A1: the shaking as the swords pour out; the sword into the lens breaks the frame.
@@ -337,6 +343,10 @@ public final class SwordRainCinematic {
             client.player.setXRot(Mth.lerp(.12f, client.player.getXRot(), 32f));
             client.player.setYRot(Mth.rotLerp(.12f, client.player.getYRot(), f.yaw()));
         }
+        if (skipped && f.phase() >= ATTACKING && cancelSent != f.startedAt()) {
+            cancelSent = f.startedAt();
+            Services.NETWORK.sendToServer(new SwordRainCancelPayload(f.startedAt()));
+        }
         boolean sneak = !menuOpen(client) && client.options.keyShift.isDown();
         if (sneak && !sneakHeld && age > 8 && f.phase() <= WAIT && cancelSent != f.startedAt()) {
             cancelSent = f.startedAt();
@@ -356,10 +366,14 @@ public final class SwordRainCinematic {
         }
         if (!active()) return false;
         skipped = true;
+        if (f.phase() >= ATTACKING && cancelSent != f.startedAt()) {
+            cancelSent = f.startedAt();
+            Services.NETWORK.sendToServer(new SwordRainCancelPayload(f.startedAt()));
+        }
         return true;
     }
 
-    public static void reset() { cast = cancelSent = beatCast = Long.MIN_VALUE; skipped = false; SwordRainRenderer.ink = 0; }
+    public static void reset() { cast = cancelSent = beatCast = Long.MIN_VALUE; skipped = false; SwordRainRenderer.ink = 0; SwordRainDraw.activeHoverLimit = HOVER; }
 
     public static AtomicCinematic.Pose camera(float delta, Vec3 vanilla, float vanillaYaw, float vanillaPitch) {
         var f = SwordRainRenderer.localFrame(delta);
@@ -372,15 +386,21 @@ public final class SwordRainCinematic {
                 : stabInk(f) > 0 ? stabInk(f) : impactInk(f);
         var client = Minecraft.getInstance();
         // Waiting for the command: just behind and above the caster, looking where they look (down onto the field), so they can aim 開天.
-        if (f != null && (f.phase() == WAIT || f.phase() == 0 && f.age() >= B5) && present(client, f) && !menuOpen(client) && directing() && client.player != null)
-            return FugaCinematic.shoulder(client.player.getPosition(delta), client.player.getViewYRot(delta), client.player.getViewXRot(delta));
+        if (f != null && (f.phase() == WAIT || f.phase() == 0 && f.age() >= B5) && present(client, f) && !menuOpen(client) && directing() && client.player != null) {
+            var shoulder = FugaCinematic.shoulder(client.player.getPosition(delta), client.player.getViewYRot(delta), client.player.getViewXRot(delta));
+            return clearSight(shoulder, client.player.getEyePosition(delta), client.level, client.player, false);
+        }
         // Into the aiming view without a cut (owner, 2026-11-24): the wide flies in over its last SETTLE ticks and lands on the shoulder view itself.
         if (f != null && f.phase() == 0 && f.age() >= B5 - SETTLE && f.age() < B5 && present(client, f) && !menuOpen(client) && directing()
                 && client.player != null && client.level != null) {
             var lvl = client.level;
-            var wide = cameraFor(f, (x, z) -> lvl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)));
-            var shoulder = FugaCinematic.shoulder(client.player.getPosition(delta), client.player.getViewYRot(delta), client.player.getViewXRot(delta));
-            if (wide != null) return FugaCinematic.blend(wide, shoulder, (float) homeEase((f.age() - (B5 - SETTLE)) / SETTLE * HOME_TICKS));
+            var wide = cameraFor(f, (x, z) -> localSurfaceY(lvl, Mth.floor(x), Mth.floor(z), f.anchor().y));
+            var shoulder = clearSight(FugaCinematic.shoulder(client.player.getPosition(delta), client.player.getViewYRot(delta), client.player.getViewXRot(delta)),
+                    client.player.getEyePosition(delta), lvl, client.player, false);
+            if (wide != null) {
+                var blended = FugaCinematic.blend(wide, shoulder, (float) homeEase((f.age() - (B5 - SETTLE)) / SETTLE * HOME_TICKS));
+                return clearSight(blended, client.player.getEyePosition(delta), lvl, client.player, false);
+            }
         }
         // The skimming shot leans over (a Dutch angle) and rocks.
         // Looking up through the storm, the view turns slowly.
@@ -401,18 +421,49 @@ public final class SwordRainCinematic {
         GatePostFx.blurX = 1; GatePostFx.blurY = 0;
         if (!active()) return null;
         var level = client.level;
-        var pose = cameraFor(f, (x, z) -> level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)));
+        var pose = cameraFor(f, (x, z) -> localSurfaceY(level, Mth.floor(x), Mth.floor(z), f.anchor().y));
         // The last shot glides into the caster's own eyes, so the cut back to play is a move, not a jump (owner, 2026-11-23).
         double home = f.attackAge() - (FINISH_TO - HOME_TICKS);
         if (pose != null && home > 0 && client.player != null) {
             Vec3 eye = client.player.getEyePosition(delta);
             pose = FugaCinematic.blend(pose, look(eye, eye.add(client.player.getViewVector(delta).scale(10))), (float) homeEase(home));
         }
-        // Not the fast pull-out of the wide (owner, 2026-11-27: lifted up and down over the land as it raced back, it felt like many cuts): it
-        // passes through whatever is in its way.
+        // In the Nether or under a roof/overhang, never fling the camera up onto the roof; pull the camera cleanly inside clear sight instead.
+        boolean roofed = level != null && (level.dimensionType().hasCeiling() || !level.canSeeSky(net.minecraft.core.BlockPos.containing(f.anchor().x, f.anchor().y + 2, f.anchor().z)));
         boolean wide = f.phase() == 0 && f.age() >= B4 && f.age() < B5;
-        if (pose != null && !wide) pose = overLand(pose, level, home <= 0);  // gliding home it keeps the turn of the glide
+        if (pose != null && !wide && !roofed) pose = overLand(pose, level, home <= 0);  // gliding home it keeps the turn of the glide
+        if (pose != null && level != null && client.player != null) {
+            Vec3 focus = lookedAt != null ? lookedAt : SwordRainDraw.caster(f).add(0, 1.4, 0);
+            if (roofed || isInsideSolid(level, pose.position())) {
+                pose = clearSight(pose, focus, level, client.player, home <= 0);
+            }
+        }
         return pose;
+    }
+
+    private static boolean isInsideSolid(net.minecraft.client.multiplayer.ClientLevel level, Vec3 pos) {
+        var bp = net.minecraft.core.BlockPos.containing(pos);
+        if (!level.isInWorldBounds(bp)) return false;
+        var st = level.getBlockState(bp);
+        return !st.isAir() && st.getFluidState().isEmpty() && !st.getCollisionShape(level, bp).isEmpty();
+    }
+
+    /** Pulls a camera pose toward {@code focus} whenever solid blocks/ceilings lie between them so roofs & Nether terrain never block sight. */
+    static AtomicCinematic.Pose clearSight(AtomicCinematic.Pose pose, Vec3 focus, net.minecraft.client.multiplayer.ClientLevel level,
+                                           net.minecraft.world.entity.Entity viewer, boolean reaim) {
+        if (pose == null || focus == null || level == null || viewer == null) return pose;
+        Vec3 cam = pose.position();
+        Vec3 delta = cam.subtract(focus);
+        double dist = delta.length();
+        if (dist < 0.25) return pose;
+        var hit = level.clip(new net.minecraft.world.level.ClipContext(focus, cam,
+                net.minecraft.world.level.ClipContext.Block.VISUAL,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, viewer));
+        if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return pose;
+        double hitDist = hit.getLocation().distanceTo(focus);
+        Vec3 safe = focus.add(delta.scale(Math.max(0.05, hitDist - 0.45) / dist));
+        if (reaim && focus.distanceToSqr(safe) > 0.25) return look(safe, focus);
+        return new AtomicCinematic.Pose(safe, pose.yaw(), pose.pitch());
     }
 
     /** What the last shot looked at: a shot lifted over the land turns to keep it in frame. */

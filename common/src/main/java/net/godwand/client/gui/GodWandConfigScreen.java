@@ -35,7 +35,8 @@ public class GodWandConfigScreen extends Screen {
                         Component.translatable("gui.godwand.config.wand_skin"),
                         (button, value) -> GodWandConfig.CLIENT.wandSkin = value));
 
-        y += 20 + gap;
+        int rowGap = Math.max(1, Math.min(gap, (this.height - 246) / 8));
+        y += 20 + rowGap;
 
         addRenderableWidget(CycleButton.onOffBuilder(GodWandConfig.CLIENT.postEffects)
                 .create(left, y, columnWidth, 20,
@@ -47,7 +48,7 @@ public class GodWandConfigScreen extends Screen {
                         Component.translatable("gui.godwand.config.impact_frames"),
                         (btn, val) -> GodWandConfig.CLIENT.impactFrames = val));
 
-        y += 20 + gap;
+        y += 20 + rowGap;
 
         addRenderableWidget(CycleButton.onOffBuilder(GodWandConfig.CLIENT.skyBlackout)
                 .create(left, y, columnWidth, 20,
@@ -59,7 +60,7 @@ public class GodWandConfigScreen extends Screen {
                         Component.translatable("gui.godwand.config.camera_fov"),
                         (btn, val) -> GodWandConfig.CLIENT.cameraFov = val));
 
-        y += 20 + gap;
+        y += 20 + rowGap;
 
         addRenderableWidget(CycleButton.onOffBuilder(GodWandConfig.CLIENT.targetMarker)
                 .create(left, y, columnWidth, 20,
@@ -70,21 +71,21 @@ public class GodWandConfigScreen extends Screen {
         addRenderableWidget(CycleButton.onOffBuilder(GodWandConfig.CLIENT.cutscenes())
                 .create(right,y,columnWidth,20,Component.translatable("gui.godwand.config.cutscenes"),
                         (button,value)->GodWandConfig.CLIENT.cutscenes(value)));
-        y += 20 + gap;
+        y += 20 + rowGap;
         addRenderableWidget(CycleButton.onOffBuilder(GodWandConfig.CLIENT.skillHud)
                 .create(left,y,columnWidth,20,Component.translatable("gui.godwand.config.skill_hud"),
                         (button,value)->GodWandConfig.CLIENT.skillHud=value));
         addRenderableWidget(CycleButton.onOffBuilder(GodWandConfig.CLIENT.bareHand)
                 .create(right,y,columnWidth,20,Component.translatable("gui.godwand.config.bare_hand"),
                         (button,value)->GodWandConfig.CLIENT.bareHand=value));
-        y += 20 + gap;
+        y += 20 + rowGap;
         addRenderableWidget(CycleButton.onOffBuilder(GodWandConfig.CLIENT.blueRedThirdPerson)
                 .create(left,y,columnWidth,20,Component.translatable("gui.godwand.config.bluered_third_person"),
                         (button,value)->GodWandConfig.CLIENT.blueRedThirdPerson=value));
         addRenderableWidget(CycleButton.onOffBuilder(GodWandConfig.CLIENT.redRecoil)
                 .create(right,y,columnWidth,20,Component.translatable("gui.godwand.config.red_recoil"),
                         (button,value)->GodWandConfig.CLIENT.redRecoil=value));
-        y += 20 + gap;
+        y += 20 + rowGap;
 
         addRenderableWidget(new AbstractSliderButton(left, y, columnWidth, 20,
                 Component.translatable("gui.godwand.config.bloom", (int) (GodWandConfig.CLIENT.bloomStrength * 100)),
@@ -114,7 +115,7 @@ public class GodWandConfigScreen extends Screen {
             }
         });
 
-        y += 20 + gap;
+        y += 20 + rowGap;
         addRenderableWidget(new AbstractSliderButton(left, y, columnWidth, 20,
                 Component.translatable("gui.godwand.config.sound_volume", (int) (GodWandConfig.CLIENT.soundVolume * 100)),
                 GodWandConfig.CLIENT.soundVolume) {
@@ -125,9 +126,14 @@ public class GodWandConfigScreen extends Screen {
                 .create(right, y, columnWidth, 20, Component.translatable("gui.godwand.config.dominion_guide"),
                         (button, value) -> GodWandConfig.CLIENT.dominionGuide = value));
 
+        y += 20 + rowGap;
+        addRenderableWidget(CycleButton.onOffBuilder(GodWandConfig.CLIENT.dominionWingPerch)
+                .create(left, y, contentWidth, 20, Component.translatable("gui.godwand.config.dominion_wing_perch"),
+                        (button, value) -> GodWandConfig.CLIENT.dominionWingPerch = value));
+
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> {
             onClose();
-        }).bounds(cx - Math.min(200,contentWidth)/2, Math.max(y + 20 + gap, this.height - 26), Math.min(200,contentWidth), 20).build());
+        }).bounds(cx - Math.min(200,contentWidth)/2, Math.max(y + 20 + rowGap, this.height - 24), Math.min(200,contentWidth), 20).build());
     }
 
     @Override

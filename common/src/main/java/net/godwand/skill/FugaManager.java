@@ -84,10 +84,15 @@ public final class FugaManager {
     public static void tick(ServerLevel world) {
         // Every loader calls this world tick after all other skills, so it also pools what any skill's kills dropped.
         SpellDamage.poolExperience(world);
+        EntitySkillRunner.tick(world);
         int budget=32768;long deadline=System.nanoTime()+8_000_000L;
         for(var iterator=TASKS.values().iterator();iterator.hasNext();) {
             Task task=iterator.next();if(task.world!=world)continue;
             if(invalid(task) || task.phase==FugaFxPayload.CHARGE && !task.caster.isUsingItem()) {
+                if (task.caster.isAlive() && !task.caster.hasDisconnected() && !task.caster.isSpectator()
+                        && (task.caster.getItemInHand(task.hand) != task.wand || GodWandItem.getSkillMode(task.wand) != GodWandItem.MODE_FUGA)) {
+                    SkillCooldowns.start(task.caster, GodWandItem.MODE_FUGA, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_FUGA, 1));
+                }
                 broadcast(task,FugaFxPayload.CANCEL);release(task.world,task.forced);iterator.remove();continue;
             }
             if(FugaSequence.movementLocked(task.phase)) {
@@ -223,6 +228,7 @@ public final class FugaManager {
         for(var task:TASKS.values())release(task.world,task.forced);
         for(var s:SETTLING)release(s.world(),s.forced());
         TASKS.clear();SETTLING.clear();
+        EntitySkillRunner.clearAllTasks();
     }
     static final int FORCE_PER_TICK=2;
     /** Chunk keys within {@code radius} blocks of {@code center}, nearest first (the sphere lands on the first ones). */

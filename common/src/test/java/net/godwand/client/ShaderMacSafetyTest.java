@@ -41,7 +41,7 @@ class ShaderMacSafetyTest {
             for (int i = 0; i < lines.size(); i++) {
                 String line = lines.get(i);
                 if (line.trim().startsWith("//")) continue;
-                if (line.contains("safePow(") && line.contains("x <= 0.0")) continue;
+                if (line.contains("safePow(") && (line.contains("x <= 0.0") || line.contains("!(x > 0.0)"))) continue;
                 assertFalse(rawPow.matcher(line).find(),
                         rel + ":" + (i + 1) + " calls raw pow() instead of sq()/safePow(): " + line.trim());
             }

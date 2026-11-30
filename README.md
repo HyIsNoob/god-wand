@@ -1,54 +1,55 @@
-# God Wand 1.7.1
+# God Wand 1.8.1
 
-One wand with ten skills: walk through mountains, pull enemies into a gravity orb, raise a drill, unleash Supernova, fire a stone projectile, hold **I am Atomic** until you choose to release, fire Fuga’s blazing arrow, open the **Silent Gate**, collide Blue and Red into **Purple**, or command up to 48 orbiting blocks in **Block Dominion** to fly on sculpted block wings, lock enemies in a Monolith Cage, and slam down in a Cataclysmic Meteor Dive.
+One wand with eleven skills: walk through mountains, pull enemies into a gravity orb, raise a drill, unleash Supernova, fire a stone projectile, hold **I am Atomic** until you choose to release, fire Fuga’s blazing arrow, open the **Silent Gate**, collide Blue and Red into **Purple**, command up to 48 orbiting blocks in **Block Dominion** to fly on sculpted block wings and drop in a Cataclysmic Meteor Dive, or darken the sky in **Sword Rain** to unleash 1,200 golden spirit swords and cleave the earth with **開天**.
 
 [Wiki and guides](https://god-wand-wiki.vercel.app/) · [Suggest your ideas](https://hyisnoob.featurebase.app) · [CurseForge downloads](https://www.curseforge.com/minecraft/mc-mods/god-wand) · [Full mod description](DESCRIPTION.md) · [Changelog](CHANGELOG.md)
 
 | Minecraft | Loader | Java | Installable file |
 | --- | --- | --- | --- |
-| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.7.1.jar` |
-| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.7.1.jar` |
-| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.7.1.jar` |
-| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.7.1.jar` |
-| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.7.1.jar` |
-| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.7.1.jar` |
-| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.7.1.jar` |
-| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.7.1.jar` |
-| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.7.1.jar` |
-| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.7.1.jar` |
+| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.8.1.jar` |
+| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.8.1.jar` |
+| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.8.1.jar` |
+| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.8.1.jar` |
+| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.8.1.jar` |
+| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.8.1.jar` |
+| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.8.1.jar` |
+| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.8.1.jar` |
+| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.8.1.jar` |
+| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.8.1.jar` |
 
 Install one God Wand jar matching your exact Minecraft version and loader. The mod is required on the client and server. For multiplayer, update God Wand on both the server and every player’s client.
 
 ## Skills and controls
 
-Hold **V** with the wand to select a skill (or bind **Next skill** / **Previous skill** in Controls). Press **K** for client graphics, HUD, controls guide, and model settings.
+Hold **V** with the wand to open the multi-page Skill Wheel (scroll, `< / >`, or `A`/`D`/`←`/`→`/`Tab` to switch pages; or bind **Next skill** / **Previous skill** in Controls). Press **K** for client graphics, HUD, controls guide, wing hover style, and wand model settings.
 
 1. **Spatial Path:** toggle a temporary tunnel and shield. Tap Shift while active for a bridge made from nearby blocks.
-2. **Singularity:** hold and release right-click to launch a gravity orb. Right-click again to collapse it early. Displaced terrain returns afterward.
-3. **Earth Drill:** charge a drill of floating blocks and slam it into the ground.
+2. **Singularity:** hold and release right-click to launch a gravity orb. Right-click again to collapse it early. Displaced terrain returns afterward (uses visual-only blocks when terrain damage is off).
+3. **Earth Drill:** charge a drill of floating blocks and slam it into the ground (uses visual-only blocks when terrain damage is off).
 4. **Supernova:** hold right-click for seven seconds to release a black hole and explosion.
 5. **Stone Cannon:** charge and release a piercing stone projectile.
 6. **I am Atomic:** hold through the buildup, ATOMIC pose and compression. The dark pause waits for you to release right-click, triggering the blast. Movement is locked and incoming damage is blocked during the cast. Esc/F5 skips its camera; skipping after detonation also restores movement.
 7. **Fuga:** hold to form a fire arrow, aim while standing still, then release to fire. Releasing before the arrow is ready cancels. Toggle its camera in **K**.
 8. **Silent Gate:** a giant magic circle opens the sky and a winged gate descends. Right-click to command it (or wait about seven seconds and it fires by itself): hundreds of circles rain beams on every monster around you and a golden beam finishes the strongest. Sneak while it forms to stop it. Toggle its camera in **K**.
-9. **Purple:** hold left-click for **Blue** (gravity orb), hold right-click for **Red** (repulsive blast), fire Red into Blue to fuse them into **Purple**, or hold both buttons to launch a purple sphere straight ahead.
-10. **Block Dominion:** **Shift + Left-click** to turn on and control up to 48 nearby blocks. Left-click a block to lift it, left-click air to pull up to 24 blocks from surrounding ground/walls/pillars, or left-click a mob to trap it in a mob-sized **Monolith Cage** (8 blocks) and skewer it with stone lances. **Double-tap Shift** (4+ blocks) to raise a temporary **Sky Pillar** up to 48 blocks high (double-tap Shift again to stop at any height or recall, **Space** to vault off, or **Double-tap Space** to recall the pillar straight into Block Wings). Right-click to fire a block or hold right-click for a rapid volley. **Double-tap Space** (6+ blocks) to form **Block Wings** with Hover/Glide (`Shift + Space`), Boost (`Ctrl` / `Space`), high-speed flyby wing slashes, Orbital Volley (`Shift + RMB`), Hero Landing shockwave upheaval, and a 3-tier **Meteor Dive** when diving straight down. Orbiting blocks also shield you (gently see-through in first person) and reflect projectiles back.
+9. **Purple:** hold left-click for **Blue** (gravity orb), hold right-click for **Red** (repulsive blast), fire a fully charged Red into a ready Blue to trigger **Hollow Nuke**, or hold both buttons to launch a purple sphere straight ahead. Includes an optional on-screen controls hint.
+10. **Block Dominion:** **Shift + Left-click** to turn on and control up to 48 nearby blocks. Left-click a block to lift it, left-click air to pull up to 24 blocks from surrounding ground/walls/pillars, or left-click a mob to trap it in a mob-sized **Monolith Cage** (8 blocks) and skewer it with stone lances. **Double-tap Shift** (4+ blocks, mainhand or offhand) to raise a temporary **Sky Pillar** up to 48 blocks high (double-tap Shift again to stop or recall, **Space** to vault off, or **Double-tap Space** to launch straight into Block Wings). Right-click to fire a block or hold right-click for a rapid volley. **Double-tap Space** (6+ blocks) to form **Block Wings** with Hover/Glide (`Shift + Space`), Boost (`Ctrl` / `Space`), optional Active Wingbeats (`K` → Idle Hover Perch OFF), high-speed flyby wing slashes, Orbital Volley (`Shift + RMB`), Hero Landing shockwave upheaval, and a 3-tier **Meteor Dive**. Orbiting blocks also shield you and reflect projectiles back.
+11. **Sword Rain *(Page 2)*:** Right-click to rise into a darkened night sky and summon up to **1,200 golden spirit swords**, aim and right-click again to unleash a storm of blades, and finish with **開天 (Heaven-Cleaving Blade)** carving craters and a blazing fissure. Respects ceilings and the Nether roof; sneak or press **Esc** while waiting to cancel early.
 
-AUTO selects Aqua Heartia for skills 3/5, Shadow Blade for skill 6, Silent Witch Staff for skill 8, Command Staff *(Requested by PiuPiu2097)* for skill 10, and Eclipse for the others. **K** also supports manual model choice and separate toggles for the skill HUD and Block Dominion controls guide.
+AUTO selects Aqua Heartia for skills 3/5, Shadow Blade for skill 6, Silent Witch Staff for skill 8, Command Staff *(Requested by PiuPiu2097)* for skill 10, and Eclipse for the others. **K** also supports manual model choice (including **Fist** bare-hand mode) and separate toggles for the skill HUD and controls guides.
 
-## Terrain and modpacks
+## Terrain, commands and modpacks
 
-[Balance settings](docs/BALANCE_CONFIG.md) cover per-skill/per-charge damage and cooldowns. All wand appearances deal 5 normal attack damage.
+[Balance settings](docs/BALANCE_CONFIG.md) cover per-skill/per-charge damage and cooldowns. All wand appearances deal 5 normal attack damage. The crafting recipe uses a **Dragon Egg** at the crown (`E D E / A N A / B R B` with Echo Shards, Dragon Egg, Amethyst Shards, Nether Star, Netherite Ingots, and Blaze Rod).
 
-Permanent terrain changes are configurable in `config/godwand-server.json`; defaults retain destructive spell behavior. Use the [terrain guide and presets](docs/TERRAIN_CONFIG.md) for damage-only spells or reversible block movement. When terrain damage is disabled (`terrainDamage: false` or `blockDominionTerrainDamage: false`), **Block Dominion** enters Safe Mode: it summons temporary blocks instead of taking world blocks, deals damage without craters or ground upheaval, and vanishes cleanly when turned off. An unreadable or malformed server config stops startup instead of enabling destructive defaults.
+Permanent terrain changes are configurable in `config/godwand-server.json` or live in-game via `/godwand config` (OP Level 4: `terrainDamage`, `pvp`, `spellTargets`, `damageMultiplier`, `cooldownMultiplier`, `wingMaxSeconds`, `landingCooldown`, `allowUnbreakable`, `skill enable/disable`, `status`, `reload`). Use the [terrain guide and presets](docs/TERRAIN_CONFIG.md) for damage-only spells or reversible block movement. When terrain damage is disabled, **Singularity**, **Earth Drill**, and **Block Dominion** switch to visual-only / Safe Mode without modifying real world blocks.
 
-The server config groups each skill's settings together and tidies older files automatically on load. Cutscene poses keep working with other animation mods such as Emotecraft, Better Combat and Not Enough Animations. Client graphics settings are in `config/godwand-client.json`. [Dedicated-server verification and limits](docs/DEDICATED_SERVER.md) describes what has actually been tested.
+The server config groups each skill's settings together and tidies older files automatically on load. Cutscene poses keep working with other animation mods such as Emotecraft, Better Combat and Not Enough Animations, and a public addon API (`net.godwand.api` / `net.godwand.api.client`) is available for companion and animation compatibility addons. Client graphics settings are in `config/godwand-client.json`. [Dedicated-server verification and limits](docs/DEDICATED_SERVER.md) describes what has actually been tested.
 
 ## Single-skill wands
 
-Admins can hold a God Wand in their main hand and use `/godwand lock block_dominion` to restrict that wand to one skill. All skill names: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`. Use `/godwand unlock` to restore skill selection.
+Admins can hold a God Wand in their main hand and use `/godwand lock block_dominion` to restrict that wand to one skill. All skill names: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`. Use `/godwand unlock` to restore skill selection.
 
-The restriction stays on the item when saved, copied or traded. It does not change other wands. Commands require operator permission level 2 (`/godwand reset_cooldowns [players]`, which clears every skill cooldown, requires level 4); finish or cancel casting before using them. Locked wands show their skill in the tooltip and do not open the skill wheel.
+The restriction stays on the item when saved, copied or traded. It does not change other wands. Commands require operator permission level 2 (`/godwand reset_cooldowns [players]` and `/godwand config ...` require level 4); finish or cancel casting before using them. Locked wands show their skill in the tooltip and do not open the skill wheel.
 
 ## Build
 
@@ -73,7 +74,7 @@ See [development](docs/DEVELOPMENT.md) for individual builds and tests, and [sha
 
 ## Release status
 
-1.7.1 adds the **Command Staff** wand model *(Requested by PiuPiu2097, default for Block Dominion)*, the **Sky Pillar** (`2x Shift`, up to 48 blocks — stop anytime, vault off, or launch straight into Block Wings), glowing edge-outline pulses across Block Dominion formations, a clean flat circular **I am Atomic** crater without the central pillar, see-through first-person Block Dominion shields, mob-sized Monolith Cages, 3D wall/pillar block pickup, named-mob mod compatibility (`no_pets` now spares tamed & leashed mobs only), Purple/Blue/Red shader & reload fixes, smoother idle Block Wings, NeoForge 1.21.11 & 26.1.2 wing camera alignment fixes, Nether & dimension-travel fixes, Spatial Path Phantom & grass-bridge fixes, Silent Gate left-side visual fixes, and **Punchy!** bare-hand compatibility. Update both server and clients together. See the [changelog](CHANGELOG.md), or [suggest ideas for future updates](https://hyisnoob.featurebase.app).
+1.8.1 adds the **Fist (Bare Hand)** wand option, **Active Wingbeats** flight toggle (`Idle Hover Perch`), live in-game `/godwand config` commands, optional Bedrock lifting (`blockDominionAllowUnbreakable`), the updated **Dragon Egg** crafting recipe, a **Purple / Hollow Nuke** controls HUD guide, visual-only mode for **Singularity** and **Earth Drill**, and a public addon API (`net.godwand.api`), along with major shaderpack & cutscene fixes (Shattered Lens & anime impact frames under Iris/Oculus, smoother Purple VFX on 1.20.1/1.21.1, Sword Rain ceiling/Nether & instant unlock fixes, End Crystal/Dragon Egg protection, Sky Pillar offhand & stability fixes, portal/rejoin state persistence, and full 1.21.11 / 26.1.2 / 26.3 post-FX parity). Update both server and clients together. See the [changelog](CHANGELOG.md), or [suggest ideas for future updates](https://hyisnoob.featurebase.app).
 
 All ten version/loader targets pass automated build and test checks, and flagship targets (Forge 1.20.1, NeoForge 1.21.1, and NeoForge 26.3) have additionally been verified via live in-game client QA. See [boss compatibility and limits](docs/BOSS_COMPATIBILITY.md).
 

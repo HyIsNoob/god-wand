@@ -82,7 +82,7 @@ public class StoneCannonManager {
     }
 
     private static Vec3 excavateImpact(StoneCannonProjectileEntity projectile, Vec3 start, Vec3 end) {
-        if (!net.godwand.config.GodWandConfig.SERVER.terrain(net.godwand.config.GodWandConfig.SERVER.stoneCannonTerrainDamage)) return start;
+        if ((projectile != null && !projectile.allowsTerrainDamage()) || !net.godwand.config.GodWandConfig.SERVER.terrain(net.godwand.config.GodWandConfig.SERVER.stoneCannonTerrainDamage)) return start;
         ServerLevel world = (ServerLevel) projectile.level();
         Vec3 travel = end.subtract(start);
         int steps = Math.max(1, (int) Math.ceil(travel.length() * 4));
@@ -317,5 +317,30 @@ public class StoneCannonManager {
                 SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.7f, 1.2f);
         sw.playSound(null, hitPos.x, hitPos.y, hitPos.z,
                 SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.PLAYERS, 0.85f, 0.8f);
+    }
+
+    public static boolean fireAsEntity(ServerLevel sw, LivingEntity caster, Vec3 targetPos, int chargeLevel, boolean allowTerrainDamage) {
+        if (sw == null || caster == null || targetPos == null) return false;
+        int level = Math.max(1, Math.min(4, chargeLevel));
+        double speed = calculateSpeed(level);
+        Vec3 eye = caster.getEyePosition();
+        Vec3 delta = targetPos.subtract(eye);
+        Vec3 dir = delta.lengthSqr() < 1e-4 ? caster.getLookAngle().normalize() : delta.normalize();
+        Vec3 spawnPos = eye.add(dir.scale(1.5));
+
+        StoneCannonProjectileEntity cannon = new StoneCannonProjectileEntity(sw, caster, level);
+        cannon.setAllowTerrainDamage(allowTerrainDamage);
+        cannon.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
+        cannon.setDeltaMovement(dir.scale(speed));
+        sw.addFreshEntity(cannon);
+
+        double recoil = calculateRecoil(level) * 0.5;
+        caster.push(-dir.x * recoil, -dir.y * recoil * 0.3 + 0.08, -dir.z * recoil);
+
+        sw.sendParticles(ParticleTypes.SONIC_BOOM, spawnPos.x, spawnPos.y, spawnPos.z, 1, 0, 0, 0, 0);
+        sw.sendParticles(ParticleTypes.SWEEP_ATTACK, spawnPos.x, spawnPos.y, spawnPos.z, 3, 0.2, 0.2, 0.2, 0.05);
+        sw.playSound(null, caster.getX(), caster.getY(), caster.getZ(),
+                SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.0f, 1.4f);
+        return true;
     }
 }

@@ -19,6 +19,15 @@ public class StoneCannonProjectileEntity extends Projectile {
     private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> CHARGE_LEVEL =
             SynchedEntityData.defineId(StoneCannonProjectileEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
     private final java.util.Set<java.util.UUID> hitEntities = new java.util.HashSet<>();
+    private boolean allowTerrainDamage = true;
+
+    public boolean allowsTerrainDamage() {
+        return allowTerrainDamage;
+    }
+
+    public void setAllowTerrainDamage(boolean allow) {
+        this.allowTerrainDamage = allow;
+    }
 
     public boolean markHit(LivingEntity entity) {
         return hitEntities.add(entity.getUUID());

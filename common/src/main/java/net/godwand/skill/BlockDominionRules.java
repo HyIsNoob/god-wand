@@ -152,8 +152,15 @@ public final class BlockDominionRules {
     public static boolean canPickUp(boolean isAir, boolean isFluid, boolean hasBlockEntity,
                                     float destroySpeed, boolean isDisplacedBySpatial, boolean isProtected,
                                     boolean isFullBlock) {
-        if (isAir || isFluid || hasBlockEntity || isDisplacedBySpatial || isProtected || !isFullBlock) return false;
-        return destroySpeed >= 0.0f;
+        return canPickUp(isAir, isFluid, hasBlockEntity, destroySpeed, isDisplacedBySpatial, isProtected, isFullBlock, false);
+    }
+
+    public static boolean canPickUp(boolean isAir, boolean isFluid, boolean hasBlockEntity,
+                                    float destroySpeed, boolean isDisplacedBySpatial, boolean isProtected,
+                                    boolean isFullBlock, boolean allowUnbreakable) {
+        if (isAir || isFluid || hasBlockEntity || isDisplacedBySpatial || !isFullBlock) return false;
+        if (allowUnbreakable) return true;
+        return !isProtected && destroySpeed >= 0.0f;
     }
 
     /**

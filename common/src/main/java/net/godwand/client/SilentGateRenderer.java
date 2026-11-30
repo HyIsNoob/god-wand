@@ -47,6 +47,9 @@ public final class SilentGateRenderer {
     private static final Map<Integer, Cast> CASTS = new LinkedHashMap<>();
     // Newest cast and the cast last cancelled per caster, so late or reordered packets cannot resurrect anything.
     private static final Map<Integer, Long> LATEST = new LinkedHashMap<>(), CLOSED = new LinkedHashMap<>();
+    private record Clock(long startedAt, double offset) {}
+    private static final Map<Integer, Clock> CLOCKS = new LinkedHashMap<>();
+    private static long clientTicks;
     private static net.minecraft.client.multiplayer.ClientLevel world;
     private SilentGateRenderer() {}
 
@@ -120,8 +123,21 @@ public final class SilentGateRenderer {
         return new Frame(casterId, c.startedAt, c.phase, now - c.startedAt, c.commandAt < 0 ? -1 : now - c.commandAt,
                 c.anchor, c.yaw, c.seed, c.skyCircles, c.barrageTicks, c.featured);
     }
+    /** Prevents server time-sync packets after a server TPS dip from rewinding the visual clock and stuttering the animation. */
+    static double steadyNow(int casterId, long startedAt, double gameNow, float partial) {
+        double local = clientTicks + partial;
+        double serverOffset = gameNow - local;
+        Clock prev = CLOCKS.get(casterId);
+        double offset = prev != null && prev.startedAt() == startedAt ? Math.max(prev.offset(), serverOffset) : serverOffset;
+        CLOCKS.put(casterId, new Clock(startedAt, offset));
+        return local + offset;
+    }
+
     public static Frame frame(int casterId, float partial) {
-        return world == null ? null : frameAt(casterId, world.getGameTime() + partial);
+        if (world == null) return null;
+        Cast c = CASTS.get(casterId);
+        if (c == null) return null;
+        return frameAt(casterId, steadyNow(casterId, c.startedAt, world.getGameTime() + partial, partial));
     }
     public static Frame localFrame(float partial) {
         var player = Minecraft.getInstance().player;
@@ -264,6 +280,7 @@ public final class SilentGateRenderer {
     private static net.godwand.client.render.GodWandItemRenderer wandRenderer;
     /** The wand floats in the world (it leaves the hand), drawn with the item renderer's own model. */
     private static void wands(PoseStack pose, Camera camera, List<Frame> frames) {
+        if (net.godwand.config.GodWandConfig.CLIENT.wandSkin == net.godwand.config.WandSkin.FIST) return;
         var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         for (Frame f : frames) {
             var sim = GateMana.sim(f.casterId());
@@ -304,6 +321,7 @@ public final class SilentGateRenderer {
     /** Same rule as Fuga: with a shaderpack the level pass repaints immediate geometry, so draw after it in flushDeferred. */
     public static boolean deferForShaderPack(PoseStack pose, Camera camera, float partial) {
         if (!FugaRenderer.shaderPackDefers()) return false;
+        if (CASTS.isEmpty()) { deferred = null; return true; }
         deferred = new Deferred(new Matrix4f(pose.last().pose()), new Matrix4f(RenderSystem.getModelViewMatrix()),
                 new Matrix4f(RenderSystem.getProjectionMatrix()), camera, partial);
         return true;
@@ -313,7 +331,6 @@ public final class SilentGateRenderer {
         if (d != null) drawDeferred(d);
         float[] b = bloom; bloom = null;
         if (b != null) GatePostFx.process(b[0], b[1], b[2], b[3], b[4], ink, inkBar);
-        else if (CASTS.isEmpty() && !BlueRedRenderer.bloomPending() && !SwordRainRenderer.bloomPending()) GatePostFx.close();
     }
     private static void drawDeferred(Deferred d) {
         Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
@@ -407,18 +424,29 @@ public final class SilentGateRenderer {
         // Flying over the scope bars is an accent, not a habit: only the first volley after the command and the kill beam do it.
         // Decided by when each beam fired, not by the clock: a live beam that switched layers dropped under the bars mid-flight (owner, 2026-11-15: "not smooth").
         double commandAt = now - f.commandAge();
-        for (Shot s : shots) {
+        // Precompute beam lifetimes and collect currently live beams once per pass (eliminates O(N^2) Math.sin() calls per frame).
+        int shotCount = shots.size();
+        double[] lifes = shotCount == 0 ? null : new double[shotCount];
+        List<Shot> activeBeams = shotCount == 0 ? List.of() : new ArrayList<>(Math.min(shotCount, 64));
+        for (int idx = 0; idx < shotCount; idx++) {
+            Shot o = shots.get(idx);
+            double ol = beamLife(o, now);
+            lifes[idx] = ol;
+            if (o.circle() >= 0 && ol >= 0 && ol < BEAM_TICKS) activeBeams.add(o);
+        }
+        for (int idx = 0; idx < shotCount; idx++) {
+            Shot s = shots.get(idx);
             c.noGlow = false;
             boolean volley = f.commandAge() >= 0 && s.tick() - commandAt < SilentGateSequence.ACTIVATE_TICKS + 30;
             if (s.circle() < 0 || s.circle() >= count) continue;
+            double life = lifes[idx];
             // The ground's light and scars stay in the picture, under the scope bars, whatever the beam itself does.
-            if (!front && s.hit().distanceToSqr(eye) < 260 * 260) GateBeams.pool(c, s.hit(), beamLife(s, now) - GateBeams.FALL_TICKS,
+            if (!front && s.hit().distanceToSqr(eye) < 260 * 260) GateBeams.pool(c, s.hit(), life - GateBeams.FALL_TICKS,
                     s.heavy() ? GateBeams.KILL : s.circle() % 2 == 0 ? GateMinor.JADE : GateCircles.GLOW_BLUE, s.tick() * 31L + s.circle(), s.heavy() ? 2 : 1);
             if ((layer == 1 || front) && (s.heavy() || volley) != front) continue;
             // Routed: these beams' light belongs to the pop-out pass; their body and shade stay here.
             c.noGlow = layer == -2 && (s.heavy() || volley);
             Vec3 from = SilentGateSequence.skyCircle(anchor, f.yaw(), f.seed(), s.circle(), count).add(0, -GateMinor.NOZZLE, 0);
-            double life = beamLife(s, now);
             if (s.heavy() && life < 0) GateBeams.charge(c, from, 1 + life / SilentGateSequence.HEAVY_CHARGE);
             int tint = s.heavy() ? GateBeams.KILL : s.circle() % 2 == 0 ? GateMinor.JADE : GateCircles.GLOW_BLUE;
             // Far from the lens the smoke and the sparks of a strike are a pixel or two: they are left out (220 circles firing must fit the quad budget).
@@ -427,7 +455,9 @@ public final class SilentGateRenderer {
             if (reach < 100 * 100) GateBeams.sparks(c, s.hit(), life - GateBeams.FALL_TICKS, tint, s.tick() * 31L + s.circle(), s.heavy() ? 2 : 1);
             if (life < 0 || life >= BEAM_TICKS) continue;
             int stacked = 0;
-            for (Shot o : shots) { double ol = beamLife(o, now); if (o.circle() >= 0 && ol >= 0 && ol < BEAM_TICKS && o.hit().distanceToSqr(s.hit()) < 64) stacked++; }
+            for (int j = 0, m = activeBeams.size(); j < m; j++) {
+                if (activeBeams.get(j).hit().distanceToSqr(s.hit()) < 64) stacked++;
+            }
             GateBeams.shot(c, from, s.hit(), life, tint, s.tick() * 31L + s.circle(), now,
                     s.heavy() ? 1 : 1 / Math.max(1, stacked * .6), s.heavy() ? 2 : 1);
         }
@@ -516,6 +546,7 @@ public final class SilentGateRenderer {
     }
 
     public static void tick(Minecraft client) {
+        if (!client.isPaused()) clientTicks++;
         GateAtlas.prepare();
         if (client.level != world || client.player == null) { reset(); return; }
         long now = world.getGameTime();
@@ -525,6 +556,7 @@ public final class SilentGateRenderer {
             if (gone) CLOSED.put(e.getKey(), e.getValue().startedAt);
             return gone;
         });
+        CLOCKS.keySet().retainAll(CASTS.keySet());
         CASTS.values().forEach(c -> trim(c, now));
         followKillTargets(now, id -> world.getEntity(id) instanceof net.minecraft.world.entity.LivingEntity e ? e.getBoundingBox().getCenter() : null);
         GateMana.tick(frames(0), world);
@@ -553,7 +585,7 @@ public final class SilentGateRenderer {
         // Only a real change of world forgets the clock: with no gate cast yet there is no world here, and forgetting it every tick made a Sword
         // Rain night take its own night for the true time (owner, 2026-11-26: the sky did not come back smoothly).
         if (world != null) GateNight.reset();
-        CASTS.clear(); LATEST.clear(); CLOSED.clear(); world = null; SilentGateSoundscape.reset();
+        CASTS.clear(); LATEST.clear(); CLOSED.clear(); CLOCKS.clear(); world = null; SilentGateSoundscape.reset();
         if (savedClouds != null) vanillaClouds(Minecraft.getInstance(), false);
     }
 }

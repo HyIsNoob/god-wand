@@ -48,7 +48,7 @@ public final class SwordRainManager {
         final double radius = GodWandConfig.SERVER.swordTargetRadius;
         Phase phase = Phase.BUILD;
         long phaseAt, commandedAt = -1;
-        boolean commanded, impacted;
+        boolean commanded, impacted, releasedCaster;
         List<LivingEntity> candidates = List.of();
         LivingEntity featured;
         Vec3 finisher;
@@ -107,9 +107,14 @@ public final class SwordRainManager {
         return true;
     }
 
+    static boolean shouldLockMovement(Phase phase, boolean releasedCaster) {
+        return !releasedCaster && phase != Phase.END;
+    }
+
     public static boolean movementLocked(ServerPlayer player) {
         Task task = TASKS.get(player.getUUID());
-        return task != null && player.isAlive() && !player.isSpectator() && task.world == player.serverLevel();
+        return task != null && shouldLockMovement(task.phase, task.releasedCaster)
+                && player.isAlive() && !player.isSpectator() && task.world == player.serverLevel();
     }
 
     public static boolean invulnerable(ServerPlayer player) {
@@ -119,9 +124,24 @@ public final class SwordRainManager {
 
     public static void cancelFromClient(ServerPlayer player, long startedAt) {
         Task task = TASKS.get(player.getUUID());
-        if (task != null && task.started == startedAt && (task.phase == Phase.BUILD || task.phase == Phase.WAIT)) {
+        if (task == null || task.started != startedAt) return;
+        if (task.phase == Phase.BUILD || task.phase == Phase.WAIT) {
             TASKS.remove(player.getUUID());
             cancelled(task);
+        } else if ((task.phase == Phase.ATTACK || task.phase == Phase.END) && !task.releasedCaster) {
+            releaseCaster(task);
+        }
+    }
+
+    private static void releaseCaster(Task task) {
+        task.releasedCaster = true;
+        var p = task.caster;
+        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.serverLevel() == task.world) {
+            p.fallDistance = 0;
+            if (p.getY() > task.anchor.y + 1.5) {
+                p.setDeltaMovement(Vec3.ZERO);
+                p.connection.teleport(task.anchor.x, task.anchor.y, task.anchor.z, p.getYRot(), p.getXRot());
+            }
         }
     }
 
@@ -151,6 +171,10 @@ public final class SwordRainManager {
             p.fallDistance = 0;
             p.connection.teleport(task.anchor.x, task.anchor.y, task.anchor.z, p.getYRot(), p.getXRot());
         }
+    }
+
+    static boolean cooldownOnCancel(Phase phase, boolean switchedSlot) {
+        return switchedSlot || phase != Phase.BUILD;
     }
 
     private static void cooldown(Task task) {
@@ -200,7 +224,7 @@ public final class SwordRainManager {
             if (best != null) { task.featured = best; aimed = best.position(); }
         }
         Vec3 ahead = task.anchor.add(-Math.sin(Math.toRadians(task.yaw)) * 24, 0, Math.cos(Math.toRadians(task.yaw)) * 24);
-        Vec3 centre = new Vec3(ahead.x, task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(ahead.x), (int) Math.floor(ahead.z)), ahead.z);
+        Vec3 centre = new Vec3(ahead.x, SwordRainSequence.localSurfaceY(task.world, (int) Math.floor(ahead.x), (int) Math.floor(ahead.z), task.anchor.y), ahead.z);
         task.finisher = finisherPoint(task.anchor, task.radius, aimed, task.featured == null ? null : task.featured.position(), centre);
         // 開天 lands on the ground under the point, so a flying target (a Wither, a Dragon) never leaves the blade hanging in the air.
         int fx = (int) Math.floor(task.finisher.x), fz = (int) Math.floor(task.finisher.z), gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, fx, fz);
@@ -208,11 +232,15 @@ public final class SwordRainManager {
         if (task.featured != null && Math.hypot(task.featured.getX() - task.finisher.x, task.featured.getZ() - task.finisher.z) > 4) task.featured = null;
         // Never right at the caster's feet (owner, 2026-11-29: standing close, the shots of 開天 came out wrong): the blade lands at least
         // FINISHER_MIN out along the line to where they aimed, so every shot is framed the same; the featured creature keeps its close shot.
+        if (task.world.dimensionType().hasCeiling()) {
+            double localY = SwordRainSequence.localSurfaceY(task.world, fx, fz, task.finisher.y);
+            if (localY < task.finisher.y) task.finisher = new Vec3(task.finisher.x, localY, task.finisher.z);
+        }
         Vec3 off = new Vec3(task.finisher.x - task.anchor.x, 0, task.finisher.z - task.anchor.z);
         if (off.length() < FINISHER_MIN) {
             Vec3 dir = off.lengthSqr() > 1 ? off.normalize() : new Vec3(-Math.sin(Math.toRadians(task.yaw)), 0, Math.cos(Math.toRadians(task.yaw)));
             int nx = (int) Math.floor(task.anchor.x + dir.x * FINISHER_MIN), nz = (int) Math.floor(task.anchor.z + dir.z * FINISHER_MIN);
-            task.finisher = new Vec3(nx + .5, task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, nx, nz), nz + .5);
+            task.finisher = new Vec3(nx + .5, SwordRainSequence.localSurfaceY(task.world, nx, nz, task.anchor.y), nz + .5);
         }
         enter(task, Phase.ATTACK);
         fx(task, task.anchor, .6f, 12);
@@ -230,27 +258,36 @@ public final class SwordRainManager {
         for (var it = TASKS.values().iterator(); it.hasNext();) {
             Task task = it.next();
             if (task.world != world) continue;
-            if (invalid(task)) { it.remove(); cancelled(task); continue; }
+            if (invalid(task)) {
+                boolean switchedSlot = (task.phase == Phase.BUILD || task.phase == Phase.WAIT) && !holding(task.caster);
+                it.remove();
+                cancelled(task);
+                if (switchedSlot && task.phase == Phase.BUILD) cooldown(task);
+                continue;
+            }
             boolean early = task.phase == Phase.BUILD || task.phase == Phase.WAIT;
             long age = now - (early ? task.started : task.commandedAt);
             double endAge = !early && age >= SwordRainSequence.DROP_AT ? age - SwordRainSequence.DROP_AT : -1;
-            pin(task, now - task.started, endAge);
+            if (shouldLockMovement(task.phase, task.releasedCaster)) pin(task, now - task.started, endAge);
             if (task.phase == Phase.BUILD && age == SwordRainSequence.BANG) fx(task, task.anchor, .8f, 16);
             if (task.phase == Phase.ATTACK) attack(task, (int) age, now);
             Phase next = next(task.phase, age, task.commanded, GodWandConfig.SERVER.swordWaitTicks);
             if (next == null) { it.remove(); cooldown(task); }
             else if (next != task.phase) {
                 if (next == Phase.ATTACK) command(task);
-                else enter(task, next);
+                else {
+                    if (next == Phase.END && !task.caster.hasDisconnected()) task.caster.fallDistance = 0;
+                    enter(task, next);
+                }
             }
         }
         dig(world);
         scorch(world, now);
     }
 
-    /** Holds the caster in the air above the anchor: no falling, no fall damage. */
+    /** Holds the caster in the air above the anchor (clamped beneath any ceiling): no falling, no fall damage. */
     private static void pin(Task task, long buildAge, double endAge) {
-        Vec3 at = task.anchor.add(0, SwordRainSequence.hover(buildAge, endAge), 0);
+        Vec3 at = task.anchor.add(0, SwordRainSequence.hover(task.world, task.anchor, buildAge, endAge), 0);
         task.caster.setDeltaMovement(Vec3.ZERO);
         task.caster.fallDistance = 0;
         // The caster's own client moves them along the same line every tick (smooth); the server only puts them back if they drift.
@@ -347,7 +384,7 @@ public final class SwordRainManager {
                 if (d <= r) hurtInPlace(e, source, (float) (half * Math.max(.25, 1 - d / r)), hop(e, p, d, r));
             }
         if (cfg.terrain(cfg.swordTerrainDamage)) {
-            double gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(p.x), (int) Math.floor(p.z));
+            double gy = SwordRainSequence.localSurfaceY(task.world, (int) Math.floor(p.x), (int) Math.floor(p.z), p.y);
             fling(task.world, new Vec3(p.x, gy, p.z), 4, 34, 45, task.seed + k);
             sphere(task.world, new Vec3(p.x, gy, p.z), 26);  // owner, 2026-11-28: wider
             scorchLater(task.world, new Vec3(p.x, gy, p.z), 26 * 1.7, task.world.getGameTime() + 5, task.seed + k);  // a clean bowl: the radial trenches left pillars standing between them (art review, 2026-11-26)
@@ -362,7 +399,7 @@ public final class SwordRainManager {
         for (int i = 0; i < 4; i++) {
             double th = rnd.nextDouble() * Math.PI * 2, r = 4 + 72 * Math.sqrt(rnd.nextDouble());
             int x = (int) Math.floor(task.finisher.x + Math.cos(th) * r), z = (int) Math.floor(task.finisher.z + Math.sin(th) * r);
-            int y = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            int y = (int) Math.floor(SwordRainSequence.localSurfaceY(task.world, x, z, task.finisher.y)) - 1;
             var pos = new net.minecraft.core.BlockPos(x, y, z);
             var state = task.world.getBlockState(pos);
             if (!state.isAir()) task.world.levelEvent(2001, pos, net.minecraft.world.level.block.Block.getId(state));
@@ -378,6 +415,10 @@ public final class SwordRainManager {
      *  cobbled deepslate and basalt near the middle, coarse dirt further out, and a scatter of magma round the centre that glows on after.
      *  Unbreakable blocks, block entities and fluids stay. */
     private static void scorch(ServerLevel world, long now) {
+        if (!GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.swordTerrainDamage)) {
+            SCORCH.removeIf(s -> s.world() == world);
+            return;
+        }
         for (var it = SCORCH.iterator(); it.hasNext();) {
             Scorch s = it.next();
             if (s.world() != world || s.due() > now) continue;
@@ -392,7 +433,7 @@ public final class SwordRainManager {
                 double d = Math.hypot(dx, dz) / s.radius();
                 if (d > 1 || rnd.nextDouble() > .9 * Math.pow(1 - d, .6)) continue;
                 int x = (int) Math.floor(s.at().x) + dx, z = (int) Math.floor(s.at().z) + dz;
-                var pos = new net.minecraft.core.BlockPos(x, world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+                var pos = new net.minecraft.core.BlockPos(x, (int) Math.floor(SwordRainSequence.localSurfaceY(world, x, z, s.at().y)) - 1, z);
                 if (!world.hasChunkAt(pos)) continue;
                 var state = world.getBlockState(pos);
                 if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty() || state.getDestroySpeed(world, pos) < 0) continue;
@@ -417,7 +458,7 @@ public final class SwordRainManager {
         for (int i = 0; i < count; i++) {
             double th = rnd.nextDouble() * Math.PI * 2, r = rMin + (rMax - rMin) * Math.sqrt(rnd.nextDouble());
             int x = (int) Math.floor(at.x + Math.cos(th) * r), z = (int) Math.floor(at.z + Math.sin(th) * r);
-            var pos = new net.minecraft.core.BlockPos(x, world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+            var pos = new net.minecraft.core.BlockPos(x, (int) Math.floor(SwordRainSequence.localSurfaceY(world, x, z, at.y)) - 1, z);
             if (!world.hasChunkAt(pos)) continue;
             var state = world.getBlockState(pos);
             if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty() || state.getDestroySpeed(world, pos) < 0) continue;
@@ -445,6 +486,10 @@ public final class SwordRainManager {
     static void dig(ServerLevel world) {
         var queue = DIG.get(world);
         if (queue == null) return;
+        if (!GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.swordTerrainDamage)) {
+            DIG.remove(world);
+            return;
+        }
         int budget = DIG_PER_TICK, scan = budget * 6;
         boolean displaced = false;
         for (var it = queue.iterator(); budget > 0 && scan-- > 0 && it.hasNext();) {
@@ -480,12 +525,11 @@ public final class SwordRainManager {
                 double d = e.position().distanceTo(p);
                 if (d <= r) hurtInPlace(e, source, (float) (full * Math.max(.25, 1 - d / r)), hop(e, p, d, r));
             }
-        if (cfg.terrain(cfg.swordTerrainDamage))
+        if (cfg.terrain(cfg.swordTerrainDamage)) {
             fling(task.world, p, 6, 52, 90, task.seed);  // the land thrown up before the bowl is cut (owner, 2026-11-27: see it fly)
             sphere(task.world, p, 38);  // owner, 2026-11-27/28: far more destruction, and wider
             scorchLater(task.world, p, 38 * 1.7, task.world.getGameTime() + 5, task.seed);
-        // Where the giant blade went in: a crater to match its size, then the fissure along its edge (owner: destroy far more of the world).
-        if (cfg.terrain(cfg.swordTerrainDamage)) {
+            // Where the giant blade went in: a crater to match its size, then the fissure along its edge (owner: destroy far more of the world).
             var queue = DIG.computeIfAbsent(task.world, w -> new java.util.LinkedHashSet<>());
             for (var cell : SwordRainSequence.fissure(task.anchor, p, cfg.swordFissureLength, task.seed)) queue.add(cell.asLong());
         }

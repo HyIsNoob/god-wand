@@ -35,11 +35,15 @@ public class RatioCollapseManager {
     public static final int IMPACT_TICK = 167;
     public static final int SEQUENCE_END = 176;
 
+    private static final ThreadLocal<Boolean> API_ALLOW_TERRAIN = new ThreadLocal<>();
+
     public static class RatioCollapseTask {
         public final ServerLevel world;
-        public final boolean terrainDamage=net.godwand.config.GodWandConfig.SERVER.terrain(net.godwand.config.GodWandConfig.SERVER.earthDrillTerrainDamage);
-        public final boolean blockLift=net.godwand.config.GodWandConfig.SERVER.terrain(net.godwand.config.GodWandConfig.SERVER.earthDrillBlockLift);
-        public final ServerPlayer caster;
+        public final boolean terrainDamage = (API_ALLOW_TERRAIN.get() == null || API_ALLOW_TERRAIN.get())
+                && net.godwand.config.GodWandConfig.SERVER.terrain(net.godwand.config.GodWandConfig.SERVER.earthDrillTerrainDamage);
+        public final boolean blockLift = (API_ALLOW_TERRAIN.get() == null || API_ALLOW_TERRAIN.get())
+                && net.godwand.config.GodWandConfig.SERVER.terrain(net.godwand.config.GodWandConfig.SERVER.earthDrillBlockLift);
+        public final LivingEntity caster;
         public final BlockPos center;
         public final Vec3 meteorCore;
         public final double radius;
@@ -56,12 +60,27 @@ public class RatioCollapseManager {
         private SupernovaCraterCursor craterCursor;
 
         public final List<BlockPos> displacedPositions = new ArrayList<>();
+        public final Map<BlockPos, BlockDisplay> visualDisplays = new HashMap<>();
         public final Map<BlockPos, Integer> blockIndexMap = new HashMap<>();
         public final Map<BlockPos, Double> initialOrbitAngle = new HashMap<>();
         public final Map<BlockPos, Double> initialOrbitRadius = new HashMap<>();
         public final Map<BlockPos, Double> hoverHeightOffset = new HashMap<>();
         public final Map<BlockPos, Vec3> sphereClusterOffset = new HashMap<>();
         public final Map<BlockPos, Quaternionf> baseRotation = new HashMap<>();
+
+        public RatioCollapseTask(ServerLevel world, LivingEntity caster, BlockPos center, double radius,
+                                 double boulderRadius, int maxBlocks, int craterRadius, int craterDepth, float damageMult) {
+            this.world = world;
+            this.caster = caster;
+            this.center = center.immutable();
+            this.radius = radius;
+            this.boulderRadius = boulderRadius;
+            this.maxBlocks = maxBlocks;
+            this.craterRadius = craterRadius;
+            this.craterDepth = craterDepth;
+            this.damageMult = damageMult;
+            this.meteorCore = Vec3.atCenterOf(center).add(0, drillHoverHeight(boulderRadius), 0);
+        }
 
         public RatioCollapseTask(ServerLevel world, ServerPlayer caster, BlockPos center, double radius,
                                  double boulderRadius, int maxBlocks, int craterRadius, int craterDepth, float damageMult) {
@@ -161,7 +180,7 @@ public class RatioCollapseManager {
                               int craterRadius, int craterDepth, float damageMult) {
         launch(world,player,center,radius,boulderRadius,maxBlocks,craterRadius,craterDepth,damageMult,1);
     }
-    private static void launch(ServerLevel world,ServerPlayer player,BlockPos center,double radius,double boulderRadius,
+    private static void launch(ServerLevel world,LivingEntity player,BlockPos center,double radius,double boulderRadius,
                                int maxBlocks,int craterRadius,int craterDepth,float damageMult,int chargeLevel) {
         RatioCollapseTask task = new RatioCollapseTask(world, player, center, radius, boulderRadius, maxBlocks, craterRadius, craterDepth, damageMult);
         task.chargeLevel=chargeLevel;
@@ -185,11 +204,12 @@ public class RatioCollapseManager {
         world.sendParticles(ParticleTypes.SONIC_BOOM, task.meteorCore.x, task.meteorCore.y, task.meteorCore.z, 1, 0, 0, 0, 0);
         world.sendParticles(ParticleTypes.ELECTRIC_SPARK, task.meteorCore.x, task.meteorCore.y, task.meteorCore.z, 20, 0.4, 0.4, 0.4, 0.1);
 
-        // 2. Bóc các khối đất đá từ mặt đất
+        // 2. Bóc các khối đất đá từ mặt đất (hoặc tạo bản sao hiển thị nếu blockLift / terrainDamage đang tắt)
         int intR = (int) Math.ceil(task.radius);
         BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
 
         List<BlockPos> validPositions = new ArrayList<>();
+        List<BlockState> sampledStates = new ArrayList<>();
         for (int x = -intR; x <= intR; x++) {
             for (int z = -intR; z <= intR; z++) {
                 double dSq = x * x + z * z;
@@ -202,13 +222,42 @@ public class RatioCollapseManager {
                 }
 
                 BlockState state = world.getBlockState(mutable);
-                if (!task.blockLift || !SpatialDisplacementManager.canDisplace(world, mutable, state)) continue;
-                validPositions.add(mutable.immutable());
+                if (task.blockLift) {
+                    if (!SpatialDisplacementManager.canDisplace(world, mutable, state)) continue;
+                    validPositions.add(mutable.immutable());
+                } else {
+                    if (state.isAir() || !state.getFluidState().isEmpty()) continue;
+                    validPositions.add(mutable.immutable());
+                    if (sampledStates.size() < 64) sampledStates.add(state);
+                }
             }
         }
 
-        Collections.shuffle(validPositions, new Random(center.asLong()));
+        Random rng = new Random(center.asLong());
+        Collections.shuffle(validPositions, rng);
         int count = Math.min(task.maxBlocks, validPositions.size());
+
+        // If blockLift is OFF and terrain around center was sparse (e.g. mid-air/water), fill remaining visual blocks with stone/deepslate so the drill stays full!
+        BlockState[] fallbackPalette = {
+                Blocks.DEEPSLATE.defaultBlockState(),
+                Blocks.STONE.defaultBlockState(),
+                Blocks.COBBLESTONE.defaultBlockState(),
+                Blocks.BLACKSTONE.defaultBlockState()
+        };
+        if (!task.blockLift && count < task.maxBlocks) {
+            int needed = task.maxBlocks - count;
+            for (int k = 0; k < needed; k++) {
+                double ang = rng.nextDouble() * Math.PI * 2.0;
+                double dist = 2.0 + rng.nextDouble() * Math.max(2.0, task.radius * 0.75);
+                BlockPos synth = BlockPos.containing(
+                        center.getX() + Math.cos(ang) * dist,
+                        center.getY() + (k % 3),
+                        center.getZ() + Math.sin(ang) * dist
+                );
+                if (!validPositions.contains(synth)) validPositions.add(synth);
+            }
+            count = Math.min(task.maxBlocks, validPositions.size());
+        }
 
         for (int i = 0; i < count; i++) {
             BlockPos pos = validPositions.get(i);
@@ -218,20 +267,31 @@ public class RatioCollapseManager {
                     .rotateX((float) Math.toRadians(25.0 * Math.sin(hash * 6.28)))
                     .rotateY((float) Math.toRadians(45.0 * Math.cos(hash * 6.28)));
 
-            SpatialDisplacementManager.displaceBlock(
-                    world,
-                    pos,
-                    new Vector3f(0, 0, 0),
-                    rot,
-                    new Vector3f(1.0f, 1.0f, 1.0f),
-                    160,
-                    0,
-                    true,
-                    DisplacedBlockRecord.DisplacementMode.CUSTOM_SCRIPTED,
-                    player.getUUID(),
-                    null,
-                    0.0, task.terrainDamage
-            );
+            if (task.blockLift) {
+                SpatialDisplacementManager.displaceBlock(
+                        world,
+                        pos,
+                        new Vector3f(0, 0, 0),
+                        rot,
+                        new Vector3f(1.0f, 1.0f, 1.0f),
+                        160,
+                        0,
+                        true,
+                        DisplacedBlockRecord.DisplacementMode.CUSTOM_SCRIPTED,
+                        player.getUUID(),
+                        null,
+                        0.0, task.terrainDamage
+                );
+            } else {
+                BlockState state = world.getBlockState(pos);
+                if (state.isAir() || !state.getFluidState().isEmpty()) {
+                    state = sampledStates.isEmpty()
+                            ? fallbackPalette[i % fallbackPalette.length]
+                            : sampledStates.get(i % sampledStates.size());
+                }
+                BlockDisplay visual = SpatialDisplacementManager.spawnVisualDisplay(world, pos, state);
+                task.visualDisplays.put(pos, visual);
+            }
 
             double dx = (pos.getX() + 0.5) - task.meteorCore.x;
             double dz = (pos.getZ() + 0.5) - task.meteorCore.z;
@@ -367,10 +427,8 @@ public class RatioCollapseManager {
 
                 if (task.ageTicks % 2 == 0) {
                     for (BlockPos pos : task.displacedPositions) {
-                        DisplacedBlockRecord record = SpatialDisplacementManager.getActiveRecord(world.dimension(), pos);
-                        if (record == null || record.displayEntityUuid == null) continue;
-                        BlockDisplay display = SpatialDisplacementManager.getActiveEntity(record.displayEntityUuid);
-                        if (display == null || !display.isAlive()) continue;
+                        BlockDisplay display = resolveDisplay(task, pos);
+                        if (display == null) continue;
 
                         int idx = task.blockIndexMap.getOrDefault(pos, 0);
                         double initAngle = task.initialOrbitAngle.getOrDefault(pos, 0.0);
@@ -430,10 +488,8 @@ public class RatioCollapseManager {
 
                 if (task.ageTicks % 2 == 0) {
                     for (BlockPos pos : task.displacedPositions) {
-                        DisplacedBlockRecord record = SpatialDisplacementManager.getActiveRecord(world.dimension(), pos);
-                        if (record == null || record.displayEntityUuid == null) continue;
-                        BlockDisplay display = SpatialDisplacementManager.getActiveEntity(record.displayEntityUuid);
-                        if (display == null || !display.isAlive()) continue;
+                        BlockDisplay display = resolveDisplay(task, pos);
+                        if (display == null) continue;
 
                         int idx = task.blockIndexMap.getOrDefault(pos, 0);
                         double initAngle = task.initialOrbitAngle.getOrDefault(pos, 0.0);
@@ -514,10 +570,8 @@ public class RatioCollapseManager {
                 // Cập nhật mỗi tick với duration 1 để khử triệt để hiện tượng hụt dây cung (chord-cutting),
                 // giữ nguyên vẹn 100% bán kính mũi khoan, không co giãn to nhỏ!
                 for (BlockPos pos : task.displacedPositions) {
-                    DisplacedBlockRecord record = SpatialDisplacementManager.getActiveRecord(world.dimension(), pos);
-                    if (record == null || record.displayEntityUuid == null) continue;
-                    BlockDisplay display = SpatialDisplacementManager.getActiveEntity(record.displayEntityUuid);
-                    if (display == null || !display.isAlive()) continue;
+                    BlockDisplay display = resolveDisplay(task, pos);
+                    if (display == null) continue;
 
                     int idx = task.blockIndexMap.getOrDefault(pos, 0);
 
@@ -576,10 +630,8 @@ public class RatioCollapseManager {
                 // Cập nhật Mũi Khoan vừa xoay vừa cắm xuyên xuống lòng đất mỗi tick!
                 if (task.ageTicks <= 169) {
                     for (BlockPos pos : task.displacedPositions) {
-                        DisplacedBlockRecord record = SpatialDisplacementManager.getActiveRecord(world.dimension(), pos);
-                        if (record == null || record.displayEntityUuid == null) continue;
-                        BlockDisplay display = SpatialDisplacementManager.getActiveEntity(record.displayEntityUuid);
-                        if (display == null || !display.isAlive()) continue;
+                        BlockDisplay display = resolveDisplay(task, pos);
+                        if (display == null) continue;
 
                         int idx = task.blockIndexMap.getOrDefault(pos, 0);
                         if (drillHeat(0.40f + Math.min(1f, (task.ageTicks - 88) / 70f) * 0.45f) > 0.2f + (idx % 11) * 0.06f) display.setBlockState(Blocks.MAGMA_BLOCK.defaultBlockState());
@@ -656,9 +708,11 @@ public class RatioCollapseManager {
 
                 // Tại Tick 172: Xóa các BlockDisplay của mũi khoan (đã chui sâu vào lòng đất) và bắn đá nóng chảy văng lên miệng hố
                 if (task.ageTicks == 172 && !task.terrainDamage) {
-                    SpatialDisplacementManager.restorePositions(world,task.displacedPositions);
+                    if (task.blockLift) SpatialDisplacementManager.restorePositions(world, task.displacedPositions);
+                    clearVisualDisplays(task);
                 }
                 if (task.ageTicks == 172 && task.terrainDamage) {
+                    clearVisualDisplays(task);
                     Random rng = new Random(task.center.asLong());
                     int flingCount = 0;
                     int maxFling = Math.min(65, task.maxBlocks / 3);
@@ -697,7 +751,8 @@ public class RatioCollapseManager {
     }
 
     private static void carveCrater(RatioCollapseTask task) {
-        if (!task.terrainDamage) return;
+        if (!task.terrainDamage
+                || !net.godwand.config.GodWandConfig.SERVER.terrain(net.godwand.config.GodWandConfig.SERVER.earthDrillTerrainDamage)) return;
         ServerLevel world = task.world;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         boolean changedRecords = false;
@@ -716,7 +771,7 @@ public class RatioCollapseManager {
                 BlockState state = world.getBlockState(pos);
                 DisplacedBlockRecord record = SpatialDisplacementManager.getActiveRecord(world.dimension(), pos);
                 if (record != null) state = record.originalState;
-                if (state.isAir() || state.getDestroySpeed(world, pos) < 0) continue;
+                if (state.isAir() || state.is(Blocks.DRAGON_EGG) || state.getDestroySpeed(world, pos) < 0) continue;
                 if (record != null) {
                     SpatialDisplacementManager.removeActiveRecord(world.dimension(), pos);
                     changedRecords = true;
@@ -764,7 +819,44 @@ public class RatioCollapseManager {
         return ACTIVE_TASKS.size();
     }
 
+    private static BlockDisplay resolveDisplay(RatioCollapseTask task, BlockPos pos) {
+        if (!task.blockLift) {
+            BlockDisplay d = task.visualDisplays.get(pos);
+            if (d == null) return null;
+            BlockDisplay loaded = SpatialDisplacementManager.getActiveEntity(d.getUUID());
+            return (loaded != null && loaded.isAlive()) ? loaded : (d.isAlive() ? d : null);
+        }
+        DisplacedBlockRecord record = SpatialDisplacementManager.getActiveRecord(task.world.dimension(), pos);
+        if (record == null || record.displayEntityUuid == null) return null;
+        BlockDisplay display = SpatialDisplacementManager.getActiveEntity(record.displayEntityUuid);
+        return (display != null && display.isAlive()) ? display : null;
+    }
+
+    private static void clearVisualDisplays(RatioCollapseTask task) {
+        for (BlockDisplay d : task.visualDisplays.values()) {
+            SpatialDisplacementManager.discardVisualDisplay(d);
+        }
+        task.visualDisplays.clear();
+    }
+
+    public static void launchAsEntity(ServerLevel world, LivingEntity caster, BlockPos center, int chargeLevel, boolean allowTerrainDamage) {
+        int lvl = Math.max(1, Math.min(4, chargeLevel));
+        double radius = switch (lvl) { case 4 -> 24.0; case 3 -> 19.0; case 2 -> 13.5; default -> 9.0; };
+        double boulderRadius = switch (lvl) { case 4 -> 5.8; case 3 -> 4.6; case 2 -> 3.5; default -> 2.5; };
+        int maxBlocks = switch (lvl) { case 4 -> 480; case 3 -> 350; case 2 -> 240; default -> 150; };
+        int craterRadius = switch (lvl) { case 4 -> 22; case 3 -> 17; case 2 -> 13; default -> 9; };
+        int craterDepth = switch (lvl) { case 4 -> 54; case 3 -> 41; case 2 -> 28; default -> 19; };
+        float damageMult = switch (lvl) { case 4 -> 3.8f; case 3 -> 2.8f; case 2 -> 1.8f; default -> 1.2f; };
+        API_ALLOW_TERRAIN.set(allowTerrainDamage);
+        try {
+            launch(world, caster, center, radius, boulderRadius, maxBlocks, craterRadius, craterDepth, damageMult, lvl);
+        } finally {
+            API_ALLOW_TERRAIN.remove();
+        }
+    }
+
     public static void clearAllTasks() {
+        ACTIVE_TASKS.forEach(RatioCollapseManager::clearVisualDisplays);
         ACTIVE_TASKS.clear();
     }
 }

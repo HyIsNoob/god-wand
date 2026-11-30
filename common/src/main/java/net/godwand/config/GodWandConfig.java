@@ -37,6 +37,8 @@ public final class GodWandConfig {
         public boolean skillHud = true;
         /** Compact Block Dominion controls cheat-sheet in the corner (independent from skillHud). */
         public boolean dominionGuide = true;
+        /** Idle midair flight stance: ON = Hover Perch (platform + furled wings), OFF = full-size active wingbeats. */
+        public boolean dominionWingPerch = true;
         /** The bare hand in first person for Purple and Fuga (off: the wand, as for the other skills). */
         public boolean bareHand = true;
         /** A fully charged Red throws its shooter back. */
@@ -220,6 +222,8 @@ public final class GodWandConfig {
         public int blockDominionWingMaxTicks = 0;
         /** Trigger Block Dominion cooldown immediately when slamming down from Block Wings (Hero Landing / Meteor Dive). */
         public boolean blockDominionLandingCooldown = true;
+        /** Allow Block Dominion to lift and throw unbreakable full blocks such as Bedrock and Barrier (false by default for Survival safety). */
+        public boolean blockDominionAllowUnbreakable = false;
 
         public List<String> dimensionBlacklist = new ArrayList<>();
 
@@ -300,14 +304,26 @@ public final class GodWandConfig {
         }
     }
 
+    private static Path serverDirectory;
+
     public static void loadClient(Path directory) {
         CLIENT = read(directory.resolve("godwand-client.json"), Client.class, new Client());
         CLIENT.validate();
     }
 
     public static void loadServer(Path directory) {
+        serverDirectory = directory;
         SERVER = read(directory.resolve("godwand-server.json"), Server.class, new Server());
         SERVER.validate();
+    }
+
+    public static void reloadServer() {
+        if (serverDirectory != null) {
+            loadServer(serverDirectory);
+            return;
+        }
+        if (java.util.ServiceLoader.load(net.godwand.platform.IPlatformHelper.class).findFirst().isEmpty()) return;
+        loadServer(Services.PLATFORM.getConfigDirectory());
     }
 
     public static void saveClient() {
@@ -319,6 +335,11 @@ public final class GodWandConfig {
     }
 
     public static void saveServer() {
+        if (serverDirectory != null) {
+            saveServer(serverDirectory);
+            return;
+        }
+        if (java.util.ServiceLoader.load(net.godwand.platform.IPlatformHelper.class).findFirst().isEmpty()) return;
         saveServer(Services.PLATFORM.getConfigDirectory());
     }
 

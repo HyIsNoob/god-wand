@@ -186,7 +186,7 @@ public class GodWandNeoForgeClientMod {
             net.godwand.client.BlueRedRenderer.render(matrices, camera, tickDelta);
             net.godwand.client.BlueRedRenderer.renderOverlay();
             net.godwand.client.BlockDominionRenderer.render(matrices, camera, tickDelta);
-            net.godwand.client.compat.GodWandGeometry.flush(event.getModelViewMatrix());
+            net.godwand.client.compat.GodWandGeometry.deferFlush(event.getModelViewMatrix());
         }
 
         @SubscribeEvent

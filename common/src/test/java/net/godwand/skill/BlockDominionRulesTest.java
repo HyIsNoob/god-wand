@@ -40,6 +40,18 @@ class BlockDominionRulesTest {
     }
 
     @Test
+    void allowUnbreakablePermitsBedrockWhileStillBlockingFluidsTileEntitiesAndNonFullBlocks() {
+        assertFalse(BlockDominionRules.canPickUp(false, false, false, -1.0f, false, false, true, false));
+        assertTrue(BlockDominionRules.canPickUp(false, false, false, -1.0f, false, false, true, true));
+        assertTrue(BlockDominionRules.canPickUp(false, false, false, -1.0f, false, true, true, true));
+        assertFalse(BlockDominionRules.canPickUp(true, false, false, -1.0f, false, false, true, true));
+        assertFalse(BlockDominionRules.canPickUp(false, true, false, -1.0f, false, false, true, true));
+        assertFalse(BlockDominionRules.canPickUp(false, false, true, -1.0f, false, false, true, true));
+        assertFalse(BlockDominionRules.canPickUp(false, false, false, -1.0f, true, false, true, true));
+        assertFalse(BlockDominionRules.canPickUp(false, false, false, -1.0f, false, true, false, true));
+    }
+
+    @Test
     void rapidFireAcceleratesDownToMinimumCadence() {
         assertEquals(6, BlockDominionRules.rapidFireInterval(0));
         assertEquals(6, BlockDominionRules.rapidFireInterval(1));

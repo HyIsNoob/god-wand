@@ -139,6 +139,24 @@ public class SpatialPathWalker {
         LAST_SHIELD_SOUND.clear();
     }
 
+    /** Silently restores Spatial Path on world rejoin without playing activation burst VFX/sounds. */
+    public static void restoreActive(ServerPlayer player) {
+        if (player == null || !player.isAlive() || player.isSpectator() || !hasGodWand(player)) return;
+        ACTIVE_PLAYERS.add(player.getUUID());
+        LAST_GROUND_Y.remove(player.getUUID());
+        LAST_PLAYER_POS.remove(player.getUUID());
+        syncAura(player);
+    }
+
+    /** Keeps Spatial Path active across End-portal / dimension respawns and re-syncs the aura to the new player entity. */
+    public static void onPortalRespawn(ServerPlayer player) {
+        if (player == null || !isActive(player)) return;
+        SpatialBridge.disable(player.getUUID());
+        LAST_GROUND_Y.remove(player.getUUID());
+        LAST_PLAYER_POS.remove(player.getUUID());
+        syncAura(player);
+    }
+
     public static void deactivate(Player player) {
         SpatialBridge.disable(player.getUUID());
         ACTIVE_PLAYERS.remove(player.getUUID());

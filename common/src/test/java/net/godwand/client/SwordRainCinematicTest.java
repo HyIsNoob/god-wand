@@ -63,4 +63,12 @@ class SwordRainCinematicTest {
         double calm = SwordRainCinematic.bars(SwordRainDrawTest.frame(500, IMPACT - 3, 6000)), bite = SwordRainCinematic.bars(SwordRainDrawTest.frame(500, IMPACT + 2, 6000));
         org.junit.jupiter.api.Assertions.assertTrue(bite > calm + .04, "the blow bites in: " + calm + " -> " + bite);
     }
+
+    @Test void clientMovementUnlocksAtFinishToAndOnEarlySkip() {
+        assertTrue(SwordRainCinematic.shouldLockClientMovement(0, -1, true));
+        assertTrue(SwordRainCinematic.shouldLockClientMovement(1, -1, true));
+        assertTrue(SwordRainCinematic.shouldLockClientMovement(2, FINISH_TO - 1, true));
+        assertFalse(SwordRainCinematic.shouldLockClientMovement(2, FINISH_TO, true), "unlock at FINISH_TO without waiting END_TICKS");
+        assertFalse(SwordRainCinematic.shouldLockClientMovement(2, 50, false), "unlock immediately when cutscene skipped");
+    }
 }

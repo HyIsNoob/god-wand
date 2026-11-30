@@ -206,12 +206,20 @@ public class GodWandForgeMod {
     }
 
     @SubscribeEvent
+    public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            net.godwand.skill.PlayerSkillPersistence.restoreOnJoin(serverPlayer);
+        }
+    }
+
+    @SubscribeEvent
     public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            net.godwand.skill.PlayerSkillPersistence.saveOnDisconnect(serverPlayer);
             SpatialPathWalker.deactivate(serverPlayer);
             net.godwand.skill.SkillCooldowns.reset(serverPlayer);
             net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
-            net.godwand.skill.BlockDominionManager.onLeave(serverPlayer, false);
+            net.godwand.skill.BlockDominionManager.onDisconnectPreservingState(serverPlayer);
         }
     }
 
@@ -221,12 +229,14 @@ public class GodWandForgeMod {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
             net.godwand.skill.BlockDominionManager.onDimensionChange(serverPlayer);
+            SpatialPathWalker.onPortalRespawn(serverPlayer);
         }
     }
 
     @SubscribeEvent
     public void onLivingDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            net.godwand.skill.PlayerSkillPersistence.clearSaved(serverPlayer);
             net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
             net.godwand.skill.BlockDominionManager.onLeave(serverPlayer, true);
             SpatialPathWalker.deactivate(serverPlayer);
@@ -237,13 +247,20 @@ public class GodWandForgeMod {
     @SubscribeEvent
     public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
-            SpatialPathWalker.deactivate(serverPlayer);
-            net.godwand.skill.SkillCooldowns.reset(serverPlayer);
+            if (event.isEndConquered()) {
+                net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
+                net.godwand.skill.BlockDominionManager.onDimensionChange(serverPlayer);
+                SpatialPathWalker.onPortalRespawn(serverPlayer);
+            } else {
+                SpatialPathWalker.deactivate(serverPlayer);
+                net.godwand.skill.SkillCooldowns.reset(serverPlayer);
+            }
         }
     }
 
     @SubscribeEvent
     public void onServerStopping(ServerStoppingEvent event) {
+        net.godwand.skill.PlayerSkillPersistence.saveAllBeforeStop(event.getServer());
         ShockwaveSlicer.clearAllTasks();
         RatioCollapseManager.clearAllTasks();
         SupernovaManager.clearAllTasks();
@@ -264,6 +281,7 @@ public class GodWandForgeMod {
         SpatialDisplacementManager.clearRuntimeState();
         SpatialBridge.resetRuntime();
         SpatialPathWalker.resetRuntime();
+        net.godwand.skill.PlayerSkillPersistence.clearRuntime();
     }
 
     @SubscribeEvent
