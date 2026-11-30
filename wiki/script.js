@@ -772,17 +772,17 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function getEmbeddedAiContext() {
-    return `# God Wand v1.8.0 — Player & Server Configuration Guide
+    return `# God Wand v1.8.1 — Player & Server Configuration Guide
 
-You are an assistant answering questions about the Minecraft mod "God Wand" (v1.8.0).
+You are an assistant answering questions about the Minecraft mod "God Wand" (v1.8.1).
 Use this reference to explain skills, controls, advancements, and server/client configuration files.
 
 ## Summary & Supported Versions
 - One wand (godwand:god_wand) with eleven skills across a multi-page Skill Wheel (10 per page).
 - 10 builds: Fabric/NeoForge for 1.21.1, 1.21.11, 26.1.2, 26.3; Fabric/Forge for 1.20.1.
 - Install on both client and server. Compatible with Iris/Oculus/OptiFine shaders and animation mods (Emotecraft, Better Combat, Not Enough Animations, Yes Steve Model).
-- Crafting: 2 Echo Shards, 1 Nether Star, 2 Amethyst Shards, 1 Netherite Ingot, 1 Blaze Rod.
-- Five wand skins: Eclipse (DEFAULT), Aqua Heartia, Shadow Blade, Silent Witch Staff, Command Staff (AUTO default for Block Dominion).
+- Crafting (1.8.1): 2 Echo Shards, 1 Dragon Egg, 2 Amethyst Shards, 1 Nether Star, 2 Netherite Ingots, 1 Blaze Rod (Top: Echo Shard / Dragon Egg / Echo Shard; Mid: Amethyst Shard / Nether Star / Amethyst Shard; Bottom: Netherite Ingot / Blaze Rod / Netherite Ingot).
+- Six wand styles: Eclipse (DEFAULT), Aqua Heartia, Shadow Blade, Silent Witch Staff, Command Staff (AUTO default for Block Dominion), and Fist (bare-hand casting across all 11 skills).
 
 ## Safety Defaults
 - spellTargets = "no_pets" (default): protects tamed animals and mobs on a lead from both damage and pulls/knockback. Named mobs, villagers, golems, armor stands and other mobs are still hit. Also supports "all" and "hostile".
@@ -829,10 +829,10 @@ Atomic, Fuga, Silent Gate, Purple, and Sword Rain each have a cutscene and sound
 - K: Client settings (wand appearance, Cutscenes, Skill Sounds volume, Skill HUD, Controls Guide, Bare Hand, Red Recoil, Purple: Third Person, effects)
 - Shift: Bridge in Spatial Path; cancel Silent Gate, Sword Rain (while waiting), or charging Red
 - Esc or F5: Skip cutscene camera (Esc also cancels Sword Rain while waiting)
-- /godwand lock <skill>, /godwand unlock (OP Lv 2), /godwand reset_cooldowns [players] (OP Lv 4)
+- /godwand lock <skill>, /godwand unlock (OP Lv 2), /godwand reset_cooldowns [players], /godwand config <status|reload|terrainDamage|pvp|allowUnbreakable|landingCooldown|spellTargets|damageMultiplier|cooldownMultiplier|wingMaxSeconds|skill> (OP Lv 4)
 
 ## Configuration
-- Server: config/godwand-server.json (90 keys grouped by skill; existing files gain new keys automatically).
-- Client: config/godwand-client.json (20 keys; most adjustable in K menu).`;
+- Server: config/godwand-server.json (91 keys grouped by skill; existing files gain new keys automatically).
+- Client: config/godwand-client.json (21 keys; most adjustable in K menu).`;
   }
 });

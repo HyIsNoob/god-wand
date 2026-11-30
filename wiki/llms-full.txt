@@ -1,6 +1,6 @@
-# God Wand v1.8.0 — Complete Knowledge Base & Configuration Reference
+# God Wand v1.8.1 — Complete Knowledge Base & Configuration Reference
 
-This document is the complete plain-text reference for the Minecraft mod **God Wand** (version 1.8.0).
+This document is the complete plain-text reference for the Minecraft mod **God Wand** (version 1.8.1).
 Reminder: 20 game ticks = 1 second.
 
 ## Flash Warning
@@ -12,28 +12,31 @@ This mod contains intense flashing lights and visual effects that may trigger se
 
 One wand (`godwand:god_wand`). Eleven skills across a multi-page Skill Wheel (10 per page). Install God Wand on both the client and the server.
 10 builds:
-- Minecraft 1.21.1: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.8.0.jar`, `godwand-neoforge-1.8.0.jar`, Java 21)
-- Minecraft 1.20.1: Fabric (+ Fabric API) & Forge (`godwand-fabric-1.20.1-1.8.0.jar`, `godwand-forge-1.20.1-1.8.0.jar`, Java 17)
-- Minecraft 1.21.11: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.21.11-1.8.0.jar`, `godwand-neoforge-1.21.11-1.8.0.jar`, Java 21)
-- Minecraft 26.1.2: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.1.2-1.8.0.jar`, `godwand-neoforge-26.1.2-1.8.0.jar`, Java 25)
-- Minecraft 26.3: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.3-1.8.0.jar`, `godwand-neoforge-26.3-1.8.0.jar`, Java 25)
+- Minecraft 1.21.1: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.8.1.jar`, `godwand-neoforge-1.8.1.jar`, Java 21)
+- Minecraft 1.20.1: Fabric (+ Fabric API) & Forge (`godwand-fabric-1.20.1-1.8.1.jar`, `godwand-forge-1.20.1-1.8.1.jar`, Java 17)
+- Minecraft 1.21.11: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.21.11-1.8.1.jar`, `godwand-neoforge-1.21.11-1.8.1.jar`, Java 21)
+- Minecraft 26.1.2: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.1.2-1.8.1.jar`, `godwand-neoforge-26.1.2-1.8.1.jar`, Java 25)
+- Minecraft 26.3: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.3-1.8.1.jar`, `godwand-neoforge-26.3-1.8.1.jar`, Java 25)
 
 Compatible with Iris, Oculus, and OptiFine shaderpacks (extra shaderpack optional) and animation mods (Emotecraft, Better Combat, Not Enough Animations, Yes Steve Model).
 
-### Survival Crafting Recipe (3x3 Crafting Table)
-- Top row: Echo Shard | Nether Star | Echo Shard
-- Middle row: Amethyst Shard | Netherite Ingot | Amethyst Shard
-- Bottom row: Empty | Blaze Rod | Empty
+### Survival Crafting Recipe (3x3 Crafting Table — updated in 1.8.1)
+- Top row: Echo Shard | Dragon Egg | Echo Shard
+- Middle row: Amethyst Shard | Nether Star | Amethyst Shard
+- Bottom row: Netherite Ingot | Blaze Rod | Netherite Ingot
 Unlocks automatically in the recipe book upon obtaining a Nether Star.
 
 ---
 
-## 2. What's New in 1.8.0 (100K Downloads Milestone!)
-1. **New Skill #11 — Sword Rain:** Rise into a darkened night sky as celestial portals open behind you and summon up to 1,200 golden spirit swords, aim and right-click to unleash a storm of blades across the battlefield, and finish with **開天 (Heaven-Cleaving Blade)** — carving massive craters and a blazing fissure across the ground with its own soundtrack and cutscene. Includes 10 new server config keys (`sword*`) and `swordCutscene` on the client.
-2. **Multi-Page Skill Wheel:** Fits 10 skills per page — Page 1 holds skills 1–10 and Page 2 opens with **Sword Rain**. Switch pages using your scroll wheel, the `< / >` arrows in the center, or `A` / `D` / Arrow keys / `Tab`.
-3. **Block Wings PvP Balance:** Slamming down with **Meteor Dive** or **Hero Landing** now starts Block Dominion's cooldown right away (`blockDominionLandingCooldown: true`), and server owners can set a flight time limit (`blockDominionWingMaxTicks`, `0` = unlimited) so players cannot stay in the sky forever.
-4. **Mac, Shaders, 3D Skin Layers & Server Config Fixes:** Fixed Purple effects being invisible and Fuga turning pure white on macOS; improved frame rate during Purple cutscenes and movement with shaderpacks; moved Block Wings slightly further off the player's back for **3D Skin Layers** compatibility; and updated `disabledSkills` to accept regular names like `"I am Atomic"`, `"Block Dominion"`, or `"Sword Rain"` (logging a helpful warning if a name is misspelled).
-5. **Community Feedback Board:** Suggest and vote on new ideas at https://hyisnoob.featurebase.app.
+## 2. What's New in 1.8.1 & 1.8.0 (100K Downloads Milestone!)
+1. **Fist (Bare Hand) Wand Style (1.8.1):** Cast all 11 skills bare-handed while keeping the wand visible in your hotbar, inventory, item frames, and on the ground (`wandSkin: "FIST"`).
+2. **In-Game `/godwand config` Commands (1.8.1):** Server owners (OP Level 4) can change key settings live (`terrainDamage`, `pvp`, `spellTargets`, `damageMultiplier`, `cooldownMultiplier`, `wingMaxSeconds`, `landingCooldown`, `allowUnbreakable`, `skill enable/disable`), inspect `status`, or `reload` `godwand-server.json` without restarting.
+3. **Idle Hover Perch & Active Wingbeats (1.8.1):** Toggle `dominionWingPerch` in the `K` menu to switch between the idle Hover Perch (foot platform + furled wings) and full-size active wingbeats with no foot platform.
+4. **Optional Unbreakable Block Lifting (1.8.1):** `blockDominionAllowUnbreakable` (`false` by default) lets Block Dominion lift and throw Bedrock, Barriers, and other unbreakable solid blocks in sandbox / god-mode worlds.
+5. **Purple Controls Guide HUD & Safer Terrain Effects (1.8.1):** Added a bottom-left Controls Guide HUD for Purple / Hollow Nuke (toggled with `dominionGuide`), updated the survival crafting recipe to include a Dragon Egg and 2 Netherite Ingots, and made Singularity and Earth Drill purely visual when terrain damage is disabled.
+6. **Smooth Shader VFX & Restored 1.21.11 / 26.x Effects (1.8.1):** Fixed Purple / Blue / Red shader lag under Iris 1.8 & Oculus 1.8 (1.20.1 & 1.21.1), restored Silent Gate's floating staff animation on MC 26.1.2 & 26.3, and restored full bloom / light shafts / anime impact frames / Sword Rain post-FX across MC 1.21.11, 26.1.2 & 26.3.
+7. **New Skill #11 — Sword Rain (1.8.0):** Rise into a darkened night sky as celestial portals open behind you and summon up to 1,200 golden spirit swords, aim and right-click to unleash a storm of blades across the battlefield, and finish with **開天 (Heaven-Cleaving Blade)** — carving massive craters and a blazing fissure across the ground with its own soundtrack and cutscene. Includes 10 server config keys (`sword*`), multi-page Skill Wheel, Block Wings PvP balance (`blockDominionWingMaxTicks`, `blockDominionLandingCooldown`), and `swordCutscene` on the client.
+8. **Community Feedback Board:** Suggest and vote on new ideas at https://hyisnoob.featurebase.app.
 
 ---
 
@@ -56,6 +59,9 @@ Unlocks automatically in the recipe book upon obtaining a Nether Star.
 - `/godwand lock <skill>` (OP Level 2): Lock held wand to one skill (`spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`).
 - `/godwand unlock` (OP Level 2): Unlock held wand.
 - `/godwand reset_cooldowns [players]` (OP Level 4): Clear all skill cooldowns immediately.
+- `/godwand config status` / `/godwand config reload` (OP Level 4): Show current live server settings or reload `config/godwand-server.json` without restarting.
+- `/godwand config <terrainDamage|pvp|allowUnbreakable|landingCooldown> <true|false>` (OP Level 4): Toggle key server switches live and save to `godwand-server.json`.
+- `/godwand config spellTargets <no_pets|all|hostile>` | `damageMultiplier <0..100>` | `cooldownMultiplier <0..100>` | `wingMaxSeconds <0..3600>` | `skill <enable|disable> <skill>` (OP Level 4): Adjust targeting, multipliers, Block Wings timer, or enabled skills live.
 
 ---
 
@@ -150,7 +156,7 @@ Parent tree:
 
 ---
 
-## 7. Server Configuration (`config/godwand-server.json` — 90 Keys)
+## 7. Server Configuration (`config/godwand-server.json` — 91 Keys)
 
 On a server, lives in the server's `config/` folder; in single-player, in the game's `config/` folder (reopening a single-player world picks up edits). Existing files automatically receive new keys while preserving custom values.
 
@@ -247,7 +253,7 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `purpleAssist`: default `2.0`, range `>= 0.0` blocks (float) — Extra catch distance a ready Blue reaches out for a passing Red.
 - `purpleNeedsFullRed`: default `true`, range `boolean` — Full Purple requires a fully charged Red (false allows any Red into a ready Blue).
 
-### 10. Block Dominion (9 keys)
+### 10. Block Dominion (10 keys)
 - `blockDominionCooldownTicks`: default `80` (4.0 s), range `0` to `72000` ticks — Cooldown after turning Block Dominion off, dive-landing, or wing flight expiry.
 - `blockDominionCapacity`: default `48`, range `4` to `96` blocks — Maximum number of orbiting blocks you can control at once.
 - `blockDominionDamage`: default `45.0`, range `0.0` to `1,000,000.0` — Base damage for fired blocks, Hero Landing, Meteor Dive, wing slashes, and Monolith Cage.
@@ -257,6 +263,7 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `blockDominionTerrainDamage`: default `true`, range `boolean` — When `false`, enters Safe Mode: summons temporary blocks without taking or breaking any world blocks, leaves no craters, and vanishes cleanly when turned off.
 - `blockDominionWingMaxTicks` [New in 1.8.0]: default `0` (unlimited), range `0` to `72000` ticks — Max continuous Block Wings flight duration before auto-folding wings and triggering cooldown.
 - `blockDominionLandingCooldown` [New in 1.8.0]: default `true`, range `boolean` — Starts Block Dominion cooldown immediately when slamming down from Block Wings (Meteor Dive or Hero Landing).
+- `blockDominionAllowUnbreakable` [New in 1.8.1]: default `false`, range `boolean` — Allows Block Dominion to lift and throw Bedrock, Barriers, and other unbreakable full blocks (off by default to keep normal Survival worlds safe).
 
 ### 11. Sword Rain (10 keys — New in 1.8.0)
 - `swordCooldownTicks` [New in 1.8.0]: default `1200` (60.0 s), range `0` to `72000` ticks — Cooldown after Sword Rain finishes.
@@ -272,11 +279,11 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 
 ---
 
-## 8. Client Configuration (`config/godwand-client.json` — 20 Keys)
+## 8. Client Configuration (`config/godwand-client.json` — 21 Keys)
 
 Most options are also in the in-game settings menu (**K**). The **Cutscenes** switch in the K menu toggles `atomicCutscene`, `fugaCutscene`, `gateCutscene`, `swordCutscene`, and `purpleCutscene` all at once.
 
-- `wandSkin`: default `"AUTO"`, values `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH` | `COMMAND_STAFF` (Command Staff, default for Block Dominion, requested by PiuPiu2097) — Wand Model.
+- `wandSkin`: default `"AUTO"`, values `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH` | `COMMAND_STAFF` | `FIST` (bare-hand casting across all 11 skills) — Wand Model.
 - `postEffects`: default `true`, range `boolean` — Post Shaders.
 - `impactFrames`: default `true`, range `boolean` — Impact Frames.
 - `cameraFov`: default `true`, range `boolean` — Dynamic FOV.
@@ -291,6 +298,7 @@ Most options are also in the in-game settings menu (**K**). The **Cutscenes** sw
 - `soundVolume`: default `1.0`, range `0.0` to `1.0` — Skill Sounds volume slider (mod sounds only).
 - `skillHud`: default `true`, range `boolean` — Skill HUD (Blue/Red crosshair rings and Block Dominion block counter).
 - `dominionGuide`: default `true`, range `boolean` — Controls Guide (compact Block Dominion controls guide in the bottom-left corner, independent from `skillHud`).
+- `dominionWingPerch`: default `true`, range `boolean` — Idle Hover Perch (ON = foot platform + furled wings while hovering still; OFF = full-size active wingbeats with no foot platform).
 - `bareHand`: default `true`, range `boolean` — Bare Hand (first-person bare hand for Purple and Fuga).
 - `redRecoil`: default `true`, range `boolean` — Red Recoil (charged Red pushes shooter backward).
 - `cameraShake`: default `1.0`, range `0.0` to `1.0` — Camera Shake intensity.

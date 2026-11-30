@@ -23,7 +23,7 @@
     { id: 'visuals', en: 'Visuals & Performance', vi: 'Đồ họa & Hiệu năng', zh: '画面与性能' }
   ];
 
-  // All 90 server keys with exact defaults & ranges from GodWandConfig.java
+  // All 91 server keys with exact defaults & ranges from GodWandConfig.java
   const SERVER_SCHEMA = [
     // General & Safety
     { key: 'terrainDamage', group: 'general', type: 'bool', def: true,
@@ -366,6 +366,10 @@
       en: 'Start Block Dominion cooldown immediately when slamming down from Block Wings (Meteor Dive or Hero Landing).',
       vi: 'Tính hồi chiêu Block Dominion ngay khi dùng cánh lao xuống đập đất (Meteor Dive hoặc Hero Landing).',
       zh: '使用方块之翼俯冲落地（陨石俯冲或英雄降临）时立即触发方块支配冷却。' },
+    { key: 'blockDominionAllowUnbreakable', group: 'dominion', type: 'bool', def: false, isNew: true,
+      en: 'Allow Block Dominion to lift and throw Bedrock, Barriers, and other unbreakable full blocks (off by default to keep Survival worlds safe).',
+      vi: 'Cho phép Block Dominion nhấc và ném Bedrock, Barrier và các khối không thể phá hủy (tắt mặc định để bảo vệ thế giới Survival).',
+      zh: '允许方块支配举起并投掷基岩、屏障等不可破坏的完整方块（默认关闭以保护生存世界）。' },
 
     // 11. Sword Rain (10 keys — new in 1.8.0)
     { key: 'swordCooldownTicks', group: 'sword', type: 'int', unit: 'ticks', def: 1200, min: 0, max: 72000, isNew: true,
@@ -423,16 +427,16 @@
     ['gateCooldownTicks', 'gateBeamDamage', 'gateTargetMode', 'gateTargetRadius', 'gateBarrageTicks', 'gateWaitTicks', 'gateSkyCircles', 'gateTerrainDamage', 'gateCraterRadius'],
     ['swordCooldownTicks', 'swordDamage', 'swordFinisherDamage', 'swordFinisherRadius', 'swordTargetMode', 'swordTargetRadius', 'swordWaitTicks', 'swordSkySwords', 'swordTerrainDamage', 'swordFissureLength'],
     ['blueCooldownTicks', 'redCooldownTicks', 'purpleCooldownTicks', 'blueReadyDamage', 'blueReadyKills', 'blueCoreDamage', 'bluePullRadius', 'blueEatRadius', 'blueChargeTicks', 'blueAnchorTicks', 'redChargeTicks', 'redDamage', 'redRange', 'redTunnelRadius', 'redCraterRadius', 'purpleRadius', 'purpleDamage', 'blueTerrainDamage', 'redTerrainDamage', 'purpleTerrainDamage', 'smallPurple', 'smallPurpleStrength', 'purpleAssist', 'purpleNeedsFullRed'],
-    ['blockDominionCooldownTicks', 'blockDominionCapacity', 'blockDominionDamage', 'blockDominionBlastRadius', 'blockDominionCraterRadius', 'blockDominionProjectileSpeed', 'blockDominionTerrainDamage', 'blockDominionWingMaxTicks', 'blockDominionLandingCooldown'],
+    ['blockDominionCooldownTicks', 'blockDominionCapacity', 'blockDominionDamage', 'blockDominionBlastRadius', 'blockDominionCraterRadius', 'blockDominionProjectileSpeed', 'blockDominionTerrainDamage', 'blockDominionWingMaxTicks', 'blockDominionLandingCooldown', 'blockDominionAllowUnbreakable'],
     ['dimensionBlacklist']
   ];
 
-  // All 20 client keys with exact defaults & ranges from GodWandConfig.Client
+  // All 21 client keys with exact defaults & ranges from GodWandConfig.Client
   const CLIENT_SCHEMA = [
-    { key: 'wandSkin', group: 'appearance', type: 'enum', def: 'AUTO', options: ['AUTO', 'DEFAULT', 'AQUA_HEARTIA', 'SHADOW_BLADE', 'SILENT_WITCH', 'COMMAND_STAFF'],
-      en: 'Wand appearance model (AUTO switches per skill).',
-      vi: 'Ngoại hình trượng (AUTO tự đổi theo kỹ năng).',
-      zh: '法杖外观模型（AUTO 随技能切换）。' },
+    { key: 'wandSkin', group: 'appearance', type: 'enum', def: 'AUTO', options: ['AUTO', 'DEFAULT', 'AQUA_HEARTIA', 'SHADOW_BLADE', 'SILENT_WITCH', 'COMMAND_STAFF', 'FIST'],
+      en: 'Wand appearance model (AUTO switches per skill; FIST casts bare-handed across all skills).',
+      vi: 'Ngoại hình trượng (AUTO tự đổi theo kỹ năng; FIST dùng tay không cho cả 11 chiêu).',
+      zh: '法杖外观模型（AUTO 随技能切换；FIST 全技能空手施法）。' },
     { key: 'bareHand', group: 'appearance', type: 'bool', def: true,
       en: 'Show bare hand instead of wand in first person for Purple & Fuga.',
       vi: 'Hiện tay trần thay cho trượng ở góc nhìn thứ nhất cho Purple & Fuga.',
@@ -471,6 +475,10 @@
       en: 'Shows the compact Block Dominion controls guide in the bottom-left corner.',
       vi: 'Hiện bảng hướng dẫn phím gọn cho Block Dominion ở góc dưới bên trái.',
       zh: '在左下角显示简洁的方块支配按键指南。' },
+    { key: 'dominionWingPerch', group: 'purple_ux', type: 'bool', def: true,
+      en: 'Idle midair Block Wings stance: true = Hover Perch (foot platform + furled wings), false = full-size active wingbeats.',
+      vi: 'Tư thế lơ lửng đứng yên của Block Wings: true = bục chân + thu gọn cánh, false = giữ cánh full-size vỗ nhịp mạnh.',
+      zh: '方块之翼空中悬停姿态：true = 脚下石台+半收羽翼，false = 保持全尺寸强力振翅。' },
     { key: 'redRecoil', group: 'purple_ux', type: 'bool', def: true,
       en: 'Charged Red kicks the shooter backward.',
       vi: 'Bắn Red tụ lực đẩy giật người bắn về sau.',
@@ -517,7 +525,7 @@
   const CLIENT_JSON_ORDER = [
     'wandSkin', 'postEffects', 'impactFrames', 'cameraFov', 'skyBlackout', 'targetMarker',
     'atomicCutscene', 'fugaCutscene', 'gateCutscene', 'swordCutscene', 'blueRedThirdPerson', 'purpleCutscene',
-    'soundVolume', 'skillHud', 'dominionGuide', 'bareHand', 'redRecoil', 'cameraShake', 'bloomStrength', 'bloomDownsample'
+    'soundVolume', 'skillHud', 'dominionGuide', 'dominionWingPerch', 'bareHand', 'redRecoil', 'cameraShake', 'bloomStrength', 'bloomDownsample'
   ];
 
   const SERVER_PRESETS = [
@@ -577,9 +585,9 @@
       modified: n => n === 0 ? 'All defaults' : `${n} modified`,
       copied: f => `Copied complete ${f} (ready to paste with Ctrl+A, Ctrl+V)`,
       downloaded: f => `Downloaded ${f}`,
-      resetDone: 'Reset to 1.8.0 defaults',
+      resetDone: 'Reset to 1.8.1 defaults',
       range: (a, b) => `Range: ${a} – ${b}`,
-      newTag: 'New 1.8.0',
+      newTag: 'New 1.8.x',
       allCutscenesOn: 'All Cutscenes On',
       allCutscenesOff: 'All Cutscenes Off',
       extraDimPlaceholder: 'Extra IDs (comma-separated, e.g. twilightforest:twilight_forest)',
@@ -600,9 +608,9 @@
       modified: n => n === 0 ? 'Đang ở mặc định' : `Đã chỉnh ${n} mục`,
       copied: f => `Đã chép trọn bộ ${f} (Ctrl+A rồi Ctrl+V vào file là dùng ngay)`,
       downloaded: f => `Đã tải xuống ${f}`,
-      resetDone: 'Đã khôi phục mặc định 1.8.0',
+      resetDone: 'Đã khôi phục mặc định 1.8.1',
       range: (a, b) => `Giới hạn: ${a} – ${b}`,
-      newTag: 'Mới 1.8.0',
+      newTag: 'Mới 1.8.x',
       allCutscenesOn: 'Bật hết Cutscene',
       allCutscenesOff: 'Tắt hết Cutscene',
       extraDimPlaceholder: 'Thêm ID khác (cách nhau dấu phẩy, vd: twilightforest:twilight_forest)',
@@ -623,9 +631,9 @@
       modified: n => n === 0 ? '全部默认' : `已修改 ${n} 项`,
       copied: f => `已复制完整 ${f}（全选覆盖粘贴即可生效）`,
       downloaded: f => `已下载 ${f}`,
-      resetDone: '已恢复 1.8.0 默认值',
+      resetDone: '已恢复 1.8.1 默认值',
       range: (a, b) => `范围：${a} – ${b}`,
-      newTag: '1.8.0 新增',
+      newTag: '1.8.x 新增',
       allCutscenesOn: '全部开启过场',
       allCutscenesOff: '全部关闭过场',
       extraDimPlaceholder: '更多维度 ID（用逗号分隔，例如 twilightforest:twilight_forest）',
@@ -1094,10 +1102,10 @@
           <div class="cb-toolbar">
             <div class="cb-file-tabs" role="tablist">
               <button type="button" class="cb-file-tab ${state.file === 'server' ? 'active' : ''}" data-cb-file="server">
-                godwand-server.json <span class="cb-pill-num">90</span>
+                godwand-server.json <span class="cb-pill-num">91</span>
               </button>
               <button type="button" class="cb-file-tab ${state.file === 'client' ? 'active' : ''}" data-cb-file="client">
-                godwand-client.json <span class="cb-pill-num">20</span>
+                godwand-client.json <span class="cb-pill-num">21</span>
               </button>
             </div>
             <div class="cb-search-wrap">

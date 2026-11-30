@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>God Wand Wiki — Player &amp; Server Guide v1.8.0</title>
-  <meta name="description" content="Official wiki for Minecraft mod God Wand v1.8.0: eleven skills (including Sword Rain, Block Dominion, Purple, Silent Gate &amp; Fuga), pet protection, Safe Mode, 16 advancements, cutscenes, and complete server/client configuration.">
+  <title>God Wand Wiki — Player &amp; Server Guide v1.8.1</title>
+  <meta name="description" content="Official wiki for Minecraft mod God Wand v1.8.1: eleven skills (including Sword Rain, Block Dominion, Purple, Silent Gate &amp; Fuga), pet protection, Safe Mode, 16 advancements, cutscenes, and complete server/client configuration.">
   <meta name="keywords" content="Minecraft, God Wand, Minecraft mod, Sword Rain, Block Dominion, Block Wings, Purple, Silent Gate, Fuga, I am Atomic, Supernova, Fabric, NeoForge, Forge, Minecraft 1.21.1, 1.20.1, 1.21.11, 26.1.2, 26.3">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
   <link rel="canonical" href="https://god-wand-wiki.vercel.app/">
@@ -14,8 +14,8 @@
   <link rel="alternate" type="text/plain" href="llms-full.txt" title="Full LLM Context (Complete Knowledge Base)">
 
   <!-- Open Graph -->
-  <meta property="og:title" content="God Wand Wiki — Player &amp; Server Guide v1.8.0">
-  <meta property="og:description" content="Official wiki for God Wand v1.8.0: eleven skills including Sword Rain, Block Dominion and Purple, Safe Mode, pet protection by default, 16 advancements, cutscenes, and every server &amp; client setting explained.">
+  <meta property="og:title" content="God Wand Wiki — Player &amp; Server Guide v1.8.1">
+  <meta property="og:description" content="Official wiki for God Wand v1.8.1: eleven skills including Sword Rain, Block Dominion and Purple, Safe Mode, pet protection by default, 16 advancements, cutscenes, and every server &amp; client setting explained.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://god-wand-wiki.vercel.app/">
   <meta property="og:image" content="assets/god-wand-avatar.png">
@@ -34,7 +34,7 @@
     "name": "God Wand",
     "applicationCategory": "GameMod",
     "operatingSystem": "Java",
-    "softwareVersion": "1.8.0",
+    "softwareVersion": "1.8.1",
     "description": "Minecraft magic mod featuring eleven skills (Spatial Path, Singularity, Earth Drill, Supernova, Stone Cannon, I am Atomic, Fuga, Silent Gate, Purple, Block Dominion, and Sword Rain), pet protection, Safe Mode, 16 advancements, custom wand appearances, and full server/client configuration.",
     "url": "https://god-wand-wiki.vercel.app/",
     "author": {
@@ -68,7 +68,7 @@
       <a href="#top" class="brand">
         <img src="assets/god-wand-avatar.png" alt="God Wand" class="brand-avatar">
         <span class="brand-title">God Wand</span>
-        <span class="brand-badge">v1.8.0</span>
+        <span class="brand-badge">v1.8.1</span>
       </a>
     </div>
 
@@ -150,7 +150,7 @@
         </div>
         <ul class="sidebar-nav">
           <li><a href="#whats-new" class="active">
-            <span><span class="lang-en">What's New in 1.8.0</span><span class="lang-vi">Có gì mới ở 1.8.0</span><span class="lang-zh">1.8.0 更新内容</span></span>
+            <span><span class="lang-en">What's New in 1.8.1</span><span class="lang-vi">Có gì mới ở 1.8.1</span><span class="lang-zh">1.8.1 更新内容</span></span>
           </a></li>
           <li><a href="#overview">
             <span><span class="lang-en">Overview &amp; Controls</span><span class="lang-vi">Tổng quan &amp; Điều khiển</span><span class="lang-zh">概览与控制按键</span></span>
@@ -207,11 +207,11 @@
           </a></li>
           <li><a href="#server-tables">
             <span>godwand-server.json</span>
-            <span class="sidebar-count">90</span>
+            <span class="sidebar-count">91</span>
           </a></li>
           <li><a href="#client-config">
             <span>godwand-client.json</span>
-            <span class="sidebar-count">20</span>
+            <span class="sidebar-count">21</span>
           </a></li>
           <li><a href="#presets">
             <span><span class="lang-en">Presets &amp; JSON</span><span class="lang-vi">Preset &amp; JSON</span><span class="lang-zh">预设与 JSON</span></span>
@@ -253,11 +253,11 @@
       <!-- Hero Banner -->
       <div class="hero-banner">
         <div class="hero-top-row">
-          <span class="hero-tag">Handbook v1.8.0 &bull; 100K Milestone</span>
+          <span class="hero-tag">Handbook v1.8.1 &bull; 100K Milestone</span>
           <div class="hero-quick-stats">
             <span class="stat-chip"><span class="lang-en">11 skills</span><span class="lang-vi">11 kỹ năng</span><span class="lang-zh">11 技能</span></span>
             <span class="stat-chip"><span class="lang-en">16 advancements</span><span class="lang-vi">16 thành tựu</span><span class="lang-zh">16 成就</span></span>
-            <span class="stat-chip"><span class="lang-en">90 + 20 config keys</span><span class="lang-vi">90 + 20 key cấu hình</span><span class="lang-zh">90 + 20 配置项</span></span>
+            <span class="stat-chip"><span class="lang-en">91 + 21 config keys</span><span class="lang-vi">91 + 21 key cấu hình</span><span class="lang-zh">91 + 21 配置项</span></span>
           </div>
         </div>
         <h1 class="hero-title">God Wand Wiki</h1>
@@ -308,25 +308,47 @@
         </p>
       </div>
 
-      <!-- Section 0: What's New in 1.8.0 -->
+      <!-- Section 0: What's New in 1.8.1 -->
       <section id="whats-new" class="doc-section">
         <div class="section-header">
           <h2 class="section-title">
-            <span class="lang-en">What's New in 1.8.0</span>
-            <span class="lang-vi">Có Gì Mới Trong 1.8.0</span>
-            <span class="lang-zh">1.8.0 更新亮点</span>
+            <span class="lang-en">What's New in 1.8.1 &amp; 1.8.0</span>
+            <span class="lang-vi">Có Gì Mới Trong 1.8.1 &amp; 1.8.0</span>
+            <span class="lang-zh">1.8.1 &amp; 1.8.0 更新亮点</span>
           </h2>
-          <p class="section-lead lang-en">Celebrating 100,000 downloads with Skill #11 Sword Rain, a multi-page Skill Wheel, PvP flight balance, and cross-platform fixes.</p>
-          <p class="section-lead lang-vi">Mừng cột mốc 100.000 lượt tải với kỹ năng thứ 11 Sword Rain, Vòng Kỹ Năng phân trang, cân bằng bay PvP và nhiều bản sửa lỗi quan trọng.</p>
-          <p class="section-lead lang-zh">庆祝十万下载里程碑：全新第 11 技能剑雨、分页技能轮盘、PvP 飞行平衡与跨平台修复。</p>
+          <p class="section-lead lang-en">Fist bare-hand mode, live /godwand config admin commands, optional Bedrock lifting, restored 1.21.11/26.x effects, plus Skill #11 Sword Rain from 1.8.0.</p>
+          <p class="section-lead lang-vi">Thêm chế độ dùng tay không (Fist), lệnh /godwand config chỉnh ngay trong game, tùy chọn nhấc Bedrock, khôi phục hiệu ứng cho 1.21.11/26.x cùng kỹ năng #11 Sword Rain từ 1.8.0.</p>
+          <p class="section-lead lang-zh">新增全技能空手施法（Fist）、游戏内实时 /godwand config 管理员指令、可选举起基岩、恢复 1.21.11/26.x 完整特效，以及 1.8.0 的第 11 技能剑雨。</p>
         </div>
 
         <div class="cards-grid">
           <div class="card">
             <div class="card-title">
-              <span class="lang-en">Skill #11: Sword Rain (100K Milestone!)</span>
-              <span class="lang-vi">Kỹ Năng #11: Sword Rain (Mừng 100K Tải!)</span>
-              <span class="lang-zh">第 11 技能：剑雨（十万下载纪念！）</span>
+              <span class="lang-en">Fist Mode, Live /godwand config &amp; Bedrock Lifting (1.8.1)</span>
+              <span class="lang-vi">Chế Độ Tay Không, Lệnh /godwand config &amp; Nhấc Bedrock (1.8.1)</span>
+              <span class="lang-zh">空手施法、实时 /godwand config 与基岩举起（1.8.1）</span>
+            </div>
+            <p class="lang-en">Pick <strong>Fist</strong> in the <kbd>K</kbd> menu to cast all 11 skills bare-handed while keeping the wand visible in your hotbar and inventory. Server owners (OP Lv.4) can run <code>/godwand config</code> to toggle terrain damage, PvP, target rules, multipliers, Block Wings limits, individual skills, or reload <code>godwand-server.json</code> live. Sandbox worlds can also enable <code>blockDominionAllowUnbreakable</code> to lift and throw Bedrock.</p>
+            <p class="lang-vi">Chọn <strong>Fist</strong> trong menu <kbd>K</kbd> để dùng tay không cho cả 11 chiêu (trượng vẫn hiện bình thường trong túi đồ và thanh hotbar). Chủ server (OP cấp 4) có thể dùng <code>/godwand config</code> để bật/tắt phá địa hình, PvP, mục tiêu, hệ số, giới hạn bay cánh, bật/tắt từng chiêu hoặc tải lại <code>godwand-server.json</code> ngay trong game. Thế giới sandbox còn có thể bật <code>blockDominionAllowUnbreakable</code> để nhấc và ném Bedrock.</p>
+            <p class="lang-zh">在 <kbd>K</kbd> 菜单选择 <strong>Fist</strong> 即可全 11 技能空手施法（物品栏与快捷栏中仍正常显示法杖）。服主（权限 4）可用 <code>/godwand config</code> 在游戏内实时开关地形破坏、PvP、目标过滤、倍率、翅膀限时、单技能开关或重载配置；沙盒世界还可开启 <code>blockDominionAllowUnbreakable</code> 举起并投掷基岩。</p>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span class="lang-en">Restored 1.21.11 / 26.x Visuals, Smooth Shaders &amp; Quality of Life (1.8.1)</span>
+              <span class="lang-vi">Khôi Phục Hiệu Ứng 1.21.11 / 26.x, Mượt Shader &amp; Cải Tiến Trải Nghiệm (1.8.1)</span>
+              <span class="lang-zh">恢复 1.21.11 / 26.x 特效、流畅光影与体验优化（1.8.1）</span>
+            </div>
+            <p class="lang-en">Fixed Silent Gate's staff staying stuck in your hand on Minecraft 26.1.2 &amp; 26.3, restored full bloom, light shafts, anime impact frames, and Sword Rain post-FX across 1.21.11, 26.1.2, and 26.3, and fixed Purple / Blue / Red shader lag under Iris &amp; Oculus (1.20.1 &amp; 1.21.1). Added an <strong>Idle Hover Perch</strong> toggle for full-size Active Wingbeats, a bottom-left <strong>Purple / Hollow Nuke</strong> Controls Guide HUD, purely visual Singularity &amp; Earth Drill effects when terrain damage is off, and an updated endgame crafting recipe featuring a <strong>Dragon Egg</strong>.</p>
+            <p class="lang-vi">Sửa lỗi trượng Silent Gate dính tay ở 26.1.2 &amp; 26.3, khôi phục đầy đủ bloom, tia sáng, impact frame kiểu anime và hậu kỳ Sword Rain trên 1.21.11, 26.1.2 &amp; 26.3, đồng thời sửa lag VFX Purple / Blue / Red khi bật shader Iris &amp; Oculus (1.20.1 &amp; 1.21.1). Bổ sung tùy chọn <strong>Idle Hover Perch</strong> (chuyển sang vỗ cánh full-size), bảng hướng dẫn phím <strong>Purple / Hollow Nuke</strong>, hiệu ứng hoàn toàn không phá block cho Singularity &amp; Earth Drill khi tắt phá địa hình, và công thức chế tạo mới dùng <strong>Dragon Egg</strong>.</p>
+            <p class="lang-zh">修复 26.1.2/26.3 静默之门法杖不悬浮的问题，恢复 1.21.11/26.1.2/26.3 的完整辉光、光束、冲击帧与剑雨后处理，并解决 1.20.1/1.21.1 Iris 与 Oculus 光影下紫/蓝/红特效卡顿。新增<strong>悬停石台栖息</strong>开关（可切换全尺寸振翅）、左下角<strong>紫 / 虚式</strong>操作指南、关闭地形破坏时奇点与大地钻击纯视觉效果，以及加入<strong>龙蛋</strong>的全新终局合成配方。</p>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span class="lang-en">Skill #11: Sword Rain (1.8.0 &bull; 100K Milestone!)</span>
+              <span class="lang-vi">Kỹ Năng #11: Sword Rain (1.8.0 &bull; Mừng 100K Tải!)</span>
+              <span class="lang-zh">第 11 技能：剑雨（1.8.0 &bull; 十万下载纪念！）</span>
             </div>
             <p class="lang-en">Rise into a darkened night sky as portals open behind you and summon up to <strong>1,200 golden spirit swords</strong>. Aim and right-click to unleash a storm of blades across the battlefield, then finish with <strong>開天 (Heaven-Cleaving Blade)</strong> — carving craters and a blazing fissure across the ground with its own soundtrack, cutscene, and 10 server settings.</p>
             <p class="lang-vi">Bay lên giữa bầu trời đêm khi các cánh cổng mở ra sau lưng và triệu hồi tối đa <strong>1.200 thanh linh kiếm vàng</strong>. Ngắm và chuột phải để trút cơn mưa kiếm xuống chiến trường, rồi kết thúc bằng nhát <strong>開天 (Khai Thiên)</strong> chém ra hố nổ và vết nứt rực lửa trên mặt đất — có nhạc nền, cutscene và 10 tùy chọn server riêng.</p>
@@ -384,32 +406,32 @@
               <tr>
                 <td><strong>26.3</strong></td>
                 <td>Java 25</td>
-                <td><code>godwand-fabric-26.3-1.8.0.jar</code></td>
-                <td><code>godwand-neoforge-26.3-1.8.0.jar</code></td>
+                <td><code>godwand-fabric-26.3-1.8.1.jar</code></td>
+                <td><code>godwand-neoforge-26.3-1.8.1.jar</code></td>
               </tr>
               <tr>
                 <td><strong>26.1.2</strong></td>
                 <td>Java 25</td>
-                <td><code>godwand-fabric-26.1.2-1.8.0.jar</code></td>
-                <td><code>godwand-neoforge-26.1.2-1.8.0.jar</code></td>
+                <td><code>godwand-fabric-26.1.2-1.8.1.jar</code></td>
+                <td><code>godwand-neoforge-26.1.2-1.8.1.jar</code></td>
               </tr>
               <tr>
                 <td><strong>1.21.11</strong></td>
                 <td>Java 21</td>
-                <td><code>godwand-fabric-1.21.11-1.8.0.jar</code></td>
-                <td><code>godwand-neoforge-1.21.11-1.8.0.jar</code></td>
+                <td><code>godwand-fabric-1.21.11-1.8.1.jar</code></td>
+                <td><code>godwand-neoforge-1.21.11-1.8.1.jar</code></td>
               </tr>
               <tr>
                 <td><strong>1.21.1</strong></td>
                 <td>Java 21</td>
-                <td><code>godwand-fabric-1.8.0.jar</code></td>
-                <td><code>godwand-neoforge-1.8.0.jar</code></td>
+                <td><code>godwand-fabric-1.8.1.jar</code></td>
+                <td><code>godwand-neoforge-1.8.1.jar</code></td>
               </tr>
               <tr>
                 <td><strong>1.20.1</strong></td>
                 <td>Java 17</td>
-                <td><code>godwand-fabric-1.20.1-1.8.0.jar</code></td>
-                <td><code>godwand-forge-1.20.1-1.8.0.jar</code></td>
+                <td><code>godwand-fabric-1.20.1-1.8.1.jar</code></td>
+                <td><code>godwand-forge-1.20.1-1.8.1.jar</code></td>
               </tr>
             </tbody>
           </table>
@@ -448,9 +470,9 @@
           </div>
           <div class="card">
             <div class="card-title"><span class="lang-en">/godwand Admin Commands</span><span class="lang-vi">Lệnh Quản Trị /godwand</span><span class="lang-zh">/godwand 管理员指令</span></div>
-            <p class="lang-en"><code>/godwand lock &lt;skill&gt;</code> &amp; <code>/godwand unlock</code> (OP Lv.2) lock or unlock the held wand to a single skill (including <code>block_dominion</code> and <code>sword_rain</code>). <code>/godwand reset_cooldowns [players]</code> (OP Lv.4) clears every skill cooldown immediately.</p>
-            <p class="lang-vi"><code>/godwand lock &lt;skill&gt;</code> và <code>/godwand unlock</code> (OP cấp 2) khóa hoặc mở khóa cây trượng đang cầm vào 1 chiêu (gồm cả <code>block_dominion</code> và <code>sword_rain</code>). <code>/godwand reset_cooldowns [players]</code> (OP cấp 4) xóa sạch toàn bộ hồi chiêu ngay lập tức.</p>
-            <p class="lang-zh"><code>/godwand lock &lt;skill&gt;</code> 与 <code>/godwand unlock</code>（权限 2）将手持法杖锁定或解锁为单一技能（含 <code>block_dominion</code> 与 <code>sword_rain</code>）；<code>/godwand reset_cooldowns [players]</code>（权限 4）立即清除全部技能冷却。</p>
+            <p class="lang-en"><code>/godwand lock &lt;skill&gt;</code> &amp; <code>/godwand unlock</code> (OP Lv.2) lock or unlock the held wand to a single skill. <code>/godwand reset_cooldowns [players]</code> (OP Lv.4) clears every cooldown. <code>/godwand config &lt;status|reload|terrainDamage|pvp|allowUnbreakable|landingCooldown|spellTargets|damageMultiplier|cooldownMultiplier|wingMaxSeconds|skill&gt;</code> (OP Lv.4) changes and saves key server settings live.</p>
+            <p class="lang-vi"><code>/godwand lock &lt;skill&gt;</code> và <code>/godwand unlock</code> (OP cấp 2) khóa hoặc mở khóa cây trượng đang cầm vào 1 chiêu. <code>/godwand reset_cooldowns [players]</code> (OP cấp 4) xóa toàn bộ hồi chiêu. <code>/godwand config &lt;status|reload|terrainDamage|pvp|allowUnbreakable|landingCooldown|spellTargets|damageMultiplier|cooldownMultiplier|wingMaxSeconds|skill&gt;</code> (OP cấp 4) chỉnh và lưu cài đặt server ngay trong game.</p>
+            <p class="lang-zh"><code>/godwand lock &lt;skill&gt;</code> 与 <code>/godwand unlock</code>（权限 2）锁定或解锁手持法杖为单一技能；<code>/godwand reset_cooldowns [players]</code>（权限 4）清除冷却；<code>/godwand config &lt;status|reload|terrainDamage|pvp|allowUnbreakable|landingCooldown|spellTargets|damageMultiplier|cooldownMultiplier|wingMaxSeconds|skill&gt;</code>（权限 4）实时修改并保存核心服务端设置。</p>
           </div>
         </div>
 
@@ -462,14 +484,15 @@
               <span class="lang-vi">Công Thức Chế Tạo (Survival)</span>
               <span class="lang-zh">生存模式合成配方</span>
             </h3>
-            <p class="lang-en">Crafted in a standard 3&times;3 Crafting Table. The recipe unlocks automatically in your recipe book when you pick up a Nether Star. Install God Wand on both your client and the server.</p>
-            <p class="lang-vi">Chế tạo trên bàn Crafting Table 3&times;3 thông thường. Công thức tự động mở khóa trong sổ công thức khi bạn nhặt được Nether Star. Cần cài God Wand ở cả máy người chơi lẫn máy chủ.</p>
-            <p class="lang-zh">在标准 3&times;3 工作台中合成，获得下界之星后自动在配方书解锁。联机时需在客户端与服务端同时安装。</p>
+            <p class="lang-en">Crafted in a standard 3&times;3 Crafting Table (updated in <strong>1.8.1</strong>): <strong>Top</strong> = Echo Shard, Dragon Egg, Echo Shard &bull; <strong>Middle</strong> = Amethyst Shard, Nether Star, Amethyst Shard &bull; <strong>Bottom</strong> = Netherite Ingot, Blaze Rod, Netherite Ingot. Unlocks automatically in your recipe book when you pick up a Nether Star. Install God Wand on both your client and the server.</p>
+            <p class="lang-vi">Chế tạo trên bàn Crafting Table 3&times;3 thông thường (cập nhật từ <strong>1.8.1</strong>): <strong>Hàng trên</strong> = Echo Shard, Dragon Egg, Echo Shard &bull; <strong>Hàng giữa</strong> = Amethyst Shard, Nether Star, Amethyst Shard &bull; <strong>Hàng dưới</strong> = Netherite Ingot, Blaze Rod, Netherite Ingot. Công thức tự động mở khóa trong sổ khi bạn nhặt Nether Star. Cần cài God Wand ở cả máy người chơi lẫn máy chủ.</p>
+            <p class="lang-zh">在标准 3&times;3 工作台中合成（<strong>1.8.1</strong> 更新配方）：<strong>顶行</strong> = 回响碎片、龙蛋、回响碎片 &bull; <strong>中行</strong> = 紫水晶碎片、下界之星、紫水晶碎片 &bull; <strong>底行</strong> = 下界合金锭、烈焰棒、下界合金锭。获得下界之星后自动在配方书解锁，联机时需在客户端与服务端同时安装。</p>
             <div class="crafting-ingredients">
               <span class="badge">2&times; Echo Shard</span>
-              <span class="badge">1&times; Nether Star</span>
+              <span class="badge">1&times; Dragon Egg</span>
               <span class="badge">2&times; Amethyst Shard</span>
-              <span class="badge">1&times; Netherite Ingot</span>
+              <span class="badge">1&times; Nether Star</span>
+              <span class="badge">2&times; Netherite Ingot</span>
               <span class="badge">1&times; Blaze Rod</span>
             </div>
           </div>
@@ -1506,6 +1529,12 @@
                 <td><span class="lang-en">AUTO for Block Dominion, or manual via <kbd>K</kbd></span><span class="lang-vi">Mặc định AUTO cho Block Dominion, hoặc chọn trong menu <kbd>K</kbd></span><span class="lang-zh">方块支配默认自动切换，或在 <kbd>K</kbd> 菜单手动选择</span></td>
                 <td>5 DMG</td>
               </tr>
+              <tr>
+                <td><code>FIST</code> <span class="badge-new">New in 1.8.1</span></td>
+                <td><span class="lang-en">Fist (Bare Hand)</span><span class="lang-vi">Tay Không (Fist)</span><span class="lang-zh">空手（Fist）</span></td>
+                <td><span class="lang-en">Manual via <kbd>K</kbd> &mdash; bare-hand casting across all 11 skills (wand stays visible in hotbar/inventory)</span><span class="lang-vi">Chọn trong menu <kbd>K</kbd> &mdash; dùng tay không cho cả 11 chiêu (trượng vẫn hiện trong túi đồ/hotbar)</span><span class="lang-zh">在 <kbd>K</kbd> 菜单手动选择 &mdash; 全 11 技能空手施法（快捷栏与背包中仍正常显示）</span></td>
+                <td>5 DMG</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -1670,9 +1699,9 @@
         <!-- Server Tables -->
         <div id="server-tables" style="margin-top: 2.5rem;">
           <h3 class="subsection-title">
-            <span class="lang-en">Server Settings (<code>config/godwand-server.json</code> &mdash; 90 Keys)</span>
-            <span class="lang-vi">Cài Đặt Máy Chủ (<code>config/godwand-server.json</code> &mdash; 90 Keys)</span>
-            <span class="lang-zh">服务端配置详表（<code>config/godwand-server.json</code> &mdash; 共 90 项）</span>
+            <span class="lang-en">Server Settings (<code>config/godwand-server.json</code> &mdash; 91 Keys)</span>
+            <span class="lang-vi">Cài Đặt Máy Chủ (<code>config/godwand-server.json</code> &mdash; 91 Keys)</span>
+            <span class="lang-zh">服务端配置详表（<code>config/godwand-server.json</code> &mdash; 共 91 项）</span>
           </h3>
           <p class="section-lead lang-en" style="margin-bottom: 0.9rem;">Filter by group or click any key name to copy it to your clipboard.</p>
           <p class="section-lead lang-vi" style="margin-bottom: 0.9rem;">Lọc nhanh theo nhóm hoặc bấm trực tiếp vào tên key để sao chép.</p>
@@ -1680,10 +1709,10 @@
 
           <div class="config-filter-bar" role="group" aria-label="Filter server settings">
             <button class="filter-pill active" data-config-filter="all">
-              <span class="lang-en">All (90)</span><span class="lang-vi">Tất cả (90)</span><span class="lang-zh">全部 (90)</span>
+              <span class="lang-en">All (91)</span><span class="lang-vi">Tất cả (91)</span><span class="lang-zh">全部 (91)</span>
             </button>
             <button class="filter-pill" data-config-filter="new">
-              <span class="lang-en">New in 1.8.0 (12)</span><span class="lang-vi">Mới ở 1.8.0 (12)</span><span class="lang-zh">1.8.0 新增 (12)</span>
+              <span class="lang-en">New in 1.8.x (13)</span><span class="lang-vi">Mới ở 1.8.x (13)</span><span class="lang-zh">1.8.x 新增 (13)</span>
             </button>
             <button class="filter-pill" data-config-filter="general-safety">
               <span class="lang-en">General &amp; Safety</span><span class="lang-vi">Chung &amp; An toàn</span><span class="lang-zh">全局与安全</span>
@@ -2670,12 +2699,12 @@
           </div>
         </div>
 
-        <!-- Group 12: 10. Block Dominion (9 keys) -->
+        <!-- Group 12: 10. Block Dominion (10 keys) -->
         <div id="cfg-dominion" class="config-group" data-config-group="dominion">
           <h4 class="config-group-title">
-            <span class="lang-en">10. Block Dominion (9 Keys)</span>
-            <span class="lang-vi">10. Block Dominion (9 Keys)</span>
-            <span class="lang-zh">10. 方块支配 (9 项)</span>
+            <span class="lang-en">10. Block Dominion (10 Keys)</span>
+            <span class="lang-vi">10. Block Dominion (10 Keys)</span>
+            <span class="lang-zh">10. 方块支配 (10 项)</span>
           </h4>
           <div class="table-wrapper">
             <table class="data-table">
@@ -2776,6 +2805,16 @@
                     <span class="lang-en">Starts Block Dominion cooldown immediately when slamming into the ground from Block Wings (Meteor Dive or Hero Landing).</span>
                     <span class="lang-vi">Tính hồi chiêu Block Dominion ngay khi dùng cánh lao xuống đập đất (Meteor Dive hoặc Hero Landing).</span>
                     <span class="lang-zh">使用方块之翼俯冲砸地（陨石俯冲或英雄降临）时立即触发方块支配冷却。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>blockDominionAllowUnbreakable</code> <span class="badge-new">New in 1.8.1</span></td>
+                  <td><code>false</code></td>
+                  <td><code>true</code> / <code>false</code></td>
+                  <td>
+                    <span class="lang-en">Allows Block Dominion to lift and throw Bedrock, Barriers, and other unbreakable full blocks (off by default to keep normal Survival worlds safe).</span>
+                    <span class="lang-vi">Cho phép Block Dominion nhấc và ném Bedrock, Barrier cùng các khối không thể phá hủy (tắt mặc định để giữ an toàn cho thế giới Survival).</span>
+                    <span class="lang-zh">允许方块支配举起并投掷基岩、屏障等不可破坏的完整方块（默认关闭以保护生存世界）。</span>
                   </td>
                 </tr>
               </tbody>
@@ -2911,9 +2950,9 @@
         <!-- Client Config -->
         <div id="client-config" style="margin-top: 3rem;">
           <h3 class="subsection-title">
-            <span class="lang-en">Client Settings (<code>config/godwand-client.json</code> &mdash; 20 Keys)</span>
-            <span class="lang-vi">Cài Đặt Cá Nhân (<code>config/godwand-client.json</code> &mdash; 20 Keys)</span>
-            <span class="lang-zh">客户端配置（<code>config/godwand-client.json</code> &mdash; 共 20 项）</span>
+            <span class="lang-en">Client Settings (<code>config/godwand-client.json</code> &mdash; 21 Keys)</span>
+            <span class="lang-vi">Cài Đặt Cá Nhân (<code>config/godwand-client.json</code> &mdash; 21 Keys)</span>
+            <span class="lang-zh">客户端配置（<code>config/godwand-client.json</code> &mdash; 共 21 项）</span>
           </h3>
           <p class="section-lead lang-en" style="margin-bottom: 1rem;">
             Personal visuals and sound. Most options can be changed in-game by pressing <kbd>K</kbd> &mdash; including the <strong>Cutscenes</strong> switch that turns all five cutscenes (<code>atomicCutscene</code>, <code>fugaCutscene</code>, <code>gateCutscene</code>, <code>swordCutscene</code>, <code>purpleCutscene</code>) on or off at once. Individual cutscene toggles and <code>bloomDownsample</code> are edited in the JSON file.
@@ -2940,7 +2979,7 @@
                   <tr>
                     <td><code>wandSkin</code></td>
                     <td><code>"AUTO"</code></td>
-                    <td><code>AUTO</code>, <code>DEFAULT</code>, <code>AQUA_HEARTIA</code>, <code>SHADOW_BLADE</code>, <code>SILENT_WITCH</code>, <code>COMMAND_STAFF</code></td>
+                    <td><code>AUTO</code>, <code>DEFAULT</code>, <code>AQUA_HEARTIA</code>, <code>SHADOW_BLADE</code>, <code>SILENT_WITCH</code>, <code>COMMAND_STAFF</code>, <code>FIST</code></td>
                     <td>
                       <span class="lang-en"><strong>Wand Model</strong> &mdash; chooses your wand appearance, or <code>AUTO</code> to swap with the selected skill.</span>
                       <span class="lang-vi"><strong>Wand Model</strong> &mdash; chọn ngoại hình trượng, hoặc để <code>AUTO</code> tự đổi theo kỹ năng.</span>
@@ -3072,9 +3111,19 @@
                     <td><code>true</code></td>
                     <td><code>true</code> / <code>false</code></td>
                     <td>
-                      <span class="lang-en"><strong>Controls Guide</strong> &mdash; shows the compact Block Dominion controls guide in the bottom-left corner (toggle independently of Skill HUD in <kbd>K</kbd>).</span>
-                      <span class="lang-vi"><strong>Hướng dẫn phím</strong> &mdash; hiện bảng hướng dẫn phím gọn cho Block Dominion ở góc dưới bên trái (bật/tắt độc lập với Skill HUD trong menu <kbd>K</kbd>).</span>
-                      <span class="lang-zh"><strong>操作指南</strong> &mdash; 在左下角显示简洁的方块支配按键指南（可在 <kbd>K</kbd> 菜单中独立于技能 HUD 开关）。</span>
+                      <span class="lang-en"><strong>Controls Guide</strong> &mdash; shows the compact Block Dominion and Purple / Hollow Nuke controls guide in the bottom-left corner (toggle independently of Skill HUD in <kbd>K</kbd>).</span>
+                      <span class="lang-vi"><strong>Hướng dẫn phím</strong> &mdash; hiện bảng hướng dẫn phím gọn cho Block Dominion và Purple / Hollow Nuke ở góc dưới bên trái (bật/tắt độc lập với Skill HUD trong menu <kbd>K</kbd>).</span>
+                      <span class="lang-zh"><strong>操作指南</strong> &mdash; 在左下角显示简洁的方块支配与紫 / 虚式按键指南（可在 <kbd>K</kbd> 菜单中独立于技能 HUD 开关）。</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><code>dominionWingPerch</code></td>
+                    <td><code>true</code></td>
+                    <td><code>true</code> / <code>false</code></td>
+                    <td>
+                      <span class="lang-en"><strong>Idle Hover Perch</strong> &mdash; when on, hovering still folds Block Wings and forms a stone platform beneath your feet; turn off to keep full-size wings with strong active wingbeats.</span>
+                      <span class="lang-vi"><strong>Tư thế lơ lửng đứng yên</strong> &mdash; bật sẽ thu gọn cánh và tạo bục đá dưới chân khi đứng yên trên không; tắt để giữ cánh full-size vỗ nhịp mạnh mẽ.</span>
+                      <span class="lang-zh"><strong>悬停石台栖息</strong> &mdash; 开启后空中悬停会半收羽翼并在脚下形成石台；关闭则保持全尺寸羽翼并进行强力振翅。</span>
                     </td>
                   </tr>
                   <tr>
@@ -3152,17 +3201,17 @@
             <span class="lang-vi">Preset &amp; File JSON Mẫu Đầy Đủ</span>
             <span class="lang-zh">常用预设与完整示例 JSON</span>
           </h2>
-          <p class="section-lead lang-en">Switch tabs below for ready-to-paste snippets or the complete grouped 1.8.0 defaults.</p>
-          <p class="section-lead lang-vi">Chọn tab bên dưới để xem nhanh các preset chép sẵn hoặc toàn bộ cấu hình mặc định 1.8.0 theo nhóm.</p>
-          <p class="section-lead lang-zh">切换下方标签查看即拷即用的预设，或完整的 1.8.0 分组默认配置。</p>
+          <p class="section-lead lang-en">Switch tabs below for ready-to-paste snippets or the complete grouped 1.8.1 defaults.</p>
+          <p class="section-lead lang-vi">Chọn tab bên dưới để xem nhanh các preset chép sẵn hoặc toàn bộ cấu hình mặc định 1.8.1 theo nhóm.</p>
+          <p class="section-lead lang-zh">切换下方标签查看即拷即用的预设，或完整的 1.8.1 分组默认配置。</p>
         </div>
 
         <div class="builder-callout">
           <div class="builder-callout-text">
             <h3>
-              <span class="lang-en">Full Visual Config Builder (All 90 Server + 20 Client Keys)</span>
-              <span class="lang-vi">Trình Tạo Config Trực Quan Đầy Đủ (90 Server + 20 Client Keys)</span>
-              <span class="lang-zh">完整可视化配置生成器（全部 90 项服务端 + 20 项客户端）</span>
+              <span class="lang-en">Full Visual Config Builder (All 91 Server + 21 Client Keys)</span>
+              <span class="lang-vi">Trình Tạo Config Trực Quan Đầy Đủ (91 Server + 21 Client Keys)</span>
+              <span class="lang-zh">完整可视化配置生成器（全部 91 项服务端 + 21 项客户端）</span>
             </h3>
             <p class="lang-en">Edit every cooldown, damage, radius and safety switch visually, then copy or download the complete ready-to-paste JSON file.</p>
             <p class="lang-vi">Chỉnh mọi hồi chiêu, sát thương, bán kính và công tắc an toàn rồi bấm Copy (hoặc tải file) trọn bộ JSON đầy đủ, Ctrl+A Ctrl+V dùng ngay.</p>
@@ -3189,10 +3238,10 @@
             <span class="lang-en">Comfort / Low-End PC</span><span class="lang-vi">Nhẹ máy &amp; giảm chói</span><span class="lang-zh">低配与护眼</span>
           </button>
           <button class="preset-tab-btn" role="tab" data-preset="full-server">
-            <span class="lang-en">Full Server JSON (90)</span><span class="lang-vi">Server JSON đầy đủ (90)</span><span class="lang-zh">服务端完整 JSON (90)</span>
+            <span class="lang-en">Full Server JSON (91)</span><span class="lang-vi">Server JSON đầy đủ (91)</span><span class="lang-zh">服务端完整 JSON (91)</span>
           </button>
           <button class="preset-tab-btn" role="tab" data-preset="full-client">
-            <span class="lang-en">Full Client JSON (20)</span><span class="lang-vi">Client JSON đầy đủ (20)</span><span class="lang-zh">客户端完整 JSON (20)</span>
+            <span class="lang-en">Full Client JSON (21)</span><span class="lang-vi">Client JSON đầy đủ (21)</span><span class="lang-zh">客户端完整 JSON (21)</span>
           </button>
         </div>
 
@@ -3279,12 +3328,12 @@
         </div>
 
         <div class="preset-panel" data-preset-panel="full-server">
-          <p class="preset-desc lang-en">All 90 server keys in the grouped 1.8.0 layout with default values.</p>
-          <p class="preset-desc lang-vi">Đầy đủ 90 key máy chủ theo bố cục nhóm của 1.8.0 với giá trị mặc định.</p>
-          <p class="preset-desc lang-zh">按 1.8.0 分组排布的全部 90 项服务端默认配置。</p>
+          <p class="preset-desc lang-en">All 91 server keys in the grouped 1.8.1 layout with default values.</p>
+          <p class="preset-desc lang-vi">Đầy đủ 91 key máy chủ theo bố cục nhóm của 1.8.1 với giá trị mặc định.</p>
+          <p class="preset-desc lang-zh">按 1.8.1 分组排布的全部 91 项服务端默认配置。</p>
           <div class="code-box">
             <div class="code-header">
-              <span>config/godwand-server.json (Full 1.8.0 Grouped Layout — 90 Keys)</span>
+              <span>config/godwand-server.json (Full 1.8.1 Grouped Layout — 91 Keys)</span>
               <button class="copy-btn">
                 <span class="lang-en">Copy</span>
                 <span class="lang-vi">Sao chép</span>
@@ -3392,6 +3441,7 @@
   "blockDominionTerrainDamage": true,
   "blockDominionWingMaxTicks": 0,
   "blockDominionLandingCooldown": true,
+  "blockDominionAllowUnbreakable": false,
 
   "dimensionBlacklist": []
 }</code></pre>
@@ -3399,12 +3449,12 @@
         </div>
 
         <div class="preset-panel" data-preset-panel="full-client">
-          <p class="preset-desc lang-en">All 20 client visual and audio keys with default values.</p>
-          <p class="preset-desc lang-vi">Đầy đủ 20 key đồ họa và âm thanh phía client với giá trị mặc định.</p>
-          <p class="preset-desc lang-zh">全部 20 项客户端画面与音效默认配置。</p>
+          <p class="preset-desc lang-en">All 21 client visual and audio keys with default values.</p>
+          <p class="preset-desc lang-vi">Đầy đủ 21 key đồ họa và âm thanh phía client với giá trị mặc định.</p>
+          <p class="preset-desc lang-zh">全部 21 项客户端画面与音效默认配置。</p>
           <div class="code-box">
             <div class="code-header">
-              <span>config/godwand-client.json (Full 20 Keys)</span>
+              <span>config/godwand-client.json (Full 21 Keys)</span>
               <button class="copy-btn">
                 <span class="lang-en">Copy</span>
                 <span class="lang-vi">Sao chép</span>
@@ -3427,6 +3477,7 @@
   "soundVolume": 1.0,
   "skillHud": true,
   "dominionGuide": true,
+  "dominionWingPerch": true,
   "bareHand": true,
   "redRecoil": true,
   "cameraShake": 1.0,
@@ -3490,17 +3541,17 @@
             <span class="lang-vi">Tích Hợp AI &amp; Trợ Lý Ảo</span>
             <span class="lang-zh">AI 与大语言模型集成</span>
           </h2>
-          <p class="section-lead lang-en">Plain-text reference files and a 1-click button to share God Wand 1.8.0 documentation with AI assistants.</p>
-          <p class="section-lead lang-vi">Tập tin văn bản thuần và nút bấm 1 chạm để gửi toàn bộ tài liệu God Wand 1.8.0 cho trợ lý AI.</p>
-          <p class="section-lead lang-zh">纯文本知识库与一键复制按钮，方便将 God Wand 1.8.0 完整说明提供给 AI 助手。</p>
+          <p class="section-lead lang-en">Plain-text reference files and a 1-click button to share God Wand 1.8.1 documentation with AI assistants.</p>
+          <p class="section-lead lang-vi">Tập tin văn bản thuần và nút bấm 1 chạm để gửi toàn bộ tài liệu God Wand 1.8.1 cho trợ lý AI.</p>
+          <p class="section-lead lang-zh">纯文本知识库与一键复制按钮，方便将 God Wand 1.8.1 完整说明提供给 AI 助手。</p>
         </div>
 
         <div class="cards-grid">
           <div class="card">
             <div class="card-title">1-Click Copy AI Context</div>
-            <p class="lang-en">Click <strong>Copy for AI</strong> in the top bar or banner to copy the full 1.8.0 reference to your clipboard, ready to paste into ChatGPT, Claude, or Gemini.</p>
-            <p class="lang-vi">Bấm nút <strong>Hỏi AI</strong> ở thanh trên cùng hoặc banner để chép toàn bộ tài liệu 1.8.0 vào bộ nhớ tạm, sẵn sàng dán vào ChatGPT, Claude hoặc Gemini.</p>
-            <p class="lang-zh">点击顶部或横幅中的<strong>复制给 AI</strong> 按钮，即可复制完整 1.8.0 文档，直接粘贴给 ChatGPT、Claude 或 Gemini。</p>
+            <p class="lang-en">Click <strong>Copy for AI</strong> in the top bar or banner to copy the full 1.8.1 reference to your clipboard, ready to paste into ChatGPT, Claude, or Gemini.</p>
+            <p class="lang-vi">Bấm nút <strong>Hỏi AI</strong> ở thanh trên cùng hoặc banner để chép toàn bộ tài liệu 1.8.1 vào bộ nhớ tạm, sẵn sàng dán vào ChatGPT, Claude hoặc Gemini.</p>
+            <p class="lang-zh">点击顶部或横幅中的<strong>复制给 AI</strong> 按钮，即可复制完整 1.8.1 文档，直接粘贴给 ChatGPT、Claude 或 Gemini。</p>
           </div>
           <div class="card">
             <div class="card-title"><code>llms.txt</code></div>
@@ -3510,15 +3561,15 @@
           </div>
           <div class="card">
             <div class="card-title"><code>llms-full.txt</code></div>
-            <p class="lang-en">Complete plain-text guide with every 1.8.0 skill, advancement and config key (with defaults and ranges) at <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>.</p>
-            <p class="lang-vi">Tài liệu đầy đủ dạng văn bản thuần gồm mọi kỹ năng, thành tựu và toàn bộ key cấu hình 1.8.0 (kèm mặc định và giới hạn) tại <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>.</p>
-            <p class="lang-zh">完整纯文本知识库，涵盖 1.8.0 全部技能、成就及所有配置项的默认值与范围，位于 <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>。</p>
+            <p class="lang-en">Complete plain-text guide with every 1.8.1 skill, advancement and config key (with defaults and ranges) at <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>.</p>
+            <p class="lang-vi">Tài liệu đầy đủ dạng văn bản thuần gồm mọi kỹ năng, thành tựu và toàn bộ key cấu hình 1.8.1 (kèm mặc định và giới hạn) tại <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>.</p>
+            <p class="lang-zh">完整纯文本知识库，涵盖 1.8.1 全部技能、成就及所有配置项的默认值与范围，位于 <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>。</p>
           </div>
         </div>
       </section>
 
       <footer class="doc-footer">
-        <div>God Wand 1.8.0 Documentation &bull; <a href="https://hyisnoob.featurebase.app" target="_blank" rel="noopener noreferrer">Suggest Your Ideas</a></div>
+        <div>God Wand 1.8.1 Documentation &bull; <a href="https://hyisnoob.featurebase.app" target="_blank" rel="noopener noreferrer">Suggest Your Ideas</a></div>
         <div>MIT License (Java Code) &bull; All Rights Reserved (Audio &amp; Visual Assets)</div>
       </footer>
       </div><!-- /.content-inner -->

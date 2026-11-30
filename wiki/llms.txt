@@ -1,12 +1,12 @@
-# God Wand 1.8.0
+# God Wand 1.8.1
 
-> God Wand is a Minecraft magic mod with one wand and eleven skills: Spatial Path, Singularity, Earth Drill, Supernova, Stone Cannon, I am Atomic, Fuga, Silent Gate, Purple, Block Dominion, and Sword Rain. Version 1.8.0 celebrates 100,000 downloads with Skill #11 **Sword Rain** (on Page 2 of the new multi-page Skill Wheel — summon up to 1,200 golden spirit swords under a darkened night sky and finish with 開天 Heaven-Cleaving Blade), plus Block Wings PvP balance options (`blockDominionWingMaxTicks` and `blockDominionLandingCooldown`), macOS graphics fixes for Purple and Fuga, smoother Purple frame rates with shaderpacks, 3D Skin Layers clearance on Block Wings, and easier `disabledSkills` name matching (accepting regular names like `"I am Atomic"` or `"Sword Rain"`). Available across 10 builds (Fabric & NeoForge for 1.21.1, 1.21.11, 26.1.2, and 26.3; Fabric & Forge for 1.20.1).
+> God Wand is a Minecraft magic mod with one wand and eleven skills: Spatial Path, Singularity, Earth Drill, Supernova, Stone Cannon, I am Atomic, Fuga, Silent Gate, Purple, Block Dominion, and Sword Rain. Version 1.8.1 adds the **Fist (Bare Hand)** wand style across all 11 skills, live in-game `/godwand config` admin commands (OP Level 4), **Idle Hover Perch** vs full-size Active Wingbeats (`dominionWingPerch`), optional `blockDominionAllowUnbreakable` for lifting Bedrock in sandbox worlds, a Purple / Hollow Nuke Controls Guide HUD, a new Dragon Egg survival crafting recipe (`E D E / A N A / B R B`), purely visual Singularity/Earth Drill effects when terrain damage is off, smooth Iris/Oculus shader VFX (including Purple on 1.20.1 & 1.21.1), and restored bloom / impact frames / Sword Rain post-FX & Silent Gate floating staff across MC 1.21.11, 26.1.2, and 26.3. Available across 10 builds (Fabric & NeoForge for 1.21.1, 1.21.11, 26.1.2, and 26.3; Fabric & Forge for 1.20.1).
 
 ## Flash Warning
 This mod contains intense flashing lights and visual effects that may trigger seizures in people with photosensitive epilepsy. Impact Frames, Sky Blackout, Cutscenes and Camera Shake can be disabled in the in-game settings menu (K).
 
 ## Documentation Files
-- [Full LLM Knowledge Base](llms-full.txt): Complete plain-text guide with all eleven skills, Purple, Block Dominion & Sword Rain mechanics, cutscenes, all 16 advancements, presets, and every server (90 keys) and client (20 keys) config option with defaults and allowed ranges.
+- [Full LLM Knowledge Base](llms-full.txt): Complete plain-text guide with all eleven skills, Purple, Block Dominion & Sword Rain mechanics, cutscenes, all 16 advancements, presets, and every server (91 keys) and client (21 keys) config option with defaults and allowed ranges.
 - [Official Web Wiki](https://god-wand-wiki.vercel.app/): Interactive trilingual (English / Vietnamese / Simplified Chinese) wiki with dark/light theme, visual Config Builder, search, and copy buttons.
 - [Suggest Your Ideas (Featurebase)](https://hyisnoob.featurebase.app): Submit and vote on ideas for upcoming God Wand skills, wands, and improvements.
 - [CurseForge Page](https://www.curseforge.com/minecraft/mc-mods/god-wand): Mod downloads and release notes.
@@ -34,7 +34,7 @@ This mod contains intense flashing lights and visual effects that may trigger se
 - `K`: Settings menu (wand appearance, Cutscenes master switch, Skill Sounds volume, Skill HUD, Controls Guide, Bare Hand, Red Recoil, Purple: Third Person, visual effects).
 - `Shift`: Bridge in Spatial Path; cancel Silent Gate while forming, Sword Rain while waiting, or Red while charging.
 - `Esc` or `F5`: Skip cutscene camera (Atomic, Fuga, Silent Gate, Purple, Sword Rain). `Esc` also cancels Sword Rain while waiting.
-- `/godwand lock <skill>` & `/godwand unlock` (OP Level 2); `/godwand reset_cooldowns [players]` (OP Level 4).
+- `/godwand lock <skill>` & `/godwand unlock` (OP Level 2); `/godwand reset_cooldowns [players]` & `/godwand config <status|reload|terrainDamage|pvp|allowUnbreakable|landingCooldown|spellTargets|damageMultiplier|cooldownMultiplier|wingMaxSeconds|skill>` (OP Level 4).
 
 ## Key Server Defaults
 - `spellTargets`: `"no_pets"` (spares tamed animals and leashed mobs from damage and pulls/knockback; named mobs are hit; also `"all"` or `"hostile"`).
@@ -43,5 +43,6 @@ This mod contains intense flashing lights and visual effects that may trigger se
 - `blockDominionTerrainDamage`: `true` (set `false` to put Block Dominion into Safe Mode independently).
 - `blockDominionWingMaxTicks`: `0` (max continuous Block Wings flight ticks; `0` = unlimited, e.g. `200` = 10 s for PvP).
 - `blockDominionLandingCooldown`: `true` (starts Block Dominion cooldown on Meteor Dive / Hero Landing).
+- `blockDominionAllowUnbreakable`: `false` (allows lifting and throwing Bedrock and other unbreakable full blocks in Block Dominion; off by default).
 - `swordTerrainDamage`: `true` (allows Sword Rain craters and the blazing ground fissure; requires `terrainDamage: true`).
 - `disabledSkills`: `[]` (list of skills turned off server-wide; accepts canonical IDs like `"sword_rain"` or regular names like `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`; warns in server log if misspelled; listing all 11 is ignored; admin-locked wands stay locked).
