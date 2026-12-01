@@ -62,6 +62,7 @@ public class StoneCannonProjectileEntity extends Projectile {
     protected void addAdditionalSaveData(CompoundTag nbt) {
         super.addAdditionalSaveData(nbt);
         nbt.putInt("ChargeLevel", getChargeLevel());
+        nbt.putBoolean("AllowTerrainDamage", this.allowTerrainDamage);
         nbt.putInt("Age", this.tickCount);
     }
 
@@ -69,6 +70,7 @@ public class StoneCannonProjectileEntity extends Projectile {
     protected void readAdditionalSaveData(CompoundTag nbt) {
         super.readAdditionalSaveData(nbt);
         setChargeLevel(nbt.getInt("ChargeLevel"));
+        this.allowTerrainDamage = !nbt.contains("AllowTerrainDamage") || nbt.getBoolean("AllowTerrainDamage");
         this.tickCount = nbt.getInt("Age");
     }
 

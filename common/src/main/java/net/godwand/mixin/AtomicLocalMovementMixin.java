@@ -15,6 +15,7 @@ public abstract class AtomicLocalMovementMixin {
     @Inject(method="move",at=@At("HEAD"),cancellable=true)
     private void godwand$atomicStill(MoverType type,Vec3 movement,CallbackInfo ci) {
         if((Object)this instanceof LocalPlayer player && (AtomicCinematic.movementLocked()||net.godwand.client.FugaCinematic.movementLocked()||net.godwand.client.SilentGateCinematic.movementLocked()||net.godwand.client.SwordRainCinematic.movementLocked()||net.godwand.client.PurpleCinematic.movementLocked())) {
+            if(player.isFallFlying())player.stopFallFlying();
             player.setDeltaMovement(Vec3.ZERO);
             player.fallDistance=0;
             ci.cancel();

@@ -223,11 +223,42 @@ public class SpatialPathWalker {
         }
     }
 
+    static boolean isInfinityBlockedEntityType(net.minecraft.world.entity.EntityType<?> type) {
+        return type == net.minecraft.world.entity.EntityType.GUARDIAN
+                || type == net.minecraft.world.entity.EntityType.ELDER_GUARDIAN
+                || type == net.minecraft.world.entity.EntityType.CREEPER
+                || type == net.minecraft.world.entity.EntityType.WARDEN;
+    }
+
+    static boolean isInfinityBlockedSource(net.minecraft.world.damagesource.DamageSource source) {
+        if (source == null) return false;
+        if (source.is(net.minecraft.world.damagesource.DamageTypes.SONIC_BOOM)) return true;
+        net.minecraft.world.entity.Entity attacker = source.getEntity();
+        if (attacker != null && isInfinityBlockedEntityType(attacker.getType())) return true;
+        net.minecraft.world.entity.Entity direct = source.getDirectEntity();
+        return direct != null && isInfinityBlockedEntityType(direct.getType());
+    }
+
+    /** Blocks Guardian/Elder Guardian lasers & thorns, Creeper blasts, and Warden sonic/melee hits while Spatial Path Infinity is active. */
+    public static boolean tryBlockInfinityDamage(ServerPlayer player, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (player == null || !isActive(player) || amount <= 0f || !isInfinityBlockedSource(source)) return false;
+        Vec3 center = player.position().add(0, 1.5, 0);
+        Vec3 from = source.getEntity() != null ? source.getEntity().getEyePosition() : source.getSourcePosition();
+        Vec3 offset = from != null ? from.subtract(center) : Vec3.ZERO;
+        Vec3 normal = offset.lengthSqr() > 1e-4 ? offset.normalize() : new Vec3(0, 1, 0);
+        sendAuraHit(player, normal);
+        if (player.level() instanceof ServerLevel world && shouldPlayShieldSound(player.getUUID(), player.tickCount)) {
+            world.playSound(null, player.getX(), player.getY() + 1.0, player.getZ(),
+                    SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.45f, 1.55f);
+        }
+        return true;
+    }
+
     static void repelMobs(ServerPlayer player) {
         ServerLevel world = player.serverLevel();
         Vec3 center = player.position().add(0, 1.5, 0);
 
-        // Block Evoker Fangs spawning inside the Spatial Path aura (boss counters Guardian laser & Warden sonic boom remain bypasses).
+        // Block Evoker Fangs spawning inside the Spatial Path aura.
         for (var fangs : world.getEntitiesOfClass(net.minecraft.world.entity.projectile.EvokerFangs.class,
                 player.getBoundingBox().inflate(4.0), e -> e.isAlive() && e.getOwner() != player)) {
             Vec3 offset = fangs.position().subtract(center);
@@ -242,12 +273,15 @@ public class SpatialPathWalker {
         }
 
         for (var mob : world.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
-                player.getBoundingBox().inflate(5.2), e -> e != player && (e instanceof net.minecraft.world.entity.Mob || e instanceof net.minecraft.world.entity.player.Player)
+                player.getBoundingBox().inflate(6.2), e -> e != player && (e instanceof net.minecraft.world.entity.Mob || e instanceof net.minecraft.world.entity.player.Player)
                         && e.isAlive() && !e.isSpectator() && !e.isPassengerOfSameVehicle(player))) {
             // Sitting camels stay peaceful in place
             if (mob instanceof net.minecraft.world.entity.animal.camel.Camel camel && camel.isCamelSitting()) continue;
             Vec3 offset = mob.getBoundingBox().getCenter().subtract(center);
             double distance = offset.length();
+            if (mob instanceof net.minecraft.world.entity.monster.Creeper creeper && distance <= 6.0) {
+                creeper.setSwellDir(-1);
+            }
             double halfW = mob.getBbWidth() * 0.5;
             double reach = 3.3 + halfW;
             if (distance > reach + 0.8) continue;
@@ -338,21 +372,29 @@ public class SpatialPathWalker {
             lookDirHoriz = lookDirHoriz.normalize();
         }
 
-        boolean allowDown = player.getAbilities().flying && player.getXRot() > 45.0f;
+        boolean wingFlying = BlockDominionManager.isWingFlying(player);
+        boolean isFlying = player.getAbilities().flying || wingFlying;
+        double vy = player.getDeltaMovement().y;
+        boolean allowDown = (player.getAbilities().flying && player.getXRot() > 45.0f)
+                || (wingFlying && (player.getXRot() > 35.0f || vy < -0.15));
 
-        if (player.onGround()) {
+        if (player.onGround() || isFlying || player.fallDistance > 1.5f) {
             LAST_GROUND_Y.put(player.getUUID(), player.getY());
         }
-        double baseGroundY = player.onGround() ? player.getY() : LAST_GROUND_Y.getOrDefault(player.getUUID(), player.getY());
+        double lastGroundY = LAST_GROUND_Y.getOrDefault(player.getUUID(), player.getY());
+        double baseGroundY = SpatialMath.effectivePathFloorY(
+                player.getY(), lastGroundY, player.onGround(), isFlying, vy, player.fallDistance);
         int floorY = (int) Math.floor(baseGroundY);
 
         double forwardLead = updatePlayerForwardLead(player);
         double auraRadius = 2.1;
         double maxRange = 3.3 + forwardLead + 0.8;
+        double downLead = allowDown ? Math.min(3.5, Math.max(0.0, -vy) * 2.5) : 0.0;
+        Vec3 auraCenter = allowDown ? chestPos.add(0, -Math.min(1.8, 0.7 + downLead * 0.5), 0) : chestPos;
 
         int minX = Mth.floor(playerPos.x - maxRange);
         int maxX = Mth.floor(playerPos.x + maxRange);
-        int minY = allowDown ? Mth.floor(playerPos.y - 2.2) : floorY;
+        int minY = allowDown ? Mth.floor(playerPos.y - 2.4 - downLead) : floorY;
         int maxY = Mth.floor(playerPos.y + 4.8);
         int minZ = Mth.floor(playerPos.z - maxRange);
         int maxZ = Mth.floor(playerPos.z + maxRange);
@@ -392,7 +434,7 @@ public class SpatialPathWalker {
                     Vec3 blockCenter = Vec3.atCenterOf(mutablePos);
 
                     // Quét 2 tầng (Tầng trong <= 2.1m vòm cao, Tầng ngoài <= 3.3m sóng địa chấn)
-                    double spineDist = SpatialMath.distanceToPathAura(blockCenter, chestPos, lookDirHoriz, forwardLead);
+                    double spineDist = SpatialMath.distanceToPathAura(blockCenter, auraCenter, lookDirHoriz, forwardLead);
                     if (spineDist > 3.3) continue;
 
                     // Distance Hysteresis: keep open and reset restore tick if already displaced

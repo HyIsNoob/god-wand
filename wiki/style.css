@@ -661,7 +661,7 @@ aside.sidebar {
   border-radius: 99px;
 }
 
-/* Main Content Area — Properly Constrained & Centered */
+/* Main Content Area - Properly Constrained & Centered */
 main.content-area {
   margin-left: var(--sidebar-width);
   flex: 1;
@@ -693,7 +693,7 @@ a:hover {
   color: var(--accent-gold-hover);
 }
 
-/* Hero Banner — Clean Editorial Thesis */
+/* Hero Banner - Clean Editorial Thesis */
 .hero-banner {
   position: relative;
   background:
@@ -2484,4 +2484,82 @@ body.modal-open {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+/* Collapsible details folds to keep the wiki compact and scannable */
+details.wiki-fold {
+  margin-top: 0.9rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+details.wiki-fold > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.72rem 1rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  user-select: none;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+details.wiki-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.wiki-fold > summary::before {
+  content: '▶';
+  font-size: 0.68rem;
+  color: var(--accent-gold);
+  transition: transform 0.15s ease;
+  flex-shrink: 0;
+}
+
+details.wiki-fold[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+details.wiki-fold > summary:hover {
+  background: var(--bg-tertiary);
+}
+
+details.wiki-fold[open] > summary {
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-secondary);
+}
+
+details.wiki-fold > .wiki-fold-body {
+  padding: 0.9rem 1rem;
+}
+
+details.wiki-fold > .wiki-fold-body > *:first-child {
+  margin-top: 0;
+}
+
+details.wiki-fold > .wiki-fold-body > *:last-child {
+  margin-bottom: 0;
+}
+
+.compact-lead-list {
+  margin: 0.45rem 0 0 1.15rem;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.compact-lead-list li {
+  color: var(--text-secondary);
+  font-size: 0.91rem;
+  line-height: 1.5;
+}
+
+.controls-table td:first-child {
+  white-space: nowrap;
+  width: 24%;
 }

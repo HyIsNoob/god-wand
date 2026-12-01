@@ -31,6 +31,29 @@ class SwordRainDrawTest {
         assertEquals(-SwordRainDraw.UNSEEN_DROP, SwordRainDraw.landing(new Vec3(0, 50, 0), rain, (x, z) -> Double.NaN, 0), 1e-9);
     }
 
+    @Test void interleavedCastersReuseTheirOwnTerrainIntersections() {
+        var first = new SwordRainRenderer.Frame(121, 917, 2, 300, 80, A, 0, 7, 500, 160, POINT, -1);
+        var second = new SwordRainRenderer.Frame(122, 917, 2, 300, 80, A, 0, 11, 500, 160, POINT, -1);
+        var queries = new java.util.concurrent.atomic.AtomicInteger();
+        SwordRainDraw.Ground ground = (x, z) -> {
+            queries.incrementAndGet();
+            return x < 10 ? 52 : 60;
+        };
+        var rain = new Vec3(0, -1, 0);
+        var left = new Vec3(0, 95, 0);
+        var right = new Vec3(20, 95, 0);
+
+        double landA = SwordRainDraw.landingOf(first, 0, left, rain, ground);
+        double landB = SwordRainDraw.landingOf(second, 0, right, rain, ground);
+        int afterFirstPass = queries.get();
+
+        assertEquals(52, landA, .2);
+        assertEquals(60, landB, .2);
+        assertEquals(landA, SwordRainDraw.landingOf(first, 0, left, rain, ground));
+        assertEquals(landB, SwordRainDraw.landingOf(second, 0, right, rain, ground));
+        assertEquals(afterFirstPass, queries.get(), "Switching caster across render passes must not recalculate landings");
+    }
+
     @Test void eachBlowHoldsThePictureThenCatchesUp() {
         assertEquals(IMPACTS[0] - 5, SwordRainDraw.hitStop(IMPACTS[0] - 5), 1e-9, "true time before the blow");
         assertTrue(SwordRainDraw.hitStop(IMPACTS[0] + 3) - IMPACTS[0] < .5, "all but frozen just after it");

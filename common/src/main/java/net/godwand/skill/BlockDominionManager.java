@@ -301,10 +301,44 @@ public final class BlockDominionManager {
         return state != null && state.liquidStrideActive;
     }
 
+    private static volatile int clientPerchedPillarEntityId = -1;
+    private static volatile int clientElytraSuppressedEntityId = -1;
+
+    public static void setClientPerchedOnPillar(int entityId) { clientPerchedPillarEntityId = entityId; }
+    public static boolean isClientPerchedOnPillar(int entityId) { return entityId >= 0 && clientPerchedPillarEntityId == entityId; }
+    public static void setClientElytraSuppressed(int entityId) { clientElytraSuppressedEntityId = entityId; }
+    public static boolean isClientElytraSuppressed(int entityId) { return entityId >= 0 && clientElytraSuppressedEntityId == entityId; }
+
     public static boolean isSovereignPerchActive(Player player) {
         if (player == null) return false;
         PlayerState state = STATES.get(player.getUUID());
         return state != null && state.formation == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH;
+    }
+
+    public static boolean hasActivePillar(ServerPlayer player) {
+        if (player == null) return false;
+        PlayerState st = STATES.get(player.getUUID());
+        return st != null && st.activePillar != null;
+    }
+
+    public static boolean isPerchedOnPillar(ServerPlayer player) {
+        if (player == null) return false;
+        PlayerState st = STATES.get(player.getUUID());
+        if (st == null || st.activePillar == null || st.activePillar.rising || st.wingFlying) return false;
+        double dx = player.getX() - st.activePillar.baseX;
+        double dz = player.getZ() - st.activePillar.baseZ;
+        double topY = st.activePillar.baseY + st.activePillar.height;
+        return dx * dx + dz * dz <= 1.25 * 1.25 && player.getY() >= topY - 1.15 && player.getY() <= topY + 0.65;
+    }
+
+    public static boolean shouldSuppressElytraServer(ServerPlayer player) {
+        if (player == null) return false;
+        return isWingFlying(player) || hasActivePillar(player)
+                || AtomicManager.movementLocked(player)
+                || FugaManager.movementLocked(player)
+                || SilentGateManager.movementLocked(player)
+                || SwordRainManager.movementLocked(player)
+                || BlueRedManager.movementLocked(player);
     }
 
     public static boolean hasActiveCage(Player player) {
@@ -362,6 +396,7 @@ public final class BlockDominionManager {
                 player.onUpdateAbilities();
             }
             player.setNoGravity(true);
+            if (player.isFallFlying()) player.stopFallFlying();
             player.fallDistance = 0.0f;
             player.setDeltaMovement(st.flightVel);
             player.hurtMarked = true;
@@ -977,6 +1012,7 @@ public final class BlockDominionManager {
             double pullX = (pillar.baseX - player.getX()) * 0.22;
             double pullZ = (pillar.baseZ - player.getZ()) * 0.22;
             player.setNoGravity(true);
+            if (player.isFallFlying()) player.stopFallFlying();
             player.fallDistance = 0.0f;
             player.setDeltaMovement(pullX, BlockDominionRules.PILLAR_RISE_SPEED, pullZ);
             if (now % 3 == 0) {
@@ -997,6 +1033,7 @@ public final class BlockDominionManager {
             player.fallDistance = 0.0f;
             if (player.getY() <= topY + 0.08) {
                 player.setNoGravity(true);
+                if (player.isFallFlying()) player.stopFallFlying();
                 player.setOnGround(true);
                 Vec3 cur = player.getDeltaMovement();
                 double vy = player.getY() < topY - 0.04 ? Math.min(0.32, (topY - player.getY()) * 0.70) : Math.max(0.0, cur.y);
@@ -1941,8 +1978,8 @@ public final class BlockDominionManager {
             else SELF_DAMAGE_CASTER.set(previousSelf);
         }
 
-        // Small terrain crater (gated by server config & protected-block rules)
-        if (craterRadius > 0.1 && cfg.terrain(cfg.blockDominionTerrainDamage)) {
+        // Small terrain crater (gated by server config, per-cast allowTerrainDamage, & protected-block rules)
+        if (craterRadius > 0.1 && projectile.allowsTerrainDamage() && cfg.terrain(cfg.blockDominionTerrainDamage)) {
             carveSmallCrater(world, hitPos, craterRadius, owner);
         }
 
@@ -2150,6 +2187,7 @@ public final class BlockDominionManager {
                     player.onUpdateAbilities();
                 }
                 player.setNoGravity(true);
+                if (player.isFallFlying()) player.stopFallFlying();
                 player.fallDistance = 0.0f;
                 boolean wasBoosting = st.wingBoosting;
                 int prevMeteorTier = st.meteorDiveTier;
@@ -2789,6 +2827,8 @@ public final class BlockDominionManager {
         DEFLECTED_PROJECTILES.clear();
         SELF_DAMAGE_CASTER.remove();
         SHIELD_BREAK_BYPASS.remove();
+        clientPerchedPillarEntityId = -1;
+        clientElytraSuppressedEntityId = -1;
     }
 
     private static void dropReserveSpiral(ServerPlayer player, PlayerState st, boolean died) {
@@ -2990,8 +3030,13 @@ public final class BlockDominionManager {
         Services.NETWORK.sendToNearby(world, player.position(), SYNC_RADIUS, payload);
     }
 
-    /** Fires Block Dominion block projectiles from any {@link LivingEntity} without modifying world blocks. */
+    /** Fires Block Dominion block projectiles from any {@link LivingEntity} without modifying source world blocks. */
     public static boolean castAsEntity(ServerLevel world, LivingEntity caster, Vec3 targetPos, int subAction) {
+        return castAsEntity(world, caster, targetPos, subAction, true);
+    }
+
+    /** Fires Block Dominion block projectiles from any {@link LivingEntity}, optionally disabling crater terrain damage. */
+    public static boolean castAsEntity(ServerLevel world, LivingEntity caster, Vec3 targetPos, int subAction, boolean allowTerrainDamage) {
         if (world == null || caster == null || targetPos == null) return false;
         Vec3 eye = caster.getEyePosition();
         Vec3 delta = targetPos.subtract(eye);
@@ -3014,6 +3059,7 @@ public final class BlockDominionManager {
             Vec3 aim = targetPos.subtract(spawn);
             Vec3 shotDir = aim.lengthSqr() < 1e-4 ? dir : aim.normalize();
             DominionBlockProjectileEntity proj = new DominionBlockProjectileEntity(world, caster, palette[i % palette.length], !single);
+            proj.setAllowTerrainDamage(allowTerrainDamage);
             proj.setPos(spawn.x, spawn.y, spawn.z);
             proj.setDeltaMovement(shotDir.scale(speed));
             world.addFreshEntity(proj);

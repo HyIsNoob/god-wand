@@ -119,6 +119,7 @@ public final class AtomicManager {
                 broadcast(task, AtomicFxPayload.CANCEL); iterator.remove(); continue;
             }
             if(movementLocked(task.caster)) {
+                if(task.caster.isFallFlying()) task.caster.stopFallFlying();
                 task.caster.setDeltaMovement(Vec3.ZERO);
                 task.caster.fallDistance=0;
                 if(task.caster.position().distanceToSqr(task.center)>.0001)

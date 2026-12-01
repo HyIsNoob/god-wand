@@ -6,8 +6,8 @@
       "after": "    }\n\n    @Override\n    protected void defineSynchedData() {\n        this.entityData.define(CHARGE_LEVEL, 1);\n    }\n\n    @Override\n"
     },
     {
-      "before": "        super.readAdditionalSaveData(nbt);\n        setChargeLevel(nbt.getInt(\"ChargeLevel\"));\n        this.tickCount = nbt.getInt(\"Age\");\n    }\n\n    @Override\n",
-      "after": "        super.readAdditionalSaveData(nbt);\n        setChargeLevel(nbt.getInt(\"ChargeLevel\"));\n        this.tickCount = nbt.getInt(\"Age\");\n    }\n\n    @Override\n    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getAddEntityPacket() {\n        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);\n    }\n\n    @Override\n"
+      "before": "        super.readAdditionalSaveData(nbt);\n        setChargeLevel(nbt.getInt(\"ChargeLevel\"));\n        this.allowTerrainDamage = !nbt.contains(\"AllowTerrainDamage\") || nbt.getBoolean(\"AllowTerrainDamage\");\n        this.tickCount = nbt.getInt(\"Age\");\n    }\n\n    @Override\n",
+      "after": "        super.readAdditionalSaveData(nbt);\n        setChargeLevel(nbt.getInt(\"ChargeLevel\"));\n        this.allowTerrainDamage = !nbt.contains(\"AllowTerrainDamage\") || nbt.getBoolean(\"AllowTerrainDamage\");\n        this.tickCount = nbt.getInt(\"Age\");\n    }\n\n    @Override\n    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getAddEntityPacket() {\n        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);\n    }\n\n    @Override\n"
     }
   ]
 }

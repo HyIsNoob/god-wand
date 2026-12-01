@@ -1,0 +1,25 @@
+{
+  "reason": "Minecraft 26.3 API adapter",
+  "changes": [
+    {
+      "before": "                    entity.push(push.x, Math.min(.8, push.length() * .4), push.z);\n                    entity.hurtMarked = true;\n",
+      "after": "                    entity.push(push.x, Math.min(.8, push.length() * .4), push.z);\n                    entity.syncVelocity = true;\n"
+    },
+    {
+      "before": "                                    entity.push(outward.x, .12, outward.z);\n                                    entity.hurtMarked = true;\n",
+      "after": "                                    entity.push(outward.x, .12, outward.z);\n                                    entity.syncVelocity = true;\n"
+    },
+    {
+      "before": "                e.push(dir.x * 2.0, dir.y * 2.0 + 0.45, dir.z * 2.0);\n                e.hurtMarked = true;\n",
+      "after": "                e.push(dir.x * 2.0, dir.y * 2.0 + 0.45, dir.z * 2.0);\n                e.syncVelocity = true;\n"
+    },
+    {
+      "before": "                    e.push(dir.x * 1.8, 0.45, dir.z * 1.8);\n                    e.hurtMarked = true;\n",
+      "after": "                    e.push(dir.x * 1.8, 0.45, dir.z * 1.8);\n                    e.syncVelocity = true;\n"
+    },
+    {
+      "before": "                    e.push(pull.x, pull.y, pull.z);\n                    e.hurtMarked = true;\n",
+      "after": "                    e.push(pull.x, pull.y, pull.z);\n                    e.syncVelocity = true;\n"
+    }
+  ]
+}

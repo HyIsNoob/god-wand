@@ -208,6 +208,20 @@ public final class SpatialMath {
                 && surface.maxZ > player.minZ && surface.minZ < player.maxZ;
     }
 
+    /**
+     * Computes the vertical floor below which Spatial Path must not clear blocks when not diving downward.
+     * When falling (e.g. after a cutscene, cliff drop, or flight) or flying, never fall back to a stale lower
+     * ground Y, or Spatial Path will carve the landing surface 1 block beneath the player's feet before landing.
+     */
+    public static double effectivePathFloorY(double playerY, double lastGroundY, boolean onGround,
+                                             boolean flying, double verticalVel, double fallDistance) {
+        if (onGround || flying) return playerY;
+        if (fallDistance > 0.5 || verticalVel < -0.12 || Math.abs(playerY - lastGroundY) > 1.35) {
+            return playerY;
+        }
+        return Math.min(lastGroundY, playerY);
+    }
+
     public static double distanceToPathAura(Vec3 block, Vec3 chest, Vec3 look, double lead) {
         double y = chest.y + (block.y - chest.y) * (block.y > chest.y ? 3.3 / 3.7 : 1.0);
         return distanceToAuraSpine(new Vec3(block.x, y, block.z), chest, look, lead);

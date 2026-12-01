@@ -371,7 +371,7 @@
       vi: 'Cho phép Block Dominion nhấc và ném Bedrock, Barrier và các khối không thể phá hủy (tắt mặc định để bảo vệ thế giới Survival).',
       zh: '允许方块支配举起并投掷基岩、屏障等不可破坏的完整方块（默认关闭以保护生存世界）。' },
 
-    // 11. Sword Rain (10 keys — new in 1.8.0)
+    // 11. Sword Rain (10 keys - new in 1.8.0)
     { key: 'swordCooldownTicks', group: 'sword', type: 'int', unit: 'ticks', def: 1200, min: 0, max: 72000, isNew: true,
       en: 'Cooldown after Sword Rain finishes (default: 60 s).',
       vi: 'Hồi chiêu sau khi Sword Rain kết thúc (mặc định: 60 giây).',
@@ -591,7 +591,7 @@
       allCutscenesOn: 'All Cutscenes On',
       allCutscenesOff: 'All Cutscenes Off',
       extraDimPlaceholder: 'Extra IDs (comma-separated, e.g. twilightforest:twilight_forest)',
-      allSkillsWarn: 'All 11 skills selected — the mod ignores the list so the wand stays usable.',
+      allSkillsWarn: 'All 11 skills selected - the mod ignores the list so the wand stays usable.',
       noMatch: 'No matching settings in this file.',
       resetKey: 'Reset to default'
     },
@@ -614,7 +614,7 @@
       allCutscenesOn: 'Bật hết Cutscene',
       allCutscenesOff: 'Tắt hết Cutscene',
       extraDimPlaceholder: 'Thêm ID khác (cách nhau dấu phẩy, vd: twilightforest:twilight_forest)',
-      allSkillsWarn: 'Đã chọn cả 11 skill — mod sẽ bỏ qua danh sách để gậy không thành vô dụng.',
+      allSkillsWarn: 'Đã chọn cả 11 skill - mod sẽ bỏ qua danh sách để gậy không thành vô dụng.',
       noMatch: 'Không tìm thấy key phù hợp.',
       resetKey: 'Khôi phục mặc định'
     },
@@ -637,7 +637,7 @@
       allCutscenesOn: '全部开启过场',
       allCutscenesOff: '全部关闭过场',
       extraDimPlaceholder: '更多维度 ID（用逗号分隔，例如 twilightforest:twilight_forest）',
-      allSkillsWarn: '已全选 11 个技能——模组会忽略此列表以免法杖失效。',
+      allSkillsWarn: '已全选 11 个技能 -  - 模组会忽略此列表以免法杖失效。',
       noMatch: '当前文件中未找到匹配项。',
       resetKey: '恢复默认'
     }
@@ -1135,7 +1135,7 @@
 
           <div id="cb-preview-drawer" class="cb-preview-drawer" ${state.previewOpen ? '' : 'hidden'}>
             <div class="cb-preview-bar">
-              <span>config/${currentFileName()} (100% Complete — Ready to Paste)</span>
+              <span>config/${currentFileName()} (100% Complete - Ready to Paste)</span>
             </div>
             <pre class="cb-preview-pre"><code id="cb-preview-code"></code></pre>
           </div>

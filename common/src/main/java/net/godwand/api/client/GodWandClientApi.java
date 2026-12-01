@@ -262,4 +262,13 @@ public final class GodWandClientApi {
         }
         return false;
     }
+
+    /** Internal query by entity ID for pose hooks that only hold an entity ID or render state. */
+    public static boolean shouldSuppressVanillaPoseById(int entityId) {
+        if (POSE_SUPPRESSORS.isEmpty() || entityId < 0) return false;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.level == null) return false;
+        var entity = mc.level.getEntity(entityId);
+        return entity instanceof LivingEntity living && shouldSuppressVanillaPose(living);
+    }
 }

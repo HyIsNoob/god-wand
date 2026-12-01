@@ -1,9 +1,17 @@
 package net.godwand.api;
 
+import net.godwand.api.client.GodWandClientApi;
+import net.godwand.entity.DominionBlockProjectileEntity;
+import net.godwand.entity.StoneCannonProjectileEntity;
 import net.godwand.item.GodWandItem;
+import net.godwand.skill.BlockDominionManager;
 import net.godwand.skill.SpellDamage;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Modifier;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -68,5 +76,31 @@ class GodWandApiTest {
         }
         GodWandApi.notifySkillCast(null, null, GodWandSkill.ATOMIC, null);
         assertEquals(1, count.get());
+    }
+
+    @Test
+    void entityCastProjectileTerrainControlsAndPoseGuardExist() throws NoSuchMethodException {
+        var blockLegacy = BlockDominionManager.class.getMethod(
+                "castAsEntity", ServerLevel.class, LivingEntity.class, Vec3.class, int.class);
+        var blockTerrainAware = BlockDominionManager.class.getMethod(
+                "castAsEntity", ServerLevel.class, LivingEntity.class, Vec3.class, int.class, boolean.class);
+        assertTrue(Modifier.isPublic(blockLegacy.getModifiers()));
+        assertTrue(Modifier.isStatic(blockLegacy.getModifiers()));
+        assertTrue(Modifier.isPublic(blockTerrainAware.getModifiers()));
+        assertTrue(Modifier.isStatic(blockTerrainAware.getModifiers()));
+
+        for (Class<?> projectileClass : new Class<?>[]{
+                DominionBlockProjectileEntity.class,
+                StoneCannonProjectileEntity.class
+        }) {
+            var getter = projectileClass.getMethod("allowsTerrainDamage");
+            var setter = projectileClass.getMethod("setAllowTerrainDamage", boolean.class);
+            assertEquals(boolean.class, getter.getReturnType(), projectileClass.getSimpleName() + " getter");
+            assertTrue(Modifier.isPublic(getter.getModifiers()));
+            assertTrue(Modifier.isPublic(setter.getModifiers()));
+        }
+
+        assertFalse(GodWandClientApi.shouldSuppressVanillaPoseById(-1));
+        assertFalse(GodWandClientApi.shouldSuppressVanillaPoseById(42));
     }
 }

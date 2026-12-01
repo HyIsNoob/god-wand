@@ -91,7 +91,7 @@ public final class EntitySkillRunner {
             }
             case SUPERNOVA -> SupernovaManager.castAsEntity(world, caster, BlockPos.containing(targetPos), options.allowTerrainDamage());
             case STONE_CANNON -> StoneCannonManager.fireAsEntity(world, caster, targetPos, options.chargeLevel(), options.allowTerrainDamage());
-            case BLOCK_DOMINION -> BlockDominionManager.castAsEntity(world, caster, targetPos, options.subAction());
+            case BLOCK_DOMINION -> BlockDominionManager.castAsEntity(world, caster, targetPos, options.subAction(), options.allowTerrainDamage());
             case ATOMIC -> startChanneled(caster, new EntityAtomicTask(world, caster, options.allowTerrainDamage()));
             case FUGA -> startChanneled(caster, new EntityFugaTask(world, caster, targetPos, options.allowTerrainDamage()));
             case SILENT_GATE -> startChanneled(caster, new EntitySilentGateTask(world, caster, targetPos, targetEntity, options.allowTerrainDamage()));
@@ -234,6 +234,7 @@ public final class EntitySkillRunner {
                     struck.add(entity.getUUID());
                     Vec3 push = entity.position().subtract(center).normalize().scale(1.8 * (1 - distance / AtomicSequence.MAX_RADIUS));
                     entity.push(push.x, Math.min(.8, push.length() * .4), push.z);
+                    entity.hurtMarked = true;
                 }
                 for (var part : SpellDamage.extraTargets(world, area)) {
                     double distance = Math.hypot(part.getX() - center.x, part.getZ() - center.z);
@@ -257,6 +258,7 @@ public final class EntitySkillRunner {
                                         GodWandConfig.SERVER.atomicShockwaveDamage * GodWandConfig.SERVER.damageMultiplier)) {
                                     Vec3 outward = new Vec3(entity.getX() - center.x, 0, entity.getZ() - center.z).normalize().scale(.45);
                                     entity.push(outward.x, .12, outward.z);
+                                    entity.hurtMarked = true;
                                 }
                                 break;
                             }
@@ -689,6 +691,7 @@ public final class EntitySkillRunner {
                 if (BlueRedRules.distanceToSegment(mid, from, to) > reach + e.getBbWidth() * 0.5 || !struck.add(e.getUUID())) continue;
                 if (e instanceof LivingEntity) SpellDamage.hurt(e, world.damageSources().indirectMagic(caster, caster), damage);
                 e.push(dir.x * 2.0, dir.y * 2.0 + 0.45, dir.z * 2.0);
+                e.hurtMarked = true;
             }
             if (allowTerrain && cfg.terrain(cfg.purpleTerrainDamage)) {
                 long deadline = System.nanoTime() + 6_000_000L;
@@ -775,6 +778,7 @@ public final class EntitySkillRunner {
                 if (BlueRedRules.distanceToSegment(mid, from, to) <= BlueRedRules.RED_HIT_RADIUS + e.getBbWidth() * 0.5 && struck.add(e.getUUID())) {
                     SpellDamage.hurt(e, world.damageSources().indirectMagic(caster, caster), dmg);
                     e.push(dir.x * 1.8, 0.45, dir.z * 1.8);
+                    e.hurtMarked = true;
                     Services.NETWORK.sendToNearby(world, mid, 256,
                             new BlueRedPayload(BlueRedPayload.RED_HIT, caster.getId(), -1, 0, mid.x, mid.y, mid.z, dir.x, dir.y, dir.z, 0));
                 }
@@ -931,6 +935,7 @@ public final class EntitySkillRunner {
                 if (dist > 0.6) {
                     Vec3 pull = toCenter.scale(0.18 / dist);
                     e.push(pull.x, pull.y, pull.z);
+                    e.hurtMarked = true;
                 }
                 if (age % 10 == 0 && dist <= BlueRedRules.BLUE_RADIUS + 2.0) {
                     SpellDamage.hurt(e, world.damageSources().indirectMagic(caster, caster),

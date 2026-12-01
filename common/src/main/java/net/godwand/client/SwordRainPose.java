@@ -38,6 +38,7 @@ public final class SwordRainPose {
     }
 
     public static boolean apply(int casterId, float partial, ModelPart rightArm, ModelPart leftArm, ModelPart body, ModelPart head) {
+        if (net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPoseById(casterId)) return false;
         Frame f = SwordRainRenderer.frame(casterId, partial);
         if (f == null || f.age() < 0) return false;
         Joints j = joints(f);
