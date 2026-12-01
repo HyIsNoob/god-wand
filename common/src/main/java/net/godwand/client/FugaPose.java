@@ -14,6 +14,7 @@ public final class FugaPose {
                        float leftPitch, float leftYaw, float leftRoll, float bodyYaw, float weight) {}
 
     public static boolean apply(int casterId, float partial, ModelPart rightArm, ModelPart leftArm, ModelPart body, ModelPart head) {
+        if (net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPoseById(casterId)) return false;
         var frame = FugaRenderer.frameFor(casterId, partial);
         if (frame == null || frame.phase() > 2 || frame.phase() == 2 && frame.age() >= 14) return false;
         boolean aligned=frame.phase()==0&&FugaAimRig.availableFor.test(casterId);

@@ -24,6 +24,7 @@ public final class BlockDominionPose {
         float rollDeg, prevRollDeg;
         float glideWeight, prevGlideWeight;
         float hoverWeight, prevHoverWeight;
+        float perchWeight, prevPerchWeight;
         float landWeight, prevLandWeight;
         long landStartTick = -1000;
         float lastYaw = Float.NaN;
@@ -59,6 +60,7 @@ public final class BlockDominionPose {
         st.prevRollDeg = st.rollDeg;
         st.prevGlideWeight = st.glideWeight;
         st.prevHoverWeight = st.hoverWeight;
+        st.prevPerchWeight = st.perchWeight;
         st.prevLandWeight = st.landWeight;
         st.lastTick = nowTick;
 
@@ -70,15 +72,18 @@ public final class BlockDominionPose {
         float targetRoll = 0f;
         float targetGlide = 0f;
         float targetHover = 0f;
+        float targetPerch = 0f;
 
         if (flying && !volleyCharging) {
             float yaw = entity.getYRot();
             float yawDelta = Float.isNaN(st.lastYaw) ? 0f : Mth.wrapDegrees(yaw - st.lastYaw);
             st.lastYaw = yaw;
 
-            if (BlockDominionRenderer.formationOf(entity.getId()) == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH) {
-                // Standing regally upright atop the floating stone pedestal
-                targetHover = 0.5f;
+            if (BlockDominionRenderer.isSovereignPerchVisual(entity.getId())) {
+                // Standing regally upright atop the floating stone pedestal (smoothly blended from Hover / Glide!)
+                targetPerch = 1.0f;
+                targetHover = 0f;
+                targetGlide = 0f;
                 targetPitch = 0f;
                 targetRoll = 0f;
             } else if (meteorDive) {
@@ -111,10 +116,11 @@ public final class BlockDominionPose {
             st.lastYaw = entity.getYRot();
         }
 
-        st.pitchDeg = Mth.lerp(0.28f, st.pitchDeg, targetPitch);
-        st.rollDeg = Mth.lerp(0.24f, st.rollDeg, targetRoll);
-        st.glideWeight = Mth.lerp(0.26f, st.glideWeight, targetGlide);
-        st.hoverWeight = Mth.lerp(0.26f, st.hoverWeight, targetHover);
+        st.pitchDeg = Mth.lerp(0.22f, st.pitchDeg, targetPitch);
+        st.rollDeg = Mth.lerp(0.22f, st.rollDeg, targetRoll);
+        st.glideWeight = Mth.lerp(0.22f, st.glideWeight, targetGlide);
+        st.hoverWeight = Mth.lerp(0.22f, st.hoverWeight, targetHover);
+        st.perchWeight = Mth.lerp(0.16f, st.perchWeight, targetPerch);
 
         long landAge = nowTick - st.landStartTick;
         float targetLand = (!flying && landAge >= 0 && landAge < 22)
@@ -145,6 +151,18 @@ public final class BlockDominionPose {
         return st == null ? 0f : Mth.clamp(Mth.lerp(partialTick, st.prevGlideWeight, st.glideWeight), 0f, 1f);
     }
 
+    /** Returns smooth Sovereign Idle Hover Perch blend (0 = active flight/hover, 1 = perched upright atop floating pedestal). */
+    public static float perchWeight(int entityId, float partialTick) {
+        PoseState st = STATES.get(entityId);
+        return st == null ? 0f : Mth.clamp(Mth.lerp(partialTick, st.prevPerchWeight, st.perchWeight), 0f, 1f);
+    }
+
+    /** Returns smooth Hover pose blend (0..1). */
+    public static float hoverWeight(int entityId, float partialTick) {
+        PoseState st = STATES.get(entityId);
+        return st == null ? 0f : Mth.clamp(Mth.lerp(partialTick, st.prevHoverWeight, st.hoverWeight), 0f, 1f);
+    }
+
     /**
      * Rotates the entire player body in LivingEntityRenderer.setupRotations (smoothly horizontal during Glide/Jet/Mach,
      * with subtle aerodynamic turn banking and weightless hover bob).
@@ -156,11 +174,12 @@ public final class BlockDominionPose {
 
         float glide = Mth.lerp(partialTick, st.prevGlideWeight, st.glideWeight);
         float hover = Mth.lerp(partialTick, st.prevHoverWeight, st.hoverWeight);
+        float perch = Mth.lerp(partialTick, st.prevPerchWeight, st.perchWeight);
         float land = Mth.lerp(partialTick, st.prevLandWeight, st.landWeight);
-        float total = Math.max(Math.max(glide, hover), land);
+        float total = Math.max(Math.max(glide, hover), Math.max(perch, land));
         if (total < 0.01f) return;
 
-        if (land > 0.02f && glide < 0.15f && hover < 0.15f) {
+        if (land > 0.02f && glide < 0.15f && hover < 0.15f && perch < 0.15f) {
             // Superhero 3-point impact crouch: drops torso sharply into a grounded knee-bend & leans forward!
             matrices.translate(0.0, -0.26 * land, 0.0);
             matrices.translate(0.0, 0.85, 0.0);
@@ -172,10 +191,19 @@ public final class BlockDominionPose {
         float pitch = Mth.lerp(partialTick, st.prevPitchDeg, st.pitchDeg);
         float roll = Mth.lerp(partialTick, st.prevRollDeg, st.rollDeg);
 
-        // Weightless subtle vertical hover float
-        if (hover > 0.02f) {
-            float t = (entity.tickCount + partialTick) * 0.14f;
-            matrices.translate(0.0, Math.sin(t) * 0.065 * hover, 0.0);
+        // Weightless vertical hover float (synchronized with active wingbeats when Idle Hover Perch is OFF)
+        boolean activeBeats = BlockDominionRenderer.isActiveHoverBeatsVisual(entity.getId());
+        if (activeBeats && hover > 0.02f) {
+            double beatTime = (entity.level() != null ? entity.level().getGameTime() : entity.tickCount) + partialTick;
+            double beatBob = BlockDominionBrain.activeBeatBodyBob(beatTime) * hover;
+            double fallbackBob = perch > 0.02f ? Math.sin((entity.tickCount + partialTick) * 0.14) * 0.065 * perch * 0.55 : 0.0;
+            matrices.translate(0.0, beatBob + fallbackBob, 0.0);
+        } else {
+            float bobWeight = Math.max(hover, perch * 0.55f);
+            if (bobWeight > 0.02f) {
+                float t = (entity.tickCount + partialTick) * 0.14f;
+                matrices.translate(0.0, Math.sin(t) * 0.065 * bobWeight, 0.0);
+            }
         }
 
         // Pivot around torso center (y = 0.95) so horizontal body pitch aligns naturally with the Block Wings!
@@ -199,29 +227,13 @@ public final class BlockDominionPose {
                                      ModelPart rightArm, ModelPart leftArm,
                                      ModelPart rightLeg, ModelPart leftLeg,
                                      ModelPart hat) {
-        if (entity == null) return;
+        if (entity == null || net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPose(entity)) return;
         if (AtomicRenderer.frameFor(entity.getId(), partialTick) != null
                 || FugaRenderer.frameFor(entity.getId(), partialTick) != null) {
             return;
         }
 
         BlockDominionBrain.FormationKind form = BlockDominionRenderer.formationOf(entity.getId());
-        if (form == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH) {
-            // Noble upright sovereign stance perched atop floating hexagonal dais (crossed/poised arms, calm legs)
-            float sway = (float) Math.sin((entity.tickCount + partialTick) * 0.08f) * 0.025f;
-            leftArm.xRot = -0.82f + sway;
-            leftArm.yRot = 0.55f;
-            leftArm.zRot = -0.18f;
-            rightArm.xRot = -0.74f - sway;
-            rightArm.yRot = -0.38f;
-            rightArm.zRot = 0.16f;
-            rightLeg.xRot = 0.04f;
-            rightLeg.zRot = 0.05f;
-            leftLeg.xRot = -0.04f;
-            leftLeg.zRot = -0.05f;
-            hat.copyFrom(head);
-            return;
-        }
         if (form == BlockDominionBrain.FormationKind.VOLLEY_FAN
                 || form == BlockDominionBrain.FormationKind.ORBITAL_METEOR) {
             boolean orbital = form == BlockDominionBrain.FormationKind.ORBITAL_METEOR;
@@ -236,6 +248,7 @@ public final class BlockDominionPose {
                 rightLeg.xRot = 0.14f;
                 leftLeg.xRot = -0.30f;
             }
+            CastPoseLock.capture(head, rightArm, leftArm, rightLeg, leftLeg);
             hat.copyFrom(head);
             return;
         }
@@ -245,12 +258,13 @@ public final class BlockDominionPose {
 
         float glide = Mth.lerp(partialTick, st.prevGlideWeight, st.glideWeight);
         float hover = Mth.lerp(partialTick, st.prevHoverWeight, st.hoverWeight);
+        float perch = Mth.lerp(partialTick, st.prevPerchWeight, st.perchWeight);
         float land = Mth.lerp(partialTick, st.prevLandWeight, st.landWeight);
-        if (glide < 0.02f && hover < 0.02f && land < 0.02f) return;
+        if (glide < 0.02f && hover < 0.02f && perch < 0.02f && land < 0.02f) return;
 
         float t = entity.tickCount + partialTick;
 
-        if (land > 0.02f && glide < 0.25f && hover < 0.25f) {
+        if (land > 0.02f && glide < 0.25f && hover < 0.25f && perch < 0.25f) {
             float w = Mth.clamp(land, 0f, 1f);
             // 3-point hero landing: right fist slammed down toward earth, left arm swept back, heroic bent-knee crouch!
             head.xRot = Mth.lerp(w, head.xRot, 0.22f);
@@ -262,46 +276,58 @@ public final class BlockDominionPose {
             rightLeg.zRot = Mth.lerp(w, rightLeg.zRot, 0.14f);
             leftLeg.xRot = Mth.lerp(w, leftLeg.xRot, 0.62f);
             leftLeg.zRot = Mth.lerp(w, leftLeg.zRot, -0.14f);
+            CastPoseLock.capture(head, rightArm, leftArm, rightLeg, leftLeg);
             hat.copyFrom(head);
             return;
         }
 
-        if (glide >= hover) {
-            float w = Mth.clamp(glide, 0f, 1f);
-            float flutter = (float) Math.sin(t * 0.45f) * 0.035f;
-            float pitch = Mth.lerp(partialTick, st.prevPitchDeg, st.pitchDeg);
-            boolean diving = form == BlockDominionBrain.FormationKind.METEOR_DIVE;
-            // Smooth head pitch: looks up smoothly during steep climb, ahead during level flight, down during Meteor Dive
-            float targetHead = diving ? -0.82f : Mth.lerp(Mth.clamp((pitch - 12f) / 68f, 0f, 1f), -0.42f, -0.78f);
-            head.xRot = Mth.lerp(w, head.xRot, targetHead);
-            // Aerodynamic swept-back arms (ultra-tight bullet tuck during Meteor Dive!)
-            float armBack = diving ? 0.74f : 0.56f;
-            float armSpread = diving ? 0.16f : 0.32f;
-            rightArm.xRot = Mth.lerp(w, rightArm.xRot, armBack + flutter);
-            rightArm.yRot = Mth.lerp(w, rightArm.yRot, -0.18f);
-            rightArm.zRot = Mth.lerp(w, rightArm.zRot, armSpread);
-            leftArm.xRot = Mth.lerp(w, leftArm.xRot, armBack - flutter);
-            leftArm.yRot = Mth.lerp(w, leftArm.yRot, 0.18f);
-            leftArm.zRot = Mth.lerp(w, leftArm.zRot, -armSpread);
-            // Legs extended straight behind with zero walking swing!
-            rightLeg.xRot = Mth.lerp(w, rightLeg.xRot, 0.16f + flutter * 0.6f);
-            rightLeg.zRot = Mth.lerp(w, rightLeg.zRot, 0.05f);
-            leftLeg.xRot = Mth.lerp(w, leftLeg.xRot, 0.22f - flutter * 0.6f);
-            leftLeg.zRot = Mth.lerp(w, leftLeg.zRot, -0.05f);
-            hat.copyFrom(head);
-        } else {
-            float w = Mth.clamp(hover, 0f, 1f);
-            float sway = (float) Math.sin(t * 0.11f) * 0.05f;
-            // Regal midair hover stance (asymmetric bent knee + poised wand arm, zero walking swing!)
-            rightArm.xRot = Mth.lerp(w, rightArm.xRot, -0.42f + sway * 0.6f);
-            rightArm.zRot = Mth.lerp(w, rightArm.zRot, 0.18f);
-            leftArm.xRot = Mth.lerp(w, leftArm.xRot, -0.14f - sway * 0.6f);
-            leftArm.zRot = Mth.lerp(w, leftArm.zRot, -0.24f);
-            rightLeg.xRot = Mth.lerp(w, rightLeg.xRot, 0.18f + sway * 0.4f);
-            rightLeg.zRot = Mth.lerp(w, rightLeg.zRot, 0.06f);
-            leftLeg.xRot = Mth.lerp(w, leftLeg.xRot, -0.34f - sway * 0.4f);
-            leftLeg.zRot = Mth.lerp(w, leftLeg.zRot, -0.06f);
-            hat.copyFrom(head);
+        float sum = glide + hover + perch;
+        if (sum < 0.001f) return;
+        float w = Mth.clamp(sum, 0f, 1f);
+        float fg = glide / sum;
+        float fh = hover / sum;
+        float fp = perch / sum;
+
+        float flutter = (float) Math.sin(t * 0.45f) * 0.035f;
+        float pitch = Mth.lerp(partialTick, st.prevPitchDeg, st.pitchDeg);
+        boolean diving = form == BlockDominionBrain.FormationKind.METEOR_DIVE;
+        float targetHead = diving ? -0.82f : Mth.lerp(Mth.clamp((pitch - 12f) / 68f, 0f, 1f), -0.42f, -0.78f);
+        float armBack = diving ? 0.74f : 0.56f;
+        float armSpread = diving ? 0.16f : 0.32f;
+
+        double worldTime = (entity.level() != null ? entity.level().getGameTime() : entity.tickCount) + partialTick;
+        boolean activeBeats = BlockDominionRenderer.isActiveHoverBeatsVisual(entity.getId());
+        float sway = activeBeats
+                ? (float) Math.sin(worldTime * BlockDominionBrain.ACTIVE_BEAT_OMEGA - 1.35) * 0.14f
+                : (float) Math.sin(t * 0.11f) * 0.05f;
+        float perchSway = (float) Math.sin(t * 0.08f) * 0.025f;
+
+        if (fg > 0.001f) {
+            head.xRot = Mth.lerp(w * fg, head.xRot, targetHead);
         }
+
+        float rArmX = fg * (armBack + flutter) + fh * (-0.42f + sway * 0.6f) + fp * (-0.74f - perchSway);
+        float rArmY = fg * -0.18f + fp * -0.38f;
+        float rArmZ = fg * armSpread + fh * 0.18f + fp * 0.16f;
+        float lArmX = fg * (armBack - flutter) + fh * (-0.14f - sway * 0.6f) + fp * (-0.82f + perchSway);
+        float lArmY = fg * 0.18f + fp * 0.55f;
+        float lArmZ = fg * -armSpread + fh * -0.24f + fp * -0.18f;
+        float rLegX = fg * (0.16f + flutter * 0.6f) + fh * (0.18f + sway * 0.4f) + fp * 0.04f;
+        float rLegZ = fg * 0.05f + fh * 0.06f + fp * 0.05f;
+        float lLegX = fg * (0.22f - flutter * 0.6f) + fh * (-0.34f - sway * 0.4f) + fp * -0.04f;
+        float lLegZ = fg * -0.05f + fh * -0.06f + fp * -0.05f;
+
+        rightArm.xRot = Mth.lerp(w, rightArm.xRot, rArmX);
+        rightArm.yRot = Mth.lerp(w, rightArm.yRot, rArmY);
+        rightArm.zRot = Mth.lerp(w, rightArm.zRot, rArmZ);
+        leftArm.xRot = Mth.lerp(w, leftArm.xRot, lArmX);
+        leftArm.yRot = Mth.lerp(w, leftArm.yRot, lArmY);
+        leftArm.zRot = Mth.lerp(w, leftArm.zRot, lArmZ);
+        rightLeg.xRot = Mth.lerp(w, rightLeg.xRot, rLegX);
+        rightLeg.zRot = Mth.lerp(w, rightLeg.zRot, rLegZ);
+        leftLeg.xRot = Mth.lerp(w, leftLeg.xRot, lLegX);
+        leftLeg.zRot = Mth.lerp(w, leftLeg.zRot, lLegZ);
+        CastPoseLock.capture(head, rightArm, leftArm, rightLeg, leftLeg);
+        hat.copyFrom(head);
     }
 }

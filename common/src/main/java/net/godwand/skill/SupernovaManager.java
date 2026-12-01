@@ -189,6 +189,8 @@ public class SupernovaManager {
     }
 
     public static void tick(ServerLevel world) {
+        int carveBudget = MAX_CARVE_BLOCKS_PER_TICK;
+        long carveDeadline = System.nanoTime() + MAX_CARVE_NANOS_PER_TICK;
 
         Iterator<SupernovaTask> it = ACTIVE_TASKS.iterator();
         while (it.hasNext()) {
@@ -197,8 +199,9 @@ public class SupernovaManager {
 
             task.ageTicks++;
             if (task.ageTicks < SupernovaSequence.PEEL_END) prepareTerrain(task);
-            if (task.ageTicks >= DETONATION_TICK && !task.blastColumns.finished()) {
-                carveCraterBudgeted(task);
+            if (task.ageTicks >= DETONATION_TICK && !task.blastColumns.finished()
+                    && carveBudget > 0 && System.nanoTime() < carveDeadline) {
+                carveBudget -= carveCraterBudgeted(task, carveBudget, carveDeadline);
             }
 
             // =========================================================================
@@ -575,9 +578,15 @@ public class SupernovaManager {
      * low-end PCs and servers never freeze or trigger a watchdog crash during detonation.
      */
     static int carveCraterBudgeted(SupernovaTask task) {
+        return carveCraterBudgeted(task, MAX_CARVE_BLOCKS_PER_TICK, System.nanoTime() + MAX_CARVE_NANOS_PER_TICK);
+    }
+
+    static int carveCraterBudgeted(SupernovaTask task, int maxBlocks, long deadline) {
         if (!task.terrainDamage
                 || !net.godwand.config.GodWandConfig.SERVER.terrain(net.godwand.config.GodWandConfig.SERVER.supernovaTerrainDamage)
-                || task.blastColumns.finished()) {
+                || task.blastColumns.finished()
+                || maxBlocks <= 0
+                || System.nanoTime() >= deadline) {
             return 0;
         }
         ServerLevel world = task.world;
@@ -592,13 +601,12 @@ public class SupernovaManager {
         int minBuildY = world.getMinBuildHeight() + 2;
         int maxBuildY = world.getMaxBuildHeight() - 1;
 
-        long deadline = System.nanoTime() + MAX_CARVE_NANOS_PER_TICK;
         int carved = 0;
         boolean removedRestorable = false;
         int cachedChunkX = Integer.MIN_VALUE, cachedChunkZ = Integer.MIN_VALUE;
         LevelChunk cachedChunk = null;
 
-        while (!task.blastColumns.finished() && carved < MAX_CARVE_BLOCKS_PER_TICK && System.nanoTime() < deadline) {
+        while (!task.blastColumns.finished() && carved < maxBlocks && System.nanoTime() < deadline) {
             int x = task.blastColumns.x();
             int z = task.blastColumns.z();
             task.blastColumns.advance();

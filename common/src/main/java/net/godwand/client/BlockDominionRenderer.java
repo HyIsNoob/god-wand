@@ -510,9 +510,19 @@ public final class BlockDominionRenderer {
                 && GodWandConfig.CLIENT.dominionWingPerch;
     }
 
+    public static boolean isSovereignPerchVisual(int entityId) {
+        ClientFormation f = FORMATIONS.get(entityId);
+        return f != null && f.mode == BlockDominionRules.Mode.MANUAL && !f.hiddenInCutscene && useSovereignPerch(f);
+    }
+
     private static boolean useActiveHoverBeats(ClientFormation f) {
         return f.formation == BlockDominionBrain.FormationKind.SOVEREIGN_PERCH
                 && !GodWandConfig.CLIENT.dominionWingPerch;
+    }
+
+    public static boolean isActiveHoverBeatsVisual(int entityId) {
+        ClientFormation f = FORMATIONS.get(entityId);
+        return f != null && f.mode == BlockDominionRules.Mode.MANUAL && !f.hiddenInCutscene && useActiveHoverBeats(f);
     }
 
     public static BlockDominionBrain.FormationKind formationOf(int entityId) {
@@ -1223,10 +1233,10 @@ public final class BlockDominionRenderer {
             vb.morphStartTick = now;
             vb.lockSparked = false;
             if (prev.isWings() && f.formation.isWings() && perchShift) {
-                // Smooth short glide when furling/unfurling between Hover and Sovereign Perch (zero 1-frame snap!)
+                // Smooth glide when furling/unfurling between Hover and Sovereign Perch (zero 1-frame snap!)
                 vb.morphDelay = 0;
-                vb.morphDuration = 5;
-                vb.morphArcLift = 0.12;
+                vb.morphDuration = 9;
+                vb.morphArcLift = 0.14;
                 vb.lockSparked = true;
             } else if (f.formation.isWings()) {
                 // Inner spine -> shoulder -> outer wingtip mechanical suit-up cascade
@@ -1426,9 +1436,10 @@ public final class BlockDominionRenderer {
             Vec3 yawFwd = yawForward(owner);
             boolean perch = useSovereignPerch(f);
             boolean activeBeats = useActiveHoverBeats(f);
-            float wingPitchDeg = perch ? 0f : BlockDominionPose.bodyPitchDegrees(owner.getId(), 1.0f);
-            float wingRollDeg = perch ? 0f : BlockDominionPose.bodyRollDegrees(owner.getId(), 1.0f);
-            float wingAeroFrac = (perch || activeBeats) ? 0f : BlockDominionPose.glideWeight(owner.getId(), 1.0f);
+            float perchScale = 1.0f - BlockDominionPose.perchWeight(owner.getId(), 1.0f);
+            float wingPitchDeg = BlockDominionPose.bodyPitchDegrees(owner.getId(), 1.0f) * perchScale;
+            float wingRollDeg = BlockDominionPose.bodyRollDegrees(owner.getId(), 1.0f) * perchScale;
+            float wingAeroFrac = activeBeats ? 0f : BlockDominionPose.glideWeight(owner.getId(), 1.0f) * perchScale;
             Vec3 wingAnchor = owner.position().add(0, Mth.lerp(wingAeroFrac, 1.25, 0.95), 0);
 
             int count = f.blocks.size();
@@ -2037,11 +2048,13 @@ public final class BlockDominionRenderer {
                 boolean perch = useSovereignPerch(f);
                 boolean activeBeats = useActiveHoverBeats(f);
                 Vec3 liveYawFwd = isWings ? liveBodyYawForward(owner, tickDelta) : Vec3.ZERO;
-                float livePitch = (isWings && !perch) ? BlockDominionPose.bodyPitchDegrees(owner.getId(), tickDelta) : 0f;
-                float liveRoll = (isWings && !perch) ? BlockDominionPose.bodyRollDegrees(owner.getId(), tickDelta) : 0f;
-                float liveAero = (isWings && !perch && !activeBeats) ? BlockDominionPose.glideWeight(owner.getId(), tickDelta) : 0f;
+                float perchScale = isWings ? (1.0f - BlockDominionPose.perchWeight(owner.getId(), tickDelta)) : 1.0f;
+                float livePitch = isWings ? BlockDominionPose.bodyPitchDegrees(owner.getId(), tickDelta) * perchScale : 0f;
+                float liveRoll = isWings ? BlockDominionPose.bodyRollDegrees(owner.getId(), tickDelta) * perchScale : 0f;
+                float liveAero = (isWings && !activeBeats) ? BlockDominionPose.glideWeight(owner.getId(), tickDelta) * perchScale : 0f;
                 float liveFold = isWings ? Mth.lerp(tickDelta, f.prevMeteorFold, f.meteorFold) : 0f;
-                Vec3 liveWingAnchor = interpPos.add(0, Mth.lerp(liveAero, 1.25, 0.95), 0);
+                double activeBobY = activeBeats ? BlockDominionBrain.activeBeatBodyBob(time) * BlockDominionPose.hoverWeight(owner.getId(), tickDelta) : 0.0;
+                Vec3 liveWingAnchor = interpPos.add(0, Mth.lerp(liveAero, 1.25, 0.95) + activeBobY, 0);
 
                 for (int i = 0; i < count; i++) {
                     VisualBlock vb = f.blocks.get(i);
@@ -3313,11 +3326,13 @@ public final class BlockDominionRenderer {
         boolean meteor = f.formation.isMeteorDive();
         boolean boosted = f.formation == BlockDominionBrain.FormationKind.WINGS_BOOST || meteor;
         Vec3 yawFwd = isWings ? liveBodyYawForward(owner, tickDelta) : Vec3.ZERO;
-        float wingPitchDeg = (isWings && !perch) ? BlockDominionPose.bodyPitchDegrees(owner.getId(), tickDelta) : 0f;
-        float wingRollDeg = (isWings && !perch) ? BlockDominionPose.bodyRollDegrees(owner.getId(), tickDelta) : 0f;
-        float wingAeroFrac = (isWings && !perch && !activeBeats) ? BlockDominionPose.glideWeight(owner.getId(), tickDelta) : 0f;
+        float perchScale = isWings ? (1.0f - BlockDominionPose.perchWeight(owner.getId(), tickDelta)) : 1.0f;
+        float wingPitchDeg = isWings ? BlockDominionPose.bodyPitchDegrees(owner.getId(), tickDelta) * perchScale : 0f;
+        float wingRollDeg = isWings ? BlockDominionPose.bodyRollDegrees(owner.getId(), tickDelta) * perchScale : 0f;
+        float wingAeroFrac = (isWings && !activeBeats) ? BlockDominionPose.glideWeight(owner.getId(), tickDelta) * perchScale : 0f;
         float liveFold = isWings ? Mth.lerp(tickDelta, f.prevMeteorFold, f.meteorFold) : 0f;
-        Vec3 wingAnchor = chest.add(0, Mth.lerp(wingAeroFrac, 0.0, -0.30), 0);
+        double activeBobY = activeBeats ? BlockDominionBrain.activeBeatBodyBob(time) * BlockDominionPose.hoverWeight(owner.getId(), tickDelta) : 0.0;
+        Vec3 wingAnchor = chest.add(0, Mth.lerp(wingAeroFrac, 0.0, -0.30) + activeBobY, 0);
         Vec3 waveOrigin = (isWings && !perch ? wingAnchor : chest).add(f.edgeSpreadOriginOffset);
 
         boolean drew = false;

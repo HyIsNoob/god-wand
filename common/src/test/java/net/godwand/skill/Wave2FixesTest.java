@@ -1,6 +1,7 @@
 package net.godwand.skill;
 
 import net.godwand.config.GodWandConfig;
+import net.godwand.spatial.SpatialMath;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -103,5 +104,62 @@ class Wave2FixesTest {
         assertFalse(SwordRainManager.cooldownOnCancel(SwordRainSequence.Phase.BUILD, false));
         assertTrue(SwordRainManager.cooldownOnCancel(SwordRainSequence.Phase.BUILD, true));
         assertTrue(SwordRainManager.cooldownOnCancel(SwordRainSequence.Phase.WAIT, false));
+    }
+
+    @Test
+    void spatialPathEffectiveFloorPreventsSinkingWhenFallingOrFlying() {
+        // Falling after a cutscene toward higher terrain (stale ground was y=63, currently falling at y=64.5)
+        double floorFalling = SpatialMath.effectivePathFloorY(64.5, 63.0, false, false, -0.5, 2.0f);
+        assertEquals(64.5, floorFalling, 1e-6);
+        assertFalse(SpatialMath.canOpenPathBlock(63, floorFalling, false),
+                "Landing surface block y=63 (top 64.0) must not be opened before feet touch down");
+
+        // Flying horizontally with Block Wings at high elevation
+        double floorFlying = SpatialMath.effectivePathFloorY(112.0, 64.0, false, true, 0.0, 0.0f);
+        assertEquals(112.0, floorFlying, 1e-6);
+
+        // Normal walking step/hop up over terrain still uses recent ground floor
+        double floorHop = SpatialMath.effectivePathFloorY(65.1, 64.0, false, false, 0.2, 0.0f);
+        assertEquals(64.0, floorHop, 1e-6);
+    }
+
+    @Test
+    void blockDominionClientPillarAndElytraSuppressionFlagsResetCleanly() {
+        BlockDominionManager.clearAll();
+        assertFalse(BlockDominionManager.isClientPerchedOnPillar(42));
+        assertFalse(BlockDominionManager.isClientElytraSuppressed(42));
+
+        BlockDominionManager.setClientPerchedOnPillar(42);
+        BlockDominionManager.setClientElytraSuppressed(42);
+        assertTrue(BlockDominionManager.isClientPerchedOnPillar(42));
+        assertTrue(BlockDominionManager.isClientElytraSuppressed(42));
+        assertFalse(BlockDominionManager.isClientPerchedOnPillar(-1));
+
+        BlockDominionManager.clearAll();
+        assertFalse(BlockDominionManager.isClientPerchedOnPillar(42));
+        assertFalse(BlockDominionManager.isClientElytraSuppressed(42));
+    }
+
+    @Test
+    void activeBeatBodyBobSynchronizesWithWingbeatCycle() {
+        double minBob = Double.POSITIVE_INFINITY;
+        double maxBob = Double.NEGATIVE_INFINITY;
+        double period = (2.0 * Math.PI) / BlockDominionBrain.ACTIVE_BEAT_OMEGA;
+        for (int step = 0; step < 64; step++) {
+            double bob = BlockDominionBrain.activeBeatBodyBob(step * (period / 64.0));
+            minBob = Math.min(minBob, bob);
+            maxBob = Math.max(maxBob, bob);
+        }
+        assertTrue(maxBob - minBob >= 0.30, "Active wingbeat body bob should clearly convey imaginary weight");
+    }
+
+    @Test
+    void spatialPathInfinityBlocksGuardianElderGuardianCreeperAndWarden() {
+        assertTrue(SpatialPathWalker.isInfinityBlockedEntityType(net.minecraft.world.entity.EntityType.GUARDIAN));
+        assertTrue(SpatialPathWalker.isInfinityBlockedEntityType(net.minecraft.world.entity.EntityType.ELDER_GUARDIAN));
+        assertTrue(SpatialPathWalker.isInfinityBlockedEntityType(net.minecraft.world.entity.EntityType.CREEPER));
+        assertTrue(SpatialPathWalker.isInfinityBlockedEntityType(net.minecraft.world.entity.EntityType.WARDEN));
+        assertFalse(SpatialPathWalker.isInfinityBlockedEntityType(net.minecraft.world.entity.EntityType.ZOMBIE));
+        assertFalse(SpatialPathWalker.isInfinityBlockedEntityType(net.minecraft.world.entity.EntityType.SKELETON));
     }
 }

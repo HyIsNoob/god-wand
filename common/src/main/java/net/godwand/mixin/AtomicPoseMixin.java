@@ -29,6 +29,7 @@ public abstract class AtomicPoseMixin {
         var frame=net.godwand.client.AtomicRenderer.frameFor(entity.getId(),partial);
         boolean charging=stack.getItem() instanceof GodWandItem&&GodWandItem.getSkillMode(stack)==GodWandItem.MODE_ATOMIC;
         if(!charging&&frame==null)return;
+        if(net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPose(entity))return;
         double age=frame==null?entity.getTicksUsingItem()+partial:frame.age();
         float raise=AtomicSequence.armRaise(age), spread=AtomicSequence.armSpread(age), start=AtomicSequence.activation(age);
         float windup=AtomicSequence.armWindup(age), facing=AtomicSequence.facing(age);

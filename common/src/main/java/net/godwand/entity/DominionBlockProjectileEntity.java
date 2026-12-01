@@ -32,6 +32,7 @@ public class DominionBlockProjectileEntity extends Projectile {
     private static final EntityDataAccessor<Boolean> VOLLEY =
             SynchedEntityData.defineId(DominionBlockProjectileEntity.class, EntityDataSerializers.BOOLEAN);
     private final Set<UUID> hitEntities = new HashSet<>();
+    private boolean allowTerrainDamage = true;
 
     public DominionBlockProjectileEntity(EntityType<? extends Projectile> entityType, Level level) {
         super(entityType, level);
@@ -44,6 +45,14 @@ public class DominionBlockProjectileEntity extends Projectile {
         this.setBlockState(state);
         this.setVolley(volley);
         this.noPhysics = false;
+    }
+
+    public boolean allowsTerrainDamage() {
+        return allowTerrainDamage;
+    }
+
+    public void setAllowTerrainDamage(boolean allow) {
+        this.allowTerrainDamage = allow;
     }
 
     public boolean markHit(Entity entity) {
@@ -78,6 +87,7 @@ public class DominionBlockProjectileEntity extends Projectile {
         super.addAdditionalSaveData(nbt);
         nbt.putInt("BlockStateId", Block.getId(getBlockState()));
         nbt.putBoolean("Volley", isVolley());
+        nbt.putBoolean("AllowTerrainDamage", this.allowTerrainDamage);
         nbt.putInt("Age", this.tickCount);
     }
 
@@ -89,6 +99,7 @@ public class DominionBlockProjectileEntity extends Projectile {
             setBlockState(decoded);
         }
         setVolley(nbt.getBoolean("Volley"));
+        this.allowTerrainDamage = !nbt.contains("AllowTerrainDamage") || nbt.getBoolean("AllowTerrainDamage");
         this.tickCount = nbt.getInt("Age");
     }
 

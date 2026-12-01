@@ -1,4 +1,4 @@
-# God Wand 1.8.1 Wiki - Deployment Guide
+# God Wand 1.8.2 Wiki - Deployment Guide
 
 Trang wiki chính thức cho mod **God Wand**. Được xây dựng bằng **HTML5 / CSS3 / Vanilla JS**, không cần Node.js build step, tải siêu tốc, hỗ trợ 3 ngôn ngữ (Tiếng Anh / Tiếng Việt / Tiếng Trung - EN / VI / ZH), tích hợp chuẩn `llms.txt` và nút 1-click **Copy Context cho AI**.
 

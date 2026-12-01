@@ -189,6 +189,7 @@ public final class SilentGateManager {
             boolean early = task.phase == Phase.BUILD || task.phase == Phase.WAIT;
             long age = now - (early ? task.started : task.commandedAt);
             if (early) {
+                if (task.caster.isFallFlying()) task.caster.stopFallFlying();
                 task.caster.setDeltaMovement(Vec3.ZERO);
                 task.caster.fallDistance = 0;
                 if (task.caster.position().distanceToSqr(task.anchor) > .0001)

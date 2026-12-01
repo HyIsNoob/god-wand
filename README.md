@@ -1,4 +1,4 @@
-# God Wand 1.8.1
+# God Wand 1.8.2
 
 One wand with eleven skills: walk through mountains, pull enemies into a gravity orb, raise a drill, unleash Supernova, fire a stone projectile, hold **I am Atomic** until you choose to release, fire Fuga’s blazing arrow, open the **Silent Gate**, collide Blue and Red into **Purple**, command up to 48 orbiting blocks in **Block Dominion** to fly on sculpted block wings and drop in a Cataclysmic Meteor Dive, or darken the sky in **Sword Rain** to unleash 1,200 golden spirit swords and cleave the earth with **開天**.
 
@@ -6,16 +6,16 @@ One wand with eleven skills: walk through mountains, pull enemies into a gravity
 
 | Minecraft | Loader | Java | Installable file |
 | --- | --- | --- | --- |
-| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.8.1.jar` |
-| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.8.1.jar` |
-| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.8.1.jar` |
-| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.8.1.jar` |
-| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.8.1.jar` |
-| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.8.1.jar` |
-| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.8.1.jar` |
-| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.8.1.jar` |
-| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.8.1.jar` |
-| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.8.1.jar` |
+| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.8.2.jar` |
+| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.8.2.jar` |
+| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.8.2.jar` |
+| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.8.2.jar` |
+| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.8.2.jar` |
+| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.8.2.jar` |
+| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.8.2.jar` |
+| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.8.2.jar` |
+| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.8.2.jar` |
+| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.8.2.jar` |
 
 Install one God Wand jar matching your exact Minecraft version and loader. The mod is required on the client and server. For multiplayer, update God Wand on both the server and every player’s client.
 
@@ -23,7 +23,7 @@ Install one God Wand jar matching your exact Minecraft version and loader. The m
 
 Hold **V** with the wand to open the multi-page Skill Wheel (scroll, `< / >`, or `A`/`D`/`←`/`→`/`Tab` to switch pages; or bind **Next skill** / **Previous skill** in Controls). Press **K** for client graphics, HUD, controls guide, wing hover style, and wand model settings.
 
-1. **Spatial Path:** toggle a temporary tunnel and shield. Tap Shift while active for a bridge made from nearby blocks.
+1. **Spatial Path:** toggle a temporary tunnel and Infinity shield (defuses nearby Creepers and blocks attacks from Guardians, Elder Guardians, Creepers, and Wardens including Sonic Boom, plus incoming projectiles). Tap Shift while active for a bridge made from nearby blocks.
 2. **Singularity:** hold and release right-click to launch a gravity orb. Right-click again to collapse it early. Displaced terrain returns afterward (uses visual-only blocks when terrain damage is off).
 3. **Earth Drill:** charge a drill of floating blocks and slam it into the ground (uses visual-only blocks when terrain damage is off).
 4. **Supernova:** hold right-click for seven seconds to release a black hole and explosion.
@@ -51,6 +51,10 @@ Admins can hold a God Wand in their main hand and use `/godwand lock block_domin
 
 The restriction stays on the item when saved, copied or traded. It does not change other wands. Commands require operator permission level 2 (`/godwand reset_cooldowns [players]` and `/godwand config ...` require level 4); finish or cancel casting before using them. Locked wands show their skill in the tooltip and do not open the skill wheel.
 
+## Official Addons
+
+* **[God Wand: Touhou Little Maid Compat](https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat)** *(Forge 1.20.1 & NeoForge 1.21.1)* — Let your Touhou Little Maid wield a God Wand and cast spells to defend you with **Escalate**, **Chaos**, and **Follow wand** combat modes, chat bubbles, optional PvP retaliation, per-spell toggles, and terrain damage off by default. Requires God Wand **1.8.1+** and the matching Touhou Little Maid build.
+
 ## Build
 
 All ten supported builds come from canonical `common/` sources plus explicit API adapters. One root command checks and collects every target. See [shared source ownership](docs/SHARED_SOURCES.md) before making changes.
@@ -74,9 +78,9 @@ See [development](docs/DEVELOPMENT.md) for individual builds and tests, and [sha
 
 ## Release status
 
-1.8.1 adds the **Fist (Bare Hand)** wand option, **Active Wingbeats** flight toggle (`Idle Hover Perch`), live in-game `/godwand config` commands, optional Bedrock lifting (`blockDominionAllowUnbreakable`), the updated **Dragon Egg** crafting recipe, a **Purple / Hollow Nuke** controls HUD guide, visual-only mode for **Singularity** and **Earth Drill**, and a public addon API (`net.godwand.api`), along with major shaderpack & cutscene fixes (Shattered Lens & anime impact frames under Iris/Oculus, smoother Purple VFX on 1.20.1/1.21.1, Sword Rain ceiling/Nether & instant unlock fixes, End Crystal/Dragon Egg protection, Sky Pillar offhand & stability fixes, portal/rejoin state persistence, and full 1.21.11 / 26.1.2 / 26.3 post-FX parity). Update both server and clients together. See the [changelog](CHANGELOG.md), or [suggest ideas for future updates](https://hyisnoob.featurebase.app).
+1.8.2 improves multiplayer & shader performance for Sword Rain, Fuga, and Supernova, adds Block Dominion controller support and stronger active wingbeats, expands Spatial Path's Infinity defense, fixes 3D Skin Layers alignment, Elytra gliding, and Sky Pillar sneaking, and launches alongside **[God Wand: Touhou Little Maid Compat](https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat)**. Update both server and clients together; see the [changelog](CHANGELOG.md) for details.
 
-All ten version/loader targets pass automated build and test checks, and flagship targets (Forge 1.20.1, NeoForge 1.21.1, and NeoForge 26.3) have additionally been verified via live in-game client QA. See [boss compatibility and limits](docs/BOSS_COMPATIBILITY.md).
+All ten version/loader targets pass automated build and test checks. See [boss compatibility and limits](docs/BOSS_COMPATIBILITY.md).
 
 ## License
 

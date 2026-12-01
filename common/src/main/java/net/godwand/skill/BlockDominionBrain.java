@@ -464,6 +464,17 @@ public final class BlockDominionBrain {
         return new WingPose(off, base.scale(), xA, yA, zA, base.tier());
     }
 
+    public static final double ACTIVE_BEAT_OMEGA = 0.25;
+
+    /**
+     * Vertical body-bob offset (blocks) synchronized with active hover wingbeats:
+     * a strong downstroke pushes the body upward; recovery lets imaginary weight settle downward.
+     */
+    public static double activeBeatBodyBob(double time) {
+        double phase = time * ACTIVE_BEAT_OMEGA - 1.35;
+        return (Math.sin(phase) + 0.14 * Math.sin(2.0 * phase)) * 0.20;
+    }
+
     /**
      * Active Wingbeats (alternative idle midair hover animation when Sovereign Perch is disabled):
      * keeps the wings at full majestic wingspan (no shrinking, no foot platform) and drives strong,
@@ -741,14 +752,14 @@ public final class BlockDominionBrain {
                     + Math.sin(time * 1.35 + u * 6.0) * 0.022 * u;
             upSweepBack = -0.44 - u * 1.12;
         } else if (activeBeat) {
-            // Steady, weighty avian wingbeats holding the player aloft at full wingspan without frantic snapping.
-            double beat = time * 0.27 - u * 1.10;
-            double stroke = Math.sin(beat) - 0.14 * Math.sin(2.0 * beat);
-            double flapY = stroke * (0.16 + u * 0.64);
-            double flapBack = -Math.cos(beat) * (0.10 + u * 0.24);
-            double spanBreath = Math.sin(beat + 0.35) * (0.04 + u * 0.12);
-            upSpan = 0.44 + u * 2.80 + spanBreath;
-            upArchY = 0.26 + Math.sin(Math.pow(u, 0.78) * Math.PI * 0.86) * 1.50 + u * 0.18 + flapY;
+            // Bold, weighty avian wingbeats holding the player aloft at full wingspan.
+            double beat = time * ACTIVE_BEAT_OMEGA - u * 1.05;
+            double stroke = Math.sin(beat) - 0.18 * Math.sin(2.0 * beat);
+            double flapY = stroke * (0.24 + u * 0.90);
+            double flapBack = -Math.cos(beat) * (0.14 + u * 0.34);
+            double spanBreath = Math.sin(beat + 0.35) * (0.06 + u * 0.18);
+            upSpan = 0.44 + u * 2.86 + spanBreath;
+            upArchY = 0.28 + Math.sin(Math.pow(u, 0.78) * Math.PI * 0.86) * 1.50 + u * 0.18 + flapY;
             upSweepBack = -0.44 - u * 0.58 + flapBack;
         } else {
             double flapPhase = time * 0.22 - u * 1.15;
@@ -812,8 +823,8 @@ public final class BlockDominionBrain {
         double waveAmp = Mth.lerp(horizFrac, boosted ? 0.0 : 1.0, boosted ? 0.0 : 0.25);
         double waveTip;
         if (activeBeat) {
-            double tipPhase = time * 0.27 - archU * 1.25 - 0.58;
-            waveTip = (Math.sin(tipPhase) - 0.12 * Math.sin(2.0 * tipPhase)) * (0.18 + u * 0.28);
+            double tipPhase = time * ACTIVE_BEAT_OMEGA - archU * 1.22 - 0.62;
+            waveTip = (Math.sin(tipPhase) - 0.16 * Math.sin(2.0 * tipPhase)) * (0.22 + u * 0.36);
         } else {
             waveTip = waveAmp * Math.sin(time * 0.22 - archU * 1.25 - 0.55) * (0.14 + u * 0.22);
         }

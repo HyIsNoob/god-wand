@@ -107,7 +107,7 @@ public final class SwordRainSequence {
      * scans downward from just above {@code refY} instead of returning the bedrock roof heightmap at Y=128.
      */
     public static double localSurfaceY(net.minecraft.world.level.Level world, int x, int z, double refY) {
-        if (world == null) return refY;
+        if (world == null || !world.getChunkSource().hasChunk(x >> 4, z >> 4)) return refY;
         int topH = world.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         boolean roofed = world.dimensionType().hasCeiling() || topH > refY + 10;
         if (!roofed) return topH;

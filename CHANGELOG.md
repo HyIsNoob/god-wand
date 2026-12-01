@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.8.2]
+
+### New & Improved
+
+- **Official Addon — [God Wand: Touhou Little Maid Compat](https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat):** Give your Touhou Little Maid a God Wand to fight alongside you (**Forge 1.20.1** & **NeoForge 1.21.1**).
+- **Stronger Active Wingbeats:** Turning off **Idle Hover Perch** in **K** now gives **Block Wings** bolder wingbeats with synchronized flight motion.
+- **Spatial Path Infinity:** Now defuses nearby **Creepers** and blocks attacks from **Guardians**, **Elder Guardians**, **Creepers**, and **Wardens** (including **Sonic Boom**).
+- **Controller Support:** **Block Dominion** (wings, Sky Pillar, cage, shots) now works smoothly with controller mods like Controlify and Controllable.
+
+### Fixed
+
+- **Multiplayer & Shader Performance:** Much smoother **Sword Rain**, **Fuga**, and **Supernova** when multiple players cast at once or with shaders; players joining mid-cast now see active **Fuga** effects properly.
+- **3D Skin Layers / Head Alignment:** Fixed the outer head layer (hair/hat) shifting out of sync during **Block Dominion** and cutscene poses across all versions.
+- **Elytra, Sky Pillar & Landings:** Stopped accidental Elytra gliding during Block Wings, Sky Pillar, and cutscenes; fixed sneaking on Sky Pillar edges; stopped Spatial Path from digging beneath you while falling.
+- **Addon & Companion Fixes:** Improved spell terrain-damage rules, owner/ally protection, and knockback sync for companion addons.
+
 ## [1.8.1]
 
 ### New & Improved

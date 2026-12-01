@@ -10,6 +10,10 @@
       "after": "\n/** Keeps configured spell damage out of ordinary boss caps without replacing their death hooks. */\npublic final class SpellDamage {\n    static final ResourceKey<DamageType> TYPE=ResourceKey.create(Registries.DAMAGE_TYPE,Identifier.fromNamespaceAndPath(\"godwand\",\"spell\"));\n    private static final String WORM=\"net.jelly.sandworm_mod.entity.IK.worm.\";\n    private static final Set<Class<?>> WARNED=new HashSet<>();\n\n"
     },
     {
+      "before": "    private static UUID ownerUuid(net.minecraft.world.entity.OwnableEntity owned) {\n        return owned.getOwnerUUID();\n    }\n",
+      "after": "    private static UUID ownerUuid(net.minecraft.world.entity.OwnableEntity owned) {\n        var ref=owned.getOwnerReference();return ref==null?null:ref.getUUID();\n    }\n"
+    },
+    {
       "before": "        String mode=cfg.spellTargets==null?\"no_pets\":cfg.spellTargets;\n        if(\"all\".equals(mode))return true;\n        if(\"hostile\".equals(mode))return living instanceof net.minecraft.world.entity.monster.Enemy;\n        if(living instanceof net.minecraft.world.entity.OwnableEntity owned&&owned.getOwnerUUID()!=null)return false;\n        // Only tamed pets and leashed mobs are spared; named mobs (including modded elites/bosses with custom names) take damage.\n        return !(living instanceof net.minecraft.world.entity.Mob mob&&mob.isLeashed());\n",
       "after": "        String mode=cfg.spellTargets==null?\"no_pets\":cfg.spellTargets;\n        if(\"all\".equals(mode))return true;\n        if(\"hostile\".equals(mode))return living instanceof net.minecraft.world.entity.monster.Enemy;\n        if(living instanceof net.minecraft.world.entity.OwnableEntity owned&&owned.getOwnerReference()!=null)return false;\n        // Only tamed pets and leashed mobs are spared; named mobs (including modded elites/bosses with custom names) take damage.\n        return !(living instanceof net.minecraft.world.entity.Mob mob&&mob.isLeashed());\n"
     },

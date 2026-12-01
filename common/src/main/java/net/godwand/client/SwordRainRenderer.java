@@ -72,7 +72,14 @@ public final class SwordRainRenderer {
     }
 
     static void accept(SwordRainPayload p, long now) {
-        if (p.phase() == SwordRainPayload.CANCEL) { Cast c = CASTS.get(p.casterId()); if (c != null && c.startedAt == p.startedAt()) CASTS.remove(p.casterId()); return; }
+        if (p.phase() == SwordRainPayload.CANCEL) {
+            Cast c = CASTS.get(p.casterId());
+            if (c != null && c.startedAt == p.startedAt()) {
+                CASTS.remove(p.casterId());
+                SwordRainDraw.forgetSkyCache(p.casterId());
+            }
+            return;
+        }
         Cast c = CASTS.get(p.casterId());
         if (c == null || c.startedAt != p.startedAt()) { c = new Cast(); CASTS.put(p.casterId(), c); }
         c.startedAt = p.startedAt(); c.phase = p.phase(); c.anchor = new Vec3(p.x(), p.y(), p.z()); c.yaw = p.yaw(); c.seed = p.seed();
@@ -146,7 +153,11 @@ public final class SwordRainRenderer {
             Cast c = entry.getValue();
             double age = now - c.startedAt, attack = c.attackAt < 0 ? -1 : now - c.attackAt;
             // Kept past the end while 開天's blades stand and crumble (drawn only by them; everything else is gone with out()).
-            if (attack > FINISH_TO + SwordRainDraw.CRUMBLE_FROM + SwordRainDraw.CRUMBLE_TICKS + 30 || attack < 0 && age > BUILD_TICKS + 1400) { it.remove(); continue; }
+            if (attack > FINISH_TO + SwordRainDraw.CRUMBLE_FROM + SwordRainDraw.CRUMBLE_TICKS + 30 || attack < 0 && age > BUILD_TICKS + 1400) {
+                SwordRainDraw.forgetSkyCache(entry.getKey());
+                it.remove();
+                continue;
+            }
             if (attack >= 0) plantRain(c, (long) attack, now);
             if (attack >= FINALE && attack <= FINALE + FALL_LEAD + WAVE_TICKS + FINALE_FALL + 4 && c.finisher != null) plantFinale(c, (long) attack, now);
             c.hits.removeIf(h -> {
@@ -236,6 +247,7 @@ public final class SwordRainRenderer {
     }
 
     public static void reset() {
+        SwordRainDraw.clearSkyCache();
         CASTS.clear(); CLOCKS.clear(); PLANTED.clear(); STUCK.clear(); world = null; bloom = null; deferred = null; SwordRainSoundscape.reset();
         if (savedClouds != null) vanillaClouds(Minecraft.getInstance(), false);
     }
