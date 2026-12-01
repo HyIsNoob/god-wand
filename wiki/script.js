@@ -154,6 +154,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     sidebar.querySelectorAll('a').forEach(link => {
       link.addEventListener('click', () => {
+        const href = link.getAttribute('href');
+        if (href && href.startsWith('#')) {
+          const target = document.getElementById(href.slice(1));
+          if (target) {
+            const fold = target.closest('details.wiki-fold') || target.querySelector('details.wiki-fold');
+            if (fold) fold.open = true;
+          }
+        }
         if (window.innerWidth <= 960) {
           closeMobileSidebar();
         }
@@ -273,8 +281,12 @@ document.addEventListener('DOMContentLoaded', () => {
       '<span class="lang-zh">配置项 &rarr;</span>';
     jumpBtn.addEventListener('click', () => {
       if (searchInput && searchInput.value.trim()) clearSearch();
-      applyConfigFilter(targetInfo.filter);
       const targetEl = document.getElementById(targetInfo.id);
+      if (targetEl) {
+        const fold = targetEl.closest('details.wiki-fold');
+        if (fold) fold.open = true;
+      }
+      applyConfigFilter(targetInfo.filter);
       if (targetEl) {
         targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
         flashElement(targetEl);
@@ -583,8 +595,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const tables = document.querySelectorAll('table.data-table');
     const callouts = document.querySelectorAll('section.doc-section .callout');
     const advTree = document.querySelector('.adv-tree');
+    const folds = document.querySelectorAll('details.wiki-fold');
 
     if (!query) {
+      folds.forEach(fold => {
+        fold.style.display = '';
+        if (fold.hasAttribute('data-search-opened')) {
+          fold.open = false;
+          fold.removeAttribute('data-search-opened');
+        }
+      });
       docSections.forEach(s => { s.style.display = ''; });
       generalCards.forEach(c => { c.style.display = ''; });
       callouts.forEach(c => { c.style.display = ''; });
@@ -602,6 +622,18 @@ document.addEventListener('DOMContentLoaded', () => {
       updateSearchCounter();
       return;
     }
+
+    folds.forEach(fold => {
+      fold.style.display = '';
+      if (fold.textContent.toLowerCase().includes(query)) {
+        if (!fold.open) {
+          fold.open = true;
+          fold.setAttribute('data-search-opened', '1');
+        }
+      } else {
+        fold.style.display = 'none';
+      }
+    });
 
     let totalVisible = 0;
 
@@ -772,7 +804,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function getEmbeddedAiContext() {
-    return `# God Wand v1.8.1 — Player & Server Configuration Guide
+    return `# God Wand v1.8.1 - Player & Server Configuration Guide
 
 You are an assistant answering questions about the Minecraft mod "God Wand" (v1.8.1).
 Use this reference to explain skills, controls, advancements, and server/client configuration files.
@@ -811,7 +843,7 @@ Use this reference to explain skills, controls, advancements, and server/client 
    - Double-tap Space (6+ blocks) to spread Block Wings: Shift + Space toggles Hover/Glide, Ctrl/Space boosts, flying past mobs at high speed slashes right through them, Shift + Right-Click rains blocks from above, landing sends a shockwave that launches nearby ground blocks, and diving straight down builds a 3-tier Meteor Dive up to Cataclysm.
    - PvP flight balance: blockDominionWingMaxTicks (0 = unlimited) caps flight time; blockDominionLandingCooldown (true by default) triggers cooldown right away on Hero Landing / Meteor Dive.
    - Safe Mode: When terrainDamage or blockDominionTerrainDamage is false, summons temporary blocks without breaking or taking world blocks, leaves no craters, and vanishes cleanly when turned off. Auto skin: Command Staff. Cooldown: 4s (80 ticks).
-11. Sword Rain [NEW in 1.8.0 — 100K Downloads Milestone!]:
+11. Sword Rain [NEW in 1.8.0 - 100K Downloads Milestone!]:
    - Found on Page 2 of the Skill Wheel. Right-click to rise into a darkened night sky as celestial portals open behind you and summon up to 1,200 golden spirit swords.
    - Aim and right-click again (or wait ~7s) to rain spirit blades across the battlefield (40 DMG each, 224-block radius), skewering enemies and planting swords into the ground.
    - Finishes with 開天 (Heaven-Cleaving Blade): a colossal falling finisher (9,999 DMG, 24-block impact radius) that carves smouldering craters and a 160-block blazing fissure across the terrain, with its own two-stage soundtrack and cutscene.
