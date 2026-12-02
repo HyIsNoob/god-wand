@@ -9,6 +9,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -26,10 +27,29 @@ public final class SpellDamage {
         return target != null && caster != null && target.getUUID().equals(caster.getUUID());
     }
 
+    private static UUID ownerUuid(net.minecraft.world.entity.OwnableEntity owned) {
+        return owned.getOwnerUUID();
+    }
+
     /** Whether a spell cast by {@code caster} may hurt or push {@code target} (owner, 2026-11-20: never a pet, a villager or a house). */
     public static boolean affects(Entity target,Entity caster) {
         if(target==null||target==caster||caster!=null&&target.getUUID()!=null&&isCaster(target,caster))return false;
+        if(!net.godwand.api.GodWandApi.allowsDamage(target,caster))return false;
         var cfg=net.godwand.config.GodWandConfig.SERVER;
+        if(caster instanceof net.minecraft.world.entity.OwnableEntity ownedCaster) {
+            UUID ownerId=ownerUuid(ownedCaster);
+            LivingEntity owner=ownedCaster.getOwner();
+            if(ownerId!=null||owner!=null) {
+                if(owner!=null&&(target==owner||isCaster(target,owner)))return false;
+                if(ownerId!=null&&ownerId.equals(target.getUUID()))return false;
+                if(target instanceof net.minecraft.world.entity.OwnableEntity ownedTarget) {
+                    if(owner!=null&&ownedTarget.getOwner()==owner)return false;
+                    UUID targetOwnerId=ownerUuid(ownedTarget);
+                    if(ownerId!=null&&ownerId.equals(targetOwnerId))return false;
+                }
+                if(target instanceof Player)return cfg.pvp;
+            }
+        }
         if(target instanceof Player)return cfg.pvp||!(caster instanceof Player);
         if(!(target instanceof LivingEntity living))return true;
         String mode=cfg.spellTargets==null?"no_pets":cfg.spellTargets;
@@ -54,6 +74,7 @@ public final class SpellDamage {
             if(hit&&living.isDeadOrDying()){noteKill(world,living);GodWandAdvancements.spellKill(original.getEntity(),living);}
             return hit;
         }
+        if(target instanceof EndCrystal crystal)return crystal.hurt(original,amount);
         Entity owner=wormOwner(target);
         if(owner==null)return false;
         try {

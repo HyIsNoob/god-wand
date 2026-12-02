@@ -92,6 +92,7 @@ public class GodWandItemRenderer {
         float time = (client.player != null ? client.player.tickCount : 0) + tickDelta;
 
         int currentMode = GodWandItem.getSkillMode(stack);
+        if(GodWandConfig.CLIENT.wandSkin==WandSkin.FIST && mode!=ItemDisplayContext.GUI && mode!=ItemDisplayContext.GROUND && mode!=ItemDisplayContext.FIXED)return;
         if(currentMode==GodWandItem.MODE_FUGA && mode!=ItemDisplayContext.GUI && mode!=ItemDisplayContext.GROUND && mode!=ItemDisplayContext.FIXED)return;
         // Purple is cast bare-handed in third person too (owner, 2026-11-21); the hotbar, the ground and item frames still show the wand.
         if((currentMode==GodWandItem.MODE_BLUE_RED||currentMode==GodWandItem.MODE_SWORD_RAIN) && net.godwand.config.GodWandConfig.CLIENT.bareHand && mode!=ItemDisplayContext.GUI && mode!=ItemDisplayContext.GROUND && mode!=ItemDisplayContext.FIXED)return;

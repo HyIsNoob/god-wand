@@ -182,6 +182,10 @@
       "after": "            player.setDeltaMovement(player.getDeltaMovement().x * 0.4, 0.0, player.getDeltaMovement().z * 0.4);\n            player.syncVelocity = true;\n"
     },
     {
+      "before": "                    player.setDeltaMovement(cur.x * 0.15 + pullX, vy, cur.z * 0.15 + pullZ);\n                    player.hurtMarked = true;\n",
+      "after": "                    player.setDeltaMovement(cur.x * 0.15 + pullX, vy, cur.z * 0.15 + pullZ);\n                    player.syncVelocity = true;\n"
+    },
+    {
       "before": "        if (st.activePillar != null) {\n            if (!died) {\n                recallActivePillar(player.serverLevel(), player, st, true);\n            } else {\n",
       "after": "        if (st.activePillar != null) {\n            if (!died) {\n                recallActivePillar(player.level(), player, st, true);\n            } else {\n"
     }

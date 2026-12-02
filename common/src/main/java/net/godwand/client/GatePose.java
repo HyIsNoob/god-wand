@@ -106,6 +106,7 @@ public final class GatePose {
 
     /** Applies the pose to a humanoid model; false when this entity is not casting (nothing was touched). */
     public static boolean apply(int casterId, float partial, ModelPart rightArm, ModelPart leftArm, ModelPart body, ModelPart head) {
+        if (net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPoseById(casterId)) return false;
         Frame f = SilentGateRenderer.frame(casterId, partial);
         if (f == null || f.age() < 0) return false;
         Joints j = joints(f);

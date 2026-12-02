@@ -57,6 +57,9 @@ public final class SwordRainRenderer {
         long[] lands;
     }
     private static final Map<Integer, Cast> CASTS = new LinkedHashMap<>();
+    private record Clock(long startedAt, double offset) {}
+    private static final Map<Integer, Clock> CLOCKS = new LinkedHashMap<>();
+    private static long clientTicks;
     private static final Deque<Planted> PLANTED = new ArrayDeque<>();
     private static final Deque<Stuck> STUCK = new ArrayDeque<>();
     private static net.minecraft.client.multiplayer.ClientLevel world;
@@ -69,7 +72,14 @@ public final class SwordRainRenderer {
     }
 
     static void accept(SwordRainPayload p, long now) {
-        if (p.phase() == SwordRainPayload.CANCEL) { Cast c = CASTS.get(p.casterId()); if (c != null && c.startedAt == p.startedAt()) CASTS.remove(p.casterId()); return; }
+        if (p.phase() == SwordRainPayload.CANCEL) {
+            Cast c = CASTS.get(p.casterId());
+            if (c != null && c.startedAt == p.startedAt()) {
+                CASTS.remove(p.casterId());
+                SwordRainDraw.forgetSkyCache(p.casterId());
+            }
+            return;
+        }
         Cast c = CASTS.get(p.casterId());
         if (c == null || c.startedAt != p.startedAt()) { c = new Cast(); CASTS.put(p.casterId(), c); }
         c.startedAt = p.startedAt(); c.phase = p.phase(); c.anchor = new Vec3(p.x(), p.y(), p.z()); c.yaw = p.yaw(); c.seed = p.seed();
@@ -92,23 +102,32 @@ public final class SwordRainRenderer {
         return new Frame(id, c.startedAt, c.phase, now - c.startedAt - held, attack - held, c.anchor, c.yaw, c.seed, c.sky, c.radius,
                 c.finisher, c.featured);
     }
+    static double steadyNow(int casterId, long startedAt, double gameNow, float partial) {
+        double local = clientTicks + partial;
+        double serverOffset = gameNow - local;
+        Clock prev = CLOCKS.get(casterId);
+        double offset = prev != null && prev.startedAt() == startedAt ? Math.max(prev.offset(), serverOffset) : serverOffset;
+        CLOCKS.put(casterId, new Clock(startedAt, offset));
+        return local + offset;
+    }
+
     public static List<Frame> frames(float partial) {
         if (world == null) return List.of();
-        double now = world.getGameTime() + partial;
+        double raw = world.getGameTime() + partial;
         var out = new ArrayList<Frame>(CASTS.size());
-        CASTS.forEach((id, c) -> out.add(frameOf(id, c, now)));
+        CASTS.forEach((id, c) -> out.add(frameOf(id, c, steadyNow(id, c.startedAt, raw, partial))));
         return out;
     }
     public static Frame frame(int casterId, float partial) {
         if (world == null) return null;
         Cast c = CASTS.get(casterId);
-        return c == null ? null : frameOf(casterId, c, world.getGameTime() + partial);
+        return c == null ? null : frameOf(casterId, c, steadyNow(casterId, c.startedAt, world.getGameTime() + partial, partial));
     }
     public static Frame localFrame(float partial) {
         var player = Minecraft.getInstance().player;
         if (player == null || world == null) return null;
         Cast c = CASTS.get(player.getId());
-        return c == null ? null : frameOf(player.getId(), c, world.getGameTime() + partial);
+        return c == null ? null : frameOf(player.getId(), c, steadyNow(player.getId(), c.startedAt, world.getGameTime() + partial, partial));
     }
     public static boolean active() { return !CASTS.isEmpty() || !PLANTED.isEmpty() || !STUCK.isEmpty(); }
 
@@ -126,6 +145,7 @@ public final class SwordRainRenderer {
     }
 
     public static void tick(Minecraft client) {
+        if (!client.isPaused()) clientTicks++;
         if (client.level != world || client.player == null) { reset(); return; }
         long now = world.getGameTime();
         for (var it = CASTS.entrySet().iterator(); it.hasNext();) {
@@ -133,7 +153,11 @@ public final class SwordRainRenderer {
             Cast c = entry.getValue();
             double age = now - c.startedAt, attack = c.attackAt < 0 ? -1 : now - c.attackAt;
             // Kept past the end while 開天's blades stand and crumble (drawn only by them; everything else is gone with out()).
-            if (attack > FINISH_TO + SwordRainDraw.CRUMBLE_FROM + SwordRainDraw.CRUMBLE_TICKS + 30 || attack < 0 && age > BUILD_TICKS + 1400) { it.remove(); continue; }
+            if (attack > FINISH_TO + SwordRainDraw.CRUMBLE_FROM + SwordRainDraw.CRUMBLE_TICKS + 30 || attack < 0 && age > BUILD_TICKS + 1400) {
+                SwordRainDraw.forgetSkyCache(entry.getKey());
+                it.remove();
+                continue;
+            }
             if (attack >= 0) plantRain(c, (long) attack, now);
             if (attack >= FINALE && attack <= FINALE + FALL_LEAD + WAVE_TICKS + FINALE_FALL + 4 && c.finisher != null) plantFinale(c, (long) attack, now);
             c.hits.removeIf(h -> {
@@ -157,6 +181,7 @@ public final class SwordRainRenderer {
         expire(PLANTED, now);
         if (now % 4 == 0) settle(now);
         STUCK.removeIf(s -> world.getEntity(s.entity()) == null || now - s.tick() > PLANTED_FADE);
+        SwordRainSoundscape.tick(client, frames(0));
         GateNight.tick(world, Math.max(Math.max(SilentGateRenderer.night(client, 0), night(client, 0)), IceDomainCinematic.night(client, 0)));
         vanillaClouds(client, CASTS.values().stream().anyMatch(c -> c.anchor.distanceToSqr(client.player.position()) < 600 * 600
                 && (c.attackAt < 0 || world.getGameTime() - c.attackAt < FINISH_TO + END_TICKS)));  // not while only the blades remain
@@ -222,7 +247,8 @@ public final class SwordRainRenderer {
     }
 
     public static void reset() {
-        CASTS.clear(); PLANTED.clear(); STUCK.clear(); world = null; bloom = null; deferred = null;
+        SwordRainDraw.clearSkyCache();
+        CASTS.clear(); CLOCKS.clear(); PLANTED.clear(); STUCK.clear(); world = null; bloom = null; deferred = null; SwordRainSoundscape.reset();
         if (savedClouds != null) vanillaClouds(Minecraft.getInstance(), false);
     }
 
@@ -430,6 +456,7 @@ public final class SwordRainRenderer {
     /** As the Gate: with a shaderpack the level pass repaints immediate geometry, so draw after it in {@link #flushPostFx}. */
     public static boolean deferForShaderPack(PoseStack pose, Camera camera, float partial) {
         if (!FugaRenderer.shaderPackDefers()) return false;
+        if (CASTS.isEmpty() && PLANTED.isEmpty() && STUCK.isEmpty()) { deferred = null; return true; }
         deferred = new Deferred(new Matrix4f(pose.last().pose()), new Matrix4f(RenderSystem.getModelViewMatrix()),
                 new Matrix4f(RenderSystem.getProjectionMatrix()), camera, partial);
         return true;

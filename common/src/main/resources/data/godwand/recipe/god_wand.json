@@ -8,6 +8,9 @@
     "B": {
       "item": "minecraft:netherite_ingot"
     },
+    "D": {
+      "item": "minecraft:dragon_egg"
+    },
     "E": {
       "item": "minecraft:echo_shard"
     },
@@ -19,9 +22,9 @@
     }
   },
   "pattern": [
-    "ENE",
-    "ABA",
-    " R "
+    "EDE",
+    "ANA",
+    "BRB"
   ],
   "result": {
     "count": 1,

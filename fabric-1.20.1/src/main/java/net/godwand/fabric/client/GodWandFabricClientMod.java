@@ -171,6 +171,11 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             if (!net.godwand.client.SilentGateRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SilentGateRenderer.render(matrices, camera, tickDelta);
             if (!net.godwand.client.SwordRainRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SwordRainRenderer.render(matrices, camera, tickDelta);
             if (!net.godwand.client.BlockDominionRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.BlockDominionRenderer.renderVolumetric(matrices, camera, tickDelta);
+            net.godwand.client.BlueRedRenderer.deferForShaderPack(
+                    matrices,
+                    new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()),
+                    new org.joml.Matrix4f(context.projectionMatrix()),
+                    camera, tickDelta);
             CannonPressureRenderer.render(matrices, camera, tickDelta);
             DrillWindRenderer.render(matrices, camera, tickDelta);
             ImpactDebrisRenderer.render(matrices, camera, tickDelta);
@@ -200,8 +205,10 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             GodWandPostFxManager.onWorldRender(context.matrixStack().last().pose(), context.projectionMatrix(), tickDelta);
             GodWandPostFxManager.renderAfterWorld();
             // After the clouds (as on 1.21.1): drawn earlier, the clouds behind painted over the orbs, which write no depth.
-            net.godwand.client.BlueRedRenderer.render(context.matrixStack(), context.camera(), tickDelta);
-            net.godwand.client.BlueRedRenderer.renderOverlay();
+            if (!net.godwand.client.BlueRedRenderer.shaderPackDeferred()) {
+                net.godwand.client.BlueRedRenderer.render(context.matrixStack(), context.camera(), tickDelta);
+                net.godwand.client.BlueRedRenderer.renderOverlay();
+            }
         });
 
         HudRenderCallback.EVENT.register(CustomImpactFrameOverlay::render);

@@ -8,6 +8,31 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 class FugaManagerTest {
+ @org.junit.jupiter.api.BeforeAll static void bootstrap() { net.minecraft.SharedConstants.tryDetectVersion(); net.minecraft.server.Bootstrap.bootStrap(); }
+ @Test void overlappingCratersKeepTheirSharedChunkUntilBothFinish() throws Exception {
+  var world = mock(ServerLevel.class);
+  var forced = new java.util.concurrent.atomic.AtomicBoolean();
+  when(world.setChunkForced(eq(0), eq(0), anyBoolean())).thenAnswer(call -> {
+      boolean next = call.getArgument(2);
+      return forced.getAndSet(next) != next;
+  });
+  var force = FugaManager.class.getDeclaredMethod("forceSome", ServerLevel.class, java.util.ArrayDeque.class, java.util.List.class, int.class);
+  var release = FugaManager.class.getDeclaredMethod("release", ServerLevel.class, java.util.List.class);
+  force.setAccessible(true);
+  release.setAccessible(true);
+  var first = new java.util.ArrayList<Long>();
+  var second = new java.util.ArrayList<Long>();
+  try {
+      force.invoke(null, world, new java.util.ArrayDeque<>(java.util.List.of(0L)), first, 1);
+      force.invoke(null, world, new java.util.ArrayDeque<>(java.util.List.of(0L)), second, 1);
+      release.invoke(null, world, first);
+      assertTrue(forced.get(), "the second crater still owns the shared chunk");
+  } finally {
+      release.invoke(null, world, second);
+  }
+  assertFalse(forced.get(), "the last crater releases the shared chunk");
+ }
+
  @Test void forcedChunksQueueNearestFirstWithoutDuplicates() {
   var order=FugaManager.forceOrder(new net.minecraft.core.BlockPos(40,70,-20),96);
   assertEquals((2L<<32)|((-2)&0xFFFFFFFFL),order.get(0),"the impact chunk is forced first");

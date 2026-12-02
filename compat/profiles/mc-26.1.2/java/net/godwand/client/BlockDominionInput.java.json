@@ -1,0 +1,9 @@
+{
+  "reason": "Minecraft 26.1.2 ClientInput API adapter",
+  "changes": [
+    {
+      "before": "    private static boolean inputJump(LocalPlayer player) { return player.input != null && player.input.jumping; }\n    private static boolean inputShift(LocalPlayer player) { return player.input != null && player.input.shiftKeyDown; }\n    private static float inputForward(LocalPlayer player) { return player.input == null ? 0f : player.input.forwardImpulse; }\n    private static float inputLeft(LocalPlayer player) { return player.input == null ? 0f : player.input.leftImpulse; }\n",
+      "after": "    private static boolean inputJump(LocalPlayer player) { return player.input != null && player.input.keyPresses.jump(); }\n    private static boolean inputShift(LocalPlayer player) { return player.input != null && player.input.keyPresses.shift(); }\n    private static float inputForward(LocalPlayer player) { return player.input == null ? 0f : player.input.getMoveVector().y; }\n    private static float inputLeft(LocalPlayer player) { return player.input == null ? 0f : player.input.getMoveVector().x; }\n"
+    }
+  ]
+}

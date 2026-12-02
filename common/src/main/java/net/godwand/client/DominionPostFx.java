@@ -39,7 +39,7 @@ public final class DominionPostFx {
     private DominionPostFx() {}
 
     public static boolean ready() {
-        return !failed && GodWandConfig.CLIENT.postEffects && !AtomicPostFx.shaderPackActive();
+        return !failed && GodWandConfig.CLIENT.postEffects;
     }
 
     public static void close() {
@@ -108,6 +108,8 @@ public final class DominionPostFx {
 
     public static void renderAfterWorld() {
         if (!ready() || !isActive()) return;
+        boolean shaders = AtomicPostFx.shaderPackActive();
+        if (shaders && impactTicks <= 0 && shockTicks <= 0 && speedBlur <= 0.008f) return;
         if (AtomicCinematic.active() || FugaCinematic.active()
                 || SilentGateCinematic.active() || PurpleCinematic.active()) {
             return;
@@ -137,6 +139,7 @@ public final class DominionPostFx {
             bloom = Math.max(bloom, 0.55f);
         }
 
+        if (shaders) bloom = 0f;
         float vfxTime = (mc.level.getGameTime() + delta) / 20.0f;
         processInternal(bloom, sb, shockR, shockStr, impactMode, vfxTime);
     }

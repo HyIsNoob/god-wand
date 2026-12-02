@@ -19,6 +19,15 @@ public class StoneCannonProjectileEntity extends Projectile {
     private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> CHARGE_LEVEL =
             SynchedEntityData.defineId(StoneCannonProjectileEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
     private final java.util.Set<java.util.UUID> hitEntities = new java.util.HashSet<>();
+    private boolean allowTerrainDamage = true;
+
+    public boolean allowsTerrainDamage() {
+        return allowTerrainDamage;
+    }
+
+    public void setAllowTerrainDamage(boolean allow) {
+        this.allowTerrainDamage = allow;
+    }
 
     public boolean markHit(LivingEntity entity) {
         return hitEntities.add(entity.getUUID());
@@ -53,6 +62,7 @@ public class StoneCannonProjectileEntity extends Projectile {
     protected void addAdditionalSaveData(CompoundTag nbt) {
         super.addAdditionalSaveData(nbt);
         nbt.putInt("ChargeLevel", getChargeLevel());
+        nbt.putBoolean("AllowTerrainDamage", this.allowTerrainDamage);
         nbt.putInt("Age", this.tickCount);
     }
 
@@ -60,6 +70,7 @@ public class StoneCannonProjectileEntity extends Projectile {
     protected void readAdditionalSaveData(CompoundTag nbt) {
         super.readAdditionalSaveData(nbt);
         setChargeLevel(nbt.getInt("ChargeLevel"));
+        this.allowTerrainDamage = !nbt.contains("AllowTerrainDamage") || nbt.getBoolean("AllowTerrainDamage");
         this.tickCount = nbt.getInt("Age");
     }
 

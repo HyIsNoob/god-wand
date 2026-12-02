@@ -120,8 +120,9 @@ public final class GodWandGeometry {
     }
 
     private static Matrix4f deferredView;
-    /** Fabric queues geometry inside the level pass; Iris' final pass would overwrite it, so draw after the level finishes. */
+    /** Queues geometry inside the level pass; Iris' final pass would overwrite it, so draw after the level finishes. */
     public static void deferFlush() { deferredView = new Matrix4f(RenderSystem.getModelViewMatrix()); }
+    public static void deferFlush(org.joml.Matrix4fc view) { deferredView = new Matrix4f(view); }
     public static void flushDeferred() {
         if (deferredView == null) return;
         var view = deferredView;
@@ -140,6 +141,7 @@ public final class GodWandGeometry {
                 var state = draw.mesh.drawState();
                 var vertices = device.createBuffer(() -> "God Wand frame geometry", GpuBuffer.USAGE_VERTEX, draw.mesh.vertexBuffer());
                 try {
+                    var sampled = draw.key.texture ? client.getTextureManager().getTexture(Objects.requireNonNull(draw.texture)) : null;
                     var sequential = RenderSystem.getSequentialBuffer(state.mode());
                     var indices = sequential.getBuffer(state.indexCount());
                     var transforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(view), draw.color, new org.joml.Vector3f(), new Matrix4f());
@@ -149,8 +151,7 @@ public final class GodWandGeometry {
                         pass.setUniform("Projection", RenderSystem.getProjectionMatrixBuffer());
                         pass.setUniform("DynamicTransforms", transforms);
                         if (draw.key.bluered || draw.key.dominion) pass.setUniform("Globals", RenderSystem.getGlobalSettingsUniform());
-                        if (draw.key.texture) {
-                            var sampled = client.getTextureManager().getTexture(Objects.requireNonNull(draw.texture));
+                        if (sampled != null) {
                             pass.bindTexture("Sampler0", sampled.getTextureView(), sampled.getSampler());
                         }
                         pass.setVertexBuffer(0, vertices);

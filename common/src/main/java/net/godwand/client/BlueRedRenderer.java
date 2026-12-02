@@ -49,6 +49,9 @@ public final class BlueRedRenderer {
     private static final List<Flight> FLIGHTS = new ArrayList<>();
     /** Whether a Red is in flight (used by the QA probe to time its side camera). */
     static boolean anyFlight() { return !FLIGHTS.isEmpty(); }
+    public static boolean hasActiveBlue(int entityId) { BlueView v = BLUES.get(entityId); return v != null && v.goneAt < 0; }
+    public static boolean isChargingRed(int entityId) { return CHARGES.containsKey(entityId); }
+    public static boolean isChargingShot(int entityId) { ShotView s = SHOTS.get(entityId); return s != null && s.fired < 0 && s.ended < 0; }
     private static final List<Burst> BURSTS = new ArrayList<>();
     private static final List<Burst> FIZZLES = new ArrayList<>();
     private static final List<Small> SMALLS = new ArrayList<>();
@@ -71,8 +74,8 @@ public final class BlueRedRenderer {
                 else v.prev = drawn(v, 1);
                 v.trail.addLast(v.pos == null ? at : v.pos); v.trailAt.addLast(clock);
                 while (v.trail.size() > 16) { v.trail.removeFirst(); v.trailAt.removeFirst(); }
-                // The server sends every tick while Blue moves and every other tick when it is still: blend over the real gap, adding no lag.
-                v.gap = Math.max(1, Math.min(2, clock - v.at)); v.pos = at; v.at = clock;
+                // The server sends every tick while Blue moves and every other tick when it is still: blend over the real gap (up to 8 ticks under lag).
+                v.gap = Math.max(1, Math.min(8, clock - v.at)); v.pos = at; v.at = clock;
                 BlueState state = BlueState.values()[p.state()];
                 if (state != BlueState.CHARGING && v.readyAt < 0) {
                     v.readyAt = clock;
@@ -307,7 +310,8 @@ public final class BlueRedRenderer {
             if (v.goneAt >= 0 || v.pos == null) continue;
             Vec3 c = v.own != null ? v.own : v.pos;
             double r = BlueRedVisual.blueRadius(v.state, clock - v.born);
-            for (int i = 0; i < (v.state == BlueState.CHARGING ? 4 : 6); i++) {
+            int emitCount = v.state == BlueState.CHARGING ? 2 : 3;
+            for (int i = 0; i < emitCount && v.puffs.size() < 36; i++) {
                 Vec3 d = randomDir();
                 v.puffs.add(new BlueRedDraw.Puff(c.add(d.scale(r * .75)), d.scale(.03 + .03 * RANDOM.nextDouble()), clock, RANDOM.nextInt(100000)));
             }
@@ -377,7 +381,7 @@ public final class BlueRedRenderer {
         }
     }
 
-    public static void reset() { BlueRedSounds.reset(); SHOTS.clear(); SMALLS.clear(); PULLED.clear(); AFTERMATHS.clear(); BLUES.clear(); CHARGES.clear(); FLIGHTS.clear(); BURSTS.clear(); FIZZLES.clear(); PURPLES.clear(); IMPACTS.clear(); clock = 0; }
+    public static void reset() { BlueRedSounds.reset(); SHOTS.clear(); SMALLS.clear(); PULLED.clear(); AFTERMATHS.clear(); BLUES.clear(); CHARGES.clear(); FLIGHTS.clear(); BURSTS.clear(); FIZZLES.clear(); PURPLES.clear(); IMPACTS.clear(); deferred = null; overlay = null; bloom = null; clock = 0; }
 
     private static void detonated(Vec3 at) {
         var me = Minecraft.getInstance().player;
@@ -603,6 +607,33 @@ public final class BlueRedRenderer {
 
     private record Deferred(Matrix4f pose, Matrix4f modelView, Matrix4f projection, Camera camera, float partial) {}
     private static Deferred deferred;
+
+    public static boolean hasActiveVisuals() {
+        return !(BLUES.isEmpty() && CHARGES.isEmpty() && FLIGHTS.isEmpty() && BURSTS.isEmpty() && FIZZLES.isEmpty()
+                && PURPLES.isEmpty() && AFTERMATHS.isEmpty() && SMALLS.isEmpty() && SHOTS.isEmpty() && IMPACTS.isEmpty());
+    }
+
+    public static boolean shaderPackDeferred() {
+        return AtomicPostFx.shaderPackActive() || Boolean.getBoolean("godwand.fuga.qa.defer");
+    }
+
+    /** Captures Blue/Red/Purple during the translucent world pass under a shaderpack (same stage as Fuga/Gate/SwordRain/Dominion)
+     *  so Iris/Oculus late AFTER_LEVEL transitions cannot perturb its matrices or frame pacing. */
+    public static boolean deferForShaderPack(PoseStack pose, Matrix4f modelView, Matrix4f projection, Camera camera, float partial) {
+        if (!shaderPackDeferred()) return false;
+        if (!hasActiveVisuals()) {
+            deferred = null;
+            overlay = null;
+            bloom = null;
+            return true;
+        }
+        float m11 = projection.m11();
+        if (m11 > 1e-3f) barsTan = 1 / m11;
+        overlay = new Overlay(new Matrix4f(pose.last().pose()), camera, partial);
+        planBloom(pose, camera, partial);
+        deferred = new Deferred(new Matrix4f(pose.last().pose()), new Matrix4f(modelView), new Matrix4f(projection), camera, partial);
+        return true;
+    }
 
     private static void draw(PoseStack pose, Camera camera, float partial) {
         if (BLUES.isEmpty() && CHARGES.isEmpty() && FLIGHTS.isEmpty() && BURSTS.isEmpty() && FIZZLES.isEmpty() && PURPLES.isEmpty() && AFTERMATHS.isEmpty() && SMALLS.isEmpty() && SHOTS.isEmpty() && IMPACTS.isEmpty()) return;

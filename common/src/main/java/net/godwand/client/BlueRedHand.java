@@ -27,10 +27,12 @@ public final class BlueRedHand {
         return s.getItem() instanceof GodWandItem && GodWandItem.getSkillMode(s) == GodWandItem.MODE_BLUE_RED;
     }
 
-    /** First person shows the bare hand instead of the wand: Purple's mode, and Fuga's (owner, 2026-11-20), whose wand is put away too. */
+    /** First person shows the bare hand instead of the wand: always when WandSkin.FIST is chosen, or for Purple, Fuga, and Sword Rain when bareHand is on. */
     public static boolean bareHand(Player p) {
         var s = p.getMainHandItem();
-        if (!GodWandConfig.CLIENT.bareHand || !(s.getItem() instanceof GodWandItem)) return false;
+        if (!(s.getItem() instanceof GodWandItem)) return false;
+        if (GodWandConfig.CLIENT.wandSkin == net.godwand.config.WandSkin.FIST) return true;
+        if (!GodWandConfig.CLIENT.bareHand) return false;
         int mode = GodWandItem.getSkillMode(s);
         return mode == GodWandItem.MODE_BLUE_RED || mode == GodWandItem.MODE_FUGA || mode == GodWandItem.MODE_SWORD_RAIN;
     }
@@ -108,7 +110,7 @@ public final class BlueRedHand {
 
     /** Third person: while Blue or Red is held, the main arm points where they look (Red a little lower, drawn in); the shot snaps it out. */
     public static void thirdPerson(LivingEntity e, float partial, ModelPart rightArm, ModelPart leftArm, ModelPart head) {
-        if (!(e instanceof Player p) || !holds(p)) return;
+        if (!(e instanceof Player p) || !holds(p) || net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPose(e)) return;
         Motion m = motion(e.getId(), partial);
         double w = Math.min(1, Math.max(m.blue(), m.red()) + m.punch());
         if (w < 1e-3) return;

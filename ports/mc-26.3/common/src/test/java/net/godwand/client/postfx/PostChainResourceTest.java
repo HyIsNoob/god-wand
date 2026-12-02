@@ -60,10 +60,10 @@ public class PostChainResourceTest {
 
     private static void verify(Path base) throws Exception {
         int blocks = 0;
-        for (String name : List.of("godwand_atomic", "godwand_nova", "godwand_impact")) {
+        for (String name : List.of("godwand_atomic", "godwand_nova", "godwand_impact", "godwand_gate")) {
             var json = JsonParser.parseString(Files.readString(base.resolve("post_effect/" + name + ".json"))).getAsJsonObject();
             var config = PostChainConfig.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
-            require(config.passes().size() == (name.equals("godwand_impact") ? 2 : name.equals("godwand_atomic") ? 6 : 5), "pass count");
+            require(config.passes().size() == (name.equals("godwand_impact") ? 2 : name.equals("godwand_atomic") ? 6 : name.equals("godwand_gate") ? 7 : 5), "pass count");
             require(PostChain.getReferencedExternalTargets(config).equals(Set.of(PostChain.MAIN_TARGET_ID)), "external targets");
             for (int i = 0; i < config.passes().size(); i++) {
                 var pass = config.passes().get(i);
@@ -96,7 +96,7 @@ public class PostChainResourceTest {
             }
             System.out.println(name + ": CODEC, topology, sampler and std140 layouts passed");
         }
-        require(blocks == 12, "uniform block count");
+        require(blocks == 18, "uniform block count");
         System.out.println(blocks + " uniform blocks verified");
     }
 

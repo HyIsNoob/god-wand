@@ -36,4 +36,86 @@ class TerrainOptionsTest {
             assertFalse(BlockDominionManager.canModifyTerrain());
         } finally {GodWandConfig.SERVER=previous;}
     }
+
+    @Test void swordRainFinisherRespectsTerrainDamageFlag() throws Exception {
+        var previous = GodWandConfig.SERVER;
+        try {
+            GodWandConfig.SERVER = new GodWandConfig.Server();
+            GodWandConfig.SERVER.terrainDamage = false;
+            GodWandConfig.SERVER.swordTerrainDamage = true;
+
+            var digField = SwordRainManager.class.getDeclaredField("DIG");
+            digField.setAccessible(true);
+            var digMap = (java.util.Map<?, ?>) digField.get(null);
+            var scorchField = SwordRainManager.class.getDeclaredField("SCORCH");
+            scorchField.setAccessible(true);
+            var scorchList = (java.util.List<?>) scorchField.get(null);
+            digMap.clear();
+            scorchList.clear();
+
+            // Build a mock task whose finisher hits at (0, 64, 0) with terrainDamage = false
+            var taskClass = Class.forName("net.godwand.skill.SwordRainManager$Task");
+            var unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+            unsafeField.setAccessible(true);
+            var unsafe = (sun.misc.Unsafe) unsafeField.get(null);
+            Object task = unsafe.allocateInstance(taskClass);
+
+            var world = org.mockito.Mockito.mock(net.minecraft.server.level.ServerLevel.class);
+            var sources = org.mockito.Mockito.mock(net.minecraft.world.damagesource.DamageSources.class);
+            org.mockito.Mockito.when(world.damageSources()).thenReturn(sources);
+            org.mockito.Mockito.when(world.getEntitiesOfClass(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn(java.util.List.of());
+            org.mockito.Mockito.when(world.getGameTime()).thenReturn(200L);
+
+            for (String[] pair : new String[][]{{"world"}, {"anchor"}, {"finisher"}}) {
+                var f = taskClass.getDeclaredField(pair[0]);
+                f.setAccessible(true);
+                if (pair[0].equals("world")) f.set(task, world);
+                else f.set(task, new Vec3(0, 64, 0));
+            }
+            var oldSender = SwordRainManager.sender;
+            SwordRainManager.sender = (lvl, pos, payload) -> {};
+            try {
+                var impact = SwordRainManager.class.getDeclaredMethod("impact", taskClass);
+                impact.setAccessible(true);
+                impact.invoke(null, task);
+                assertTrue(digMap.isEmpty(), "Sword Rain finisher must not queue crater blocks when terrainDamage=false");
+                assertTrue(scorchList.isEmpty(), "Sword Rain finisher must not queue scorch when terrainDamage=false");
+
+                // Also verify skill-specific swordTerrainDamage=false with master terrainDamage=true
+                GodWandConfig.SERVER.terrainDamage = true;
+                GodWandConfig.SERVER.swordTerrainDamage = false;
+                impact.invoke(null, task);
+                assertTrue(digMap.isEmpty(), "Sword Rain finisher must not queue crater blocks when swordTerrainDamage=false");
+                assertTrue(scorchList.isEmpty(), "Sword Rain finisher must not queue scorch when swordTerrainDamage=false");
+            } finally {
+                SwordRainManager.sender = oldSender;
+                digMap.clear();
+                scorchList.clear();
+            }
+        } finally {
+            GodWandConfig.SERVER = previous;
+        }
+    }
+
+    @Test void singularityAndRecipeReflectFollowupRules() throws Exception {
+        var previous = GodWandConfig.SERVER;
+        try {
+            GodWandConfig.SERVER = new GodWandConfig.Server();
+            GodWandConfig.SERVER.terrainDamage = false;
+            var task = new ShockwaveSlicer.SingularityTask(null, BlockPos.ZERO, 6.0, Vec3.ZERO);
+            assertTrue(task.visualOnly, "Singularity must enter visual-only clone mode when terrainDamage=false");
+
+            GodWandConfig.SERVER.terrainDamage = true;
+            var liveTask = new ShockwaveSlicer.SingularityTask(null, BlockPos.ZERO, 6.0, Vec3.ZERO);
+            assertFalse(liveTask.visualOnly, "Singularity uses real block displacement when terrainDamage=true");
+
+            try (var in = TerrainOptionsTest.class.getResourceAsStream("/data/godwand/recipe/god_wand.json")) {
+                assertNotNull(in, "God Wand recipe must exist on classpath");
+                String recipe = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                assertTrue(recipe.contains("minecraft:dragon_egg"), "God Wand crafting recipe must include Dragon Egg");
+            }
+        } finally {
+            GodWandConfig.SERVER = previous;
+        }
+    }
 }

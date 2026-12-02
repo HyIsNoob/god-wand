@@ -46,7 +46,7 @@ class NeoForgeNativePortTest {
             boolean cameraView=false,flush=false;
             for(var element:method.code().orElseThrow()) if(element instanceof InvokeInstruction call) {
                 if(call.name().equalsString("getModelViewMatrix"))cameraView=true;
-                if(call.name().equalsString("flush")) {
+                if(call.name().equalsString("deferFlush")||call.name().equalsString("flush")) {
                     assertEquals("(Lorg/joml/Matrix4fc;)V",call.type().stringValue());
                     assertTrue(cameraView);flush=true;
                 }

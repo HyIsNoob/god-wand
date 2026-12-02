@@ -3,6 +3,7 @@ package net.godwand.client;
 import net.godwand.item.GodWandItem;
 import net.godwand.network.BlockDominionInputPayload;
 import net.godwand.platform.Services;
+import net.godwand.skill.BlockDominionManager;
 import net.godwand.skill.BlockDominionRules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -21,6 +22,8 @@ import net.minecraft.world.phys.Vec3;
 public final class BlockDominionInput {
     private static boolean suppressHoldUntilRelease;
     private static int holdCooldown;
+    private static boolean prevAttackDown;
+    private static boolean attackHandledThisTick;
 
     private static boolean prevJumpDown;
     private static int jumpTapWindow;
@@ -50,10 +53,29 @@ public final class BlockDominionInput {
                 && GodWandItem.getSkillMode(player.getMainHandItem()) == GodWandItem.MODE_BLOCK_DOMINION;
     }
 
+    /** True when either main hand or offhand holds God Wand on Block Dominion (for non-combat mobility like Sky Pillar). */
+    public static boolean holdsDominionWand(Player player) {
+        if (player == null || player.isSpectator()) return false;
+        if (player.getMainHandItem().getItem() instanceof GodWandItem
+                && GodWandItem.getSkillMode(player.getMainHandItem()) == GodWandItem.MODE_BLOCK_DOMINION) {
+            return true;
+        }
+        return player.getOffhandItem().getItem() instanceof GodWandItem
+                && GodWandItem.getSkillMode(player.getOffhandItem()) == GodWandItem.MODE_BLOCK_DOMINION;
+    }
+
+    private static boolean inputJump(LocalPlayer player) { return player.input != null && player.input.jumping; }
+    private static boolean inputShift(LocalPlayer player) { return player.input != null && player.input.shiftKeyDown; }
+    private static float inputForward(LocalPlayer player) { return player.input == null ? 0f : player.input.forwardImpulse; }
+    private static float inputLeft(LocalPlayer player) { return player.input == null ? 0f : player.input.leftImpulse; }
+
     /** Called from Minecraft.startAttack when eligible; always consumes left-click so blocks are never broken. */
     public static void onStartAttack(Minecraft client) {
         if (client == null || client.player == null || client.getConnection() == null) return;
-        if (client.player.isShiftKeyDown()) {
+        attackHandledThisTick = true;
+        boolean sneaking = client.player.isShiftKeyDown() || client.player.isCrouching()
+                || client.options.keyShift.isDown() || inputShift(client.player);
+        if (sneaking) {
             suppressHoldUntilRelease = true;
             holdCooldown = BlockDominionRules.HOLD_PICKUP_INTERVAL;
             Services.NETWORK.sendToServer(new BlockDominionInputPayload(
@@ -131,12 +153,24 @@ public final class BlockDominionInput {
         tickMobility(client, player, inGui);
 
         boolean attackDown = client.options.keyAttack.isDown() || BlueRedInput.attackHeld;
+        boolean freshAttack = attackDown && !prevAttackDown;
+        prevAttackDown = attackDown;
+        boolean handledStartAttack = attackHandledThisTick;
+        attackHandledThisTick = false;
+
         if (!attackDown || inGui || !eligible(player)) {
             suppressHoldUntilRelease = false;
             holdCooldown = 0;
             return;
         }
-        if (suppressHoldUntilRelease || player.isShiftKeyDown()) return;
+        if (freshAttack && !handledStartAttack) {
+            onStartAttack(client);
+            attackHandledThisTick = false;
+            return;
+        }
+        boolean sneaking = player.isShiftKeyDown() || player.isCrouching()
+                || client.options.keyShift.isDown() || inputShift(player);
+        if (suppressHoldUntilRelease || sneaking) return;
         if (holdCooldown > 0) {
             holdCooldown--;
             return;
@@ -149,8 +183,8 @@ public final class BlockDominionInput {
     }
 
     private static void tickMobility(Minecraft client, LocalPlayer player, boolean inGui) {
-        boolean jumpDown = !inGui && client.options.keyJump.isDown();
-        boolean shiftDown = !inGui && client.options.keyShift.isDown();
+        boolean jumpDown = !inGui && (client.options.keyJump.isDown() || inputJump(player));
+        boolean shiftDown = !inGui && (client.options.keyShift.isDown() || inputShift(player) || player.isShiftKeyDown());
         boolean freshJump = jumpDown && !prevJumpDown;
         boolean freshShift = shiftDown && !prevShiftDown;
         prevJumpDown = jumpDown;
@@ -167,8 +201,8 @@ public final class BlockDominionInput {
         boolean hasPillar = pillar != null;
         int pillarBlocks = BlockDominionRenderer.localPillarBlockCount();
 
-        // Double-tap Shift on the ground raises, stops, or recalls the temporary Sky Pillar (up to 48 blocks)!
-        if (freshShift && !localFlying && localManual && eligible(player)
+        // Double-tap Shift raises, stops, or recalls the temporary Sky Pillar (works in main hand OR offhand)!
+        if (freshShift && !localFlying && localManual && (holdsDominionWand(player) || hasPillar)
                 && !BlockDominionRenderer.isLocalVolleyCharging()
                 && (hasPillar || localBlocks >= BlockDominionRules.PILLAR_MIN_BLOCKS)) {
             if (shiftTapWindow > 0) {
@@ -176,7 +210,7 @@ public final class BlockDominionInput {
                 Services.NETWORK.sendToServer(new BlockDominionInputPayload(
                         BlockDominionInputPayload.ACTION_TOGGLE_PILLAR, BlockPos.ZERO));
             } else {
-                shiftTapWindow = 8;
+                shiftTapWindow = 10;
             }
         }
 
@@ -198,8 +232,10 @@ public final class BlockDominionInput {
                 wasLocalOnPillar = false;
                 Services.NETWORK.sendToServer(new BlockDominionInputPayload(
                         BlockDominionInputPayload.ACTION_TOGGLE_FLIGHT, BlockPos.ZERO));
-                if (!localFlying && player.getAbilities().flying) {
-                    player.getAbilities().flying = false;
+                if (!localFlying) {
+                    if (player.getAbilities().flying) player.getAbilities().flying = false;
+                    if (player.isFallFlying()) player.stopFallFlying();
+                    BlockDominionManager.setClientElytraSuppressed(player.getId());
                 }
             } else if (hasPillar && !localFlying) {
                 double dx = player.getX() - pillar[0];
@@ -213,12 +249,12 @@ public final class BlockDominionInput {
                     Vec3 cur = player.getDeltaMovement();
                     player.setDeltaMovement(cur.x, Math.max(0.66, cur.y), cur.z);
                     wasLocalOnPillar = false;
-                    jumpTapWindow = 9;
+                    jumpTapWindow = 10;
                 } else if (canToggleWings) {
-                    jumpTapWindow = 8;
+                    jumpTapWindow = 10;
                 }
             } else if (canToggleWings) {
-                jumpTapWindow = 8;
+                jumpTapWindow = 10;
             }
         }
 
@@ -230,10 +266,20 @@ public final class BlockDominionInput {
             if (player.getAbilities().flying) {
                 player.getAbilities().flying = false;
             }
-            int fwd = inGui ? 0 : (client.options.keyUp.isDown() ? 1 : 0) - (client.options.keyDown.isDown() ? 1 : 0);
-            int strafe = inGui ? 0 : (client.options.keyRight.isDown() ? 1 : 0) - (client.options.keyLeft.isDown() ? 1 : 0);
+            BlockDominionManager.setClientPerchedOnPillar(-1);
+            BlockDominionManager.setClientElytraSuppressed(player.getId());
+            if (player.isFallFlying()) {
+                player.stopFallFlying();
+            }
+            int keyFwd = (client.options.keyUp.isDown() ? 1 : 0) - (client.options.keyDown.isDown() ? 1 : 0);
+            float stickFwd = inputForward(player);
+            int fwd = inGui ? 0 : (keyFwd != 0 ? keyFwd : (stickFwd > 0.2f ? 1 : (stickFwd < -0.2f ? -1 : 0)));
+            int keyStrafe = (client.options.keyRight.isDown() ? 1 : 0) - (client.options.keyLeft.isDown() ? 1 : 0);
+            float stickLeft = inputLeft(player);
+            int strafe = inGui ? 0 : (keyStrafe != 0 ? keyStrafe : (stickLeft < -0.2f ? 1 : (stickLeft > 0.2f ? -1 : 0)));
+            boolean useDown = !inGui && (client.options.keyUse.isDown() || player.isUsingItem());
             boolean chargingOrbital = BlockDominionRenderer.isLocalVolleyCharging()
-                    || (!inGui && shiftDown && client.options.keyUse.isDown() && eligible(player));
+                    || (!inGui && shiftDown && useDown && eligible(player));
             int vert = inGui ? 0 : (jumpDown ? 1 : 0) - (shiftDown && !chargingOrbital ? 1 : 0);
             boolean sprintDown = !inGui && (client.options.keySprint.isDown() || player.isSprinting());
             boolean boost = !chargingOrbital && (localGlide
@@ -277,6 +323,14 @@ public final class BlockDominionInput {
             player.setNoGravity(false);
         }
 
+        boolean inCutsceneLock = AtomicCinematic.movementLocked()
+                || FugaCinematic.movementLocked()
+                || SilentGateCinematic.movementLocked()
+                || SwordRainCinematic.movementLocked()
+                || PurpleCinematic.movementLocked();
+        boolean perchedOnPillar = false;
+        boolean onPillar = false;
+
         if (hasPillar) {
             double bx = pillar[0], by = pillar[1], bz = pillar[2], h = pillar[3];
             boolean rising = pillar[4] > 0.5;
@@ -298,16 +352,31 @@ public final class BlockDominionInput {
                 }
                 player.setDeltaMovement(pullX, blocked ? 0.0 : BlockDominionRules.PILLAR_RISE_SPEED, pullZ);
                 wasLocalOnPillar = true;
-            } else if (!rising && horizSq <= 0.95 * 0.95 && player.getY() >= topY - 1.15 && player.getY() <= topY + 0.65) {
+                onPillar = true;
+            } else if (!rising && horizSq <= 1.25 * 1.25 && player.getY() >= topY - 1.15 && player.getY() <= topY + 0.65) {
                 player.fallDistance = 0.0f;
                 if (player.getY() <= topY + 0.08) {
-                    if (player.getY() < topY) {
-                        player.setPos(player.getX(), topY, player.getZ());
+                    double targetX = player.getX();
+                    double targetZ = player.getZ();
+                    if (shiftDown && horizSq > 0.72 * 0.72) {
+                        double scale = 0.72 / Math.sqrt(horizSq);
+                        targetX = bx + dx * scale;
+                        targetZ = bz + dz * scale;
+                    }
+                    if (player.getY() < topY || targetX != player.getX() || targetZ != player.getZ()) {
+                        player.setPos(targetX, Math.max(topY, player.getY()), targetZ);
                     }
                     player.setNoGravity(true);
+                    player.setOnGround(true);
                     Vec3 cur = player.getDeltaMovement();
-                    player.setDeltaMovement(cur.x, Math.max(0.0, cur.y), cur.z);
+                    if (player.hurtTime > 0) {
+                        player.setDeltaMovement(cur.x * 0.15 + (bx - player.getX()) * 0.25, Math.max(0.0, cur.y), cur.z * 0.15 + (bz - player.getZ()) * 0.25);
+                    } else {
+                        player.setDeltaMovement(cur.x, Math.max(0.0, cur.y), cur.z);
+                    }
                     wasLocalOnPillar = true;
+                    perchedOnPillar = true;
+                    onPillar = true;
                 } else if (wasLocalOnPillar) {
                     wasLocalOnPillar = false;
                     player.setNoGravity(false);
@@ -320,11 +389,20 @@ public final class BlockDominionInput {
             wasLocalOnPillar = false;
             player.setNoGravity(false);
         }
+
+        BlockDominionManager.setClientPerchedOnPillar(perchedOnPillar ? player.getId() : -1);
+        boolean suppressElytra = onPillar || inCutsceneLock;
+        BlockDominionManager.setClientElytraSuppressed(suppressElytra ? player.getId() : -1);
+        if (suppressElytra && player.isFallFlying()) {
+            player.stopFallFlying();
+        }
     }
 
     public static void reset() {
         suppressHoldUntilRelease = false;
         holdCooldown = 0;
+        prevAttackDown = false;
+        attackHandledThisTick = false;
         prevJumpDown = false;
         jumpTapWindow = 0;
         prevShiftDown = false;
@@ -337,5 +415,7 @@ public final class BlockDominionInput {
         localFlightVel = Vec3.ZERO;
         wasLocalFlying = false;
         wasLocalOnPillar = false;
+        BlockDominionManager.setClientPerchedOnPillar(-1);
+        BlockDominionManager.setClientElytraSuppressed(-1);
     }
 }

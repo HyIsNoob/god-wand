@@ -369,6 +369,8 @@ public final class BlueRedManager {
         BLUES.remove(blue);
         BlueEater.retireAll(blue.eaten);
         Vec3 sky = blue.pos.add(0, BlueRedRules.PURPLE_LIFT, 0);
+        if (blue.owner.isFallFlying()) blue.owner.stopFallFlying();
+        if (shooter != blue.owner && shooter.isFallFlying()) shooter.stopFallFlying();
         PURPLES.add(new Purple(level, sky, blue.owner, shooter));
         BlueEater.prepare(GodWandConfig.SERVER.purpleRadius);
         send(level, sky, new BlueRedPayload(BlueRedPayload.PURPLE, blue.owner.getId(), shooter.getId(), 0, sky.x, sky.y, sky.z, 0, 0, 0, 0));
@@ -396,6 +398,10 @@ public final class BlueRedManager {
     private static int tickPurple(Purple p, int budget, long deadline) {
         var cfg = GodWandConfig.SERVER;
         p.age++;
+        if (p.age < BlueRedRules.PURPLE_CINEMATIC) {
+            if (p.owner.isFallFlying()) p.owner.stopFallFlying();
+            if (p.shooter != p.owner && p.shooter.isFallFlying()) p.shooter.stopFallFlying();
+        }
         if (p.age == BlueRedRules.PURPLE_DETONATE) detonate(p);
         int used = 0;
         for (int k = 0; k < BlueRedRules.PURPLE_STRIKES; k++) if (p.age == BlueRedRules.strikeTick(k) && p.level.getChunkSource() != null) {

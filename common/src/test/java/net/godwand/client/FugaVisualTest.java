@@ -59,6 +59,17 @@ class FugaVisualTest {
         Mesh invalid=new Mesh(); FugaRenderer.emit(invalid,new Matrix4f(),frame(1,Double.NaN),Vec3.ZERO);
         assertTrue(invalid.vertices.isEmpty());
     }
+    @Test void vortexSkipsGeometryThatRoundsToZeroOpacity() {
+        Vec3 base = new Vec3(2, 0, 4);
+        Mesh invisible = new Mesh();
+        FugaRenderer.vortex(invisible, new Matrix4f(), base, 0, FugaPose.CLAP + 4.2, .001, 1);
+        assertTrue(invisible.vertices.isEmpty(), "Do not upload any part of the vortex while every vertex is transparent");
+
+        Mesh visible = new Mesh();
+        FugaRenderer.vortex(visible, new Matrix4f(), base, 0, FugaPose.CLAP + 10, .5, 1);
+        assertTrue(visible.vertices.stream().anyMatch(vertex -> vertex[6] > 0), "Visible fire still draws");
+    }
+
     @Test void arrowIsStraightClampedAndLeavesALongAfterimage() {
         assertEquals(net.godwand.skill.FugaSequence.flightDistance(20),frame(1,20).arrowPosition().z,1e-9);
         assertEquals(new Vec3(0,0,160),frame(1,100).arrowPosition());

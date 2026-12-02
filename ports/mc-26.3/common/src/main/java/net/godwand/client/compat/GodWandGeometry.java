@@ -124,8 +124,9 @@ public final class GodWandGeometry {
     }
 
     private static Matrix4f deferredView;
-    /** Fabric queues geometry inside the level pass; Iris' final pass would overwrite it, so draw after the level finishes. */
+    /** Queues geometry inside the level pass; Iris' final pass would overwrite it, so draw after the level finishes. */
     public static void deferFlush() { deferredView = new Matrix4f(RenderSystem.getModelViewMatrixCopy()); }
+    public static void deferFlush(org.joml.Matrix4fc view) { deferredView = new Matrix4f(view); }
     public static void flushDeferred() {
         if (deferredView == null) return;
         var view = deferredView;
@@ -143,12 +144,19 @@ public final class GodWandGeometry {
         var upload = org.lwjgl.system.MemoryUtil.memAlloc(byteCount);
         GpuBuffer vertices = null;
         try {
+            // Resolve/upload all lazy textures before opening a RenderPearl encoder/pass (writeToTexture forbids an active render pass).
+            var textures = new net.minecraft.client.renderer.texture.AbstractTexture[PENDING.size()];
+            for (int i = 0; i < PENDING.size(); i++) {
+                Draw draw = PENDING.get(i);
+                if (draw.key.texture) textures[i] = client.getTextureManager().getTexture(Objects.requireNonNull(draw.texture));
+            }
             for (Draw draw : PENDING) upload.put(draw.mesh.vertexBuffer());
             upload.flip();
             vertices = device.createBuffer(() -> "God Wand frame geometry", GpuBuffer.USAGE_VERTEX, upload);
             var encoder = device.createCommandEncoder();
             long offset = 0;
-            for (Draw draw : PENDING) {
+            for (int i = 0; i < PENDING.size(); i++) {
+                Draw draw = PENDING.get(i);
                 var state = draw.mesh.drawState();
                 int size = state.vertexCount() * state.format().getVertexSize();
                 var sequential = RenderSystem.getSequentialBuffer(state.primitiveTopology());
@@ -161,7 +169,7 @@ public final class GodWandGeometry {
                     pass.setUniform("DynamicTransforms",transforms);
                     if (draw.key.bluered || draw.key.dominion) pass.setUniform("Globals", RenderSystem.getGlobalSettingsUniform());
                     if (draw.key.texture) {
-                        var sampled = client.getTextureManager().getTexture(Objects.requireNonNull(draw.texture));
+                        var sampled = textures[i];
                         pass.setUniform("Sampler0",sampled.getTextureView(),sampled.getSampler());
                     }
                     pass.setVertexBuffer(0,vertices.slice(offset,size));

@@ -112,10 +112,12 @@ final class SwordRainDraw {
         double r = Math.toRadians(yaw);
         return new Vec3(-Math.sin(r) * .45, -1, Math.cos(r) * .45).normalize();
     }
-    /** Point where the caster stands this frame (hovering). */
+    /** Ceiling-clamped hover limit for the active local cast (updated from the client world each tick; defaults to HOVER in tests). */
+    static volatile double activeHoverLimit = HOVER;
+    /** Point where the caster stands this frame (hovering, clamped beneath any ceiling). */
     static Vec3 caster(Frame f) {
         double end = f.attackAge() >= DROP_AT ? f.attackAge() - DROP_AT : -1;
-        return f.anchor().add(0, hover(f.age(), end), 0);
+        return f.anchor().add(0, Math.min(hover(f.age(), end), activeHoverLimit), 0);
     }
     /** The picture's own clock through each blow of 開天 (owner, 2026-11-27: more weight): a hit-stop - all but frozen for a few ticks as the blade
      *  goes in (the camera still shaking), then running at double speed until it has caught the true time again. Only what is drawn waits; the
@@ -521,24 +523,38 @@ final class SwordRainDraw {
             Vec3 waiting = dir;
             for (int s = 0; starts != null && s < SHOTS; s++) {
                 int j = shotOf(twin, s, n);
+                int slot = i * SHOTS + s;
                 double c = f.attackAge() - starts[j];
-                Vec3 fly = shotDir(home, target, j, f.yaw());
                 // About to go: the sword in the portal swings round onto its own line.
-                if (c < 0) { if (c > -SWING) waiting = dir.scale(-c / SWING).add(fly.scale(1 + c / SWING)).normalize(); break; }
+                if (c < 0) {
+                    if (e.swords() && c > -SWING) {
+                        Vec3 fly = cachedShotDir(f, slot, j, home, target);
+                        waiting = dir.scale(-c / SWING).add(fly.scale(1 + c / SWING)).normalize();
+                    }
+                    break;
+                }
                 fired++;
                 if (e.glow() && c < 4 && home.distanceToSqr(e.eye) < 160 * 160)
                     e.sprite(home.add(dir.scale(1.5)), 2.2 + c * .8, .7 * (1 - c / 4) * out, c < 1 ? WHITE : CORE, GateAtlas.GLOW);  // the flash as it fires
-                double land = landingOf(f, j, home, fly, ground), path = (home.y - land) / -fly.y, T = fallTicks(path);
-                if (c < T) {
-                    Vec3 p = home.add(fly.scale(c / T * path));
-                    double dist = p.distanceTo(e.eye);
-                    if (e.swords()) {
-                        sword(e, p.subtract(fly.scale(SKY_SWORD / 2)), fly, SKY_SWORD, out, Math.min(c * 8, 30), i + s);  // a longer trail (owner, 2026-11-27: speed)
-                        e.near = Math.min(e.near, dist);
+                // The portal-only pass needs its firing schedule, never the sword's terrain intersection.
+                if (e.swords() || e.glow() || e.clouds()) {
+                    Vec3 fly = cachedShotDir(f, slot, j, home, target);
+                    double land = landingOf(f, slot, home, fly, ground), path = (home.y - land) / -fly.y, T = fallTicks(path);
+                    if (c < T) {
+                        Vec3 p = home.add(fly.scale(c / T * path));
+                        double dist = p.distanceTo(e.eye);
+                        if (e.swords()) {
+                            sword(e, p.subtract(fly.scale(SKY_SWORD / 2)), fly, SKY_SWORD, out, Math.min(c * 8, 30), i + s);
+                            e.near = Math.min(e.near, dist);
+                        } else if (e.glow()) {
+                            streak(e, p.add(fly.scale(SKY_SWORD / 2)), fly, Math.min(c * 9, 38), out, dist);
+                        } else if (e.clouds() && dist < 110) {
+                            trailSmoke(e, home, fly, path, T, c, out, i + s);
+                        }
+                    } else if (c - T < 7 && e.glow() && (j & 1) == 0) {
+                        strikeSparks(e, home.add(fly.scale(path)), fly, c - T, out, j);
                     }
-                    else if (e.glow()) streak(e, p.add(fly.scale(SKY_SWORD / 2)), fly, Math.min(c * 9, 38), out, dist);
-                    else if (e.clouds() && dist < 110) trailSmoke(e, home, fly, path, T, c, out, i + s);
-                } else if (c - T < 7 && e.glow() && (j & 1) == 0) strikeSparks(e, home.add(fly.scale(path)), fly, c - T, out, j);
+                }
                 held = HALF * smooth((c - 4) / (EMERGE_TICKS * .6));
             }
             // A6: the last sword leaves upward to join the others in the storm; then the portal closes.
@@ -592,18 +608,51 @@ final class SwordRainDraw {
         Vec3 v = view;
         return v != null && p.subtract(e.eye).dot(v) < -radius;
     }
-    /** Where shot j of this cast comes down, worked out once (it does not change) instead of every frame in every pass. */
-    private static long landCast = Long.MIN_VALUE;
-    private static double[] landCache = new double[0];
-    static double landingOf(Frame f, int j, Vec3 home, Vec3 fly, Ground ground) {
-        int total = f.skySwords() * SHOTS;
-        long key = f.startedAt() * 31 + f.casterId();
-        if (ground == null) return landing(home, fly, null, f.anchor().y);
-        if (key != landCast || landCache.length != total) { landCast = key; landCache = new double[total]; java.util.Arrays.fill(landCache, Double.NaN); }
-        if (j < 0 || j >= total) return landing(home, fly, ground, f.anchor().y);
-        double v = landCache[j];
-        if (Double.isNaN(v)) landCache[j] = v = landing(home, fly, ground, f.anchor().y);
-        return v;
+    /** The visible portal owns its trajectory, including halo portals that share a firing schedule. */
+    private static final Map<Integer, SkyCache> SKY_CACHE = new HashMap<>();
+
+    private static final class SkyCache {
+        final long startedAt;
+        final int skySwords;
+        final Vec3[] direction;
+        final double[] land;
+
+        SkyCache(Frame frame) {
+            startedAt = frame.startedAt();
+            skySwords = frame.skySwords();
+            int slots = (skySwords + SwordRainSequence.halo(skySwords).length) * SHOTS;
+            direction = new Vec3[slots];
+            land = new double[slots];
+            java.util.Arrays.fill(land, Double.NaN);
+        }
+    }
+
+    private static SkyCache skyCache(Frame frame) {
+        SkyCache cache = SKY_CACHE.get(frame.casterId());
+        if (cache == null || cache.startedAt != frame.startedAt() || cache.skySwords != frame.skySwords()) {
+            cache = new SkyCache(frame);
+            SKY_CACHE.put(frame.casterId(), cache);
+        }
+        return cache;
+    }
+
+    static void forgetSkyCache(int casterId) { SKY_CACHE.remove(casterId); }
+    static void clearSkyCache() { SKY_CACHE.clear(); }
+
+    private static Vec3 cachedShotDir(Frame frame, int slot, int shot, Vec3 home, Vec3 target) {
+        SkyCache cache = skyCache(frame);
+        Vec3 direction = cache.direction[slot];
+        if (direction == null) cache.direction[slot] = direction = shotDir(home, target, shot, frame.yaw());
+        return direction;
+    }
+
+    static double landingOf(Frame frame, int slot, Vec3 home, Vec3 direction, Ground ground) {
+        if (ground == null) return landing(home, direction, null, frame.anchor().y);
+        SkyCache cache = skyCache(frame);
+        if (slot < 0 || slot >= cache.land.length) return landing(home, direction, ground, frame.anchor().y);
+        double land = cache.land[slot];
+        if (Double.isNaN(land)) cache.land[slot] = land = landing(home, direction, ground, frame.anchor().y);
+        return land;
     }
 
     /** The light a flying sword drags (glow pass, added): a hot tapering streak from its point back along its line, and a glint on the point up close. */

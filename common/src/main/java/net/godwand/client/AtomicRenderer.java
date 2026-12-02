@@ -103,7 +103,21 @@ public final class AtomicRenderer {
         if (state.blast != null) sounds.stop(state.blast);
         if (state.heartbeatSound != null) sounds.stop(state.heartbeatSound);
     }
+    private record Clock(long startedAt, double offset) {}
+    private static final java.util.Map<Integer, Clock> CLOCKS = new java.util.LinkedHashMap<>();
+    private static long clientTicks;
+
+    static double steadyNow(int casterId, long startedAt, double gameNow, float partial) {
+        double local = clientTicks + partial;
+        double serverOffset = gameNow - local;
+        Clock prev = CLOCKS.get(casterId);
+        double offset = prev != null && prev.startedAt() == startedAt ? Math.max(prev.offset(), serverOffset) : serverOffset;
+        CLOCKS.put(casterId, new Clock(startedAt, offset));
+        return local + offset;
+    }
+
     public static void tick(Minecraft client) {
+        if (!client.isPaused()) clientTicks++;
         if (client.level != world || client.player == null) {
             // Only a real world change resets; with no Atomic yet seen, `world` stays null and this ran every tick,
             // closing the shared post chain each time (Fuga's shader flickered and rebuilt it, dropping frames).
@@ -146,7 +160,7 @@ public final class AtomicRenderer {
             var entity = world.getEntity(p.casterId());
             if (entity != null) center = entity.getPosition(delta);
         }
-        double now=world.getGameTime()+delta;
+        double now=steadyNow(p.casterId(), p.startedAt(), world.getGameTime()+delta, delta);
         float age=p.phase()==AtomicFxPayload.CHARGE?(float)Math.min(Math.max(0,now-p.startedAt()),AtomicSequence.CHARGE_TICKS)
                 :AtomicSequence.castAge(now,p.startedAt(),p.releasedAt());
         float waited=age>=AtomicSequence.WAIT_TICK?(float)Math.max(0,(p.releasedAt()<0?now:Math.min(now,p.releasedAt()))-p.startedAt()-AtomicSequence.WAIT_TICK):0;
@@ -223,7 +237,7 @@ public final class AtomicRenderer {
         scarHeightTick = Long.MIN_VALUE; SCAR_HEIGHTS.clear();
         for (State state : ACTIVE.values()) stop(state);
         for (State state : AUDIO_TAILS) stop(state);
-        AUDIO_TAILS.clear(); ACTIVE.clear(); SCARS.clear(); world = null;
+        AUDIO_TAILS.clear(); ACTIVE.clear(); CLOCKS.clear(); SCARS.clear(); world = null;
         AtomicCinematic.reset(); AtomicPostFx.reset();
     }
 

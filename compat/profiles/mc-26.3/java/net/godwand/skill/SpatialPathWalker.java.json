@@ -60,6 +60,10 @@
     {
       "before": "                                && state.getDestroySpeed(world, mutablePos) >= 0) {\n                            FallingBlockEntity loose = FallingBlockEntity.fall(world, mutablePos.immutable(), state);\n                            loose.setDeltaMovement(SpatialMath.pathLooseBlockVelocity(blockCenter, chestPos, lookDirHoriz));\n                            loose.hurtMarked = true;\n                        }\n                        continue;\n                    }\n",
       "after": "                                && state.getDestroySpeed(world, mutablePos) >= 0) {\n                            FallingBlockEntity loose = FallingBlockEntity.fall(world, mutablePos.immutable(), state);\n                            loose.setDeltaMovement(SpatialMath.pathLooseBlockVelocity(blockCenter, chestPos, lookDirHoriz));\n                            loose.syncVelocity = true;\n                        }\n                        continue;\n                    }\n"
+    },
+    {
+      "before": "    static boolean isInfinityBlockedEntityType(net.minecraft.world.entity.EntityType<?> type) {\n        return type == net.minecraft.world.entity.EntityType.GUARDIAN\n                || type == net.minecraft.world.entity.EntityType.ELDER_GUARDIAN\n                || type == net.minecraft.world.entity.EntityType.CREEPER\n                || type == net.minecraft.world.entity.EntityType.WARDEN;\n    }\n",
+      "after": "    static boolean isInfinityBlockedEntityType(net.minecraft.world.entity.EntityType<?> type) {\n        return type == net.minecraft.world.entity.EntityTypes.GUARDIAN\n                || type == net.minecraft.world.entity.EntityTypes.ELDER_GUARDIAN\n                || type == net.minecraft.world.entity.EntityTypes.CREEPER\n                || type == net.minecraft.world.entity.EntityTypes.WARDEN;\n    }\n"
     }
   ]
 }

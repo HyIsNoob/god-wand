@@ -152,8 +152,15 @@ public final class BlockDominionRules {
     public static boolean canPickUp(boolean isAir, boolean isFluid, boolean hasBlockEntity,
                                     float destroySpeed, boolean isDisplacedBySpatial, boolean isProtected,
                                     boolean isFullBlock) {
-        if (isAir || isFluid || hasBlockEntity || isDisplacedBySpatial || isProtected || !isFullBlock) return false;
-        return destroySpeed >= 0.0f;
+        return canPickUp(isAir, isFluid, hasBlockEntity, destroySpeed, isDisplacedBySpatial, isProtected, isFullBlock, false);
+    }
+
+    public static boolean canPickUp(boolean isAir, boolean isFluid, boolean hasBlockEntity,
+                                    float destroySpeed, boolean isDisplacedBySpatial, boolean isProtected,
+                                    boolean isFullBlock, boolean allowUnbreakable) {
+        if (isAir || isFluid || hasBlockEntity || isDisplacedBySpatial || !isFullBlock) return false;
+        if (allowUnbreakable) return true;
+        return !isProtected && destroySpeed >= 0.0f;
     }
 
     /**
@@ -246,6 +253,16 @@ public final class BlockDominionRules {
     public static double wingSlashHalfSpan(int blockCount) {
         if (blockCount < MIN_FLIGHT_BLOCKS) return 0.0;
         return 2.6 + Math.min(3.4, (blockCount - MIN_FLIGHT_BLOCKS) * 0.085);
+    }
+
+    /** True when a configured wing flight duration limit (> 0 ticks) has been reached. */
+    public static boolean wingFlightExpired(int elapsedTicks, int maxTicks) {
+        return maxTicks > 0 && elapsedTicks >= maxTicks;
+    }
+
+    /** True when slamming down from Block Wings (Meteor Dive or Hero Landing) should immediately trigger cooldown. */
+    public static boolean shouldStartLandingCooldown(boolean enabled, boolean meteorImpact, boolean heroLand) {
+        return enabled && (meteorImpact || heroLand);
     }
 
     /** High-speed flyby slash damage dealt to targets clipped by the sculpted Block Wings. */

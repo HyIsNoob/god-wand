@@ -61,4 +61,38 @@ class SilentGateRecordTest {
         }
         assertTrue(checked > 100_000, "too little geometry compared: " + checked);
     }
+
+    @Test void steadyNowNeverRewindsOnServerTimeSetback() {
+        SilentGateRenderer.reset();
+        assertEquals(200.0, SilentGateRenderer.steadyNow(1, 100L, 200.0, 0f), 1e-9);
+        // Interleaved render (partial > 0) and tick/HUD/FOV (partial = 0) calls within the same tick must NEVER ratchet or speed up time.
+        assertEquals(200.85, SilentGateRenderer.steadyNow(1, 100L, 200.85, 0.85f), 1e-6);
+        assertEquals(200.0, SilentGateRenderer.steadyNow(1, 100L, 200.0, 0f), 1e-6);
+        assertEquals(200.90, SilentGateRenderer.steadyNow(1, 100L, 200.90, 0.90f), 1e-6);
+        assertEquals(200.0, SilentGateRenderer.steadyNow(1, 100L, 200.0, 0f), 1e-6);
+        assertEquals(200.95, SilentGateRenderer.steadyNow(1, 100L, 200.95, 0.95f), 1e-6);
+        // Same guarantee for SwordRainRenderer and AtomicRenderer.
+        SwordRainRenderer.reset();
+        assertEquals(200.0, SwordRainRenderer.steadyNow(1, 100L, 200.0, 0f), 1e-9);
+        assertEquals(200.85, SwordRainRenderer.steadyNow(1, 100L, 200.85, 0.85f), 1e-6);
+        assertEquals(200.0, SwordRainRenderer.steadyNow(1, 100L, 200.0, 0f), 1e-6);
+        assertEquals(200.90, SwordRainRenderer.steadyNow(1, 100L, 200.90, 0.90f), 1e-6);
+        AtomicRenderer.reset();
+        assertEquals(200.0, AtomicRenderer.steadyNow(1, 100L, 200.0, 0f), 1e-9);
+        assertEquals(200.85, AtomicRenderer.steadyNow(1, 100L, 200.85, 0.85f), 1e-6);
+        assertEquals(200.0, AtomicRenderer.steadyNow(1, 100L, 200.0, 0f), 1e-6);
+        assertEquals(200.90, AtomicRenderer.steadyNow(1, 100L, 200.90, 0.90f), 1e-6);
+        // Server stalls and time packet pulls gameTime back by 25 ticks: visual clock must not jump backwards.
+        assertEquals(200.0, SilentGateRenderer.steadyNow(1, 100L, 175.0, 0f), 1e-6);
+        assertEquals(200.5, SilentGateRenderer.steadyNow(1, 100L, 175.5, 0.5f), 1e-6);
+        assertEquals(200.0, SilentGateRenderer.steadyNow(1, 100L, 175.0, 0f), 1e-6);
+        assertEquals(200.6, SilentGateRenderer.steadyNow(1, 100L, 175.6, 0.6f), 1e-6);
+        // Server catches up ahead: follow it.
+        assertEquals(220.0, SilentGateRenderer.steadyNow(1, 100L, 220.0, 0f), 1e-6);
+        // New cast resets clock cleanly.
+        assertEquals(505.0, SilentGateRenderer.steadyNow(1, 500L, 505.0, 0f), 1e-6);
+        SilentGateRenderer.reset();
+        SwordRainRenderer.reset();
+        AtomicRenderer.reset();
+    }
 }

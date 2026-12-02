@@ -193,16 +193,21 @@ public class GodWandFabricMod implements ModInitializer {
             SpatialDisplacementManager.tick(level);
         });
 
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+                net.godwand.skill.PlayerSkillPersistence.restoreOnJoin(handler.player));
+
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            net.godwand.skill.PlayerSkillPersistence.saveOnDisconnect(handler.player);
             SpatialPathWalker.deactivate(handler.player);
             net.godwand.skill.SkillCooldowns.reset(handler.player);
             net.godwand.skill.BlueRedManager.onLeave(handler.player);
-            net.godwand.skill.BlockDominionManager.onLeave(handler.player, false);
             net.godwand.skill.IceDomainManager.onLeave(handler.player);
+            net.godwand.skill.BlockDominionManager.onDisconnectPreservingState(handler.player);
         });
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
             if (entity instanceof ServerPlayer player) {
+                net.godwand.skill.PlayerSkillPersistence.clearSaved(player);
                 net.godwand.skill.BlueRedManager.onLeave(player);
                 net.godwand.skill.BlockDominionManager.onLeave(player, true);
                 net.godwand.skill.IceDomainManager.onLeave(player);
@@ -215,14 +220,22 @@ public class GodWandFabricMod implements ModInitializer {
             net.godwand.skill.BlueRedManager.onLeave(player);
             net.godwand.skill.BlockDominionManager.onDimensionChange(player);
             net.godwand.skill.IceDomainManager.onLeave(player);
+            SpatialPathWalker.onPortalRespawn(player);
         });
 
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
-            SpatialPathWalker.deactivate(newPlayer);
-            net.godwand.skill.SkillCooldowns.reset(newPlayer);
+            if (alive) {
+                net.godwand.skill.BlueRedManager.onLeave(newPlayer);
+                net.godwand.skill.BlockDominionManager.onDimensionChange(newPlayer);
+                SpatialPathWalker.onPortalRespawn(newPlayer);
+            } else {
+                SpatialPathWalker.deactivate(newPlayer);
+                net.godwand.skill.SkillCooldowns.reset(newPlayer);
+            }
         });
 
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            net.godwand.skill.PlayerSkillPersistence.saveAllBeforeStop(server);
             ShockwaveSlicer.clearAllTasks();
             RatioCollapseManager.clearAllTasks();
             SupernovaManager.clearAllTasks();
@@ -245,6 +258,7 @@ public class GodWandFabricMod implements ModInitializer {
             SpatialBridge.resetRuntime();
             SpatialPathWalker.resetRuntime();
             net.godwand.skill.IceFrost.clearRuntime();
+            net.godwand.skill.PlayerSkillPersistence.clearRuntime();
         });
 
         ServerWorldEvents.LOAD.register((server, level) -> {

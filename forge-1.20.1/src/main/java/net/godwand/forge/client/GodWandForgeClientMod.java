@@ -96,15 +96,21 @@ public class GodWandForgeClientMod {
     public static class GameBusEvents {
         @SubscribeEvent
         public static void onGuiOverlay(net.minecraftforge.client.event.RenderGuiOverlayEvent.Pre event) {
-            if((net.godwand.client.AtomicCinematic.active()||net.godwand.client.FugaCinematic.active()||net.godwand.client.SilentGateCinematic.active()||net.godwand.client.PurpleCinematic.active()) && event.getOverlay().id().getNamespace().equals("minecraft"))event.setCanceled(true);
-            if((net.godwand.client.AtomicCinematic.active()||net.godwand.client.FugaCinematic.active()||net.godwand.client.SwordRainCinematic.active()||net.godwand.client.PurpleCinematic.active()) && event.getOverlay().id().getNamespace().equals("minecraft"))event.setCanceled(true);
+            boolean cutscene = net.godwand.client.AtomicCinematic.active()
+                    || net.godwand.client.FugaCinematic.active()
+                    || net.godwand.client.SilentGateCinematic.active()
+                    || net.godwand.client.SwordRainCinematic.active()
+                    || net.godwand.client.PurpleCinematic.active();
+            if (cutscene && !event.getOverlay().id().getNamespace().equals(GodWandMod.MOD_ID)) {
+                event.setCanceled(true);
+            }
         }
 
         // The cinematic camera owns the view: no first-person hand, as on the other loaders.
         @SubscribeEvent
         public static void onRenderHand(net.minecraftforge.client.event.RenderHandEvent event) {
             if(net.godwand.client.AtomicCinematic.active()||net.godwand.client.FugaCinematic.active()||net.godwand.client.SilentGateCinematic.active()||net.godwand.client.PurpleCinematic.active())event.setCanceled(true);
-            if(net.godwand.client.AtomicCinematic.active()||net.godwand.client.FugaCinematic.active()||net.godwand.client.SwordRainCinematic.active()||net.godwand.client.PurpleCinematic.active())event.setCanceled(true);
+            if(net.godwand.client.SwordRainCinematic.hidesHand())event.setCanceled(true);  // its WAIT and aftermath too, as the mixin does on the other loaders
         }
 
         private static final org.joml.Matrix4f LEVEL_POSE = new org.joml.Matrix4f();
@@ -124,6 +130,11 @@ public class GodWandForgeClientMod {
                 if (!net.godwand.client.SilentGateRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SilentGateRenderer.render(matrices, camera, tickDelta);
                 if (!net.godwand.client.SwordRainRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SwordRainRenderer.render(matrices, camera, tickDelta);
                 if (!net.godwand.client.BlockDominionRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.BlockDominionRenderer.renderVolumetric(matrices, camera, tickDelta);
+                net.godwand.client.BlueRedRenderer.deferForShaderPack(
+                        matrices,
+                        new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()),
+                        new org.joml.Matrix4f(event.getProjectionMatrix()),
+                        camera, tickDelta);
                 net.godwand.client.AtomicPostFx.capture(matrices.last().pose(), event.getProjectionMatrix(), tickDelta);
                 LEVEL_POSE.set(matrices.last().pose());
                 LEVEL_NORMAL.set(matrices.last().normal());
@@ -137,14 +148,16 @@ public class GodWandForgeClientMod {
                 SupernovaAccretionRenderer.render(matrices, camera, tickDelta);
                 GodWandPostFxManager.onWorldRender(matrices.last().pose(), event.getProjectionMatrix(), tickDelta);
             } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-                // Last in the level, as Fabric's LAST: after the clouds (drawn earlier they painted over the orbs, which write no depth).
-                // Not AFTER_WEATHER: Forge fires it with the camera already on the model-view stack, so the orbs were turned twice (owner, 2026-11-21).
-                // Forge 1.20.1 hands AFTER_LEVEL the projection stack, not the camera's: draw with the level pose kept above.
-                PoseStack level = new PoseStack();
-                level.last().pose().set(LEVEL_POSE);
-                level.last().normal().set(LEVEL_NORMAL);
-                net.godwand.client.BlueRedRenderer.render(level, event.getCamera(), event.getPartialTick());
-                net.godwand.client.BlueRedRenderer.renderOverlay();
+                if (!net.godwand.client.BlueRedRenderer.shaderPackDeferred()) {
+                    // Last in the level, as Fabric's LAST: after the clouds (drawn earlier they painted over the orbs, which write no depth).
+                    // Not AFTER_WEATHER: Forge fires it with the camera already on the model-view stack, so the orbs were turned twice (owner, 2026-11-21).
+                    // Forge 1.20.1 hands AFTER_LEVEL the projection stack, not the camera's: draw with the level pose kept above.
+                    PoseStack level = new PoseStack();
+                    level.last().pose().set(LEVEL_POSE);
+                    level.last().normal().set(LEVEL_NORMAL);
+                    net.godwand.client.BlueRedRenderer.render(level, event.getCamera(), event.getPartialTick());
+                    net.godwand.client.BlueRedRenderer.renderOverlay();
+                }
             }
         }
 

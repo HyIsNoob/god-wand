@@ -299,6 +299,11 @@ class GodWandConfigTest {
 
         client.wandSkin = WandSkin.SHADOW_BLADE;
         assertEquals(WandSkin.SHADOW_BLADE, client.getActiveSkin(1));
+
+        client.wandSkin = WandSkin.FIST;
+        assertEquals(WandSkin.FIST, client.getActiveSkin(0));
+        assertEquals(WandSkin.FIST, client.getActiveSkin(7));
+        assertEquals(WandSkin.FIST, WandSkin.fromId("fist"));
     }
 
     @Test
@@ -308,5 +313,45 @@ class GodWandConfigTest {
         server.dimensionBlacklist.add("minecraft:the_end");
         assertTrue(server.isDimensionAllowed("minecraft:overworld"));
         assertFalse(server.isDimensionAllowed("minecraft:the_end"));
+    }
+
+    @Test
+    void disabledSkillsAcceptsIdsDisplayNamesAndCaseVariants() {
+        var server = new GodWandConfig.Server();
+        server.disabledSkills.add("I am Atomic");
+        server.disabledSkills.add("Block Dominion");
+        server.disabledSkills.add("FUGA");
+        server.disabledSkills.add("godwand:silent-gate");
+        server.disabledSkills.add("  spatial path ");
+        server.disabledSkills.add("Blue");
+        server.disabledSkills.add("Sword Rain");
+        server.disabledSkills.add("not_a_real_skill");
+        server.validate();
+        assertTrue(server.skillDisabled(0)); // spatial_path
+        assertFalse(server.skillDisabled(1)); // singularity
+        assertTrue(server.skillDisabled(5)); // atomic
+        assertTrue(server.skillDisabled(6)); // fuga
+        assertTrue(server.skillDisabled(7)); // silent_gate
+        assertTrue(server.skillDisabled(8)); // purple
+        assertTrue(server.skillDisabled(9)); // block_dominion
+        assertTrue(server.skillDisabled(10)); // sword_rain
+        // Disabling every skill falls back to 0 so the wand stays usable.
+        server.disabledSkills.clear();
+        for (String id : GodWandConfig.SKILL_IDS) server.disabledSkills.add(id);
+        assertEquals(0, server.disabledMask());
+    }
+
+    @Test
+    void blockDominionWingBalanceConfigsDefaultAndClampCleanly() {
+        var server = new GodWandConfig.Server();
+        assertEquals(0, server.blockDominionWingMaxTicks);
+        assertTrue(server.blockDominionLandingCooldown);
+        assertFalse(server.blockDominionAllowUnbreakable);
+        server.blockDominionWingMaxTicks = -50;
+        server.validate();
+        assertEquals(0, server.blockDominionWingMaxTicks);
+        server.blockDominionWingMaxTicks = 999_999;
+        server.validate();
+        assertEquals(72000, server.blockDominionWingMaxTicks);
     }
 }

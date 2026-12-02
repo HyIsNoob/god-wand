@@ -163,6 +163,11 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             if (!net.godwand.client.SilentGateRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SilentGateRenderer.render(matrices, camera, tickDelta);
             if (!net.godwand.client.SwordRainRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SwordRainRenderer.render(matrices, camera, tickDelta);
             if (!net.godwand.client.IceDomainRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.IceDomainRenderer.render(matrices, camera, tickDelta);
+            net.godwand.client.BlueRedRenderer.deferForShaderPack(
+                    matrices,
+                    new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()),
+                    new org.joml.Matrix4f(context.projectionMatrix()),
+                    camera, tickDelta);
         });
 
         WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, hitResult) -> {
@@ -183,8 +188,10 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             GodWandPostFxManager.onWorldRender(context.positionMatrix(), context.projectionMatrix(), tickDelta);
             AtomicPostFx.capture(context.positionMatrix(), context.projectionMatrix(), tickDelta);
             // After the clouds (owner, 2026-11-19): drawn earlier, the clouds behind painted over the orbs, which write no depth.
-            net.godwand.client.BlueRedRenderer.render(context.matrixStack(), context.camera(), tickDelta);
-            net.godwand.client.BlueRedRenderer.renderOverlay();
+            if (!net.godwand.client.BlueRedRenderer.shaderPackDeferred()) {
+                net.godwand.client.BlueRedRenderer.render(context.matrixStack(), context.camera(), tickDelta);
+                net.godwand.client.BlueRedRenderer.renderOverlay();
+            }
         });
 
         HudRenderCallback.EVENT.register(CustomImpactFrameOverlay::render);

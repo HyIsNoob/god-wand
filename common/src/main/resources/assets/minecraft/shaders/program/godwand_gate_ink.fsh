@@ -105,7 +105,10 @@ void main() {
     if (Grade > 0.0 && Ink < 6.5) {  // not under the censor shot: its key colour must stay as it is
         float l = dot(scene, vec3(0.2126, 0.7152, 0.0722));
         vec3 cool = mix(vec3(l), scene, 0.45) * vec3(0.80, 0.94, 1.12) * 0.82;
-        scene = mix(scene, cool, Grade * (1.0 - smoothstep(0.45, 0.8, l)));
+        // The spell's gold is spared the cooling and warmed a touch (owner, 2026-11-29: it looked washed out, "a little more gold, not too much").
+        float warm = smoothstep(0.04, 0.22, scene.r - scene.b) * smoothstep(0.08, 0.3, l);
+        scene = mix(scene, cool, Grade * (1.0 - smoothstep(0.45, 0.8, l)) * (1.0 - 0.85 * warm));
+        scene = mix(scene, scene * vec3(1.06, 0.98, 0.78), Grade * warm * 0.7);
         // A soft dark edge, so the world and the spell's light sit in one picture (owner, 2026-11-27: no grain - it read as noise).
         vec2 v = texCoord - 0.5;
         scene *= 1.0 - Grade * 0.35 * smoothstep(0.25, 0.75, dot(v, v) * 2.0);

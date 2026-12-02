@@ -34,4 +34,38 @@ public final class ExtractedModelVertices implements VertexConsumer {
                         vertex.overlay,vertex.light,vertex.nx,vertex.ny,vertex.nz);
         });
     }
+    /** Queues captured model quads onto GodWandGeometry (used by Silent Gate's world-space floating wand). */
+    public void flushToGeometry(net.minecraft.resources.Identifier texture, boolean emissive) {
+        if (vertices.isEmpty()) return;
+        GodWandGeometry.enableBlend();
+        GodWandGeometry.enableDepthTest();
+        GodWandGeometry.depthMask(!emissive);
+        GodWandGeometry.disableCull();
+        GodWandGeometry.colorWrite(true);
+        GodWandGeometry.setShaderColor(1f, 1f, 1f, 1f);
+        GodWandGeometry.textured();
+        GodWandGeometry.setShaderTexture(0, texture);
+        if (emissive) GodWandGeometry.additiveBlend(); else GodWandGeometry.defaultBlendFunc();
+        var builder = GodWandGeometry.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS,
+                com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR);
+        for (Vertex vertex : vertices) {
+            int a = (vertex.color >>> 24) & 0xFF;
+            int r = (vertex.color >>> 16) & 0xFF;
+            int g = (vertex.color >>> 8) & 0xFF;
+            int b = vertex.color & 0xFF;
+            if (!emissive) {
+                float shade = Math.min(1f, Math.max(0.62f, 0.72f + 0.28f * Math.abs(vertex.ny) + 0.08f * Math.max(0f, vertex.nx)));
+                r = Math.round(r * shade);
+                g = Math.round(g * shade);
+                b = Math.round(b * shade);
+            }
+            builder.addVertex(vertex.x, vertex.y, vertex.z).setUv(vertex.u, vertex.v).setColor(r, g, b, a);
+        }
+        var mesh = builder.build();
+        if (mesh != null) GodWandGeometry.draw(mesh);
+        GodWandGeometry.depthMask(true);
+        GodWandGeometry.enableCull();
+        GodWandGeometry.defaultBlendFunc();
+        GodWandGeometry.disableBlend();
+    }
 }

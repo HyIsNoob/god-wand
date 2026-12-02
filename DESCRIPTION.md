@@ -1,10 +1,10 @@
 # God Wand
 
-[Wiki, controls and guides](https://god-wand-wiki.vercel.app/) · **[Suggest your ideas](https://hyisnoob.featurebase.app)**
+[Wiki, controls and guides](https://god-wand-wiki.vercel.app/) · **[Suggest your ideas](https://hyisnoob.featurebase.app/)**
 
-**One wand. Ten skills. Choose the spell, charge it, and decide when to release.**
+**One wand. Eleven skills. Choose the spell, charge it, and decide when to release.**
 
-Walk through mountains, pull enemies into a gravity orb, raise a drill from the ground, hold an Atomic blast until you are ready to let it go, draw a burning bow and fire Fuga's phoenix arrow, open a gate in the sky and rain light on an army, crash a blue and a red orb together into Purple, or command an armada of orbiting blocks in **Block Dominion** to soar on sculpted block wings and drop from the sky in a Meteor Dive.
+Walk through mountains, summon gravity orbs and meteors, charge **I am Atomic** or **Hollow Purple**, command orbiting blocks and **Block Wings**, or rain **1,200 golden swords** across the battlefield with **Sword Rain**.
 
 **⚠️ FLASH WARNING ⚠️**
 
@@ -12,136 +12,121 @@ This mod contains intense flashing lights and visual effects that may trigger se
 
 ## Authorized China Edition Port
 
-I authorize **Mailegebai** to develop, publish, and monetize a port of **God Wand** for the **NetEase-operated Minecraft China Edition**, subject to the terms agreed between us. Included 1.4.x!
+I authorize **Mailegebai** to develop, publish, and monetize a port of **God Wand** for the **NetEase-operated Minecraft China Edition**, subject to the terms agreed between us. Included 1.8.x!
 
 Original mod by **hyisnoob**. China Edition port by **Mailegebai**.
 
-Enjoying my mods? Have an idea for a new skill or wand?
+**[Suggest your ideas](https://hyisnoob.featurebase.app/)** · [Ko-fi](https://ko-fi.com/hyisnoob) · [Momo (Vietnamese)](https://drive.google.com/file/d/1C86kZ2Dm68TlNuiFgbo9ZFAUy3jghPGv/view?usp=sharing)
 
-**[Suggest your ideas](https://hyisnoob.featurebase.app)** · [Ko-fi](https://ko-fi.com/hyisnoob) · [Momo (Vietnamese)](https://drive.google.com/file/d/1C86kZ2Dm68TlNuiFgbo9ZFAUy3jghPGv/view?usp=sharing)
-
-## Ten skills
+## Eleven skills
 
 ### 1\. Spatial Path
 
-Open a temporary path through solid terrain. The blocks return behind you. Use its shield against incoming projectiles, or form a temporary bridge across a gap.
+Open a temporary tunnel through solid terrain (blocks return behind you) or hold Shift for a temporary bridge. Its Infinity barrier blocks projectiles, defuses Creepers, and blocks Guardian, Elder Guardian, Creeper, and Warden attacks (including Sonic Boom).
 
 ### 2\. Singularity
 
-Hold right-click to charge a gravity orb, then release to launch it. It pulls in nearby enemies and blocks before collapsing. Right-click again to trigger the collapse early. Displaced terrain returns afterward.
+Hold right-click to charge a gravity orb, then release to pull in enemies and blocks before collapsing. Right-click again to collapse early; terrain returns afterward.
 
 ### 3\. Earth Drill
 
-Gather nearby blocks into a spinning drill, then drive it into the ground. Server settings let you keep the block lift while turning off permanent terrain damage.
+Gather nearby blocks into a spinning drill and drive it into the ground. Can run in visual-only mode when terrain damage is off.
 
 ### 4\. Supernova
 
-Hold right-click for seven seconds to unleash a black hole and a large explosion. Server owners can allow the block pull, the terrain destruction, both or neither.
+Hold right-click for seven seconds to unleash a black hole and massive explosion. Block pull and terrain destruction can each be toggled.
 
 ### 5\. Stone Cannon
 
-Charge a stone projectile and fire it through enemies. Block destruction on impact can be turned off separately.
+Charge and fire a piercing stone projectile. Impact crater damage can be toggled separately.
 
 ### 6\. I am Atomic
 
-Hold right-click as a fortress rises around you and energy gathers into your sword. **I AM. ATOMIC.** The screen goes dark and a heartbeat waits for you. **Let go to detonate:** a column of light sweeps the area, with shockwaves and purple wind, and leaves glowing marks on the ground. You can't move or be hurt while casting. Let go early to cancel.
+Hold right-click in an invulnerable stance until the dark heartbeat pause, then release to detonate a colossal light column. Let go early to cancel.
 
 ### 7\. Fuga
 
-Hold right-click to gather fire between your palms and draw a bow of flame. Aim, then release. The arrow becomes a phoenix; where it hits, a meteor falls and a pillar of fire erupts, setting enemies alight and slowing those caught underneath. Let go early to cancel.
+Draw a blazing bow and release a phoenix arrow that calls down a meteor and fire pillar, burning and slowing enemies beneath. Let go early to cancel.
 
 ### 8\. Silent Gate
 
-Raise the wand: a magic circle covers the sky and a winged gate comes down through it. **Right-click again to give the command** (or wait): hundreds of circles rain light on every monster around you, and a golden beam finishes off the strongest. Sneak to stop it while the gate is still forming.
+Open a giant magic sky circle and winged gate, then right-click (or wait) to rain light beams on nearby monsters and finish the strongest with a golden beam. Sneak while forming to cancel.
 
 ### 9\. Purple
 
-Two orbs, one in each hand.
-
-*   **Blue (hold left-click):** a gravity orb that follows your aim, pulling in and crushing enemies. Once it is ready, let go to throw it; it hangs where it stops.
-*   **Red (hold right-click):** charge a red blast and release it to blow enemies away and tunnel through terrain.
-*   **Fire a fully charged Red into a ready Blue:** the two merge into Purple, with its own cutscene, and a huge sphere erases everything in its path. It works across players: your Blue, a friend's Red.
-*   **Fire any other Red into a Blue:** a smaller Purple explodes on the spot.
-*   **Hold both buttons:** form a purple sphere in front of you, then let go to fire it straight ahead.
-
-Blue and Red each have their own cooldown; Purple puts both on cooldown.
+*   **Blue (hold LMB) / Red (hold RMB):** Pull and crush with Blue, blast and tunnel with Red.
+*   **Full & Small Purple:** Fire a charged Red into a ready Blue for a full **Hollow Purple** cutscene and blast (works across players), or any other Red + Blue for a smaller explosion.
+*   **Purple Sphere (hold both):** Form a purple sphere ahead and release to fire. An optional HUD hint helps trigger **Hollow Nuke**.
 
 ### 10\. Block Dominion
 
-Lift and control up to 48 blocks around you — stone, iron, gold, obsidian, and more.
+Control up to 48 orbiting blocks (Safe Mode summons temporary blocks when terrain damage is off; works on keyboard/mouse and controllers).
 
-*   **Turn on & gather:** Press **Shift + Left-click** to activate. Left-click a block to pull it into orbit, or left-click the air to rip up to 24 blocks from the ground, walls, or pillars around you.
-*   **Sky Pillar (Escape & Launchpad):** **Double-tap Shift** (with 4+ blocks) to raise a temporary stone column beneath your feet — up to 48 blocks high! Double-tap **Shift** again to stop at any height and perch on top (or again to recall the blocks), press **Space** to vault off, or **Double-tap Space** to pull the entire pillar straight into **Block Wings**.
-*   **Block Wings & Hero Landing:** **Double-tap Space** (with 6+ blocks) to form wings. Switch between Hover and Glide (**Shift + Space**), boost with **Ctrl** or **Space**, slash right through mobs as you fly past at high speed, rain blocks down (**Shift + Right-click**), or land with a shockwave that launches nearby ground blocks into the air.
-*   **Meteor Dive:** Look straight down while flying — your wings fold tighter the higher you dive, building through three impact tiers up to a huge volcanic **Cataclysm** slam.
-*   **Monolith Cage:** Left-click a mob (uses 8 blocks) to lock it in the air inside a stone cage (scaled to fit bosses and large mobs too), then skewer it from six angles with stone lances.
-*   **Block Shots, Volley & Shield:** Right-click to fire a block, hold right-click for a rapid volley, and let orbiting blocks automatically block hits (gently see-through in first-person view) and reflect arrows back — heavier hits break more blocks, and huge attacks can shatter your guard.
-*   **Safe Mode:** When terrain destruction is turned off, Block Dominion summons temporary blocks instead of breaking your world, leaves no craters, and vanishes cleanly when turned off.
+*   **Gather & Shield (`Shift + LMB`):** Lift targeted blocks, pull up to 24 from terrain (`LMB` air), or trap mobs in a **Monolith Cage** (`LMB` mob). Orbiting blocks auto-shield hits and reflect arrows.
+*   **Sky Pillar (`2x Shift`):** Raise a temporary pillar up to 48 blocks high (`2x Shift` to stop/recall, `Space` to vault, `2x Space` to launch Wings).
+*   **Block Wings & Meteor Dive (`2x Space`):** Fly, toggle Hover/Glide (`Shift + Space`), boost (`Ctrl`/`Space`), enable strong Active Wingbeats in **K**, slash mobs mid-flight, rain volleys (`Shift + RMB`), or dive straight down for a **Cataclysm** slam.
+*   **Block Shots (`RMB`):** Fire single blocks or hold for a rapid volley.
 
-More on the [wiki](https://god-wand-wiki.vercel.app/). Have an idea? [Suggest it on Featurebase](https://hyisnoob.featurebase.app)!
+### 11\. Sword Rain _(100K Downloads Milestone!)_
+
+Found on **Page 2 of the Skill Wheel** (`Hold V` + scroll, `< / >`, `A`/`D`, or `Tab`).
+
+*   **Summon & Unleash:** Rise into a darkened night sky with celestial portals and up to **1,200 golden spirit swords**, then aim and **right-click again** (or wait) to rain blades across the battlefield.
+*   **開天 (Heaven-Cleaving Blade):** Finishes with a colossal falling sword that carves craters and a 160-block fissure, with its own cutscene and soundtrack. Sneak or press **Esc** while waiting to cancel.
+
+More on the [wiki](https://god-wand-wiki.vercel.app/). Have an idea? [Suggest it on Featurebase](https://hyisnoob.featurebase.app/)!
 
 ### Cutscenes
 
-Atomic, Fuga, Silent Gate and Purple each have their own cutscene and soundtrack. Press Esc or F5 to skip the camera. Turn the cutscenes off in the settings menu (K), all at once or one by one.
+Atomic, Fuga, Silent Gate, Purple and Sword Rain each have a cutscene and soundtrack (skip with **Esc** or **F5**, or toggle in **K**).
 
-## Pick your wand's appearance
+## Wand Appearances
 
-*   **Eclipse**
-*   **Aqua Heartia**
-*   **Shadow Blade**
-*   **Silent Witch Staff**
-*   **Command Staff** *(Requested by PiuPiu2097)*
-
-Choose one yourself, or use **AUTO** to switch with your skill: Aqua Heartia for Earth Drill and Stone Cannon, Shadow Blade for Atomic, Silent Witch Staff for Silent Gate, Command Staff for Block Dominion, and Eclipse for the others.
+**Eclipse** · **Aqua Heartia** · **Shadow Blade** · **Silent Witch Staff** · **Command Staff** *(Requested by PiuPiu2097)* · **Fist (Bare Hand)** — pick any in **K**, or use **AUTO** to switch per skill.
 
 ## Keep your builds and pets safe
 
-Destructive spells can change a large area. **Terrain destruction is enabled by default.**
+**Terrain destruction is enabled by default**, with live OP-4 controls via `/godwand config`:
 
-*   **One switch turns off terrain damage for every skill.** Each skill also has its own switch — Earth Drill and Supernova can keep lifting blocks without permanent damage, and Block Dominion switches to Safe Mode, summoning temporary blocks instead of breaking or placing blocks in your world.
-*   **Your pets are safe by default.** Spells don't hurt or push tamed animals or mobs on a lead. Server owners can make spells hit everything, or monsters only.
-*   **PvP can be turned off,** so spells never hurt other players.
-*   **Server owners can remove skills from the wand.** Removed skills disappear from the skill wheel and cannot be cast.
-
-Damage, cooldowns and terrain ranges can be adjusted for each skill. Existing settings files gain new options automatically and keep your choices.
+*   **Turn off terrain damage:** One switch stops all block damage (Singularity, Earth Drill, and Block Dominion switch to Safe / visual-only mode).
+*   **Pets stay safe:** Tamed animals and leashed mobs aren't hurt or pushed by default (`no_pets`), while named modded bosses are still hit.
+*   **PvP & skill locks:** Toggle PvP, disable individual skills (`disabledSkills` or `/godwand config skill disable`), or lock a wand with `/godwand lock`.
+*   **Block Wings & Sandbox options:** Cap flight time, toggle dive-landing cooldown, or enable `blockDominionAllowUnbreakable` (off by default) to lift Bedrock.
+*   **Per-skill tuning:** Adjust damage, cooldowns, and ranges in `godwand-server.json`.
 
 ## Controls
 
 | Key | Action |
 | --- | --- |
-| <strong>Hold V</strong> | Choose a skill while holding the wand |
-| <strong>Right-click</strong> | Use the selected skill; hold to charge where required |
-| <strong>Left-click (Purple)</strong> | Hold for Blue; hold with right-click for the Purple sphere |
-| <strong>Shift + Left-click (Block Dominion)</strong> | Toggle Block Dominion on or off |
-| <strong>Left-click (Block Dominion)</strong> | Lift block, Earthen Surge (air), or Monolith Cage (mob) |
-| <strong>Double-tap Space (Block Dominion)</strong> | Spread / fold Block Wings (6+ blocks); Shift + Space toggles Hover/Glide |
-| <strong>Double-tap Shift (Block Dominion)</strong> | Raise, stop, or recall a Sky Pillar (4–48 blocks); Space vaults off, 2x Space launches Wings |
-| <strong>K</strong> | Wand appearance, cutscenes, HUD, controls guide, effects and sound |
-| <strong>Shift while Spatial Path is active</strong> | Use the temporary bridge |
-| <strong>Right-click while Silent Gate waits</strong> | Command the gate to fire |
-| <strong>Esc or F5 during a cutscene</strong> | Skip its camera |
+| **Hold V** | Open Skill Wheel (scroll, `< / >`, `A`/`D`, `←`/`→`, or `Tab` to switch pages) |
+| **Right-click** | Cast / charge selected skill (or fire blocks in Block Dominion) |
+| **Left-click (Purple)** | Hold for Blue; hold with right-click for Purple sphere |
+| **Shift + Left-click (Block Dominion)** | Toggle Block Dominion on or off |
+| **Left-click (Block Dominion)** | Lift block, Earthen Surge (air), or Monolith Cage (mob) |
+| **Double-tap Space (Block Dominion)** | Spread / fold Block Wings (6+ blocks); `Shift + Space` toggles Hover/Glide |
+| **Double-tap Shift (Block Dominion)** | Raise, stop, or recall a Sky Pillar (4–48 blocks); `Space` vaults off, `2x Space` launches Wings |
+| **K** | Wand appearance, cutscenes, HUD, controls guide, wing hover style & sound |
+| **Shift (Spatial Path)** | Form temporary bridge |
+| **Right-click (Silent Gate / Sword Rain waiting)** | Unleash barrage (`Sneak` or `Esc` cancels while waiting) |
+| **Esc or F5** | Skip active cutscene camera |
 
 ## Crafting
 
-![image](https://media.forgecdn.net/attachments/description/1760928/description_90c1ec0b-10c4-4871-ac36-e3e7fcd3e830.png)
+![](https://media.forgecdn.net/attachments/description/1760928/description_8208b3e1-3e1d-45e6-b10e-ee5fe57d59cc.png)
+
+## Official Addon
+
+*   **[God Wand: Touhou Little Maid Compat](https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat)** *(Forge 1.20.1 & NeoForge 1.21.1)* — Let your Touhou Little Maid wield a God Wand with Escalate, Chaos, and Follow wand modes, chat bubbles, optional PvP retaliation, and terrain damage off by default. *(Requires God Wand 1.8.1+ and Touhou Little Maid.)*
 
 ## Supported versions
 
-*   **Minecraft 26.3:** Fabric or NeoForge.
-*   **Minecraft 26.1.2:** Fabric or NeoForge.
-*   **Minecraft 1.21.11:** Fabric or NeoForge.
-*   **Minecraft 1.21.1:** Fabric or NeoForge.
-*   **Minecraft 1.20.1:** Fabric or Forge.
-*   Fabric requires **Fabric API**.
-*   Install God Wand on both your game and the server.
-*   An extra shaderpack is optional (Iris, Oculus and OptiFine shaders are supported).
-*   Cutscene animations work alongside animation mods such as Emotecraft, Better Combat and Not Enough Animations.
+*   **26.3** (Fabric / NeoForge) · **26.1.2** (Fabric / NeoForge) · **1.21.11** (Fabric / NeoForge) · **1.21.1** (Fabric / NeoForge) · **1.20.1** (Fabric / Forge)
+*   Fabric requires **Fabric API**. Install God Wand on both client and server.
+*   Supports Iris, Oculus, and OptiFine shaderpacks (optional), plus animation mods (Emotecraft, Better Combat, Not Enough Animations).
 
 ## Contributors & Community Thanks
 
-*   [KingIronMan2011](https://github.com/KingIronMan2011) — Minecraft 26.1.2 ports, Iris shader fixes, mod icon and build improvements.
-*   **Dao Dan Retzbach (Wendigo)**, **phoenixminecraft908**, **PiuPiu2097** *(Command Staff idea)*, and everyone across CurseForge, GitHub, and TikTok — thank you for the detailed bug reports, feedback, and ideas!
+*   [KingIronMan2011](https://github.com/KingIronMan2011) - Minecraft 26.1.2 ports, Iris shader fixes, mod icon and build improvements.
+*   **Dao Dan Retzbach (Wendigo)**, **phoenixminecraft908**, and everyone across CurseForge, GitHub, and TikTok - thank you for the feedback, bug reports, and ideas!
 
-God Wand is created and maintained by **hyisnoob**. Share your ideas at [hyisnoob.featurebase.app](https://hyisnoob.featurebase.app).
-
-**Modpacks are welcome.**
+Created and maintained by **hyisnoob**. Share ideas at [hyisnoob.featurebase.app](https://hyisnoob.featurebase.app/). **Modpacks are welcome.**

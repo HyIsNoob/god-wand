@@ -2,6 +2,10 @@
   "reason": "Explicit version/loader API adapter",
   "changes": [
     {
+      "before": "    private static boolean inputJump(LocalPlayer player) { return player.input != null && player.input.jumping; }\n    private static boolean inputShift(LocalPlayer player) { return player.input != null && player.input.shiftKeyDown; }\n    private static float inputForward(LocalPlayer player) { return player.input == null ? 0f : player.input.forwardImpulse; }\n    private static float inputLeft(LocalPlayer player) { return player.input == null ? 0f : player.input.leftImpulse; }\n",
+      "after": "    private static boolean inputJump(LocalPlayer player) { return player.input != null && player.input.keyPresses.jump(); }\n    private static boolean inputShift(LocalPlayer player) { return player.input != null && player.input.keyPresses.shift(); }\n    private static float inputForward(LocalPlayer player) { return player.input == null ? 0f : player.input.getMoveVector().y; }\n    private static float inputLeft(LocalPlayer player) { return player.input == null ? 0f : player.input.getMoveVector().x; }\n"
+    },
+    {
       "before": "        LocalPlayer player = client.player;\n        boolean inGui = client.screen != null;\n\n        tickMobility(client, player, inGui);\n",
       "after": "        LocalPlayer player = client.player;\n        boolean inGui = client.gui.screen() != null;\n\n        tickMobility(client, player, inGui);\n"
     }

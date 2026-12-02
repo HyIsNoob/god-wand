@@ -18,6 +18,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,10 +33,12 @@ public final class SwordRainManager {
     /** Test seam: the real sender fans out to players near the anchor (the field is 160 blocks, the giant sword is seen from far off). */
     static Sender sender = (level, pos, payload) -> Services.NETWORK.sendToNearby(level, pos, 320, payload);
     private static final Map<UUID, Task> TASKS = new LinkedHashMap<>();
-    /** 開天's own digging (owner: destroy far more of the world): its fissure and craters are dug at DIG_PER_TICK blocks a tick, far faster than the
-     *  Gate's shared queue, so the land breaks open while the dust is still up instead of crumbling away for seconds after. */
-    private static final Map<ServerLevel, java.util.LinkedHashSet<Long>> DIG = new java.util.IdentityHashMap<>();
-    static final int DIG_PER_TICK = 40000;  // owner, 2026-11-27: the craters go in all at once, under the impact frame that hides the stall
+    private static final Map<ServerLevel, LongLinkedOpenHashSet> DIG = new java.util.IdentityHashMap<>();
+    private static final Map<ServerLevel, ArrayDeque<Bowl>> BOWLS = new java.util.IdentityHashMap<>();
+    static final int DIG_PER_TICK = 40_000;
+    private static final long TERRAIN_NANOS_PER_TICK = 6_000_000L;
+    private static final long PLAN_NANOS_PER_TICK = 2_000_000L;
+    private static final int PLANNED_BLOCK_BUFFER = 4096;
 
     private record Strike(long at, LivingEntity target, float damage) {}
 
@@ -48,7 +53,7 @@ public final class SwordRainManager {
         final double radius = GodWandConfig.SERVER.swordTargetRadius;
         Phase phase = Phase.BUILD;
         long phaseAt, commandedAt = -1;
-        boolean commanded, impacted;
+        boolean commanded, impacted, releasedCaster;
         List<LivingEntity> candidates = List.of();
         LivingEntity featured;
         Vec3 finisher;
@@ -107,9 +112,14 @@ public final class SwordRainManager {
         return true;
     }
 
+    static boolean shouldLockMovement(Phase phase, boolean releasedCaster) {
+        return !releasedCaster && phase != Phase.END;
+    }
+
     public static boolean movementLocked(ServerPlayer player) {
         Task task = TASKS.get(player.getUUID());
-        return task != null && player.isAlive() && !player.isSpectator() && task.world == player.serverLevel();
+        return task != null && shouldLockMovement(task.phase, task.releasedCaster)
+                && player.isAlive() && !player.isSpectator() && task.world == player.serverLevel();
     }
 
     public static boolean invulnerable(ServerPlayer player) {
@@ -119,13 +129,28 @@ public final class SwordRainManager {
 
     public static void cancelFromClient(ServerPlayer player, long startedAt) {
         Task task = TASKS.get(player.getUUID());
-        if (task != null && task.started == startedAt && (task.phase == Phase.BUILD || task.phase == Phase.WAIT)) {
+        if (task == null || task.started != startedAt) return;
+        if (task.phase == Phase.BUILD || task.phase == Phase.WAIT) {
             TASKS.remove(player.getUUID());
             cancelled(task);
+        } else if ((task.phase == Phase.ATTACK || task.phase == Phase.END) && !task.releasedCaster) {
+            releaseCaster(task);
         }
     }
 
-    public static void clearAllTasks() { TASKS.clear(); DIG.clear(); }
+    private static void releaseCaster(Task task) {
+        task.releasedCaster = true;
+        var p = task.caster;
+        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.serverLevel() == task.world) {
+            p.fallDistance = 0;
+            if (p.getY() > task.anchor.y + 1.5) {
+                p.setDeltaMovement(Vec3.ZERO);
+                p.connection.teleport(task.anchor.x, task.anchor.y, task.anchor.z, p.getYRot(), p.getXRot());
+            }
+        }
+    }
+
+    public static void clearAllTasks() { TASKS.clear(); DIG.clear(); BOWLS.clear(); SCORCH.clear(); }
 
     private static boolean holding(ServerPlayer player) {
         for (var hand : InteractionHand.values()) {
@@ -144,6 +169,17 @@ public final class SwordRainManager {
     private static void cancelled(Task task) {
         broadcast(task, SwordRainPayload.CANCEL, new int[0], new double[0]);
         if (task.phase != Phase.BUILD) cooldown(task);
+        // Called off mid-air: set the caster back down where they cast from (owner, 2026-11-29), with no fall to take.
+        var p = task.caster;
+        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.serverLevel() == task.world) {
+            p.setDeltaMovement(Vec3.ZERO);
+            p.fallDistance = 0;
+            p.connection.teleport(task.anchor.x, task.anchor.y, task.anchor.z, p.getYRot(), p.getXRot());
+        }
+    }
+
+    static boolean cooldownOnCancel(Phase phase, boolean switchedSlot) {
+        return switchedSlot || phase != Phase.BUILD;
     }
 
     private static void cooldown(Task task) {
@@ -193,7 +229,7 @@ public final class SwordRainManager {
             if (best != null) { task.featured = best; aimed = best.position(); }
         }
         Vec3 ahead = task.anchor.add(-Math.sin(Math.toRadians(task.yaw)) * 24, 0, Math.cos(Math.toRadians(task.yaw)) * 24);
-        Vec3 centre = new Vec3(ahead.x, task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(ahead.x), (int) Math.floor(ahead.z)), ahead.z);
+        Vec3 centre = new Vec3(ahead.x, SwordRainSequence.localSurfaceY(task.world, (int) Math.floor(ahead.x), (int) Math.floor(ahead.z), task.anchor.y), ahead.z);
         task.finisher = finisherPoint(task.anchor, task.radius, aimed, task.featured == null ? null : task.featured.position(), centre);
         // 開天 lands on the ground under the point, so a flying target (a Wither, a Dragon) never leaves the blade hanging in the air.
         int fx = (int) Math.floor(task.finisher.x), fz = (int) Math.floor(task.finisher.z), gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, fx, fz);
@@ -201,11 +237,15 @@ public final class SwordRainManager {
         if (task.featured != null && Math.hypot(task.featured.getX() - task.finisher.x, task.featured.getZ() - task.finisher.z) > 4) task.featured = null;
         // Never right at the caster's feet (owner, 2026-11-29: standing close, the shots of 開天 came out wrong): the blade lands at least
         // FINISHER_MIN out along the line to where they aimed, so every shot is framed the same; the featured creature keeps its close shot.
+        if (task.world.dimensionType().hasCeiling()) {
+            double localY = SwordRainSequence.localSurfaceY(task.world, fx, fz, task.finisher.y);
+            if (localY < task.finisher.y) task.finisher = new Vec3(task.finisher.x, localY, task.finisher.z);
+        }
         Vec3 off = new Vec3(task.finisher.x - task.anchor.x, 0, task.finisher.z - task.anchor.z);
         if (off.length() < FINISHER_MIN) {
             Vec3 dir = off.lengthSqr() > 1 ? off.normalize() : new Vec3(-Math.sin(Math.toRadians(task.yaw)), 0, Math.cos(Math.toRadians(task.yaw)));
             int nx = (int) Math.floor(task.anchor.x + dir.x * FINISHER_MIN), nz = (int) Math.floor(task.anchor.z + dir.z * FINISHER_MIN);
-            task.finisher = new Vec3(nx + .5, task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, nx, nz), nz + .5);
+            task.finisher = new Vec3(nx + .5, SwordRainSequence.localSurfaceY(task.world, nx, nz, task.anchor.y), nz + .5);
         }
         enter(task, Phase.ATTACK);
         fx(task, task.anchor, .6f, 12);
@@ -223,27 +263,38 @@ public final class SwordRainManager {
         for (var it = TASKS.values().iterator(); it.hasNext();) {
             Task task = it.next();
             if (task.world != world) continue;
-            if (invalid(task)) { it.remove(); cancelled(task); continue; }
+            if (invalid(task)) {
+                boolean switchedSlot = (task.phase == Phase.BUILD || task.phase == Phase.WAIT) && !holding(task.caster);
+                it.remove();
+                cancelled(task);
+                if (switchedSlot && task.phase == Phase.BUILD) cooldown(task);
+                continue;
+            }
             boolean early = task.phase == Phase.BUILD || task.phase == Phase.WAIT;
             long age = now - (early ? task.started : task.commandedAt);
             double endAge = !early && age >= SwordRainSequence.DROP_AT ? age - SwordRainSequence.DROP_AT : -1;
-            pin(task, now - task.started, endAge);
+            if (shouldLockMovement(task.phase, task.releasedCaster)) pin(task, now - task.started, endAge);
             if (task.phase == Phase.BUILD && age == SwordRainSequence.BANG) fx(task, task.anchor, .8f, 16);
             if (task.phase == Phase.ATTACK) attack(task, (int) age, now);
             Phase next = next(task.phase, age, task.commanded, GodWandConfig.SERVER.swordWaitTicks);
             if (next == null) { it.remove(); cooldown(task); }
             else if (next != task.phase) {
                 if (next == Phase.ATTACK) command(task);
-                else enter(task, next);
+                else {
+                    if (next == Phase.END && !task.caster.hasDisconnected()) task.caster.fallDistance = 0;
+                    enter(task, next);
+                }
             }
         }
-        dig(world);
-        scorch(world, now);
+        long terrainDeadline = System.nanoTime() + TERRAIN_NANOS_PER_TICK;
+        dig(world, terrainDeadline);
+        if (!DIG.containsKey(world) && !BOWLS.containsKey(world)) scorch(world, now, terrainDeadline);
     }
 
-    /** Holds the caster in the air above the anchor: no falling, no fall damage. */
+    /** Holds the caster in the air above the anchor (clamped beneath any ceiling): no falling, no fall damage. */
     private static void pin(Task task, long buildAge, double endAge) {
-        Vec3 at = task.anchor.add(0, SwordRainSequence.hover(buildAge, endAge), 0);
+        Vec3 at = task.anchor.add(0, SwordRainSequence.hover(task.world, task.anchor, buildAge, endAge), 0);
+        if (task.caster.isFallFlying()) task.caster.stopFallFlying();
         task.caster.setDeltaMovement(Vec3.ZERO);
         task.caster.fallDistance = 0;
         // The caster's own client moves them along the same line every tick (smooth); the server only puts them back if they drift.
@@ -340,7 +391,7 @@ public final class SwordRainManager {
                 if (d <= r) hurtInPlace(e, source, (float) (half * Math.max(.25, 1 - d / r)), hop(e, p, d, r));
             }
         if (cfg.terrain(cfg.swordTerrainDamage)) {
-            double gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(p.x), (int) Math.floor(p.z));
+            double gy = SwordRainSequence.localSurfaceY(task.world, (int) Math.floor(p.x), (int) Math.floor(p.z), p.y);
             fling(task.world, new Vec3(p.x, gy, p.z), 4, 34, 45, task.seed + k);
             sphere(task.world, new Vec3(p.x, gy, p.z), 26);  // owner, 2026-11-28: wider
             scorchLater(task.world, new Vec3(p.x, gy, p.z), 26 * 1.7, task.world.getGameTime() + 5, task.seed + k);  // a clean bowl: the radial trenches left pillars standing between them (art review, 2026-11-26)
@@ -355,7 +406,8 @@ public final class SwordRainManager {
         for (int i = 0; i < 4; i++) {
             double th = rnd.nextDouble() * Math.PI * 2, r = 4 + 72 * Math.sqrt(rnd.nextDouble());
             int x = (int) Math.floor(task.finisher.x + Math.cos(th) * r), z = (int) Math.floor(task.finisher.z + Math.sin(th) * r);
-            int y = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            if (!task.world.getChunkSource().hasChunk(x >> 4, z >> 4)) continue;
+            int y = (int) Math.floor(SwordRainSequence.localSurfaceY(task.world, x, z, task.finisher.y)) - 1;
             var pos = new net.minecraft.core.BlockPos(x, y, z);
             var state = task.world.getBlockState(pos);
             if (!state.isAir()) task.world.levelEvent(2001, pos, net.minecraft.world.level.block.Block.getId(state));
@@ -364,29 +416,50 @@ public final class SwordRainManager {
         }
     }
     /** Land burnt by a blow, to be laid once its crater is cut. */
-    private record Scorch(ServerLevel world, Vec3 at, double radius, long due, long seed) {}
+    private static final class Scorch {
+        final ServerLevel world;
+        final Vec3 at;
+        final double radius;
+        final long due;
+        final java.util.Random random;
+        int cursor;
+
+        Scorch(ServerLevel world, Vec3 at, double radius, long due, long seed) {
+            this.world = world;
+            this.at = at;
+            this.radius = radius;
+            this.due = due;
+            this.random = new java.util.Random(seed * 977 + 3);
+        }
+    }
     private static final List<Scorch> SCORCH = new ArrayList<>();
     private static void scorchLater(ServerLevel world, Vec3 at, double radius, long due, long seed) { SCORCH.add(new Scorch(world, at, radius, due, seed)); }
     /** The land round a crater burnt and broken (owner, 2026-11-28: the world more ravaged): its surface turned, more the nearer the centre, to
      *  cobbled deepslate and basalt near the middle, coarse dirt further out, and a scatter of magma round the centre that glows on after.
      *  Unbreakable blocks, block entities and fluids stay. */
-    private static void scorch(ServerLevel world, long now) {
+    private static void scorch(ServerLevel world, long now, long deadline) {
+        if (!GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.swordTerrainDamage)) {
+            SCORCH.removeIf(s -> s.world == world);
+            return;
+        }
         for (var it = SCORCH.iterator(); it.hasNext();) {
             Scorch s = it.next();
-            if (s.world() != world || s.due() > now) continue;
-            it.remove();
-            var rnd = new java.util.Random(s.seed() * 977 + 3);
-            int R = (int) Math.ceil(s.radius());
+            if (s.world != world || s.due > now) continue;
+            var rnd = s.random;
+            int radiusColumns = (int) Math.ceil(s.radius), width = 2 * radiusColumns + 1;
             var deepslate = net.minecraft.world.level.block.Blocks.COBBLED_DEEPSLATE.defaultBlockState();
             var basalt = net.minecraft.world.level.block.Blocks.BASALT.defaultBlockState();
             var coarse = net.minecraft.world.level.block.Blocks.COARSE_DIRT.defaultBlockState();
             var magma = net.minecraft.world.level.block.Blocks.MAGMA_BLOCK.defaultBlockState();
-            for (int dx = -R; dx <= R; dx++) for (int dz = -R; dz <= R; dz++) {
-                double d = Math.hypot(dx, dz) / s.radius();
+            while (s.cursor < width * width) {
+                if ((s.cursor & 31) == 0 && System.nanoTime() >= deadline) return;
+                int dx = s.cursor / width - radiusColumns, dz = s.cursor % width - radiusColumns;
+                s.cursor++;
+                double d = Math.hypot(dx, dz) / s.radius;
                 if (d > 1 || rnd.nextDouble() > .9 * Math.pow(1 - d, .6)) continue;
-                int x = (int) Math.floor(s.at().x) + dx, z = (int) Math.floor(s.at().z) + dz;
-                var pos = new net.minecraft.core.BlockPos(x, world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
-                if (!world.hasChunkAt(pos)) continue;
+                int x = (int) Math.floor(s.at.x) + dx, z = (int) Math.floor(s.at.z) + dz;
+                if (!world.getChunkSource().hasChunk(x >> 4, z >> 4)) continue;
+                var pos = new net.minecraft.core.BlockPos(x, (int) Math.floor(SwordRainSequence.localSurfaceY(world, x, z, s.at.y)) - 1, z);
                 var state = world.getBlockState(pos);
                 if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty() || state.getDestroySpeed(world, pos) < 0) continue;
                 double r = rnd.nextDouble();
@@ -399,6 +472,7 @@ public final class SwordRainManager {
                         world.setBlock(below, rnd.nextDouble() < .5 ? deepslate : basalt, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
                 }
             }
+            it.remove();
         }
     }
 
@@ -410,8 +484,8 @@ public final class SwordRainManager {
         for (int i = 0; i < count; i++) {
             double th = rnd.nextDouble() * Math.PI * 2, r = rMin + (rMax - rMin) * Math.sqrt(rnd.nextDouble());
             int x = (int) Math.floor(at.x + Math.cos(th) * r), z = (int) Math.floor(at.z + Math.sin(th) * r);
-            var pos = new net.minecraft.core.BlockPos(x, world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
-            if (!world.hasChunkAt(pos)) continue;
+            if (!world.getChunkSource().hasChunk(x >> 4, z >> 4)) continue;
+            var pos = new net.minecraft.core.BlockPos(x, (int) Math.floor(SwordRainSequence.localSurfaceY(world, x, z, at.y)) - 1, z);
             var state = world.getBlockState(pos);
             if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty() || state.getDestroySpeed(world, pos) < 0) continue;
             var block = net.minecraft.world.entity.item.FallingBlockEntity.fall(world, pos, state);
@@ -421,31 +495,72 @@ public final class SwordRainManager {
         }
     }
 
-    /** Queues a bowl of blocks round {@code at} for 開天's own digging: the full radius above and across, but only {@link #BOWL} of it down
-     *  (owner, 2026-11-26: shallower - a deep ball cost the frame its blocks and was hardly seen). */
-    private static void sphere(ServerLevel world, Vec3 at, int r) {
-        var queue = DIG.computeIfAbsent(world, w -> new java.util.LinkedHashSet<>());
-        var c = net.minecraft.core.BlockPos.containing(at);
-        double down = r * BOWL;
-        for (int x = -r; x <= r; x++) for (int y = (int) -Math.ceil(down); y <= r; y++) for (int z = -r; z <= r; z++) {
-            double v = y < 0 ? y / down : y / (double) r;
-            if ((x * x + z * z) / (double) (r * r) + v * v <= 1) queue.add(c.offset(x, y, z).asLong());
+    /** Crater coordinates are generated a slice at a time so simultaneous impacts cannot monopolize a tick. */
+    private static void sphere(ServerLevel world, Vec3 at, int radius) {
+        BOWLS.computeIfAbsent(world, ignored -> new ArrayDeque<>()).add(new Bowl(net.minecraft.core.BlockPos.containing(at), radius));
+    }
+
+    static final double BOWL = .6;
+
+    private static final class Bowl {
+        final net.minecraft.core.BlockPos center;
+        final int radius, width, lower, height;
+        final double depth;
+        int cursor;
+
+        Bowl(net.minecraft.core.BlockPos center, int radius) {
+            this.center = center;
+            this.radius = radius;
+            this.width = 2 * radius + 1;
+            this.depth = radius * BOWL;
+            this.lower = (int) Math.ceil(depth);
+            this.height = lower + radius + 1;
+        }
+
+        boolean plan(LongLinkedOpenHashSet queue, long deadline) {
+            int size = width * height * width;
+            while (cursor < size && queue.size() < PLANNED_BLOCK_BUFFER) {
+                if ((cursor & 31) == 0 && System.nanoTime() >= deadline) return false;
+                int z = cursor % width - radius;
+                int column = cursor++ / width;
+                int y = column % height - lower, x = column / height - radius;
+                double v = y < 0 ? y / depth : y / (double) radius;
+                if ((x * x + z * z) / (double) (radius * radius) + v * v <= 1)
+                    queue.add(net.minecraft.core.BlockPos.asLong(center.getX() + x, center.getY() + y, center.getZ() + z));
+            }
+            return cursor == size;
         }
     }
-    static final double BOWL = .6;
+
+    private static void planBowls(ServerLevel world, long terrainDeadline) {
+        var bowls = BOWLS.get(world);
+        if (bowls == null) return;
+        long deadline = Math.min(terrainDeadline, System.nanoTime() + PLAN_NANOS_PER_TICK);
+        var queue = DIG.computeIfAbsent(world, ignored -> new LongLinkedOpenHashSet());
+        while (!bowls.isEmpty() && System.nanoTime() < deadline && bowls.element().plan(queue, deadline)) bowls.remove();
+        if (bowls.isEmpty()) BOWLS.remove(world);
+    }
+
     /** Digs up to DIG_PER_TICK queued blocks: unbreakable blocks and unloaded chunks are skipped; water and lava go too; no drops and no neighbour
      *  update cascade (the same flags as the Gate's, Fuga's and Atomic's craters). */
-    static void dig(ServerLevel world) {
+    static void dig(ServerLevel world, long deadline) {
+        if (!GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.swordTerrainDamage)) {
+            DIG.remove(world);
+            BOWLS.remove(world);
+            return;
+        }
+        planBowls(world, deadline);
         var queue = DIG.get(world);
         if (queue == null) return;
         int budget = DIG_PER_TICK, scan = budget * 6;
         boolean displaced = false;
         for (var it = queue.iterator(); budget > 0 && scan-- > 0 && it.hasNext();) {
-            var pos = net.minecraft.core.BlockPos.of(it.next());
+            if ((scan & 31) == 31 && System.nanoTime() >= deadline) break;
+            var pos = net.minecraft.core.BlockPos.of(it.nextLong());
             it.remove();
             if (!world.isInWorldBounds(pos) || !world.hasChunkAt(pos)) continue;
             var state = world.getBlockState(pos);
-            if (state.isAir() || state.getDestroySpeed(world, pos) < 0) continue;
+            if (state.isAir() || state.is(net.minecraft.world.level.block.Blocks.DRAGON_EGG) || state.hasBlockEntity() || state.getDestroySpeed(world, pos) < 0) continue;
             if (net.godwand.spatial.SpatialDisplacementManager.getActiveRecord(world.dimension(), pos) != null) {
                 net.godwand.spatial.SpatialDisplacementManager.removeActiveRecord(world.dimension(), pos);
                 displaced = true;
@@ -473,13 +588,12 @@ public final class SwordRainManager {
                 double d = e.position().distanceTo(p);
                 if (d <= r) hurtInPlace(e, source, (float) (full * Math.max(.25, 1 - d / r)), hop(e, p, d, r));
             }
-        if (cfg.terrain(cfg.swordTerrainDamage))
+        if (cfg.terrain(cfg.swordTerrainDamage)) {
             fling(task.world, p, 6, 52, 90, task.seed);  // the land thrown up before the bowl is cut (owner, 2026-11-27: see it fly)
             sphere(task.world, p, 38);  // owner, 2026-11-27/28: far more destruction, and wider
             scorchLater(task.world, p, 38 * 1.7, task.world.getGameTime() + 5, task.seed);
-        // Where the giant blade went in: a crater to match its size, then the fissure along its edge (owner: destroy far more of the world).
-        if (cfg.terrain(cfg.swordTerrainDamage)) {
-            var queue = DIG.computeIfAbsent(task.world, w -> new java.util.LinkedHashSet<>());
+            // Where the giant blade went in: a crater to match its size, then the fissure along its edge (owner: destroy far more of the world).
+            var queue = DIG.computeIfAbsent(task.world, w -> new LongLinkedOpenHashSet());
             for (var cell : SwordRainSequence.fissure(task.anchor, p, cfg.swordFissureLength, task.seed)) queue.add(cell.asLong());
         }
         fx(task, p, 1f, 30);

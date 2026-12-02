@@ -1,5 +1,79 @@
 # Changelog
 
+## [1.8.2]
+
+### New & Improved
+
+- **Official Addon — [God Wand: Touhou Little Maid Compat](https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat):** Give your Touhou Little Maid a God Wand to fight alongside you (**Forge 1.20.1** & **NeoForge 1.21.1**).
+- **Stronger Active Wingbeats:** Turning off **Idle Hover Perch** in **K** now gives **Block Wings** bolder wingbeats with synchronized flight motion.
+- **Spatial Path Infinity:** Now defuses nearby **Creepers** and blocks attacks from **Guardians**, **Elder Guardians**, **Creepers**, and **Wardens** (including **Sonic Boom**).
+- **Controller Support:** **Block Dominion** (wings, Sky Pillar, cage, shots) now works smoothly with controller mods like Controlify and Controllable.
+
+### Fixed
+
+- **Multiplayer & Shader Performance:** Much smoother **Sword Rain**, **Fuga**, and **Supernova** when multiple players cast at once or with shaders; players joining mid-cast now see active **Fuga** effects properly.
+- **3D Skin Layers / Head Alignment:** Fixed the outer head layer (hair/hat) shifting out of sync during **Block Dominion** and cutscene poses across all versions.
+- **Elytra, Sky Pillar & Landings:** Stopped accidental Elytra gliding during Block Wings, Sky Pillar, and cutscenes; fixed sneaking on Sky Pillar edges; stopped Spatial Path from digging beneath you while falling.
+- **Addon & Companion Fixes:** Improved spell terrain-damage rules, owner/ally protection, and knockback sync for companion addons.
+
+## [1.8.1]
+
+### New & Improved
+
+- **Fist (Bare Hand) style:** Pick **Fist** in the settings menu (**K** → Wand Model) to cast every skill bare-handed while keeping the wand visible in your hotbar and inventory.
+- **Active Wingbeats option:** Turn off **Idle Hover Perch** in **K** to keep **Block Wings** at full size with active flapping instead of shrinking into a hover platform.
+- **In-game `/godwand config` commands (OP 4):** Change terrain damage, PvP, targeting, damage/cooldown multipliers, Block Wings limits, unbreakable block lifting, or enable/disable skills live without restarting.
+- **Optional Bedrock lifting:** Enable `blockDominionAllowUnbreakable` (off by default) to lift and throw Bedrock and other unbreakable blocks in sandbox worlds.
+- **Updated crafting recipe:** Crafting the God Wand now requires a **Dragon Egg** at the crown (`Echo Shards`, `Dragon Egg`, `Amethyst Shards`, `Nether Star`, `Netherite Ingots`, `Blaze Rod`).
+- **Purple / Hollow Nuke HUD guide:** Added a compact controls hint while holding **Purple** mode so players can easily trigger **Hollow Nuke**.
+- **Visual-only Singularity & Earth Drill:** When terrain destruction is turned off, both skills now summon temporary visual blocks so the full spectacle plays without breaking your world.
+- **Addon & compatibility API:** Added a public API so external addons can cast God Wand skills from mobs/companions and integrate custom cameras or animations.
+
+### Fixed
+
+- **Smoother shaders & restored screen effects:**
+  - Restored **Shattered Lens (glass break)**, **Anime Impact Frames**, **Glitch**, **Chromatic Aberration**, and **Block Dominion** screen effects while using Iris or Oculus shaderpacks.
+  - Fixed **Purple (Blue / Red / Hollow Purple)** VFX stuttering with shaders on Minecraft **1.20.1 (Oculus)** and **1.21.1 (Iris)**, and fixed dark speckles on the bottom of **Fuga**'s falling fireball.
+  - Restored full bloom, light shafts, impact frames, Hollow Purple blast effects, and Silent Gate's floating staff on **Minecraft 1.21.11, 26.1.2, and 26.3**.
+- **Sword Rain polish:**
+  - Respects solid ceilings (caves & the Nether roof) so your camera and hover height never clip into blocks.
+  - Skipping the cutscene (**Esc** / **F5**) or finishing it now unlocks player movement immediately.
+  - Fixed the **開天** finisher still damaging terrain when terrain destruction was turned off.
+- **Block Dominion & Sky Pillar:**
+  - Thrown blocks now shatter **End Crystals**, and the **Dragon Egg** can no longer be lifted or destroyed by blocks or craters.
+  - Orbiting blocks no longer waste charges on damage you're already immune to (Fire Resistance, Water Breathing, Slow Falling, freezing immunity).
+  - Fixed **Monolith Cage** spawning duplicate stone lances on the ground below.
+  - **Sky Pillar** now works in the offhand, lets you sneak safely on top without slipping or Phantom knockback, and no longer collapses early while you stand on it.
+  - Active **Block Dominion** and **Spatial Path** states now persist when rejoining a world or returning through the End exit portal.
+- **Stability, cooldowns & HUD:**
+  - Smoothed **Supernova** crater carving so huge blasts don't freeze weaker PCs or servers, and kept **Silent Gate**, **Sword Rain**, and **I am Atomic** animations smooth even when server TPS dips.
+  - Switching hotbar slots mid-cast now properly triggers cooldowns instead of giving free cancels.
+  - **Xaero's Minimap** and other third-party HUD overlays now hide cleanly during all cutscenes on every supported version.
+
+## [1.8.0]
+
+### New Skill: Sword Rain *(100K Downloads Milestone!)*
+
+- **Skill #11 — Sword Rain (Page 2 of the Skill Wheel):** Thank you for **100,000 downloads**! Rise into a darkened night sky as portals open behind you and summon up to **1,200 golden spirit swords**, aim and right-click to unleash a storm of blades across the battlefield, and finish with **開天 (Heaven-Cleaving Blade)** — carving massive craters and a blazing fissure across the ground with its own soundtrack and cutscene.
+- **Server & client options:** Adjust Sword Rain's cooldown, damage, blade count, range, targeting, and terrain destruction in the server config, or toggle its cutscene in the settings menu (**K**).
+
+### New & Improved
+
+- **Multi-page Skill Wheel:** The Skill Wheel now fits 10 skills per page — Page 1 holds skills 1–10 and Page 2 opens with **Sword Rain**. Switch pages with your scroll wheel, the `< / >` arrows in the center, or `A` / `D` / Arrow keys / `Tab`.
+- **Block Wings PvP balance:** Slamming down with **Meteor Dive** or **Hero Landing** now starts Block Dominion's cooldown right away (can be toggled in server config), and server owners can also set a flight time limit for Block Wings so players can't stay in the sky forever.
+
+### Fixed
+
+- **Mac graphics fixes:** Fixed Purple effects being invisible and Fuga turning pure white on macOS.
+- **Smoother Purple with shaders:** Improved frame rate during Purple cutscenes and movement when playing with shaderpacks.
+- **3D Skin Layers compatibility:** Moved Block Wings slightly further off your back so 3D Skin Layers no longer clip or flicker through the wings.
+- **Easier skill disabling for servers:** Disabling skills in the server config now recognizes regular names like `"I am Atomic"`, `"Block Dominion"`, or `"Sword Rain"` (not just internal IDs) and warns in the server log if a name is misspelled.
+
+### Thanks
+
+Huge thanks to everyone for helping **God Wand** reach **100K downloads**!
+Got ideas or bug reports? Drop them at [hyisnoob.featurebase.app](https://hyisnoob.featurebase.app).
+
 ## [1.7.1]
 
 ### New & Improved

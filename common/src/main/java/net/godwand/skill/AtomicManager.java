@@ -108,6 +108,10 @@ public final class AtomicManager {
                     || task.caster.getItemInHand(task.hand)!=task.wand || GodWandItem.getSkillMode(task.wand)!=GodWandItem.MODE_ATOMIC
                     || task.armed&&task.releasedAt<0&&!task.caster.isUsingItem();
             if ((!task.exploded && invalidCaster) || age >= AtomicSequence.END) {
+                if (!task.exploded && invalidCaster && task.caster.isAlive() && !task.caster.hasDisconnected() && !task.caster.isSpectator()
+                        && (task.caster.getItemInHand(task.hand) != task.wand || GodWandItem.getSkillMode(task.wand) != GodWandItem.MODE_ATOMIC)) {
+                    SkillCooldowns.start(task.caster, GodWandItem.MODE_ATOMIC, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_ATOMIC, 1));
+                }
                 if (task.exploded && task.caster.isAlive() && !task.caster.hasDisconnected()) {
                     SAFE_LAND_UNTIL.put(task.caster.getUUID(), world.getGameTime() + 80);
                     task.caster.fallDistance = 0;
@@ -115,6 +119,7 @@ public final class AtomicManager {
                 broadcast(task, AtomicFxPayload.CANCEL); iterator.remove(); continue;
             }
             if(movementLocked(task.caster)) {
+                if(task.caster.isFallFlying()) task.caster.stopFallFlying();
                 task.caster.setDeltaMovement(Vec3.ZERO);
                 task.caster.fallDistance=0;
                 if(task.caster.position().distanceToSqr(task.center)>.0001)

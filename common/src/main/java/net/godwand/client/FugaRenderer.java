@@ -104,6 +104,7 @@ public final class FugaRenderer {
             long age = world.getGameTime() - p.phaseAt();
             return caster != null && !caster.isAlive() || age < -FUTURE_TOLERANCE
                     || p.phase() == 0 && world.getGameTime()-RECEIVED.getOrDefault(p.casterId(),0L)>20
+                    && (caster == null || caster instanceof net.minecraft.world.entity.player.Player)
                     && (!(caster instanceof LivingEntity living) || !living.isUsingItem()
                     || !(living.getUseItem().getItem() instanceof GodWandItem)
                     || GodWandItem.getSkillMode(living.getUseItem()) != GodWandItem.MODE_FUGA)
@@ -359,6 +360,7 @@ public final class FugaRenderer {
      *  blending, alpha cut), so the mesh is recorded here and drawn by flushDeferred after the level pass. */
     public static boolean deferForShaderPack(PoseStack pose, Camera camera, float partial) {
         if (!shaderPackDefers()) return false;
+        if (ACTIVE.isEmpty() && AFTERMATH.isEmpty()) { deferred = null; return true; }
         deferred = new Deferred(new Matrix4f(pose.last().pose()), new Matrix4f(RenderSystem.getModelViewMatrix()),
                 new Matrix4f(RenderSystem.getProjectionMatrix()), camera, partial);
         return true;
@@ -596,6 +598,8 @@ public final class FugaRenderer {
         }
     }
     static final int STREAMS=10;
+    // Vertex opacity is truncated to an unsigned byte. Below this gain the entire vortex is invisible.
+    private static final double MIN_VISIBLE_ALPHA = 1.0 / 255;
     /** One shared flow field for the whirlpool: stream {@code k} at {@code t} (0 outer rim .. 1 centre, rising).
      *  Outer streams roll one way, inner ones faster the other way, so flames, body and embers all move together. */
     static Vec3 stream(Vec3 base,double heading,double age,int k,double t,double spread) {
@@ -610,19 +614,23 @@ public final class FugaRenderer {
      *  cooling to red as they curl in and rise, over a soft glowing bed of the same streams, so the fire blends into one
      *  churning mass instead of hard glowing lines. {@code spread} > 1 blows it out on release. */
     static void vortex(VertexConsumer v,Matrix4f m,Vec3 base,double heading,double age,double gain,double spread) {
-        if(gain<=0)return;
-        int n=14;Vec3[] p=new Vec3[n];double[] r=new double[n],al=new double[n];
-        for(int k=0;k<STREAMS;k++) {
-            double thick=k>=6?.55:.8;
-            for(int i=0;i<n;i++) {
-                double t=i/(n-1.0),swell=Math.sin(Math.PI*Math.min(1,t*1.15));
-                p[i]=stream(base,heading,age,k,t,spread);
-                r[i]=thick*swell*(.6+.4*noise(t*6-age*.012*6,k*3.1));
-                al[i]=gain*.32*Math.pow(swell,.7)*smooth((p[i].length()-.9)/1.4);
+        if(gain<MIN_VISIBLE_ALPHA)return;
+        boolean bodyPass=layer(false),glowPass=layer(true);
+        if(glowPass) {
+            int n=14;Vec3[] p=new Vec3[n];double[] r=new double[n],al=new double[n];
+            for(int k=0;k<STREAMS;k++) {
+                double thick=k>=6?.55:.8;
+                for(int i=0;i<n;i++) {
+                    double t=i/(n-1.0),swell=Math.sin(Math.PI*Math.min(1,t*1.15));
+                    p[i]=stream(base,heading,age,k,t,spread);
+                    r[i]=thick*swell*(.6+.4*noise(t*6-age*.012*6,k*3.1));
+                    al[i]=gain*.32*Math.pow(swell,.7)*smooth((p[i].length()-.9)/1.4);
+                }
+                strand(v,m,p,r,al,n,0xC8280A,true,false);
             }
-            strand(v,m,p,r,al,n,0xC8280A,true,false);
         }
         for(int i=0;i<80;i++) {
+            if(!bodyPass&&i%2!=0)continue;
             int k=i%STREAMS;
             double life=(hash(i,21)+age*(.014+.012*hash(i,22)))%1,t=Math.min(1,life*1.1);
             Vec3 at=stream(base,heading,age,k,t,spread).add((hash(i,23)-.5)*.5,(hash(i,24)-.5)*.15+life*life*.3,(hash(i,25)-.5)*.5);
@@ -631,8 +639,8 @@ public final class FugaRenderer {
             double fade=gain*Math.sin(Math.PI*Math.min(1,life*1.2))*smooth((at.length()-.9)/1.4);
             // Colour over life: yellow-white at birth, orange, then deep red as it burns out.
             int body=life<.3?0xFFB040:life<.65?0xF0600E:0xC02008;
-            flame(v,m,at,size,body,fade*.55,false,flowDir);
-            if(i%2==0)flame(v,m,at.add(0,-size*.15,0),size*.5,0xFFD070,fade*(1-life)*.7,true,flowDir);
+            if(bodyPass)flame(v,m,at,size,body,fade*.55,false,flowDir);
+            if(glowPass&&i%2==0)flame(v,m,at.add(0,-size*.15,0),size*.5,0xFFD070,fade*(1-life)*.7,true,flowDir);
         }
     }
     /** Soft, upward-stretched flame sprite: a camera-facing blob, taller than wide, ragged at the rim. */
@@ -646,17 +654,24 @@ public final class FugaRenderer {
         if(axis.lengthSqr()<1e-10)axis=new Vec3(0,1,0).cross(c).cross(c);
         if(axis.lengthSqr()<1e-10)axis=side(c);
         Vec3 u=direction(axis).scale(size*1.3),r=direction(c.cross(u)).scale(size*.75);
+        double waviness=size*9;
+        Vec3 rim=flameEdge(c,r,u,0,waviness);
         for(int i=0;i<12;i++) {
-            double a0=i*TAU/12,a1=(i+1)*TAU/12,w0=1+.15*Math.sin(a0*3+size*9),w1=1+.15*Math.sin(a1*3+size*9);
+            Vec3 next=flameEdge(c,r,u,(i+1)*TAU/12,waviness);
             vertex(v,m,c,color,alpha);
-            vertex(v,m,c.add(r.scale(Math.cos(a0)*w0)).add(u.scale(Math.sin(a0)*w0*(Math.sin(a0)>0?1:.55))),color,0);
-            vertex(v,m,c.add(r.scale(Math.cos(a1)*w1)).add(u.scale(Math.sin(a1)*w1*(Math.sin(a1)>0?1:.55))),color,0);
+            vertex(v,m,rim,color,0);
+            vertex(v,m,next,color,0);
             vertex(v,m,c,color,alpha);
+            rim=next;
         }
+    }
+    private static Vec3 flameEdge(Vec3 center,Vec3 right,Vec3 up,double angle,double waviness) {
+        double width=1+.15*Math.sin(angle*3+waviness),sine=Math.sin(angle);
+        return center.add(right.scale(Math.cos(angle)*width)).add(up.scale(sine*width*(sine>0?1:.55)));
     }
     /** Ground under the caster: rings expanding out around the flame whirlpool (radial strokes read as vertical spikes from a low lens). */
     private static void ground(VertexConsumer v,Matrix4f m,Vec3 base,double heading,double age,double gain) {
-        if(gain<=0)return;
+        if(gain<MIN_VISIBLE_ALPHA)return;
         Vec3 feet=base.add(0,.04,0);
         for(int i=0;i<2;i++) {
             double life=(age*.022+i/2.0)%1;
@@ -675,7 +690,7 @@ public final class FugaRenderer {
     }
     /** Sparks, embers and dark cinders: some ride the vortex flow, others rise and swirl round the caster. */
     private static void cinders(VertexConsumer v,Matrix4f m,Vec3 base,double heading,double age,double gain) {
-        if(gain<=0)return;
+        if(gain<MIN_VISIBLE_ALPHA)return;
         // Embers ride the same flow as the fire, curling in along the streams, then lift off the centre in one
         // spiralling updraft, so they read as one current of energy rather than scattered sparkles.
         for(int i=0;i<70;i++) {

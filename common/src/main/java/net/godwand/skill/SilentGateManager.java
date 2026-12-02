@@ -140,9 +140,17 @@ public final class SilentGateManager {
         cancelled(task);
     }
 
+    static boolean cooldownOnCancel(Phase phase, boolean switchedSlot) {
+        return switchedSlot || cooldownOnCancel(phase);
+    }
+
     private static void cancelled(Task task) {
+        cancelled(task, false);
+    }
+
+    private static void cancelled(Task task, boolean switchedSlot) {
         broadcast(task, SilentGatePayload.CANCEL, new int[0], new double[0]);
-        if (cooldownOnCancel(task.phase)) cooldown(task);
+        if (cooldownOnCancel(task.phase, switchedSlot)) cooldown(task);
     }
 
     private static void cooldown(Task task) {
@@ -172,10 +180,16 @@ public final class SilentGateManager {
         for (var it = TASKS.values().iterator(); it.hasNext();) {
             Task task = it.next();
             if (task.world != world) continue;
-            if (invalid(task)) { it.remove(); cancelled(task); continue; }
+            if (invalid(task)) {
+                boolean switchedSlot = (task.phase == Phase.BUILD || task.phase == Phase.WAIT) && !holding(task.caster);
+                it.remove();
+                cancelled(task, switchedSlot);
+                continue;
+            }
             boolean early = task.phase == Phase.BUILD || task.phase == Phase.WAIT;
             long age = now - (early ? task.started : task.commandedAt);
             if (early) {
+                if (task.caster.isFallFlying()) task.caster.stopFallFlying();
                 task.caster.setDeltaMovement(Vec3.ZERO);
                 task.caster.fallDistance = 0;
                 if (task.caster.position().distanceToSqr(task.anchor) > .0001)
@@ -361,6 +375,10 @@ public final class SilentGateManager {
     static void drain(ServerLevel world) {
         var queue = PENDING.get(world);
         if (queue == null) return;
+        if (!GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.gateTerrainDamage)) {
+            PENDING.remove(world);
+            return;
+        }
         int budget = budget(world.getGameTime()), scan = CRATER_SCAN_PER_TICK;
         boolean removedDisplacement = false;
         for (var it = queue.pending.iterator(); budget > 0 && scan-- > 0 && it.hasNext();) {

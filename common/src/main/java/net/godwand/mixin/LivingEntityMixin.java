@@ -14,7 +14,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class LivingEntityMixin {
     @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
     private void godwand$blockDominionDefend(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
-        if ((Object) this instanceof ServerPlayer player && BlockDominionManager.tryAbsorbDamage(player, source, amount)) {
+        if ((Object) this instanceof ServerPlayer player
+                && (net.godwand.skill.SpatialPathWalker.tryBlockInfinityDamage(player, source, amount)
+                || BlockDominionManager.tryAbsorbDamage(player, source, amount))) {
             cir.setReturnValue(false);
             return;
         }

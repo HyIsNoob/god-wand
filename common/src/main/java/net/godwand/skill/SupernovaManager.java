@@ -59,12 +59,19 @@ public class SupernovaManager {
     public static final int TERRAIN_START_TICK = DETONATION_TICK + 4;
     public static final int MAX_LIFETIME_TICKS = DETONATION_TICK + SupernovaSequence.BURST_TICKS;
     public static final int MAX_DISPLAYS_CAP = 1800;
+    /** Hard per-tick block & wall-clock caps for crater carving so even huge craters never stall or watchdog-crash the server. */
+    static final int MAX_CARVE_BLOCKS_PER_TICK = 4500;
+    private static final long MAX_CARVE_NANOS_PER_TICK = 12_000_000L;
+
+    private static final ThreadLocal<Boolean> API_ALLOW_TERRAIN = new ThreadLocal<>();
 
     public static class SupernovaTask {
         public final ServerLevel world;
-        public final boolean terrainDamage=net.godwand.config.GodWandConfig.SERVER.terrain(net.godwand.config.GodWandConfig.SERVER.supernovaTerrainDamage);
-        public final boolean blockLift=net.godwand.config.GodWandConfig.SERVER.terrain(net.godwand.config.GodWandConfig.SERVER.supernovaBlockLift);
-        public final ServerPlayer caster;
+        public final boolean terrainDamage = (API_ALLOW_TERRAIN.get() == null || API_ALLOW_TERRAIN.get())
+                && net.godwand.config.GodWandConfig.SERVER.terrain(net.godwand.config.GodWandConfig.SERVER.supernovaTerrainDamage);
+        public final boolean blockLift = (API_ALLOW_TERRAIN.get() == null || API_ALLOW_TERRAIN.get())
+                && net.godwand.config.GodWandConfig.SERVER.terrain(net.godwand.config.GodWandConfig.SERVER.supernovaBlockLift);
+        public final LivingEntity caster;
         public final BlockPos groundCenter;
         public final Vec3 corePos;
         public final double terrainRadius = net.godwand.config.GodWandConfig.SERVER.supernovaTerrainRadius;
@@ -90,12 +97,17 @@ public class SupernovaManager {
         public final Map<BlockPos, Float> blockScaleMap = new HashMap<>();
 
         final SupernovaCraterCursor candidateColumns = new SupernovaCraterCursor((int)Math.ceil(maxRadius));
+        final SupernovaCraterCursor blastColumns = new SupernovaCraterCursor((int)Math.ceil(terrainRadius));
 
-        public SupernovaTask(ServerLevel world, ServerPlayer caster, BlockPos groundCenter, Vec3 corePos) {
+        public SupernovaTask(ServerLevel world, LivingEntity caster, BlockPos groundCenter, Vec3 corePos) {
             this.world = world;
             this.caster = caster;
             this.groundCenter = groundCenter.immutable();
             this.corePos = corePos;
+        }
+
+        public SupernovaTask(ServerLevel world, ServerPlayer caster, BlockPos groundCenter, Vec3 corePos) {
+            this(world, (LivingEntity) caster, groundCenter, corePos);
         }
     }
 
@@ -177,6 +189,8 @@ public class SupernovaManager {
     }
 
     public static void tick(ServerLevel world) {
+        int carveBudget = MAX_CARVE_BLOCKS_PER_TICK;
+        long carveDeadline = System.nanoTime() + MAX_CARVE_NANOS_PER_TICK;
 
         Iterator<SupernovaTask> it = ACTIVE_TASKS.iterator();
         while (it.hasNext()) {
@@ -185,8 +199,9 @@ public class SupernovaManager {
 
             task.ageTicks++;
             if (task.ageTicks < SupernovaSequence.PEEL_END) prepareTerrain(task);
-            if (task.ageTicks >= DETONATION_TICK && task.ageTicks < DETONATION_TICK + 60) {
-                carveSphericalCraterShell(task, task.ageTicks - DETONATION_TICK, 60);
+            if (task.ageTicks >= DETONATION_TICK && !task.blastColumns.finished()
+                    && carveBudget > 0 && System.nanoTime() < carveDeadline) {
+                carveBudget -= carveCraterBudgeted(task, carveBudget, carveDeadline);
             }
 
             // =========================================================================
@@ -426,7 +441,7 @@ public class SupernovaManager {
                 var impact = new ImpactFxPayload(task.corePos.x, task.corePos.y, task.corePos.z,
                         ImpactFxPayload.TYPE_SUPERNOVA_IMPACT, ImpactFxPayload.SUPERNOVA_IMPACT_TICKS, 1);
                 Services.NETWORK.sendToNearby(world, task.corePos, 250.0, impact);
-                if (task.caster != null && task.caster.isAlive() && task.caster.serverLevel() == world) Services.NETWORK.sendToPlayer(task.caster, impact);
+                if (task.caster instanceof ServerPlayer sp && sp.isAlive() && sp.serverLevel() == world) Services.NETWORK.sendToPlayer(sp, impact);
             }
             else if (task.ageTicks == DETONATION_TICK && !task.exploded) {
                 task.exploded = true;
@@ -532,7 +547,7 @@ public class SupernovaManager {
                 }
 
 
-                if (task.ageTicks >= MAX_LIFETIME_TICKS) {
+                if (task.ageTicks >= MAX_LIFETIME_TICKS && (task.blastColumns.finished() || !task.terrainDamage || task.ageTicks >= MAX_LIFETIME_TICKS + 400)) {
                     it.remove();
                     continue;
                 }
@@ -551,14 +566,94 @@ public class SupernovaManager {
                 task.corePos.x, task.corePos.y, task.corePos.z, 1.0f, 110);
         Services.NETWORK.sendToNearby(task.world, task.corePos, 250.0, novaPayload);
         Services.NETWORK.sendToNearby(task.world, task.corePos, 250.0, burstCinematic);
-        if (task.caster != null && task.caster.isAlive() && task.caster.serverLevel() == task.world) {
-            Services.NETWORK.sendToPlayer(task.caster, novaPayload);
-            Services.NETWORK.sendToPlayer(task.caster, burstCinematic);
+        if (task.caster instanceof ServerPlayer sp && sp.isAlive() && sp.serverLevel() == task.world) {
+            Services.NETWORK.sendToPlayer(sp, novaPayload);
+            Services.NETWORK.sendToPlayer(sp, burstCinematic);
         }
     }
 
+    /**
+     * Smoothly carves the exact same spherical crater center-out using {@link SupernovaCraterCursor},
+     * bounded by both {@link #MAX_CARVE_BLOCKS_PER_TICK} and {@link #MAX_CARVE_NANOS_PER_TICK} so
+     * low-end PCs and servers never freeze or trigger a watchdog crash during detonation.
+     */
+    static int carveCraterBudgeted(SupernovaTask task) {
+        return carveCraterBudgeted(task, MAX_CARVE_BLOCKS_PER_TICK, System.nanoTime() + MAX_CARVE_NANOS_PER_TICK);
+    }
+
+    static int carveCraterBudgeted(SupernovaTask task, int maxBlocks, long deadline) {
+        if (!task.terrainDamage
+                || !net.godwand.config.GodWandConfig.SERVER.terrain(net.godwand.config.GodWandConfig.SERVER.supernovaTerrainDamage)
+                || task.blastColumns.finished()
+                || maxBlocks <= 0
+                || System.nanoTime() >= deadline) {
+            return 0;
+        }
+        ServerLevel world = task.world;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        double maxR = task.terrainRadius;
+        double maxRSq = maxR * maxR;
+        double maxDepth = 52.0;
+
+        int cx = task.groundCenter.getX();
+        int groundY = task.groundCenter.getY();
+        int cz = task.groundCenter.getZ();
+        int minBuildY = world.getMinBuildHeight() + 2;
+        int maxBuildY = world.getMaxBuildHeight() - 1;
+
+        int carved = 0;
+        boolean removedRestorable = false;
+        int cachedChunkX = Integer.MIN_VALUE, cachedChunkZ = Integer.MIN_VALUE;
+        LevelChunk cachedChunk = null;
+
+        while (!task.blastColumns.finished() && carved < maxBlocks && System.nanoTime() < deadline) {
+            int x = task.blastColumns.x();
+            int z = task.blastColumns.z();
+            task.blastColumns.advance();
+
+            double d2Sq = (double) x * x + (double) z * z;
+            if (d2Sq > maxRSq) continue;
+
+            int wx = cx + x;
+            int wz = cz + z;
+            int chunkX = wx >> 4;
+            int chunkZ = wz >> 4;
+            if (chunkX != cachedChunkX || chunkZ != cachedChunkZ) {
+                cachedChunkX = chunkX;
+                cachedChunkZ = chunkZ;
+                cachedChunk = world.getChunkSource().getChunkNow(chunkX, chunkZ);
+            }
+            if (cachedChunk == null) continue;
+
+            double dist = Math.sqrt(d2Sq);
+            double normDist = maxR > 0.0 ? dist / maxR : 1.0;
+            double depth = maxDepth * Math.sqrt(Math.max(0.0, 1.0 - normDist * normDist));
+            int topY = Math.min(maxBuildY, cachedChunk.getHeight(Heightmap.Types.WORLD_SURFACE, wx & 15, wz & 15));
+            int floorY = Math.max(minBuildY, (int) Math.round(Math.min(groundY, topY) - depth));
+
+            for (int y = topY; y >= floorY; y--) {
+                pos.set(wx, y, wz);
+                BlockState state = cachedChunk.getBlockState(pos);
+                if (!state.isAir() && (state.is(Blocks.DRAGON_EGG) || state.getDestroySpeed(world, pos) < 0)) continue;
+
+                var displaced = SpatialDisplacementManager.getActiveRecord(world.dimension(), pos);
+                if (displaced != null) {
+                    SpatialDisplacementManager.removeActiveRecord(world.dimension(), pos);
+                    removedRestorable = true;
+                }
+                if (state.isAir()) continue;
+                world.setBlock(pos, Blocks.AIR.defaultBlockState(),
+                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+                carved++;
+            }
+        }
+        if (removedRestorable) net.godwand.spatial.DisplacementPersistentState.getServerState(world).setDirty();
+        return carved;
+    }
+
     private static void carveSphericalCraterShell(SupernovaTask task, int step, int totalSteps) {
-        if (!task.terrainDamage) return;
+        if (!task.terrainDamage
+                || !net.godwand.config.GodWandConfig.SERVER.terrain(net.godwand.config.GodWandConfig.SERVER.supernovaTerrainDamage)) return;
         ServerLevel world = task.world;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         double maxR = task.terrainRadius;
@@ -574,26 +669,34 @@ public class SupernovaManager {
 
         int intR = (int) Math.ceil(rMax);
         boolean removedRestorable = false;
+        int cachedChunkX = Integer.MIN_VALUE, cachedChunkZ = Integer.MIN_VALUE;
+        LevelChunk cachedChunk = null;
         for (int x = -intR; x <= intR; x++) {
             for (int z = -intR; z <= intR; z++) {
                 double d2Sq = x * x + z * z;
                 if (d2Sq < rMinSq || d2Sq > rMaxSq) continue;
                 int wx = cx + x;
                 int wz = cz + z;
-                var chunk = world.getChunkSource().getChunkNow(wx >> 4, wz >> 4);
-                if (chunk == null) continue;
+                int chunkX = wx >> 4;
+                int chunkZ = wz >> 4;
+                if (chunkX != cachedChunkX || chunkZ != cachedChunkZ) {
+                    cachedChunkX = chunkX;
+                    cachedChunkZ = chunkZ;
+                    cachedChunk = world.getChunkSource().getChunkNow(chunkX, chunkZ);
+                }
+                if (cachedChunk == null) continue;
 
                 double dist = Math.sqrt(d2Sq);
                 double normDist = dist / maxR;
                 double depth = maxDepth * Math.sqrt(Math.max(0.0, 1.0 - normDist * normDist));
-                int topY = Math.min(world.getMaxBuildHeight() - 1, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, wx & 15, wz & 15));
+                int topY = Math.min(world.getMaxBuildHeight() - 1, cachedChunk.getHeight(Heightmap.Types.WORLD_SURFACE, wx & 15, wz & 15));
                 int surfaceY = topY;
                 int floorY = Math.max(world.getMinBuildHeight() + 2, (int) Math.round(Math.min(groundY, surfaceY) - depth));
 
                 for (int y = topY; y >= floorY; y--) {
                     pos.set(wx, y, wz);
-                    BlockState state = chunk.getBlockState(pos);
-                    if (!state.isAir() && state.getDestroySpeed(world, pos) < 0) continue;
+                    BlockState state = cachedChunk.getBlockState(pos);
+                    if (!state.isAir() && (state.is(Blocks.DRAGON_EGG) || state.getDestroySpeed(world, pos) < 0)) continue;
 
                     var displaced = SpatialDisplacementManager.getActiveRecord(world.dimension(), pos);
                     if (displaced != null) {
@@ -611,6 +714,31 @@ public class SupernovaManager {
 
     public static int getActiveTaskCount() {
         return ACTIVE_TASKS.size();
+    }
+
+    public static boolean castAsEntity(ServerLevel world, LivingEntity caster, BlockPos groundCenter, boolean allowTerrainDamage) {
+        if (world == null || caster == null || groundCenter == null) return false;
+        Vec3 corePos = Vec3.atCenterOf(groundCenter).add(0, 20.0, 0);
+        SupernovaTask task;
+        API_ALLOW_TERRAIN.set(allowTerrainDamage);
+        try {
+            task = new SupernovaTask(world, caster, groundCenter, corePos);
+        } finally {
+            API_ALLOW_TERRAIN.remove();
+        }
+        CinematicFxPayload castShake = new CinematicFxPayload(
+                CinematicFxPayload.EVENT_TRAUMA_SHAKE,
+                corePos.x, corePos.y, corePos.z,
+                0.18f, 8
+        );
+        Services.NETWORK.sendToNearby(world, corePos, 120.0, castShake);
+        ACTIVE_TASKS.add(task);
+        ImpactFxPayload blackHolePayload = new ImpactFxPayload(
+                corePos.x, corePos.y, corePos.z,
+                ImpactFxPayload.TYPE_BLACK_HOLE, IMPACT_TICK, 1.0f
+        );
+        Services.NETWORK.sendToNearby(world, corePos, 250.0, blackHolePayload);
+        return true;
     }
 
     public static void clearAllTasks() {

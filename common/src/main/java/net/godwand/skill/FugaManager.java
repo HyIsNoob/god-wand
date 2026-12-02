@@ -20,6 +20,8 @@ import java.util.*;
 /** Server owns every flight segment, impact and terrain slice. */
 public final class FugaManager {
     private static final Map<UUID,Task> TASKS=new LinkedHashMap<>();
+    private static final double VIEW_RADIUS = 256;
+    private static final Map<ServerLevel, Map<Long, Integer>> CHUNK_OWNERS = new java.util.IdentityHashMap<>();
     /** Craters whose rim is still settling after the cast ended; terrain work only, no caster state. */
     private record Settling(ServerLevel world,FugaCrater crater,long impactAt,List<Long> forced) {}
     private static final List<Settling> SETTLING=new ArrayList<>();
@@ -35,6 +37,7 @@ public final class FugaManager {
         int phase=FugaFxPayload.CHARGE;
         FugaCrater crater;
         final Set<UUID> struck=new HashSet<>();
+        final Set<ServerPlayer> viewers = new HashSet<>();
         /** Chunks this cast force-loaded around its far impact; released once the crater work is done. */
         List<Long> forced=new ArrayList<>();
         /** Chunks still to force, nearest first: a few per tick, since forcing them all at once stalled the server. */
@@ -63,7 +66,11 @@ public final class FugaManager {
         Task task=TASKS.get(player.getUUID());return task!=null && !invalid(task);
     }
     public static void cancelCharge(ServerPlayer player) {
-        Task task=TASKS.remove(player.getUUID());if(task!=null)broadcast(task,FugaFxPayload.CANCEL);
+        Task task=TASKS.remove(player.getUUID());
+        if (task != null) {
+            broadcast(task, FugaFxPayload.CANCEL);
+            release(task.world, task.forced);
+        }
     }
     public static void releaseCharge(ServerPlayer player) {
         Task task=TASKS.get(player.getUUID());
@@ -84,21 +91,30 @@ public final class FugaManager {
     public static void tick(ServerLevel world) {
         // Every loader calls this world tick after all other skills, so it also pools what any skill's kills dropped.
         SpellDamage.poolExperience(world);
+        EntitySkillRunner.tick(world);
         int budget=32768;long deadline=System.nanoTime()+8_000_000L;
         for(var iterator=TASKS.values().iterator();iterator.hasNext();) {
             Task task=iterator.next();if(task.world!=world)continue;
             if(invalid(task) || task.phase==FugaFxPayload.CHARGE && !task.caster.isUsingItem()) {
+                if (task.caster.isAlive() && !task.caster.hasDisconnected() && !task.caster.isSpectator()
+                        && (task.caster.getItemInHand(task.hand) != task.wand || GodWandItem.getSkillMode(task.wand) != GodWandItem.MODE_FUGA)) {
+                    SkillCooldowns.start(task.caster, GodWandItem.MODE_FUGA, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_FUGA, 1));
+                }
                 broadcast(task,FugaFxPayload.CANCEL);release(task.world,task.forced);iterator.remove();continue;
             }
             if(FugaSequence.movementLocked(task.phase)) {
+                if(task.caster.isFallFlying()) task.caster.stopFallFlying();
                 task.caster.setDeltaMovement(Vec3.ZERO);task.caster.fallDistance=0;
                 if(task.caster.position().distanceToSqr(task.anchor)>.0001)
                     task.caster.connection.teleport(task.anchor.x,task.anchor.y,task.anchor.z,task.caster.getYRot(),task.caster.getXRot());
             }
             if(task.phase==FugaFxPayload.FIRE)advance(task);
+            long now = world.getGameTime();
+            if (now % 5 == 0 && (task.phase != FugaFxPayload.IMPACT || now - task.phaseAt < FugaSequence.END_TICK))
+                syncViewers(task);
             if(task.phase!=FugaFxPayload.IMPACT)continue;
             forceSome(world,task.toForce,task.forced,FORCE_PER_TICK);
-            long age=world.getGameTime()-task.phaseAt;
+            long age=now-task.phaseAt;
             if(age<FugaSequence.ORB_TICKS && world.getGameTime()%10==0)slow(task);
             if(age>=FugaSequence.END_TICK) {
                 broadcast(task,FugaFxPayload.END);iterator.remove();
@@ -213,16 +229,38 @@ public final class FugaManager {
         float amount=GodWandConfig.SERVER.fugaDamage*GodWandConfig.SERVER.damageMultiplier;
         if(SpellDamage.hurt(entity,task.world.damageSources().indirectMagic(task.caster,task.caster),amount))task.struck.add(id);
     }
+    private static FugaFxPayload payload(Task task, int phase, long phaseAt) {
+        Vec3 point = task.origin;
+        return new FugaFxPayload(task.caster.getId(), task.started, point.x, point.y, point.z,
+                task.target.x, task.target.y, task.target.z, phase, phaseAt);
+    }
+
     private static void broadcast(Task task,int phase) {
-        Vec3 point=task.origin;
-        Services.NETWORK.sendToNearby(task.world,point,256,new FugaFxPayload(task.caster.getId(),task.started,
-                point.x,point.y,point.z,task.target.x,task.target.y,task.target.z,phase,
-                phase==FugaFxPayload.CANCEL || phase==FugaFxPayload.END?task.world.getGameTime():task.phaseAt));
+        if (phase == FugaFxPayload.CANCEL || phase == FugaFxPayload.END) {
+            Services.NETWORK.sendToNearby(task.world, task.origin, VIEW_RADIUS, payload(task, phase, task.world.getGameTime()));
+            return;
+        }
+        task.viewers.clear();
+        syncViewers(task);
+    }
+
+    private static void syncViewers(Task task) {
+        Vec3 point = task.origin;
+        double limit = VIEW_RADIUS * VIEW_RADIUS;
+        task.viewers.removeIf(player -> player.hasDisconnected() || player.level() != task.world || player.distanceToSqr(point) >= limit);
+        FugaFxPayload snapshot = null;
+        for (ServerPlayer player : task.world.players()) {
+            if (player.hasDisconnected() || player.distanceToSqr(point) >= limit || !task.viewers.add(player)) continue;
+            if (snapshot == null) snapshot = payload(task, task.phase, task.phaseAt);
+            Services.NETWORK.sendToPlayer(player, snapshot);
+        }
     }
     public static void clearAllTasks() {
         for(var task:TASKS.values())release(task.world,task.forced);
         for(var s:SETTLING)release(s.world(),s.forced());
         TASKS.clear();SETTLING.clear();
+        CHUNK_OWNERS.clear();
+        EntitySkillRunner.clearAllTasks();
     }
     static final int FORCE_PER_TICK=2;
     /** Chunk keys within {@code radius} blocks of {@code center}, nearest first (the sphere lands on the first ones). */
@@ -235,16 +273,40 @@ public final class FugaManager {
         var order=new ArrayList<Long>();for(var k:keys)order.add(k[1]);
         return order;
     }
-    /** Forces up to {@code count} queued chunks; remembers only those it changed, so release never unforces others'. */
-    private static void forceSome(ServerLevel world,java.util.ArrayDeque<Long> queue,List<Long> forced,int count) {
-        for(int i=0;i<count&&!queue.isEmpty();i++) {
-            long key=queue.poll();
-            if(world.setChunkForced((int)(key>>32),(int)key,true))forced.add(key);
+    /** Each crater keeps its own claim, including chunks already held by another cast. */
+    private static void forceSome(ServerLevel world, java.util.ArrayDeque<Long> queue, List<Long> forced, int count) {
+        if (queue.isEmpty()) return;
+        var owners = CHUNK_OWNERS.computeIfAbsent(world, ignored -> new java.util.HashMap<>());
+        for (int i = 0; i < count && !queue.isEmpty(); i++) {
+            long key = queue.poll();
+            Integer existing = owners.get(key);
+            if (existing == null && !world.setChunkForced((int) (key >> 32), (int) key, true)) continue;
+            owners.put(key, existing == null ? 1 : existing + 1);
+            forced.add(key);
         }
+        if (owners.isEmpty()) CHUNK_OWNERS.remove(world);
     }
-    private static void release(ServerLevel world,List<Long> forced) {
-        for(long key:forced)world.setChunkForced((int)(key>>32),(int)key,false);
+
+    private static void release(ServerLevel world, List<Long> forced) {
+        if (forced.isEmpty()) return;
+        var owners = CHUNK_OWNERS.get(world);
+        if (owners == null) {
+            forced.clear();
+            return;
+        }
+        for (long key : forced) {
+            Integer count = owners.get(key);
+            if (count == null) continue;
+            int remaining = count - 1;
+            if (remaining > 0) {
+                owners.put(key, remaining);
+            } else {
+                owners.remove(key);
+                world.setChunkForced((int) (key >> 32), (int) key, false);
+            }
+        }
         forced.clear();
+        if (owners.isEmpty()) CHUNK_OWNERS.remove(world);
     }
     /** Gameplay follows the configured radius; the client's expanding heat aura is visual only. */
     private static void outflow(Task task,long age) {

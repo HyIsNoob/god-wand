@@ -3,15 +3,55 @@ package net.godwand.skill;
 import io.netty.buffer.Unpooled;
 import net.godwand.network.SwordRainPayload;
 import net.godwand.skill.SwordRainSequence.Phase;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 import static net.godwand.skill.SwordRainSequence.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 class SwordRainManagerTest {
+    @org.junit.jupiter.api.BeforeAll static void bootstrap() { net.minecraft.SharedConstants.tryDetectVersion(); net.minecraft.server.Bootstrap.bootStrap(); }
+    @Test void unloadedSurfaceDoesNotAskMinecraftToLoadTheChunk() {
+        var world = mock(ServerLevel.class);
+        var chunks = mock(ServerChunkCache.class);
+        when(world.getChunkSource()).thenReturn(chunks);
+
+        assertEquals(73.5, SwordRainSequence.localSurfaceY(world, 32, -16, 73.5));
+
+        verify(chunks).hasChunk(2, -1);
+        verify(world, never()).getHeight(any(), anyInt(), anyInt());
+        verify(world, never()).getBlockState(any());
+    }
+
+    @Test void expiredDigBudgetLeavesQueuedBlocksForTheNextTick() throws Exception {
+        var world = mock(ServerLevel.class);
+        var sphere = SwordRainManager.class.getDeclaredMethod("sphere", ServerLevel.class, Vec3.class, int.class);
+        sphere.setAccessible(true);
+        sphere.invoke(null, world, Vec3.ZERO, 2);
+        try {
+            SwordRainManager.dig(world, Long.MIN_VALUE);
+            verify(world, never()).getBlockState(any());
+            verify(world, never()).setBlock(any(), any(), anyInt());
+
+            when(world.isInWorldBounds(any())).thenReturn(true);
+            when(world.hasChunkAt(any())).thenReturn(true);
+            when(world.getBlockState(any())).thenReturn(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+
+            for (int tick = 0; tick < 10; tick++) SwordRainManager.dig(world, Long.MAX_VALUE);
+            verify(world).getBlockState(BlockPos.ZERO);
+            verify(world).setBlock(eq(BlockPos.ZERO), any(), anyInt());
+        } finally {
+            SwordRainManager.clearAllTasks();
+        }
+    }
+
     @Test void nextPhaseTimeline() {
         assertEquals(Phase.BUILD, SwordRainManager.next(Phase.BUILD, BUILD_TICKS - 1, false, 139));
         assertEquals(Phase.WAIT, SwordRainManager.next(Phase.BUILD, BUILD_TICKS, false, 139));
@@ -56,5 +96,13 @@ class SwordRainManagerTest {
             assertArrayEquals(p.hitIds(), q.hitIds()); assertArrayEquals(p.hits(), q.hits());
             assertEquals(p.fz(), q.fz()); assertEquals(p.featured(), q.featured()); assertEquals(p.skySwords(), q.skySwords());
         } finally { buf.release(); }
+    }
+
+    @Test void movementUnlocksAtEndAndWhenCasterReleasedEarly() {
+        assertTrue(SwordRainManager.shouldLockMovement(Phase.BUILD, false));
+        assertTrue(SwordRainManager.shouldLockMovement(Phase.WAIT, false));
+        assertTrue(SwordRainManager.shouldLockMovement(Phase.ATTACK, false));
+        assertFalse(SwordRainManager.shouldLockMovement(Phase.END, false), "Phase.END must unlock movement as soon as camera returns");
+        assertFalse(SwordRainManager.shouldLockMovement(Phase.ATTACK, true), "Skipping cutscene early must unlock movement immediately");
     }
 }
