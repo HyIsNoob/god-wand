@@ -5,7 +5,7 @@ public final class IceDomainSequence {
     private IceDomainSequence() {}
 
     /** Cutscene shot starts (20 ticks/s): 0 wand planted, 1 snowflake top-down, 2 frost wave, 3 mob close-up, 4 ice column + crown, 5 crystal world, 6 glide back. */
-    public static final int[] SHOT_STARTS = {0, 40, 90, 140, 170, 210, 240};
+    public static final int[] SHOT_STARTS = {0, 36, 96, 140, 166, 214, 244};
     public static final int CUTSCENE_TICKS = 260;
 
     /** Frost wave expansion window during the cutscene. */
@@ -15,8 +15,11 @@ public final class IceDomainSequence {
     /** Climax beats: ice column rise and spiky crown burst. */
     public static final int COLUMN_START = 170;
     public static final int CROWN_BURST = 188;
-    public static final int WORLD_WIDE = 210;
-    public static final int RETURN_START = 240;
+    public static final int WORLD_WIDE = 214;
+    public static final int RETURN_START = 244;
+    /** The giant snowflake carves itself into the ground over this window (shot 2). */
+    public static final int FLAKE_START = 36;
+    public static final int FLAKE_GROWN = 82;
 
     /** Max concurrent Ice Domain casts per world. */
     public static final int MAX_TASKS_PER_WORLD = 4;
@@ -26,8 +29,10 @@ public final class IceDomainSequence {
     /** Freeze ticks removed per thaw attack by a trapped player. */
     public static final int HIT_THAW_REDUCTION = 20;
     /** Ticks over which the cold night eases in and eases back out after the domain ends. */
-    public static final int NIGHT_FADE_IN = 45;
-    public static final int NIGHT_FADE_OUT = 50;
+    public static final int NIGHT_FADE_IN = 22;
+    /** The domain thaws from its rim inward over this many ticks once it ends; the night eases back over the same span. */
+    public static final int THAW_FRONT_TICKS = 100;
+    public static final int NIGHT_FADE_OUT = THAW_FRONT_TICKS;
 
     private static double smooth(double x) {
         x = Math.max(0.0, Math.min(1.0, x));
@@ -86,6 +91,12 @@ public final class IceDomainSequence {
     public static int thawRemaining(int ticksLeft, int thawTicks) {
         if (ticksLeft <= 0 || thawTicks <= 0) return 0;
         return Math.min(ticksLeft, thawTicks);
+    }
+
+    /** Radius (blocks from the cast site) still frozen {@code endAge} ticks after the domain ended: everything at or beyond it has thawed. */
+    public static double thawFront(double endAge, double radiusBlocks) {
+        if (endAge <= 0.0) return radiusBlocks;
+        return radiusBlocks * Math.max(0.0, 1.0 - endAge / THAW_FRONT_TICKS);
     }
 
     /** Cold night intensity 0..1: falls during the opening, holds across cutscene + domain, eases back once {@code endAge >= 0}. */

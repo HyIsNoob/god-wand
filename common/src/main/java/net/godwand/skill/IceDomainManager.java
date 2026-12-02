@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
 
-/** Server owns the Ice Domain lifecycle: cutscene, moving frost domain, frozen-entity registry, drain, shatter, and thaw. */
+/** Server owns the Ice Domain lifecycle: cutscene, a frost domain fixed at the cast site, the caster's personal frost aura, frozen-entity registry, drain, shatter, and thaw. */
 public final class IceDomainManager {
     private IceDomainManager() {}
 
@@ -32,16 +32,14 @@ public final class IceDomainManager {
     /** Seam to IceFrost; tests can stub this without a world. */
     interface Frost {
         void reach(ServerLevel level, BlockPos centre, int radiusBlocks, double age, UUID casterId);
-        void thawOutside(ServerLevel level, BlockPos centre, int radiusBlocks, UUID casterId);
-        void thawAll(ServerLevel level, UUID caster);
+        void thawAll(ServerLevel level, UUID caster, BlockPos centre, int radiusBlocks);
         void permanentClusters(ServerLevel level, BlockPos castSite, int count);
         void tickThaw(ServerLevel level);
     }
 
     static final Frost LIVE_FROST = new Frost() {
         @Override public void reach(ServerLevel level, BlockPos centre, int radiusBlocks, double age, UUID casterId) { IceFrost.reach(level, centre, radiusBlocks, age, casterId); }
-        @Override public void thawOutside(ServerLevel level, BlockPos centre, int radiusBlocks, UUID casterId) { IceFrost.thawOutside(level, centre, radiusBlocks, casterId); }
-        @Override public void thawAll(ServerLevel level, UUID caster) { IceFrost.thawAll(level, caster); }
+        @Override public void thawAll(ServerLevel level, UUID caster, BlockPos centre, int radiusBlocks) { IceFrost.thawAll(level, caster, centre, radiusBlocks); }
         @Override public void permanentClusters(ServerLevel level, BlockPos castSite, int count) { IceFrost.permanentClusters(level, castSite, count); }
         @Override public void tickThaw(ServerLevel level) { IceFrost.tickThaw(level); }
     };
@@ -137,7 +135,6 @@ public final class IceDomainManager {
         final int thawTicks;
         final int weakTicks;
         final int permanentClusters;
-        Vec3 centre;
         boolean clustersPlaced;
         boolean cutsceneDoneNotified;
 
@@ -147,8 +144,7 @@ public final class IceDomainManager {
             this.world = player.serverLevel();
             this.started = world.getGameTime();
             this.castSite = player.position();
-            this.centre = this.castSite;
-            this.radiusBlocks = cfg.iceDomainRadiusChunks * 16;
+            this.radiusBlocks = cfg.iceDomainRadiusBlocks;
             this.domainTicks = cfg.iceDomainTicks;
             this.freezeTicks = cfg.iceFreezeTicks;
             this.nearFreezeBlocks = cfg.iceNearFreezeBlocks;
@@ -317,7 +313,6 @@ public final class IceDomainManager {
             long age = task.age(now);
             if (age < IceDomainSequence.CUTSCENE_TICKS) {
                 pinCaster(task);
-                task.centre = task.castSite;
                 if (age >= IceDomainSequence.WAVE_START && age <= IceDomainSequence.WAVE_END + 2) {
                     freezeByWave(task, age);
                 }
@@ -337,10 +332,10 @@ public final class IceDomainManager {
                     task.cutsceneDoneNotified = true;
                     task.caster.displayClientMessage(Component.translatable("message.godwand.ice_cancel"), true);
                 }
-                task.centre = task.caster.position();
-                BlockPos centerPos = BlockPos.containing(task.centre);
-                frost.reach(world, centerPos, task.radiusBlocks, age, task.caster.getUUID());
-                frost.thawOutside(world, centerPos, task.radiusBlocks, task.caster.getUUID());
+                // The domain stays where it was cast; this only picks up columns whose chunks loaded late.
+                if (age % 10 == 0) {
+                    frost.reach(world, BlockPos.containing(task.castSite), task.radiusBlocks, age, task.caster.getUUID());
+                }
                 tickDomainAura(task, age);
             }
 
@@ -405,25 +400,23 @@ public final class IceDomainManager {
         broadcastFrozen(task, newlyFrozen);
     }
 
+    /** Mobs inside the domain are slowed; mobs within {@code nearFreezeBlocks} of the caster freeze, inside or outside the domain. Players are left to the wave. */
     private static void tickDomainAura(Task task, long age) {
         if (age % 4 != 0) return;
-        var box = new AABB(task.centre, task.centre).inflate(task.radiusBlocks, 48, task.radiusBlocks);
-        List<LivingEntity> nearby = task.world.getEntitiesOfClass(LivingEntity.class, box,
-                e -> eligible(e, task.caster) && !frozen(e));
-        List<Integer> newlyFrozen = new ArrayList<>();
-        double nearSq = (double) task.nearFreezeBlocks * task.nearFreezeBlocks;
-        for (LivingEntity e : nearby) {
-            double hDist = Math.hypot(e.getX() - task.centre.x, e.getZ() - task.centre.z);
-            if (hDist > task.radiusBlocks) continue;
-            if (!(e instanceof Player)) {
-                if (task.nearFreezeBlocks > 0 && e.distanceToSqr(task.caster) <= nearSq) {
-                    if (freezeEntity(e, task)) {
-                        newlyFrozen.add(e.getId());
-                    }
-                } else {
-                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1, false, false, true));
-                }
+        Vec3 site = task.castSite;
+        var domainBox = new AABB(site, site).inflate(task.radiusBlocks, 48, task.radiusBlocks);
+        for (LivingEntity e : task.world.getEntitiesOfClass(LivingEntity.class, domainBox,
+                e -> !(e instanceof Player) && !frozen(e) && eligible(e, task.caster))) {
+            if (Math.hypot(e.getX() - site.x, e.getZ() - site.z) <= task.radiusBlocks) {
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1, false, false, true));
             }
+        }
+        if (task.nearFreezeBlocks <= 0) return;
+        double nearSq = (double) task.nearFreezeBlocks * task.nearFreezeBlocks;
+        List<Integer> newlyFrozen = new ArrayList<>();
+        for (LivingEntity e : task.world.getEntitiesOfClass(LivingEntity.class, task.caster.getBoundingBox().inflate(task.nearFreezeBlocks),
+                e -> !(e instanceof Player) && !frozen(e) && eligible(e, task.caster))) {
+            if (e.distanceToSqr(task.caster) <= nearSq && freezeEntity(e, task)) newlyFrozen.add(e.getId());
         }
         broadcastFrozen(task, newlyFrozen);
     }
@@ -549,8 +542,8 @@ public final class IceDomainManager {
 
     private static void endTask(Task task, boolean cancelled) {
         BOOK.onDomainEnd(task.caster.getUUID(), task.thawTicks);
-        frost.thawAll(task.world, task.caster.getUUID());
-        broadcast(task, cancelled ? IceDomainPayload.CANCEL : IceDomainPayload.END, task.centre, new int[0]);
+        frost.thawAll(task.world, task.caster.getUUID(), BlockPos.containing(task.castSite), task.radiusBlocks);
+        broadcast(task, cancelled ? IceDomainPayload.CANCEL : IceDomainPayload.END, task.castSite, new int[0]);
         if (!task.caster.hasDisconnected()) {
             SkillCooldowns.start(task.caster, GodWandItem.MODE_ICE_DOMAIN,
                     GodWandConfig.skillCooldownTicks(GodWandItem.MODE_ICE_DOMAIN, 1));
@@ -577,7 +570,7 @@ public final class IceDomainManager {
         int max = IceDomainPayload.MAX_IDS;
         for (int from = 0; from < ids.size(); from += max) {
             int to = Math.min(ids.size(), from + max);
-            broadcast(task, IceDomainPayload.FREEZE, task.centre,
+            broadcast(task, IceDomainPayload.FREEZE, task.castSite,
                     ids.subList(from, to).stream().mapToInt(Integer::intValue).toArray());
         }
     }

@@ -135,4 +135,26 @@ class IceFrostTest {
             assertTrue(c.height() >= 8 && c.height() <= 20, "Cluster height must be 8..20: " + c.height());
         }
     }
+
+    @Test
+    void squareRingsCoverEveryColumnOnce() {
+        for (int r = 0; r <= 6; r++) {
+            var seen = new java.util.HashSet<Long>();
+            for (int i = 0, n = Math.max(1, 8 * r); i < n; i++) {
+                int x = IceFrost.ringX(r, i), z = IceFrost.ringZ(r, i);
+                assertEquals(r, Math.max(Math.abs(x), Math.abs(z)), "ring " + r + " cell " + i);
+                assertTrue(seen.add(((long) x << 32) ^ (z & 0xFFFFFFFFL)), "duplicate cell in ring " + r);
+            }
+            assertEquals(r == 0 ? 1 : 8 * r, seen.size());
+        }
+    }
+
+    @Test
+    void thawRunsFromTheRimInward() {
+        var positions = List.of(new BlockPos(1, 64, 0).asLong(), new BlockPos(90, 64, 0).asLong(), new BlockPos(0, 64, 40).asLong());
+        var job = new IceFrost.ThawJob(0, 0, 96, 0L, positions);
+        assertEquals(90, BlockPos.getX(job.order[0]));
+        assertEquals(40, BlockPos.getZ(job.order[1]));
+        assertEquals(1, BlockPos.getX(job.order[2]));
+    }
 }

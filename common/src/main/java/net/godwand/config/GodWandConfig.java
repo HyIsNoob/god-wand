@@ -184,7 +184,7 @@ public final class GodWandConfig {
         public int swordFissureLength = 160;
 
         public int iceCooldownTicks = 2400;
-        public int iceDomainRadiusChunks = 3;
+        public int iceDomainRadiusBlocks = 96;
         public int iceDomainTicks = 1200;
         public int iceFreezeTicks = 300;
         public int iceNearFreezeBlocks = 4;
@@ -266,7 +266,7 @@ public final class GodWandConfig {
             swordSkySwords=Mth.clamp(swordSkySwords,500,1300);  // owner, 2026-11-24: fewer portals, further apart (a saved 1800 comes down too)
             swordFissureLength=Mth.clamp(swordFissureLength,8,160);
             iceCooldownTicks=Mth.clamp(iceCooldownTicks,0,72000);
-            iceDomainRadiusChunks=Mth.clamp(iceDomainRadiusChunks,1,8);
+            iceDomainRadiusBlocks=Mth.clamp(iceDomainRadiusBlocks,32,160);
             iceDomainTicks=Mth.clamp(iceDomainTicks,100,7200);
             iceFreezeTicks=Mth.clamp(iceFreezeTicks,40,2400);
             iceNearFreezeBlocks=Mth.clamp(iceNearFreezeBlocks,0,16);

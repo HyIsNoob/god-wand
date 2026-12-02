@@ -34,8 +34,8 @@ import java.util.*;
  */
 public final class IceDomainProbe implements ClientModInitializer {
     private static final int OX = 5000, OZ = 5000;
-    private static final int[] CUTSCENE_SHOTS = {12, 30, 50, 68, 84, 105, 128, 152, 165, 180, 192, 204, 222, 236, 250};
-    private static final int[] DOMAIN_SHOTS = {10, 30, 55, 85, 125};
+    private static final int[] CUTSCENE_SHOTS = {10, 28, 44, 58, 72, 88, 104, 122, 136, 152, 174, 186, 192, 200, 212, 224, 238, 252};
+    private static final int[] DOMAIN_SHOTS = {10, 30, 55, 85, 100, 118, 135, 160, 190};
 
     private int ticks, stage, since, clickAt, ground;
     private long cutFpsSum, cutFpsN, domFpsSum, domFpsN;
@@ -125,7 +125,7 @@ public final class IceDomainProbe implements ClientModInitializer {
                 var level = p.serverLevel();
                 p.setGameMode(GameType.CREATIVE);
                 level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false, server);
-                level.setDayTime(6000);
+                level.setDayTime(18000);
                 level.setWeatherParameters(60000, 0, false, false);
                 ground = level.getHeight(Heightmap.Types.WORLD_SURFACE, OX, OZ);
                 buildScenicTestStage(level);
@@ -137,7 +137,7 @@ public final class IceDomainProbe implements ClientModInitializer {
                 for (int i = 0; i < spawns.length; i++) {
                     double sx = OX + spawns[i][0] + 0.5, sz = OZ + spawns[i][1] + 0.5;
                     int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(sx), (int) Math.floor(sz));
-                    Mob m = (Mob) (i < 4 ? EntityType.ZOMBIE : i == 4 ? EntityType.COW : EntityType.IRON_GOLEM).create(level);
+                    Mob m = (Mob) (i < 4 ? EntityType.ZOMBIE : i == 4 ? EntityType.COW : EntityType.SNIFFER).create(level);
                     m.setPos(sx, gy, sz);
                     m.setPersistenceRequired();
                     level.addFreshEntity(m);
@@ -227,6 +227,23 @@ public final class IceDomainProbe implements ClientModInitializer {
                 c.player.setYRot(0);
                 c.player.setXRot(12);
             }
+            if (domAge >= 60 && domAge < 96 && domAge % 2 == 0) {
+                server.submit(() -> {
+                    var p = server.getPlayerList().getPlayer(c.player.getUUID());
+                    double nx = p.getX() - 0.42, nz = p.getZ() - 0.12;
+                    int gy = p.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(nx), (int) Math.floor(nz));
+                    p.connection.teleport(nx, gy, nz, p.getYRot(), p.getXRot());
+                }).join();
+            }
+            if (domAge == 97) {
+                c.player.setYRot(-100);
+                c.player.setXRot(40);
+                System.out.println("ICE_QA STEPS n=" + net.godwand.client.IceDomainCinematic.stepCount(c.player.getId()));
+            }
+            if (domAge == 108) {
+                c.player.setYRot(0);
+                c.player.setXRot(18);
+            }
             // Test instant shatter on the first frozen zombie at domain tick 45
             if (!shatteredTested && domAge >= 45) {
                 shatteredTested = true;
@@ -259,7 +276,7 @@ public final class IceDomainProbe implements ClientModInitializer {
                     System.out.println("ICE_QA CANCEL ok=" + ok);
                 }).join();
             }
-            if (domAge >= 145) {
+            if (domAge >= 200) {
                 finish(c);
             }
         }

@@ -51,6 +51,8 @@ public final class IceDomainCinematic {
         int domainTicks = 1200;
         int freezeTicks = 300;
         long endedAt = -1L;
+        /** The caster's frost footprints: x, y, z, tick. */
+        final ArrayDeque<double[]> steps = new ArrayDeque<>();
 
         Cast(int casterId, long startedAt, Vec3 castSite, float yaw) {
             this.casterId = casterId;
@@ -78,7 +80,7 @@ public final class IceDomainCinematic {
             double y = Math.toRadians(s.yaw());
             Vec3 fw = new Vec3(-Math.sin(y), 0, Math.cos(y));
             Vec3 r = new Vec3(-fw.z, 0, fw.x);
-            Vec3 sub = subject != null ? subject : s.castSite().add(fw.scale(10)).add(r.scale(2));
+            Vec3 sub = subject != null ? subject : s.castSite().add(fw.scale(12)).add(r.scale(2));
             Vec3 e = eye != null ? eye : s.castSite().add(0, 1.62, 0);
             Vec3 l = look != null && look.lengthSqr() > 1e-6 ? look.normalize() : fw;
             return new Rig(s, s.castSite(), fw, r, sub, e, l);
@@ -101,57 +103,70 @@ public final class IceDomainCinematic {
         return FugaCinematic.look(pos, target);
     }
 
-    /** Seven storyboard shots matching the approved design and MUST-* reference frames. */
+    /** Radius the frost wave has reached at cutscene tick {@code t}. */
+    private static double wave(Rig g, double t) {
+        return IceDomainSequence.waveRadius(t, g.s().radiusBlocks());
+    }
+
+    /** Horizontal unit direction {@code turn} radians from the caster's facing. */
+    private static Vec3 heading(Rig g, double turn) {
+        return g.fw().scale(Math.cos(turn)).add(g.r().scale(Math.sin(turn)));
+    }
+
+    private static AtomicCinematic.Pose s5(Rig g, double u) {
+        double R = g.s().radiusBlocks();
+        Vec3 d = heading(g, 2.2 + 0.32 * u);
+        Vec3 pos = g.a().add(d.scale(R * (0.6 + 0.06 * u))).add(0, R * 0.24 + 4.0 * u, 0);
+        return lookAt(pos, g.a().add(0, 12.0, 0));
+    }
+
+    /**
+     * Storyboard A (design doc, revision 2026-12-02). Every shot keeps moving; push-outs keep their speed through the cut.
+     * 0 wand planted, close · 1 MUST snowflake from high above · 2 low flight chased by the frost wave · 3 a mob locked in crystal ·
+     * 4 MUST the ice column bursting into its crown · 5 MUST the crystal world, wide · 6 glide back into the caster's eyes.
+     */
     static final List<Cut> CUTS = List.of(
-            // 0 (0..40): Close on the caster planting the wand calmly as the white frost ring spreads under them.
-            new Cut("S0 wand planted", SHOT_STARTS[0], SHOT_STARTS[1], 0.85, (g, u, t) -> {
-                double k = ease(u);
-                Vec3 pos = g.rel(g.a(), 4.8 - 1.3 * k, 1.4 - 1.1 * k, 1.45 - 0.25 * k);
+            new Cut("S0 wand planted", SHOT_STARTS[0], SHOT_STARTS[1], 0.82, (g, u, t) -> {
+                Vec3 d = heading(g, 0.62 - 0.4 * u);
+                Vec3 pos = g.a().add(d.scale(3.7 - 0.8 * u)).add(0, 0.75 + 0.35 * u, 0);
                 return lookAt(pos, g.a().add(0, 1.1, 0));
             }),
-            // 1 (40..90): MUST-SHOT2 — High top-down over the giant 6-fold crystal snowflake, blazing white core, caster tiny at center.
-            new Cut("S1 snowflake top-down", SHOT_STARTS[1], SHOT_STARTS[2], 1.15, (g, u, t) -> {
-                double k = ease(u);
-                double h = 23.0 + 21.0 * k;
-                double spin = 0.25 * u;
-                Vec3 pos = g.a().add(Math.sin(spin) * 0.15, h, Math.cos(spin) * 0.15);
-                return lookAt(pos, g.a().add(0, 0.15, 0));
+            new Cut("S1 snowflake from above", SHOT_STARTS[1], SHOT_STARTS[2], 1.1, (g, u, t) -> {
+                double h = 16.0 + 58.0 * u + 8.0 * u * u;
+                Vec3 off = heading(g, 0.9 * u).scale(1.6 + 0.04 * h);
+                return lookAt(g.a().add(off).add(0, h, 0), g.a());
             }),
-            // 2 (90..140): Low wide flight racing just ahead of the frost wave as land, water and trees glaze into crystal.
-            new Cut("S2 frost wave flight", SHOT_STARTS[2], SHOT_STARTS[3], 1.12, (g, u, t) -> {
-                double reach = Math.min(g.s().radiusBlocks() * 0.82, 36.0);
-                Vec3 pos = g.rel(g.a(), 7.0 + reach * u, 7.5 - 4.0 * u, 3.4 + 1.4 * u);
-                Vec3 target = g.rel(g.a(), 2.0 + reach * 0.52 * u, -2.5, 1.1);
+            new Cut("S2 frost wave flight", SHOT_STARTS[2], SHOT_STARTS[3], 1.15, (g, u, t) -> {
+                Vec3 d = heading(g, 0.6), side = new Vec3(-d.z, 0, d.x);
+                double w = wave(g, t);
+                Vec3 pos = g.a().add(d.scale(w + 9.0 - 13.0 * u)).add(side.scale(-4.0 + 2.0 * u)).add(0, 2.3 + 0.9 * u, 0);
+                Vec3 target = g.a().add(d.scale(Math.max(2.0, w - 4.0))).add(side.scale(2.0)).add(0, 0.8, 0);
                 return lookAt(pos, target);
             }),
-            // 3 (140..170): Tight orbit on a frozen mob locked mid-motion inside its crystal shell (fallback: frosty ground).
-            new Cut("S3 mob frozen closeup", SHOT_STARTS[3], SHOT_STARTS[4], 0.82, (g, u, t) -> {
-                double ang = -0.45 + 0.95 * ease(u);
-                double rad = 3.9 - 0.5 * u;
-                Vec3 dir = g.fw().scale(Math.cos(ang)).add(g.r().scale(Math.sin(ang)));
-                Vec3 pos = g.subject().add(dir.scale(rad)).add(0, 1.25 + 0.3 * u, 0);
-                return lookAt(pos, g.subject().add(0, 1.0, 0));
+            new Cut("S3 mob in crystal", SHOT_STARTS[3], SHOT_STARTS[4], 0.8, (g, u, t) -> {
+                double ang = -0.55 + 1.05 * u;
+                Vec3 toCam = g.subject().subtract(g.a());
+                Vec3 base = new Vec3(-toCam.x, 0, -toCam.z);
+                base = base.lengthSqr() < 1e-6 ? g.fw().scale(-1) : base.normalize();
+                Vec3 side = new Vec3(-base.z, 0, base.x);
+                Vec3 dir = base.scale(Math.cos(ang)).add(side.scale(Math.sin(ang)));
+                Vec3 pos = g.subject().add(dir.scale(3.5 - 0.6 * u)).add(0, 1.2 + 0.35 * u, 0);
+                return lookAt(pos, g.subject().add(0, 0.95, 0));
             }),
-            // 4 (170..210): MUST-SHOT5 — Low angle looking up as the glittering ice column shoots skyward and bursts into a huge spiky crown.
-            new Cut("S4 column and crown", SHOT_STARTS[4], SHOT_STARTS[5], 1.12, (g, u, t) -> {
-                double k = ease(u);
-                double burst = t > CROWN_BURST ? ease((t - CROWN_BURST) / 14.0) : 0.0;
-                Vec3 pos = g.rel(g.a(), 16.5 + 6.5 * burst + 2.0 * u, 3.2 - 1.8 * k, 2.2 + 0.9 * burst);
-                Vec3 target = g.a().add(0, 9.0 + 14.5 * k + 3.0 * burst, 0);
-                return lookAt(pos, target);
+            new Cut("S4 column and crown", SHOT_STARTS[4], SHOT_STARTS[5], 1.15, (g, u, t) -> {
+                Vec3 d = heading(g, -0.35 + 0.2 * u);
+                double b = Math.max(0.0, t - CROWN_BURST);
+                double dist = 41.0 + 0.08 * (t - SHOT_STARTS[4]) + 1.3 * b - 0.016 * b * b;
+                double H = IceDomainDraw.COLUMN_HEIGHT * Math.min(1.0, Math.max(0.0, (t - COLUMN_START) / (double) (CROWN_BURST - COLUMN_START)));
+                Vec3 pos = g.a().add(d.scale(dist)).add(0, 2.0 + 0.2 * b, 0);
+                double look = t < CROWN_BURST ? Math.max(8.0, H * 0.85) : IceDomainDraw.COLUMN_HEIGHT * 0.8 + 4.0;
+                return lookAt(pos, g.a().add(0, look, 0));
             }),
-            // 5 (210..240): MUST-SHOT6 — Wide sweeping vista over the glowing pale-cyan crystal world, falling snow glitter, tall central spike.
-            new Cut("S5 crystal world wide", SHOT_STARTS[5], SHOT_STARTS[6], 1.22, (g, u, t) -> {
-                double k = ease(u);
-                Vec3 pos = g.rel(g.a(), 29.0 + 7.0 * k, -15.0 + 7.5 * k, 12.5 + 3.0 * k);
-                return lookAt(pos, g.a().add(0, 9.0, 0));
-            }),
-            // 6 (240..260): Glide smoothly back into the caster's eyes so play resumes without a cut.
+            new Cut("S5 crystal world wide", SHOT_STARTS[5], SHOT_STARTS[6], 1.2, (g, u, t) -> s5(g, u)),
             new Cut("S6 return to eyes", SHOT_STARTS[6], CUTSCENE_TICKS, 1.0, (g, u, t) -> {
-                double k = ease(u);
-                AtomicCinematic.Pose from = lookAt(g.rel(g.a(), 6.5, -1.2, 2.4), g.a().add(0, 1.6, 0));
+                AtomicCinematic.Pose from = s5(g, 1.0);
                 AtomicCinematic.Pose to = lookAt(g.eye(), g.eye().add(g.look().scale(10.0)));
-                return FugaCinematic.blend(from, to, (float) k);
+                return FugaCinematic.blend(from, to, (float) ease(u));
             })
     );
 
@@ -245,6 +260,21 @@ public final class IceDomainCinematic {
     }
 
     static Collection<FrozenVisual> frozenVisuals() { return FROZEN.values(); }
+
+    /** The caster's frost footprints with their age at {@code now}. */
+    /** QA: how many frost footprints the caster has left. */
+    public static int stepCount(int casterId) {
+        Cast c = CASTS.get(casterId);
+        return c == null ? 0 : c.steps.size();
+    }
+
+    static List<IceDomainDraw.Step> steps(int casterId, double now) {
+        Cast c = CASTS.get(casterId);
+        if (c == null || c.steps.isEmpty()) return List.of();
+        List<IceDomainDraw.Step> out = new ArrayList<>(c.steps.size());
+        for (double[] s : c.steps) out.add(new IceDomainDraw.Step(new Vec3(s[0], s[1], s[2]), now - s[3]));
+        return out;
+    }
     static Collection<ShatterBurst> shatters() { return SHATTERS; }
 
     static boolean isLocalPlayerFrozen() {
@@ -349,9 +379,13 @@ public final class IceDomainCinematic {
             Entity caster = world.getEntity(c.casterId);
             if (caster != null) {
                 c.yaw = caster.getYRot();
-                if (now - c.startedAt >= CUTSCENE_TICKS) {
-                    c.centre = caster.position();
+                if (c.endedAt < 0 && now - c.startedAt >= CUTSCENE_TICKS && caster.onGround()) {
+                    double[] last = c.steps.peekLast();
+                    if (last == null || Math.hypot(caster.getX() - last[0], caster.getZ() - last[2]) >= 0.9) {
+                        c.steps.addLast(new double[]{caster.getX(), caster.getY(), caster.getZ(), now});
+                    }
                 }
+                while (!c.steps.isEmpty() && (c.steps.size() > 48 || now - c.steps.peekFirst()[3] > 90)) c.steps.removeFirst();
             }
             if (c.endedAt >= 0 && now - c.endedAt > NIGHT_FADE_OUT + 10) {
                 it.remove();
@@ -370,7 +404,7 @@ public final class IceDomainCinematic {
                 lastAge = age;
                 if (age < 4) GodWandCinematicEngine.addTrauma(0.25f, 10);
             }
-            if (lastAge < SHOT_STARTS[1] && age >= SHOT_STARTS[1]) GodWandCinematicEngine.addTrauma(0.45f, 12);
+            if (lastAge < FLAKE_START && age >= FLAKE_START) GodWandCinematicEngine.addTrauma(0.5f, 12);
             if (lastAge < WAVE_START && age >= WAVE_START) GodWandCinematicEngine.addTrauma(0.35f, 14);
             if (lastAge < CROWN_BURST && age >= CROWN_BURST) GodWandCinematicEngine.addTrauma(0.95f, 22);
             lastAge = age;
@@ -398,7 +432,12 @@ public final class IceDomainCinematic {
         Vec3 subject = nearestFrozenPos(c.castSite, c.casterId, delta);
         Vec3 eye = client.player.getEyePosition(delta);
         Vec3 look = client.player.getViewVector(delta);
-        return cameraFor(state, age, subject, eye, look);
+        AtomicCinematic.Pose pose = cameraFor(state, age, subject, eye, look);
+        if (pose == null || age >= RETURN_START) return pose;
+        // Hills: never inside the ground (the paths are written for flat land around the cast site).
+        Vec3 p = pose.position();
+        int gy = world.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(p.x), (int) Math.floor(p.z));
+        return gy + 1.2 > p.y ? new AtomicCinematic.Pose(new Vec3(p.x, gy + 1.2, p.z), pose.yaw(), pose.pitch()) : pose;
     }
 
     private static Vec3 nearestFrozenPos(Vec3 origin, int casterId, float partial) {

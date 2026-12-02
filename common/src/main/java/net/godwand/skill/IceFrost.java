@@ -95,25 +95,6 @@ public final class IceFrost {
         boolean contains(long posLong) { return originals.containsKey(posLong); }
         int size() { return originals.size(); }
 
-        Map<Long, S> releaseOutside(BlockPos centre, int radiusBlocks, UUID casterId) {
-            double rSq = (double) radiusBlocks * radiusBlocks;
-            Map<Long, S> released = new LinkedHashMap<>();
-            for (var it = owners.entrySet().iterator(); it.hasNext();) {
-                var e = it.next();
-                if (!e.getValue().contains(casterId)) continue;
-                BlockPos p = BlockPos.of(e.getKey());
-                double dx = p.getX() - centre.getX(), dz = p.getZ() - centre.getZ();
-                if (dx * dx + dz * dz <= rSq) continue;
-                e.getValue().remove(casterId);
-                if (e.getValue().isEmpty()) {
-                    it.remove();
-                    S orig = originals.remove(e.getKey());
-                    if (orig != null) released.put(e.getKey(), orig);
-                }
-            }
-            return released;
-        }
-
         Map<Long, S> releaseAll(UUID casterId) {
             Map<Long, S> released = new LinkedHashMap<>();
             for (var it = owners.entrySet().iterator(); it.hasNext();) {
@@ -164,6 +145,29 @@ public final class IceFrost {
         final LinkedHashMap<Long, BlockState> thawQueue = new LinkedHashMap<>();
         /** Per-caster columns already frosted (packed (x << 32) | (z & 0xFFFFFFFFL)) to avoid re-scanning unchanged columns every tick. */
         final Map<UUID, Set<Long>> frostedColumns = new HashMap<>();
+        /** Per caster: every square ring below this one is fully frosted, so the scan starts here. */
+        final Map<UUID, Integer> ringFloor = new HashMap<>();
+        /** Domains thawing from the rim inward. */
+        final List<ThawJob> jobs = new ArrayList<>();
+    }
+
+    /** One ended domain thawing: positions sorted far to near, restored once the shrinking thaw front passes them. */
+    static final class ThawJob {
+        final int cx, cz;
+        final double radius;
+        final long start;
+        final long[] order;
+        int next;
+
+        ThawJob(int cx, int cz, double radius, long start, Collection<Long> positions) {
+            this.cx = cx; this.cz = cz; this.radius = radius; this.start = start;
+            this.order = positions.stream().sorted(Comparator.comparingDouble((Long p) -> -dist(p, cx, cz)))
+                    .mapToLong(Long::longValue).toArray();
+        }
+
+        static double dist(long posLong, int cx, int cz) {
+            return Math.hypot(BlockPos.getX(posLong) - cx, BlockPos.getZ(posLong) - cz);
+        }
     }
 
     private static final Map<ServerLevel, WorldFrost> WORLDS = new IdentityHashMap<>();
@@ -198,7 +202,7 @@ public final class IceFrost {
         int avail = budget(level);
         if (avail <= 0) return;
 
-        double waveR = age < IceDomainSequence.CUTSCENE_TICKS
+        double waveR = age < IceDomainSequence.WAVE_END
                 ? IceDomainSequence.waveRadius(age, radiusBlocks)
                 : radiusBlocks;
         if (waveR < 0.5) return;
@@ -210,36 +214,45 @@ public final class IceFrost {
         BlockState ice = Blocks.ICE.defaultBlockState();
 
         int maxR = (int) Math.ceil(waveR);
-        double waveRSq = waveR * waveR;
+        double waveRSq = waveR * waveR, domainRSq = (double) radiusBlocks * radiusBlocks;
         int cx = centre.getX(), cz = centre.getZ();
-
-        // Expand outward in concentric rings so frost spreads radially from the caster.
-        for (int r = 0; r <= maxR && avail > 0; r++) {
-            for (int dx = -r; dx <= r && avail > 0; dx++) {
-                int dzMax = r;
-                for (int side = 0; side < 2 && avail > 0; side++) {
-                    int dz = (Math.abs(dx) == r) ? (side == 0 ? -r : r) : (side == 0 ? -dzMax : dzMax);
-                    if (Math.abs(dx) == r && side == 1) break;
-                    if (Math.abs(dx) == r) {
-                        for (int zOff = -r; zOff <= r && avail > 0; zOff++) {
-                            avail = frostColumn(level, wf, persistent, done, casterId, cx + dx, cz + zOff,
-                                    dx * dx + zOff * zOff, waveRSq, snow4, ice, avail);
-                        }
-                    } else {
-                        if (side == 1 && dz == 0) break;
-                        avail = frostColumn(level, wf, persistent, done, casterId, cx + dx, cz + dz,
-                                dx * dx + dz * dz, waveRSq, snow4, ice, avail);
-                    }
-                }
+        int floor = wf.ringFloor.getOrDefault(casterId, 0);
+        // Square rings outward from the cast site; a ring whose columns are all frosted (or outside the domain) raises the floor.
+        for (int r = floor; r <= maxR && avail > 0; r++) {
+            boolean complete = true;
+            for (int i = 0, n = Math.max(1, 8 * r); i < n; i++) {
+                int dx = ringX(r, i), dz = ringZ(r, i);
+                double d2 = (double) dx * dx + (double) dz * dz;
+                if (d2 > domainRSq) continue;
+                if (d2 > waveRSq || avail <= 0) { complete = false; continue; }
+                avail = frostColumn(level, wf, persistent, done, casterId, cx + dx, cz + dz, snow4, ice, avail);
+                if (!done.contains(colKey(cx + dx, cz + dz))) complete = false;
             }
+            if (complete && r == floor) wf.ringFloor.put(casterId, ++floor);
         }
         budgetLeft = avail;
     }
 
+    /** The i-th column of the square ring at Chebyshev distance r (8r columns; r = 0 is the centre). */
+    static int ringX(int r, int i) {
+        if (r == 0) return 0;
+        if (i < 2 * r) return -r + i;
+        if (i < 4 * r) return r;
+        if (i < 6 * r) return r - (i - 4 * r);
+        return -r;
+    }
+
+    static int ringZ(int r, int i) {
+        if (r == 0) return 0;
+        if (i < 2 * r) return -r;
+        if (i < 4 * r) return -r + (i - 2 * r);
+        if (i < 6 * r) return r;
+        return r - (i - 6 * r);
+    }
+
     private static int frostColumn(ServerLevel level, WorldFrost wf, IceFrostState persistent, Set<Long> done,
-                                   UUID casterId, int x, int z, double distSq, double waveRSq,
-                                   BlockState snow4, BlockState ice, int avail) {
-        if (avail <= 0 || distSq > waveRSq) return avail;
+                                   UUID casterId, int x, int z, BlockState snow4, BlockState ice, int avail) {
+        if (avail <= 0) return avail;
         long ck = colKey(x, z);
         if (done.contains(ck)) return avail;
         if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) return avail;
@@ -298,83 +311,60 @@ public final class IceFrost {
         return Kind.SOLID;
     }
 
-    public static void thawOutside(ServerLevel level, BlockPos centre, int radiusBlocks) {
-        thawOutside(level, centre, radiusBlocks, DEFAULT_CASTER);
-    }
-
-    public static void thawOutside(ServerLevel level, BlockPos centre, int radiusBlocks, UUID casterId) {
-        if (level == null || centre == null) return;
-        WorldFrost wf = WORLDS.get(level);
-        if (wf == null) return;
-
-        // Also forget column cache entries outside the radius so walking back re-frosts them.
-        Set<Long> done = wf.frostedColumns.get(casterId);
-        if (done != null && !done.isEmpty()) {
-            double rSq = (double) radiusBlocks * radiusBlocks;
-            done.removeIf(ck -> {
-                int x = (int) (ck >> 32);
-                int z = (int) (long) ck;
-                double dx = x - centre.getX(), dz = z - centre.getZ();
-                return dx * dx + dz * dz > rSq;
-            });
-        }
-
-        Map<Long, BlockState> released = wf.journal.releaseOutside(centre, radiusBlocks, casterId);
-        if (!released.isEmpty()) {
-            wf.thawQueue.putAll(released);
-        }
-        drainThaw(level, wf);
-    }
-
-    public static void thawAll(ServerLevel level, UUID caster) {
+    /** The caster's domain ended: its frost thaws from the rim at {@code radiusBlocks} inward over {@link IceDomainSequence#THAW_FRONT_TICKS}. */
+    public static void thawAll(ServerLevel level, UUID caster, BlockPos centre, int radiusBlocks) {
         if (level == null) return;
         WorldFrost wf = WORLDS.get(level);
         if (wf == null) return;
         UUID key = caster == null ? DEFAULT_CASTER : caster;
         wf.frostedColumns.remove(key);
+        wf.ringFloor.remove(key);
         Map<Long, BlockState> released = wf.journal.releaseAll(key);
-        if (!released.isEmpty()) {
-            wf.thawQueue.putAll(released);
-        }
+        if (released.isEmpty()) return;
+        wf.thawQueue.putAll(released);
+        BlockPos c = centre == null ? BlockPos.ZERO : centre;
+        wf.jobs.add(new ThawJob(c.getX(), c.getZ(), radiusBlocks, level.getGameTime(), released.keySet()));
     }
 
     /** Called once per world tick so queued gradual thaws keep draining smoothly after a domain ends. */
     public static void tickThaw(ServerLevel level) {
         if (level == null) return;
         WorldFrost wf = WORLDS.get(level);
-        if (wf == null || wf.thawQueue.isEmpty()) return;
+        if (wf == null || wf.jobs.isEmpty()) return;
         drainThaw(level, wf);
     }
 
     private static void drainThaw(ServerLevel level, WorldFrost wf) {
         int avail = budget(level);
-        if (avail <= 0 || wf.thawQueue.isEmpty()) return;
+        if (avail <= 0) return;
         IceFrostState persistent = IceFrostState.get(level);
-        int scan = avail * 4;
         var iceParticle = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ICE.defaultBlockState());
-
-        for (var it = wf.thawQueue.entrySet().iterator(); avail > 0 && scan-- > 0 && it.hasNext();) {
-            var e = it.next();
-            long posLong = e.getKey();
-            BlockPos pos = BlockPos.of(posLong);
-            if (!level.isInWorldBounds(pos)) {
-                it.remove();
+        long now = level.getGameTime();
+        for (var jt = wf.jobs.iterator(); jt.hasNext() && avail > 0;) {
+            ThawJob job = jt.next();
+            double front = IceDomainSequence.thawFront(now - job.start, job.radius);
+            while (job.next < job.order.length && avail > 0) {
+                long posLong = job.order[job.next];
+                if (ThawJob.dist(posLong, job.cx, job.cz) < front) break;
+                BlockPos pos = BlockPos.of(posLong);
+                job.next++;
+                if (!wf.thawQueue.containsKey(posLong)) continue; // re-frosted by another domain since
+                if (!level.isInWorldBounds(pos)) { wf.thawQueue.remove(posLong); persistent.remove(posLong); continue; }
+                // shortcut: frost in a chunk unloaded while thawing stays until restoreJournal (next world load/stop); upgrade if players report leftover snow.
+                if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) continue;
+                BlockState orig = wf.thawQueue.remove(posLong);
                 persistent.remove(posLong);
-                continue;
-            }
-            if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) continue;
-            it.remove();
-            BlockState orig = e.getValue();
-            BlockState cur = level.getBlockState(pos);
-            if (cur.is(Blocks.SNOW) || cur.is(Blocks.ICE)) {
-                level.setBlock(pos, orig, FLAGS);
-                if ((posLong & 31L) == 0L) {
-                    level.sendParticles(iceParticle, pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5,
-                            3, 0.25, 0.15, 0.25, 0.06);
+                BlockState cur = level.getBlockState(pos);
+                if (cur.is(Blocks.SNOW) || cur.is(Blocks.ICE)) {
+                    level.setBlock(pos, orig, FLAGS);
+                    if ((posLong & 31L) == 0L) {
+                        level.sendParticles(iceParticle, pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5,
+                                3, 0.25, 0.15, 0.25, 0.06);
+                    }
+                    avail--;
                 }
-                avail--;
             }
-            persistent.remove(posLong);
+            if (job.next >= job.order.length) jt.remove();
         }
         budgetLeft = avail;
     }

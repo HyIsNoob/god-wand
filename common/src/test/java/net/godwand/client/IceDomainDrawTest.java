@@ -47,7 +47,7 @@ class IceDomainDrawTest {
         var state = new IceDomainCinematic.CastState(1, 100L, site, site, 0f, 128, 1200, 300, -1L);
         GateDraw.Ctx ctx = testCtx(eye);
 
-        IceDomainDraw.emitNearGlaze(ctx, state, 320.0, 1.0, flat);
+        IceDomainDraw.emitNearGlaze(ctx, state, 320.0, 128.0, flat);
         int total = ctx.rec.quads[0] + ctx.rec.quads[1];
         assertTrue(total > 0, "Near glaze should emit crystal sheen and sparkles near camera");
 

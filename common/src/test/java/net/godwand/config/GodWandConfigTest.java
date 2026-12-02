@@ -37,7 +37,7 @@ class GodWandConfigTest {
 
     @Test void iceConfigClamps() {
         var s=new GodWandConfig.Server();
-        s.iceDomainRadiusChunks=50;
+        s.iceDomainRadiusBlocks=500;
         s.icePermanentClusters=99;
         s.iceCooldownTicks=-5;
         s.iceDomainTicks=1;
@@ -46,7 +46,7 @@ class GodWandConfigTest {
         s.iceThawTicks=0;
         s.iceWeakTicks=99999;
         s.validate();
-        assertEquals(8,s.iceDomainRadiusChunks);
+        assertEquals(160,s.iceDomainRadiusBlocks);
         assertEquals(12,s.icePermanentClusters);
         assertEquals(0,s.iceCooldownTicks);
         assertTrue(s.iceDomainTicks>=100);
@@ -55,10 +55,10 @@ class GodWandConfigTest {
         assertTrue(s.iceThawTicks>=10);
         assertTrue(s.iceWeakTicks<=2400);
 
-        s.iceDomainRadiusChunks=0;
+        s.iceDomainRadiusBlocks=0;
         s.icePermanentClusters=-1;
         s.validate();
-        assertEquals(1,s.iceDomainRadiusChunks);
+        assertEquals(32,s.iceDomainRadiusBlocks);
         assertEquals(0,s.icePermanentClusters);
     }
 

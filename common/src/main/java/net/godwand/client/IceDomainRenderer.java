@@ -91,9 +91,19 @@ public final class IceDomainRenderer {
         List<IceDomainCinematic.CastState> casts = IceDomainCinematic.casts();
         List<IceDomainDraw.ShellBox> shells = collectShells(level, partial, now);
         List<IceDomainDraw.ShatterState> shatters = collectShatters(now);
+        var cursor = new net.minecraft.core.BlockPos.MutableBlockPos();
         IceDomainDraw.Ground ground = (x, z) -> {
-            int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
-            return gy <= level.getMinBuildHeight() ? Double.NaN : gy;
+            int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+            int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+            if (gy <= level.getMinBuildHeight()) return Double.NaN;
+            // The frost's snow layers sit on top (or are counted by the heightmap): stand on the snow, not under or over it.
+            for (int y = gy - 1; y <= gy; y++) {
+                var s = level.getBlockState(cursor.set(bx, y, bz));
+                if (s.getBlock() instanceof net.minecraft.world.level.block.SnowLayerBlock) {
+                    return y + s.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS) / 8.0;
+                }
+            }
+            return gy;
         };
 
         int sceneCount = Math.max(1, casts.size());
@@ -125,7 +135,10 @@ public final class IceDomainRenderer {
                 ctx.eye = eye;
                 ctx.rec = rec;
                 // Attach shared entity shells & shatters once on the first cast pass
-                IceDomainDraw.emitScene(ctx, c, age, endAge, i == 0 ? shells : List.of(), i == 0 ? shatters : List.of(), ground);
+                Entity casterEntity = level.getEntity(c.casterId());
+                Vec3 casterPos = casterEntity == null ? null : casterEntity.getPosition(partial);
+                IceDomainDraw.emitScene(ctx, c, age, endAge, i == 0 ? shells : List.of(), i == 0 ? shatters : List.of(), ground,
+                        casterPos, IceDomainCinematic.steps(c.casterId(), now));
                 totalQuads += rec.quads[0] + rec.quads[1];
             }
         }
@@ -172,7 +185,7 @@ public final class IceDomainRenderer {
             Entity e = level.getEntity(fv.entityId());
             if (e instanceof LivingEntity living && living.isAlive()) {
                 double progress = (now - fv.frozenAt()) / Math.max(1.0, fv.durationTicks());
-                out.add(new IceDomainDraw.ShellBox(living.getPosition(partial), living.getBbWidth(), living.getBbHeight(), progress));
+                out.add(new IceDomainDraw.ShellBox(living.getPosition(partial), living.getBbWidth(), living.getBbHeight(), progress, now - fv.frozenAt()));
             }
         }
         return out;
@@ -208,16 +221,16 @@ public final class IceDomainRenderer {
         double burst = 0.0, warp = 0.0, warpRadius = 0.0;
         Vec3 lightPos = nearest.castSite().add(0, 1.0, 0);
 
-        // Snowflake core flare during Shot 1
-        if (age >= IceDomainSequence.SHOT_STARTS[1] && age < IceDomainSequence.SHOT_STARTS[2]) {
-            burst = 0.55;
+        // The snowflake's white core flares as it carves itself (shot 2).
+        if (age >= IceDomainSequence.FLAKE_START && age < IceDomainSequence.SHOT_STARTS[2]) {
+            burst = 0.75 * (1.0 - 0.4 * Math.min(1.0, (age - IceDomainSequence.FLAKE_START) / 40.0));
             lightPos = nearest.castSite().add(0, 0.5, 0);
         }
         // Ice column crown burst flare + shockwave ripple at tick 188
         double bt = age - IceDomainSequence.CROWN_BURST;
         if (bt >= 0.0 && bt < 28.0) {
             burst = Math.max(burst, 0.95 * (1.0 - bt / 28.0));
-            lightPos = nearest.castSite().add(0, 23.0, 0);
+            lightPos = nearest.castSite().add(0, IceDomainDraw.COLUMN_HEIGHT, 0);
             if (bt < 16.0) {
                 warp = 0.9 * Math.pow(1.0 - bt / 16.0, 1.4);
                 warpRadius = 0.06 + bt * 0.07;
@@ -231,7 +244,9 @@ public final class IceDomainRenderer {
         boolean seen = clip.w > 0.001f;
         float cx = seen ? clip.x / clip.w * 0.5f + 0.5f : 0.5f;
         float cy = seen ? clip.y / clip.w * 0.5f + 0.5f : 0.5f;
-        float strength = (float) (GodWandConfig.CLIENT.bloomStrength * (0.95 + 0.45 * burst) * night);
+        // Softer once play resumes: the frozen field should stay readable.
+        double play = age >= IceDomainSequence.CUTSCENE_TICKS ? 0.55 : 1.0;
+        float strength = (float) (GodWandConfig.CLIENT.bloomStrength * (0.95 + 0.45 * burst) * night * play);
         bloom = new float[]{strength, seen ? (float) burst : 0f, cx, cy, partial, seen ? (float) warp : 0f, (float) warpRadius, (float) (age / 20.0)};
     }
 

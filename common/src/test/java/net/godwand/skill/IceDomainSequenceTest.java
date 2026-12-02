@@ -12,14 +12,14 @@ class IceDomainSequenceTest {
         assertEquals(260, IceDomainSequence.CUTSCENE_TICKS);
         assertEquals(0, IceDomainSequence.shot(-5));
         assertEquals(0, IceDomainSequence.shot(0));
-        assertEquals(0, IceDomainSequence.shot(39.9));
-        assertEquals(1, IceDomainSequence.shot(40));
+        assertEquals(0, IceDomainSequence.shot(35.9));
+        assertEquals(1, IceDomainSequence.shot(36));
         assertEquals(1, IceDomainSequence.shot(45));
-        assertEquals(2, IceDomainSequence.shot(90));
+        assertEquals(2, IceDomainSequence.shot(96));
         assertEquals(3, IceDomainSequence.shot(140));
-        assertEquals(4, IceDomainSequence.shot(170));
-        assertEquals(5, IceDomainSequence.shot(210));
-        assertEquals(6, IceDomainSequence.shot(240));
+        assertEquals(4, IceDomainSequence.shot(166));
+        assertEquals(5, IceDomainSequence.shot(214));
+        assertEquals(6, IceDomainSequence.shot(244));
         assertEquals(6, IceDomainSequence.shot(259));
         assertEquals(6, IceDomainSequence.shot(300));
     }
@@ -90,5 +90,13 @@ class IceDomainSequenceTest {
             hp -= (float) IceDomainSequence.drainPerTick(20.0f, hp, true, t);
         }
         assertEquals(2.0f, hp, 0.02f);
+    }
+
+    @Test
+    void thawFrontShrinksFromRimToCentre() {
+        assertEquals(96.0, IceDomainSequence.thawFront(-1, 96), 1e-9);
+        assertEquals(96.0, IceDomainSequence.thawFront(0, 96), 1e-9);
+        assertEquals(48.0, IceDomainSequence.thawFront(IceDomainSequence.THAW_FRONT_TICKS / 2.0, 96), 1e-9);
+        assertEquals(0.0, IceDomainSequence.thawFront(IceDomainSequence.THAW_FRONT_TICKS + 5, 96), 1e-9);
     }
 }
