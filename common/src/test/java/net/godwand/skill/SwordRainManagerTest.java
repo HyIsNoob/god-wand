@@ -1,6 +1,7 @@
 package net.godwand.skill;
 
 import io.netty.buffer.Unpooled;
+import net.godwand.config.GodWandConfig;
 import net.godwand.network.SwordRainPayload;
 import net.godwand.skill.SwordRainSequence.Phase;
 import net.minecraft.core.BlockPos;
@@ -104,5 +105,79 @@ class SwordRainManagerTest {
         assertTrue(SwordRainManager.shouldLockMovement(Phase.ATTACK, false));
         assertFalse(SwordRainManager.shouldLockMovement(Phase.END, false), "Phase.END must unlock movement as soon as camera returns");
         assertFalse(SwordRainManager.shouldLockMovement(Phase.ATTACK, true), "Skipping cutscene early must unlock movement immediately");
+    }
+
+    @Test void entityParityCarveHelpersRespectTerrainDamageToggles() {
+        var cfg = GodWandConfig.SERVER;
+        boolean prevTerrain = cfg.terrainDamage, prevSword = cfg.swordTerrainDamage;
+        var world = mock(ServerLevel.class);
+        var chunks = mock(ServerChunkCache.class);
+        when(world.getChunkSource()).thenReturn(chunks);
+        try {
+            cfg.terrainDamage = false;
+            cfg.swordTerrainDamage = true;
+            SwordRainManager.carveImpact(world, Vec3.ZERO, new Vec3(0, 64, 40), 123L);
+            SwordRainManager.carveFlank(world, new Vec3(20, 64, 40), 124L);
+            SwordRainManager.carveRainCraters(world, new Vec3(0, 64, 40), 123L, 100);
+            SwordRainManager.dig(world, Long.MAX_VALUE);
+            verify(world, never()).setBlock(any(), any(), anyInt());
+
+            cfg.terrainDamage = true;
+            cfg.swordTerrainDamage = false;
+            SwordRainManager.carveImpact(world, Vec3.ZERO, new Vec3(0, 64, 40), 123L);
+            SwordRainManager.carveFlank(world, new Vec3(20, 64, 40), 124L);
+            SwordRainManager.carveRainCraters(world, new Vec3(0, 64, 40), 123L, 100);
+            SwordRainManager.dig(world, Long.MAX_VALUE);
+            verify(world, never()).setBlock(any(), any(), anyInt());
+
+            cfg.swordTerrainDamage = true;
+            when(world.isInWorldBounds(any())).thenReturn(true);
+            when(world.hasChunkAt(any())).thenReturn(true);
+            when(world.getBlockState(any())).thenReturn(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+
+            SwordRainManager.carveImpact(world, Vec3.ZERO, new Vec3(0, 64, 40), 123L);
+            SwordRainManager.dig(world, Long.MAX_VALUE);
+            verify(world, atLeastOnce()).setBlock(any(), any(), anyInt());
+
+            SwordRainManager.clearAllTasks();
+            clearInvocations(world);
+            SwordRainManager.carveFlank(world, new Vec3(20, 64, 40), 124L);
+            SwordRainManager.dig(world, Long.MAX_VALUE);
+            verify(world, atLeastOnce()).setBlock(any(), any(), anyInt());
+        } finally {
+            cfg.terrainDamage = prevTerrain;
+            cfg.swordTerrainDamage = prevSword;
+            SwordRainManager.clearAllTasks();
+        }
+    }
+
+    @Test void silentGateEntityCraterRespectsTerrainDamageAndFullRadius() {
+        var cfg = GodWandConfig.SERVER;
+        boolean prevTerrain = cfg.terrainDamage, prevGate = cfg.gateTerrainDamage;
+        int prevRadius = cfg.gateCraterRadius;
+        var world = mock(ServerLevel.class);
+        try {
+            cfg.gateCraterRadius = 5;
+            cfg.terrainDamage = false;
+            cfg.gateTerrainDamage = true;
+            SilentGateManager.queueEntityCrater(world, Vec3.ZERO);
+            assertEquals(0, SilentGateManager.pendingCraters(world));
+
+            cfg.terrainDamage = true;
+            cfg.gateTerrainDamage = false;
+            SilentGateManager.queueEntityCrater(world, Vec3.ZERO);
+            assertEquals(0, SilentGateManager.pendingCraters(world));
+
+            cfg.gateTerrainDamage = true;
+            SilentGateManager.queueEntityCrater(world, Vec3.ZERO);
+            assertTrue(SilentGateManager.pendingCraters(world) > 123,
+                    "Expected full radius-5 crater queue (> old r=3 cap), got " + SilentGateManager.pendingCraters(world));
+        } finally {
+            cfg.gateTerrainDamage = false;
+            SilentGateManager.drain(world);
+            cfg.terrainDamage = prevTerrain;
+            cfg.gateTerrainDamage = prevGate;
+            cfg.gateCraterRadius = prevRadius;
+        }
     }
 }

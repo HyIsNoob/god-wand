@@ -804,9 +804,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function getEmbeddedAiContext() {
-    return `# God Wand v1.8.2 - Player & Server Configuration Guide
+    return `# God Wand v1.8.3 - Player & Server Configuration Guide
 
-You are an assistant answering questions about the Minecraft mod "God Wand" (v1.8.2).
+You are an assistant answering questions about the Minecraft mod "God Wand" (v1.8.3).
 Use this reference to explain skills, controls, advancements, and server/client configuration files.
 
 ## Summary & Supported Versions

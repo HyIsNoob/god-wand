@@ -381,7 +381,7 @@ public final class SwordRainCinematic {
         double k = kaitian(f, true, GodWandConfig.CLIENT.impactFrames);
         SwordRainRenderer.ink = k > 0 && f.attackAge() < KAITIAN_FROM + 4 ? ((int) f.attackAge() % 2 == 0 ? 1 : 2)
                 : f != null && f.phase() == 0 && f.age() >= BANG && f.age() < BANG + 2 && GodWandConfig.CLIENT.impactFrames ? 1
-                : censor(f) ? (censorFlip(f.attackAge()) ? 8 : 7)
+                : censorBeat(f) ? censorInk(censor(f), GatePostFx.ready(), censorFlip(f.attackAge()))
                 : censorCut(f) > 0 ? censorCut(f)
                 : stabInk(f) > 0 ? stabInk(f) : impactInk(f);
         var client = Minecraft.getInstance();
@@ -428,17 +428,78 @@ public final class SwordRainCinematic {
             Vec3 eye = client.player.getEyePosition(delta);
             pose = FugaCinematic.blend(pose, look(eye, eye.add(client.player.getViewVector(delta).scale(10))), (float) homeEase(home));
         }
-        // In the Nether or under a roof/overhang, never fling the camera up onto the roof; pull the camera cleanly inside clear sight instead.
-        boolean roofed = level != null && (level.dimensionType().hasCeiling() || !level.canSeeSky(net.minecraft.core.BlockPos.containing(f.anchor().x, f.anchor().y + 2, f.anchor().z)));
+        // In the Nether or under a solid roof/overhang (excluding tree leaves), never fling the camera onto the roof; pull into clear sight instead.
+        boolean roofed = isUnderSolidRoof(level, f.anchor());
         boolean wide = f.phase() == 0 && f.age() >= B4 && f.age() < B5;
         if (pose != null && !wide && !roofed) pose = overLand(pose, level, home <= 0);  // gliding home it keeps the turn of the glide
+        if (pose != null && level != null) pose = aboveFluid(pose, level, home <= 0);
         if (pose != null && level != null && client.player != null) {
             Vec3 focus = lookedAt != null ? lookedAt : SwordRainDraw.caster(f).add(0, 1.4, 0);
-            if (roofed || isInsideSolid(level, pose.position())) {
+            if (roofed || isInsideSolid(level, pose.position()) || censorBeat(f)) {
                 pose = clearSight(pose, focus, level, client.player, home <= 0);
+                pose = aboveFluid(pose, level, home <= 0);
             }
         }
         return pose;
+    }
+
+    static boolean isUnderSolidRoof(net.minecraft.client.multiplayer.ClientLevel level, Vec3 pos) {
+        if (level == null || pos == null) return false;
+        if (level.dimensionType().hasCeiling()) return true;
+        int bx = Mth.floor(pos.x), bz = Mth.floor(pos.z);
+        int startY = Mth.floor(pos.y) + 2, limitY = startY + 24;
+        var bp = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int y = startY; y <= limitY; y++) {
+            bp.set(bx, y, bz);
+            if (!level.isInWorldBounds(bp)) break;
+            var st = level.getBlockState(bp);
+            if (!st.isAir() && st.getFluidState().isEmpty()
+                    && !st.getCollisionShape(level, bp).isEmpty()
+                    && !st.is(net.minecraft.tags.BlockTags.LEAVES)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static double fluidLiftY(double camY, double fluidTopY, double ceilingY) {
+        double desired = Math.max(camY, fluidTopY + 1.5);
+        if (Double.isFinite(ceilingY)) desired = Math.min(desired, ceilingY - 0.6);
+        return Math.max(camY, desired);
+    }
+
+    static AtomicCinematic.Pose aboveFluid(AtomicCinematic.Pose pose, net.minecraft.client.multiplayer.ClientLevel level, boolean reaim) {
+        if (pose == null || level == null) return pose;
+        Vec3 p = pose.position();
+        var atPos = net.minecraft.core.BlockPos.containing(p);
+        var belowPos = net.minecraft.core.BlockPos.containing(p.x, p.y - 0.65, p.z);
+        boolean inAt = level.isInWorldBounds(atPos) && !level.getFluidState(atPos).isEmpty();
+        boolean inBelow = level.isInWorldBounds(belowPos) && !level.getFluidState(belowPos).isEmpty();
+        if (!inAt && !inBelow) return pose;
+        int bx = atPos.getX(), bz = atPos.getZ();
+        int startY = Mth.floor(p.y - 0.65);
+        int topFluidY = inAt ? atPos.getY() : belowPos.getY();
+        double ceilingY = Double.POSITIVE_INFINITY;
+        var bp = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int dy = 0; dy <= 64; dy++) {
+            int y = startY + dy;
+            bp.set(bx, y, bz);
+            if (!level.isInWorldBounds(bp)) break;
+            var st = level.getBlockState(bp);
+            if (!st.getFluidState().isEmpty()) {
+                topFluidY = y;
+            } else if (!st.isAir() && !st.getCollisionShape(level, bp).isEmpty()) {
+                ceilingY = y;
+                break;
+            } else if (y > topFluidY + 2) {
+                break;
+            }
+        }
+        double safeY = fluidLiftY(p.y, topFluidY + 1.0, ceilingY);
+        if (safeY <= p.y + 1e-3) return pose;
+        Vec3 q = new Vec3(p.x, safeY, p.z);
+        if (!reaim || lookedAt == null || lookedAt.distanceToSqr(q) < 1) return new AtomicCinematic.Pose(q, pose.yaw(), pose.pitch());
+        return look(q, lookedAt);
     }
 
     private static boolean isInsideSolid(net.minecraft.client.multiplayer.ClientLevel level, Vec3 pos) {
@@ -480,15 +541,40 @@ public final class SwordRainCinematic {
         double floor = Double.NEGATIVE_INFINITY;
         int bx = Mth.floor(p.x), bz = Mth.floor(p.z);
         for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
+            if (!level.getChunkSource().hasChunk((bx + dx) >> 4, (bz + dz) >> 4)) continue;
             // Over the treetops too (owner, 2026-11-27: inside the leaves the opening shot saw nothing); it turns to its subject, so lifting loses nothing.
-            double h = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, bx + dx, bz + dz);
+            int h = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, bx + dx, bz + dz);
+            if (!level.isInWorldBounds(new net.minecraft.core.BlockPos(bx + dx, h - 1, bz + dz))) continue;
             floor = Math.max(floor, h - .45 * Math.max(0, Math.hypot(bx + dx + .5 - p.x, bz + dz + .5 - p.z) - .7));
         }
-        double need = Math.max(0, floor + 1.2 - p.y);
+        int centerH = level.getChunkSource().hasChunk(bx >> 4, bz >> 4)
+                ? level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, bx, bz) : 0;
+        boolean overFluid = level.getChunkSource().hasChunk(bx >> 4, bz >> 4)
+                && level.isInWorldBounds(new net.minecraft.core.BlockPos(bx, centerH - 1, bz))
+                && !level.getFluidState(new net.minecraft.core.BlockPos(bx, centerH - 1, bz)).isEmpty();
+        if (lookedAt != null) {
+            double hx = lookedAt.x - p.x, hz = lookedAt.z - p.z, hDist = Math.hypot(hx, hz);
+            if (hDist > 3.5) {
+                double ux = hx / hDist, uz = hz / hDist;
+                for (int dist = 2; dist <= 6; dist += 2) {
+                    if (dist >= hDist - 1.5) break;
+                    int fx = Mth.floor(p.x + ux * dist), fz = Mth.floor(p.z + uz * dist);
+                    if (!level.getChunkSource().hasChunk(fx >> 4, fz >> 4)) continue;
+                    int fh = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, fx, fz);
+                    if (!level.isInWorldBounds(new net.minecraft.core.BlockPos(fx, fh - 1, fz))) continue;
+                    double rayY = p.y + (lookedAt.y - p.y) * (dist / hDist);
+                    if (fh + 0.6 > rayY) {
+                        floor = Math.max(floor, fh + 0.6 - 0.35 * dist);
+                    }
+                }
+            }
+        }
+        double need = Double.isFinite(floor) ? Math.max(0, floor + 1.2 - p.y) : 0;
         boolean cut = lastShot == null || lastShot.distanceToSqr(p) > 36;
         lastShot = p;
         groundLift = cut ? need : groundLift + (need - groundLift) * (need > groundLift ? .3 : .1);
-        double lift = Math.max(groundLift, need - .8);  // never more than a little inside while it eases up
+        double minLift = overFluid ? Math.max(0, centerH + 1.2 - p.y) : Math.max(0, need - .8);
+        double lift = Math.max(groundLift, minLift);  // never more than a little inside while it eases up
         if (lift < 1e-3) return pose;
         Vec3 q = p.add(0, lift, 0);
         if (!reaim || lookedAt == null || lookedAt.distanceToSqr(q) < 1) return new AtomicCinematic.Pose(q, pose.yaw(), pose.pitch());
@@ -585,11 +671,18 @@ public final class SwordRainCinematic {
     static int stabAt(double c) { for (int i = 0; i < STABS.length; i++) if (c >= STABS[i] && c < STABS[i] + 1.5) return i; return -1; }
     /** The stab's impact frame: white on black, then black on white, by turns. */
     /** The skewering as an anime censor shot (owner, 2026-11-24): the whole close shot in two tones, nothing of the world left, only the creature
-     *  and the swords driven into it, black on white, flipped to white on black on each stab. The renderer hides the world behind a key colour. */
+     *  and the swords driven into it, black on white, flipped to white on black on each stab. */
+    static boolean censorBeat(Frame f) {
+        return f != null && f.finisher() != null && GodWandConfig.CLIENT.impactFrames && directing() && f.attackAge() >= A4 && f.attackAge() < A5;
+    }
+    /** Chroma-key backdrop only when the vanilla post chain owns depth; under a shader pack deferred geometry lacks scene depth so Sobel ink runs instead. */
     static boolean censor(Frame f) {
-        // Only with the post chain: under a shader pack it is off, and the key colour it reads would show as it is (owner, 2026-11-27).
-        return f != null && f.finisher() != null && GodWandConfig.CLIENT.impactFrames && directing() && f.attackAge() >= A4 && f.attackAge() < A5
-                && GatePostFx.ready();
+        return censorBeat(f) && GatePostFx.ready() && !AtomicPostFx.shaderPackActive();
+    }
+    /** Ink uniform during the censor beat: chroma-key (7/8) in vanilla, Sobel manga ink (2/1) under shader packs, or 0 if post-FX disabled. */
+    static float censorInk(boolean chromaKey, boolean shaderInkReady, boolean flipped) {
+        if (chromaKey) return flipped ? 8 : 7;
+        return shaderInkReady ? (flipped ? 1 : 2) : 0;
     }
     /** Whether the censor frame is flipped (white on black) now (owner, 2026-11-24): on the very tick a sword goes in, never even - about half the hits a
      *  short flip, every fourth a longer one, some a double (flip, back, flip again), the rest none - so the flicker stutters like the drawn kind. */
@@ -701,8 +794,8 @@ public final class SwordRainCinematic {
         int bh = (int) Math.round(height * bar);
         // Everything drawn into the picture lies under the bars, always (owner, 2026-11-29: some shots' lines ran over them, some under).
         speedLines(graphics, f, width, height, bh);
-        if (directing() && !censor(f)) impactLines(graphics, f, width, height);
-        if (censor(f)) censorSlashes(graphics, f.attackAge(), width, height);
+        if (directing() && !censorBeat(f)) impactLines(graphics, f, width, height);
+        if (censorBeat(f)) censorSlashes(graphics, f.attackAge(), width, height);
         if (bh > 0) { graphics.fill(0, 0, width, bh, 0xFF020103); graphics.fill(0, height - bh, width, height, 0xFF020103); }
         // The hit itself (art review, 2026-11-26: no single moment hit): a white flash over everything as each blade goes in, gone in a few ticks.
         for (int i = 0; i < IMPACTS.length; i++) {

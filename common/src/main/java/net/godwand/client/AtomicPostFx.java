@@ -32,6 +32,30 @@ public final class AtomicPostFx {
     /** Whether the post shader is meant to draw this frame (configured and not failed), regardless of whether the chain
      *  has been built yet: mesh stand-ins keyed to it must not flicker on and off between frames. */
     public static boolean enabled() { return GodWandConfig.CLIENT.postEffects&&!failed; }
+    private static java.lang.reflect.Field irisShadowActive;
+    private static boolean irisShadowChecked;
+    /** True while Iris/Oculus is running its shadow-map pass (entity PoseStacks hold the sun's view matrix, not the player camera). */
+    public static boolean inShadowPass() {
+        if (!irisShadowChecked) {
+            irisShadowChecked = true;
+            for (String cls : new String[]{
+                    "net.irisshaders.iris.shadows.ShadowRenderer",
+                    "net.coderbot.iris.shadows.ShadowRenderer"
+            }) {
+                try {
+                    irisShadowActive = Class.forName(cls).getField("ACTIVE");
+                    break;
+                } catch (ReflectiveOperationException | LinkageError ignored) {}
+            }
+        }
+        if (irisShadowActive == null) return false;
+        try {
+            return irisShadowActive.getBoolean(null);
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+            irisShadowActive = null;
+            return false;
+        }
+    }
     private static java.lang.reflect.Method irisInUse;
     private static Object iris;
     private static boolean irisChecked;

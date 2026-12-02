@@ -216,7 +216,7 @@ public final class SwordRainManager {
                 e -> e instanceof LivingEntity l && SilentGateTargets.eligible(l, task.caster, cfg.swordTargetMode), task.radius * task.radius);
         if (entityHit != null && entityHit.getEntity() instanceof LivingEntity l) { task.featured = l; aimed = l.position(); }
         else {
-            var blockHit = task.world.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, task.caster));
+            var blockHit = task.world.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.SOURCE_ONLY, task.caster));
             if (blockHit.getType() == HitResult.Type.BLOCK) aimed = blockHit.getLocation();
         }
         if (task.featured == null) {
@@ -240,6 +240,20 @@ public final class SwordRainManager {
         if (task.world.dimensionType().hasCeiling()) {
             double localY = SwordRainSequence.localSurfaceY(task.world, fx, fz, task.finisher.y);
             if (localY < task.finisher.y) task.finisher = new Vec3(task.finisher.x, localY, task.finisher.z);
+        }
+        var finisherPos = net.minecraft.core.BlockPos.containing(task.finisher);
+        if (task.world.isInWorldBounds(finisherPos) && !task.world.getFluidState(finisherPos).isEmpty()) {
+            if (!task.world.dimensionType().hasCeiling() && gy > task.finisher.y) {
+                task.finisher = new Vec3(task.finisher.x, gy, task.finisher.z);
+            } else {
+                var cur = new net.minecraft.core.BlockPos.MutableBlockPos(finisherPos.getX(), finisherPos.getY(), finisherPos.getZ());
+                int topFluidY = finisherPos.getY();
+                for (int step = 0; step < 32 && task.world.isInWorldBounds(cur) && !task.world.getFluidState(cur).isEmpty(); step++) {
+                    topFluidY = cur.getY();
+                    cur.setY(topFluidY + 1);
+                }
+                task.finisher = new Vec3(task.finisher.x, topFluidY + 1.0, task.finisher.z);
+            }
         }
         Vec3 off = new Vec3(task.finisher.x - task.anchor.x, 0, task.finisher.z - task.anchor.z);
         if (off.length() < FINISHER_MIN) {
@@ -390,29 +404,41 @@ public final class SwordRainManager {
                 double d = e.position().distanceTo(p);
                 if (d <= r) hurtInPlace(e, source, (float) (half * Math.max(.25, 1 - d / r)), hop(e, p, d, r));
             }
-        if (cfg.terrain(cfg.swordTerrainDamage)) {
-            double gy = SwordRainSequence.localSurfaceY(task.world, (int) Math.floor(p.x), (int) Math.floor(p.z), p.y);
-            fling(task.world, new Vec3(p.x, gy, p.z), 4, 34, 45, task.seed + k);
-            sphere(task.world, new Vec3(p.x, gy, p.z), 26);  // owner, 2026-11-28: wider
-            scorchLater(task.world, new Vec3(p.x, gy, p.z), 26 * 1.7, task.world.getGameTime() + 5, task.seed + k);  // a clean bowl: the radial trenches left pillars standing between them (art review, 2026-11-26)
-        }
+        carveFlank(task.world, p, task.seed + k);
         fx(task, p, .9f, 24);
+    }
+
+    /** Shared flank-blade crater, fling debris and scorch pass for both players and entity/companion casters. */
+    static void carveFlank(ServerLevel world, Vec3 point, long seed) {
+        var cfg = GodWandConfig.SERVER;
+        if (!cfg.terrain(cfg.swordTerrainDamage)) return;
+        double gy = SwordRainSequence.localSurfaceY(world, (int) Math.floor(point.x), (int) Math.floor(point.z), point.y);
+        Vec3 gp = new Vec3(point.x, gy, point.z);
+        fling(world, gp, 4, 34, 45, seed);
+        sphere(world, gp, 26);  // owner, 2026-11-28: wider
+        scorchLater(world, gp, 26 * 1.7, world.getGameTime() + 5, seed);  // a clean bowl: the radial trenches left pillars standing between them (art review, 2026-11-26)
     }
 
     /** The rain breaks the land it falls on (owner, 2026-11-27: the spell left too little of the world broken): every tick of the rain a few small
      *  pits blown into the field round the target, each with the dust of its broken block. */
     private static void rainCraters(Task task, int age) {
-        var rnd = new java.util.Random(task.seed * 31 + age);
+        carveRainCraters(task.world, task.finisher, task.seed, age);
+    }
+
+    /** Shared rain-pit carving for both players and entity/companion casters, skipping unloaded chunks. */
+    static void carveRainCraters(ServerLevel world, Vec3 finisher, long seed, int age) {
+        if (finisher == null || !GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.swordTerrainDamage)) return;
+        var rnd = new java.util.Random(seed * 31 + age);
         for (int i = 0; i < 4; i++) {
             double th = rnd.nextDouble() * Math.PI * 2, r = 4 + 72 * Math.sqrt(rnd.nextDouble());
-            int x = (int) Math.floor(task.finisher.x + Math.cos(th) * r), z = (int) Math.floor(task.finisher.z + Math.sin(th) * r);
-            if (!task.world.getChunkSource().hasChunk(x >> 4, z >> 4)) continue;
-            int y = (int) Math.floor(SwordRainSequence.localSurfaceY(task.world, x, z, task.finisher.y)) - 1;
+            int x = (int) Math.floor(finisher.x + Math.cos(th) * r), z = (int) Math.floor(finisher.z + Math.sin(th) * r);
+            if (!world.getChunkSource().hasChunk(x >> 4, z >> 4)) continue;
+            int y = (int) Math.floor(SwordRainSequence.localSurfaceY(world, x, z, finisher.y)) - 1;
             var pos = new net.minecraft.core.BlockPos(x, y, z);
-            var state = task.world.getBlockState(pos);
-            if (!state.isAir()) task.world.levelEvent(2001, pos, net.minecraft.world.level.block.Block.getId(state));
-            if (i == 0) fling(task.world, new Vec3(x + .5, y + .5, z + .5), 0, 2, 2, task.seed * 7 + age);  // a clod or two thrown up
-            sphere(task.world, new Vec3(x + .5, y + .5, z + .5), 2 + rnd.nextInt(2));
+            var state = world.getBlockState(pos);
+            if (!state.isAir()) world.levelEvent(2001, pos, net.minecraft.world.level.block.Block.getId(state));
+            if (i == 0) fling(world, new Vec3(x + .5, y + .5, z + .5), 0, 2, 2, seed * 7 + age);  // a clod or two thrown up
+            sphere(world, new Vec3(x + .5, y + .5, z + .5), 2 + rnd.nextInt(2));
         }
     }
     /** Land burnt by a blow, to be laid once its crater is cut. */
@@ -588,14 +614,19 @@ public final class SwordRainManager {
                 double d = e.position().distanceTo(p);
                 if (d <= r) hurtInPlace(e, source, (float) (full * Math.max(.25, 1 - d / r)), hop(e, p, d, r));
             }
-        if (cfg.terrain(cfg.swordTerrainDamage)) {
-            fling(task.world, p, 6, 52, 90, task.seed);  // the land thrown up before the bowl is cut (owner, 2026-11-27: see it fly)
-            sphere(task.world, p, 38);  // owner, 2026-11-27/28: far more destruction, and wider
-            scorchLater(task.world, p, 38 * 1.7, task.world.getGameTime() + 5, task.seed);
-            // Where the giant blade went in: a crater to match its size, then the fissure along its edge (owner: destroy far more of the world).
-            var queue = DIG.computeIfAbsent(task.world, w -> new LongLinkedOpenHashSet());
-            for (var cell : SwordRainSequence.fissure(task.anchor, p, cfg.swordFissureLength, task.seed)) queue.add(cell.asLong());
-        }
+        carveImpact(task.world, task.anchor, p, task.seed);
         fx(task, p, 1f, 30);
+    }
+
+    /** Shared 開天 impact crater, fissure, fling debris and scorch pass for both players and entity/companion casters. */
+    static void carveImpact(ServerLevel world, Vec3 anchor, Vec3 finisher, long seed) {
+        var cfg = GodWandConfig.SERVER;
+        if (!cfg.terrain(cfg.swordTerrainDamage)) return;
+        fling(world, finisher, 6, 52, 90, seed);  // the land thrown up before the bowl is cut (owner, 2026-11-27: see it fly)
+        sphere(world, finisher, 38);  // owner, 2026-11-27/28: far more destruction, and wider
+        scorchLater(world, finisher, 38 * 1.7, world.getGameTime() + 5, seed);
+        // Where the giant blade went in: a crater to match its size, then the fissure along its edge (owner: destroy far more of the world).
+        var queue = DIG.computeIfAbsent(world, w -> new LongLinkedOpenHashSet());
+        for (var cell : SwordRainSequence.fissure(anchor, finisher, cfg.swordFissureLength, seed)) queue.add(cell.asLong());
     }
 }

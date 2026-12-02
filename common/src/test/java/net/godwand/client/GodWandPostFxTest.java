@@ -118,4 +118,10 @@ public class GodWandPostFxTest {
 
         GodWandPostFxManager.reset();
     }
+
+    @Test
+    void inShadowPassSafelyReturnsFalseWithoutIris() {
+        assertFalse(AtomicPostFx.inShadowPass());
+        assertFalse(AtomicPostFx.inShadowPass());
+    }
 }

@@ -109,6 +109,7 @@ public final class SwordRainSequence {
     public static double localSurfaceY(net.minecraft.world.level.Level world, int x, int z, double refY) {
         if (world == null || !world.getChunkSource().hasChunk(x >> 4, z >> 4)) return refY;
         int topH = world.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        if (!world.isInWorldBounds(new BlockPos(x, topH - 1, z))) return refY;
         boolean roofed = world.dimensionType().hasCeiling() || topH > refY + 10;
         if (!roofed) return topH;
         int startY = (int) Math.floor(refY) + 10;
@@ -121,8 +122,9 @@ public final class SwordRainSequence {
             if (!world.isInWorldBounds(cursor) || !world.isInWorldBounds(above)) continue;
             var st = world.getBlockState(cursor);
             var up = world.getBlockState(above);
-            if (!st.isAir() && !st.getCollisionShape(world, cursor).isEmpty()
-                    && (up.isAir() || up.getCollisionShape(world, above).isEmpty())) {
+            boolean surface = !st.isAir() && (!st.getFluidState().isEmpty() || !st.getCollisionShape(world, cursor).isEmpty());
+            boolean openAbove = up.isAir() || (up.getFluidState().isEmpty() && up.getCollisionShape(world, above).isEmpty());
+            if (surface && openAbove) {
                 return y + 1.0;
             }
         }

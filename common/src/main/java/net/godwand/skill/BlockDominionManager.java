@@ -1759,7 +1759,7 @@ public final class BlockDominionManager {
         Vec3 look = player.getViewVector(1.0f).normalize();
         Vec3 spawnPos = player.getEyePosition().add(look.scale(1.45));
         launchProjectile(player, block, spawnPos, look, false);
-        sync(player, st, BlockDominionRules.EVENT_FIRE, fx, fy, fz, Block.getId(block));
+        sync(player, st, BlockDominionRules.EVENT_FIRE, spawnPos.x, spawnPos.y, spawnPos.z, Block.getId(block));
     }
 
     private static void launchProjectile(ServerPlayer player, BlockState state, Vec3 origin, Vec3 direction, boolean volley) {

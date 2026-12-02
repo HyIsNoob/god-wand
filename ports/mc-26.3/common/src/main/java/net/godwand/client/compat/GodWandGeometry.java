@@ -112,6 +112,10 @@ public final class GodWandGeometry {
 
     public static void draw(MeshData mesh) {
         if (mesh == null) return;
+        if (net.godwand.client.AtomicPostFx.inShadowPass()) {
+            mesh.close();
+            return;
+        }
         var key = new Key(mesh.drawState().primitiveTopology(), texture, blend, func, depth, writeDepth, cull, colorWrite, bluered, dominion);
         PENDING.add(new Draw(mesh,key,textureId,new Vector4f(color)));
     }

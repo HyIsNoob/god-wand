@@ -264,7 +264,7 @@ public final class SwordRainRenderer {
         var player = Minecraft.getInstance().player;
         SwordRainDraw.aim = null;
         if (mine != null && player != null && mine.phase() == 1) {
-            var hit = player.pick(mine.radius(), partial, false);
+            var hit = player.pick(mine.radius(), partial, true);
             if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) SwordRainDraw.aim = hit.getLocation();
         }
         planBloom(pose, camera, frames, partial);
