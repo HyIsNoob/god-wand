@@ -348,6 +348,13 @@ public final class SilentGateManager {
         queueCrater(task.world, task.caster, at, r);
     }
 
+    /** Queues a Silent Gate impact crater for an entity/companion caster using the configured radius and shared budget. */
+    static void queueEntityCrater(ServerLevel world, Vec3 at) {
+        int r = GodWandConfig.SERVER.gateCraterRadius;
+        if (!GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.gateTerrainDamage) || r <= 0) return;
+        queueCrater(world, null, at, r);
+    }
+
     static void queueCrater(ServerLevel world, ServerPlayer caster, Vec3 at, int r) {
         var queue = PENDING.computeIfAbsent(world, w -> new CraterQueue(caster));
         var c = BlockPos.containing(at);

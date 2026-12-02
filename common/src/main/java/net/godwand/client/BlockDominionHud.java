@@ -46,7 +46,8 @@ public final class BlockDominionHud {
             return;
         }
         if (AtomicCinematic.active() || FugaCinematic.active()
-                || SilentGateCinematic.active() || PurpleCinematic.active()) {
+                || SilentGateCinematic.active() || PurpleCinematic.active()
+                || SwordRainCinematic.active() || SwordRainCinematic.quietHud()) {
             return;
         }
         if (mode != BlockDominionRules.Mode.MANUAL) return;
@@ -165,7 +166,8 @@ public final class BlockDominionHud {
             return;
         }
         if (AtomicCinematic.active() || FugaCinematic.active()
-                || SilentGateCinematic.active() || PurpleCinematic.active()) {
+                || SilentGateCinematic.active() || PurpleCinematic.active()
+                || SwordRainCinematic.active() || SwordRainCinematic.quietHud()) {
             return;
         }
         if (BlueRedHand.holds(mc.player)) return;

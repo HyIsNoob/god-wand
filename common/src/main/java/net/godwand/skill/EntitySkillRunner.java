@@ -10,7 +10,6 @@ import net.godwand.network.FugaFxPayload;
 import net.godwand.network.SilentGatePayload;
 import net.godwand.network.SwordRainPayload;
 import net.godwand.platform.Services;
-import net.godwand.spatial.SpatialDisplacementManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -20,9 +19,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -121,33 +117,6 @@ public final class EntitySkillRunner {
         double dx = to.x - from.x, dz = to.z - from.z;
         if (dx * dx + dz * dz < 1.0e-4) return fallbackYaw;
         return (float) Math.toDegrees(Math.atan2(-dx, dz));
-    }
-
-    private static void digCraterBlock(ServerLevel world, BlockPos pos) {
-        if (!world.isInWorldBounds(pos) || !world.getWorldBorder().isWithinBounds(pos)) return;
-        BlockState state = world.getBlockState(pos);
-        if (state.isAir() || state.is(Blocks.DRAGON_EGG) || state.getDestroySpeed(world, pos) < 0) return;
-        if (world.getBlockEntity(pos) != null) return;
-        SpatialDisplacementManager.removeActiveRecord(world.dimension(), pos);
-        world.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
-    }
-
-    private static void digSmallCrater(ServerLevel world, Vec3 at, int radius) {
-        BlockPos center = BlockPos.containing(at);
-        var pos = new BlockPos.MutableBlockPos();
-        int rSq = radius * radius;
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                if (dx * dx + dz * dz > rSq) continue;
-                int x = center.getX() + dx, z = center.getZ() + dz;
-                if (!world.getChunkSource().hasChunk(x >> 4, z >> 4)) continue;
-                for (int dy = 1; dy >= -radius; dy--) {
-                    if (dx * dx + dy * dy + dz * dz > rSq) continue;
-                    pos.set(x, center.getY() + dy, z);
-                    digCraterBlock(world, pos);
-                }
-            }
-        }
     }
 
     // =========================================================================
@@ -410,7 +379,7 @@ public final class EntitySkillRunner {
             this.yaw = yawTowards(anchor, targetPos, caster.getYRot());
             this.seed = started * 0x9E3779B97F4A7C15L ^ caster.getUUID().getLeastSignificantBits();
             this.skyCircles = GodWandConfig.SERVER.gateSkyCircles;
-            this.barrageTicks = Math.min(GodWandConfig.SERVER.gateBarrageTicks, 240);
+            this.barrageTicks = GodWandConfig.SERVER.gateBarrageTicks;
             this.featured = targetEntity;
             broadcast(phase.ordinal(), new int[0], new double[0]);
         }
@@ -497,7 +466,7 @@ public final class EntitySkillRunner {
                 hits[3 * i + 1] = at.y;
                 hits[3 * i + 2] = at.z;
                 if (allowTerrain && cfg.terrain(cfg.gateTerrainDamage)) {
-                    digSmallCrater(world, at, Math.min(3, Math.max(1, cfg.gateCraterRadius)));
+                    SilentGateManager.queueEntityCrater(world, at);
                 }
             }
             broadcast(phase.ordinal(), shots, hits);
@@ -519,7 +488,7 @@ public final class EntitySkillRunner {
         SwordRainSequence.Phase phase = SwordRainSequence.Phase.BUILD;
         long phaseAt, commandedAt = -1;
         LivingEntity featured;
-        boolean finisherStruck;
+        boolean finisherStruck, flank1Struck, flank2Struck;
 
         EntitySwordRainTask(ServerLevel world, LivingEntity caster, Vec3 targetPos, LivingEntity targetEntity, boolean allowTerrain) {
             this.world = world;
@@ -572,12 +541,24 @@ public final class EntitySkillRunner {
             }
             long age = now - commandedAt;
             if (phase == SwordRainSequence.Phase.ATTACK) {
+                if (allowTerrain && age >= SwordRainSequence.A2 && age < SwordRainSequence.A6
+                        && GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.swordTerrainDamage)) {
+                    SwordRainManager.carveRainCraters(world, finisher, seed, (int) age);
+                }
                 if (age >= SwordRainSequence.RAIN_FROM && age <= SwordRainSequence.A6 && age % 5 == 0) {
                     strikeRainTargets();
                 }
                 if (!finisherStruck && age >= SwordRainSequence.IMPACTS[0]) {
                     finisherStruck = true;
                     strikeFinisher();
+                }
+                if (!flank1Struck && age >= SwordRainSequence.IMPACTS[1]) {
+                    flank1Struck = true;
+                    strikeFlank(1);
+                }
+                if (!flank2Struck && age >= SwordRainSequence.IMPACTS[2]) {
+                    flank2Struck = true;
+                    strikeFlank(2);
                 }
                 if (age >= SwordRainSequence.FINISH_TO) {
                     phase = SwordRainSequence.Phase.END;
@@ -623,8 +604,34 @@ public final class EntitySkillRunner {
             }
             SpellDamage.hurtExtras(world, box, world.damageSources().indirectMagic(caster, caster), e -> dmg);
             if (allowTerrain && cfg.terrain(cfg.swordTerrainDamage)) {
-                digSmallCrater(world, finisher, Math.min(12, Math.max(4, cfg.swordFinisherRadius / 2)));
+                SwordRainManager.carveImpact(world, anchor, finisher, seed);
             }
+            Services.NETWORK.sendToNearby(world, finisher, 256,
+                    new CinematicFxPayload(CinematicFxPayload.EVENT_TRAUMA_SHAKE, finisher.x, finisher.y, finisher.z, 1.0f, 30));
+        }
+
+        private void strikeFlank(int k) {
+            var cfg = GodWandConfig.SERVER;
+            Vec3 p = SwordRainSequence.bladePoint(anchor, finisher, k);
+            float half = cfg.swordFinisherDamage * cfg.damageMultiplier * 0.5f;
+            double r = cfg.swordFinisherRadius * 0.8;
+            if (r > 0) {
+                var box = new AABB(p, p).inflate(r, 28, r);
+                for (LivingEntity e : world.getEntitiesOfClass(LivingEntity.class, box,
+                        ent -> ent.isAlive() && !SpellDamage.isCaster(ent, caster) && SpellDamage.affects(ent, caster))) {
+                    double d = e.position().distanceTo(p);
+                    if (d <= r) {
+                        SpellDamage.hurt(e, world.damageSources().indirectMagic(caster, caster),
+                                (float) (half * Math.max(0.25, 1.0 - d / r)));
+                    }
+                }
+                SpellDamage.hurtExtras(world, box, world.damageSources().indirectMagic(caster, caster), e -> half);
+            }
+            if (allowTerrain && cfg.terrain(cfg.swordTerrainDamage)) {
+                SwordRainManager.carveFlank(world, p, seed + k);
+            }
+            Services.NETWORK.sendToNearby(world, p, 256,
+                    new CinematicFxPayload(CinematicFxPayload.EVENT_TRAUMA_SHAKE, p.x, p.y, p.z, 0.9f, 24));
         }
     }
 

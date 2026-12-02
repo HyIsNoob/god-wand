@@ -32,7 +32,7 @@ public final class BlueRedHud {
         }
         if (GodWandConfig.CLIENT.dominionGuide
                 && !AtomicCinematic.active() && !FugaCinematic.active()
-                && !SilentGateCinematic.active() && !SwordRainCinematic.active()) {
+                && !SilentGateCinematic.active() && !SwordRainCinematic.active() && !SwordRainCinematic.quietHud()) {
             BlockDominionHud.drawGuideBox(g, mc, guideRows(blue));
         }
     }

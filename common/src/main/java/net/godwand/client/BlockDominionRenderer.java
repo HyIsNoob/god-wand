@@ -1995,8 +1995,25 @@ public final class BlockDominionRenderer {
 
     /** Queues a DominionBlockProjectileEntity's Mach cone & wake for the deferred volumetric pass under Iris/Oculus shaders. */
     public static void queueProjectileWake(Vec3 worldPos, Vec3 dir, boolean volley, int entityId, BlockDominionPalette palette) {
+        if (AtomicPostFx.inShadowPass()) return;
+        Minecraft client = Minecraft.getInstance();
+        if (client != null && client.level != null) {
+            if (world == null) {
+                world = client.level;
+            } else if (client.level != world) {
+                reset();
+                world = client.level;
+            }
+        }
+        ProjectileWake next = new ProjectileWake(worldPos, dir, volley, entityId, palette);
+        for (int i = 0; i < PROJECTILE_WAKES.size(); i++) {
+            if (PROJECTILE_WAKES.get(i).entityId == entityId) {
+                PROJECTILE_WAKES.set(i, next);
+                return;
+            }
+        }
         if (PROJECTILE_WAKES.size() >= 64) PROJECTILE_WAKES.remove(0);
-        PROJECTILE_WAKES.add(new ProjectileWake(worldPos, dir, volley, entityId, palette));
+        PROJECTILE_WAKES.add(next);
     }
 
     /** Legacy combined entry point (renders opaque blocks + flushes + volumetric pass). */
