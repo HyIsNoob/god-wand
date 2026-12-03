@@ -223,7 +223,7 @@ public final class IceDomainManager {
         Vec3 away = new Vec3(target.x - player.getX(), 0, target.z - player.getZ());
         away = away.lengthSqr() < 1e-4 ? new Vec3(look.x, 0, look.z) : away;
         away = away.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : away.normalize();
-        Vec3 from = player.position().subtract(away.scale(26)).add(0, 58, 0);
+        Vec3 from = target.subtract(away.scale(14)).add(0, IceDomainSequence.DECK_HEIGHT + 34, 0);
         task.diveReadyAt = now + GodWandConfig.SERVER.iceDiveCooldownTicks;
         task.dives.add(new Dive(target, now + IceDomainSequence.DIVE_HIT));
         sender.send(task.world, target, new IceDomainPayload(IceDomainPayload.DIVE, player.getId(), now, target.x, target.y, target.z,

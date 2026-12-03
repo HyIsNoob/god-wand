@@ -11,8 +11,8 @@ class IceDomainSequenceTest {
         assertEquals(8, IceDomainSequence.SHOT_STARTS.length);
         assertEquals(260, IceDomainSequence.CUTSCENE_TICKS);
         assertEquals(0, IceDomainSequence.shot(-5));
-        assertEquals(0, IceDomainSequence.shot(33.9));
-        assertEquals(1, IceDomainSequence.shot(34));
+        assertEquals(0, IceDomainSequence.shot(27.9));
+        assertEquals(1, IceDomainSequence.shot(28));
         assertEquals(2, IceDomainSequence.shot(84));
         assertEquals(3, IceDomainSequence.shot(IceDomainSequence.CROWN_BURST));
         assertEquals(4, IceDomainSequence.shot(132));
@@ -22,6 +22,8 @@ class IceDomainSequenceTest {
         assertEquals(7, IceDomainSequence.shot(400));
         // The bloom lets the frost go: the wave starts after the lily opens and reaches the rim before the wide shot.
         assertTrue(IceDomainSequence.WAVE_START > IceDomainSequence.CROWN_BURST);
+        // The camera is already overhead when the snowflake starts (its blades must not rise past a close camera).
+        assertTrue(IceDomainSequence.SHOT_STARTS[1] < IceDomainSequence.FLAKE_START);
         assertTrue(IceDomainSequence.WAVE_END <= IceDomainSequence.SHOT_STARTS[6]);
     }
 

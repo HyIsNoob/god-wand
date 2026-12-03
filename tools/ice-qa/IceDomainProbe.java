@@ -296,7 +296,7 @@ public final class IceDomainProbe implements ClientModInitializer {
                     p.connection.teleport(OX + 0.5, ground, OZ + 0.5, 0f, 12f);
                 }).join();
             }
-            for (int k : new int[]{38, 46, 54, 60, 62, 70, 84}) {
+            for (int k : new int[]{34, 40, 44, 47, 49, 54, 70}) {
                 if (domAge == k) grab(c, String.format(Locale.ROOT, "e-dive-%02d", k - 30));
             }
             // Test instant shatter on the first frozen zombie at domain tick 45

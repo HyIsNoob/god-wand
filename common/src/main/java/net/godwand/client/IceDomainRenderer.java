@@ -224,6 +224,15 @@ public final class IceDomainRenderer {
                 RenderSystem.colorMask(true, true, true, true);
                 RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             }
+            // Layer 2: the shade: the storm deck takes light out of the sky behind it (no cut-off, no hard edge).
+            GateDraw.premultiplied = true;
+            GateAtlas.bindGlow();
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR);
+            for (int i = 0; i < sceneCount; i++) {
+                BufferBuilder b = begin();
+                RECORDS.get(i).replay(2, b, pose.last().pose());
+                draw(b);
+            }
             // Layer 1: additive cyan-white glow, snowflake core, light shafts, and starlight sparkles
             GateDraw.premultiplied = true;
             GateAtlas.bindGlow();

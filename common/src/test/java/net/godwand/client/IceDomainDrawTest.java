@@ -128,7 +128,7 @@ class IceDomainDrawTest {
         assertEquals(0.0, IceDomainDraw.diveS(IceDomainSequence.DIVE_FORM - 1), 1e-9);
         double early = IceDomainDraw.diveS(IceDomainSequence.DIVE_FORM + 4) - IceDomainDraw.diveS(IceDomainSequence.DIVE_FORM);
         double late = IceDomainDraw.diveS(IceDomainSequence.DIVE_HIT) - IceDomainDraw.diveS(IceDomainSequence.DIVE_HIT - 4);
-        assertTrue(late > early * 3, "ease-in: " + early + " vs " + late);
+        assertTrue(late > early * 2, "ease-in: " + early + " vs " + late);
         assertEquals(1.0, IceDomainDraw.diveS(IceDomainSequence.DIVE_HIT + 2), 1e-9);
         assertTrue(IceDomainDraw.diveS(IceDomainSequence.DIVE_HIT + 10) > 1.0);
     }

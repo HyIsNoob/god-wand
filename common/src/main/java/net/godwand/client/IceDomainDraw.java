@@ -84,6 +84,7 @@ final class IceDomainDraw {
             emitMist(ctx, state, age, front, ground);
         }
         emitColumnAndCrown(ctx, site, age, front, state.yaw());
+        emitSky(ctx, state, age, endAge);
         if (age >= WAVE_START) emitVeins(ctx, state, age, front, ground);
         if (age >= WAVE_START) {
             emitNearGlaze(ctx, state, age, front, ground);
@@ -524,6 +525,60 @@ final class IceDomainDraw {
 
                 }
                 prev = p;
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- 3b. the storm deck: the sky closes over the domain
+
+    /** What the deck takes out of the light behind it (shade layer): most of the warm light, less of the blue, so the sky goes cold and dark. */
+    static final int DECK_ABSORB = 0xFFE4C8, DECK_BODY = 0x30406E;
+
+    /**
+     * A thick deck of storm cloud closing over the whole domain (as Sword Rain's sky does), turning slowly round the lily, dark against
+     * the sky and lit from below by the lily's light (cyan to violet), frost lightning crawling through it now and then.
+     */
+    static void emitSky(GateDraw.Ctx c, IceDomainCinematic.CastState s, double age, double endAge) {
+        double on = smooth((age - 16) / 60.0) * (endAge < 0 ? 1.0 : 1.0 - smooth(endAge / THAW_FRONT_TICKS));
+        if (on <= 0) return;
+        Vec3 site = s.castSite();
+        double R = s.radiusBlocks() * 1.45;
+        Vec3 ctr = site.add(0, DECK_HEIGHT, 0);
+        int n = 84;
+        for (int i = 0; i < n; i++) {
+            double h = hash01(i, 421), rr = 16.0 + (R - 16.0) * Math.sqrt(h);
+            double ang = i * 2.399963 + age * 0.0016 * (1.2 - rr / R);
+            Vec3 p = ctr.add(Math.cos(ang) * rr, (hash01(i, 422) - 0.5) * 10.0, Math.sin(ang) * rr);
+            if (p.distanceToSqr(c.eye) > 260 * 260) continue;
+            double size = 18.0 + 14.0 * hash01(i, 423);
+            double near = 1.0 - rr / R;
+            for (int k = 0; k < 2; k++) {
+                Vec3 q = p.add((hash01(i * 3 + k, 424) - 0.5) * size, (hash01(i * 3 + k, 425) - 0.5) * size * 0.35, (hash01(i * 3 + k, 426) - 0.5) * size);
+                double roll = hash01(i * 3 + k, 427) * TAU + age * 0.002 * (k % 2 == 0 ? 1 : -1);
+                if (c.shade()) GateDraw.sprite(c, q, size * 1.15, 0.58 * on, DECK_ABSORB, GateAtlas.SMOKE, roll);
+                if (c.glow()) {
+                    GateDraw.sprite(c, q, size, 0.07 * on, DECK_BODY, GateAtlas.SMOKE, roll);
+                    // Underside lit by the lily below: strongest over the middle of the domain.
+                    GateDraw.sprite(c, q.add(0, -size * 0.3, 0), size * 0.75, (0.05 + 0.16 * near) * on, (i + k) % 3 == 0 ? LILY_VIOLET : LILY_SKY, GateAtlas.SMOKE, roll + 1.7);
+                }
+            }
+        }
+        // Frost lightning: every 17 ticks a spot of the deck lights up for a few ticks, a crawler of light running through it.
+        if (c.glow() && age > 60) {
+            int beat = (int) (age / 17);
+            double a = age - beat * 17;
+            if (a < 6 && hash01(beat, 431) < 0.8) {
+                double ang = hash01(beat, 432) * TAU, rr = R * (0.2 + 0.7 * hash01(beat, 433));
+                Vec3 p = ctr.add(Math.cos(ang) * rr, -4, Math.sin(ang) * rr);
+                double k = 1.0 - a / 6.0;
+                GateDraw.halo(c, p, 26.0, 0.45 * k * on, LILY_CORE);
+                Vec3 prev = p;
+                for (int j = 0; j < 8; j++) {
+                    double aa = ang + (hash01(beat * 9 + j, 434) - 0.5) * 1.4;
+                    Vec3 q = prev.add(Math.cos(aa) * 7.0, (hash01(beat * 9 + j, 435) - 0.5) * 3.0, Math.sin(aa) * 7.0);
+                    GateDraw.streamer(c, prev, q, 0.35, WHITE, 0.8 * k * on, 0.4);
+                    prev = q;
+                }
             }
         }
     }
@@ -1168,26 +1223,23 @@ final class IceDomainDraw {
         }
     }
 
-    /** Where the dive's head is at {@code s} (0 forming in the sky, 1 the strike), a cubic curve that swings over the caster and plunges. */
+    /** Where the dive's head is at {@code s} (0 above the clouds, 1 the strike): one straight plunge, no swaying (owner, 2026-12-03). */
     static Vec3 divePoint(IceDomainCinematic.Dive d, double s) {
-        Vec3 p0 = d.from(), p3 = d.target();
-        Vec3 flat = new Vec3(p3.x - p0.x, 0, p3.z - p0.z);
-        Vec3 p1 = p0.add(flat.scale(0.45)).add(0, 16, 0), p2 = p3.add(flat.scale(-0.12)).add(0, 46, 0);
+        Vec3 p0 = d.from(), p1 = d.target();
         if (s < 0) {
-            // Before the curve: on back along its first tangent, up and behind (the body trailing into the sky).
+            // Before it: on back up the same line, the body trailing into the sky above the deck.
             Vec3 t0 = p1.subtract(p0).normalize();
             Vec3 back = new Vec3(-t0.x, Math.abs(t0.y) + 0.4, -t0.z).normalize();
-            return p0.add(back.scale(-s * 90.0));
+            return p0.add(back.scale(-s * p1.distanceTo(p0)));
         }
-        double u = Math.min(1.0, s), v = 1 - u;
-        return p0.scale(v * v * v).add(p1.scale(3 * v * v * u)).add(p2.scale(3 * v * u * u)).add(p3.scale(u * u * u));
+        return p0.add(p1.subtract(p0).scale(Math.min(1.0, s)));
     }
 
     /** How far along its curve the dive's head is at {@code age} ticks: still while forming, then plunging faster and faster (ease-in),
      *  frozen for a hit-stop at the strike, then the body pours on into the ground (s past 1). */
     static double diveS(double age) {
         if (age < DIVE_FORM) return 0.0;
-        if (age < DIVE_HIT) return Math.pow((age - DIVE_FORM) / (double) (DIVE_HIT - DIVE_FORM), 2.2);
+        if (age < DIVE_HIT) return Math.pow((age - DIVE_FORM) / (double) (DIVE_HIT - DIVE_FORM), 1.7);
         if (age < DIVE_HIT + 3) return 1.0;
         return 1.0 + (age - DIVE_HIT - 3) * 0.06;
     }
@@ -1218,7 +1270,6 @@ final class IceDomainDraw {
             Vec3 tan = divePoint(d, sk + 0.002).subtract(divePoint(d, sk - 0.002));
             Vec3 side = tan.cross(up);
             side = side.lengthSqr() < 1e-8 ? new Vec3(1, 0, 0) : side.normalize();
-            p = p.add(side.scale(Math.sin(k * 0.45 - age * 0.55) * 1.6 * Math.min(1.0, f * 5)));
             double r = (f < 0.12 ? 3.6 + 12.0 * f : 5.0 * Math.pow(1.0 - (f - 0.12) / 0.88, 0.8) + 0.4) * (0.4 + 0.6 * form);
             double appear = clamp01(form * 1.6 - f * 0.6);
             if (prev != null && appear > 0.01) {
@@ -1247,6 +1298,27 @@ final class IceDomainDraw {
                 GateDraw.sprite(c, p, 0.35, 0.9 * (1 - smooth((age - DIVE_FORM) / 6.0)), i % 3 == 0 ? LILY_VIOLET : WHITE, GateAtlas.STAR, i);
             }
         }
+        // Tearing through: lines of wind streaming back along it, a cone of vapour round the head, and the hole it rips in the clouds.
+        if (age >= DIVE_FORM && age < DIVE_HIT + 3) {
+            Vec3 head = divePoint(d, Math.min(1.0, s)), dir = d.target().subtract(d.from()).normalize();
+            Vec3 a1 = dir.cross(new Vec3(0, 1, 0)), a2;
+            a1 = a1.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : a1.normalize();
+            a2 = dir.cross(a1).normalize();
+            if (c.glow()) {
+                for (int i = 0; i < 46; i++) {
+                    double ang = hash01(i, 401) * TAU, r = 5.0 + 9.0 * hash01(i, 402), back = 6.0 + 30.0 * hash01(i, 403);
+                    Vec3 off = a1.scale(Math.cos(ang) * r).add(a2.scale(Math.sin(ang) * r));
+                    Vec3 p0 = head.add(off).subtract(dir.scale(back)), p1 = p0.subtract(dir.scale(14.0 + 20.0 * hash01(i, 404)));
+                    GateDraw.streamer(c, p0, p1, 0.12 + 0.12 * hash01(i, 405), i % 4 == 0 ? LILY_SKY : WHITE, 0.55, 0);
+                }
+                for (int i = 0; i < 10; i++) {
+                    double ang = i * TAU / 10 + age;
+                    Vec3 p = head.subtract(dir.scale(4.0)).add(a1.scale(Math.cos(ang) * 8.0)).add(a2.scale(Math.sin(ang) * 8.0));
+                    GateDraw.sprite(c, p, 6.0, 0.22, ICE_MIST, GateAtlas.CLOUD, ang);
+                }
+            }
+        }
+        tearDeck(c, d, age);
         // Frost streaming off it as it dives.
         if (c.glow() && age >= DIVE_FORM && age < DIVE_HIT + 4) {
             for (int i = 0; i < 70; i++) {
@@ -1258,6 +1330,33 @@ final class IceDomainDraw {
             }
         }
         if (age >= DIVE_HIT) impact(c, d, age - DIVE_HIT, g);
+    }
+
+    /** The hole the dive rips in the storm deck: the clouds there blown outward in a ring, a flash inside them, a shock ring racing out. */
+    private static void tearDeck(GateDraw.Ctx c, IceDomainCinematic.Dive d, double age) {
+        double deckY = d.target().y + DECK_HEIGHT;
+        double sAt = (d.from().y - deckY) / Math.max(1.0, d.from().y - d.target().y);
+        double tIn = DIVE_FORM + (DIVE_HIT - DIVE_FORM) * Math.pow(clamp01(sAt), 1.0 / 1.7);
+        double a = age - tIn;
+        if (a < 0 || a > 70) return;
+        Vec3 e = divePoint(d, sAt);
+        double life = 1.0 - smooth((a - 40) / 30.0);
+        double r = 6.0 + 34.0 * easeOut(a / 22.0);
+        for (int i = 0; i < 22; i++) {
+            double ang = i * TAU / 22 + hash01(i, 411) * 0.3;
+            Vec3 p = e.add(Math.cos(ang) * r * (0.85 + 0.3 * hash01(i, 412)), (hash01(i, 413) - 0.5) * 6, Math.sin(ang) * r * (0.85 + 0.3 * hash01(i, 412)));
+            double sz = 9.0 + 7.0 * hash01(i, 414);
+            if (c.shade()) GateDraw.sprite(c, p, sz * 1.1, 0.5 * life, DECK_ABSORB, GateAtlas.SMOKE, ang + a * 0.01);
+            if (c.glow()) GateDraw.sprite(c, p, sz, 0.14 * life, i % 3 == 0 ? LILY_VIOLET : LILY_SKY, GateAtlas.SMOKE, ang + 1.3);
+        }
+        if (c.glow()) {
+            if (a < 6) GateDraw.halo(c, e, 30.0 * (1 - a / 8.0), 0.8 * (1 - a / 6.0), LILY_CORE);
+            double ring = 4.0 + 60.0 * easeOut(a / 16.0), rk = clamp01(1.0 - a / 18.0);
+            for (int i = 0; i < 40 && rk > 0; i++) {
+                double a0 = i * TAU / 40, a1 = (i + 1) * TAU / 40;
+                ribbon(c, e.add(Math.cos(a0) * ring, 0, Math.sin(a0) * ring), e.add(Math.cos(a1) * ring, 0, Math.sin(a1) * ring), 1.2, WHITE, 0.6 * rk, 0.6 * rk);
+            }
+        }
     }
 
     /** The dragon's head at {@code s}: a long crystal skull with an open jaw, teeth, swept horns, a crest of spikes and burning white eyes. */

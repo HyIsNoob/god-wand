@@ -459,10 +459,10 @@ void main() {
         float s = floor(seed / 2.0);
         float tt = VfxTime + s * 1.37;
         // Glitter frozen in the ice: a few cells of a fine grid hold a star that twinkles on its own clock.
-        vec2 gs = effect == 18 ? vec2(46.0, 14.0) : vec2(18.0, 30.0);
+        vec2 gs = effect == 18 ? vec2(60.0, 18.0) : vec2(18.0, 30.0);
         vec2 gc = floor(p * gs), gf = fract(p * gs) - 0.5;
         float gh = hash(vec3(gc, s));
-        float glint = step(0.93, gh) * exp(-dot(gf, gf) * 28.0) * (0.5 + 0.5 * sin(tt * (2.0 + 4.0 * gh) + gh * 40.0));
+        float glint = step(effect == 18 ? 0.88 : 0.93, gh) * exp(-dot(gf, gf) * 28.0) * (0.5 + 0.5 * sin(tt * (2.0 + 4.0 * gh) + gh * 40.0));
         if (effect == 18) {
             // PETAL: x base (0) to tip (1), y across. Clear glass in the middle, denser and paler toward its frosted, slightly broken edges,
             // light welling up from the base and flowing slowly out along it, a midrib and side veins sweeping toward the tip.
@@ -477,14 +477,33 @@ void main() {
             float veins = exp(-sq(sv / 0.05)) * smoothstep(0.05, 0.4, e) * smoothstep(1.0, 0.7, e) * smoothstep(1.0, 0.75, p.x) * 0.55;
             float rim = exp(-sq((e - 0.9) / 0.06)) * keep;
             float base = exp(-p.x * 4.0);
+            // Cut crystal, not glass: the petal is a mosaic of flat facets (voronoi cells), each catching the light at its own angle
+            // (its own brightness and a slight shift of hue), with bright fracture lines where facets meet.
+            vec2 fg = vec2(p.x * 9.0, q.y * 3.2) + vec2(s * 1.3, s * 0.7);
+            vec2 fi = floor(fg), ff = fract(fg);
+            float f1 = 8.0, f2 = 8.0;
+            vec2 cellId = fi;
+            for (int j = -1; j <= 1; j++) {
+                for (int i = -1; i <= 1; i++) {
+                    vec2 o = vec2(float(i), float(j));
+                    vec2 r = o + vec2(hash(vec3(fi + o, s)), hash(vec3(fi + o, s + 5.0))) - ff;
+                    float d = dot(r, r);
+                    if (d < f1) { f2 = f1; f1 = d; cellId = fi + o; } else if (d < f2) { f2 = d; }
+                }
+            }
+            float facet = hash(vec3(cellId, s + 11.0));
+            float seam = exp(-sq((sqrt(f2) - sqrt(f1)) / 0.04));
+            // A facet turned toward the light flares, slowly, as the light moves over it.
+            float flare = smoothstep(0.82, 1.0, 0.5 + 0.5 * sin(tt * 0.9 + facet * 40.0));
+            vec3 prism = mix(vec3(0.75, 0.9, 1.25), vec3(1.2, 0.85, 1.25), facet);
             if (!lit) {
-                float dens = 0.26 + 0.42 * smoothstep(0.2, 1.0, e) + 0.18 * p.x + (flow - 0.5) * 0.25;
-                col = mix(tint * 0.55, tint, 0.5 + 0.5 * flow);
-                col = mix(col, vec3(1.0), 0.35 * base + 0.25 * smoothstep(0.75, 1.0, e));
+                float dens = 0.16 + 0.42 * smoothstep(0.25, 1.0, e) + 0.12 * p.x + 0.16 * facet;
+                col = tint * (0.55 + 0.6 * facet) * prism;
+                col = mix(col, vec3(1.0), 0.3 * base + 0.2 * smoothstep(0.75, 1.0, e));
                 a = clamp(dens, 0.0, 1.0) * keep;
             } else {
-                float v = mid * 0.9 * smoothstep(0.0, 0.18, p.x) + veins + rim * 0.8 + glint * 1.6 + base * 0.28 + smoothstep(0.55, 0.9, flow) * 0.25;
-                col = mix(tint, vec3(1.0), clamp(mid + glint + base * 0.6, 0.0, 1.0));
+                float v = mid * 0.8 * smoothstep(0.0, 0.18, p.x) + veins * 0.6 + rim * 0.9 + seam * 0.55 + flare * 0.7 * (0.4 + facet) + glint * 1.8 + base * 0.25;
+                col = mix(tint * prism, vec3(1.0), clamp(mid + glint + flare * 0.6 + seam * 0.4 + base * 0.5, 0.0, 1.0));
                 a = clamp(v, 0.0, 1.0) * keep;
             }
         } else {

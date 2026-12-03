@@ -148,8 +148,9 @@ public final class IceDomainCinematic {
                 Vec3 pos = g.a().add(heading(g, 0.55 - 0.35 * u).scale(3.8 - 0.9 * u)).add(0, 0.8 + 0.35 * u, 0);
                 return lookAt(pos, g.a().add(0, 1.1, 0));
             }),
-            // 2. Rising straight up over the caster, turning slowly, as the giant snowflake carves itself into the ground.
-            new Cut("S1 snowflake from above", SHOT_STARTS[1], SHOT_STARTS[2], 1.0, 18, (g, u, t) -> {
+            // 2. Cut straight to high above the caster just before the snowflake starts (owner, 2026-12-03: its blades rising past the
+            //    close camera looked wrong), rising and turning slowly as it carves itself into the ground.
+            new Cut("S1 snowflake from above", SHOT_STARTS[1], SHOT_STARTS[2], 1.0, 0, (g, u, t) -> {
                 double h = 20.0 + 30.0 * u;
                 Vec3 off = heading(g, 0.6 + 0.8 * u).scale(1.5 + 0.03 * h);
                 return lookAt(g.a().add(off).add(0, h, 0), g.a());
@@ -171,12 +172,12 @@ public final class IceDomainCinematic {
                 double d = 30.0 + 34.0 * (1.0 - Math.exp(-b / 6.0)) + 0.45 * b;
                 return lookAt(core.add(view.scale(d)), core.add(0, -4.0, 0));
             }),
-            // 5. The bloom lets the frost go: low over the ground, racing out right behind the wave front, looking ahead at it.
-            new Cut("S4 chasing the frost", SHOT_STARTS[4], SHOT_STARTS[5], 1.1, 0, (g, u, t) -> {
+            // 5. The bloom lets the frost go: the camera flies out ahead of the wave front, backwards, looking back at it rushing in.
+            new Cut("S4 the frost rushes in", SHOT_STARTS[4], SHOT_STARTS[5], 1.1, 0, (g, u, t) -> {
                 Vec3 d = heading(g, 1.25), side = new Vec3(-d.z, 0, d.x);
                 double w = wave(g, t);
-                Vec3 pos = g.a().add(d.scale(Math.max(4.0, w - 7.0))).add(side.scale(2.5)).add(0, 3.2, 0);
-                return lookAt(pos, g.a().add(d.scale(w + 16.0)).add(0, 0.4, 0));
+                Vec3 pos = g.a().add(d.scale(w + 16.0 - 6.0 * u)).add(side.scale(3.0)).add(0, 3.0 + 1.5 * u, 0);
+                return lookAt(pos, g.a().add(d.scale(Math.max(0.0, w - 6.0))).add(0, 2.0, 0));
             }),
             // 6. A creature sealed in crystal, close, circling slowly.
             new Cut("S5 a creature sealed in crystal", SHOT_STARTS[5], SHOT_STARTS[6], 0.85, 0, (g, u, t) -> {

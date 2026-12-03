@@ -5,7 +5,7 @@ public final class IceDomainSequence {
     private IceDomainSequence() {}
 
     /** Cutscene shot starts (20 ticks/s): 0 wand planted, 1 snowflake from above, 2 the stem shoots up, 3 the lily bursts open, 4 chasing the frost wave, 5 a creature sealed in crystal, 6 the whole domain, 7 home to the eyes. */
-    public static final int[] SHOT_STARTS = {0, 34, 84, 104, 132, 172, 192, 236};
+    public static final int[] SHOT_STARTS = {0, 28, 84, 104, 132, 172, 192, 236};
     public static final int CUTSCENE_TICKS = 260;
 
     /** Frost wave expansion window during the cutscene. */
@@ -19,12 +19,15 @@ public final class IceDomainSequence {
     public static final int RETURN_START = 236;
     /** The giant snowflake carves itself into the ground over this window (shot 2). */
     public static final int FLAKE_START = 30;
-    public static final int FLAKE_GROWN = 70;
+    public static final int FLAKE_GROWN = 80;
 
     /** The dragon dive (left click inside your own domain): it forms in the sky, dives, strikes at DIVE_HIT and pours into the ice. */
-    public static final int DIVE_FORM = 12, DIVE_HIT = 30, DIVE_END = 72;
+    public static final int DIVE_FORM = 8, DIVE_HIT = 18, DIVE_END = 62;
     /** Blocks round the strike the dive hurts and freezes; how far the caster can aim it. */
     public static final double DIVE_RADIUS = 10.0, DIVE_REACH = 64.0;
+
+    /** Height of the storm deck over the cast site (the sky closes over the domain; the dragon tears down through it). */
+    public static final double DECK_HEIGHT = 96.0;
 
     /** Max concurrent Ice Domain casts per world. */
     public static final int MAX_TASKS_PER_WORLD = 4;
