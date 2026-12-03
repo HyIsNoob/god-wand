@@ -136,6 +136,8 @@ public final class IceDomainManager {
         final int weakTicks;
         final int permanentClusters;
         boolean clustersPlaced;
+        long diveReadyAt;
+        final List<Dive> dives = new ArrayList<>();
         boolean cutsceneDoneNotified;
 
         Task(ServerPlayer player) {
@@ -157,6 +159,9 @@ public final class IceDomainManager {
         boolean inCutscene(long now) { return age(now) < IceDomainSequence.CUTSCENE_TICKS; }
         long totalDuration() { return IceDomainSequence.CUTSCENE_TICKS + (long) domainTicks; }
     }
+
+    /** A dragon dive on its way: where it strikes and when. */
+    private record Dive(Vec3 target, long hitAt) {}
 
     private static final Map<UUID, Task> TASKS = new LinkedHashMap<>();
     private static final FreezeBook BOOK = new FreezeBook();
@@ -197,6 +202,50 @@ public final class IceDomainManager {
         broadcast(task, IceDomainPayload.START, task.castSite,
                 new int[]{task.radiusBlocks, task.domainTicks, task.freezeTicks});
         return true;
+    }
+
+    /**
+     * Left click with the wand on Ice Domain (routed here from the Blue/Red input message): inside your own domain, after its cutscene,
+     * a dragon of ice forms in the sky behind you and dives onto where you aim. It breaks no block; it hurts and freezes what it lands on.
+     */
+    public static boolean onLeftClick(ServerPlayer player) {
+        Task task = player == null ? null : TASKS.get(player.getUUID());
+        if (task == null || invalid(task) || !holding(player)) return false;
+        long now = task.world.getGameTime();
+        if (task.inCutscene(now) || now < task.diveReadyAt) return false;
+        if (Math.hypot(player.getX() - task.castSite.x, player.getZ() - task.castSite.z) > task.radiusBlocks) return false;
+        Vec3 eye = player.getEyePosition(), look = player.getViewVector(1f);
+        var hit = task.world.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(look.scale(IceDomainSequence.DIVE_REACH)),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, player));
+        Vec3 aim = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? eye.add(look.scale(IceDomainSequence.DIVE_REACH)) : hit.getLocation();
+        int gy = task.world.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(aim.x), (int) Math.floor(aim.z));
+        Vec3 target = new Vec3(aim.x, Math.min(aim.y, gy), aim.z);
+        Vec3 away = new Vec3(target.x - player.getX(), 0, target.z - player.getZ());
+        away = away.lengthSqr() < 1e-4 ? new Vec3(look.x, 0, look.z) : away;
+        away = away.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : away.normalize();
+        Vec3 from = player.position().subtract(away.scale(26)).add(0, 58, 0);
+        task.diveReadyAt = now + GodWandConfig.SERVER.iceDiveCooldownTicks;
+        task.dives.add(new Dive(target, now + IceDomainSequence.DIVE_HIT));
+        sender.send(task.world, target, new IceDomainPayload(IceDomainPayload.DIVE, player.getId(), now, target.x, target.y, target.z,
+                new int[]{(int) Math.floor(from.x), (int) Math.floor(from.y), (int) Math.floor(from.z)}));
+        return true;
+    }
+
+    private static void strike(Task task, Dive dive) {
+        var source = task.world.damageSources().indirectMagic(task.caster, task.caster);
+        float damage = GodWandConfig.SERVER.iceDiveDamage * GodWandConfig.SERVER.damageMultiplier;
+        double r = IceDomainSequence.DIVE_RADIUS;
+        List<Integer> newlyFrozen = new ArrayList<>();
+        for (LivingEntity e : task.world.getEntitiesOfClass(LivingEntity.class, new AABB(dive.target(), dive.target()).inflate(r, r * 0.8, r),
+                e -> eligible(e, task.caster))) {
+            if (e.position().distanceTo(dive.target()) > r + e.getBbWidth()) continue;
+            // A creature already frozen shatters at the blow (onHurt); the rest are struck, then frozen where they stand.
+            SpellDamage.hurt(e, source, damage);
+            if (e.isAlive() && !e.isRemoved() && freezeEntity(e, task)) newlyFrozen.add(e.getId());
+        }
+        broadcastFrozen(task, newlyFrozen);
+        sender.send(task.world, dive.target(), new CinematicFxPayload(CinematicFxPayload.EVENT_TRAUMA_SHAKE,
+                dive.target().x, dive.target().y, dive.target().z, 0.85f, 18));
     }
 
     public static boolean movementLocked(ServerPlayer player) {
@@ -337,6 +386,13 @@ public final class IceDomainManager {
                     frost.reach(world, BlockPos.containing(task.castSite), task.radiusBlocks, age, task.caster.getUUID());
                 }
                 tickDomainAura(task, age);
+                for (var di = task.dives.iterator(); di.hasNext();) {
+                    Dive dive = di.next();
+                    if (now >= dive.hitAt()) {
+                        di.remove();
+                        strike(task, dive);
+                    }
+                }
             }
 
             if (age >= task.totalDuration()) {

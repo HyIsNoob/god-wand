@@ -21,6 +21,11 @@ public final class IceDomainSequence {
     public static final int FLAKE_START = 30;
     public static final int FLAKE_GROWN = 70;
 
+    /** The dragon dive (left click inside your own domain): it forms in the sky, dives, strikes at DIVE_HIT and pours into the ice. */
+    public static final int DIVE_FORM = 12, DIVE_HIT = 30, DIVE_END = 72;
+    /** Blocks round the strike the dive hurts and freezes; how far the caster can aim it. */
+    public static final double DIVE_RADIUS = 10.0, DIVE_REACH = 64.0;
+
     /** Max concurrent Ice Domain casts per world. */
     public static final int MAX_TASKS_PER_WORLD = 4;
 

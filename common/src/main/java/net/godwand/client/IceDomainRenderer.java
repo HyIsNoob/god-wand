@@ -49,6 +49,7 @@ public final class IceDomainRenderer {
 
     public static boolean active() {
         return !IceDomainCinematic.casts().isEmpty()
+                || !IceDomainCinematic.dives().isEmpty()
                 || !IceDomainCinematic.frozenVisuals().isEmpty()
                 || !IceDomainCinematic.shatters().isEmpty();
     }
@@ -178,6 +179,7 @@ public final class IceDomainRenderer {
                 Vec3 casterPos = casterEntity == null ? null : casterEntity.getPosition(partial);
                 IceDomainDraw.emitScene(ctx, c, age, endAge, i == 0 ? shells : List.of(), i == 0 ? shatters : List.of(), ground,
                         casterPos, IceDomainCinematic.steps(c.casterId(), now));
+                if (i == 0) for (var dive : IceDomainCinematic.dives()) IceDomainDraw.emitDive(ctx, dive, now - dive.startedAt(), ground);
                 totalQuads += rec.quads[0] + rec.quads[1];
             }
         }

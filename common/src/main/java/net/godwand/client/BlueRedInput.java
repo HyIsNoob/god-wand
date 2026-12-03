@@ -15,8 +15,10 @@ public final class BlueRedInput {
 
     /** Main hand holds the wand set to Blue/Red; the attack mixin swallows left click only then. */
     public static boolean eligible(Player player) {
-        return player != null && !player.isSpectator() && player.getMainHandItem().getItem() instanceof GodWandItem
-                && GodWandItem.getSkillMode(player.getMainHandItem()) == GodWandItem.MODE_BLUE_RED;
+        if (player == null || player.isSpectator() || !(player.getMainHandItem().getItem() instanceof GodWandItem)) return false;
+        int mode = GodWandItem.getSkillMode(player.getMainHandItem());
+        // Ice Domain: left click is the dragon dive, but only inside your own domain once its cutscene is over.
+        return mode == GodWandItem.MODE_BLUE_RED || mode == GodWandItem.MODE_ICE_DOMAIN && IceDomainCinematic.ownDomainLive();
     }
 
     /** TRUE when holding starts, FALSE when it stops, null when nothing changed. */

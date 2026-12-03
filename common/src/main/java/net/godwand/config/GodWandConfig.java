@@ -192,6 +192,9 @@ public final class GodWandConfig {
         public int iceWeakTicks = 200;
         public boolean iceTerrainDamage = true;
         public int icePermanentClusters = 5;
+        /** The dragon dive inside your own domain (left click): its cooldown and damage. */
+        public int iceDiveCooldownTicks = 80;
+        public float iceDiveDamage = 24;
 
         public int blueCooldownTicks = 60;
         public int redCooldownTicks = 80;
@@ -273,6 +276,8 @@ public final class GodWandConfig {
             iceThawTicks=Mth.clamp(iceThawTicks,10,600);
             iceWeakTicks=Mth.clamp(iceWeakTicks,0,2400);
             icePermanentClusters=Mth.clamp(icePermanentClusters,0,12);
+            iceDiveCooldownTicks=Mth.clamp(iceDiveCooldownTicks,0,1200);
+            iceDiveDamage=finiteClamp(iceDiveDamage,0,1_000_000,24);
             fugaShockwaveDamageMultiplier=finiteClamp(fugaShockwaveDamageMultiplier,0,1000,.08f);
             blueCooldownTicks=Mth.clamp(blueCooldownTicks,0,72000);
             redCooldownTicks=Mth.clamp(redCooldownTicks,0,72000);

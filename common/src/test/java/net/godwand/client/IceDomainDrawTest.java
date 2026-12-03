@@ -1,5 +1,6 @@
 package net.godwand.client;
 
+import net.godwand.skill.IceDomainSequence;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -115,5 +116,20 @@ class IceDomainDrawTest {
             double k = IceDomainDraw.sheen(eye, light, new Vec3(x, 64, 3));
             assertTrue(k >= 0 && k <= 0.6, "sheen out of range at x=" + x + ": " + k);
         }
+    }
+
+    @Test
+    void diveCurvePlungesOntoItsTargetWithAHitStop() {
+        var d = new IceDomainCinematic.Dive(1, 0L, new Vec3(-20, 120, -26), new Vec3(4, 64, 30));
+        assertTrue(IceDomainDraw.divePoint(d, 0).distanceTo(d.from()) < 1e-6, "starts where it forms");
+        assertTrue(IceDomainDraw.divePoint(d, 1).distanceTo(d.target()) < 1e-6, "ends on the strike");
+        assertTrue(IceDomainDraw.divePoint(d, -0.3).y > d.from().y, "the body trails back up into the sky");
+        // Still while forming, faster and faster while diving, held for the hit-stop, then pouring on into the ground.
+        assertEquals(0.0, IceDomainDraw.diveS(IceDomainSequence.DIVE_FORM - 1), 1e-9);
+        double early = IceDomainDraw.diveS(IceDomainSequence.DIVE_FORM + 4) - IceDomainDraw.diveS(IceDomainSequence.DIVE_FORM);
+        double late = IceDomainDraw.diveS(IceDomainSequence.DIVE_HIT) - IceDomainDraw.diveS(IceDomainSequence.DIVE_HIT - 4);
+        assertTrue(late > early * 3, "ease-in: " + early + " vs " + late);
+        assertEquals(1.0, IceDomainDraw.diveS(IceDomainSequence.DIVE_HIT + 2), 1e-9);
+        assertTrue(IceDomainDraw.diveS(IceDomainSequence.DIVE_HIT + 10) > 1.0);
     }
 }

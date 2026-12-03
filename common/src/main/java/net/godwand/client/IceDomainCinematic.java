@@ -38,6 +38,9 @@ public final class IceDomainCinematic {
     /** Client record of a frozen entity for ice shell rendering and local-player frost vignette. */
     public record FrozenVisual(int entityId, long frozenAt, int durationTicks) {}
 
+    /** A dragon dive seen on this client: who cast it, when it began, where it forms and where it strikes. */
+    public record Dive(int casterId, long startedAt, Vec3 from, Vec3 target) {}
+
     /** Client record of a shattered frozen mob for crystal shard explosion bursts. */
     public record ShatterBurst(Vec3 pos, long tick) {}
 
@@ -67,6 +70,8 @@ public final class IceDomainCinematic {
     private static final Map<Integer, Cast> CASTS = new LinkedHashMap<>();
     private static final Map<Integer, FrozenVisual> FROZEN = new LinkedHashMap<>();
     private static final Deque<ShatterBurst> SHATTERS = new ArrayDeque<>();
+    private static final List<Dive> DIVES = new ArrayList<>();
+    private static long lastDiveCheck = Long.MIN_VALUE;
 
     private static long localCast = Long.MIN_VALUE;
     private static long beatCast = Long.MIN_VALUE;
@@ -153,7 +158,7 @@ public final class IceDomainCinematic {
             new Cut("S2 the stem shoots up", SHOT_STARTS[2], SHOT_STARTS[3], 1.05, 0, (g, u, t) -> {
                 double H = IceDomainDraw.COLUMN_HEIGHT * easeOut((t - COLUMN_START) / (double) (CROWN_BURST - COLUMN_START));
                 Vec3 nod = IceDomainDraw.nodDir(g.s().yaw());
-                Vec3 pos = g.a().add(heading(g, -0.5 + 0.15 * u).scale(13.0 + 9.0 * u)).add(0, 1.3 + 0.8 * u, 0);
+                Vec3 pos = g.a().add(heading(g, -0.5 + 0.15 * u).scale(30.0 + 10.0 * u)).add(0, 3.0 + 2.0 * u, 0);
                 return lookAt(pos, IceDomainDraw.stemAt(g.a(), nod, Math.max(6.0, H), Math.max(6.0, H)));
             }),
             // 4. The bloom: cut on the burst (impact frame), the flower facing the lens, the camera thrown back and still flying when it cuts.
@@ -287,6 +292,13 @@ public final class IceDomainCinematic {
                     FROZEN.remove(id);
                 }
             }
+            case IceDomainPayload.DIVE -> {
+                int[] f = p.entityIds();
+                Vec3 target = new Vec3(p.x(), p.y(), p.z());
+                Vec3 from = f.length >= 3 ? new Vec3(f[0] + 0.5, f[1], f[2] + 0.5) : target.add(0, 60, 0);
+                DIVES.add(new Dive(p.casterId(), p.startedAt(), from, target));
+                while (DIVES.size() > 16) DIVES.remove(0);
+            }
             case IceDomainPayload.END, IceDomainPayload.CANCEL -> {
                 Cast c = CASTS.get(p.casterId());
                 if (c != null && c.startedAt == p.startedAt() && c.endedAt < 0) {
@@ -307,6 +319,15 @@ public final class IceDomainCinematic {
     }
 
     static Collection<FrozenVisual> frozenVisuals() { return FROZEN.values(); }
+
+    static List<Dive> dives() { return DIVES; }
+
+    /** The local player's own domain is up and its cutscene over: left click is the dive. */
+    public static boolean ownDomainLive() {
+        if (world == null || CASTS.isEmpty()) return false;
+        Cast c = localCastObj();
+        return c != null && c.endedAt < 0 && castAge(c, 0f) >= CUTSCENE_TICKS;
+    }
 
     /** The caster's frost footprints with their age at {@code now}. */
     /** QA: how many frost footprints the caster has left. */
@@ -441,6 +462,16 @@ public final class IceDomainCinematic {
             }
         }
         FROZEN.values().removeIf(fv -> now - fv.frozenAt() > fv.durationTicks() + 40);
+        // A dive's strike shakes whoever is near, by distance (the large tier: it is a blow from the sky).
+        for (Dive d : DIVES) {
+            long hit = d.startedAt() + IceDomainSequence.DIVE_HIT;
+            if (hit > lastDiveCheck && hit <= now) {
+                double dist = client.player.position().distanceTo(d.target());
+                if (dist < 70) GodWandCinematicEngine.addTrauma((float) (0.95 * (1.0 - dist / 70.0)), 16);
+            }
+        }
+        lastDiveCheck = now;
+        DIVES.removeIf(d -> now - d.startedAt() > IceDomainSequence.DIVE_END + 5);
         SHATTERS.removeIf(s -> now - s.tick() > 40);
 
         Cast mine = localCastObj();
@@ -591,6 +622,7 @@ public final class IceDomainCinematic {
     public static void reset() {
         CASTS.clear();
         FROZEN.clear();
+        DIVES.clear();
         SHATTERS.clear();
         world = null;
         localCast = beatCast = Long.MIN_VALUE;

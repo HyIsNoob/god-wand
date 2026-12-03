@@ -466,6 +466,12 @@ public final class BlueRedManager {
 
     /** Left click started or stopped on the client. */
     public static void input(ServerPlayer player, boolean held) {
+        // The same left-click message drives Ice Domain's dragon dive when the wand is on it.
+        if (held && player != null && player.getMainHandItem().getItem() instanceof GodWandItem
+                && GodWandItem.getSkillMode(player.getMainHandItem()) == GodWandItem.MODE_ICE_DOMAIN) {
+            IceDomainManager.onLeftClick(player);
+            return;
+        }
         Blue existing = blueOf(player);
         if (!held) {
             if (shotOf(player) != null) { releaseShot(player); return; }

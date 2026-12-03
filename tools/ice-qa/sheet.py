@@ -3,7 +3,7 @@ import os, sys
 from PIL import Image, ImageDraw
 
 d, out = sys.argv[1], sys.argv[2]
-for prefix, label in (('a-', 'cutscene'), ('d-', 'domain')):
+for prefix, label in (('a-', 'cutscene'), ('d-', 'domain'), ('e-', 'dive')):
     names = sorted(f for f in os.listdir(d) if f.startswith(prefix) and f.endswith('.png'))
     if not names:
         continue

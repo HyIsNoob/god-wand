@@ -259,14 +259,6 @@ public final class IceDomainProbe implements ClientModInitializer {
                 c.player.setYRot(0f);
                 c.player.setXRot(12f);
             }
-            if (domAge >= 60 && domAge < 96 && domAge % 2 == 0) {
-                server.submit(() -> {
-                    var p = server.getPlayerList().getPlayer(c.player.getUUID());
-                    double nx = p.getX() - 0.42, nz = p.getZ() - 0.12;
-                    int gy = p.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(nx), (int) Math.floor(nz));
-                    p.connection.teleport(nx, gy, nz, p.getYRot(), p.getXRot());
-                }).join();
-            }
             if (domAge == 97) {
                 c.player.setYRot(-100);
                 c.player.setXRot(40);
@@ -275,6 +267,37 @@ public final class IceDomainProbe implements ClientModInitializer {
             if (domAge == 108) {
                 c.player.setYRot(0);
                 c.player.setXRot(18);
+            }
+            // The dragon dive: left click at domain tick 30 (aimed ahead at the zombies), stills through its beats.
+            if (domAge == 29) { c.player.setYRot(0f); c.player.setXRot(4f); }
+            if (domAge == 30) {
+                server.submit(() -> {
+                    var p = server.getPlayerList().getPlayer(c.player.getUUID());
+                    p.setXRot(4f);
+                    p.setYRot(0f);
+                    System.out.println("ICE_QA DIVE ok=" + IceDomainManager.onLeftClick(p));
+                }).join();
+            }
+            // Watch it from the side: 60 out, 25 up, looking at the middle of its curve.
+            if (domAge == 31) {
+                server.submit(() -> {
+                    var p = server.getPlayerList().getPlayer(c.player.getUUID());
+                    p.getAbilities().flying = true;
+                    p.onUpdateAbilities();
+                    p.connection.teleport(OX + 0.5 + 45, ground + 20, OZ + 0.5 + 70, 141f, -8f);
+                }).join();
+            }
+            if (domAge >= 32 && domAge <= 86) { c.player.setYRot(141f); c.player.setXRot(-8f); c.player.setDeltaMovement(0, 0, 0); }
+            if (domAge == 88) {
+                server.submit(() -> {
+                    var p = server.getPlayerList().getPlayer(c.player.getUUID());
+                    p.getAbilities().flying = false;
+                    p.onUpdateAbilities();
+                    p.connection.teleport(OX + 0.5, ground, OZ + 0.5, 0f, 12f);
+                }).join();
+            }
+            for (int k : new int[]{38, 46, 54, 60, 62, 70, 84}) {
+                if (domAge == k) grab(c, String.format(Locale.ROOT, "e-dive-%02d", k - 30));
             }
             // Test instant shatter on the first frozen zombie at domain tick 45
             if (!shatteredTested && domAge >= 45) {
