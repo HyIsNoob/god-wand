@@ -34,7 +34,7 @@ import java.util.*;
  */
 public final class IceDomainProbe implements ClientModInitializer {
     private static final int OX = 5000, OZ = 5000;
-    private static final int[] CUTSCENE_SHOTS = {10, 26, 44, 64, 80, 90, 100, 105, 110, 122, 136, 150, 164, 180, 196, 214, 230, 250};
+    private static final int[] CUTSCENE_SHOTS = {10, 30, 50, 72, 90, 110, 130, 150, 170, 190, 204, 220, 240, 256, 272, 290, 312, 340, 370, 405};
     // The lily nods toward yaw 0 + 0.6 rad (IceDomainDraw.nodDir): stand out on that side, above, to see its face.
     private static final double NX = -Math.sin(0.6), NZ = Math.cos(0.6);
     private static final double[] LILY_CAM = {OX + 0.5 + NX * 52, 46, OZ + 0.5 + NZ * 52};
@@ -213,7 +213,7 @@ public final class IceDomainProbe implements ClientModInitializer {
                     System.out.printf(Locale.ROOT, "ICE_QA SHOT a-%03d fps=%d quads=%d%n", shot, fps, quads);
                 }
             }
-            if (age == 175) {
+            if (age == IceDomainSequence.WAVE_END + 3) {
                 server.submit(() -> {
                     var p = server.getPlayerList().getPlayer(c.player.getUUID());
                     var lvl = p.serverLevel();

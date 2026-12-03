@@ -503,7 +503,7 @@ void main() {
                 col = mix(col, vec3(1.0), 0.3 * base + 0.45 * smoothstep(0.6, 1.0, e));
                 a = clamp(dens, 0.0, 1.0) * keep;
             } else {
-                float v = mid * 0.7 * smoothstep(0.0, 0.18, p.x) + veins * 0.45 + rim * 0.45 + seam * 0.3 + flare * 0.15 * facet + glint * 1.8 + base * 0.25 + 0.18 * (1.0 - 0.5 * p.x);
+                float v = mid * 0.7 * smoothstep(0.0, 0.18, p.x) + veins * 0.45 + rim * 0.45 + seam * 0.3 + flare * 0.15 * facet + glint * 1.8 + base * 0.25 + 0.28 * (1.0 - 0.4 * p.x);
                 col = mix(tint * prism, vec3(1.0), clamp(mid + glint + flare * 0.15 + seam * 0.4 + base * 0.5, 0.0, 1.0));
                 a = clamp(v, 0.0, 1.0) * keep;
             }
@@ -526,7 +526,7 @@ void main() {
             float edge = exp(-sq(min(p.x, 1.0 - p.x) / 0.035));
             float sweep = exp(-sq((p.x + p.y * 0.6 - fract(tt * 0.12 + s * 0.13) * 2.2 + 0.4) / 0.08));
             if (!lit) {
-                col = mix(tint * 0.45, mix(tint, vec3(1.0), 0.35), clamp(p.y * 0.7 + cloud * 0.4, 0.0, 1.0));
+                col = mix(tint * 0.72, mix(tint, vec3(1.0), 0.35), clamp(p.y * 0.7 + cloud * 0.4, 0.0, 1.0));
                 a = clamp(0.55 + 0.25 * cloud + 0.15 * p.y, 0.0, 1.0);
             } else {
                 float v = crack * 0.55 * (0.4 + cloud) + edge * 0.7 + sweep * 0.6 + glint * 1.5;

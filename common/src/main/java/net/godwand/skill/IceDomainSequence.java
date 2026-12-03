@@ -4,22 +4,24 @@ package net.godwand.skill;
 public final class IceDomainSequence {
     private IceDomainSequence() {}
 
-    /** Cutscene shot starts (20 ticks/s): 0 wand planted, 1 snowflake from above, 2 the stem shoots up, 3 the lily bursts open, 4 chasing the frost wave, 5 a creature sealed in crystal, 6 the whole domain, 7 home to the eyes. */
-    public static final int[] SHOT_STARTS = {0, 28, 84, 104, 132, 172, 192, 236};
-    public static final int CUTSCENE_TICKS = 260;
+    /** Cutscene shot starts (20 ticks/s): 0 a frost whirlwind rises round the caster, 1 the snowflake drawn from above, 2 the stem shoots up, 3 the lily bursts open, 4 its light flows down the stem, 5 the frost rushes out, 6 round the whole domain, 7 home to the eyes. */
+    public static final int[] SHOT_STARTS = {0, 60, 156, 200, 236, 268, 336, 396};
+    public static final int CUTSCENE_TICKS = 424;
 
     /** Frost wave expansion window during the cutscene. */
-    public static final int WAVE_START = 128;
-    public static final int WAVE_END = 172;
+    public static final int WAVE_START = 268;
+    public static final int WAVE_END = 336;
 
     /** Climax beats: ice column rise and spiky crown burst. */
-    public static final int COLUMN_START = 84;
-    public static final int CROWN_BURST = 104;
-    public static final int WORLD_WIDE = 192;
-    public static final int RETURN_START = 236;
+    public static final int COLUMN_START = 156;
+    public static final int CROWN_BURST = 200;
+    /** The light gathered in the flower's heart starts down the stem; it reaches the root (and the frost goes out) at WAVE_START. */
+    public static final int ENERGY_DOWN = 222;
+    public static final int WORLD_WIDE = 336;
+    public static final int RETURN_START = 396;
     /** The giant snowflake carves itself into the ground over this window (shot 2). */
-    public static final int FLAKE_START = 30;
-    public static final int FLAKE_GROWN = 80;
+    public static final int FLAKE_START = 64;
+    public static final int FLAKE_GROWN = 150;
 
     /** The dragon dive (left click inside your own domain): it forms in the sky, dives, strikes at DIVE_HIT and pours into the ice. */
     public static final int DIVE_FORM = 8, DIVE_HIT = 18, DIVE_END = 62;

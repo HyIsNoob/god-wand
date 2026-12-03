@@ -311,10 +311,16 @@ public final class IceDomainRenderer {
 
         // The snowflake's white core flares as it carves itself (shot 2).
         if (age >= IceDomainSequence.FLAKE_START && age < IceDomainSequence.SHOT_STARTS[2]) {
-            burst = 0.75 * (1.0 - 0.4 * Math.min(1.0, (age - IceDomainSequence.FLAKE_START) / 40.0));
+            burst = 0.18 * (1.0 - 0.4 * Math.min(1.0, (age - IceDomainSequence.FLAKE_START) / 40.0));
             lightPos = nearest.castSite().add(0, 0.5, 0);
         }
-        // Ice column crown burst flare + shockwave ripple at tick 188
+        // The light from the flower lands at the root and the frost goes out.
+        double lt = age - IceDomainSequence.WAVE_START;
+        if (lt >= 0.0 && lt < 20.0) {
+            burst = Math.max(burst, 0.6 * (1.0 - lt / 20.0));
+            lightPos = nearest.castSite().add(0, 1.0, 0);
+        }
+        // Ice column crown burst flare + shockwave ripple
         double bt = age - IceDomainSequence.CROWN_BURST;
         if (bt >= 0.0 && bt < 28.0) {
             burst = Math.max(burst, 0.95 * (1.0 - bt / 28.0));

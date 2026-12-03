@@ -129,11 +129,14 @@ public final class IceDomainCinematic {
         return IceDomainDraw.stemAt(g.a(), nod, H, H).add(IceDomainDraw.flowerFrame(nod).axis().scale(4.0));
     }
 
+    /** Round the whole domain, slowly, the lily in the middle and the frost mist rolling over the ice under the camera. */
     private static AtomicCinematic.Pose wide(Rig g, double u) {
-        double R = g.s().radiusBlocks(), k = ease(u) * 0.8 + u * 0.2;
-        Vec3 from = g.a().add(heading(g, 2.2).scale(R * 0.95)).add(0, R * 0.45, 0);
-        Vec3 to = g.a().add(heading(g, 2.75).scale(R * 0.42)).add(0, R * 0.2, 0);
-        return lookAt(from.add(to.subtract(from).scale(k)), g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * 0.6, 0));
+        double R = g.s().radiusBlocks();
+        // Eased in, then an even glide: it never stops still.
+        double k = u < 0.2 ? 0.5 * u * u / 0.2 : u - 0.1;
+        double ang = 2.0 + 1.5 * k;
+        double rr = R * (0.82 - 0.16 * u), h = R * (0.3 - 0.06 * u);
+        return lookAt(g.a().add(heading(g, ang).scale(rr)).add(0, h, 0), g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * 0.5, 0));
     }
 
     /**
@@ -143,53 +146,53 @@ public final class IceDomainCinematic {
     record Cut(String name, int t0, int t1, double lens, int glide, Path path) {}
 
     static final List<Cut> CUTS = List.of(
-            // 1. Close on the caster as the wand is planted and the frost ring bursts out (shake on the plant).
-            new Cut("S0 wand planted", SHOT_STARTS[0], SHOT_STARTS[1], 0.85, 0, (g, u, t) -> {
-                Vec3 pos = g.a().add(heading(g, 0.55 - 0.35 * u).scale(3.8 - 0.9 * u)).add(0, 0.8 + 0.35 * u, 0);
-                return lookAt(pos, g.a().add(0, 1.1, 0));
+            // 1. Low by the caster, circling slowly and rising, as a whirlwind of frost and mist winds up round them.
+            new Cut("S0 the frost whirlwind", SHOT_STARTS[0], SHOT_STARTS[1], 0.9, 0, (g, u, t) -> {
+                Vec3 pos = g.a().add(heading(g, 0.6 - 0.7 * u).scale(6.5 - 1.0 * u)).add(0, 0.9 + 2.4 * u, 0);
+                return lookAt(pos, g.a().add(0, 1.2 + 2.6 * ease(u), 0));
             }),
-            // 2. Cut straight to high above the caster just before the snowflake starts (owner, 2026-12-03: its blades rising past the
-            //    close camera looked wrong), rising and turning slowly as it carves itself into the ground.
+            // 2. High over the caster, rising and turning slowly while the snowflake draws itself into the ground, piece by piece.
             new Cut("S1 snowflake from above", SHOT_STARTS[1], SHOT_STARTS[2], 1.0, 0, (g, u, t) -> {
-                double h = 20.0 + 30.0 * u;
-                Vec3 off = heading(g, 0.6 + 0.8 * u).scale(1.5 + 0.03 * h);
+                double h = 44.0 + 20.0 * u;
+                Vec3 off = heading(g, 0.6 + 0.5 * u).scale(1.5 + 0.03 * h);
                 return lookAt(g.a().add(off).add(0, h, 0), g.a());
             }),
-            // 3. Low by the foot of the stem as it shoots up out of the flake, the camera pushed back by it, looking up its length.
+            // 3. Low by the foot of the stem as it rises out of the flake inside the wind, looking up its length.
             new Cut("S2 the stem shoots up", SHOT_STARTS[2], SHOT_STARTS[3], 1.05, 0, (g, u, t) -> {
                 double H = IceDomainDraw.COLUMN_HEIGHT * easeOut((t - COLUMN_START) / (double) (CROWN_BURST - COLUMN_START));
                 Vec3 nod = IceDomainDraw.nodDir(g.s().yaw());
-                Vec3 pos = g.a().add(heading(g, -0.5 + 0.15 * u).scale(30.0 + 10.0 * u)).add(0, 3.0 + 2.0 * u, 0);
+                Vec3 pos = g.a().add(heading(g, -0.5 + 0.2 * u).scale(32.0 + 8.0 * u)).add(0, 3.0 + 3.0 * u, 0);
                 return lookAt(pos, IceDomainDraw.stemAt(g.a(), nod, Math.max(6.0, H), Math.max(6.0, H)));
             }),
-            // 4. The bloom: cut on the burst (impact frame), the flower facing the lens, the camera thrown back and still flying when it cuts.
+            // 4. The bloom: cut on the burst (impact frame), the flower facing the lens, the camera thrown back, then drifting on.
             new Cut("S3 the lily bursts open", SHOT_STARTS[3], SHOT_STARTS[4], 1.15, 0, (g, u, t) -> {
                 Vec3 nod = IceDomainDraw.nodDir(g.s().yaw());
                 Vec3 core = flowerCore(g);
                 Vec3 axis = IceDomainDraw.flowerFrame(nod).axis();
                 Vec3 view = axis.scale(0.55).add(nod.scale(0.35)).add(g.r().scale(0.3)).normalize();
                 double b = Math.max(0.0, t - CROWN_BURST);
-                double d = 30.0 + 34.0 * (1.0 - Math.exp(-b / 6.0)) + 0.45 * b;
+                double d = 30.0 + 30.0 * (1.0 - Math.exp(-b / 6.0)) + 0.3 * b;
                 return lookAt(core.add(view.scale(d)), core.add(0, -4.0, 0));
             }),
-            // 5. The bloom lets the frost go: the camera flies out ahead of the wave front, backwards, looking back at it rushing in.
-            new Cut("S4 the frost rushes in", SHOT_STARTS[4], SHOT_STARTS[5], 1.1, 0, (g, u, t) -> {
+            // 5. The light gathered in the flower runs down the stem: the camera off to the side, sinking with it to the root.
+            new Cut("S4 the light flows down", SHOT_STARTS[4], SHOT_STARTS[5], 1.0, 0, (g, u, t) -> {
+                Vec3 nod = IceDomainDraw.nodDir(g.s().yaw());
+                double H = IceDomainDraw.COLUMN_HEIGHT;
+                double y = H * (1.0 - IceDomainDraw.energyFall(t));
+                Vec3 head = IceDomainDraw.stemAt(g.a(), nod, y, H);
+                Vec3 side = heading(g, 2.0 + 0.3 * u);
+                Vec3 pos = new Vec3(head.x, g.a().y + Math.max(4.0, y * 0.85 + 6.0), head.z).add(side.scale(26.0 - 4.0 * u));
+                return lookAt(pos, head);
+            }),
+            // 6. The frost goes out: the camera flies ahead of the wave front, backwards, looking back at it and its wall of mist.
+            new Cut("S5 the frost rushes out", SHOT_STARTS[5], SHOT_STARTS[6], 1.1, 0, (g, u, t) -> {
                 Vec3 d = heading(g, 1.25), side = new Vec3(-d.z, 0, d.x);
                 double w = wave(g, t);
-                Vec3 pos = g.a().add(d.scale(w + 16.0 - 6.0 * u)).add(side.scale(3.0)).add(0, 3.0 + 1.5 * u, 0);
-                return lookAt(pos, g.a().add(d.scale(Math.max(0.0, w - 6.0))).add(0, 2.0, 0));
+                Vec3 pos = g.a().add(d.scale(w + 18.0 - 6.0 * u)).add(side.scale(4.0)).add(0, 5.0 + 3.0 * u, 0);
+                return lookAt(pos, g.a().add(d.scale(Math.max(0.0, w - 8.0))).add(0, 2.5, 0));
             }),
-            // 6. A creature sealed in crystal, close, circling slowly.
-            new Cut("S5 a creature sealed in crystal", SHOT_STARTS[5], SHOT_STARTS[6], 0.85, 0, (g, u, t) -> {
-                double ang = -0.6 + 1.2 * u;
-                Vec3 base = new Vec3(g.a().x - g.subject().x, 0, g.a().z - g.subject().z);
-                base = base.lengthSqr() < 1e-6 ? g.fw() : base.normalize();
-                Vec3 side = new Vec3(-base.z, 0, base.x);
-                Vec3 dir = base.scale(Math.cos(ang)).add(side.scale(Math.sin(ang)));
-                return lookAt(g.subject().add(dir.scale(3.9 - 0.6 * u)).add(0, 1.3 + 0.3 * u, 0), g.subject().add(0, 0.95, 0));
-            }),
-            // 7. The whole domain from high over its rim, the lily in the middle, slowly coming in.
-            new Cut("S6 the whole domain", SHOT_STARTS[6], SHOT_STARTS[7], 1.2, 0, (g, u, t) -> wide(g, u)),
+            // 7. Round the whole domain, the mist rolling over it.
+            new Cut("S6 round the whole domain", SHOT_STARTS[6], SHOT_STARTS[7], 1.2, 0, (g, u, t) -> wide(g, u)),
             // 8. Home into the caster's eyes.
             new Cut("S7 home to the eyes", SHOT_STARTS[7], CUTSCENE_TICKS, 1.0, 0, (g, u, t) ->
                     FugaCinematic.blend(wide(g, 1.0), lookAt(g.eye(), g.eye().add(g.look().scale(10.0))), (float) ease(u)))
@@ -483,10 +486,11 @@ public final class IceDomainCinematic {
                 lastAge = age;
                 if (age < 4) GodWandCinematicEngine.addTrauma(0.35f, 10);
             }
-            if (lastAge < FLAKE_START + 6 && age >= FLAKE_START + 6) GodWandCinematicEngine.addTrauma(0.3f, 12);
+            if (lastAge < FLAKE_START + 6 && age >= FLAKE_START + 6) GodWandCinematicEngine.addTrauma(0.2f, 12);
+            if (lastAge < WAVE_START && age >= WAVE_START) GodWandCinematicEngine.addTrauma(0.55f, 16);
             if (age >= COLUMN_START && age < CROWN_BURST && (int) age % 2 == 0)
                 GodWandCinematicEngine.addTrauma((float) (0.05 + 0.15 * (age - COLUMN_START) / (CROWN_BURST - COLUMN_START)), 4);
-            if (age >= SHOT_STARTS[4] && age < WAVE_END && (int) age % 3 == 0) GodWandCinematicEngine.addTrauma(0.12f, 5);
+            if (age >= WAVE_START && age < WAVE_END && (int) age % 4 == 0) GodWandCinematicEngine.addTrauma(0.08f, 6);
             if (lastAge < WAVE_END && age >= WAVE_END) GodWandCinematicEngine.addTrauma(0.3f, 12);
             if (lastAge < CROWN_BURST && age >= CROWN_BURST) GodWandCinematicEngine.addTrauma(0.9f, 24);
             lastAge = age;
