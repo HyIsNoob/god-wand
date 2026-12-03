@@ -102,7 +102,7 @@ void main() {
     }
     // Sword Rain's night (art review, 2026-11-26): the world cooled to a dim blue-teal and less colourful, the bright light kept as it is, so the
     // white and gold of the spell stand out from everything else.
-    if (Grade > 0.0 && Ink < 6.5) {  // not under the censor shot: its key colour must stay as it is
+    if (Grade > 0.0 && Ink < 0.5) {  // skip under impact/censor ink frames so midnight vignette never crushes silhouettes or key colour
         float l = dot(scene, vec3(0.2126, 0.7152, 0.0722));
         vec3 cool = mix(vec3(l), scene, 0.45) * vec3(0.80, 0.94, 1.12) * 0.82;
         // The spell's gold is spared the cooling and warmed a touch (owner, 2026-11-29: it looked washed out, "a little more gold, not too much").
@@ -131,7 +131,7 @@ void main() {
     float edge = length(vec2(lum(texCoord + vec2(px.x, 0.0)) - lum(texCoord - vec2(px.x, 0.0)),
                              lum(texCoord + vec2(0.0, px.y)) - lum(texCoord - vec2(0.0, px.y))));
     // Lit or not, and the outlines drawn in the other tone: black lines inside what is white, white lines in the dark. A flat silhouette would lose the drawing.
-    float tone = abs(smoothstep(0.30, 0.36, dot(scene, vec3(0.2126, 0.7152, 0.0722))) - smoothstep(0.04, 0.10, edge));
+    float tone = abs(smoothstep(0.30, 0.36, dot(scene, vec3(0.2126, 0.7152, 0.0722))) - smoothstep(0.025, 0.085, edge));
     // Ink 3 and 4: the same two frames in violet (Purple's blast, owner 2026-11-19), deep violet and bright lilac instead of black and white.
     // Ink 5 and 6: in gold (Sword Rain's 開天, 2026-11-22), burnt black and molten gold.
     bool violet = Ink > 2.5 && Ink < 4.5, gold = Ink > 4.5;

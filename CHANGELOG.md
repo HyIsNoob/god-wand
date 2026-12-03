@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.8.3]
+
+### New & Improved
+
+- **Companion Sword Rain & Silent Gate Parity:** Companions using God Wand (such as [God Wand: Touhou Little Maid Compat](https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat) when terrain damage is enabled in addon settings) now unleash full player-scale **Sword Rain** destruction — rain craters, the main **開天** crater + 160-block fissure + ground scorching, and both flank blades with damage and craters — using the server's time-budgeted carving queue.
+- **Full Silent Gate Companion Barrages:** Companion casts of **Silent Gate** now match the configured barrage duration and full crater radius via the budgeted crater queue.
+
+### Fixed
+
+- **Block Dominion Shot Airflow (1.21.11 / 26.1.2 / 26.3 & Shaders):** Fixed the golden aerodynamic air cone and wake around launched blocks detaching or firing sideways (especially with Iris shaders), and aligned Auto Mode muzzle streaks with the launched block.
+- **Sword Rain Underwater & Pit Camera:** Aiming **Sword Rain** over oceans or water now targets the water surface, and the cutscene camera stays above water and clear of deep craters or pit walls.
+- **Sword Rain Anime Censor Beat Under Shaders:** Fixed the close-up sword skewering sequence flashing blank solid white/black frames when playing with shader packs.
+- **Sword Rain Flank Blades & Block Dominion HUD:** Flank giant blades stay anchored instead of sinking downward while craters finish carving underneath, and **Block Dominion** HUD/guides now hide cleanly during **Sword Rain** cutscenes.
+
 ## [1.8.2]
 
 ### New & Improved

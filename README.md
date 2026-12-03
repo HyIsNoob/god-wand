@@ -1,4 +1,4 @@
-# God Wand 1.8.2
+# God Wand 1.8.3
 
 One wand with eleven skills: walk through mountains, pull enemies into a gravity orb, raise a drill, unleash Supernova, fire a stone projectile, hold **I am Atomic** until you choose to release, fire Fuga’s blazing arrow, open the **Silent Gate**, collide Blue and Red into **Purple**, command up to 48 orbiting blocks in **Block Dominion** to fly on sculpted block wings and drop in a Cataclysmic Meteor Dive, or darken the sky in **Sword Rain** to unleash 1,200 golden spirit swords and cleave the earth with **開天**.
 
@@ -6,16 +6,16 @@ One wand with eleven skills: walk through mountains, pull enemies into a gravity
 
 | Minecraft | Loader | Java | Installable file |
 | --- | --- | --- | --- |
-| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.8.2.jar` |
-| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.8.2.jar` |
-| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.8.2.jar` |
-| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.8.2.jar` |
-| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.8.2.jar` |
-| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.8.2.jar` |
-| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.8.2.jar` |
-| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.8.2.jar` |
-| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.8.2.jar` |
-| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.8.2.jar` |
+| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.8.3.jar` |
+| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.8.3.jar` |
+| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.8.3.jar` |
+| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.8.3.jar` |
+| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.8.3.jar` |
+| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.8.3.jar` |
+| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.8.3.jar` |
+| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.8.3.jar` |
+| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.8.3.jar` |
+| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.8.3.jar` |
 
 Install one God Wand jar matching your exact Minecraft version and loader. The mod is required on the client and server. For multiplayer, update God Wand on both the server and every player’s client.
 
@@ -78,7 +78,7 @@ See [development](docs/DEVELOPMENT.md) for individual builds and tests, and [sha
 
 ## Release status
 
-1.8.2 improves multiplayer & shader performance for Sword Rain, Fuga, and Supernova, adds Block Dominion controller support and stronger active wingbeats, expands Spatial Path's Infinity defense, fixes 3D Skin Layers alignment, Elytra gliding, and Sky Pillar sneaking, and launches alongside **[God Wand: Touhou Little Maid Compat](https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat)**. Update both server and clients together; see the [changelog](CHANGELOG.md) for details.
+1.8.3 gives companion/entity casts (such as **[God Wand: Touhou Little Maid Compat](https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat)**) full player-parity terrain destruction and barrage scale on **Sword Rain** and **Silent Gate**, building on 1.8.2's performance, controller, Infinity, and skin-layer fixes. Update both server and clients together; see the [changelog](CHANGELOG.md) for details.
 
 All ten version/loader targets pass automated build and test checks. See [boss compatibility and limits](docs/BOSS_COMPATIBILITY.md).
 

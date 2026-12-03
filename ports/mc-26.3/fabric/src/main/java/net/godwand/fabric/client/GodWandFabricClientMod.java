@@ -152,7 +152,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.BlueRedRenderer.render(matrices, camera, tickDelta);
             net.godwand.client.BlueRedRenderer.renderOverlay();
             net.godwand.client.BlockDominionRenderer.render(matrices, camera, tickDelta);
-            net.godwand.client.compat.GodWandGeometry.deferFlush();
+            net.godwand.client.compat.GodWandGeometry.deferFlush(context.levelState().cameraRenderState.viewRotationMatrix);
         });
 
         LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, hitResult) -> {

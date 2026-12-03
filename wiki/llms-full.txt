@@ -1,6 +1,6 @@
-# God Wand v1.8.2 - Complete Knowledge Base & Configuration Reference
+# God Wand v1.8.3 - Complete Knowledge Base & Configuration Reference
 
-This document is the complete plain-text reference for the Minecraft mod **God Wand** (version 1.8.2).
+This document is the complete plain-text reference for the Minecraft mod **God Wand** (version 1.8.3).
 Reminder: 20 game ticks = 1 second.
 
 ## Flash Warning
@@ -12,11 +12,11 @@ This mod contains intense flashing lights and visual effects that may trigger se
 
 One wand (`godwand:god_wand`). Eleven skills across a multi-page Skill Wheel (10 per page). Install God Wand on both the client and the server.
 10 builds:
-- Minecraft 1.21.1: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.8.2.jar`, `godwand-neoforge-1.8.2.jar`, Java 21)
-- Minecraft 1.20.1: Fabric (+ Fabric API) & Forge (`godwand-fabric-1.20.1-1.8.2.jar`, `godwand-forge-1.20.1-1.8.2.jar`, Java 17)
-- Minecraft 1.21.11: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.21.11-1.8.2.jar`, `godwand-neoforge-1.21.11-1.8.2.jar`, Java 21)
-- Minecraft 26.1.2: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.1.2-1.8.2.jar`, `godwand-neoforge-26.1.2-1.8.2.jar`, Java 25)
-- Minecraft 26.3: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.3-1.8.2.jar`, `godwand-neoforge-26.3-1.8.2.jar`, Java 25)
+- Minecraft 1.21.1: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.8.3.jar`, `godwand-neoforge-1.8.3.jar`, Java 21)
+- Minecraft 1.20.1: Fabric (+ Fabric API) & Forge (`godwand-fabric-1.20.1-1.8.3.jar`, `godwand-forge-1.20.1-1.8.3.jar`, Java 17)
+- Minecraft 1.21.11: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.21.11-1.8.3.jar`, `godwand-neoforge-1.21.11-1.8.3.jar`, Java 21)
+- Minecraft 26.1.2: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.1.2-1.8.3.jar`, `godwand-neoforge-26.1.2-1.8.3.jar`, Java 25)
+- Minecraft 26.3: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.3-1.8.3.jar`, `godwand-neoforge-26.3-1.8.3.jar`, Java 25)
 
 Compatible with Iris, Oculus, and OptiFine shaderpacks (extra shaderpack optional) and animation mods (Emotecraft, Better Combat, Not Enough Animations, Yes Steve Model).
 
@@ -31,19 +31,20 @@ Unlocks automatically in the recipe book upon obtaining a Nether Star.
 
 ---
 
-## 2. What's New in 1.8.2, 1.8.1 & 1.8.0 (100K Downloads Milestone!)
-1. **Official Addon — God Wand: Touhou Little Maid Compat (1.8.2):** Released on CurseForge (`https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat`) for Forge 1.20.1 & NeoForge 1.21.1 (requires God Wand 1.8.1+ and Touhou Little Maid).
-2. **Multiplayer & Shader Performance (1.8.2):** Time-budgeted server carving and isolated per-cast client caching make overlapping **Sword Rain**, **Fuga**, and **Supernova** casts smoother on dedicated servers and with shaderpacks; Fuga chunks are reference-counted across concurrent casts and active casts sync to players arriving mid-cast.
-3. **Spatial Path "Infinity" & Safe Landings (1.8.2):** Spatial Path now defuses nearby Creepers, blocks incoming attacks from Guardians, Elder Guardians, Creepers, and Wardens (including Sonic Boom), and stops carving the landing block beneath your feet while falling.
-4. **Block Dominion Controllers, Wingbeats & Fixes (1.8.2):** Full controller mod support (Controlify / Controllable) with wider double-tap timing; stronger Active Wingbeats with synchronized vertical body bobbing when Idle Hover Perch is off; fixed 2nd-layer scalp/hat (3D Skin Layers) alignment across all versions; suppressed vanilla Elytra gliding during Block Wings, Sky Pillar, and cutscenes; fixed Sky Pillar edge sneaking; and hardened Addon API projectile/companion rules.
-5. **Fist (Bare Hand) Wand Style (1.8.1):** Cast all 11 skills bare-handed while keeping the wand visible in your hotbar, inventory, item frames, and on the ground (`wandSkin: "FIST"`).
-6. **In-Game `/godwand config` Commands (1.8.1):** Server owners (OP Level 4) can change key settings live (`terrainDamage`, `pvp`, `spellTargets`, `damageMultiplier`, `cooldownMultiplier`, `wingMaxSeconds`, `landingCooldown`, `allowUnbreakable`, `skill enable/disable`), inspect `status`, or `reload` `godwand-server.json` without restarting.
-7. **Idle Hover Perch & Active Wingbeats (1.8.1):** Toggle `dominionWingPerch` in the `K` menu to switch between the idle Hover Perch (foot platform + furled wings) and full-size active wingbeats with no foot platform.
-8. **Optional Unbreakable Block Lifting (1.8.1):** `blockDominionAllowUnbreakable` (`false` by default) lets Block Dominion lift and throw Bedrock, Barriers, and other unbreakable solid blocks in sandbox / god-mode worlds.
-9. **Purple Controls Guide HUD & Safer Terrain Effects (1.8.1):** Added a bottom-left Controls Guide HUD for Purple / Hollow Nuke (toggled with `dominionGuide`), updated the survival crafting recipe to include a Dragon Egg and 2 Netherite Ingots, and made Singularity and Earth Drill purely visual when terrain damage is disabled.
-10. **Smooth Shader VFX & Restored 1.21.11 / 26.x Effects (1.8.1):** Fixed Purple / Blue / Red shader lag under Iris 1.8 & Oculus 1.8 (1.20.1 & 1.21.1), restored Silent Gate's floating staff animation on MC 26.1.2 & 26.3, and restored full bloom / light shafts / anime impact frames / Sword Rain post-FX across MC 1.21.11, 26.1.2 & 26.3.
-11. **New Skill #11 - Sword Rain (1.8.0):** Rise into a darkened night sky as celestial portals open behind you and summon up to 1,200 golden spirit swords, aim and right-click to unleash a storm of blades across the battlefield, and finish with **開天 (Heaven-Cleaving Blade)** - carving massive craters and a blazing fissure across the ground with its own soundtrack and cutscene. Includes 10 server config keys (`sword*`), multi-page Skill Wheel, Block Wings PvP balance (`blockDominionWingMaxTicks`, `blockDominionLandingCooldown`), and `swordCutscene` on the client.
-12. **Community Feedback Board:** Suggest and vote on new ideas at https://hyisnoob.featurebase.app.
+## 2. What's New in 1.8.3, 1.8.2, 1.8.1 & 1.8.0 (100K Downloads Milestone!)
+1. **Companion Sword Rain & Silent Gate Parity (1.8.3):** Entity/companion casts (including Touhou Little Maid when terrain damage is enabled in addon settings) now deal full player-scale Sword Rain destruction (rain craters, main 開天 crater + 160-block fissure + ground scorching, and both flank blades) and full Silent Gate barrages + crater radii using the server's time-budgeted crater queues.
+2. **Official Addon — God Wand: Touhou Little Maid Compat (1.8.2):** Released on CurseForge (`https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat`) for Forge 1.20.1 & NeoForge 1.21.1 (requires God Wand 1.8.1+ and Touhou Little Maid).
+3. **Multiplayer & Shader Performance (1.8.2):** Time-budgeted server carving and isolated per-cast client caching make overlapping **Sword Rain**, **Fuga**, and **Supernova** casts smoother on dedicated servers and with shaderpacks; Fuga chunks are reference-counted across concurrent casts and active casts sync to players arriving mid-cast.
+4. **Spatial Path "Infinity" & Safe Landings (1.8.2):** Spatial Path now defuses nearby Creepers, blocks incoming attacks from Guardians, Elder Guardians, Creepers, and Wardens (including Sonic Boom), and stops carving the landing block beneath your feet while falling.
+5. **Block Dominion Controllers, Wingbeats & Fixes (1.8.2):** Full controller mod support (Controlify / Controllable) with wider double-tap timing; stronger Active Wingbeats with synchronized vertical body bobbing when Idle Hover Perch is off; fixed 2nd-layer scalp/hat (3D Skin Layers) alignment across all versions; suppressed vanilla Elytra gliding during Block Wings, Sky Pillar, and cutscenes; fixed Sky Pillar edge sneaking; and hardened Addon API projectile/companion rules.
+6. **Fist (Bare Hand) Wand Style (1.8.1):** Cast all 11 skills bare-handed while keeping the wand visible in your hotbar, inventory, item frames, and on the ground (`wandSkin: "FIST"`).
+7. **In-Game `/godwand config` Commands (1.8.1):** Server owners (OP Level 4) can change key settings live (`terrainDamage`, `pvp`, `spellTargets`, `damageMultiplier`, `cooldownMultiplier`, `wingMaxSeconds`, `landingCooldown`, `allowUnbreakable`, `skill enable/disable`), inspect `status`, or `reload` `godwand-server.json` without restarting.
+8. **Idle Hover Perch & Active Wingbeats (1.8.1):** Toggle `dominionWingPerch` in the `K` menu to switch between the idle Hover Perch (foot platform + furled wings) and full-size active wingbeats with no foot platform.
+9. **Optional Unbreakable Block Lifting (1.8.1):** `blockDominionAllowUnbreakable` (`false` by default) lets Block Dominion lift and throw Bedrock, Barriers, and other unbreakable solid blocks in sandbox / god-mode worlds.
+10. **Purple Controls Guide HUD & Safer Terrain Effects (1.8.1):** Added a bottom-left Controls Guide HUD for Purple / Hollow Nuke (toggled with `dominionGuide`), updated the survival crafting recipe to include a Dragon Egg and 2 Netherite Ingots, and made Singularity and Earth Drill purely visual when terrain damage is disabled.
+11. **Smooth Shader VFX & Restored 1.21.11 / 26.x Effects (1.8.1):** Fixed Purple / Blue / Red shader lag under Iris 1.8 & Oculus 1.8 (1.20.1 & 1.21.1), restored Silent Gate's floating staff animation on MC 26.1.2 & 26.3, and restored full bloom / light shafts / anime impact frames / Sword Rain post-FX across MC 1.21.11, 26.1.2 & 26.3.
+12. **New Skill #11 - Sword Rain (1.8.0):** Rise into a darkened night sky as celestial portals open behind you and summon up to 1,200 golden spirit swords, aim and right-click to unleash a storm of blades across the battlefield, and finish with **開天 (Heaven-Cleaving Blade)** - carving massive craters and a blazing fissure across the ground with its own soundtrack and cutscene. Includes 10 server config keys (`sword*`), multi-page Skill Wheel, Block Wings PvP balance (`blockDominionWingMaxTicks`, `blockDominionLandingCooldown`), and `swordCutscene` on the client.
+13. **Community Feedback Board:** Suggest and vote on new ideas at https://hyisnoob.featurebase.app.
 
 ---
 

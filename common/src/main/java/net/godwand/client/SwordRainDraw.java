@@ -296,7 +296,10 @@ final class SwordRainDraw {
         Emit e = new Emit(v, m, eye, layer);
         e.premultiplied = layer == 1 || layer == 2;
         // The censor shot: nothing of the scene but the swords driven into the creature.
-        if (layer == 2 && SwordRainCinematic.censor(f)) { censorSwords(e, f); return e.quads; }
+        if (layer == 2 && SwordRainCinematic.censorBeat(f)) {
+            censorSwords(e, f);
+            if (SwordRainCinematic.censor(f)) return e.quads;
+        }
         double out = out(f);
         // After the end only 開天's blades and their cracks remain (they stand for CRUMBLE_FROM more ticks).
         if (out <= 0) { giant(e, f, ground); return e.quads; }
@@ -616,6 +619,7 @@ final class SwordRainDraw {
         final int skySwords;
         final Vec3[] direction;
         final double[] land;
+        final double[] bladeY = {Double.NaN, Double.NaN, Double.NaN};
 
         SkyCache(Frame frame) {
             startedAt = frame.startedAt();
@@ -719,7 +723,9 @@ final class SwordRainDraw {
         Vec3 fw = new Vec3(-Math.sin(y), 0, Math.cos(y)), r = new Vec3(-fw.z, 0, fw.x);
         Vec3 p = (f.finisher() == null ? fieldAhead(f.anchor(), f.yaw()) : f.finisher()).add(fw.scale(35)).add(r.scale(5));
         double g = ground == null ? p.y : ground.y(p.x, p.z);
-        return new Vec3(p.x, (Double.isFinite(g) ? g : p.y) + 5, p.z);  // owner, 2026-11-27: higher off the ground
+        double ref = f.finisher() == null ? f.anchor().y : Math.min(f.anchor().y, f.finisher().y);
+        double floor = Double.isFinite(g) ? Math.max(g, ref - 6) : ref;
+        return new Vec3(p.x, floor + 5, p.z);  // owner, 2026-11-27: higher off the ground
     }
     /** The A2 camera this tick: the spot, drifting slowly sideways (owner: no camera stands still). */
     static Vec3 lensCam(Frame f, Ground ground, double c) {
@@ -894,6 +900,17 @@ final class SwordRainDraw {
     static Vec3 bladeGround(Frame f, int k, Ground ground) {
         Vec3 p = bladePoint(f.anchor(), f.finisher(), k);
         if (k == 0 || ground == null) return p;
+        if (f.finisher() != null && k > 0 && k < 3) {
+            SkyCache cache = skyCache(f);
+            double cached = cache.bladeY[k];
+            if (Double.isFinite(cached)) return new Vec3(p.x, cached, p.z);
+            double gy = ground.y(p.x, p.z);
+            if (Double.isFinite(gy)) {
+                cache.bladeY[k] = gy;
+                return new Vec3(p.x, gy, p.z);
+            }
+            return p;
+        }
         double gy = ground.y(p.x, p.z);
         return Double.isFinite(gy) ? new Vec3(p.x, gy, p.z) : p;
     }
