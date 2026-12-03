@@ -39,6 +39,8 @@ final class IceDomainDraw {
     static final int WHITE = 0xFFFFFF, ICE_BRIGHT = 0xDCFAFF, ICE_CYAN = 0x9AE8FF, ICE_EDGE = 0x6FA8E0, ICE_DEEP = 0x4656C8, ICE_MIST = 0xB8F0FF;
     /** The lily's gradient (ref MUST-lily-bloom): white-cyan heart, sky blue, cornflower, violet at the edges and tips. */
     static final int LILY_CORE = 0xE4FAFF, LILY_SKY = 0x4FB8FF, LILY_BLUE = 0x3F7CFF, LILY_VIOLET = 0xA07CFF;
+    /** The petals' own gradient: crystal, pale and bright (owner, 2026-12-03: the lily read too deep; light blue, sparkling). */
+    static final int CRYS_CORE = 0xF4FEFF, CRYS_PALE = 0xC6EEFF, CRYS_SKY = 0x96D6FF, CRYS_TIP = 0xC8C0FF;
     private static final double TAU = Math.PI * 2.0;
 
     static double clamp01(double x) { return Math.max(0.0, Math.min(1.0, x)); }
@@ -83,7 +85,7 @@ final class IceDomainDraw {
             emitFields(ctx, state, age, front, ground);
             emitMist(ctx, state, age, front, ground);
         }
-        emitColumnAndCrown(ctx, site, age, front, state.yaw());
+        emitColumnAndCrown(ctx, site, age, front, state.yaw(), ground);
         emitSky(ctx, state, age, endAge);
         if (age >= WAVE_START) emitVeins(ctx, state, age, front, ground);
         if (age >= WAVE_START) {
@@ -160,10 +162,25 @@ final class IceDomainDraw {
 
     /** A hexagonal crystal standing on {@code base}: prism body then a pointed cap, leaning by (leanX, leanZ) per block of height. */
     static void spire(GateDraw.Ctx c, Vec3 base, double r, double height, int sides, double leanX, double leanZ, double alpha, double roll) {
-        if (height <= 0.05 || alpha <= 0.01 || !c.body()) return;
+        if (height <= 0.05 || alpha <= 0.01) return;
         double capAt = height * 0.74;
         Vec3 mid = base.add(leanX * capAt, capAt, leanZ * capAt);
         Vec3 tip = base.add(leanX * height, height, leanZ * height);
+        if (c.glow()) {
+            // Light caught inside the crystal: its lit faces glow up toward the tip, a sharp glint on the point.
+            for (int i = 0; i < sides; i++) {
+                double a0 = roll + i * TAU / sides, a1 = roll + (i + 1) * TAU / sides;
+                double lit = 0.5 + 0.5 * Math.cos((a0 + a1) * 0.5 - 0.8);
+                if (lit < 0.55) continue;
+                Vec3 b0 = base.add(Math.cos(a0) * r, 0, Math.sin(a0) * r), b1 = base.add(Math.cos(a1) * r, 0, Math.sin(a1) * r);
+                Vec3 m0 = mid.add(Math.cos(a0) * r * 0.86, 0, Math.sin(a0) * r * 0.86), m1 = mid.add(Math.cos(a1) * r * 0.86, 0, Math.sin(a1) * r * 0.86);
+                double k = alpha * 0.3 * (lit - 0.5) * 2.0;
+                GateDraw.gradient(c, b0, b1, m1, m0, ICE_CYAN, k * 0.2, k * 0.2, k, k);
+            }
+            if (height > 1.2) GateDraw.sprite(c, tip, 0.25 + height * 0.06, alpha * 0.7, WHITE, GateAtlas.STAR, roll);
+            return;
+        }
+        if (!c.body()) return;
         for (int i = 0; i < sides; i++) {
             double a0 = roll + i * TAU / sides, a1 = roll + (i + 1) * TAU / sides;
             double c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
@@ -173,7 +190,7 @@ final class IceDomainDraw {
             int bot = lit > 0.6 ? ICE_CYAN : lit > 0.3 ? ICE_EDGE : ICE_DEEP;
             Vec3 b0 = base.add(c0 * r, 0, s0 * r), b1 = base.add(c1 * r, 0, s1 * r);
             Vec3 m0 = mid.add(c0 * r * 0.86, 0, s0 * r * 0.86), m1 = mid.add(c1 * r * 0.86, 0, s1 * r * 0.86);
-            double k = alpha * (0.55 + 0.4 * lit);
+            double k = alpha * (0.3 + 0.32 * lit);
             GateDraw.shaded(c, new Vec3[]{b0, b1, m1, m0}, new int[]{bot, bot, top, top}, new double[]{k * 0.7, k * 0.7, k, k}, null, 0, 1, 0, 1);
             GateDraw.shaded(c, new Vec3[]{m0, m1, tip, tip}, new int[]{top, top, WHITE, WHITE}, new double[]{k, k, k, k}, null, 0, 1, 0, 1);
         }
@@ -666,6 +683,10 @@ final class IceDomainDraw {
      * whole domain as its source of power. When the thaw reaches it, it breaks apart.
      */
     static void emitColumnAndCrown(GateDraw.Ctx c, Vec3 site, double age, double front, float yaw) {
+        emitColumnAndCrown(c, site, age, front, yaw, null);
+    }
+
+    static void emitColumnAndCrown(GateDraw.Ctx c, Vec3 site, double age, double front, float yaw, Ground g) {
         if (age < COLUMN_START || front < 1.0) return;
         double fall = clamp01(1.0 - front / 22.0);
         double stand = 1.0 - fall;
@@ -678,23 +699,22 @@ final class IceDomainDraw {
         // Seen from inside or right next to the stem (the caster stands where it grows), it thins out.
         double inside = 0.12 + 0.88 * smooth((Math.hypot(c.eye.x - site.x, c.eye.z - site.z) - trunkR(0, H, 0) * 0.7) / 6.0);
         // The stem: faceted ice in the CRYSTAL material, arching toward the nod.
-        int segs = 16, sides = 10;
-        for (int j = 0; j < segs; j++) {
+        int segs = 24, sides = 16;
+        for (int j = 0; j < segs && FX != null; j++) {
             double y0 = H * j / segs, y1 = H * (j + 1) / segs;
             double r0 = trunkR(y0, H, j), r1 = trunkR(y1, H, j + 1);
             Vec3 c0 = stemAt(site, nod, y0, H), c1 = stemAt(site, nod, y1, H);
+            double y0f = y0 / Math.max(1.0, H), y1f = y1 / Math.max(1.0, H);
             for (int i = 0; i < sides; i++) {
-                double a0 = i * TAU / sides + j * 0.1, a1 = (i + 1) * TAU / sides + j * 0.1;
-                double b0 = i * TAU / sides + (j + 1) * 0.1, b1 = (i + 1) * TAU / sides + (j + 1) * 0.1;
-                double lit = 0.5 + 0.5 * Math.cos((a0 + a1) * 0.5 - 0.8);
+                // The seam of the material (x 0/1) sits on the side away from the light.
+                double a0 = 0.8 + Math.PI + i * TAU / sides, a1 = 0.8 + Math.PI + (i + 1) * TAU / sides;
+                double l0 = 0.5 - 0.5 * Math.cos(i * TAU / sides), l1 = 0.5 - 0.5 * Math.cos((i + 1) * TAU / sides);
                 Vec3 p00 = c0.add(Math.cos(a0) * r0, 0, Math.sin(a0) * r0), p01 = c0.add(Math.cos(a1) * r0, 0, Math.sin(a1) * r0);
-                Vec3 p11 = c1.add(Math.cos(b1) * r1, 0, Math.sin(b1) * r1), p10 = c1.add(Math.cos(b0) * r1, 0, Math.sin(b0) * r1);
-                int lo = lit > 0.6 ? ICE_CYAN : lit > 0.3 ? ICE_EDGE : ICE_DEEP, hi = lit > 0.5 ? LILY_SKY : ICE_CYAN;
-                if (FX != null) {
-                    double y0f = y0 / Math.max(1.0, H), y1f = y1 / Math.max(1.0, H);
-                    FX.quad(false, p00, p01, p11, p10, IceFx.CRYSTAL, 40 + i, lo, lo, hi, hi, inside * (0.8 + 0.15 * lit), 0, 1, y0f, y1f);
-                    FX.quad(true, p00, p01, p11, p10, IceFx.CRYSTAL, 40 + i, hi, hi, LILY_CORE, LILY_CORE, inside * (0.16 + 0.1 * lit), 0, 1, y0f, y1f);
-                }
+                Vec3 p11 = c1.add(Math.cos(a1) * r1, 0, Math.sin(a1) * r1), p10 = c1.add(Math.cos(a0) * r1, 0, Math.sin(a0) * r1);
+                int k0 = mix(ICE_EDGE, CRYS_PALE, l0), k1 = mix(ICE_EDGE, CRYS_PALE, l1);
+                double x0 = (double) i / sides, x1 = (double) (i + 1) / sides;
+                FX.quad(false, p00, p01, p11, p10, IceFx.CRYSTAL, 40, k0, k1, k1, k0, inside * 0.7, x0, x1, y0f, y1f);
+                FX.quad(true, p00, p01, p11, p10, IceFx.CRYSTAL, 40, k0, k1, k1, k0, inside * 0.12, x0, x1, y0f, y1f);
             }
         }
         // Long ice leaves sweeping out from the foot of the stem.
@@ -740,6 +760,26 @@ final class IceDomainDraw {
                 GateDraw.sprite(c, p, 0.3 + 0.3 * hash01(i, 286), Math.sin(Math.PI * ph) * tw * stand, i % 3 == 0 ? LILY_SKY : WHITE, GateAtlas.STAR, i);
             }
         }
+        // Small lilies round the foot of the stem, big and small, opening one after another after the big one blooms.
+        for (int k = 0; k < 11 && age > CROWN_BURST; k++) {
+            double bloom = easeOut((age - CROWN_BURST - 6.0 - 3.0 * k) / 22.0) * stand;
+            if (bloom <= 0.02) continue;
+            double az = k * 2.39996 + 0.7, rr = 8.0 + 18.0 * hash01(k, 301);
+            double x = site.x + Math.cos(az) * rr, z = site.z + Math.sin(az) * rr;
+            double len = (k % 3 == 0 ? 11.0 + 3.0 * hash01(k, 302) : 5.0 + 4.0 * hash01(k, 302)) * bloom;
+            double tall = len * (0.5 + 0.5 * hash01(k, 303));
+            Vec3 foot = new Vec3(x, groundY(g, x, z, site.y), z);
+            Vec3 lean = new Vec3(Math.cos(az) * 0.45, 1.0, Math.sin(az) * 0.45).normalize();
+            Vec3 heart = foot.add(lean.scale(tall));
+            limb(c, foot, heart, 0.12 * len / 4.0 + 0.08, 0.08, 0.7);
+            Frame f = Frame.of(lean.add(0, 0.6, 0).normalize());
+            for (int p = 0; p < 6; p++) {
+                boolean outer = p % 2 == 0;
+                double pl = len * (outer ? 1.0 : 0.86);
+                petal(heart, f, p * TAU / 6 + hash01(k, 304) * 2.0, pl, pl * (outer ? 0.2 : 0.23), bloom * (outer ? 1.0 : 0.86), 1.0, 0.9, 0.9, 60 + k * 6 + p, 10, 3);
+            }
+            if (c.glow() && FX != null) FX.sprite(heart, len * 0.9, IceFx.GLOW, 300 + k, CRYS_PALE, 0.28 * bloom);
+        }
         // The flower: a closed bud while the stem rises, bursting open at CROWN_BURST, swaying very slowly once in bloom.
         double b = age - CROWN_BURST;
         double open = b < 0 ? 0.0 : easeOut(b / 14.0) * (1.0 + 0.06 * Math.sin(Math.min(1.0, b / 20.0) * Math.PI));
@@ -781,10 +821,10 @@ final class IceDomainDraw {
                 if (FX != null) {
                     for (int k = 0; k < 6; k++) {
                         Vec3 mid = petalPoint(top, head, k * TAU / 6 + 0.3 + sway, CROWN_RADIUS * size, open, 1.0, 0.45);
-                        FX.sprite(mid, CROWN_RADIUS * size * 0.32, IceFx.GLOW, 3 + k, LILY_BLUE, 0.16 * open * stand);
+                        FX.sprite(mid, CROWN_RADIUS * size * 0.32, IceFx.GLOW, 3 + k, CRYS_SKY, 0.14 * open * stand);
                     }
                     FX.sprite(core, 5.0 + 2.5 * pulse, IceFx.GLOW, 1, WHITE, heart);
-                    FX.sprite(core.add(head.axis()), 16.0 + 3.0 * pulse, IceFx.GLOW, 2, LILY_BLUE, heart * 0.5);
+                    FX.sprite(core.add(head.axis()), 16.0 + 3.0 * pulse, IceFx.GLOW, 2, CRYS_PALE, heart * 0.5);
                 }
                 if (b < 8.0) GateDraw.halo(c, core, 26.0 * (1.0 - b / 8.0) + 6.0, 0.7 * (1.0 - b / 8.0), WHITE);
                 // Glitter drifting round the open flower.
@@ -846,8 +886,11 @@ final class IceDomainDraw {
      * violet at the edges and the tip. {@code pattern} keeps each petal's veins and glints its own.
      */
     private static void petal(Vec3 base, Frame f, double az, double len, double width, double open, double curl, double alpha, double glow, int pattern) {
+        petal(base, f, az, len, width, open, curl, alpha, glow, pattern, 24, 5);
+    }
+
+    private static void petal(Vec3 base, Frame f, double az, double len, double width, double open, double curl, double alpha, double glow, int pattern, int n, int m) {
         if (FX == null || len < 0.3 || alpha <= 0.01) return;
-        int n = 24, m = 5;
         Vec3 side = f.side(az);
         Vec3[][] grid = new Vec3[n + 1][2 * m + 1];
         for (int i = 0; i <= n; i++) {
@@ -932,9 +975,9 @@ final class IceDomainDraw {
 
     static int lily(double t) {
         t = clamp01(t);
-        if (t < 0.4) return mix(LILY_CORE, LILY_SKY, t / 0.4);
-        if (t < 0.75) return mix(LILY_SKY, LILY_BLUE, (t - 0.4) / 0.35);
-        return mix(LILY_BLUE, LILY_VIOLET, (t - 0.75) / 0.25);
+        if (t < 0.4) return mix(CRYS_CORE, CRYS_PALE, t / 0.4);
+        if (t < 0.8) return mix(CRYS_PALE, CRYS_SKY, (t - 0.4) / 0.4);
+        return mix(CRYS_SKY, CRYS_TIP, (t - 0.8) / 0.2);
     }
 
     private static int mix(int a, int b, double t) {
@@ -1146,7 +1189,35 @@ final class IceDomainDraw {
             double tw = Math.abs(Math.sin(age * (0.12 + 0.2 * hash01(i, 135)) + i));
             GateDraw.sprite(c, new Vec3(x, y, z), 0.07 + 0.12 * hash01(i, 136), 0.6 * tw * k, i % 4 == 0 ? LILY_VIOLET : i % 4 == 1 ? ICE_BRIGHT : WHITE, GateAtlas.STAR, i);
         }
+        // Snow: soft flakes falling slowly and swaying, thick near the camera (owner, 2026-12-03: snow must fall, and fall pretty).
+        double box = 48.0, high = 36.0;
+        for (int i = 0; i < 900; i++) {
+            double fallSpeed = 0.05 + 0.06 * hash01(i, 401);
+            double sway = Math.sin(age * (0.03 + 0.03 * hash01(i, 402)) + i) * 1.2;
+            double x = wrap(hash01(i, 403) * box + sway, c.eye.x, box);
+            double z = wrap(hash01(i, 404) * box + Math.cos(age * 0.025 + i * 0.7) * 1.0, c.eye.z, box);
+            double y = c.eye.y + Math.floorMod((long) Math.floor((hash01(i, 405) * high - age * fallSpeed - c.eye.y) * 64), (long) (high * 64)) / 64.0 - high * 0.45;
+            if (Math.hypot(x - site.x, z - site.z) > R) continue;
+            double near = 1.0 - clamp01(Math.sqrt(sq(x - c.eye.x) + sq(z - c.eye.z)) / (box * 0.5));
+            GateDraw.sprite(c, new Vec3(x, y, z), 0.09 + 0.14 * hash01(i, 406), (0.35 + 0.4 * near) * k, i % 5 == 0 ? ICE_BRIGHT : WHITE, GateAtlas.GLOW, 0);
+        }
+        // Motes of light hanging in the air, drifting and breathing.
+        for (int i = 0; i < 140; i++) {
+            double x = wrap(hash01(i, 411) * 70.0 + Math.sin(age * 0.006 + i) * 3.0, c.eye.x, 70.0);
+            double z = wrap(hash01(i, 412) * 70.0 + Math.cos(age * 0.005 + i * 1.3) * 3.0, c.eye.z, 70.0);
+            double y = site.y + 1.0 + 22.0 * hash01(i, 413) + Math.sin(age * 0.015 + i * 2.1) * 1.5;
+            if (Math.hypot(x - site.x, z - site.z) > R) continue;
+            double br = 0.5 + 0.5 * Math.sin(age * (0.04 + 0.05 * hash01(i, 414)) + i * 3.7);
+            GateDraw.sprite(c, new Vec3(x, y, z), 0.3 + 0.45 * hash01(i, 415), (0.15 + 0.45 * br) * k, i % 3 == 0 ? CRYS_SKY : i % 3 == 1 ? ICE_CYAN : CRYS_PALE, GateAtlas.GLOW, 0);
+        }
     }
+
+    /** {@code v} placed in the window of width {@code w} centred on {@code centre} (wraps round, so particles follow the camera). */
+    private static double wrap(double v, double centre, double w) {
+        return centre + Math.floorMod((long) Math.floor((v - centre) * 64), (long) (w * 64)) / 64.0 - w / 2;
+    }
+
+    private static double sq(double v) { return v * v; }
 
     // ---------------------------------------------------------------- 7. thaw: the front closes in, the ice cracks and breaks into glitter
 

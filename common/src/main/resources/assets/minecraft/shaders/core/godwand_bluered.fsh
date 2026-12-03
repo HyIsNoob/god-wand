@@ -459,10 +459,10 @@ void main() {
         float s = floor(seed / 2.0);
         float tt = VfxTime + s * 1.37;
         // Glitter frozen in the ice: a few cells of a fine grid hold a star that twinkles on its own clock.
-        vec2 gs = effect == 18 ? vec2(60.0, 18.0) : vec2(18.0, 30.0);
+        vec2 gs = effect == 18 ? vec2(70.0, 20.0) : vec2(18.0, 30.0);
         vec2 gc = floor(p * gs), gf = fract(p * gs) - 0.5;
         float gh = hash(vec3(gc, s));
-        float glint = step(effect == 18 ? 0.88 : 0.93, gh) * exp(-dot(gf, gf) * 28.0) * (0.5 + 0.5 * sin(tt * (2.0 + 4.0 * gh) + gh * 40.0));
+        float glint = step(effect == 18 ? 0.8 : 0.93, gh) * exp(-dot(gf, gf) * 28.0) * (0.5 + 0.5 * sin(tt * (2.0 + 4.0 * gh) + gh * 40.0));
         if (effect == 18) {
             // PETAL: x base (0) to tip (1), y across. Clear glass in the middle, denser and paler toward its frosted, slightly broken edges,
             // light welling up from the base and flowing slowly out along it, a midrib and side veins sweeping toward the tip.
