@@ -79,6 +79,7 @@ final class IceDomainDraw {
             emitMist(ctx, state, age, front, ground);
         }
         emitColumnAndCrown(ctx, site, age, front);
+        if (age >= WAVE_START) emitVeins(ctx, state, age, front, ground);
         if (age >= WAVE_START) {
             emitNearGlaze(ctx, state, age, front, ground);
             emitGlitterFall(ctx, state, age, front);
@@ -455,8 +456,8 @@ final class IceDomainDraw {
                 Vec3 p1 = new Vec3(site.x + Math.cos(a1) * R, 0, site.z + Math.sin(a1) * R);
                 double y0 = groundY(g, p0.x, p0.z, site.y), y1 = groundY(g, p1.x, p1.z, site.y);
                 if (c.glow()) {
-                    GateDraw.gradient(c, new Vec3(p0.x, y0 + 0.1, p0.z), new Vec3(p1.x, y1 + 0.1, p1.z), new Vec3(p1.x, y1 + 3.5, p1.z), new Vec3(p0.x, y0 + 3.5, p0.z),
-                            ICE_CYAN, 0.28 * rimK, 0.28 * rimK, 0, 0);
+                    GateDraw.gradient(c, new Vec3(p0.x, y0 + 0.1, p0.z), new Vec3(p1.x, y1 + 0.1, p1.z), new Vec3(p1.x, y1 + 6.0, p1.z), new Vec3(p0.x, y0 + 6.0, p0.z),
+                            ICE_CYAN, 0.42 * rimK, 0.42 * rimK, 0, 0);
                 }
                 if (i % 2 == 0) {
                     spike(c, new Vec3(p0.x, y0, p0.z), new Vec3(Math.cos(a0) * 0.5, 1, Math.sin(a0) * 0.5).normalize(), (1.0 + 2.2 * hash01(i, 41)) * rimK, 0.2, 0.85);
@@ -496,6 +497,32 @@ final class IceDomainDraw {
         }
     }
 
+    /** Veins of light running over the ground from the tree to the rim, a pulse racing out along each every few seconds. */
+    private static void emitVeins(GateDraw.Ctx c, IceDomainCinematic.CastState s, double age, double front, Ground g) {
+        if (!c.glow()) return;
+        Vec3 site = s.castSite();
+        double R = s.radiusBlocks();
+        double reach = Math.min(front, IceDomainSequence.waveRadius(Math.min(age, WAVE_END), R));
+        int veins = 14;
+        for (int v = 0; v < veins; v++) {
+            double a0 = v * TAU / veins + hash01(v, 181) * 0.3;
+            double pulseR = ((age + hash01(v, 182) * 60.0) % 60.0) / 34.0 * R;
+            Vec3 prev = null;
+            for (double r = 4.0; r <= reach; r += 3.0) {
+                double a = a0 + 0.22 * Math.sin(r * 0.07 + v * 1.3) + 0.08 * Math.sin(r * 0.23 + v);
+                double x = site.x + Math.cos(a) * r, z = site.z + Math.sin(a) * r;
+                Vec3 p = new Vec3(x, groundY(g, x, z, site.y) + 0.12, z);
+                if (prev != null && p.distanceToSqr(c.eye) < 160 * 160) {
+                    double hot = Math.max(0.0, 1.0 - Math.abs(r - pulseR) / 7.0);
+                    double base = 0.3 * (1.0 - 0.4 * r / R);
+                    ribbon(c, prev, p, 0.26 + 0.3 * hot, hot > 0.15 ? WHITE : ICE_CYAN, base + 0.7 * hot, base + 0.7 * hot);
+                    if (hot > 0.6) GateDraw.halo(c, p.add(0, 0.3, 0), 1.6, 0.5 * hot, ICE_BRIGHT);
+                }
+                prev = p;
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- 4. glowing frost mist (shot 6)
 
     private static void emitMist(GateDraw.Ctx c, IceDomainCinematic.CastState s, double age, double front, Ground g) {
@@ -528,12 +555,20 @@ final class IceDomainDraw {
 
     // ---------------------------------------------------------------- 5. ice column, spiky crown of glitter, the spike left standing (shots 5-6)
 
+    /**
+     * The ice tree at the heart of the domain: a glittering column that bursts into a spiky crown (shot 5) and then stands for the whole
+     * domain as its source of power: light rising up the trunk, a pulsing heart in the canopy, glitter snowing down from it.
+     * When the thaw front closes in on it, it breaks apart.
+     */
     static void emitColumnAndCrown(GateDraw.Ctx c, Vec3 site, double age, double front) {
         if (age < COLUMN_START || front < 1.0) return;
+        double fall = clamp01(1.0 - front / 16.0);
+        double stand = 1.0 - fall;
         double rise = easeOut((age - COLUMN_START) / (double) (CROWN_BURST - COLUMN_START));
-        double H = COLUMN_HEIGHT * rise;
+        double H = COLUMN_HEIGHT * rise * (0.25 + 0.75 * stand);
         Vec3 top = site.add(0, H, 0);
-        // The column: a fat faceted trunk that thins upward, packed with glitter, a white heart of light.
+        double pulse = 0.5 + 0.5 * Math.sin(age * 0.12);
+        // The trunk: fat and faceted, thinning upward, packed with glitter.
         int segs = 10, sides = 10;
         for (int j = 0; j < segs && c.body(); j++) {
             double y0 = H * j / segs, y1 = H * (j + 1) / segs;
@@ -549,63 +584,91 @@ final class IceDomainDraw {
             }
         }
         if (c.glow()) {
-            GateDraw.shaft(c, site, top, 1.4, 0.9, ICE_BRIGHT, 0.4, 0.3, age * 0.2);
+            GateDraw.shaft(c, site, top, 1.4, 0.9, ICE_BRIGHT, 0.35 + 0.15 * pulse, 0.3, age * 0.2);
             for (int i = 0; i < 420; i++) {
                 double y = H * hash01(i, 81), r = trunkR(y, H, (int) (y / Math.max(1, H) * segs)) * Math.sqrt(hash01(i, 82)) * 1.05;
                 double a = hash01(i, 83) * TAU + age * 0.04;
                 double tw = 0.4 + 0.6 * Math.abs(Math.sin(age * 0.3 + i * 1.7));
                 GateDraw.sprite(c, site.add(Math.cos(a) * r, y + (age * 0.2 + i) % 3.0, Math.sin(a) * r), 0.3 + 0.45 * hash01(i, 84), tw, i % 3 == 0 ? ICE_BRIGHT : WHITE, GateAtlas.STAR, i);
             }
+            // Rings of light climbing the trunk into the canopy: the domain's power flowing up.
+            if (age > CROWN_BURST) {
+                for (int k = 0; k < 3; k++) {
+                    double y = (age * 0.5 + k * H / 3.0) % Math.max(1.0, H);
+                    double rr = trunkR(y, H, (int) (y / Math.max(1, H) * segs)) + 0.25;
+                    for (int s = 0; s < 18; s++) {
+                        double a0 = s * TAU / 18, a1 = (s + 1) * TAU / 18;
+                        Vec3 p0 = site.add(Math.cos(a0) * rr, y, Math.sin(a0) * rr), p1 = site.add(Math.cos(a1) * rr, y, Math.sin(a1) * rr);
+                        GateDraw.gradient(c, p0, p1, p1.add(0, 0.9, 0), p0.add(0, 0.9, 0), WHITE, 0.75 * stand, 0.75 * stand, 0, 0);
+                    }
+                }
+            }
             if (age < CROWN_BURST + 4) GateDraw.halo(c, top, 5.0, 0.95, WHITE);
         }
-        // The crown: a mushroom of glitter and frost cloud with a ring of jagged spikes, then it breaks into falling glitter.
         double b = age - CROWN_BURST;
         if (b >= 0.0) {
             double grow = easeOut(b / 12.0) * (1.0 + 0.06 * Math.sin(Math.min(1.0, b / 18.0) * Math.PI));
-            double Rc = CROWN_RADIUS * grow;
-            double dissolve = smooth((age - 206.0) / 32.0);
-            double keep = 1.0 - dissolve;
+            double Rc = CROWN_RADIUS * grow * (0.4 + 0.6 * stand);
+            // The burst settles into the standing canopy: a little thinner (play has to stay smooth), never gone.
+            double settle = smooth((age - 206.0) / 32.0);
+            double canopy = (1.0 - 0.3 * settle) * stand;
             if (c.glow() && b < 8.0) GateDraw.halo(c, top, 18.0 * (1.0 - b / 8.0) + 6.0, 1.0 - b / 8.0, WHITE);
-            if (keep > 0.0) {
-                if (c.glow()) {
-                    for (int i = 0; i < 240; i++) {
-                        double u = Math.sqrt(hash01(i, 91)), a = hash01(i, 92) * TAU;
-                        Vec3 p = crownPoint(top, Rc, u, a, hash01(i, 93) - 0.5);
-                        GateDraw.sprite(c, p, (3.2 + 3.6 * hash01(i, 94)) * grow, 0.30 * keep, i % 5 == 0 ? ICE_BRIGHT : ICE_CYAN, GateAtlas.CLOUD, a + age * 0.01);
-                    }
-                    GateDraw.halo(c, top.add(0, Rc * 0.18, 0), Rc * 0.65, 0.55 * keep, ICE_BRIGHT);
+            if (c.glow() && canopy > 0) {
+                int clouds = (int) (240 - 90 * settle);
+                for (int i = 0; i < clouds; i++) {
+                    double u = Math.sqrt(hash01(i, 91)), a = hash01(i, 92) * TAU + age * 0.002;
+                    Vec3 p = crownPoint(top, Rc, u, a, hash01(i, 93) - 0.5);
+                    GateDraw.sprite(c, p, (3.2 + 3.6 * hash01(i, 94)) * grow, 0.30 * canopy * (0.8 + 0.2 * pulse), i % 5 == 0 ? ICE_BRIGHT : ICE_CYAN, GateAtlas.CLOUD, a + age * 0.01);
                 }
-                for (int i = 0; i < 110; i++) {
-                    double a = i * TAU / 110 + hash01(i, 95) * 0.05;
-                    double u = 0.92 + 0.14 * hash01(i, 96);
-                    Vec3 p = crownPoint(top, Rc, u, a, -0.2);
-                    Vec3 dir = new Vec3(Math.cos(a), -0.45 + 0.65 * hash01(i, 97), Math.sin(a)).normalize();
-                    spike(c, p, dir, (2.4 + 5.0 * hash01(i, 98)) * grow * keep, 0.3 + 0.35 * hash01(i, 99), 0.92);
-                }
-                for (int i = 0; i < 60; i++) {
-                    double a = hash01(i, 101) * TAU, u = 0.35 + 0.55 * hash01(i, 102);
-                    Vec3 p = crownPoint(top, Rc, u, a, 0.4);
-                    Vec3 dir = new Vec3(Math.cos(a) * u, 0.8, Math.sin(a) * u).normalize();
-                    spike(c, p, dir, (1.5 + 3.0 * hash01(i, 103)) * grow * keep, 0.25, 0.85);
-                }
+                // The heart of the tree, beating.
+                GateDraw.halo(c, top.add(0, Rc * 0.18, 0), Rc * (0.5 + 0.12 * pulse), (0.4 + 0.25 * pulse) * canopy, ICE_BRIGHT);
+                GateDraw.halo(c, top.add(0, Rc * 0.12, 0), 4.0 + 2.0 * pulse, (0.6 + 0.3 * pulse) * canopy, WHITE);
             }
-            // Glitter: held in the crown, then raining down over the domain as it dissolves ("snow glitters down").
+            for (int i = 0; i < 110; i++) {
+                double a = i * TAU / 110 + hash01(i, 95) * 0.05;
+                double u = 0.92 + 0.14 * hash01(i, 96);
+                Vec3 p = crownPoint(top, Rc, u, a, -0.2);
+                Vec3 dir = new Vec3(Math.cos(a), -0.45 + 0.65 * hash01(i, 97), Math.sin(a)).normalize();
+                spike(c, p, dir, (2.4 + 5.0 * hash01(i, 98)) * grow * stand, 0.3 + 0.35 * hash01(i, 99), 0.92);
+            }
+            for (int i = 0; i < 60; i++) {
+                double a = hash01(i, 101) * TAU, u = 0.35 + 0.55 * hash01(i, 102);
+                Vec3 p = crownPoint(top, Rc, u, a, 0.4);
+                Vec3 dir = new Vec3(Math.cos(a) * u, 0.8, Math.sin(a) * u).normalize();
+                spike(c, p, dir, (1.5 + 3.0 * hash01(i, 103)) * grow * stand, 0.25, 0.85);
+            }
             if (c.glow()) {
-                for (int i = 0; i < 900; i++) {
-                    double u = Math.cbrt(hash01(i, 111)), a = hash01(i, 112) * TAU;
-                    Vec3 p = crownPoint(top, Rc * (1.0 + dissolve * (0.6 + hash01(i, 113))), u, a, hash01(i, 114) - 0.5);
-                    p = p.add(0, -dissolve * dissolve * (H * 0.9) * (0.5 + 0.5 * hash01(i, 115)), 0);
+                // Glitter held in the canopy.
+                int held = (int) (900 - 380 * settle);
+                for (int i = 0; i < held; i++) {
+                    double u = Math.cbrt(hash01(i, 111)), a = hash01(i, 112) * TAU + age * 0.002;
+                    Vec3 p = crownPoint(top, Rc, u, a, hash01(i, 114) - 0.5);
                     double tw = 0.35 + 0.65 * Math.abs(Math.sin(age * 0.35 + i * 1.3));
-                    double life = 1.0 - smooth((age - 236.0 - hash01(i, 116) * 30) / 20.0);
-                    if (life <= 0) continue;
-                    GateDraw.sprite(c, p, (0.3 + 0.45 * hash01(i, 117)) * Math.max(0.3, grow), 0.95 * tw * life, i % 3 == 0 ? ICE_BRIGHT : WHITE, GateAtlas.STAR, i);
+                    GateDraw.sprite(c, p, (0.3 + 0.45 * hash01(i, 117)) * Math.max(0.3, grow), 0.95 * tw * stand, i % 3 == 0 ? ICE_BRIGHT : WHITE, GateAtlas.STAR, i);
+                }
+                // Glitter snowing down from it, for as long as it stands.
+                double shed = smooth((age - 200.0) / 20.0) * stand;
+                for (int i = 0; i < 320 && shed > 0; i++) {
+                    double ph = (age * (0.004 + 0.005 * hash01(i, 121)) + hash01(i, 122)) % 1.0;
+                    double u = Math.sqrt(hash01(i, 123)) * 1.1, a = hash01(i, 124) * TAU;
+                    Vec3 p = crownPoint(top, Rc, Math.min(1.0, u), a, -0.4).add(Math.cos(a) * ph * 6.0, -ph * (H + Rc * 0.1), Math.sin(a) * ph * 6.0);
+                    double tw = Math.abs(Math.sin(age * 0.3 + i));
+                    GateDraw.sprite(c, p, 0.25 + 0.3 * hash01(i, 125), shed * tw * Math.sin(Math.PI * ph), WHITE, GateAtlas.STAR, i);
                 }
             }
         }
-        // Once the crown is gone the trunk sharpens into the tall spike that stands over the domain.
+        // The spike crowning the canopy.
         if (age > 220 && c.body()) {
-            double k = smooth((age - 220) / 20.0);
+            double k = smooth((age - 220) / 20.0) * stand;
             spire(c, top.subtract(0, 0.5, 0), trunkR(H, H, segs) * 1.05, 10.0 * k, 6, 0, 0, 0.9, 0.3);
+        }
+        // Breaking apart: shards and glitter rain off the tree as the thaw takes it.
+        for (int i = 0; i < 70 && fall > 0.0; i++) {
+            double a = hash01(i, 131) * TAU, y0 = COLUMN_HEIGHT * hash01(i, 132), out = 2.0 + CROWN_RADIUS * 0.8 * hash01(i, 133);
+            double ph = clamp01(fall * 1.4 - hash01(i, 134) * 0.4);
+            Vec3 p = site.add(Math.cos(a) * out * ph, y0 * (1.0 - ph * ph), Math.sin(a) * out * ph);
+            spike(c, p, new Vec3(Math.cos(a + ph * 7), 0.5, Math.sin(a + ph * 7)).normalize(), (0.8 + 1.6 * hash01(i, 135)) * (1 - ph), 0.25, 0.9 * (1 - ph));
+            if (c.glow()) GateDraw.sprite(c, p, 0.5, (1 - ph), WHITE, GateAtlas.STAR, i);
         }
     }
 
@@ -651,8 +714,9 @@ final class IceDomainDraw {
                 double gloss = 0.5 + 0.5 * hash01(x * 31 + z, 121);
                 Vec3 a = new Vec3(x, y + 0.03, z), b = new Vec3(x + 1, y + 0.03, z), d = new Vec3(x + 1, y + 0.03, z + 1), e = new Vec3(x, y + 0.03, z + 1);
                 if (c.body()) {
-                    GateDraw.shaded(c, new Vec3[]{a, b, d, e}, new int[]{ICE_BRIGHT, ICE_CYAN, ICE_BRIGHT, WHITE},
-                            new double[]{0.26 * gloss * life * near, 0.18 * life * near, 0.3 * gloss * life * near, 0.36 * life * near}, null, 0, 1, 0, 1);
+                    // A glossy streak across each block (bright corner to deep corner) reads as polished ice over the snow.
+                    GateDraw.shaded(c, new Vec3[]{a, b, d, e}, new int[]{WHITE, ICE_CYAN, ICE_BRIGHT, ICE_EDGE},
+                            new double[]{0.55 * gloss * life * near, 0.34 * life * near, 0.48 * gloss * life * near, 0.3 * life * near}, null, 0, 1, 0, 1);
                 }
                 if (c.glow()) {
                     double gk = age < CUTSCENE_TICKS ? 1.0 : 0.55;

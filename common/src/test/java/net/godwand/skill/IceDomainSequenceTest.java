@@ -15,9 +15,9 @@ class IceDomainSequenceTest {
         assertEquals(0, IceDomainSequence.shot(35.9));
         assertEquals(1, IceDomainSequence.shot(36));
         assertEquals(1, IceDomainSequence.shot(45));
-        assertEquals(2, IceDomainSequence.shot(96));
-        assertEquals(3, IceDomainSequence.shot(140));
-        assertEquals(4, IceDomainSequence.shot(166));
+        assertEquals(2, IceDomainSequence.shot(124));
+        assertEquals(3, IceDomainSequence.shot(150));
+        assertEquals(4, IceDomainSequence.shot(168));
         assertEquals(5, IceDomainSequence.shot(214));
         assertEquals(6, IceDomainSequence.shot(244));
         assertEquals(6, IceDomainSequence.shot(259));
@@ -26,11 +26,11 @@ class IceDomainSequenceTest {
 
     @Test
     void waveArrivalIsLinearAcrossDomainRadius() {
-        assertEquals(90.0, IceDomainSequence.waveArrival(0, 48), 1e-6);
-        assertEquals(130.0, IceDomainSequence.waveArrival(24, 48), 1e-6);
-        assertEquals(170.0, IceDomainSequence.waveArrival(48, 48), 1e-6);
-        assertEquals(90.0, IceDomainSequence.waveArrival(-10, 48), 1e-6);
-        assertEquals(170.0, IceDomainSequence.waveArrival(96, 48), 1e-6);
+        assertEquals(80.0, IceDomainSequence.waveArrival(0, 48), 1e-6);
+        assertEquals(110.0, IceDomainSequence.waveArrival(24, 48), 1e-6);
+        assertEquals(140.0, IceDomainSequence.waveArrival(48, 48), 1e-6);
+        assertEquals(80.0, IceDomainSequence.waveArrival(-10, 48), 1e-6);
+        assertEquals(140.0, IceDomainSequence.waveArrival(96, 48), 1e-6);
     }
 
     @Test

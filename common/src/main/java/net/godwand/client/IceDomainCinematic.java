@@ -115,9 +115,10 @@ public final class IceDomainCinematic {
 
     private static AtomicCinematic.Pose s5(Rig g, double u) {
         double R = g.s().radiusBlocks();
-        Vec3 d = heading(g, 2.2 + 0.32 * u);
-        Vec3 pos = g.a().add(d.scale(R * (0.6 + 0.06 * u))).add(0, R * 0.24 + 4.0 * u, 0);
-        return lookAt(pos, g.a().add(0, 12.0, 0));
+        Vec3 d = heading(g, 2.2 + 0.6 * u);
+        // High over the rim, the whole domain under the camera: the tree in the middle, the glowing edge all the way round.
+        Vec3 pos = g.a().add(d.scale(R * (0.92 + 0.06 * u))).add(0, R * 0.42 + 6.0 * u, 0);
+        return lookAt(pos, g.a().add(0, 16.0, 0));
     }
 
     /**
@@ -132,7 +133,8 @@ public final class IceDomainCinematic {
                 return lookAt(pos, g.a().add(0, 1.1, 0));
             }),
             new Cut("S1 snowflake from above", SHOT_STARTS[1], SHOT_STARTS[2], 1.1, (g, u, t) -> {
-                double h = 16.0 + 58.0 * u + 8.0 * u * u;
+                // Rises from the flake to watch the frost race out over the land toward the rim.
+                double h = 16.0 + 64.0 * u + 30.0 * u * u;
                 Vec3 off = heading(g, 0.9 * u).scale(1.6 + 0.04 * h);
                 return lookAt(g.a().add(off).add(0, h, 0), g.a());
             }),
@@ -379,7 +381,7 @@ public final class IceDomainCinematic {
             Entity caster = world.getEntity(c.casterId);
             if (caster != null) {
                 c.yaw = caster.getYRot();
-                if (c.endedAt < 0 && now - c.startedAt >= CUTSCENE_TICKS && caster.onGround()) {
+                if (c.endedAt < 0 && now - c.startedAt >= CUTSCENE_TICKS) {
                     double[] last = c.steps.peekLast();
                     if (last == null || Math.hypot(caster.getX() - last[0], caster.getZ() - last[2]) >= 0.9) {
                         c.steps.addLast(new double[]{caster.getX(), caster.getY(), caster.getZ(), now});
