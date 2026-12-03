@@ -182,6 +182,10 @@ public final class IceDomainProbe implements ClientModInitializer {
             return;
         }
 
+        // Video mode (build/fuga-qa/video exists): every tick of the cutscene and the first 6 s of play, for tools/ice-qa/video.ps1.
+        if (age < IceDomainSequence.CUTSCENE_TICKS + 120 && Files.exists(c.gameDirectory.toPath().getParent().resolve("video"))) {
+            grab(c, String.format(Locale.ROOT, "v-%04d", age));
+        }
         int fps = c.getFps();
         int quads = IceDomainRenderer.lastQuads();
         if (quads > 0) {
