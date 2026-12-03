@@ -9,18 +9,18 @@ class IceDomainSequenceTest {
     @Test
     void shotsMapCutsceneAgesAcrossSevenBeats() {
         assertEquals(7, IceDomainSequence.SHOT_STARTS.length);
-        assertEquals(260, IceDomainSequence.CUTSCENE_TICKS);
+        assertEquals(300, IceDomainSequence.CUTSCENE_TICKS);
         assertEquals(0, IceDomainSequence.shot(-5));
         assertEquals(0, IceDomainSequence.shot(0));
         assertEquals(0, IceDomainSequence.shot(35.9));
         assertEquals(1, IceDomainSequence.shot(36));
         assertEquals(1, IceDomainSequence.shot(45));
         assertEquals(2, IceDomainSequence.shot(124));
-        assertEquals(3, IceDomainSequence.shot(150));
-        assertEquals(4, IceDomainSequence.shot(168));
+        assertEquals(3, IceDomainSequence.shot(146));
+        assertEquals(4, IceDomainSequence.shot(172));
         assertEquals(5, IceDomainSequence.shot(214));
-        assertEquals(6, IceDomainSequence.shot(244));
-        assertEquals(6, IceDomainSequence.shot(259));
+        assertEquals(6, IceDomainSequence.shot(250));
+        assertEquals(6, IceDomainSequence.shot(299));
         assertEquals(6, IceDomainSequence.shot(300));
     }
 

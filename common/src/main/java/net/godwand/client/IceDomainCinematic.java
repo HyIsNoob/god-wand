@@ -103,73 +103,72 @@ public final class IceDomainCinematic {
         return FugaCinematic.look(pos, target);
     }
 
-    /** Radius the frost wave has reached at cutscene tick {@code t}. */
-    private static double wave(Rig g, double t) {
-        return IceDomainSequence.waveRadius(t, g.s().radiusBlocks());
-    }
-
     /** Horizontal unit direction {@code turn} radians from the caster's facing. */
     private static Vec3 heading(Rig g, double turn) {
         return g.fw().scale(Math.cos(turn)).add(g.r().scale(Math.sin(turn)));
     }
 
-    private static AtomicCinematic.Pose s5(Rig g, double u) {
-        double R = g.s().radiusBlocks();
-        Vec3 d = heading(g, 2.2 + 0.6 * u);
-        // High over the rim, the whole domain under the camera: the tree in the middle, the glowing edge all the way round.
-        Vec3 pos = g.a().add(d.scale(R * (0.92 + 0.06 * u))).add(0, R * 0.42 + 6.0 * u, 0);
-        return lookAt(pos, g.a().add(0, 16.0, 0));
-    }
+    /** A camera key: where the camera is, what it looks at and its lens, at cutscene tick {@code t}. */
+    record Key(double t, Vec3 pos, Vec3 look, double lens) {}
 
     /**
-     * Storyboard A (design doc, revision 2026-12-02). Every shot keeps moving; push-outs keep their speed through the cut.
-     * 0 wand planted, close · 1 MUST snowflake from high above · 2 low flight chased by the frost wave · 3 a mob locked in crystal ·
-     * 4 MUST the ice column bursting into its crown · 5 MUST the crystal world, wide · 6 glide back into the caster's eyes.
+     * The whole cutscene is one unbroken, slow camera flight through these keys (the Silent Gate keyframe spline): an elegant, divine
+     * spell, a peaceful death; nothing cuts, nothing whips. Close on the caster planting the wand, a slow rise high over the snowflake to
+     * watch the frost race out, a long glide down to a creature sealed in crystal, back out to the stem as the lily opens, a wide arc over
+     * the whole domain, and a quiet descent behind the caster into their eyes.
      */
+    static List<Key> keys(Rig g) {
+        Vec3 a = g.a(), F = g.fw(), Rt = g.r(), up = new Vec3(0, 1, 0);
+        double R = g.s().radiusBlocks(), H = IceDomainDraw.COLUMN_HEIGHT;
+        Vec3 away = new Vec3(g.subject().x - a.x, 0, g.subject().z - a.z);
+        away = away.lengthSqr() < 1e-4 ? F : away.normalize();
+        Vec3 side = new Vec3(-away.z, 0, away.x);
+        Vec3 s = g.subject();
+        return List.of(
+                new Key(0, a.add(F.scale(3.6)).add(Rt.scale(2.0)).add(0, 0.9, 0), a.add(0, 1.1, 0), 0.85),
+                new Key(34, a.add(F.scale(2.9)).add(Rt.scale(0.6)).add(0, 1.5, 0), a.add(0, 1.2, 0), 0.85),
+                new Key(58, a.add(F.scale(2.0)).add(up.scale(26)), a, 1.0),
+                new Key(94, a.add(F.scale(3.0)).add(Rt.scale(1.0)).add(up.scale(52)), a, 1.05),
+                new Key(124, a.add(F.scale(4.0)).add(Rt.scale(3.0)).add(up.scale(88)), a, 1.1),
+                new Key(150, s.add(away.scale(12)).add(side.scale(4)).add(up.scale(14)), s.add(0, 1, 0), 1.0),
+                new Key(170, s.add(away.scale(3.6)).add(side.scale(1.4)).add(up.scale(2.0)), s.add(0, 1, 0), 0.85),
+                new Key(192, a.add(heading(g, -0.3).scale(50)).add(up.scale(6)), a.add(up.scale(H * 0.75)), 1.1),
+                new Key(214, a.add(heading(g, -0.4).scale(66)).add(up.scale(6)), a.add(up.scale(H * 0.92)), 1.15),
+                new Key(234, a.add(heading(g, 0.8).scale(R * 0.85)).add(up.scale(R * 0.25)), a.add(up.scale(H * 0.6)), 1.2),
+                new Key(254, a.add(heading(g, 2.0).scale(R * 0.92)).add(up.scale(R * 0.4)), a.add(up.scale(30)), 1.2),
+                new Key(284, a.add(F.scale(-5)).add(Rt.scale(1.5)).add(up.scale(4.5)), a.add(F.scale(20)).add(up.scale(2)), 1.05),
+                new Key(CUTSCENE_TICKS, g.eye(), g.eye().add(g.look().scale(10.0)), 1.0));
+    }
+
+    /** The spline pose at cutscene tick {@code t}. */
+    static AtomicCinematic.Pose flight(Rig g, double t) {
+        List<SilentGateCinematic.Key> k = new java.util.ArrayList<>();
+        for (Key key : keys(g)) k.add(new SilentGateCinematic.Key(key.t(), key.pos(), key.look(), false));
+        Vec3 p = SilentGateCinematic.splinePos(k, t);
+        // The spline may sag between low keys: never below the ground of the cast site or of the frozen creature.
+        double floor = Math.min(g.a().y, g.subject().y) + 1.0;
+        return lookAt(p.y < floor ? new Vec3(p.x, floor, p.z) : p, SilentGateCinematic.splineLook(k, t));
+    }
+
+    /** The lens at cutscene tick {@code t}, eased between keys. */
+    static double lensAt(Rig g, double t) {
+        List<Key> k = keys(g);
+        for (int i = 0; i < k.size() - 1; i++) {
+            Key a = k.get(i), b = k.get(i + 1);
+            if (t <= b.t()) return a.lens() + (b.lens() - a.lens()) * ease((t - a.t()) / (b.t() - a.t()));
+        }
+        return 1.0;
+    }
+
+    /** The storyboard's seven beats (for naming and timing); every one of them is the same unbroken flight. */
     static final List<Cut> CUTS = List.of(
-            new Cut("S0 wand planted", SHOT_STARTS[0], SHOT_STARTS[1], 0.82, (g, u, t) -> {
-                Vec3 d = heading(g, 0.62 - 0.4 * u);
-                Vec3 pos = g.a().add(d.scale(3.7 - 0.8 * u)).add(0, 0.75 + 0.35 * u, 0);
-                return lookAt(pos, g.a().add(0, 1.1, 0));
-            }),
-            new Cut("S1 snowflake from above", SHOT_STARTS[1], SHOT_STARTS[2], 1.1, (g, u, t) -> {
-                // Rises from the flake to watch the frost race out over the land toward the rim.
-                double h = 16.0 + 64.0 * u + 30.0 * u * u;
-                Vec3 off = heading(g, 0.9 * u).scale(1.6 + 0.04 * h);
-                return lookAt(g.a().add(off).add(0, h, 0), g.a());
-            }),
-            new Cut("S2 frost wave flight", SHOT_STARTS[2], SHOT_STARTS[3], 1.15, (g, u, t) -> {
-                Vec3 d = heading(g, 0.6), side = new Vec3(-d.z, 0, d.x);
-                double w = wave(g, t);
-                Vec3 pos = g.a().add(d.scale(w + 9.0 - 13.0 * u)).add(side.scale(-4.0 + 2.0 * u)).add(0, 2.3 + 0.9 * u, 0);
-                Vec3 target = g.a().add(d.scale(Math.max(2.0, w - 4.0))).add(side.scale(2.0)).add(0, 0.8, 0);
-                return lookAt(pos, target);
-            }),
-            new Cut("S3 mob in crystal", SHOT_STARTS[3], SHOT_STARTS[4], 0.8, (g, u, t) -> {
-                double ang = -0.55 + 1.05 * u;
-                Vec3 toCam = g.subject().subtract(g.a());
-                Vec3 base = new Vec3(-toCam.x, 0, -toCam.z);
-                base = base.lengthSqr() < 1e-6 ? g.fw().scale(-1) : base.normalize();
-                Vec3 side = new Vec3(-base.z, 0, base.x);
-                Vec3 dir = base.scale(Math.cos(ang)).add(side.scale(Math.sin(ang)));
-                Vec3 pos = g.subject().add(dir.scale(3.5 - 0.6 * u)).add(0, 1.2 + 0.35 * u, 0);
-                return lookAt(pos, g.subject().add(0, 0.95, 0));
-            }),
-            new Cut("S4 column and crown", SHOT_STARTS[4], SHOT_STARTS[5], 1.15, (g, u, t) -> {
-                Vec3 d = heading(g, -0.35 + 0.2 * u);
-                double b = Math.max(0.0, t - CROWN_BURST);
-                double dist = 41.0 + 0.08 * (t - SHOT_STARTS[4]) + 1.3 * b - 0.016 * b * b;
-                double H = IceDomainDraw.COLUMN_HEIGHT * Math.min(1.0, Math.max(0.0, (t - COLUMN_START) / (double) (CROWN_BURST - COLUMN_START)));
-                Vec3 pos = g.a().add(d.scale(dist)).add(0, 2.0 + 0.2 * b, 0);
-                double look = t < CROWN_BURST ? Math.max(8.0, H * 0.85) : IceDomainDraw.COLUMN_HEIGHT * 0.8 + 4.0;
-                return lookAt(pos, g.a().add(0, look, 0));
-            }),
-            new Cut("S5 crystal world wide", SHOT_STARTS[5], SHOT_STARTS[6], 1.2, (g, u, t) -> s5(g, u)),
-            new Cut("S6 return to eyes", SHOT_STARTS[6], CUTSCENE_TICKS, 1.0, (g, u, t) -> {
-                AtomicCinematic.Pose from = s5(g, 1.0);
-                AtomicCinematic.Pose to = lookAt(g.eye(), g.eye().add(g.look().scale(10.0)));
-                return FugaCinematic.blend(from, to, (float) ease(u));
-            })
+            new Cut("S0 wand planted", SHOT_STARTS[0], SHOT_STARTS[1], 0.85, (g, u, t) -> flight(g, t)),
+            new Cut("S1 snowflake from above", SHOT_STARTS[1], SHOT_STARTS[2], 1.05, (g, u, t) -> flight(g, t)),
+            new Cut("S2 down to the frozen field", SHOT_STARTS[2], SHOT_STARTS[3], 1.0, (g, u, t) -> flight(g, t)),
+            new Cut("S3 a creature sealed in crystal", SHOT_STARTS[3], SHOT_STARTS[4], 0.85, (g, u, t) -> flight(g, t)),
+            new Cut("S4 the lily opens", SHOT_STARTS[4], SHOT_STARTS[5], 1.15, (g, u, t) -> flight(g, t)),
+            new Cut("S5 the crystal world", SHOT_STARTS[5], SHOT_STARTS[6], 1.2, (g, u, t) -> flight(g, t)),
+            new Cut("S6 home to the eyes", SHOT_STARTS[6], CUTSCENE_TICKS, 1.0, (g, u, t) -> flight(g, t))
     );
 
     private static Cut cutAt(double age) {
@@ -193,13 +192,17 @@ public final class IceDomainCinematic {
         return cutAt(age).lens();
     }
 
+    static double lens(CastState s, double age, Vec3 subject, Vec3 eye, Vec3 look) {
+        if (s == null || age < 0.0 || age >= CUTSCENE_TICKS) return 1.0;
+        return lensAt(Rig.of(s, subject, eye, look), age);
+    }
+
     /** Letterbox bar share (0..0.22 of screen height per bar) during the cutscene. */
     static double bars(double age) {
         if (age < 0.0 || age >= CUTSCENE_TICKS) return 0.0;
         double in = ease(age / 14.0);
         double out = 1.0 - ease((age - (CUTSCENE_TICKS - 18.0)) / 18.0);
-        double kick = age >= CROWN_BURST && age < CROWN_BURST + 16.0
-                ? 0.045 * Math.sin(Math.PI * (age - CROWN_BURST) / 16.0) : 0.0;
+        double kick = 0.0;
         return Mth.clamp((0.105 + kick) * in * out, 0.0, 0.22);
     }
 
@@ -353,7 +356,11 @@ public final class IceDomainCinematic {
         if (!active() || !GodWandConfig.CLIENT.cameraFov) return current;
         Cast c = localCastObj();
         if (c == null) return current;
-        return Mth.clamp(current * lens(castAge(c, delta)), 30.0, 120.0);
+        Minecraft client = Minecraft.getInstance();
+        CastState state = new CastState(c.casterId, c.startedAt, c.castSite, c.centre, c.yaw, c.radiusBlocks, c.domainTicks, c.freezeTicks, c.endedAt);
+        Vec3 eye = client.player == null ? c.castSite.add(0, 1.62, 0) : client.player.getEyePosition(delta);
+        Vec3 look = client.player == null ? new Vec3(0, 0, 1) : client.player.getViewVector(delta);
+        return Mth.clamp(current * lens(state, castAge(c, delta), nearestFrozenPos(c.castSite, c.casterId, delta), eye, look), 30.0, 120.0);
     }
 
     /** Cold night intensity (0..1) for any viewer within 256 blocks of an active Ice Domain. */
@@ -404,11 +411,10 @@ public final class IceDomainCinematic {
             if (beatCast != mine.startedAt) {
                 beatCast = mine.startedAt;
                 lastAge = age;
-                if (age < 4) GodWandCinematicEngine.addTrauma(0.25f, 10);
+                if (age < 4) GodWandCinematicEngine.addTrauma(0.08f, 10);
             }
-            if (lastAge < FLAKE_START && age >= FLAKE_START) GodWandCinematicEngine.addTrauma(0.5f, 12);
-            if (lastAge < WAVE_START && age >= WAVE_START) GodWandCinematicEngine.addTrauma(0.35f, 14);
-            if (lastAge < CROWN_BURST && age >= CROWN_BURST) GodWandCinematicEngine.addTrauma(0.95f, 22);
+            if (lastAge < FLAKE_START && age >= FLAKE_START) GodWandCinematicEngine.addTrauma(0.12f, 16);
+            if (lastAge < CROWN_BURST && age >= CROWN_BURST) GodWandCinematicEngine.addTrauma(0.22f, 24);
             lastAge = age;
             if (age < CUTSCENE_TICKS && !menuOpen(client)
                     && GLFW.glfwGetKey(client.getWindow().getWindow(), GLFW.GLFW_KEY_F5) == GLFW.GLFW_PRESS) {

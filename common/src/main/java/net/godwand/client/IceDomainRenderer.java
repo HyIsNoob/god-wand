@@ -102,19 +102,20 @@ public final class IceDomainRenderer {
         List<IceDomainDraw.ShellBox> shells = collectShells(level, partial, now);
         List<IceDomainDraw.ShatterState> shatters = collectShatters(now);
         var cursor = new net.minecraft.core.BlockPos.MutableBlockPos();
+        // Ground heights are read tens of thousands of times a frame: kept for half a second (the frost moves no faster than that matters).
+        long groundStamp = level.getGameTime() / 10;
+        if (groundStamp != groundTick || GROUND.size() > 250_000) {
+            GROUND.clear();
+            groundTick = groundStamp;
+        }
         IceDomainDraw.Ground ground = (x, z) -> {
             int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
-            // MOTION_BLOCKING: the client keeps only the heightmaps the server sends (this one and WORLD_SURFACE).
-            int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
-            if (gy <= level.getMinBuildHeight()) return Double.NaN;
-            // The frost's snow layers sit on top (or are counted by the heightmap): stand on the snow, not under or over it.
-            for (int y = gy - 1; y <= gy; y++) {
-                var s = level.getBlockState(cursor.set(bx, y, bz));
-                if (s.getBlock() instanceof net.minecraft.world.level.block.SnowLayerBlock) {
-                    return y + s.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS) / 8.0;
-                }
-            }
-            return gy;
+            long key = ((long) bx << 32) ^ (bz & 0xFFFFFFFFL);
+            double cached = GROUND.get(key);
+            if (cached != Double.NEGATIVE_INFINITY) return cached;
+            double y = groundAt(level, cursor, bx, bz);
+            GROUND.put(key, y);
+            return y;
         };
 
         int sceneCount = Math.max(1, casts.size());
@@ -143,7 +144,7 @@ public final class IceDomainRenderer {
                 double endAge = c.endedAt() < 0 ? -1.0 : now - c.endedAt();
                 Sheet sheet = SHEETS.computeIfAbsent(c.casterId(), k -> new Sheet());
                 boolean changing = (age >= IceDomainSequence.WAVE_START && age <= IceDomainSequence.WAVE_END + 8) || endAge >= 0;
-                if (sheet.key != c.startedAt() || age - sheet.builtAge >= (changing ? 3 : 20) || sheet.cam.distanceToSqr(eye) > 24 * 24) {
+                if (sheet.key != c.startedAt() || age - sheet.builtAge >= (changing ? 6 : 20) || sheet.cam.distanceToSqr(eye) > 24 * 24) {
                     sheet.key = c.startedAt();
                     sheet.builtAge = age;
                     sheet.cam = eye;
@@ -276,7 +277,7 @@ public final class IceDomainRenderer {
             burst = Math.max(burst, 0.95 * (1.0 - bt / 28.0));
             lightPos = nearest.castSite().add(0, IceDomainDraw.COLUMN_HEIGHT, 0);
             if (bt < 16.0) {
-                warp = 0.9 * Math.pow(1.0 - bt / 16.0, 1.4);
+                warp = 0.3 * Math.pow(1.0 - bt / 16.0, 1.4);
                 warpRadius = 0.06 + bt * 0.07;
             }
         }
@@ -289,7 +290,7 @@ public final class IceDomainRenderer {
         float cx = seen ? clip.x / clip.w * 0.5f + 0.5f : 0.5f;
         float cy = seen ? clip.y / clip.w * 0.5f + 0.5f : 0.5f;
         // Softer once play resumes: the frozen field should stay readable.
-        double play = age >= IceDomainSequence.CUTSCENE_TICKS ? 0.55 : 1.0;
+        double play = age >= IceDomainSequence.CUTSCENE_TICKS ? 0.35 : 0.7;
         float strength = (float) (GodWandConfig.CLIENT.bloomStrength * (0.95 + 0.45 * burst) * night * play);
         bloom = new float[]{strength, seen ? (float) burst : 0f, cx, cy, partial, seen ? (float) warp : 0f, (float) warpRadius, (float) (age / 20.0)};
     }
@@ -297,6 +298,25 @@ public final class IceDomainRenderer {
     /** The pose for a record built relative to {@code builtEye}, seen from {@code eye}. */
     private static Matrix4f shifted(PoseStack pose, Vec3 builtEye, Vec3 eye) {
         return new Matrix4f(pose.last().pose()).translate((float) (builtEye.x - eye.x), (float) (builtEye.y - eye.y), (float) (builtEye.z - eye.z));
+    }
+
+    private static final it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap GROUND = new it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap();
+    static { GROUND.defaultReturnValue(Double.NEGATIVE_INFINITY); }
+    private static long groundTick = Long.MIN_VALUE;
+
+    /** The top of the ground at a column: the solid surface, or the top of the frost's snow layers lying on it; NaN where unknown. */
+    private static double groundAt(net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.core.BlockPos.MutableBlockPos cursor, int bx, int bz) {
+        // MOTION_BLOCKING: the client keeps only the heightmaps the server sends (this one and WORLD_SURFACE).
+        int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
+        if (gy <= level.getMinBuildHeight()) return Double.NaN;
+        // The frost's snow layers sit on top (or are counted by the heightmap): stand on the snow, not under or over it.
+        for (int y = gy - 1; y <= gy; y++) {
+            var s = level.getBlockState(cursor.set(bx, y, bz));
+            if (s.getBlock() instanceof net.minecraft.world.level.block.SnowLayerBlock) {
+                return y + s.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS) / 8.0;
+            }
+        }
+        return gy;
     }
 
     private static BufferBuilder begin() {
@@ -314,5 +334,6 @@ public final class IceDomainRenderer {
         lastQuadCount = 0;
         SHEETS.clear();
         LIVE_SHEETS.clear();
+        GROUND.clear();
     }
 }

@@ -34,7 +34,7 @@ import java.util.*;
  */
 public final class IceDomainProbe implements ClientModInitializer {
     private static final int OX = 5000, OZ = 5000;
-    private static final int[] CUTSCENE_SHOTS = {10, 28, 44, 64, 82, 94, 104, 114, 122, 132, 144, 158, 180, 192, 204, 220, 236, 252};
+    private static final int[] CUTSCENE_SHOTS = {12, 30, 50, 70, 94, 112, 126, 140, 156, 170, 186, 200, 214, 232, 252, 268, 284, 296};
     private static final int[] DOMAIN_SHOTS = {10, 30, 55, 85, 100, 118, 135, 160, 190};
 
     private int ticks, stage, since, clickAt, ground;

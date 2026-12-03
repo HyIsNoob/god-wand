@@ -325,7 +325,7 @@ public final class IceDomainManager {
                         frost.permanentClusters(world, BlockPos.containing(task.castSite), task.permanentClusters);
                     }
                     sender.send(world, task.castSite, new CinematicFxPayload(CinematicFxPayload.EVENT_TRAUMA_SHAKE,
-                            task.castSite.x, task.castSite.y, task.castSite.z, 0.85f, 20));
+                            task.castSite.x, task.castSite.y, task.castSite.z, 0.25f, 24));
                 }
             } else {
                 if (!task.cutsceneDoneNotified) {

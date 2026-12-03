@@ -5,8 +5,8 @@ public final class IceDomainSequence {
     private IceDomainSequence() {}
 
     /** Cutscene shot starts (20 ticks/s): 0 wand planted, 1 snowflake top-down, 2 frost wave, 3 mob close-up, 4 ice column + crown, 5 crystal world, 6 glide back. */
-    public static final int[] SHOT_STARTS = {0, 36, 124, 150, 168, 214, 244};
-    public static final int CUTSCENE_TICKS = 260;
+    public static final int[] SHOT_STARTS = {0, 36, 124, 146, 172, 214, 250};
+    public static final int CUTSCENE_TICKS = 300;
 
     /** Frost wave expansion window during the cutscene. */
     public static final int WAVE_START = 80;
@@ -16,7 +16,7 @@ public final class IceDomainSequence {
     public static final int COLUMN_START = 170;
     public static final int CROWN_BURST = 188;
     public static final int WORLD_WIDE = 214;
-    public static final int RETURN_START = 244;
+    public static final int RETURN_START = 250;
     /** The giant snowflake carves itself into the ground over this window (shot 2). */
     public static final int FLAKE_START = 36;
     public static final int FLAKE_GROWN = 82;

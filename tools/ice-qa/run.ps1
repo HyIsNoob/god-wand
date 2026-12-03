@@ -6,6 +6,8 @@ $p='C:\Program Files\Microsoft\jdk-17.0.21.21-hotspot,C:\Program Files\Microsoft
 $j='C:\Program Files\Microsoft\jdk-21.0.8.9-hotspot\bin'
 Set-Location (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 Remove-Item build/fuga-qa/stop -ErrorAction SilentlyContinue
+# Keep only the newest QA stills (disk hygiene): the last 3 runs.
+Get-ChildItem build/fuga-qa/run/screenshots -Directory -Filter 'ice-*' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -Skip 3 | Remove-Item -Recurse -Force
 if (Test-Path build/fuga-qa/ice-pristine) { robocopy build/fuga-qa/ice-pristine "build/fuga-qa/run/saves/Gate QA" /MIR /NFL /NDL /NJH /NJS /NP | Out-Null }
 & .\gradlew.bat -I tools/fuga-qa.gradle :fabric:classes :fabric:writeFugaQaClasspath --offline --console=plain "-Porg.gradle.java.installations.paths=$p" *> $log
 Remove-Item -Recurse -Force build/fuga-qa/ice-classes -ErrorAction SilentlyContinue
