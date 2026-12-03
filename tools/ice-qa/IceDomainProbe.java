@@ -34,7 +34,14 @@ import java.util.*;
  */
 public final class IceDomainProbe implements ClientModInitializer {
     private static final int OX = 5000, OZ = 5000;
-    private static final int[] CUTSCENE_SHOTS = {12, 30, 50, 70, 94, 112, 126, 140, 156, 170, 186, 200, 214, 232, 252, 268, 284, 296};
+    private static final int[] CUTSCENE_SHOTS = {10, 26, 44, 64, 80, 90, 100, 105, 110, 122, 136, 150, 164, 180, 196, 214, 230, 250};
+    // The lily nods toward yaw 0 + 0.6 rad (IceDomainDraw.nodDir): stand out on that side, above, to see its face.
+    private static final double NX = -Math.sin(0.6), NZ = Math.cos(0.6);
+    private static final double[] LILY_CAM = {OX + 0.5 + NX * 52, 46, OZ + 0.5 + NZ * 52};
+    private static final double[] LILY_HEAD = {OX + 0.5 + NX * 10, 66, OZ + 0.5 + NZ * 10};
+    private static final float LILY_YAW = (float) Math.toDegrees(Math.atan2(-(LILY_HEAD[0] - LILY_CAM[0]), LILY_HEAD[2] - LILY_CAM[2]));
+    private static final float LILY_PITCH = (float) -Math.toDegrees(Math.atan2(LILY_HEAD[1] - LILY_CAM[1],
+            Math.hypot(LILY_HEAD[0] - LILY_CAM[0], LILY_HEAD[2] - LILY_CAM[2])));
     private static final int[] DOMAIN_SHOTS = {10, 30, 55, 85, 100, 118, 135, 160, 190};
 
     private int ticks, stage, since, clickAt, ground;
@@ -230,6 +237,27 @@ public final class IceDomainProbe implements ClientModInitializer {
             if (domAge == 5) {
                 c.player.setYRot(0);
                 c.player.setXRot(12);
+            }
+            // The lily, close: from 55 blocks out and 30 up, looking at the flower (the same framing every round, to compare with the ref).
+            if (domAge == 14) {
+                server.submit(() -> {
+                    var p = server.getPlayerList().getPlayer(c.player.getUUID());
+                    p.getAbilities().flying = true;
+                    p.onUpdateAbilities();
+                    p.connection.teleport(LILY_CAM[0], ground + LILY_CAM[1], LILY_CAM[2], LILY_YAW, LILY_PITCH);
+                }).join();
+            }
+            if (domAge >= 16 && domAge <= 24) { c.player.setYRot(LILY_YAW); c.player.setXRot(LILY_PITCH); c.player.setDeltaMovement(0, 0, 0); }
+            if (domAge == 24) grab(c, "d-024-lily");
+            if (domAge == 26) {
+                server.submit(() -> {
+                    var p = server.getPlayerList().getPlayer(c.player.getUUID());
+                    p.getAbilities().flying = false;
+                    p.onUpdateAbilities();
+                    p.connection.teleport(OX + 0.5, ground, OZ + 0.5, 0f, 12f);
+                }).join();
+                c.player.setYRot(0f);
+                c.player.setXRot(12f);
             }
             if (domAge >= 60 && domAge < 96 && domAge % 2 == 0) {
                 server.submit(() -> {

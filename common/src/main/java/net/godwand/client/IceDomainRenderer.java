@@ -27,6 +27,8 @@ public final class IceDomainRenderer {
 
     static final int QUAD_BUDGET = SilentGateRenderer.QUAD_BUDGET;
     private static final List<GateDraw.Record> RECORDS = new ArrayList<>();
+    /** The ice material quads of this frame (drawn with the VFX shader's ice effects). */
+    private static final IceFx ICE_FX = new IceFx();
 
     /** One cast's ice sheet: built from {@code eye} (high above, so nothing in it is faded or pulled), replayed shifted to the camera. */
     private static final class Sheet {
@@ -82,7 +84,7 @@ public final class IceDomainRenderer {
         float[] b = bloom;
         bloom = null;
         if (b != null) {
-            GatePostFx.process(b[0], b[1], b[2], b[3], b[4], 0f, 0f, b[5], b[6], b[7]);
+            GatePostFx.process(b[0], b[1], b[2], b[3], b[4], b[8], 0f, b[5], b[6], b[7]);
         }
     }
 
@@ -123,6 +125,8 @@ public final class IceDomainRenderer {
 
         int totalQuads = 0;
         LIVE_SHEETS.clear();
+        ICE_FX.begin(eye);
+        IceDomainDraw.FX = ICE_FX;
         if (casts.isEmpty()) {
             // Standalone frozen shells / shatter bursts remaining after domain ended
             GateDraw.Record rec = RECORDS.get(0);
@@ -177,7 +181,8 @@ public final class IceDomainRenderer {
                 totalQuads += rec.quads[0] + rec.quads[1];
             }
         }
-        lastQuadCount = totalQuads;
+        IceDomainDraw.FX = null;
+        lastQuadCount = totalQuads + ICE_FX.quads();
 
         RenderSystem.enableBlend();
         RenderSystem.enableDepthTest();
@@ -199,6 +204,24 @@ public final class IceDomainRenderer {
                 RECORDS.get(i).replay(0, b, pose.last().pose());
                 draw(b);
             }
+            // The ice material (glass petals, crystal stem): the VFX shader builds its look per pixel.
+            float seconds = (float) (now / 20.0 % 3600.0);
+            if (ICE_FX.rec.quads[0] > 0) {
+                BlueRedShader.bind(seconds);
+                BufferBuilder b = begin();
+                ICE_FX.rec.replay(0, b, pose.last().pose());
+                draw(b);
+                // Then once more into depth only: the vanilla clouds, drawn after, would otherwise cut dark blocks through the glass. Depth
+                // written while drawing colour made the petal's rows hide each other (it read as scales).
+                RenderSystem.colorMask(false, false, false, false);
+                RenderSystem.depthMask(true);
+                b = begin();
+                ICE_FX.rec.replay(0, b, pose.last().pose());
+                draw(b);
+                RenderSystem.depthMask(false);
+                RenderSystem.colorMask(true, true, true, true);
+                RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+            }
             // Layer 1: additive cyan-white glow, snowflake core, light shafts, and starlight sparkles
             GateDraw.premultiplied = true;
             GateAtlas.bindGlow();
@@ -212,6 +235,15 @@ public final class IceDomainRenderer {
                 BufferBuilder b = begin();
                 RECORDS.get(i).replay(1, b, pose.last().pose());
                 draw(b);
+            }
+            if (ICE_FX.rec.quads[1] > 0) {
+                // Its light, added (the shader gives straight alpha: source alpha, one).
+                BlueRedShader.bind(seconds);
+                RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+                BufferBuilder b = begin();
+                ICE_FX.rec.replay(1, b, pose.last().pose());
+                draw(b);
+                RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             }
         } finally {
             GateDraw.premultiplied = false;
@@ -292,7 +324,10 @@ public final class IceDomainRenderer {
         // Softer once play resumes: the frozen field should stay readable.
         double play = age >= IceDomainSequence.CUTSCENE_TICKS ? 0.35 : 0.7;
         float strength = (float) (GodWandConfig.CLIENT.bloomStrength * (0.95 + 0.45 * burst) * night * play);
-        bloom = new float[]{strength, seen ? (float) burst : 0f, cx, cy, partial, seen ? (float) warp : 0f, (float) warpRadius, (float) (age / 20.0)};
+        double[] hit = IceDomainCinematic.impactNow(partial);
+        float ink = hit == null ? 0f : (float) hit[0];
+        if (hit != null) burst = Math.max(burst, hit[1] * 2.5);
+        bloom = new float[]{strength, seen ? (float) burst : 0f, cx, cy, partial, seen ? (float) warp : 0f, (float) warpRadius, (float) (age / 20.0), ink};
     }
 
     /** The pose for a record built relative to {@code builtEye}, seen from {@code eye}. */

@@ -23,7 +23,7 @@ class IceDomainCinematicTest {
     @Test
     void shotsTileCutsceneTimeline() {
         var cuts = IceDomainCinematic.CUTS;
-        assertEquals(7, cuts.size());
+        assertEquals(8, cuts.size());
         assertEquals(0, cuts.get(0).t0());
         assertEquals(IceDomainSequence.CUTSCENE_TICKS, cuts.get(cuts.size() - 1).t1());
         for (int i = 1; i < cuts.size(); i++) {
@@ -68,11 +68,18 @@ class IceDomainCinematicTest {
     }
 
     @Test
-    void shotFourFramesIceColumnAndCrown() {
+    void bloomShotFacesTheFlower() {
         var s = state();
-        var p4 = IceDomainCinematic.cameraFor(s, 195.0, null, SITE.add(0, 1.62, 0), new Vec3(0, 0, 1));
-        assertNotNull(p4);
-        assertTrue(p4.pitch() < -15.0f, "Shot 4 must look upward at the ice column and crown, pitch=" + p4.pitch());
+        double t = IceDomainSequence.CROWN_BURST + 6;
+        var p = IceDomainCinematic.cameraFor(s, t, null, SITE.add(0, 1.62, 0), new Vec3(0, 0, 1));
+        assertNotNull(p);
+        Vec3 nod = IceDomainDraw.nodDir(s.yaw());
+        double H = IceDomainDraw.COLUMN_HEIGHT;
+        Vec3 core = IceDomainDraw.stemAt(SITE, nod, H, H);
+        assertTrue(forward(p).dot(core.subtract(p.position()).normalize()) > 0.95, "the bloom shot must frame the flower");
+        // and it is thrown back: farther a second later
+        var later = IceDomainCinematic.cameraFor(s, t + 20, null, SITE.add(0, 1.62, 0), new Vec3(0, 0, 1));
+        assertTrue(later.position().distanceTo(core) > p.position().distanceTo(core));
     }
 
     @Test

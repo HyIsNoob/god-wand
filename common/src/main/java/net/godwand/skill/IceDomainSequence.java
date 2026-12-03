@@ -4,22 +4,22 @@ package net.godwand.skill;
 public final class IceDomainSequence {
     private IceDomainSequence() {}
 
-    /** Cutscene shot starts (20 ticks/s): 0 wand planted, 1 snowflake top-down, 2 frost wave, 3 mob close-up, 4 ice column + crown, 5 crystal world, 6 glide back. */
-    public static final int[] SHOT_STARTS = {0, 36, 124, 146, 172, 214, 250};
-    public static final int CUTSCENE_TICKS = 300;
+    /** Cutscene shot starts (20 ticks/s): 0 wand planted, 1 snowflake from above, 2 the stem shoots up, 3 the lily bursts open, 4 chasing the frost wave, 5 a creature sealed in crystal, 6 the whole domain, 7 home to the eyes. */
+    public static final int[] SHOT_STARTS = {0, 34, 84, 104, 132, 172, 192, 236};
+    public static final int CUTSCENE_TICKS = 260;
 
     /** Frost wave expansion window during the cutscene. */
-    public static final int WAVE_START = 80;
-    public static final int WAVE_END = 140;
+    public static final int WAVE_START = 128;
+    public static final int WAVE_END = 172;
 
     /** Climax beats: ice column rise and spiky crown burst. */
-    public static final int COLUMN_START = 170;
-    public static final int CROWN_BURST = 188;
-    public static final int WORLD_WIDE = 214;
-    public static final int RETURN_START = 250;
+    public static final int COLUMN_START = 84;
+    public static final int CROWN_BURST = 104;
+    public static final int WORLD_WIDE = 192;
+    public static final int RETURN_START = 236;
     /** The giant snowflake carves itself into the ground over this window (shot 2). */
-    public static final int FLAKE_START = 36;
-    public static final int FLAKE_GROWN = 82;
+    public static final int FLAKE_START = 30;
+    public static final int FLAKE_GROWN = 70;
 
     /** Max concurrent Ice Domain casts per world. */
     public static final int MAX_TASKS_PER_WORLD = 4;

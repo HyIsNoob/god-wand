@@ -452,6 +452,76 @@ void main() {
         float lit = smoothstep(edge - 0.2, edge, d) * smoothstep(-0.2, 0.8, q.x - q.y);
         col = mix(tint * 0.12, mix(tint, vec3(1.0), 0.4), lit * 0.8);
         a = inside;
+    } else if (effect == 18 || effect == 19) {
+        // ICE (Ice Domain). seed even: the body, alpha blended; seed odd: its light, added. floor(seed / 2) picks the pattern, so a body and
+        // its light line up. Tint = the colour at this point (the lily gradient); the shader adds the glass, the veins, the fractures, the glints.
+        bool lit = mod(seed, 2.0) > 0.5;
+        float s = floor(seed / 2.0);
+        float tt = VfxTime + s * 1.37;
+        // Glitter frozen in the ice: a few cells of a fine grid hold a star that twinkles on its own clock.
+        vec2 gs = effect == 18 ? vec2(46.0, 14.0) : vec2(18.0, 30.0);
+        vec2 gc = floor(p * gs), gf = fract(p * gs) - 0.5;
+        float gh = hash(vec3(gc, s));
+        float glint = step(0.93, gh) * exp(-dot(gf, gf) * 28.0) * (0.5 + 0.5 * sin(tt * (2.0 + 4.0 * gh) + gh * 40.0));
+        if (effect == 18) {
+            // PETAL: x base (0) to tip (1), y across. Clear glass in the middle, denser and paler toward its frosted, slightly broken edges,
+            // light welling up from the base and flowing slowly out along it, a midrib and side veins sweeping toward the tip.
+            float e = abs(q.y);
+            float edgeN = fbm2(vec3(p.x * 9.0, q.y * 2.0, s * 0.37));
+            float keep = 1.0 - smoothstep(0.86, 1.0, e + (edgeN - 0.5) * 0.18);
+            if (keep <= 0.001) discard;
+            float flow = fbm3(vec3(p.x * 3.0 - tt * 0.25, q.y * 2.2, s * 0.11));
+            float wob = (noise(vec3(p.x * 6.0, s, 1.0)) - 0.5) * 0.06;
+            float mid = exp(-sq((q.y + wob) / 0.045)) * smoothstep(0.98, 0.6, p.x);
+            float sv = abs(fract(p.x * 7.0 - e * 1.6) - 0.5);
+            float veins = exp(-sq(sv / 0.05)) * smoothstep(0.05, 0.4, e) * smoothstep(1.0, 0.7, e) * smoothstep(1.0, 0.75, p.x) * 0.55;
+            float rim = exp(-sq((e - 0.9) / 0.06)) * keep;
+            float base = exp(-p.x * 4.0);
+            if (!lit) {
+                float dens = 0.26 + 0.42 * smoothstep(0.2, 1.0, e) + 0.18 * p.x + (flow - 0.5) * 0.25;
+                col = mix(tint * 0.55, tint, 0.5 + 0.5 * flow);
+                col = mix(col, vec3(1.0), 0.35 * base + 0.25 * smoothstep(0.75, 1.0, e));
+                a = clamp(dens, 0.0, 1.0) * keep;
+            } else {
+                float v = mid * 0.9 * smoothstep(0.0, 0.18, p.x) + veins + rim * 0.8 + glint * 1.6 + base * 0.28 + smoothstep(0.55, 0.9, flow) * 0.25;
+                col = mix(tint, vec3(1.0), clamp(mid + glint + base * 0.6, 0.0, 1.0));
+                a = clamp(v, 0.0, 1.0) * keep;
+            }
+        } else {
+            // CRYSTAL face: x across the face, y up it (0 foot, 1 top). Deep at the foot, clear and pale high up, frosted inside, fracture
+            // planes catching the light, a bright line where faces meet, a slow glint sliding over the face.
+            vec2 g = vec2(p.x * 3.0, p.y * 5.0) + vec2(s * 0.7, s * 0.3);
+            vec2 gi = floor(g), gfr = fract(g);
+            float d1 = 8.0, d2 = 8.0;
+            for (int j = -1; j <= 1; j++) {
+                for (int i = -1; i <= 1; i++) {
+                    vec2 o = vec2(float(i), float(j));
+                    vec2 r = o + vec2(hash(vec3(gi + o, s)), hash(vec3(gi + o, s + 7.0))) - gfr;
+                    float d = dot(r, r);
+                    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+                }
+            }
+            float crack = exp(-sq((sqrt(d2) - sqrt(d1)) / 0.035));
+            float cloud = fbm3(vec3(p.x * 2.5, p.y * 4.0 - tt * 0.08, s));
+            float edge = exp(-sq(min(p.x, 1.0 - p.x) / 0.035));
+            float sweep = exp(-sq((p.x + p.y * 0.6 - fract(tt * 0.12 + s * 0.13) * 2.2 + 0.4) / 0.08));
+            if (!lit) {
+                col = mix(tint * 0.45, mix(tint, vec3(1.0), 0.35), clamp(p.y * 0.7 + cloud * 0.4, 0.0, 1.0));
+                a = clamp(0.55 + 0.25 * cloud + 0.15 * p.y, 0.0, 1.0);
+            } else {
+                float v = crack * 0.55 * (0.4 + cloud) + edge * 0.7 + sweep * 0.6 + glint * 1.5;
+                col = mix(tint, vec3(1.0), clamp(edge + glint + sweep, 0.0, 1.0));
+                a = clamp(v, 0.0, 1.0);
+            }
+        }
+    } else if (effect == 20) {
+        // ICE GLOW: a soft light with wisps of frost mist and a hot centre (added), instead of a flat round card.
+        float d = length(q);
+        if (d > 1.0) discard;
+        float n = fbm3(vec3(q * 1.8, t * 0.15));
+        float v = safePow(1.0 - d, 2.2) * (0.55 + 0.65 * n) + exp(-d * d * 30.0) * 0.6;
+        col = mix(tint, vec3(1.0), exp(-d * d * 18.0));
+        a = clamp(v, 0.0, 1.0);
     } else if (effect == 8) {
         // NEBULA: the void behind the merge, dark smoke drifting, red on the left, blue on the right, violet between.
         // Darker (owner, 2026-11-18): near black, long streaks of smoke drifting sideways, red on one side, blue on the other, a violet seam.

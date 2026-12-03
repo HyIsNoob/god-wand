@@ -7,30 +7,31 @@ import static org.junit.jupiter.api.Assertions.*;
 class IceDomainSequenceTest {
 
     @Test
-    void shotsMapCutsceneAgesAcrossSevenBeats() {
-        assertEquals(7, IceDomainSequence.SHOT_STARTS.length);
-        assertEquals(300, IceDomainSequence.CUTSCENE_TICKS);
+    void shotsMapCutsceneAgesAcrossEightBeats() {
+        assertEquals(8, IceDomainSequence.SHOT_STARTS.length);
+        assertEquals(260, IceDomainSequence.CUTSCENE_TICKS);
         assertEquals(0, IceDomainSequence.shot(-5));
-        assertEquals(0, IceDomainSequence.shot(0));
-        assertEquals(0, IceDomainSequence.shot(35.9));
-        assertEquals(1, IceDomainSequence.shot(36));
-        assertEquals(1, IceDomainSequence.shot(45));
-        assertEquals(2, IceDomainSequence.shot(124));
-        assertEquals(3, IceDomainSequence.shot(146));
-        assertEquals(4, IceDomainSequence.shot(172));
-        assertEquals(5, IceDomainSequence.shot(214));
-        assertEquals(6, IceDomainSequence.shot(250));
-        assertEquals(6, IceDomainSequence.shot(299));
-        assertEquals(6, IceDomainSequence.shot(300));
+        assertEquals(0, IceDomainSequence.shot(33.9));
+        assertEquals(1, IceDomainSequence.shot(34));
+        assertEquals(2, IceDomainSequence.shot(84));
+        assertEquals(3, IceDomainSequence.shot(IceDomainSequence.CROWN_BURST));
+        assertEquals(4, IceDomainSequence.shot(132));
+        assertEquals(5, IceDomainSequence.shot(172));
+        assertEquals(6, IceDomainSequence.shot(192));
+        assertEquals(7, IceDomainSequence.shot(236));
+        assertEquals(7, IceDomainSequence.shot(400));
+        // The bloom lets the frost go: the wave starts after the lily opens and reaches the rim before the wide shot.
+        assertTrue(IceDomainSequence.WAVE_START > IceDomainSequence.CROWN_BURST);
+        assertTrue(IceDomainSequence.WAVE_END <= IceDomainSequence.SHOT_STARTS[6]);
     }
 
     @Test
     void waveArrivalIsLinearAcrossDomainRadius() {
-        assertEquals(80.0, IceDomainSequence.waveArrival(0, 48), 1e-6);
-        assertEquals(110.0, IceDomainSequence.waveArrival(24, 48), 1e-6);
-        assertEquals(140.0, IceDomainSequence.waveArrival(48, 48), 1e-6);
-        assertEquals(80.0, IceDomainSequence.waveArrival(-10, 48), 1e-6);
-        assertEquals(140.0, IceDomainSequence.waveArrival(96, 48), 1e-6);
+        assertEquals(128.0, IceDomainSequence.waveArrival(0, 48), 1e-6);
+        assertEquals(150.0, IceDomainSequence.waveArrival(24, 48), 1e-6);
+        assertEquals(172.0, IceDomainSequence.waveArrival(48, 48), 1e-6);
+        assertEquals(128.0, IceDomainSequence.waveArrival(-10, 48), 1e-6);
+        assertEquals(172.0, IceDomainSequence.waveArrival(96, 48), 1e-6);
     }
 
     @Test
