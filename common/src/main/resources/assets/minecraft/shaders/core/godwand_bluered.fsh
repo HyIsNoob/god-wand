@@ -497,13 +497,14 @@ void main() {
             float flare = smoothstep(0.82, 1.0, 0.5 + 0.5 * sin(tt * 0.9 + facet * 40.0));
             vec3 prism = mix(vec3(0.75, 0.9, 1.25), vec3(1.2, 0.85, 1.25), facet);
             if (!lit) {
-                float dens = 0.16 + 0.42 * smoothstep(0.25, 1.0, e) + 0.12 * p.x + 0.16 * facet;
-                col = tint * (0.55 + 0.6 * facet) * prism;
-                col = mix(col, vec3(1.0), 0.3 * base + 0.2 * smoothstep(0.75, 1.0, e));
+                // Light, clear ice: no dark rim (owner, 2026-12-03: the edges read too heavy); the edge goes frosted white instead. Facets stay subtle and the whole petal holds a soft inner light: crystal, not stained glass.
+                float dens = 0.24 + 0.16 * smoothstep(0.3, 1.0, e) + 0.08 * p.x + 0.04 * facet;
+                col = tint * (1.0 + 0.12 * facet) * mix(vec3(1.0), prism, 0.5);
+                col = mix(col, vec3(1.0), 0.3 * base + 0.45 * smoothstep(0.6, 1.0, e));
                 a = clamp(dens, 0.0, 1.0) * keep;
             } else {
-                float v = mid * 0.8 * smoothstep(0.0, 0.18, p.x) + veins * 0.6 + rim * 0.9 + seam * 0.55 + flare * 0.7 * (0.4 + facet) + glint * 1.8 + base * 0.25;
-                col = mix(tint * prism, vec3(1.0), clamp(mid + glint + flare * 0.6 + seam * 0.4 + base * 0.5, 0.0, 1.0));
+                float v = mid * 0.7 * smoothstep(0.0, 0.18, p.x) + veins * 0.45 + rim * 0.45 + seam * 0.3 + flare * 0.15 * facet + glint * 1.8 + base * 0.25 + 0.18 * (1.0 - 0.5 * p.x);
+                col = mix(tint * prism, vec3(1.0), clamp(mid + glint + flare * 0.15 + seam * 0.4 + base * 0.5, 0.0, 1.0));
                 a = clamp(v, 0.0, 1.0) * keep;
             }
         } else {

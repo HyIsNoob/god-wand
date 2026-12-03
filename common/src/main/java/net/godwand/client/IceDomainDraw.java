@@ -693,7 +693,7 @@ final class IceDomainDraw {
                 if (FX != null) {
                     double y0f = y0 / Math.max(1.0, H), y1f = y1 / Math.max(1.0, H);
                     FX.quad(false, p00, p01, p11, p10, IceFx.CRYSTAL, 40 + i, lo, lo, hi, hi, inside * (0.8 + 0.15 * lit), 0, 1, y0f, y1f);
-                    FX.quad(true, p00, p01, p11, p10, IceFx.CRYSTAL, 40 + i, hi, hi, LILY_CORE, LILY_CORE, inside * (0.55 + 0.3 * lit), 0, 1, y0f, y1f);
+                    FX.quad(true, p00, p01, p11, p10, IceFx.CRYSTAL, 40 + i, hi, hi, LILY_CORE, LILY_CORE, inside * (0.16 + 0.1 * lit), 0, 1, y0f, y1f);
                 }
             }
         }
@@ -706,26 +706,38 @@ final class IceDomainDraw {
                 petal(base, UPRIGHT, az, (9.0 + 5.0 * hash01(k, 173)) * leaf, 1.5 * leaf, 0.55, 1.0, 0.85 * Math.max(inside, 0.6), 0.6, 20 + k);
             }
         }
-        if (c.glow()) {
-            for (int i = 0; i < 260; i++) {
-                double y = H * hash01(i, 81), r = trunkR(y, H, 0) * Math.sqrt(hash01(i, 82)) * 1.05;
-                double a = hash01(i, 83) * TAU + age * 0.04;
-                double tw = Math.abs(Math.sin(age * 0.3 + i * 1.7));
-                Vec3 cy = stemAt(site, nod, Math.min(H, y + (age * 0.2 + i) % 3.0), H);
-                GateDraw.sprite(c, cy.add(Math.cos(a) * r, 0, Math.sin(a) * r), 0.25 + 0.35 * hash01(i, 84), 0.7 * tw, i % 3 == 0 ? ICE_BRIGHT : WHITE, GateAtlas.STAR, i);
-            }
-            if (age > CROWN_BURST) {
-                // Rings of light climbing the stem into the flower: the domain's power flowing up.
-                for (int k = 0; k < 3; k++) {
-                    double y = (age * 0.6 + k * H / 3.0) % Math.max(1.0, H);
-                    double rr = trunkR(y, H, 0) + 0.25;
-                    Vec3 cy = stemAt(site, nod, y, H);
-                    for (int s = 0; s < 18; s++) {
-                        double a0 = s * TAU / 18, a1 = (s + 1) * TAU / 18;
-                        Vec3 p0 = cy.add(Math.cos(a0) * rr, 0, Math.sin(a0) * rr), p1 = cy.add(Math.cos(a1) * rr, 0, Math.sin(a1) * rr);
-                        GateDraw.gradient(c, p0, p1, p1.add(0, 1.2, 0), p0.add(0, 1.2, 0), WHITE, 0.5 * stand, 0.5 * stand, 0, 0);
-                    }
+        if (c.glow() && rise > 0.05) {
+            // The lily holds the domain up: a soft aura breathing round its root and its stem, wide faint rings of it rolling slowly out over
+            // the ice toward the veins, and motes of light drifting out and up from it (owner, 2026-12-03: an aura and the energy that keeps
+            // the barrier, not a neon tube with light running up it).
+            double breath = 0.5 + 0.5 * Math.sin(age * 0.07);
+            Vec3 root = site.add(0, 1.0, 0);
+            if (FX != null) {
+                FX.sprite(root, 9.0 + 2.0 * breath, IceFx.GLOW, 270, LILY_CORE, (0.35 + 0.15 * breath) * stand * inside);
+                FX.sprite(root.add(0, 2.0, 0), 22.0 + 4.0 * breath, IceFx.GLOW, 271, LILY_SKY, (0.16 + 0.08 * breath) * stand);
+                for (int k = 1; k <= 4; k++) {
+                    Vec3 cy = stemAt(site, nod, H * k / 5.0, H);
+                    FX.sprite(cy, trunkR(H * k / 5.0, H, 0) * 3.2, IceFx.GLOW, 272 + k, k % 2 == 0 ? LILY_SKY : LILY_BLUE, (0.08 + 0.04 * breath) * stand * inside);
                 }
+            }
+            for (int k = 0; k < 3; k++) {
+                double ph = (age * 0.006 + k / 3.0) % 1.0;
+                double rr = 4.0 + 46.0 * ph, ra = 0.32 * Math.sin(Math.PI * ph) * stand;
+                int ringSegs = 48;
+                for (int s = 0; s < ringSegs && ra > 0.01; s++) {
+                    double a0 = s * TAU / ringSegs, a1 = (s + 1) * TAU / ringSegs;
+                    Vec3 o0 = site.add(Math.cos(a0) * rr, 0.2, Math.sin(a0) * rr), o1 = site.add(Math.cos(a1) * rr, 0.2, Math.sin(a1) * rr);
+                    Vec3 n0 = site.add(Math.cos(a0) * rr * 0.8, 0.2, Math.sin(a0) * rr * 0.8), n1 = site.add(Math.cos(a1) * rr * 0.8, 0.2, Math.sin(a1) * rr * 0.8);
+                    GateDraw.gradient(c, n0, n1, o1, o0, LILY_SKY, 0, 0, ra, ra);
+                }
+            }
+            for (int i = 0; i < 90; i++) {
+                double ph = (age * (0.004 + 0.004 * hash01(i, 281)) + hash01(i, 282)) % 1.0;
+                double ang = hash01(i, 283) * TAU + ph * 0.8;
+                double rr = 2.0 + 18.0 * ph * (0.5 + hash01(i, 284));
+                Vec3 p = site.add(Math.cos(ang) * rr, 0.6 + ph * (6.0 + 14.0 * hash01(i, 285)), Math.sin(ang) * rr);
+                double tw = 0.5 + 0.5 * Math.sin(age * 0.2 + i * 1.7);
+                GateDraw.sprite(c, p, 0.3 + 0.3 * hash01(i, 286), Math.sin(Math.PI * ph) * tw * stand, i % 3 == 0 ? LILY_SKY : WHITE, GateAtlas.STAR, i);
             }
         }
         // The flower: a closed bud while the stem rises, bursting open at CROWN_BURST, swaying very slowly once in bloom.
@@ -915,7 +927,7 @@ final class IceDomainDraw {
     /** The lily gradient at {@code t}: 0 heart (white-cyan) .. 1 edge and tip (violet). */
     /** Where on the lily gradient a point of a petal sits: {@code s} along (0 heart, 1 tip), {@code e} across (0 midrib, 1 edge). */
     static double petalTone(double s, double e) {
-        return 0.25 + 0.5 * s + 0.25 * Math.pow(s, 3) + 0.2 * e * e - 0.25 * Math.exp(-s * 6.0);
+        return 0.25 + 0.5 * s + 0.25 * Math.pow(s, 3) - 0.25 * Math.exp(-s * 6.0) - 0.18 * e * e * (1.0 - s);
     }
 
     static int lily(double t) {
