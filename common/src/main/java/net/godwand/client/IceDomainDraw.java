@@ -683,6 +683,136 @@ final class IceDomainDraw {
         return top.add(Math.cos(a) * u * Rc, y, Math.sin(a) * u * Rc);
     }
 
+    // ---------------------------------------------------------------- 5b. the ice sheet: the whole frozen ground
+
+    /** Smooth value noise, about 0..1. */
+    static double vnoise(double x, double z) {
+        int ix = (int) Math.floor(x), iz = (int) Math.floor(z);
+        double fx = x - ix, fz = z - iz;
+        fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
+        double a = hash01(ix, iz * 7919), b = hash01(ix + 1, iz * 7919), c = hash01(ix, (iz + 1) * 7919), d = hash01(ix + 1, (iz + 1) * 7919);
+        return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz;
+    }
+
+    private static int mix(int a, int b, double t) {
+        t = clamp01(t);
+        int r = (int) (((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * t);
+        int g = (int) (((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * t);
+        int bl = (int) ((a & 255) + ((b & 255) - (a & 255)) * t);
+        return r << 16 | g << 8 | bl;
+    }
+
+    /** The colour of the ice at a point: wide patches from deep blue to pale cyan, as a frozen lake seen at night. */
+    static int iceColour(double x, double z) {
+        double n = 0.65 * vnoise(x / 15.0, z / 15.0) + 0.35 * vnoise(x / 5.0 + 31, z / 5.0 - 17);
+        // Mostly deep blue; pale only in a few patches, so the light in it reads instead of a white glare.
+        if (n < 0.55) return mix(ICE_DEEP, ICE_EDGE, n / 0.55);
+        if (n < 0.8) return mix(ICE_EDGE, ICE_CYAN, (n - 0.55) / 0.25);
+        return mix(ICE_CYAN, ICE_BRIGHT, (n - 0.8) / 0.2);
+    }
+
+    /**
+     * The frozen ground over the whole domain: thick ice in patches of colour over the snow, light glowing up from inside it, frost ferns
+     * near the camera, ice walls down every step. Tiles are 1 block near {@code cam}, 2 and 4 further out. Built into its own record now
+     * and then (the renderer replays it every frame), so the ground costs almost nothing per frame.
+     */
+    static void emitIceSheet(GateDraw.Ctx c, IceDomainCinematic.CastState s, double age, double front, Ground g, Vec3 cam) {
+        if (age < WAVE_START) return;
+        Vec3 site = s.castSite();
+        double radius = s.radiusBlocks(), R = Math.min(radius, front);
+        if (R < 1.0) return;
+        int x0 = (int) Math.floor((site.x - R) / 4.0) * 4, z0 = (int) Math.floor((site.z - R) / 4.0) * 4;
+        for (int bx = x0; bx <= site.x + R; bx += 4) {
+            for (int bz = z0; bz <= site.z + R; bz += 4) {
+                double dCam = Math.hypot(bx + 2 - cam.x, bz + 2 - cam.z);
+                if (dCam > FIELD_RANGE) continue;
+                int size = dCam < 28 ? 1 : dCam < 64 ? 2 : 4;
+                for (int sx = 0; sx < 4; sx += size) {
+                    for (int sz = 0; sz < 4; sz += size) {
+                        int tx = bx + sx, tz = bz + sz;
+                        double mx = tx + size / 2.0, mz = tz + size / 2.0;
+                        double dist = Math.hypot(mx - site.x, mz - site.z);
+                        if (dist > R) continue;
+                        double life = smooth((age - IceDomainSequence.waveArrival(dist, radius)) / 5.0);
+                        if (life <= 0) continue;
+                        double y = groundY(g, mx, mz, Double.NaN);
+                        if (Double.isNaN(y)) continue;
+                        iceTile(c, g, tx, tz, size, y + 0.035, life);
+                    }
+                }
+            }
+        }
+        // Frost ferns grown across the ice near the camera (ref 02).
+        if (c.glow()) {
+            int cell = 7, reach = 72;
+            int cx0 = (int) Math.floor((cam.x - reach) / cell), cz0 = (int) Math.floor((cam.z - reach) / cell);
+            for (int ix = cx0; ix <= cx0 + 2 * reach / cell; ix++) {
+                for (int iz = cz0; iz <= cz0 + 2 * reach / cell; iz++) {
+                    if (hash01(ix * 131 + iz, 191) > 0.6) continue;
+                    double ox = ix * cell + cell * hash01(ix, iz + 192), oz = iz * cell + cell * hash01(ix + 193, iz);
+                    double dist = Math.hypot(ox - site.x, oz - site.z);
+                    if (dist > R - 2 || Math.hypot(ox - cam.x, oz - cam.z) > reach) continue;
+                    double life = smooth((age - IceDomainSequence.waveArrival(dist, radius) - 4.0) / 10.0);
+                    if (life <= 0) continue;
+                    fern(c, g, new Vec3(ox, 0, oz), hash01(ix, iz * 3 + 194) * TAU, (3.0 + 4.0 * hash01(iz, ix + 195)) * life, 2, 0.45 * life, site.y);
+                }
+            }
+        }
+        syncQuads(c);
+    }
+
+    private static void iceTile(GateDraw.Ctx c, Ground g, int tx, int tz, int size, double y, double life) {
+        Vec3 a = new Vec3(tx, y, tz), b = new Vec3(tx + size, y, tz), d = new Vec3(tx + size, y, tz + size), e = new Vec3(tx, y, tz + size);
+        if (c.body()) {
+            double al = 0.72 * life;
+            GateDraw.shaded(c, new Vec3[]{a, b, d, e}, new int[]{iceColour(tx, tz), iceColour(tx + size, tz), iceColour(tx + size, tz + size), iceColour(tx, tz + size)},
+                    new double[]{al, al, al, al}, null, 0, 1, 0, 1);
+            // Walls of ice down every step, so no white snow edge shows.
+            if (size == 1) {
+                int[][] nb = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+                for (int[] o : nb) {
+                    double ny = groundY(g, tx + 0.5 + o[0], tz + 0.5 + o[1], Double.NaN);
+                    if (Double.isNaN(ny) || ny > y - 0.3) continue;
+                    double lo = Math.max(ny, y - 6.0);
+                    Vec3 p0, p1;
+                    if (o[0] != 0) { p0 = new Vec3(o[0] > 0 ? tx + 1.01 : tx - 0.01, 0, tz); p1 = new Vec3(p0.x, 0, tz + 1); }
+                    else { p0 = new Vec3(tx, 0, o[1] > 0 ? tz + 1.01 : tz - 0.01); p1 = new Vec3(tx + 1, 0, p0.z); }
+                    GateDraw.shaded(c, new Vec3[]{p0.add(0, y, 0), p1.add(0, y, 0), p1.add(0, lo, 0), p0.add(0, lo, 0)},
+                            new int[]{ICE_CYAN, ICE_CYAN, ICE_DEEP, ICE_DEEP}, new double[]{0.85 * life, 0.85 * life, 0.7 * life, 0.7 * life}, null, 0, 1, 0, 1);
+                }
+            }
+        }
+        if (c.glow()) {
+            // Light from inside the ice, strongest in the pale patches (per corner, so it flows across blocks).
+            GateDraw.gradient(c, a, b, d, e, ICE_CYAN, innerGlow(tx, tz) * life, innerGlow(tx + size, tz) * life,
+                    innerGlow(tx + size, tz + size) * life, innerGlow(tx, tz + size) * life);
+        }
+    }
+
+    private static double innerGlow(double x, double z) {
+        double n = vnoise(x / 9.0 + 7, z / 9.0 - 3);
+        return 0.02 + 0.12 * n * n * n;
+    }
+
+    /** A frost fern lying on the ground: a stem with side fronds, recursing {@code depth} times. */
+    private static void fern(GateDraw.Ctx c, Ground g, Vec3 o, double angle, double len, int depth, double alpha, double fallbackY) {
+        if (len < 0.4 || alpha < 0.03) return;
+        int segs = 4;
+        Vec3 p = lift(g, o, fallbackY, 0.07);
+        double a = angle;
+        for (int i = 0; i < segs; i++) {
+            a += (hash01((int) (o.x * 13 + i), (int) (o.z * 7 + depth)) - 0.5) * 0.35;
+            Vec3 q = lift(g, new Vec3(p.x + Math.cos(a) * len / segs, 0, p.z + Math.sin(a) * len / segs), fallbackY, 0.07);
+            double w = 0.05 + 0.025 * depth;
+            ribbon(c, p, q, w, WHITE, alpha * (1.0 - 0.15 * i), alpha * (1.0 - 0.15 * (i + 1)));
+            if (depth > 0) {
+                fern(c, g, q, a + 0.85, len * 0.42 * (1.0 - 0.18 * i), depth - 1, alpha * 0.8, fallbackY);
+                fern(c, g, q, a - 0.85, len * 0.42 * (1.0 - 0.18 * i), depth - 1, alpha * 0.8, fallbackY);
+            }
+            p = q;
+        }
+    }
+
     // ---------------------------------------------------------------- 6. near the camera: glaze, icicles, sparkle
 
     static void emitNearGlaze(GateDraw.Ctx c, IceDomainCinematic.CastState s, double age, double front, Ground g) {
@@ -698,6 +828,7 @@ final class IceDomainDraw {
             }
         }
         double rangeSq = NEAR_GLAZE_RANGE * NEAR_GLAZE_RANGE;
+        Vec3 light = age >= CROWN_BURST ? site.add(0, COLUMN_HEIGHT + 4.0, 0) : c.eye.add(-60.0, 90.0, -40.0);
         for (int dx = -n; dx <= n; dx++) {
             for (int dz = -n; dz <= n; dz++) {
                 double d2 = dx * dx + dz * dz;
@@ -711,16 +842,13 @@ final class IceDomainDraw {
                 double y = h[idx];
                 if (Double.isNaN(y)) continue;
                 double near = 1.0 - smooth((Math.sqrt(d2) - NEAR_GLAZE_RANGE * 0.7) / (NEAR_GLAZE_RANGE * 0.3));
-                double gloss = 0.5 + 0.5 * hash01(x * 31 + z, 121);
                 Vec3 a = new Vec3(x, y + 0.03, z), b = new Vec3(x + 1, y + 0.03, z), d = new Vec3(x + 1, y + 0.03, z + 1), e = new Vec3(x, y + 0.03, z + 1);
-                if (c.body()) {
-                    // A glossy streak across each block (bright corner to deep corner) reads as polished ice over the snow.
-                    GateDraw.shaded(c, new Vec3[]{a, b, d, e}, new int[]{WHITE, ICE_CYAN, ICE_BRIGHT, ICE_EDGE},
-                            new double[]{0.55 * gloss * life * near, 0.34 * life * near, 0.48 * gloss * life * near, 0.3 * life * near}, null, 0, 1, 0, 1);
-                }
                 if (c.glow()) {
-                    double gk = age < CUTSCENE_TICKS ? 1.0 : 0.55;
-                    GateDraw.gradient(c, a, b, d, e, ICE_CYAN, 0.10 * gk * life * near, 0.05 * gk * life * near, 0.12 * gk * life * near, 0.08 * gk * life * near);
+                    // Polished ice: the tree's light (or the night sky before it stands) mirrored in the sheet, sliding as the camera moves.
+                    // Worked out per corner so the reflection runs smoothly across blocks.
+                    double m = life * near;
+                    double ka = sheen(c.eye, light, a) * m, kb = sheen(c.eye, light, b) * m, kd = sheen(c.eye, light, d) * m, ke = sheen(c.eye, light, e) * m;
+                    if (ka + kb + kd + ke > 0.02) GateDraw.gradient(c, a, b, d, e, ICE_BRIGHT, ka, kb, kd, ke);
                     double sp = hash01(x * 57 + z * 13, 122);
                     if (sp < 0.14) {
                         double tw = Math.max(0, Math.sin(age * (0.18 + sp) + x * 1.3 + z * 0.7));
@@ -743,6 +871,18 @@ final class IceDomainDraw {
                 }
             }
         }
+        syncQuads(c);
+    }
+
+    /** How much of {@code light} a flat mirror at {@code p} sends to {@code eye}: a soft highlight plus a little sheen at grazing angles. */
+    static double sheen(Vec3 eye, Vec3 light, Vec3 p) {
+        double vx = p.x - eye.x, vy = p.y - eye.y, vz = p.z - eye.z;
+        double vl = Math.sqrt(vx * vx + vy * vy + vz * vz) + 1e-6;
+        double lx = light.x - p.x, ly = light.y - p.y, lz = light.z - p.z;
+        double ll = Math.sqrt(lx * lx + ly * ly + lz * lz) + 1e-6;
+        double spec = Math.pow(Math.max(0.0, (vx * lx - vy * ly + vz * lz) / (vl * ll)), 10.0);
+        double fres = Math.pow(1.0 - Math.abs(vy / vl), 5.0);
+        return 0.45 * spec + 0.15 * fres;
     }
 
     /** Glitter drifting down around the camera inside the domain. */

@@ -84,4 +84,36 @@ class IceDomainDrawTest {
         IceDomainDraw.emitShatter(shatterCtx, new IceDomainDraw.ShatterState(new Vec3(0, 65, 0), 5.0));
         assertTrue(shatterCtx.rec.quads[0] + shatterCtx.rec.quads[1] >= 16, "Shatter burst must emit shards and glitter");
     }
+
+    @Test
+    void iceSheetCoversTheDomainWithinBudget() {
+        IceDomainDraw.Ground flat = (x, z) -> 64.0;
+        Vec3 site = new Vec3(0, 64, 0);
+        for (int radius : new int[]{96, 160}) {
+            var state = new IceDomainCinematic.CastState(1, 100L, site, site, 0f, radius, 1200, 300, -1L);
+            GateDraw.Ctx ctx = testCtx(new Vec3(0, 664, 0));
+            IceDomainDraw.emitIceSheet(ctx, state, 400.0, radius, flat, new Vec3(10, 66, 10));
+            assertTrue(ctx.rec.quads[0] > 1000, "sheet body at r=" + radius + ": " + ctx.rec.quads[0]);
+            assertTrue(ctx.rec.quads[0] <= IceDomainRenderer.QUAD_BUDGET && ctx.rec.quads[1] <= IceDomainRenderer.QUAD_BUDGET,
+                    "sheet budget at r=" + radius + ": " + ctx.rec.quads[0] + "/" + ctx.rec.quads[1]);
+        }
+        // Before the wave nothing is frozen.
+        var state = new IceDomainCinematic.CastState(1, 100L, site, site, 0f, 96, 1200, 300, -1L);
+        GateDraw.Ctx ctx = testCtx(new Vec3(0, 664, 0));
+        IceDomainDraw.emitIceSheet(ctx, state, 10.0, 96, flat, new Vec3(10, 66, 10));
+        assertEquals(0, ctx.rec.quads[0] + ctx.rec.quads[1]);
+    }
+
+    @Test
+    void sheenPeaksAtTheMirrorPointAndStaysSoft() {
+        Vec3 eye = new Vec3(0, 66, 0), light = new Vec3(20, 110, 0);
+        // The mirror point of the light seen from the eye on the plane y = 64 is at x = 20 * 2 / (2 + 46) ~ 0.83.
+        double atMirror = IceDomainDraw.sheen(eye, light, new Vec3(0.83, 64, 0));
+        double aside = IceDomainDraw.sheen(eye, light, new Vec3(0.83, 64, 6));
+        assertTrue(atMirror > aside, atMirror + " vs " + aside);
+        for (int x = -30; x <= 30; x++) {
+            double k = IceDomainDraw.sheen(eye, light, new Vec3(x, 64, 3));
+            assertTrue(k >= 0 && k <= 0.6, "sheen out of range at x=" + x + ": " + k);
+        }
+    }
 }

@@ -27,6 +27,16 @@ public final class IceDomainRenderer {
 
     static final int QUAD_BUDGET = SilentGateRenderer.QUAD_BUDGET;
     private static final List<GateDraw.Record> RECORDS = new ArrayList<>();
+
+    /** One cast's ice sheet: built from {@code eye} (high above, so nothing in it is faded or pulled), replayed shifted to the camera. */
+    private static final class Sheet {
+        final GateDraw.Record rec = new GateDraw.Record();
+        Vec3 eye = Vec3.ZERO, cam = Vec3.ZERO;
+        double builtAge = -1e9;
+        long key = Long.MIN_VALUE;
+    }
+    private static final java.util.Map<Integer, Sheet> SHEETS = new java.util.HashMap<>();
+    private static final List<Sheet> LIVE_SHEETS = new ArrayList<>();
     private static int lastQuadCount;
 
     private record Deferred(Matrix4f pose, Matrix4f modelView, Matrix4f projection, Camera camera, float partial) {}
@@ -94,7 +104,8 @@ public final class IceDomainRenderer {
         var cursor = new net.minecraft.core.BlockPos.MutableBlockPos();
         IceDomainDraw.Ground ground = (x, z) -> {
             int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
-            int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+            // MOTION_BLOCKING: the client keeps only the heightmaps the server sends (this one and WORLD_SURFACE).
+            int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
             if (gy <= level.getMinBuildHeight()) return Double.NaN;
             // The frost's snow layers sit on top (or are counted by the heightmap): stand on the snow, not under or over it.
             for (int y = gy - 1; y <= gy; y++) {
@@ -110,6 +121,7 @@ public final class IceDomainRenderer {
         while (RECORDS.size() < sceneCount) RECORDS.add(new GateDraw.Record());
 
         int totalQuads = 0;
+        LIVE_SHEETS.clear();
         if (casts.isEmpty()) {
             // Standalone frozen shells / shatter bursts remaining after domain ended
             GateDraw.Record rec = RECORDS.get(0);
@@ -129,6 +141,28 @@ public final class IceDomainRenderer {
                 IceDomainCinematic.CastState c = casts.get(i);
                 double age = now - c.startedAt();
                 double endAge = c.endedAt() < 0 ? -1.0 : now - c.endedAt();
+                Sheet sheet = SHEETS.computeIfAbsent(c.casterId(), k -> new Sheet());
+                boolean changing = (age >= IceDomainSequence.WAVE_START && age <= IceDomainSequence.WAVE_END + 8) || endAge >= 0;
+                if (sheet.key != c.startedAt() || age - sheet.builtAge >= (changing ? 3 : 20) || sheet.cam.distanceToSqr(eye) > 24 * 24) {
+                    sheet.key = c.startedAt();
+                    sheet.builtAge = age;
+                    sheet.cam = eye;
+                    sheet.eye = eye.add(0, 600, 0);
+                    sheet.rec.clear();
+                    GateDraw.Ctx sc = new GateDraw.Ctx();
+                    sc.eye = sheet.eye;
+                    sc.rec = sheet.rec;
+                    double far = GateDraw.farPlane;
+                    GateDraw.farPlane = Double.MAX_VALUE;
+                    try {
+                        double front = endAge < 0 ? c.radiusBlocks() : IceDomainSequence.thawFront(endAge, c.radiusBlocks());
+                        IceDomainDraw.emitIceSheet(sc, c, age, front, ground, eye);
+                    } finally {
+                        GateDraw.farPlane = far;
+                    }
+                }
+                LIVE_SHEETS.add(sheet);
+                totalQuads += sheet.rec.quads[0] + sheet.rec.quads[1];
                 GateDraw.Record rec = RECORDS.get(i);
                 rec.clear();
                 GateDraw.Ctx ctx = new GateDraw.Ctx();
@@ -154,6 +188,11 @@ public final class IceDomainRenderer {
             GateDraw.premultiplied = false;
             GateAtlas.bind();
             RenderSystem.defaultBlendFunc();
+            for (Sheet s : LIVE_SHEETS) {
+                BufferBuilder b = begin();
+                s.rec.replay(0, b, shifted(pose, s.eye, eye));
+                draw(b);
+            }
             for (int i = 0; i < sceneCount; i++) {
                 BufferBuilder b = begin();
                 RECORDS.get(i).replay(0, b, pose.last().pose());
@@ -163,6 +202,11 @@ public final class IceDomainRenderer {
             GateDraw.premultiplied = true;
             GateAtlas.bindGlow();
             RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
+            for (Sheet s : LIVE_SHEETS) {
+                BufferBuilder b = begin();
+                s.rec.replay(1, b, shifted(pose, s.eye, eye));
+                draw(b);
+            }
             for (int i = 0; i < sceneCount; i++) {
                 BufferBuilder b = begin();
                 RECORDS.get(i).replay(1, b, pose.last().pose());
@@ -250,6 +294,11 @@ public final class IceDomainRenderer {
         bloom = new float[]{strength, seen ? (float) burst : 0f, cx, cy, partial, seen ? (float) warp : 0f, (float) warpRadius, (float) (age / 20.0)};
     }
 
+    /** The pose for a record built relative to {@code builtEye}, seen from {@code eye}. */
+    private static Matrix4f shifted(PoseStack pose, Vec3 builtEye, Vec3 eye) {
+        return new Matrix4f(pose.last().pose()).translate((float) (builtEye.x - eye.x), (float) (builtEye.y - eye.y), (float) (builtEye.z - eye.z));
+    }
+
     private static BufferBuilder begin() {
         return Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
     }
@@ -263,5 +312,7 @@ public final class IceDomainRenderer {
         deferred = null;
         bloom = null;
         lastQuadCount = 0;
+        SHEETS.clear();
+        LIVE_SHEETS.clear();
     }
 }
