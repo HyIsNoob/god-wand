@@ -4,7 +4,7 @@
 
 ### New & Improved
 
-- **Companion Sword Rain & Silent Gate Parity:** Companions using God Wand (such as Touhou Little Maid when terrain damage is enabled in addon settings) now unleash full player-scale **Sword Rain** destruction — rain craters, the main **開天** crater + 160-block fissure + ground scorching, and both flank blades with damage and craters — using the server's time-budgeted carving queue.
+- **Companion Sword Rain & Silent Gate Parity:** Companions using God Wand (such as [God Wand: Touhou Little Maid Compat](https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat) when terrain damage is enabled in addon settings) now unleash full player-scale **Sword Rain** destruction — rain craters, the main **開天** crater + 160-block fissure + ground scorching, and both flank blades with damage and craters — using the server's time-budgeted carving queue.
 - **Full Silent Gate Companion Barrages:** Companion casts of **Silent Gate** now match the configured barrage duration and full crater radius via the budgeted crater queue.
 
 ### Fixed
