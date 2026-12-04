@@ -807,7 +807,7 @@ final class IceDomainDraw {
         }
         // The eye of the vortex, and luminous threads winding into it along the arms.
         if (c.glow()) {
-            double drain = age < CROWN_BURST ? smooth((age - DRAIN_START) / 30.0) : 0.5, st = stir(age);
+            double drain = age < CROWN_BURST ? smooth((age - DRAIN_START) / 20.0) : 0.5, st = stir(age);
             Vec3 eyeP = ctr.add(0, -6, 0);
             if (FX != null) FX.sprite(eyeP, 26.0 + 10.0 * drain, IceFx.GLOW, 330, CRYS_PALE, (0.22 + 0.3 * drain) * on * st);
             GateDraw.halo(c, eyeP, 7.0 + 4.0 * drain, (0.35 + 0.4 * drain) * on * st, WHITE);
@@ -867,9 +867,16 @@ final class IceDomainDraw {
         return 0.2 + 1.6 * easeOut(b / 10.0) - 0.8 * smooth((b - 10.0) / 110.0);
     }
 
+    /** How far the blue point of light has flown from the bud toward the lens, 0..1, over the last ticks before the bloom (owner,
+     *  2026-12-04: the point moves, then a bright impact frame cuts to the flower opening). */
+    static double dotFlight(double age) {
+        double m = age < CROWN_BURST ? smooth((age - CROWN_BURST + 7.0) / 7.0) : 0.0;
+        return 0.85 * m * m;
+    }
+
     /** 1 while the world moves, 0 in the beat of stillness between the end of the drain and the bloom (owner, 2026-12-04). */
     static double stir(double age) {
-        return age < CROWN_BURST ? 1.0 - smooth((age - DRAIN_END + 6.0) / 10.0) : smooth((age - CROWN_BURST) / 4.0);
+        return age < CROWN_BURST ? 1.0 - smooth((age - DRAIN_END + 4.0) / 6.0) : smooth((age - CROWN_BURST) / 4.0);
     }
 
     /** How far the vortex has turned at its eye by cutscene tick {@code age}: slow, and winding up while the lily drains the world. */
@@ -1086,13 +1093,15 @@ final class IceDomainDraw {
                 GateDraw.halo(c, heart, (3.0 + 7.0 * gather) * beat, 0.95 * gather * stand, WHITE);
                 GateDraw.halo(c, heart, (8.0 + 14.0 * gather) * beat, 0.35 * gather * stand, ICE_CYAN);
                 if (hk > 0.01) {
-                    double throb = 1.0 + 0.12 * Math.sin(age * 0.7);
+                    double throb = (1.0 + 0.12 * Math.sin(age * 0.7)) * (1.0 - 0.6 * dotFlight(age) / 0.85);
+                    heart = heart.lerp(c.eye, dotFlight(age));
                     GateDraw.halo(c, heart, (1.0 + 1.4 * hk) * throb + 4.0 * flare, hk * stand, WHITE);
                     GateDraw.halo(c, heart, (5.0 + 9.0 * hk) * throb + 22.0 * flare, (0.95 * hk + 0.3 * flare) * stand, LILY_BLUE);
                     GateDraw.halo(c, heart, (3.0 + 4.0 * hk) * throb, 0.9 * hk * stand, LILY_SKY);
                     GateDraw.halo(c, heart, 18.0 * hk + 40.0 * flare, (0.3 * hk + 0.5 * flare) * stand, ICE_CYAN);
                     if (FX != null) FX.sprite(heart, (8.0 + 10.0 * hk) * throb + 30.0 * flare, IceFx.GLOW, 321, LILY_SKY, (0.6 * hk + 0.4 * flare) * stand);
                 }
+                heart = top.add(head.axis().scale(3.0));
                 if (FX != null) FX.sprite(heart, (10.0 + 18.0 * gather) * beat, IceFx.GLOW, 320, CRYS_PALE, 0.5 * gather * stand);
                 // Light streaming in to it from all round, faster as it fills.
                 for (int i = 0; i < 36; i++) {
@@ -1105,9 +1114,12 @@ final class IceDomainDraw {
                 }
                 // The world drained (owner, 2026-12-04): light lifting off the land all round, far past the domain, and flowing in long
                 // swirling curves up into the heart; more and faster as it fills.
-                double drain = smooth((age - DRAIN_START + 6) / 30.0) * (1.0 - smooth((age - DRAIN_END + 8.0) / 10.0)) * stand;   // spent by DRAIN_END
+                // It starts as the bud closes and draws ever faster (owner, 2026-12-04): the flow's clock runs at 1.3x, rising to 3.9x by DRAIN_END.
+                double drain = smooth((age - DRAIN_START + 4) / 14.0) * (1.0 - smooth((age - DRAIN_END + 8.0) / 10.0)) * stand;   // spent by DRAIN_END
+                double du = clamp01((age - DRAIN_START) / (double) (DRAIN_END - DRAIN_START));
+                double flow = 1.3 * (age + 2.0 / 3.0 * (DRAIN_END - DRAIN_START) * du * du * du);   // the integral of 1.3 * (1 + 2u^2)
                 for (int i = 0; i < 72 && drain > 0.01; i++) {
-                    double ph = (age * (0.012 + 0.01 * hash01(i, 361)) * (1.0 + gather) + hash01(i, 362)) % 1.0;
+                    double ph = (flow * (0.012 + 0.01 * hash01(i, 361)) + hash01(i, 362)) % 1.0;
                     double az = hash01(i, 363) * TAU, far = 40.0 + 90.0 * hash01(i, 364);
                     double px = site.x + Math.cos(az) * far, pz = site.z + Math.sin(az) * far;
                     Vec3 p0 = new Vec3(px, groundY(g, px, pz, site.y) + 0.4, pz);

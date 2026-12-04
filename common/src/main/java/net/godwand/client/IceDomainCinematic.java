@@ -134,10 +134,10 @@ public final class IceDomainCinematic {
      * the camera kept its pace through the quiet): eased down over 10 ticks from just before DRAIN_END, held slow until CROWN_BURST.
      */
     static double hushTime(double t) {
-        double from = DRAIN_END - 8.0, u = (Math.min(t, CROWN_BURST) - from) / 10.0;
+        double from = DRAIN_END - 4.0, u = (Math.min(t, CROWN_BURST) - from) / 6.0;
         if (u <= 0.0) return t;
         double area = u <= 1.0 ? u * u * u - u * u * u * u / 2.0 : 0.5 + (u - 1.0);   // the integral of smoothstep
-        return t - 0.75 * 10.0 * area;
+        return t - 0.75 * 6.0 * area;
     }
 
     /** Radius the frost wave has reached at cutscene tick {@code t}. */
@@ -297,8 +297,9 @@ public final class IceDomainCinematic {
     static double[] impact(double age) {
         double ink = 0, white = 0;
         double d = age - CROWN_BURST;
-        if (d >= 0 && d < 2) ink = d < 1 ? 1 : 2;
-        else if (d >= 2) white = 0.3 * Math.exp(-(d - 2) / 2.5);
+        // A bright impact frame as the point of light hits the lens (owner, 2026-12-04): black on white, then white burning off onto the flower.
+        if (d >= 0 && d < 1) ink = 2;
+        else if (d >= 1) white = 0.7 * Math.exp(-(d - 1) / 3.0);
         double p = age - 3;
         if (p >= 0) white = Math.max(white, 0.14 * Math.exp(-p / 2.0));
         double e = age - ENERGY_DOWN;
