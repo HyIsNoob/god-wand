@@ -129,16 +129,6 @@ public final class IceDomainCinematic {
         return IceDomainDraw.stemAt(g.a(), nod, H, H).add(IceDomainDraw.flowerFrame(nod).axis().scale(4.0));
     }
 
-    /** Round the whole domain, slowly, the lily in the middle and the frost mist rolling over the ice under the camera. */
-    private static AtomicCinematic.Pose wide(Rig g, double u) {
-        double R = g.s().radiusBlocks();
-        // Eased in, then an even glide: it never stops still.
-        double k = u < 0.2 ? 0.5 * u * u / 0.2 : u - 0.1;
-        double ang = 2.0 + 1.5 * k;
-        double rr = R * (0.82 - 0.16 * u), h = R * (0.3 - 0.06 * u);
-        return lookAt(g.a().add(heading(g, ang).scale(rr)).add(0, h, 0), g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * 0.5, 0));
-    }
-
     /**
      * Storyboard (owner, 2026-12-03: "đạo diễn lại"): several shots, smooth where neighbours meet, cut where they are far apart, with shakes
      * and an impact frame on the bloom. {@code glide} > 0: the first ticks of the shot blend in from where the last one ended.
@@ -174,37 +164,59 @@ public final class IceDomainCinematic {
                 double d = 30.0 + 30.0 * (1.0 - Math.exp(-b / 6.0)) + 0.3 * b;
                 return lookAt(core.add(view.scale(d)), core.add(0, -4.0, 0));
             }),
-            // 5. The power gathers in the flower's heart (the camera pushing in on it), then drops down the stem fast, the camera with it.
-            new Cut("S4 the power gathers and drops", SHOT_STARTS[4], SHOT_STARTS[5], 1.0, 0, (g, u, t) -> {
+            // 5. The lily drains the world (owner, 2026-12-04): wide and low across the land, light lifting off it everywhere and flowing up
+            // into the flower, the sky winding into a vortex over it; the camera drifting in and round, never still.
+            new Cut("S4 the world drained", SHOT_STARTS[4], SHOT_STARTS[5], 1.15, 0, (g, u, t) -> {
+                Vec3 nod = IceDomainDraw.nodDir(g.s().yaw()), side = new Vec3(-nod.z, 0, nod.x);
+                double R = Math.max(32.0, g.s().radiusBlocks()), turn = 0.45 + 0.5 * u;
+                Vec3 out = side.scale(Math.cos(turn)).add(nod.scale(-Math.sin(turn)));
+                Vec3 pos = g.a().add(out.scale(R * (0.95 - 0.2 * u))).add(0, 4.0 + 8.0 * u, 0);
+                return lookAt(pos, g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * (0.8 + 0.25 * u), 0));
+            }),
+            // 6. Close on the flower's heart as the power packs into it (the camera pushing in), then down the stem fast with it.
+            new Cut("S5 the power gathers and drops", SHOT_STARTS[5], SHOT_STARTS[6], 1.0, 0, (g, u, t) -> {
                 Vec3 nod = IceDomainDraw.nodDir(g.s().yaw());
                 double H = IceDomainDraw.COLUMN_HEIGHT;
                 double y = H * (1.0 - IceDomainDraw.energyFall(t));
                 Vec3 head = t < ENERGY_DOWN ? flowerCore(g) : IceDomainDraw.stemAt(g.a(), nod, y, H);
-                double push = Mth.clamp((t - SHOT_STARTS[4]) / (double) (ENERGY_DOWN - SHOT_STARTS[4]), 0.0, 1.0);
+                double push = Mth.clamp((t - SHOT_STARTS[5]) / (double) (ENERGY_DOWN - SHOT_STARTS[5]), 0.0, 1.0);
                 Vec3 side = heading(g, 2.0 + 0.35 * u);
-                double dist = 40.0 - 12.0 * ease(push);
+                double dist = 34.0 - 12.0 * ease(push);
                 Vec3 pos = head.add(side.scale(dist)).add(0, 5.0 - 2.0 * push, 0);
                 return lookAt(new Vec3(pos.x, Math.max(g.a().y + 4.0, pos.y), pos.z), head);
             }),
-            // 6. The frost goes out, seen high and far: the whole ring of it spreading, the camera drifting round.
-            new Cut("S5 the spread from on high", SHOT_STARTS[5], SHOT_STARTS[6], 1.1, 0, (g, u, t) -> {
+            // 7. The frost goes out, seen high and far from behind the flower's nod (so its petals lean away and leave the view open).
+            new Cut("S6 the spread from on high", SHOT_STARTS[6], SHOT_STARTS[7], 1.1, 0, (g, u, t) -> {
                 double R = g.s().radiusBlocks();
-                Vec3 pos = g.a().add(heading(g, 0.35 + 0.35 * u).scale(R * (0.95 - 0.1 * u))).add(0, R * (0.75 - 0.08 * u), 0);
-                return lookAt(pos, g.a().add(heading(g, 0.35 + 0.35 * u).scale(R * 0.25)));
+                Vec3 nod = IceDomainDraw.nodDir(g.s().yaw()), side = new Vec3(-nod.z, 0, nod.x);
+                double turn = 0.5 - 0.4 * u;
+                Vec3 dir = nod.scale(-Math.cos(turn)).add(side.scale(Math.sin(turn)));
+                Vec3 pos = g.a().add(dir.scale(R * (1.15 - 0.1 * u))).add(0, R * 0.85 + 20.0 - 4.0 * u, 0);
+                return lookAt(pos, g.a().add(dir.scale(R * 0.15)));
             }),
-            // 7. Cut down to run with the frost: the camera ahead of the wave front, backwards, looking back at it and its wall of mist.
-            new Cut("S6 running with the frost", SHOT_STARTS[6], SHOT_STARTS[7], 1.1, 0, (g, u, t) -> {
+            // 8. Cut down to run with the frost: the camera ahead of the wave front, backwards, looking back at it, spikes thrusting up both sides.
+            new Cut("S7 running with the frost", SHOT_STARTS[7], SHOT_STARTS[8], 1.1, 0, (g, u, t) -> {
                 double lane = IceDomainSequence.laneAngle(Mth.floor(g.a().x), Mth.floor(g.a().z));
                 Vec3 d = new Vec3(Math.cos(lane), 0, Math.sin(lane)), side = new Vec3(-d.z, 0, d.x);
                 double w = wave(g, t);
                 Vec3 pos = g.a().add(d.scale(w + 18.0 - 6.0 * u)).add(side.scale(1.5)).add(0, 5.0 + 3.0 * u, 0);
                 return lookAt(pos, g.a().add(d.scale(Math.max(0.0, w - 8.0))).add(0, 2.5, 0));
             }),
-            // 7. Round the whole domain, the mist rolling over it.
-            new Cut("S7 round the whole domain", SHOT_STARTS[7], SHOT_STARTS[8], 1.2, 0, (g, u, t) -> wide(g, u)),
-            // 9. Home into the caster's eyes.
-            new Cut("S8 home to the eyes", SHOT_STARTS[8], CUTSCENE_TICKS, 1.0, 0, (g, u, t) ->
-                    FugaCinematic.blend(wide(g, 1.0), lookAt(g.eye(), g.eye().add(g.look().scale(10.0))), (float) ease(u)))
+            // 9. Low over the ice, slowly, from far out behind the caster in toward them and into their eyes, one unbroken move (owner, 2026-12-04).
+            new Cut("S8 low over the ice, home", SHOT_STARTS[8], CUTSCENE_TICKS, 1.1, 0, (g, u, t) -> {
+                double R = g.s().radiusBlocks();
+                Vec3 lh = new Vec3(g.look().x, 0, g.look().z);
+                lh = lh.lengthSqr() < 1e-6 ? g.fw() : lh.normalize();
+                Vec3 side = new Vec3(-lh.z, 0, lh.x);
+                Vec3 p0 = g.a().add(lh.scale(-R * 0.6)).add(side.scale(R * 0.45)).add(0, 3.2, 0);
+                Vec3 p1 = g.a().add(lh.scale(-R * 0.32)).add(side.scale(R * 0.12)).add(0, 2.6, 0);
+                Vec3 p2 = g.eye().subtract(lh.scale(7.0)).add(0, 0.5, 0);
+                double k = 0.2 * u + 0.8 * ease(u), m = 1.0 - k;
+                Vec3 pos = p0.scale(m * m * m).add(p1.scale(3 * m * m * k)).add(p2.scale(3 * m * k * k)).add(g.eye().scale(k * k * k));
+                Vec3 lily = g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * 0.45, 0), home = g.eye().add(g.look().scale(10.0));
+                double lk = ease((u - 0.4) / 0.6);
+                return lookAt(pos, lily.scale(1.0 - lk).add(home.scale(lk)));
+            })
     );
 
     private static int cutIndex(double age) {
@@ -506,14 +518,17 @@ public final class IceDomainCinematic {
             if (lastAge < WAVE_END && age >= WAVE_END) GodWandCinematicEngine.addTrauma(0.3f, 12);
             if (age >= WAVE_START && lastAge <= WAVE_END) {
                 Vec3 cam = client.gameRenderer.getMainCamera().getPosition();
-                for (var p : IceDomainSequence.pillars(Mth.floor(mine.castSite.x), Mth.floor(mine.castSite.z), mine.radiusBlocks)) {
+                for (var p : IceDomainSequence.spikes(Mth.floor(mine.castSite.x), Mth.floor(mine.castSite.z), mine.radiusBlocks)) {
                     double at = waveArrival(p.dist(), mine.radiusBlocks);
                     if (lastAge < at && age >= at) {
                         double dist = cam.distanceTo(mine.castSite.add(p.dx(), 0, p.dz()));
-                        if (dist < 50) GodWandCinematicEngine.addTrauma((float) (0.45 * (1.0 - dist / 50.0)), 10);
+                        if (dist < 50) GodWandCinematicEngine.addTrauma((float) (0.5 * (1.0 - dist / 50.0)), 10);
                     }
                 }
             }
+            // The world being drained: a low rumble growing toward the burst.
+            if (age >= SHOT_STARTS[4] && age < ENERGY_DOWN && (int) age % 6 == 0)
+                GodWandCinematicEngine.addTrauma((float) (0.04 + 0.1 * (age - SHOT_STARTS[4]) / (ENERGY_DOWN - SHOT_STARTS[4])), 6);
             if (lastAge < CROWN_BURST && age >= CROWN_BURST) GodWandCinematicEngine.addTrauma(0.9f, 24);
             lastAge = age;
             if (age < CUTSCENE_TICKS && !menuOpen(client)

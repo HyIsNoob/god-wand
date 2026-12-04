@@ -5,20 +5,20 @@ public final class IceDomainSequence {
     private IceDomainSequence() {}
 
     /** Cutscene shot starts (20 ticks/s): 0 the wand planted, 1 the snowflake drawn from above, 2 the stem shoots up, 3 the lily bursts open, 4 its power gathers in the heart and drops down the stem, 5 the spread seen high and far, 6 running with the frost looking back, 7 round the whole domain, 8 home to the eyes. */
-    public static final int[] SHOT_STARTS = {0, 36, 110, 150, 180, 216, 256, 300, 352};
-    public static final int CUTSCENE_TICKS = 380;
+    public static final int[] SHOT_STARTS = {0, 36, 110, 150, 176, 226, 258, 296, 344};
+    public static final int CUTSCENE_TICKS = 424;
 
     /** Frost wave expansion window during the cutscene. */
-    public static final int WAVE_START = 216;
-    public static final int WAVE_END = 300;
+    public static final int WAVE_START = 252;
+    public static final int WAVE_END = 336;
 
     /** Climax beats: ice column rise and spiky crown burst. */
     public static final int COLUMN_START = 110;
     public static final int CROWN_BURST = 150;
     /** The light gathered in the flower's heart starts down the stem; it reaches the root (and the frost goes out) at WAVE_START. */
-    public static final int ENERGY_DOWN = 200;
-    public static final int WORLD_WIDE = 300;
-    public static final int RETURN_START = 352;
+    public static final int ENERGY_DOWN = 238;
+    public static final int WORLD_WIDE = 336;
+    public static final int RETURN_START = 408;
     /** The giant snowflake carves itself into the ground over this window (shot 2). */
     public static final int FLAKE_START = 40;
     public static final int FLAKE_GROWN = 100;
@@ -44,8 +44,11 @@ public final class IceDomainSequence {
     public static final int THAW_FRONT_TICKS = 100;
     public static final int NIGHT_FADE_OUT = THAW_FRONT_TICKS;
 
-    /** An ice pillar bursting up as the frost reaches it: offset from the cast site, height above the ground there, radius, lean. */
-    public record Pillar(double dx, double dz, double height, double radius, double leanX, double leanZ) {
+    /**
+     * An ice spike thrust out of the ground as the frost reaches it, pointing out and up away from the lily (owner, 2026-12-04: sharp points
+     * aimed outward that skewer what stands there): its foot's offset from the cast site, length, base radius and unit direction.
+     */
+    public record Spike(double dx, double dz, double length, double radius, double dirX, double dirY, double dirZ) {
         public double dist() { return Math.hypot(dx, dz); }
     }
 
@@ -58,8 +61,8 @@ public final class IceDomainSequence {
      * The pillars of a domain cast at block (x, z), nearest first: a double row along the lane (alternating sides, so the camera flying
      * down it has them bursting up left and right), and more scattered over the domain (owner, 2026-12-03).
      */
-    public static java.util.List<Pillar> pillars(int x, int z, double radius) {
-        java.util.List<Pillar> out = new java.util.ArrayList<>();
+    public static java.util.List<Spike> spikes(int x, int z, double radius) {
+        java.util.List<Spike> out = new java.util.ArrayList<>();
         double lane = laneAngle(x, z), cl = Math.cos(lane), sl = Math.sin(lane);
         int i = 0;
         for (double d = 22.0; d < radius - 6.0; d += 8.0, i++) {
@@ -71,13 +74,19 @@ public final class IceDomainSequence {
             if (d < 20.0) continue;
             add(out, Math.cos(a) * d, Math.sin(a) * d, x, z, 100 + k);
         }
-        out.sort(java.util.Comparator.comparingDouble(Pillar::dist));
+        out.sort(java.util.Comparator.comparingDouble(Spike::dist));
         return out;
     }
 
-    private static void add(java.util.List<Pillar> out, double dx, double dz, int x, int z, int i) {
-        double d = Math.max(1e-6, Math.hypot(dx, dz)), lean = 0.06 + 0.12 * mixHash(x, z, i, 4);
-        out.add(new Pillar(dx, dz, 14.0 + 12.0 * mixHash(x, z, i, 2), 1.8 + 1.4 * mixHash(x, z, i, 3), dx / d * lean, dz / d * lean));
+    private static void add(java.util.List<Spike> out, double dx, double dz, int x, int z, int i) {
+        double az = Math.atan2(dz, dx) + (mixHash(x, z, i, 4) - 0.5) * 0.6, el = Math.toRadians(34.0 + 22.0 * mixHash(x, z, i, 8));
+        out.add(new Spike(dx, dz, 12.0 + 10.0 * mixHash(x, z, i, 2), 1.3 + 0.9 * mixHash(x, z, i, 3),
+                Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)));
+    }
+
+    /** A spike's length from its foot: longer by what it must pierce first when the foot is under a roof (top above the foot). */
+    public static double spikeLength(Spike s, int top, int footY) {
+        return s.length() + Math.max(0, top - footY) / Math.max(0.3, s.dirY());
     }
 
     private static double mixHash(int x, int z, int i, int salt) {
@@ -86,7 +95,7 @@ public final class IceDomainSequence {
         return (v >>> 11) * 0x1.0p-53;
     }
 
-    /** Where a pillar starts: from the ground beside a house when the top there is a roof well above the cast site, so it pierces it. */
+    /** Where a spike starts: from the ground beside a house when the top there is a roof well above the cast site, so it pierces it. */
     public static int pillarBase(int top, int castY) {
         return top > castY + 3 ? castY - 3 : top - 1;
     }

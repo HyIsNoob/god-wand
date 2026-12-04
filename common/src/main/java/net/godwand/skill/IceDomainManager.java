@@ -137,8 +137,8 @@ public final class IceDomainManager {
         final int weakTicks;
         final int permanentClusters;
         boolean clustersPlaced;
-        final List<IceDomainSequence.Pillar> pillars;
-        int pillarsPlaced;
+        final List<IceDomainSequence.Spike> spikes;
+        int spikesPlaced;
         long diveReadyAt;
         final List<Dive> dives = new ArrayList<>();
         boolean cutsceneDoneNotified;
@@ -150,7 +150,7 @@ public final class IceDomainManager {
             this.started = world.getGameTime();
             this.castSite = player.position();
             this.radiusBlocks = cfg.iceDomainRadiusBlocks;
-            this.pillars = IceDomainSequence.pillars(Mth.floor(castSite.x), Mth.floor(castSite.z), radiusBlocks);
+            this.spikes = IceDomainSequence.spikes(Mth.floor(castSite.x), Mth.floor(castSite.z), radiusBlocks);
             this.domainTicks = cfg.iceDomainTicks;
             this.freezeTicks = cfg.iceFreezeTicks;
             this.nearFreezeBlocks = cfg.iceNearFreezeBlocks;
@@ -366,18 +366,25 @@ public final class IceDomainManager {
             long age = task.age(now);
             if (age < IceDomainSequence.CUTSCENE_TICKS) {
                 pinCaster(task);
+                if (age >= IceDomainSequence.WAVE_START) {
+                    // Ice spikes thrust out where the frost arrives, through whatever stands there, carrying what stood on them up their
+                    // length (before the wave freezes it where it stands).
+                    while (task.spikesPlaced < task.spikes.size()) {
+                        var p = task.spikes.get(task.spikesPlaced);
+                        if (age < IceDomainSequence.waveArrival(p.dist(), task.radiusBlocks)) break;
+                        Vec3 foot = IceFrost.spikeFoot(world, task.castSite, p);
+                        if (foot != null) {
+                            IceFrost.spike(world, foot, p);
+                            impale(task, foot, p);
+                        }
+                        task.spikesPlaced++;
+                    }
+                }
                 if (age >= IceDomainSequence.WAVE_START && age <= IceDomainSequence.WAVE_END + 2) {
                     freezeByWave(task, age);
                 }
                 if (age >= IceDomainSequence.WAVE_START) {
                     frost.reach(world, BlockPos.containing(task.castSite), task.radiusBlocks, age, task.caster.getUUID());
-                    // Ice pillars burst up where the frost arrives, through whatever stands there.
-                    while (task.pillarsPlaced < task.pillars.size()) {
-                        var p = task.pillars.get(task.pillarsPlaced);
-                        if (age < IceDomainSequence.waveArrival(p.dist(), task.radiusBlocks)) break;
-                        IceFrost.pillar(world, task.castSite, p);
-                        task.pillarsPlaced++;
-                    }
                 }
                 if (!task.clustersPlaced && age >= IceDomainSequence.CROWN_BURST) {
                     task.clustersPlaced = true;
@@ -448,6 +455,26 @@ public final class IceDomainManager {
             task.caster.connection.teleport(task.castSite.x, task.castSite.y, task.castSite.z,
                     task.caster.getYRot(), task.caster.getXRot());
         }
+    }
+
+    /** What stands at a spike's foot is struck and carried up onto it, held frozen high on its length. */
+    private static void impale(Task task, Vec3 foot, IceDomainSequence.Spike p) {
+        var source = task.world.damageSources().indirectMagic(task.caster, task.caster);
+        float damage = GodWandConfig.SERVER.iceDiveDamage * GodWandConfig.SERVER.damageMultiplier;
+        Vec3 dir = new Vec3(p.dirX(), p.dirY(), p.dirZ());
+        List<Integer> newlyFrozen = new ArrayList<>();
+        int n = 0;
+        for (LivingEntity e : task.world.getEntitiesOfClass(LivingEntity.class, new AABB(foot, foot).inflate(3.5, 4.0, 3.5),
+                e -> eligible(e, task.caster) && !frozen(e))) {
+            if (Math.hypot(e.getX() - foot.x, e.getZ() - foot.z) > 3.0 + e.getBbWidth() * 0.5) continue;
+            SpellDamage.hurt(e, source, damage);
+            if (!e.isAlive() || e.isRemoved()) continue;
+            Vec3 at = foot.add(dir.scale(p.length() * (0.6 + 0.08 * n++))).subtract(0, e.getBbHeight() * 0.5, 0);
+            if (e instanceof ServerPlayer sp) sp.connection.teleport(at.x, at.y, at.z, sp.getYRot(), sp.getXRot());
+            else e.teleportTo(at.x, at.y, at.z);
+            if (freezeEntity(e, task)) newlyFrozen.add(e.getId());
+        }
+        broadcastFrozen(task, newlyFrozen);
     }
 
     private static void freezeByWave(Task task, long age) {

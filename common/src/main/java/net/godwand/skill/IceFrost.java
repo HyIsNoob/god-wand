@@ -422,18 +422,41 @@ public final class IceFrost {
         }
     }
 
-    /**
-     * An ice pillar of the spread (owner, 2026-12-03: they burst up through houses and do damage): from the ground (beside a roof, so it
-     * pierces the house) to its height above the top there. Permanent, like the clusters, and like them only when terrain damage is on.
-     */
-    public static void pillar(ServerLevel level, net.minecraft.world.phys.Vec3 castSite, IceDomainSequence.Pillar p) {
-        if (level == null || !GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.iceTerrainDamage)) return;
+    /** Where a spike's foot is (centre of the block): the ground there, or the ground beside a house under a roof. Null while unloaded. */
+    public static net.minecraft.world.phys.Vec3 spikeFoot(ServerLevel level, net.minecraft.world.phys.Vec3 castSite, IceDomainSequence.Spike p) {
+        if (level == null) return null;
         int bx = (int) Math.floor(castSite.x + p.dx()), bz = (int) Math.floor(castSite.z + p.dz());
-        if (level.getChunkSource().getChunkNow(bx >> 4, bz >> 4) == null) return;
+        if (level.getChunkSource().getChunkNow(bx >> 4, bz >> 4) == null) return null;
         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
-        int by = IceDomainSequence.pillarBase(top, (int) Math.floor(castSite.y));
-        int h = top - by + (int) Math.round(p.height());
-        placeSpire(level, bx, by, bz, h, p.radius(), 0.7, p.leanX(), p.leanZ());
+        return new net.minecraft.world.phys.Vec3(bx + 0.5, IceDomainSequence.pillarBase(top, (int) Math.floor(castSite.y)), bz + 0.5);
+    }
+
+    /**
+     * An ice spike of the spread (owner, 2026-12-04): a slanted cone of ice from its foot out along its direction, through whatever is in the
+     * way. Permanent, like the clusters, and like them only when terrain damage is on.
+     */
+    public static void spike(ServerLevel level, net.minecraft.world.phys.Vec3 foot, IceDomainSequence.Spike s) {
+        if (level == null || !GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.iceTerrainDamage)) return;
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(foot.x), (int) Math.floor(foot.z));
+        double len = IceDomainSequence.spikeLength(s, top, (int) Math.floor(foot.y));
+        BlockState blueIce = Blocks.BLUE_ICE.defaultBlockState(), packedIce = Blocks.PACKED_ICE.defaultBlockState(), ice = Blocks.ICE.defaultBlockState();
+        java.util.Set<BlockPos> done = new java.util.HashSet<>();
+        for (double t = -1.0; t <= len; t += 1.0) {
+            double f = Math.max(0.0, t) / len, rad = Math.max(0.45, s.radius() * (1.0 - f));
+            double cx = foot.x + s.dirX() * t, cy = foot.y + s.dirY() * t, cz = foot.z + s.dirZ() * t;
+            int ir = (int) Math.ceil(rad);
+            for (int dx = -ir; dx <= ir; dx++) for (int dy = -ir; dy <= ir; dy++) for (int dz = -ir; dz <= ir; dz++) {
+                double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (d > rad) continue;
+                BlockPos p = BlockPos.containing(cx + dx, cy + dy, cz + dz);
+                if (!done.add(p)) continue;
+                if (!level.isInWorldBounds(p) || level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) == null) continue;
+                if (SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
+                BlockState cur = level.getBlockState(p);
+                if (cur.hasBlockEntity() || cur.getDestroySpeed(level, p) < 0) continue;
+                level.setBlock(p, (f < 0.3 && d < rad * 0.55) ? blueIce : (f > 0.7 || d > rad * 0.72) ? ice : packedIce, FLAGS);
+            }
+        }
     }
 
     private static void placeSpire(ServerLevel level, int bx, int by, int bz, int h, double baseRad, double taper, double leanX, double leanZ) {
