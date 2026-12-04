@@ -184,6 +184,8 @@ public final class IceDomainRenderer {
                 IceDomainDraw.emitScene(ctx, c, age, endAge, i == 0 ? shells : List.of(), i == 0 ? shatters : List.of(), ground,
                         casterPos, IceDomainCinematic.steps(c.casterId(), now));
                 if (i == 0) for (var dive : IceDomainCinematic.dives()) IceDomainDraw.emitDive(ctx, dive, now - dive.startedAt(), ground);
+                double[] aura = IceDomainCinematic.aura(c.casterId(), now);
+                if (aura != null && casterPos != null) IceDomainDraw.emitFrostAura(ctx, casterPos, aura[0], aura[1], ground);
                 totalQuads += rec.quads[0] + rec.quads[1];
             }
         }
@@ -345,7 +347,7 @@ public final class IceDomainRenderer {
         }
 
         // The beat before the bloom (owner, 2026-12-04): the frame darkens and closes in on the bud.
-        double hush = age < IceDomainSequence.CROWN_BURST ? IceDomainDraw.smooth((age - IceDomainSequence.DRAIN_END + 4.0) / 6.0) : 0.0;
+        double hush = age < IceDomainSequence.CROWN_BURST ? IceDomainDraw.smooth((age - IceDomainSequence.DRAIN_END + 8.0) / 12.0) : 0.0;
         if (hush > 0.0) {
             double H = IceDomainDraw.COLUMN_HEIGHT;
             double fl = IceDomainDraw.dotFlight(age);

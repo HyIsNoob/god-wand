@@ -34,7 +34,7 @@ import java.util.*;
  */
 public final class IceDomainProbe implements ClientModInitializer {
     private static final int OX = 5000, OZ = 5000;
-    private static final int[] CUTSCENE_SHOTS = {8, 24, 50, 75, 100, 125, 145, 155, 165, 180, 195, 215, 224, 229, 233, 236, 238, 248, 270, 282, 292, 306, 318, 330, 345, 365, 390, 415, 430, 455, 475, 495};
+    private static final int[] CUTSCENE_SHOTS = {8, 24, 50, 75, 100, 125, 145, 155, 160, 165, 172, 180, 195, 215, 224, 229, 233, 236, 238, 248, 270, 282, 292, 306, 318, 330, 345, 365, 390, 415, 430, 455, 475, 495};
     // The lily nods toward yaw 0 + 0.6 rad (IceDomainDraw.nodDir): stand out on that side, above, to see its face.
     private static final double NX = -Math.sin(0.6), NZ = Math.cos(0.6);
     private static final double[] LILY_CAM = {OX + 0.5 + NX * 52, 46, OZ + 0.5 + NZ * 52};
@@ -42,7 +42,7 @@ public final class IceDomainProbe implements ClientModInitializer {
     private static final float LILY_YAW = (float) Math.toDegrees(Math.atan2(-(LILY_HEAD[0] - LILY_CAM[0]), LILY_HEAD[2] - LILY_CAM[2]));
     private static final float LILY_PITCH = (float) -Math.toDegrees(Math.atan2(LILY_HEAD[1] - LILY_CAM[1],
             Math.hypot(LILY_HEAD[0] - LILY_CAM[0], LILY_HEAD[2] - LILY_CAM[2])));
-    private static final int[] DOMAIN_SHOTS = {10, 30, 55, 85, 100, 118, 135, 160, 190};
+    private static final int[] DOMAIN_SHOTS = {10, 30, 55, 85, 118, 135, 160, 190};
 
     private int ticks, stage, since, clickAt, ground;
     private long cutFpsSum, cutFpsN, domFpsSum, domFpsN;
@@ -293,12 +293,34 @@ public final class IceDomainProbe implements ClientModInitializer {
                     var p = server.getPlayerList().getPlayer(c.player.getUUID());
                     p.getAbilities().flying = false;
                     p.onUpdateAbilities();
-                    p.connection.teleport(OX + 0.5, ground, OZ + 0.5, 0f, 12f);
+                    p.connection.teleport(OX + 0.5, ground + 1, OZ + 0.5 - 24, 0f, 12f);   // back from the dive's crater, for the aura
                 }).join();
             }
             for (int k : new int[]{34, 40, 44, 47, 49, 54, 70}) {
                 if (domAge == k) grab(c, String.format(Locale.ROOT, "e-dive-%02d", k - 30));
             }
+            // The frost aura: right click held from domain tick 89 to 104, seen from behind the caster.
+            if (domAge == 87) c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            if (domAge == 89) {
+                c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+                c.player.setYRot(0f); c.player.setXRot(28f);
+                // As a player does it: the use key held down, right click through the normal path.
+                net.minecraft.client.KeyMapping.set(c.options.keyUse.getDefaultKey(), true);
+                c.gameMode.useItem(c.player, InteractionHand.MAIN_HAND);
+                System.out.println("ICE_QA AURA clientUsing=" + c.player.isUsingItem());
+            }
+            if (domAge == 95) server.submit(() -> System.out.println("ICE_QA AURA serverUsing="
+                    + server.getPlayerList().getPlayer(c.player.getUUID()).isUsingItem())).join();
+            if (domAge >= 90 && domAge <= 106) { c.player.setYRot(0f); c.player.setXRot(28f); }
+            for (int k : new int[]{96, 98, 100, 102, 104}) {
+                if (domAge == k) grab(c, String.format(Locale.ROOT, "f-aura-%02d", k - 89));
+            }
+            if (domAge == 104) {
+                net.minecraft.client.KeyMapping.set(c.options.keyUse.getDefaultKey(), false);
+            }
+            if (domAge == 106) server.submit(() -> System.out.println("ICE_QA AURA released cooldownOk="
+                    + !IceDomainManager.beginAura(server.getPlayerList().getPlayer(c.player.getUUID())))).join();
+            if (domAge == 108) { grab(c, "f-aura-off"); c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON); }
             // Test instant shatter on the first frozen zombie at domain tick 45
             if (!shatteredTested && domAge >= 45) {
                 shatteredTested = true;

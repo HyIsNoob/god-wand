@@ -54,6 +54,8 @@ public final class IceDomainCinematic {
         int domainTicks = 1200;
         int freezeTicks = 300;
         long endedAt = -1L;
+        /** The frost aura: held since auraSince, let go at auraEnd (-1 while held or never). */
+        long auraSince = -1L, auraEnd = -1L;
         /** The caster's frost footprints: x, y, z, tick. */
         final ArrayDeque<double[]> steps = new ArrayDeque<>();
 
@@ -299,7 +301,7 @@ public final class IceDomainCinematic {
         double d = age - CROWN_BURST;
         // A bright impact frame as the point of light hits the lens (owner, 2026-12-04): black on white, then white burning off onto the flower.
         if (d >= 0 && d < 1) ink = 2;
-        else if (d >= 1) white = 0.7 * Math.exp(-(d - 1) / 3.0);
+        else if (d >= 1) white = 0.7 * Math.exp(-(d - 1) / 5.0);   // burning off slowly into the flower
         double p = age - 3;
         if (p >= 0) white = Math.max(white, 0.14 * Math.exp(-p / 2.0));
         double e = age - ENERGY_DOWN;
@@ -366,6 +368,12 @@ public final class IceDomainCinematic {
                 DIVES.add(new Dive(p.casterId(), p.startedAt(), from, target));
                 while (DIVES.size() > 16) DIVES.remove(0);
             }
+            case IceDomainPayload.AURA -> {
+                Cast c = CASTS.get(p.casterId());
+                if (c == null || c.startedAt != p.startedAt()) break;
+                if (p.entityIds().length > 0 && p.entityIds()[0] == 1) { c.auraSince = now; c.auraEnd = -1L; }
+                else if (c.auraSince >= 0 && c.auraEnd < 0) c.auraEnd = now;
+            }
             case IceDomainPayload.END, IceDomainPayload.CANCEL -> {
                 Cast c = CASTS.get(p.casterId());
                 if (c != null && c.startedAt == p.startedAt() && c.endedAt < 0) {
@@ -388,6 +396,18 @@ public final class IceDomainCinematic {
     static Collection<FrozenVisual> frozenVisuals() { return FROZEN.values(); }
 
     static List<Dive> dives() { return DIVES; }
+
+    static {
+        net.godwand.item.GodWandItem.clientIceAura = IceDomainCinematic::ownDomainLive;
+    }
+
+    /** {ticks held, ticks since let go (-1 while held)} of a caster's frost aura at {@code now}, or null when there is none to draw. */
+    static double[] aura(int casterId, double now) {
+        Cast c = CASTS.get(casterId);
+        if (c == null || c.auraSince < 0 || c.endedAt >= 0) return null;
+        double off = c.auraEnd < 0 ? -1.0 : now - c.auraEnd;
+        return off > 24.0 ? null : new double[]{now - c.auraSince, off};
+    }
 
     /** The local player's own domain is up and its cutscene over: left click is the dive. */
     public static boolean ownDomainLive() {

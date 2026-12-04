@@ -876,7 +876,7 @@ final class IceDomainDraw {
 
     /** 1 while the world moves, 0 in the beat of stillness between the end of the drain and the bloom (owner, 2026-12-04). */
     static double stir(double age) {
-        return age < CROWN_BURST ? 1.0 - smooth((age - DRAIN_END + 4.0) / 6.0) : smooth((age - CROWN_BURST) / 4.0);
+        return age < CROWN_BURST ? 1.0 - smooth((age - DRAIN_END + 8.0) / 12.0) : smooth((age - CROWN_BURST) / 4.0);
     }
 
     /** How far the vortex has turned at its eye by cutscene tick {@code age}: slow, and winding up while the lily drains the world. */
@@ -1115,24 +1115,33 @@ final class IceDomainDraw {
                 // The world drained (owner, 2026-12-04): light lifting off the land all round, far past the domain, and flowing in long
                 // swirling curves up into the heart; more and faster as it fills.
                 // It starts as the bud closes and draws ever faster (owner, 2026-12-04): the flow's clock runs at 1.3x, rising to 3.9x by DRAIN_END.
-                double drain = smooth((age - DRAIN_START + 4) / 14.0) * (1.0 - smooth((age - DRAIN_END + 8.0) / 10.0)) * stand;   // spent by DRAIN_END
+                // Not faded in (owner, 2026-12-04): first single motes of light lift off the land and are drawn in, more and more of them,
+                // their trails growing until they run together into streams.
+                double drain = (1.0 - smooth((age - DRAIN_END + 8.0) / 10.0)) * stand;   // spent by DRAIN_END
                 double du = clamp01((age - DRAIN_START) / (double) (DRAIN_END - DRAIN_START));
                 double flow = 1.3 * (age + 2.0 / 3.0 * (DRAIN_END - DRAIN_START) * du * du * du);   // the integral of 1.3 * (1 + 2u^2)
-                for (int i = 0; i < 72 && drain > 0.01; i++) {
+                double grow = age < DRAIN_START ? 0.0 : clamp01((age - DRAIN_START) / 44.0);
+                double joined = 6.0 + 66.0 * smooth(grow / 0.8);   // how many streams are running
+                int tail = (int) Math.round(7.0 * grow * grow);    // a mote at first, a stream at the end
+                for (int i = 0; i < 72 && drain > 0.01 && age >= DRAIN_START; i++) {
+                    double join = clamp01(joined - i);
+                    if (join <= 0.0) break;
                     double ph = (flow * (0.012 + 0.01 * hash01(i, 361)) + hash01(i, 362)) % 1.0;
                     double az = hash01(i, 363) * TAU, far = 40.0 + 90.0 * hash01(i, 364);
                     double px = site.x + Math.cos(az) * far, pz = site.z + Math.sin(az) * far;
                     Vec3 p0 = new Vec3(px, groundY(g, px, pz, site.y) + 0.4, pz);
                     if (p0.distanceToSqr(c.eye) > 240 * 240) continue;
                     Vec3 ctrl = new Vec3(site.x + Math.cos(az + 1.0) * far * 0.55, site.y + heart.subtract(site).y * 0.3 + 12.0 * hash01(i, 365), site.z + Math.sin(az + 1.0) * far * 0.55);
-                    double ends = smooth(ph / 0.15) * (1.0 - smooth((ph - 0.85) / 0.15));
+                    double ends = smooth(ph / 0.15) * (1.0 - smooth((ph - 0.85) / 0.15)) * join;
+                    int col = i % 3 == 0 ? LILY_SKY : i % 3 == 1 ? CRYS_PALE : WHITE;
                     Vec3 prev = null;
-                    for (int q = 0; q <= 7; q++) {
+                    for (int q = 0; q <= tail; q++) {
                         double sq = ph - q * 0.03;
                         if (sq < 0) break;
                         double m = 1.0 - sq;
                         Vec3 p = p0.scale(m * m).add(ctrl.scale(2 * m * sq)).add(heart.scale(sq * sq));
-                        if (prev != null) GateDraw.streamer(c, prev, p, 0.3 + 0.45 * (1.0 - q / 8.0), i % 3 == 0 ? LILY_SKY : i % 3 == 1 ? CRYS_PALE : WHITE, 0.85 * (1.0 - q / 8.0) * ends * drain, 0);
+                        if (q == 0) GateDraw.sprite(c, p, 0.5 + 0.5 * (1.0 - grow), 0.95 * ends * drain, col, GateAtlas.STAR, i + age * 0.05);
+                        if (prev != null) GateDraw.streamer(c, prev, p, 0.3 + 0.45 * (1.0 - q / 8.0), col, 0.85 * (1.0 - q / 8.0) * ends * drain, 0);
                         prev = p;
                     }
                 }
@@ -1806,6 +1815,97 @@ final class IceDomainDraw {
             double a = hash01(seed, 162 + k) * TAU, d = 0.3 + 0.7 * hash01(seed, 166 + k);
             spike(c, at.add(Math.cos(a) * d, -0.05, Math.sin(a) * d), new Vec3(Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4).normalize(),
                     (0.35 + 0.5 * hash01(seed, 170 + k)) * bloom * (life > 0.25 ? 1.0 : life * 4), 0.09, 0.9);
+        }
+    }
+
+    // ---------------------------------------------------------------- 8a. the frost aura (right click held inside your own domain)
+
+    /** Reach of the frost aura as drawn (the server's iceAuraRadius default). shortcut: not synced from the server config; send it with AURA if it is changed. */
+    static final double AURA_REACH = 16.0;
+
+    /**
+     * The frost aura round a caster holding right click: a burst as it starts, then frost rings rolling out over the ground to its reach,
+     * winds of frost spiralling out (the push), shards of ice spiralling up round the caster, a cold light at their feet; all fading
+     * in 10 ticks once let go ({@code off} >= 0).
+     */
+    static void emitFrostAura(GateDraw.Ctx c, Vec3 caster, double held, double off, Ground g) {
+        double life = smooth(held / 6.0) * (off < 0 ? 1.0 : 1.0 - smooth(off / 10.0));
+        if (life <= 0.01) return;
+        double R = AURA_REACH, gy = groundY(g, caster.x, caster.z, caster.y);
+        Vec3 at = new Vec3(caster.x, gy, caster.z);
+        double t = held + Math.max(0.0, off);
+        if (c.glow()) {
+            // The burst as it starts.
+            if (held < 10) {
+                double b = held / 10.0;
+                GateDraw.halo(c, at.add(0, 1.2, 0), 1.5 + 4.0 * b, 0.6 * (1.0 - b), WHITE);
+                if (FX != null) FX.sprite(at.add(0, 1.2, 0), 3.0 + 8.0 * b, IceFx.GLOW, 270, LILY_SKY, 0.35 * (1.0 - b));
+                double rr = 1.0 + R * 1.1 * easeOut(b);
+                for (int i = 0; i < 48; i++) {
+                    double a0 = i * TAU / 48, a1 = (i + 1) * TAU / 48;
+                    Vec3 o0 = at.add(Math.cos(a0) * rr, 0.2, Math.sin(a0) * rr), o1 = at.add(Math.cos(a1) * rr, 0.2, Math.sin(a1) * rr);
+                    GateDraw.gradient(c, o0, o1, o1.add(0, 3.0 * (1.0 - b), 0), o0.add(0, 3.0 * (1.0 - b), 0), WHITE, 0.8 * (1.0 - b), 0.8 * (1.0 - b), 0, 0);
+                }
+            }
+            // Cold light at the feet, breathing.
+            double breathe = 1.0 + 0.15 * Math.sin(t * 0.35);
+            // Kept small: the caster stands in it and the camera is a few blocks off (r38 burned the frame out).
+            GateDraw.halo(c, at.add(0, 0.3, 0), 1.0 * breathe, 0.45 * life, WHITE);
+            GateDraw.halo(c, at.add(0, 0.2, 0), 3.0 * breathe, 0.18 * life, LILY_SKY);
+            if (FX != null) FX.sprite(at.add(0, 0.2, 0), 5.0 * breathe, IceFx.GLOW, 271, ICE_CYAN, 0.12 * life);
+            // Frost rings rolling out over the ground, three at a time.
+            for (int k = 0; k < 3; k++) {
+                double ph = (t / 18.0 + k / 3.0) % 1.0, rr = 1.5 + (R - 1.5) * easeOut(ph), fa = life * (1.0 - ph) * smooth(ph / 0.1);
+                for (int i = 0; i < 40 && fa > 0.01; i++) {
+                    double a0 = i * TAU / 40, a1 = (i + 1) * TAU / 40;
+                    Vec3 o0 = at.add(Math.cos(a0) * rr, 0.12, Math.sin(a0) * rr), o1 = at.add(Math.cos(a1) * rr, 0.12, Math.sin(a1) * rr);
+                    Vec3 i0 = at.add(Math.cos(a0) * rr * 0.85, 0.12, Math.sin(a0) * rr * 0.85), i1 = at.add(Math.cos(a1) * rr * 0.85, 0.12, Math.sin(a1) * rr * 0.85);
+                    GateDraw.gradient(c, i0, i1, o1, o0, LILY_SKY, 0.0, 0.0, 0.45 * fa, 0.45 * fa);
+                    GateDraw.gradient(c, o0, o1, o1.add(0, 0.9 * fa, 0), o0.add(0, 0.9 * fa, 0), WHITE, 0.3 * fa, 0.3 * fa, 0, 0);
+                }
+            }
+            // Winds of frost spiralling out over the ground: what pushes everything back.
+            for (int i = 0; i < 28; i++) {
+                double ph = (t * 0.05 + hash01(i, 401)) % 1.0, a = hash01(i, 402) * TAU + ph * 1.6;
+                double ends = smooth(ph / 0.15) * (1.0 - smooth((ph - 0.75) / 0.25)) * life;
+                Vec3 prev = null;
+                for (int q = 0; q <= 6; q++) {
+                    double s = Math.max(0.0, ph - q * 0.035), rr = 1.5 + (R + 2.0) * s, aa = a - (ph - s) * 1.6;
+                    Vec3 p = at.add(Math.cos(aa) * rr, 0.4 + 1.6 * hash01(i, 403) * (1.0 - s), Math.sin(aa) * rr);
+                    if (prev != null) GateDraw.streamer(c, prev, p, 0.08 + 0.12 * (1.0 - q / 7.0), i % 3 == 0 ? LILY_SKY : WHITE, 0.55 * (1.0 - q / 7.0) * ends, 0);
+                    prev = p;
+                }
+            }
+            // Glitter carried up in the spiral.
+            for (int i = 0; i < 60; i++) {
+                double ph = (t * 0.03 + hash01(i, 411)) % 1.0, a = hash01(i, 412) * TAU + t * 0.12;
+                double rr = 1.2 + 4.5 * hash01(i, 413) * (1.0 - 0.4 * ph);
+                GateDraw.sprite(c, at.add(Math.cos(a) * rr, ph * 9.0, Math.sin(a) * rr), 0.2 + 0.2 * hash01(i, 414),
+                        Math.sin(Math.PI * ph) * Math.abs(Math.sin(t * 0.3 + i)) * life, i % 4 == 0 ? LILY_VIOLET : WHITE, GateAtlas.STAR, i);
+            }
+        }
+        if (c.body()) {
+            // A veil of frost mist at the edge of its reach.
+            for (int i = 0; i < 18; i++) {
+                double a = i * TAU / 18 + t * 0.01, rr = R * (0.92 + 0.08 * hash01(i, 421));
+                Vec3 q = at.add(Math.cos(a) * rr, 1.2 + hash01(i, 422), Math.sin(a) * rr);
+                double near = smooth((Math.sqrt(q.distanceToSqr(c.eye)) - 4.0) / 8.0);
+                GateDraw.sprite(c, q, 5.0 + 2.0 * hash01(i, 423), 0.16 * life * near, ICE_MIST, GateAtlas.SMOKE, a + t * 0.02);
+            }
+            // Shards of ice spiralling up round the caster.
+            for (int i = 0; i < 30; i++) {
+                double ph = (t * 0.022 + hash01(i, 431)) % 1.0, a = hash01(i, 432) * TAU + t * (0.08 + 0.05 * hash01(i, 433));
+                double rr = 1.6 + 3.2 * hash01(i, 434) + 1.2 * ph;
+                Vec3 q = at.add(Math.cos(a) * rr, 0.3 + ph * 8.0, Math.sin(a) * rr);
+                Vec3 dir = new Vec3(-Math.sin(a), 0.6, Math.cos(a)).normalize();
+                spike(c, q, dir, (0.4 + 0.6 * hash01(i, 435)) * Math.sin(Math.PI * ph) * life, 0.09, 0.95);
+            }
+            // Frost spikes standing in a ring at the feet.
+            for (int i = 0; i < 12; i++) {
+                double a = i * TAU / 12 + hash01(i, 441) * 0.4, rr = 1.4 + 0.5 * hash01(i, 442);
+                Vec3 b = new Vec3(at.x + Math.cos(a) * rr, groundY(g, at.x + Math.cos(a) * rr, at.z + Math.sin(a) * rr, gy) - 0.1, at.z + Math.sin(a) * rr);
+                spike(c, b, new Vec3(Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5).normalize(), (0.6 + 0.8 * hash01(i, 443)) * easeOut(held / 5.0) * life, 0.12, 0.9);
+            }
         }
     }
 

@@ -140,6 +140,9 @@ public final class IceDomainManager {
         final List<IceDomainSequence.Spike> spikes;
         int spikesPlaced;
         long diveReadyAt;
+        /** The frost aura: held since auraSince (-1 when not), ready again at auraReadyAt; how many pulses each entity in it has taken. */
+        long auraSince = -1L, auraReadyAt;
+        final Map<Integer, Integer> auraHits = new HashMap<>();
         final List<Dive> dives = new ArrayList<>();
         boolean cutsceneDoneNotified;
 
@@ -252,6 +255,70 @@ public final class IceDomainManager {
         IceFrost.crater(task.world, dive.target(), r * 0.9, 10);
         sender.send(task.world, dive.target(), new CinematicFxPayload(CinematicFxPayload.EVENT_TRAUMA_SHAKE,
                 dive.target().x, dive.target().y, dive.target().z, 0.85f, 18));
+    }
+
+    /** True when the player has a domain up (right click then holds the frost aura instead of casting). */
+    public static boolean hasDomain(ServerPlayer player) {
+        Task task = player == null ? null : TASKS.get(player.getUUID());
+        return task != null && !invalid(task);
+    }
+
+    /**
+     * Right click held with the wand on Ice Domain inside your own domain, after its cutscene (owner's design, 2026-12-02): a frost aura
+     * for as long as it is held - within iceAuraRadius everything is struck, pushed back and, after three pulses, frozen.
+     */
+    public static boolean beginAura(ServerPlayer player) {
+        Task task = player == null ? null : TASKS.get(player.getUUID());
+        if (task == null || invalid(task) || !holding(player) || task.auraSince >= 0) return false;
+        long now = task.world.getGameTime();
+        if (task.inCutscene(now) || now < task.auraReadyAt || !inside(task, player.position())) return false;
+        task.auraSince = now;
+        broadcast(task, IceDomainPayload.AURA, player.position(), new int[]{1});
+        return true;
+    }
+
+    /** Right click let go: the aura stops and its cooldown starts. */
+    public static void releaseAura(ServerPlayer player) {
+        Task task = player == null ? null : TASKS.get(player.getUUID());
+        if (task != null) stopAura(task);
+    }
+
+    private static void stopAura(Task task) {
+        if (task.auraSince < 0) return;
+        task.auraSince = -1L;
+        task.auraHits.clear();
+        task.auraReadyAt = task.world.getGameTime() + GodWandConfig.SERVER.iceAuraCooldownTicks;
+        broadcast(task, IceDomainPayload.AURA, task.caster.position(), new int[]{0});
+    }
+
+    private static boolean inside(Task task, Vec3 p) {
+        return Math.hypot(p.x - task.castSite.x, p.z - task.castSite.z) <= task.radiusBlocks;
+    }
+
+    /** One pulse of the frost aura, five a second: strike and push back what stands in it; what has taken three pulses freezes. */
+    private static void tickAura(Task task, long now) {
+        if (task.auraSince < 0) return;
+        ServerPlayer p = task.caster;
+        if (!p.isUsingItem() || !holding(p) || !inside(task, p.position())) { stopAura(task); return; }
+        if ((now - task.auraSince) % 4 != 0) return;
+        var cfg = GodWandConfig.SERVER;
+        double r = cfg.iceAuraRadius;
+        var source = task.world.damageSources().indirectMagic(p, p);
+        float damage = cfg.iceAuraDamage * cfg.damageMultiplier;
+        List<Integer> newlyFrozen = new ArrayList<>();
+        for (LivingEntity e : task.world.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r, r * 0.6, r),
+                e -> !frozen(e) && eligible(e, p))) {
+            Vec3 out = new Vec3(e.getX() - p.getX(), 0, e.getZ() - p.getZ());
+            double d = out.length();
+            if (d > r) continue;
+            SpellDamage.hurt(e, source, damage);
+            if (!e.isAlive() || e.isRemoved()) continue;
+            Vec3 push = d < 1e-3 ? p.getViewVector(1f).multiply(1, 0, 1) : out.scale(1.0 / d);
+            e.setDeltaMovement(e.getDeltaMovement().add(push.scale(0.55 * (1.0 - 0.5 * d / r))).add(0, 0.12, 0));
+            e.hurtMarked = true;
+            if (task.auraHits.merge(e.getId(), 1, Integer::sum) >= 3 && freezeEntity(e, task)) newlyFrozen.add(e.getId());
+        }
+        broadcastFrozen(task, newlyFrozen);
     }
 
     public static boolean movementLocked(ServerPlayer player) {
@@ -406,6 +473,7 @@ public final class IceDomainManager {
                     frost.reach(world, BlockPos.containing(task.castSite), task.radiusBlocks, age, task.caster.getUUID());
                 }
                 tickDomainAura(task, age);
+                tickAura(task, now);
                 for (var di = task.dives.iterator(); di.hasNext();) {
                     Dive dive = di.next();
                     if (now >= dive.hitAt()) {

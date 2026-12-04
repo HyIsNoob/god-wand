@@ -21,10 +21,12 @@ public record IceDomainPayload(int phase, int casterId, long startedAt, double x
     public static final int CANCEL = 5;
     /** The dragon dive: x, y, z the strike point, entityIds {from x, y, z} where it forms, startedAt its start tick. */
     public static final int DIVE = 6;
+    /** The frost aura of a caster holding right click in their domain: entityIds {1} while held, {0} when let go. */
+    public static final int AURA = 7;
     public static final int MAX_IDS = 256;
 
     public IceDomainPayload {
-        if (phase < START || phase > DIVE || casterId < 0 || entityIds == null || entityIds.length > MAX_IDS) {
+        if (phase < START || phase > AURA || casterId < 0 || entityIds == null || entityIds.length > MAX_IDS) {
             throw new IllegalArgumentException("Invalid Ice Domain payload");
         }
         for (double c : new double[]{x, y, z}) {
