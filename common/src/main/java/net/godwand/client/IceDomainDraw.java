@@ -777,8 +777,8 @@ final class IceDomainDraw {
             double y0 = (hash01(i, 422) - 0.5) * 10.0, vis = 1.0, size = 18.0 + 14.0 * hash01(i, 423);
             Vec3 p;
             if (age < CROWN_BURST) {
-                double k = smooth((age - DRAIN_START - 30.0 * hash01(i, 429)) / 16.0);
-                ang += 4.0 * k * k;
+                double k = smooth((age - DRAIN_START - 38.0 * hash01(i, 429)) / 28.0);   // slower, so each cloud is seen going in (owner, 2026-12-04)
+                ang += 2.5 * k * k;
                 double rad = rr * (1.0 - 0.15 * smooth((age - DRAIN_START) / 30.0)) * (1.0 - k);
                 Vec3 deck = ctr.add(0, y0, 0);
                 p = new Vec3(bud.x + Math.cos(ang) * rad, deck.y + (bud.y - deck.y) * Math.pow(k, 1.4), bud.z + Math.sin(ang) * rad);
@@ -872,8 +872,8 @@ final class IceDomainDraw {
     /** How far the blue point of light has flown from the bud toward the lens, 0..1, over the last ticks before the bloom (owner,
      *  2026-12-04: the point moves, then a bright impact frame cuts to the flower opening). */
     static double dotFlight(double age) {
-        double m = age < CROWN_BURST ? smooth((age - CROWN_BURST + 7.0) / 7.0) : 0.0;
-        return 0.85 * m * m;
+        // (owner, 2026-12-04, refs quiet-dot-trail-ref-*) the point sweeps one stroke of light across the black, then bursts: 0..1.
+        return age < CROWN_BURST ? clamp01((age - CROWN_BURST + 11.0) / 11.0) : 0.0;
     }
 
     /** 1 while the world moves, 0 in the beat of stillness between the end of the drain and the bloom (owner, 2026-12-04). */
@@ -1092,19 +1092,19 @@ final class IceDomainDraw {
                 // In the beat of stillness (owner, 2026-12-04) the light draws in to one point of blue fire in the bud, flaring just before it bursts.
                 double hk = age < CROWN_BURST ? 1.0 - stir(age) : 0.0;
                 beat *= 1.0 - 0.6 * hk;
-                GateDraw.halo(c, heart, (3.0 + 7.0 * gather) * beat, 0.95 * gather * stand, WHITE);
-                GateDraw.halo(c, heart, (8.0 + 14.0 * gather) * beat, 0.35 * gather * stand, ICE_CYAN);
+                GateDraw.halo(c, heart, (1.5 + 2.5 * gather) * beat, 0.7 * gather * stand, WHITE);   // small: the bud must read through it (owner)
+                GateDraw.halo(c, heart, (4.0 + 6.0 * gather) * beat, 0.25 * gather * stand, ICE_CYAN);
                 // The point of light in the quiet is drawn on the screen by the ink pass (owner, 2026-12-04: a light, not the bud).
                 heart = top.add(head.axis().scale(3.0));
-                if (FX != null) FX.sprite(heart, (10.0 + 18.0 * gather) * beat, IceFx.GLOW, 320, CRYS_PALE, 0.5 * gather * stand);
+                if (FX != null) FX.sprite(heart, (5.0 + 7.0 * gather) * beat, IceFx.GLOW, 320, CRYS_PALE, 0.35 * gather * stand);
                 // Light streaming in to it from all round, faster as it fills.
-                for (int i = 0; i < 36; i++) {
-                    double ph = (age * (0.03 + 0.04 * gather) + hash01(i, 341)) % 1.0;
+                for (int i = 0; i < 18; i++) {
+                    double ph = (age * (0.02 + 0.02 * gather) + hash01(i, 341)) % 1.0;
                     double az = hash01(i, 342) * TAU, el = (hash01(i, 343) - 0.3) * 1.6;
                     Vec3 dir = head.dir(az).scale(Math.cos(el)).add(head.axis().scale(Math.sin(el)));
                     double r0 = (14.0 + 18.0 * hash01(i, 344)) * (1.0 - ph * ph);
                     Vec3 a = heart.add(dir.scale(r0)), b = heart.add(dir.scale(Math.max(0.0, r0 - 4.0 - 4.0 * gather)));
-                    GateDraw.streamer(c, a, b, 0.12 + 0.1 * gather, i % 3 == 0 ? ICE_CYAN : WHITE, 0.8 * gather * Math.sin(Math.PI * ph) * stand * stir(age), 0);
+                    GateDraw.streamer(c, a, b, 0.12 + 0.1 * gather, i % 3 == 0 ? ICE_CYAN : WHITE, 0.45 * gather * Math.sin(Math.PI * ph) * stand * stir(age), 0);
                 }
                 // The world drained (owner, 2026-12-04): light lifting off the land all round, far past the domain, and flowing in long
                 // swirling curves up into the heart; more and faster as it fills.
@@ -1113,11 +1113,11 @@ final class IceDomainDraw {
                 // their trails growing until they run together into streams.
                 double drain = (1.0 - smooth((age - DRAIN_END + 8.0) / 10.0)) * stand;   // spent by DRAIN_END
                 double du = clamp01((age - DRAIN_START) / (double) (DRAIN_END - DRAIN_START));
-                double flow = 1.3 * (age + 2.0 / 3.0 * (DRAIN_END - DRAIN_START) * du * du * du);   // the integral of 1.3 * (1 + 2u^2)
+                double flow = 0.9 * (age + 1.0 / 3.0 * (DRAIN_END - DRAIN_START) * du * du * du);   // the integral of 0.9 * (1 + u^2): calmer (owner, 2026-12-04)
                 double grow = age < DRAIN_START ? 0.0 : clamp01((age - DRAIN_START) / 44.0);
-                double joined = 6.0 + 66.0 * smooth(grow / 0.8);   // how many streams are running
+                double joined = 5.0 + 35.0 * smooth(grow / 0.8);   // how many streams are running
                 int tail = (int) Math.round(7.0 * grow * grow);    // a mote at first, a stream at the end
-                for (int i = 0; i < 72 && drain > 0.01 && age >= DRAIN_START; i++) {
+                for (int i = 0; i < 40 && drain > 0.01 && age >= DRAIN_START; i++) {
                     double join = clamp01(joined - i);
                     if (join <= 0.0) break;
                     double ph = (flow * (0.012 + 0.01 * hash01(i, 361)) + hash01(i, 362)) % 1.0;
@@ -1145,7 +1145,7 @@ final class IceDomainDraw {
                     double px = site.x + Math.cos(az) * far, pz = site.z + Math.sin(az) * far;
                     Vec3 p = new Vec3(px, groundY(g, px, pz, site.y) + 0.3 + ph * 7.0, pz);
                     if (p.distanceToSqr(c.eye) > 160 * 160) continue;
-                    GateDraw.sprite(c, p, 0.25 + 0.25 * hash01(i, 375), Math.sin(Math.PI * ph) * 0.8 * drain, i % 2 == 0 ? CRYS_PALE : WHITE, GateAtlas.STAR, i);
+                    GateDraw.sprite(c, p, 0.25 + 0.25 * hash01(i, 375), Math.sin(Math.PI * ph) * 0.5 * drain, i % 2 == 0 ? CRYS_PALE : WHITE, GateAtlas.STAR, i);
                 }
                 // Rings closing on it.
                 for (int k = 0; k < 2; k++) {

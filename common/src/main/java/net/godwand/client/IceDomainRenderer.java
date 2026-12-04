@@ -351,8 +351,8 @@ public final class IceDomainRenderer {
         if (hush > 0.0) {
             double H = IceDomainDraw.COLUMN_HEIGHT;
             double fl = IceDomainDraw.dotFlight(age);
-            lightPos = IceDomainDraw.stemAt(nearest.castSite(), IceDomainDraw.nodDir(nearest.yaw()), H, H).lerp(camera.getPosition(), fl);
-            hush = 0.5 * hush + 0.5 * fl / 0.85;   // 0..0.5 the dark coming in, 0.5..1 the point flying at the lens (see the ink pass)
+            lightPos = IceDomainDraw.stemAt(nearest.castSite(), IceDomainDraw.nodDir(nearest.yaw()), H, H);
+            hush = 0.5 * hush + 0.5 * fl;   // 0..0.5 the dark coming in, 0.5..1 the point's stroke and burst (see the ink pass)
         }
         // Grade > 1 selects the ice grade in the ink pass (deep navy shadows, saturated azure, cyan-white light, more contrast).
         GatePostFx.grade = night > 0.01 ? (float) (1.0 + 0.85 * night + 2.0 * Math.round(hush * 64.0)) : 0f;   // + the closing-in, see the ink pass

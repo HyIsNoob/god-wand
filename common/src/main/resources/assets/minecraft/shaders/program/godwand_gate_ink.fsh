@@ -129,17 +129,32 @@ void main() {
         scene *= 1.0 - Grade * 0.35 * smoothstep(0.25, 0.75, dot(v, v) * 2.0);
     }
     // (owner, 2026-12-04) the beat before the bloom: the whole frame goes black and one point of blue light hangs where the bud is - a
-    // light drawn on the screen, not the bud itself. Spot 0..0.5 is the dark coming in, 0.5..1 the point flying at the lens, growing.
+    // light drawn on the screen, not the bud itself. Spot 0..0.5 is the dark coming in; 0.5..1 the point sweeping one stroke of light
+    // across the black, its trail thinning behind it, then bursting (refs: docs/refs/ice-domain/quiet-dot-trail-ref-*).
     if (spot > 0.0 && Ink < 0.5) {
-        float dark = min(spot * 2.0, 1.0), fly = max(spot * 2.0 - 1.0, 0.0);
-        vec2 sd = (texCoord - vec2(CenterX, CenterY)) * vec2(OutSize.x / OutSize.y, 1.0);
-        float d = length(sd);
-        float r = (0.006 + 0.26 * fly * fly) * (1.0 + 0.15 * sin(WarpTime * 14.0) * (1.0 - fly));   // throbbing, still once it flies
-        float core = exp(-(d / r) * (d / r));
-        float halo = exp(-d / (r * 4.0 + 0.012));
-        float wide = exp(-d / (0.12 + 0.5 * fly));
-        float streak = exp(-abs(sd.y) / (r * 0.5 + 0.002)) * exp(-abs(sd.x) / (0.12 + 0.7 * fly));   // a thin flare across it
-        vec3 dot_ = vec3(1.0) * core + vec3(0.3, 0.58, 1.0) * halo * 0.9 + vec3(0.08, 0.22, 0.6) * wide * 0.45 + vec3(0.55, 0.8, 1.0) * streak * 0.5;
+        float dark = min(spot * 2.0, 1.0), ph = max(spot * 2.0 - 1.0, 0.0);
+        float u = smoothstep(0.0, 1.0, min(ph / 0.8, 1.0)), b = max(ph - 0.8, 0.0) / 0.2;
+        float asp = OutSize.x / OutSize.y;
+        vec2 P = texCoord * vec2(asp, 1.0), S = vec2(CenterX * asp, CenterY);
+        const float RA = 0.38, SWEEP = 2.1;
+        vec2 C0 = S + vec2(RA, 0.0), q = P - C0;
+        float t = mod(3.14159265 - atan(q.y, q.x), 6.2831853) / SWEEP;   // 0 at the bud, 1 at the stroke's end, along the arc
+        float ha = 3.14159265 - SWEEP * u;
+        vec2 H = C0 + RA * vec2(cos(ha), sin(ha));
+        float dist = abs(length(q) - RA), back = u - t;
+        float tt = (back >= 0.0 && back <= 0.45 && u > 0.0) ? 1.0 - back / 0.45 : 0.0;
+        float fade = 1.0 - b;
+        float lw = dist / (0.0012 + 0.0035 * tt);
+        float line = exp(-lw * lw) * pow(max(tt, 1e-4), 1.3) * fade;
+        float lglow = exp(-dist / (0.01 + 0.02 * tt)) * tt * tt * 0.5 * fade;
+        float dh = length(P - H);
+        float r = (0.006 + 0.45 * b * b) * (1.0 + 0.15 * sin(WarpTime * 14.0) * (1.0 - step(0.001, u)));   // throbs while it waits
+        float core = exp(-(dh / r) * (dh / r));
+        float halo = exp(-dh / (r * 4.0 + 0.012));
+        float wide = exp(-dh / (0.12 + 0.6 * b));
+        float streak = exp(-abs(P.y - H.y) / (r * 0.5 + 0.002)) * exp(-abs(P.x - H.x) / (0.12 + 0.7 * b));
+        vec3 dot_ = vec3(1.0) * (core + line) + vec3(0.3, 0.58, 1.0) * (halo * 0.9 + lglow) + vec3(0.08, 0.22, 0.6) * wide * 0.45
+                + vec3(0.55, 0.8, 1.0) * streak * 0.5;
         scene = scene * (1.0 - dark) + dot_ * dark;
     }
     // The scope bars stay black: the frame flips, not the screen.
