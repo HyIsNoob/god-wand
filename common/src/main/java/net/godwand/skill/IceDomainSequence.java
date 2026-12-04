@@ -5,28 +5,28 @@ public final class IceDomainSequence {
     private IceDomainSequence() {}
 
     /** Cutscene shot starts (20 ticks/s): 0 the wand planted, 1 the snowflake drawn from above, 2 the stem shoots up, 3 the lily bursts open, 4 its power gathers in the heart and drops down the stem, 5 the spread seen high and far, 6 running with the frost looking back, 7 round the whole domain, 8 home to the eyes. */
-    public static final int[] SHOT_STARTS = {0, 40, 112, 160, 236, 262, 286, 304, 352, 420};
-    public static final int CUTSCENE_TICKS = 500;
+    public static final int[] SHOT_STARTS = {0, 40, 92, 140, 216, 242, 266, 284, 332, 400};   // (owner, 2026-12-04) the flake shot 1 s shorter
+    public static final int CUTSCENE_TICKS = 480;
 
     /** Frost wave expansion window during the cutscene. */
-    public static final int WAVE_START = 280;
-    public static final int WAVE_END = 344;
+    public static final int WAVE_START = 260;
+    public static final int WAVE_END = 324;
 
     /** Climax beats: ice column rise and spiky crown burst. */
-    public static final int COLUMN_START = 112;
+    public static final int COLUMN_START = 92;
     /** The stem is up, a closed bud on top; the bud drains the world from DRAIN_START and bursts open at CROWN_BURST. */
-    public static final int STEM_UP = 158;
-    public static final int DRAIN_START = 152;
+    public static final int STEM_UP = 138;
+    public static final int DRAIN_START = 132;
     /** The drain is done (owner, 2026-12-04): the clouds drunk, the streams spent - a beat of stillness until the bloom at CROWN_BURST. */
-    public static final int DRAIN_END = 222;
-    public static final int CROWN_BURST = 236;
+    public static final int DRAIN_END = 202;
+    public static final int CROWN_BURST = 216;
     /** The light gathered in the flower's heart starts down the stem; it reaches the root (and the frost goes out) at WAVE_START. */
-    public static final int ENERGY_DOWN = 266;
-    public static final int WORLD_WIDE = 344;
-    public static final int RETURN_START = 484;
+    public static final int ENERGY_DOWN = 246;
+    public static final int WORLD_WIDE = 324;
+    public static final int RETURN_START = 464;
     /** The giant snowflake carves itself into the ground over this window (shot 2). */
     public static final int FLAKE_START = 46;
-    public static final int FLAKE_GROWN = 106;
+    public static final int FLAKE_GROWN = 86;
 
     /** The dragon dive (left click inside your own domain): it forms in the sky, dives, strikes at DIVE_HIT and pours into the ice. */
     public static final int DIVE_FORM = 8, DIVE_HIT = 18, DIVE_END = 62;

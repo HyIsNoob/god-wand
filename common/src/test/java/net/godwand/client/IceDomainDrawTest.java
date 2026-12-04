@@ -41,30 +41,6 @@ class IceDomainDrawTest {
     }
 
     @Test
-    void glazeNeverDrawsPastNearCameraRange() {
-        IceDomainDraw.Ground flat = (x, z) -> 64.0;
-        Vec3 site = new Vec3(0, 64, 0);
-        Vec3 eye = new Vec3(10, 68, -10);
-        var state = new IceDomainCinematic.CastState(1, 100L, site, site, 0f, 128, 1200, 300, -1L);
-        GateDraw.Ctx ctx = testCtx(eye);
-
-        IceDomainDraw.emitNearGlaze(ctx, state, 320.0, 128.0, flat);
-        int total = ctx.rec.quads[0] + ctx.rec.quads[1];
-        assertTrue(total > 0, "Near glaze should emit crystal sheen and sparkles near camera");
-
-        double maxAllowed = IceDomainDraw.NEAR_GLAZE_RANGE + 3.0;
-        for (int layer = 0; layer < 2; layer++) {
-            float[] data = ctx.rec.data[layer];
-            int size = ctx.rec.size[layer];
-            for (int i = 0; i < size; i += 6) {
-                // Recorded coordinates are camera-relative (qx, qy, qz)
-                double horiz = Math.hypot(data[i], data[i + 2]);
-                assertTrue(horiz <= maxAllowed, "Glaze vertex drew past near camera range: " + horiz);
-            }
-        }
-    }
-
-    @Test
     void snowflakeColumnAndShellsEmitGeometry() {
         Vec3 site = new Vec3(0, 64, 0);
         Vec3 eye = new Vec3(0, 90, 0.2);
@@ -103,19 +79,6 @@ class IceDomainDrawTest {
         GateDraw.Ctx ctx = testCtx(new Vec3(0, 664, 0));
         IceDomainDraw.emitIceSheet(ctx, state, 10.0, 96, flat, new Vec3(10, 66, 10));
         assertEquals(0, ctx.rec.quads[0] + ctx.rec.quads[1]);
-    }
-
-    @Test
-    void sheenPeaksAtTheMirrorPointAndStaysSoft() {
-        Vec3 eye = new Vec3(0, 66, 0), light = new Vec3(20, 110, 0);
-        // The mirror point of the light seen from the eye on the plane y = 64 is at x = 20 * 2 / (2 + 46) ~ 0.83.
-        double atMirror = IceDomainDraw.sheen(eye, light, new Vec3(0.83, 64, 0));
-        double aside = IceDomainDraw.sheen(eye, light, new Vec3(0.83, 64, 6));
-        assertTrue(atMirror > aside, atMirror + " vs " + aside);
-        for (int x = -30; x <= 30; x++) {
-            double k = IceDomainDraw.sheen(eye, light, new Vec3(x, 64, 3));
-            assertTrue(k >= 0 && k <= 0.6, "sheen out of range at x=" + x + ": " + k);
-        }
     }
 
     @Test

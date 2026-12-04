@@ -182,7 +182,7 @@ public final class IceDomainCinematic {
                 // (owner, 2026-12-04: an impact push-out as the flake starts) sinking slowly in, then thrown up and back the moment the
                 // flake strikes, easing into a steady rise that never stops.
                 double k = t - FLAKE_START;
-                double h = k < 0 ? 22.0 + 0.06 * k : 22.0 + 16.0 * (1.0 - Math.exp(-k / 4.0)) + 0.3 * k;
+                double h = k < 0 ? 9.0 + 0.15 * k : 9.0 + 22.0 * (1.0 - Math.exp(-k / 4.0)) + 0.35 * k;   // (owner, 2026-12-04: closer at the start)
                 Vec3 off = heading(g, 0.6 + 0.5 * u).scale(1.5 + 0.03 * h);
                 return lookAt(g.a().add(off).add(0, h, 0), g.a());
             }),

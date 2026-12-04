@@ -33,8 +33,6 @@ final class IceDomainDraw {
     /** One footprint of the caster's frost: where, and how many ticks ago. */
     record Step(Vec3 pos, double age) {}
 
-    /** Glaze, icicles and sparkle are drawn this far from the camera; past it the mist and crystal fields carry the look. */
-    static final double NEAR_GLAZE_RANGE = 36.0;
     /** Crystal fields are drawn this far from the camera. */
     static final double FIELD_RANGE = 176.0;
     static final double COLUMN_HEIGHT = 64.0, CROWN_RADIUS = 56.0, FLAKE_RADIUS = 42.0;
@@ -99,7 +97,7 @@ final class IceDomainDraw {
         emitColumnAndCrown(ctx, site, age, front, state.yaw(), ground);
         emitSky(ctx, state, age, endAge);
         if (age >= WAVE_START) emitVeins(ctx, state, age, front, ground);
-        if (age >= WAVE_START) emitNearGlaze(ctx, state, age, front, ground);
+        // (owner, 2026-12-04: pale panels and icicles popped in on the spikes up close and vanished further off) no near-camera glaze.
         if (age >= 30) emitGlitterFall(ctx, state, age, front);
         if (endAge >= 0.0) emitThawFront(ctx, state, endAge, front, ground);
         if (caster != null && age >= CUTSCENE_TICKS && endAge < 0.0) emitAura(ctx, caster, age, ground);
@@ -274,16 +272,16 @@ final class IceDomainDraw {
 
     /** Where design E's freeze front is, T ticks after the flake began (the shader's R * 0.8, its arms run a little further). */
     private static double freezeFront(double R, double T) {
-        double gg = clamp01(T / 50.0);
+        double gg = clamp01(T / 40.0);
         return R * 1.75 * (1.0 - Math.pow(1.0 - gg, 1.7)) * 0.8;
     }
 
     /** (owner, 2026-12-04: "not just the marks: the cold breath and wind pushed out") the cold breath the freeze front throws: billows
      *  rolling out low over the ground behind the front, rising and swelling as they go, and quick streaks of wind skimming out ahead. */
     private static void freezeBreath(GateDraw.Ctx c, Ground g, Vec3 site, double R, double T) {
-        if (T <= 0.0 || T > 90.0) return;
+        if (T <= 0.0 || T > 75.0) return;
         for (int i = 0; i < 56; i++) {
-            double born = 46.0 * Math.pow(hash01(i, 401), 1.3), s = T - born;
+            double born = 37.0 * Math.pow(hash01(i, 401), 1.3), s = T - born;
             if (s <= 0.0 || s > 34.0) continue;
             double ang = hash01(i, 402) * TAU, push = 7.0 * (1.0 - Math.exp(-s / 9.0)) + s * 0.08;
             double rad = freezeFront(R, born) * (0.85 + 0.15 * hash01(i, 403)) + push;
@@ -295,9 +293,9 @@ final class IceDomainDraw {
         }
         if (!c.glow()) return;
         for (int i = 0; i < 40; i++) {
-            double ph = (T * 0.045 + hash01(i, 411)) % 1.0, ang = hash01(i, 412) * TAU + (hash01(i, 413) - 0.5) * 0.05;
+            double ph = (T * 0.056 + hash01(i, 411)) % 1.0, ang = hash01(i, 412) * TAU + (hash01(i, 413) - 0.5) * 0.05;
             double rad = freezeFront(R, T) * (0.6 + 0.5 * ph) + ph * 10.0, len = 2.5 + 4.0 * hash01(i, 414);
-            double life = Math.sin(Math.PI * ph) * (1.0 - smooth((T - 60.0) / 25.0));
+            double life = Math.sin(Math.PI * ph) * (1.0 - smooth((T - 48.0) / 20.0));
             if (life <= 0.01) continue;
             double x0 = site.x + Math.cos(ang) * rad, z0 = site.z + Math.sin(ang) * rad;
             double x1 = site.x + Math.cos(ang) * (rad + len), z1 = site.z + Math.sin(ang) * (rad + len);
@@ -1612,78 +1610,6 @@ final class IceDomainDraw {
             }
             p = q;
         }
-    }
-
-    // ---------------------------------------------------------------- 6. near the camera: glaze, icicles, sparkle
-
-    static void emitNearGlaze(GateDraw.Ctx c, IceDomainCinematic.CastState s, double age, double front, Ground g) {
-        Vec3 site = s.castSite();
-        double R = Math.min(s.radiusBlocks(), front);
-        int ex = (int) Math.floor(c.eye.x), ez = (int) Math.floor(c.eye.z);
-        int n = (int) NEAR_GLAZE_RANGE;
-        int span = 2 * n + 3;
-        double[] h = new double[span * span];
-        for (int ix = 0; ix < span; ix++) {
-            for (int iz = 0; iz < span; iz++) {
-                h[ix * span + iz] = groundY(g, ex - n - 1 + ix + 0.5, ez - n - 1 + iz + 0.5, Double.NaN);
-            }
-        }
-        double rangeSq = NEAR_GLAZE_RANGE * NEAR_GLAZE_RANGE;
-        Vec3 light = age >= CROWN_BURST ? site.add(0, COLUMN_HEIGHT + 4.0, 0) : c.eye.add(-60.0, 90.0, -40.0);
-        for (int dx = -n; dx <= n; dx++) {
-            for (int dz = -n; dz <= n; dz++) {
-                double d2 = dx * dx + dz * dz;
-                if (d2 > rangeSq) continue;
-                int x = ex + dx, z = ez + dz;
-                double dist = Math.hypot(x + 0.5 - site.x, z + 0.5 - site.z);
-                if (dist > R) continue;
-                double life = smooth((age - IceDomainSequence.waveArrival(dist, s.radiusBlocks())) / 6.0);
-                if (life <= 0) continue;
-                int idx = (dx + n + 1) * span + (dz + n + 1);
-                double y = h[idx];
-                if (Double.isNaN(y)) continue;
-                double near = 1.0 - smooth((Math.sqrt(d2) - NEAR_GLAZE_RANGE * 0.7) / (NEAR_GLAZE_RANGE * 0.3));
-                Vec3 a = new Vec3(x, y + 0.03, z), b = new Vec3(x + 1, y + 0.03, z), d = new Vec3(x + 1, y + 0.03, z + 1), e = new Vec3(x, y + 0.03, z + 1);
-                if (c.glow()) {
-                    // Polished ice: the tree's light (or the night sky before it stands) mirrored in the sheet, sliding as the camera moves.
-                    // Worked out per corner so the reflection runs smoothly across blocks.
-                    double m = life * near;
-                    double ka = sheen(c.eye, light, a) * m, kb = sheen(c.eye, light, b) * m, kd = sheen(c.eye, light, d) * m, ke = sheen(c.eye, light, e) * m;
-                    if (ka + kb + kd + ke > 0.06) GateDraw.gradient(c, a, b, d, e, CRYS_SKY, 0.3 * ka, 0.3 * kb, 0.3 * kd, 0.3 * ke);
-                    double sp = hash01(x * 57 + z * 13, 122);
-                    if (sp < 0.14) {
-                        double tw = Math.max(0, Math.sin(age * (0.18 + sp) + x * 1.3 + z * 0.7));
-                        if (tw > 0.2) GateDraw.sprite(c, new Vec3(x + hash01(x, z), y + 0.12, z + hash01(z, x)), 0.16 + 0.2 * sp, tw * life * near, WHITE, GateAtlas.STAR, sp * 9);
-                    }
-                }
-                // Icicles where the ground drops away (edges, roofs, cliff lips).
-                int[][] nb = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-                for (int[] o : nb) {
-                    double ny = h[(dx + n + 1 + o[0]) * span + (dz + n + 1 + o[1])];
-                    if (Double.isNaN(ny) || y - ny < 1.5) continue;
-                    int cnt = 1 + (int) (hash01(x * 7 + o[0], z * 11 + o[1]) * 3);
-                    for (int k = 0; k < cnt; k++) {
-                        double t = (k + 0.5) / cnt;
-                        double ox = o[0] != 0 ? (o[0] > 0 ? x + 1.02 : x - 0.02) : x + t;
-                        double oz = o[1] != 0 ? (o[1] > 0 ? z + 1.02 : z - 0.02) : z + t;
-                        double len = (0.5 + 1.3 * hash01(x * 3 + k, z * 5 + o[0])) * life * Math.min(1.0, (y - ny) / 3.0);
-                        spike(c, new Vec3(ox, y - 0.02, oz), new Vec3(0, -1, 0), len, 0.08 + 0.05 * t, 0.85 * near);
-                    }
-                }
-            }
-        }
-        syncQuads(c);
-    }
-
-    /** How much of {@code light} a flat mirror at {@code p} sends to {@code eye}: a soft highlight plus a little sheen at grazing angles. */
-    static double sheen(Vec3 eye, Vec3 light, Vec3 p) {
-        double vx = p.x - eye.x, vy = p.y - eye.y, vz = p.z - eye.z;
-        double vl = Math.sqrt(vx * vx + vy * vy + vz * vz) + 1e-6;
-        double lx = light.x - p.x, ly = light.y - p.y, lz = light.z - p.z;
-        double ll = Math.sqrt(lx * lx + ly * ly + lz * lz) + 1e-6;
-        double spec = Math.pow(Math.max(0.0, (vx * lx - vy * ly + vz * lz) / (vl * ll)), 10.0);
-        double fres = Math.pow(1.0 - Math.abs(vy / vl), 5.0);
-        return 0.22 * spec + 0.04 * fres;
     }
 
     /** Glitter drifting down around the camera inside the domain. */

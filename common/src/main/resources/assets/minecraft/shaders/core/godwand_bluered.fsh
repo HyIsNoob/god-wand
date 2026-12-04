@@ -677,7 +677,7 @@ void main() {
         if (r > 2.0) discard;
         float fa = mod(ang + 0.5235988, 1.0471976) - 0.5235988;
         vec2 w = r * vec2(cos(abs(fa)), sin(abs(fa)));
-        float g = clamp(T / 50.0, 0.0, 1.0), R = 1.75 * (1.0 - safePow(1.0 - g, 1.7));
+        float g = clamp(T / 40.0, 0.0, 1.0), R = 1.75 * (1.0 - safePow(1.0 - g, 1.7));
         float lead = 0.2 * safePow(0.5 + 0.5 * cos(ang * 6.0), 6.0) + 0.08 * safePow(0.5 + 0.5 * cos(ang * 6.0 + 3.14159265), 8.0);
         float rag = 0.06 * (eFbm(vec2(ang * 3.0, r * 4.0)) - 0.5) + 0.025 * (eNoise(vec2(ang * 40.0, r * 30.0)) - 0.5);
         float ahead = r - R * (0.8 + lead) + rag;                      // > 0: the front has not got there yet
