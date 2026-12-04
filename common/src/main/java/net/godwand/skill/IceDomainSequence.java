@@ -5,8 +5,8 @@ public final class IceDomainSequence {
     private IceDomainSequence() {}
 
     /** Cutscene shot starts (20 ticks/s): 0 the wand planted, 1 the snowflake drawn from above, 2 the stem shoots up, 3 the lily bursts open, 4 its power gathers in the heart and drops down the stem, 5 the spread seen high and far, 6 running with the frost looking back, 7 round the whole domain, 8 home to the eyes. */
-    public static final int[] SHOT_STARTS = {0, 40, 112, 160, 236, 262, 286, 312, 352, 396};
-    public static final int CUTSCENE_TICKS = 456;
+    public static final int[] SHOT_STARTS = {0, 40, 112, 160, 236, 262, 286, 304, 352, 420};
+    public static final int CUTSCENE_TICKS = 500;
 
     /** Frost wave expansion window during the cutscene. */
     public static final int WAVE_START = 280;
@@ -21,7 +21,7 @@ public final class IceDomainSequence {
     /** The light gathered in the flower's heart starts down the stem; it reaches the root (and the frost goes out) at WAVE_START. */
     public static final int ENERGY_DOWN = 266;
     public static final int WORLD_WIDE = 344;
-    public static final int RETURN_START = 440;
+    public static final int RETURN_START = 484;
     /** The giant snowflake carves itself into the ground over this window (shot 2). */
     public static final int FLAKE_START = 46;
     public static final int FLAKE_GROWN = 106;

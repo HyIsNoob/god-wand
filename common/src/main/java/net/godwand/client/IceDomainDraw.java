@@ -293,7 +293,6 @@ final class IceDomainDraw {
                     fern(c, g, site.add(Math.cos(ang) * 0.6, 0, Math.sin(ang) * 0.6), ang, (3.0 + 2.5 * hash01(k, 9)) * fg, 2, 0.2 * a, site.y);
                 }
             }
-            hexPlate(g, site, 1.8 * easeOut(ringU * 2.0), 0.3, 0.7 * a, 69);
             // Thin frost veins cracking out from the caster's feet (owner, 2026-12-04), branching as they run, a bright bead at each tip.
             if (c.glow()) {
                 double vu = clamp01(age / 36.0);
@@ -309,12 +308,6 @@ final class IceDomainDraw {
                 double k = Math.sin(Math.PI * ph) * a * smooth(age / 8.0);
                 if (c.body()) GateDraw.sprite(c, q, 1.5 + 2.2 * ph, 0.14 * k, ICE_MIST, GateAtlas.SMOKE, ang + age * 0.01);
                 if (c.glow()) GateDraw.sprite(c, q, 1.6 + 2.5 * ph, 0.05 * k, CRYS_PALE, GateAtlas.SMOKE, ang + 1.0);
-            }
-            for (int i = 0; i < 18; i++) {
-                double ang = i * TAU / 18 + hash01(i, 3) * 0.3, rad = (0.8 + 7.0 * easeOut(ringU)) * (0.45 + 0.5 * hash01(i, 4));
-                Vec3 b = site.add(Math.cos(ang) * rad, 0.02, Math.sin(ang) * rad);
-                Vec3 dir = new Vec3(Math.cos(ang) * 0.45, 1.0, Math.sin(ang) * 0.45).normalize();
-                spike(c, b, dir, (0.5 + 0.9 * hash01(i, 5)) * smooth(ringU * 1.6 - hash01(i, 6) * 0.5), 0.12, 0.85 * a);
             }
             if (c.glow()) {
                 for (int i = 0; i < 24; i++) {
@@ -376,6 +369,13 @@ final class IceDomainDraw {
                     }
                 }
             }
+            // Long thin lances flanking the blade, reaching past its tip (the ref's needles), drawn after it.
+            double rl = (age - FLAKE_START - 16.0 - k * 3.0) / 20.0, pl = easeOut(rl);
+            for (int s = -1; s <= 1 && pl > 0.0; s += 2) {
+                double la = a + s * 0.17, lr = R * (0.2 + 0.88 * pl);
+                plate(c, g, site, la, R * 0.2, lr, R * 0.014, 0.85);
+                if (rl < 1.0) pen(c, g, site.add(Math.cos(la) * lr, 0, Math.sin(la) * lr), 0.5 * (1.0 - rl), age + k + s);
+            }
             // The six shorter blades between, each with one gem.
             double rs = (age - FLAKE_START - 26.0 - k * 3.0) / 14.0, ps = easeOut(rs);
             if (ps > 0.0) {
@@ -435,17 +435,8 @@ final class IceDomainDraw {
         double coreK = age < FLAKE_GROWN ? smooth((age - FLAKE_START) / 6.0) : 0.3 + 0.7 * (1.0 - smooth((age - FLAKE_GROWN) / 40.0));
         if (c.glow() && coreK > 0.01) {
             Vec3 core = site.add(0, 0.5, 0);
-            GateDraw.halo(c, core, 2.0, 0.4 * coreK, WHITE);
-            GateDraw.halo(c, core, 5.0, 0.15 * coreK, ICE_BRIGHT);
-            GateDraw.halo(c, core, 11.0 * (0.6 + 0.4 * grow), 0.18 * coreK, LILY_BLUE);
-            for (int k = 0; k < 12; k++) {
-                double a = roll + k * Math.PI / 6.0, len = (k % 2 == 0 ? 0.7 : 0.4) * R;
-                Vec3 tip = site.add(Math.cos(a) * len, 0.2, Math.sin(a) * len);
-                double w = k % 2 == 0 ? 1.6 : 0.9;
-                Vec3 side = new Vec3(-Math.sin(a) * w, 0, Math.cos(a) * w);
-                GateDraw.gradient(c, core.add(side), core.subtract(side), tip, tip, WHITE, 0.4 * coreK, 0.4 * coreK, 0, 0);
-            }
-            GateDraw.shaft(c, site, site.add(0, 30.0, 0), 1.4, 0.2, WHITE, 0.4 * coreK, 0.0, age * 0.1);
+            GateDraw.halo(c, core, 1.6, 0.45 * coreK, WHITE);
+            GateDraw.halo(c, core, 4.0, 0.12 * coreK, ICE_BRIGHT);
         }
         // Shards torn up from the flake, rising at the camera (shot 2).
         if (age > FLAKE_START && age < COLUMN_START) {
@@ -1505,7 +1496,7 @@ final class IceDomainDraw {
     private static void petal(Vec3 base, Frame f, double az, double len, double width, double open, double curl, double alpha, double glow, int pattern, int n, int m) {
         if (FX == null || len < 0.3 || alpha <= 0.01) return;
         // A petal or leaf round the camera (the caster stands at the root) filled the play view with pale glass: it clears up close.
-        double near = smooth((Math.sqrt(FX.eye().distanceToSqr(petalPoint(base, f, az, len, open, curl, 0.5))) - 0.3 * len) / (0.4 * len + 3.0));
+        double near = smooth((Math.sqrt(FX.eye().distanceToSqr(petalPoint(base, f, az, len, open, curl, 0.5))) - 0.5 * len) / (0.5 * len + 4.0));
         alpha *= near;
         glow *= near;
         if (alpha <= 0.01) return;

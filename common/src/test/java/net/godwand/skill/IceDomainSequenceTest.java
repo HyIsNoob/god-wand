@@ -9,7 +9,7 @@ class IceDomainSequenceTest {
     @Test
     void shotsMapCutsceneAgesAcrossNineBeats() {
         assertEquals(10, IceDomainSequence.SHOT_STARTS.length);
-        assertEquals(456, IceDomainSequence.CUTSCENE_TICKS);
+        assertEquals(500, IceDomainSequence.CUTSCENE_TICKS);
         assertEquals(0, IceDomainSequence.shot(-5));
         assertEquals(0, IceDomainSequence.shot(39.9));
         assertEquals(1, IceDomainSequence.shot(IceDomainSequence.FLAKE_START));
@@ -22,7 +22,8 @@ class IceDomainSequenceTest {
         assertEquals(6, IceDomainSequence.shot(290));
         assertEquals(7, IceDomainSequence.shot(330));
         assertEquals(8, IceDomainSequence.shot(IceDomainSequence.WAVE_END + 10));
-        assertEquals(9, IceDomainSequence.shot(400));
+        assertEquals(8, IceDomainSequence.shot(400));
+        assertEquals(9, IceDomainSequence.shot(430));
         assertEquals(9, IceDomainSequence.shot(600));
         // The power gathers after the bloom and lands at the root as the frost goes out.
         assertTrue(IceDomainSequence.CROWN_BURST < IceDomainSequence.ENERGY_DOWN && IceDomainSequence.ENERGY_DOWN < IceDomainSequence.WAVE_START);

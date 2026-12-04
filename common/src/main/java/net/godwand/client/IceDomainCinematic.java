@@ -163,7 +163,7 @@ public final class IceDomainCinematic {
             }),
             // 4. The bud drains the world (owner, 2026-12-04): wide and low across the land, light lifting off it everywhere and flowing up
             // into the bud, the sky winding into a vortex over it; the camera drifting in and round, never still.
-            new Cut("S3 the world drained", SHOT_STARTS[3], SHOT_STARTS[4], 1.15, 0, (g, u, t) -> {
+            new Cut("S3 the world drained", SHOT_STARTS[3], SHOT_STARTS[4], 1.15, 30, (g, u, t) -> {
                 Vec3 nod = IceDomainDraw.nodDir(g.s().yaw()), side = new Vec3(-nod.z, 0, nod.x);
                 double R = Math.max(32.0, g.s().radiusBlocks()), turn = 0.45 + 0.5 * u;
                 Vec3 out = side.scale(Math.cos(turn)).add(nod.scale(-Math.sin(turn)));
@@ -202,23 +202,26 @@ public final class IceDomainCinematic {
             new Cut("S7 running with the frost", SHOT_STARTS[7], SHOT_STARTS[8], 1.1, 0, (g, u, t) -> {
                 double lane = IceDomainSequence.laneAngle(Mth.floor(g.a().x), Mth.floor(g.a().z));
                 Vec3 d = new Vec3(Math.cos(lane), 0, Math.sin(lane)), side = new Vec3(-d.z, 0, d.x);
-                double w = wave(g, t);
-                Vec3 pos = g.a().add(d.scale(w + 18.0 - 6.0 * u)).add(side.scale(1.5)).add(0, 5.0 + 3.0 * u, 0);
-                return lookAt(pos, g.a().add(d.scale(Math.max(0.0, w - 8.0))).add(0, 2.5, 0));
+                // Looking across the lane, panning slowly from a little behind (the frost coming) to ahead (the frost running on).
+                double R = g.s().radiusBlocks(), r = R * (0.46 + 0.22 * u), phi = -0.45 + 1.15 * ease(u);
+                Vec3 pos = g.a().add(d.scale(r)).add(side.scale(-6.0)).add(0, 6.0 + 2.0 * u, 0);
+                Vec3 view = side.scale(Math.cos(phi)).add(d.scale(Math.sin(phi)));
+                return lookAt(pos, pos.add(view.scale(30.0)).add(0, -7.0, 0));
             }),
             // 9. Low across the frozen land, sideways (a truck), the lily held in frame, spikes and crystal sliding past; it ends where the
             // flight home begins, looking at the same point.
-            new Cut("S8 across the frozen land", SHOT_STARTS[8], SHOT_STARTS[9], 1.1, 0, (g, u, t) -> {
+            new Cut("S8 round the frozen land", SHOT_STARTS[8], SHOT_STARTS[9], 1.1, 0, (g, u, t) -> {
                 double R = g.s().radiusBlocks();
                 Vec3 lh = new Vec3(g.look().x, 0, g.look().z);
                 lh = lh.lengthSqr() < 1e-6 ? g.fw() : lh.normalize();
                 Vec3 side = new Vec3(-lh.z, 0, lh.x);
-                double k = 0.15 * u + 0.85 * ease(u);
-                Vec3 pos = g.a().add(lh.scale(-R * 0.6)).add(side.scale(R * (-0.5 + 0.95 * k))).add(0, 4.2 - 1.0 * k, 0);
+                Vec3 end = lh.scale(-0.6).add(side.scale(0.45));
+                double k = 0.15 * u + 0.85 * ease(u), th = Math.atan2(end.z, end.x) - 0.6 * (1.0 - k);
+                Vec3 pos = g.a().add(Math.cos(th) * R * 0.75, 4.6 - 1.4 * k, Math.sin(th) * R * 0.75);
                 return lookAt(pos, g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * 0.45, 0));
             }),
             // 10. Low over the ice, slowly, from far out behind the caster in toward them and into their eyes, one unbroken move (owner, 2026-12-04).
-            new Cut("S9 low over the ice, home", SHOT_STARTS[9], CUTSCENE_TICKS, 1.1, 0, (g, u, t) -> {
+            new Cut("S9 low over the ice, home", SHOT_STARTS[9], CUTSCENE_TICKS, 1.1, 14, (g, u, t) -> {
                 double R = g.s().radiusBlocks();
                 Vec3 lh = new Vec3(g.look().x, 0, g.look().z);
                 lh = lh.lengthSqr() < 1e-6 ? g.fw() : lh.normalize();
