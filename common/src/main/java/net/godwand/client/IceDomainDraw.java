@@ -110,49 +110,6 @@ final class IceDomainDraw {
 
     // ---------------------------------------------------------------- primitives
 
-    /** A crystal ridge lying on the ground from {@code r0} to {@code r1} along {@code angle}: two sloped facets up to a glowing spine, draped on the terrain. */
-    private static void ridge(GateDraw.Ctx c, Ground g, Vec3 o, double angle, double r0, double r1, double width, double height,
-                              double alpha, double glow) {
-        double ca = Math.cos(angle), sa = Math.sin(angle), px = -sa, pz = ca;
-        double len = r1 - r0;
-        if (len <= 0.05) return;
-        int n = Math.max(1, (int) Math.ceil(len / 3.0));
-        Vec3 pl = null, ps = null, pr = null;
-        for (int i = 0; i <= n; i++) {
-            double t = (double) i / n, r = r0 + len * t;
-            double taper = Math.pow(1.0 - t, 0.7) * 0.92 + 0.08;
-            double w = width * taper, h = height * taper;
-            double x = o.x + ca * r, z = o.z + sa * r;
-            double gy = groundY(g, x, z, o.y) + 0.06;
-            Vec3 l = new Vec3(x + px * w, groundY(g, x + px * w, z + pz * w, gy) + 0.06, z + pz * w);
-            Vec3 s = new Vec3(x, gy + h, z);
-            Vec3 rr = new Vec3(x - px * w, groundY(g, x - px * w, z - pz * w, gy) + 0.06, z - pz * w);
-            if (i > 0) {
-                // Seen edge-on from inside the field (the caster stands at the root) the facets turned into pale sheets: clear near the camera.
-                double near = smooth((Math.sqrt(c.eye.distanceToSqr(s)) - 8.0) / 22.0);
-                if (c.body() && FX != null && near > 0.01) {
-                    double y0 = (r - len / n) / 10.0, y1 = r / 10.0, alpha0 = alpha;
-                    alpha *= near;
-                    FX.quad(false, pl, ps, s, l, IceFx.CRYSTAL, 60, CRYS_SKY, CRYS_PALE, CRYS_PALE, CRYS_SKY, 0.5 * alpha, 0, 1, y0, y1);
-                    FX.quad(false, pr, ps, s, rr, IceFx.CRYSTAL, 61, ICE_EDGE, CRYS_SKY, CRYS_SKY, ICE_EDGE, 0.5 * alpha, 0, 1, y0, y1);
-                    FX.quad(true, pl, ps, s, l, IceFx.CRYSTAL, 60, CRYS_PALE, CRYS_CORE, CRYS_CORE, CRYS_PALE, 0.45 * alpha, 0, 1, y0, y1);
-                    FX.quad(true, pr, ps, s, rr, IceFx.CRYSTAL, 61, CRYS_SKY, CRYS_PALE, CRYS_PALE, CRYS_SKY, 0.3 * alpha, 0, 1, y0, y1);
-                    alpha = alpha0;
-                } else if (c.body() && FX == null) {
-                    GateDraw.shaded(c, new Vec3[]{pl, l, s, ps}, new int[]{ICE_DEEP, ICE_DEEP, WHITE, WHITE},
-                            new double[]{0.30 * alpha, 0.30 * alpha, 0.78 * alpha, 0.78 * alpha}, null, 0, 1, 0, 1);
-                    GateDraw.shaded(c, new Vec3[]{ps, s, rr, pr}, new int[]{ICE_BRIGHT, ICE_BRIGHT, ICE_EDGE, ICE_EDGE},
-                            new double[]{0.70 * alpha, 0.70 * alpha, 0.36 * alpha, 0.36 * alpha}, null, 0, 1, 0, 1);
-                }
-                if (glow > 0.01 && c.glow()) {
-                    Vec3 lift = new Vec3(0, 0.04, 0);
-                    ribbon(c, ps.add(lift), s.add(lift), Math.max(0.08, width * 0.05), WHITE, glow * 0.4, glow * 0.4);
-                }
-            }
-            pl = l; ps = s; pr = rr;
-        }
-    }
-
     /** A flat ribbon of light from {@code a} to {@code b}, facing up (cracks, frost lines, hex frames). */
     private static void ribbon(GateDraw.Ctx c, Vec3 a, Vec3 b, double half, int color, double a0, double a1) {
         Vec3 d = b.subtract(a);
@@ -217,7 +174,7 @@ final class IceDomainDraw {
     /** The ground frosted grey-blue under the snowflake (body layer), solid at the centre and thinning out. */
     private static void frostDisc(GateDraw.Ctx c, Ground g, Vec3 o, double r, double alpha) {
         if (!c.body()) return;
-        int rings = 6, segs = 36;
+        int rings = 16, segs = 48;
         for (int j = 0; j < rings; j++) {
             double r0 = r * j / rings, r1 = r * (j + 1) / rings;
             double a0 = alpha * (1.0 - smooth((double) j / rings)), a1 = alpha * (1.0 - smooth((double) (j + 1) / rings));
@@ -232,32 +189,6 @@ final class IceDomainDraw {
     private static Vec3 onGround(Ground g, Vec3 o, double a, double r, double lift) {
         double x = o.x + Math.cos(a) * r, z = o.z + Math.sin(a) * r;
         return new Vec3(x, groundY(g, x, z, o.y) + lift, z);
-    }
-
-    /** A broad flat crystal blade along {@code angle} (body layer): a long diamond, pale and see-through, the arms of the reference's layered flake. */
-    private static void plate(GateDraw.Ctx c, Ground g, Vec3 o, double angle, double r0, double r1, double half, double alpha) {
-        if (!c.body() || r1 - r0 < 0.1) return;
-        double ca = Math.cos(angle), sa = Math.sin(angle), px = -sa, pz = ca;
-        int n = Math.max(2, (int) Math.ceil((r1 - r0) / 4.0));
-        for (int i = 0; i < n; i++) {
-            double ta = (double) i / n, tb = (double) (i + 1) / n;
-            double wa = half * Math.sin(Math.PI * Math.min(1, ta * 1.6 + 0.08)) * (1 - ta * 0.5), wb = half * Math.sin(Math.PI * Math.min(1, tb * 1.6 + 0.08)) * (1 - tb * 0.5);
-            double ra = r0 + (r1 - r0) * ta, rb = r0 + (r1 - r0) * tb;
-            Vec3 ca0 = new Vec3(o.x + ca * ra, 0, o.z + sa * ra), cb0 = new Vec3(o.x + ca * rb, 0, o.z + sa * rb);
-            Vec3 la = lift(g, ca0.add(px * wa, 0, pz * wa), o.y, 0.09), lb = lift(g, cb0.add(px * wb, 0, pz * wb), o.y, 0.09);
-            Vec3 ma = lift(g, ca0, o.y, 0.11), mb = lift(g, cb0, o.y, 0.11);
-            Vec3 ra0 = lift(g, ca0.subtract(px * wa, 0, pz * wa), o.y, 0.09), rb0 = lift(g, cb0.subtract(px * wb, 0, pz * wb), o.y, 0.09);
-            if (FX != null) {
-                double y0 = ra / 10.0, y1 = rb / 10.0;
-                FX.quad(false, la, ma, mb, lb, IceFx.CRYSTAL, 62, CRYS_SKY, CRYS_PALE, CRYS_PALE, CRYS_SKY, 0.75 * alpha, 0, 1, y0, y1);
-                FX.quad(false, ra0, ma, mb, rb0, IceFx.CRYSTAL, 63, LILY_SKY, CRYS_SKY, CRYS_SKY, LILY_SKY, 0.75 * alpha, 0, 1, y0, y1);
-                FX.quad(true, la, ma, mb, lb, IceFx.CRYSTAL, 62, CRYS_PALE, CRYS_CORE, CRYS_CORE, CRYS_PALE, 0.7 * alpha, 0, 1, y0, y1);
-                FX.quad(true, ra0, ma, mb, rb0, IceFx.CRYSTAL, 63, CRYS_SKY, CRYS_PALE, CRYS_PALE, CRYS_SKY, 0.5 * alpha, 0, 1, y0, y1);
-                continue;
-            }
-            GateDraw.shaded(c, new Vec3[]{la, lb, mb, ma}, new int[]{ICE_CYAN, ICE_CYAN, WHITE, WHITE}, new double[]{0.25 * alpha, 0.25 * alpha, alpha, alpha}, null, 0, 1, 0, 1);
-            GateDraw.shaded(c, new Vec3[]{ma, mb, rb0, ra0}, new int[]{ICE_BRIGHT, ICE_BRIGHT, ICE_EDGE, ICE_EDGE}, new double[]{0.9 * alpha, 0.9 * alpha, 0.2 * alpha, 0.2 * alpha}, null, 0, 1, 0, 1);
-        }
     }
 
     private static Vec3 lift(Ground g, Vec3 p, double fallback, double lift) {
@@ -325,92 +256,17 @@ final class IceDomainDraw {
         double R = FLAKE_RADIUS;
         if (R * grow > front) return; // the thaw front has passed the whole flake
         double flare = age < SHOT_STARTS[2] ? 1.0 : 0.22 + 0.78 * (1.0 - smooth((age - SHOT_STARTS[2] + 4) / 16.0));
-        double body = 0.92;
-        double roll = 0.06;
-        frostDisc(c, g, site, R * 1.18 * grow, 0.62);
-        // Shape after the refs (MUST-snowflake-crystal / -real): a layered hexagonal plate at the heart; six long blades with a raised
-        // spine, spear-head gems set along them, side branches ending in arrow heads and a spear tip; six shorter blades between.
-        if (FX != null) {
-            double hp = easeOut((age - FLAKE_START) / 8.0);
-            if (hp > 0) {
-                hexPlate(g, site, R * 0.27 * hp, 0.35, 0.5, 70);
-                hexPlate(g, site, R * 0.16 * hp, 0.7, 0.7, 71);
-            }
-        }
-        double[][] branches = {{0.3, 0.17}, {0.5, 0.15}, {0.68, 0.12}};
+        frostDisc(c, g, site, R * 1.18 * grow, 0.4);
+        // (owner, 2026-12-04: the flake laid out of flat pieces still read as a png; ref: a cut crystal flake) drawn per pixel on one sheet
+        // over the ground; the same order as before: the heart, the six blades one after another with their branches, the lances, the
+        // short blades, the frames traced round.
+        double T = age - FLAKE_START;
+        if (c.body()) flakeSheet(g, site, R, T, flare);
         for (int k = 0; k < 6; k++) {
-            double a = roll + k * Math.PI / 3.0;
-            double ra = (age - FLAKE_START - 6.0 - k * 3.0) / 18.0, pa = easeOut(ra);
-            if (pa > 0.0) {
-                double tipR = Math.max(0.7, R * pa);
-                plate(c, g, site, a, R * 0.12, R * 0.12 + (R * 0.86) * pa, R * 0.11, 1.0);
-                ridge(c, g, site, a, R * 0.1, Math.max(R * 0.1 + 0.2, tipR), R * 0.03, 1.6, body, 0.6 * flare);
-                if (ra < 1.0) pen(c, g, site.add(Math.cos(a) * tipR, 0, Math.sin(a) * tipR), 1.0 - ra, age + k);
-                // Spear-head gems set along the blade, and the spear tip.
-                double[] gems = {0.42, 0.62, 0.92};
-                for (int q = 0; q < gems.length; q++) {
-                    double gk = easeOut((ra - gems[q] * 0.85) / 0.2);
-                    if (gk <= 0) continue;
-                    double gl = (q == 2 ? 0.16 : 0.1) * R * gk, gw = (q == 2 ? 0.06 : 0.04) * R * gk;
-                    gem(g, site.add(Math.cos(a) * gems[q] * R, 0, Math.sin(a) * gems[q] * R), a, gl, gw, 1.0 + gl * 0.12, 0.8, 72 + q);
-                }
-                // Side branches at 60 degrees, each ending in an arrow head.
-                for (int jb = 0; jb < branches.length; jb++) {
-                    double[] br = branches[jb];
-                    double rb = (ra - br[0] * 0.8) / 0.3, pb = easeOut(rb);
-                    if (pb <= 0.0) continue;
-                    Vec3 o = site.add(Math.cos(a) * br[0] * R, 0, Math.sin(a) * br[0] * R);
-                    for (int s = -1; s <= 1; s += 2) {
-                        double ba = a + s * Math.PI / 3.0, bl = Math.max(0.3, br[1] * R * pb);
-                        plate(c, g, o, ba, 0.0, bl, R * 0.04, 0.9);
-                        Vec3 end = o.add(Math.cos(ba) * bl, 0, Math.sin(ba) * bl);
-                        if (pb > 0.6) gem(g, end, ba, R * 0.06 * (pb - 0.6) / 0.4, R * 0.028 * (pb - 0.6) / 0.4, 0.6, 0.75, 75 + jb);
-                        if (rb < 1.0) pen(c, g, end, 0.6 * (1.0 - rb), age + jb);
-                    }
-                }
-            }
-            // Long thin lances flanking the blade, reaching past its tip (the ref's needles), drawn after it.
-            double rl = (age - FLAKE_START - 16.0 - k * 3.0) / 20.0, pl = easeOut(rl);
-            for (int s = -1; s <= 1 && pl > 0.0; s += 2) {
-                double la = a + s * 0.17, lr = R * (0.2 + 0.88 * pl);
-                plate(c, g, site, la, R * 0.2, lr, R * 0.014, 0.85);
-                if (rl < 1.0) pen(c, g, site.add(Math.cos(la) * lr, 0, Math.sin(la) * lr), 0.5 * (1.0 - rl), age + k + s);
-            }
-            // The six shorter blades between, each with one gem.
-            double rs = (age - FLAKE_START - 26.0 - k * 3.0) / 14.0, ps = easeOut(rs);
-            if (ps > 0.0) {
-                double sa = a + Math.PI / 6.0, sr = Math.max(0.7, R * 0.58 * ps);
-                plate(c, g, site, sa, R * 0.12, R * 0.12 + R * 0.46 * ps, R * 0.07, 0.9);
-                ridge(c, g, site, sa, R * 0.1, Math.max(R * 0.1 + 0.2, sr), R * 0.02, 1.0, body * 0.9, 0.45 * flare);
-                if (ps > 0.7) gem(g, site.add(Math.cos(sa) * R * 0.46, 0, Math.sin(sa) * R * 0.46), sa, R * 0.08 * (ps - 0.7) / 0.3, R * 0.032 * (ps - 0.7) / 0.3, 0.8, 0.75, 78);
-                if (rs < 1.0) pen(c, g, site.add(Math.cos(sa) * sr, 0, Math.sin(sa) * sr), 0.8 * (1.0 - rs), age + k * 3);
-            }
-        }
-        // Hexagon frames of light and the inner plate (the layered plates of the reference), traced side by side.
-        if (c.glow()) {
-            double[] rings = {0.17, 0.36, 0.58};
-            for (int ri = 0; ri < rings.length; ri++) {
-                double hr = rings[ri];
-                double rad = hr * R;
-                double drawn = (age - FLAKE_START - 34.0 - ri * 5.0) / 1.5;
-                for (int k = 0; k < 6 && k < drawn; k++) {
-                    double a0 = roll + Math.PI / 6 + k * Math.PI / 3, a1 = a0 + Math.PI / 3;
-                    Vec3 p0 = site.add(Math.cos(a0) * rad, 0, Math.sin(a0) * rad), p1 = site.add(Math.cos(a1) * rad, 0, Math.sin(a1) * rad);
-                    p0 = new Vec3(p0.x, groundY(g, p0.x, p0.z, site.y) + 0.12, p0.z);
-                    p1 = new Vec3(p1.x, groundY(g, p1.x, p1.z, site.y) + 0.12, p1.z);
-                    double on = clamp01(drawn - k);
-                    ribbon(c, p0, p0.add(p1.subtract(p0).scale(on)), 0.16 + 0.1 * hr, ICE_BRIGHT, 0.7 * flare, 0.7 * flare);
-                }
-            }
-        }
-        if (c.body()) {
-            double rad = 0.17 * R;
-            for (int k = 0; k < 6; k++) {
-                double a0 = roll + Math.PI / 6 + k * Math.PI / 3, a1 = a0 + Math.PI / 3;
-                Vec3 p0 = site.add(Math.cos(a0) * rad, 0.1, Math.sin(a0) * rad), p1 = site.add(Math.cos(a1) * rad, 0.1, Math.sin(a1) * rad);
-                GateDraw.shaded(c, new Vec3[]{site.add(0, 0.14, 0), site.add(0, 0.14, 0), p1, p0}, new int[]{WHITE, WHITE, ICE_CYAN, ICE_CYAN},
-                        new double[]{0.75, 0.75, 0.4, 0.4}, null, 0, 1, 0, 1);
-            }
+            double a = k * Math.PI / 3.0, ra = (T - 6.0 - k * 3.0) / 18.0;
+            if (ra <= 0.0 || ra >= 1.0) continue;
+            double tipR = R * (0.1 + 0.9 * easeOut(ra));
+            pen(c, g, site.add(Math.cos(a) * tipR, 0, Math.sin(a) * tipR), 1.0 - ra, age + k);
         }
         // Cracks racing out past the flake.
         if (c.glow()) {
@@ -456,31 +312,21 @@ final class IceDomainDraw {
         }
     }
 
-    /** A cut crystal gem lying flat along {@code angle}, centred on {@code at}: a rhombus {@code len} long, {@code half} wide, its centre raised by {@code h}. */
-    private static void gem(Ground g, Vec3 at, double angle, double len, double half, double h, double alpha, int pattern) {
-        if (FX == null || len < 0.15) return;
-        double ca = Math.cos(angle), sa = Math.sin(angle);
-        Vec3 back = lift(g, at.add(-ca * len * 0.5, 0, -sa * len * 0.5), at.y, 0.14), front = lift(g, at.add(ca * len * 0.5, 0, sa * len * 0.5), at.y, 0.14);
-        Vec3 left = lift(g, at.add(-sa * half, 0, ca * half), at.y, 0.14), right = lift(g, at.add(sa * half, 0, -ca * half), at.y, 0.14);
-        Vec3 top = lift(g, at, at.y, 0.14 + h);
-        Vec3[][] faces = {{back, left}, {left, front}, {front, right}, {right, back}};
-        int[] tone = {CRYS_SKY, CRYS_PALE, CRYS_CORE, CRYS_PALE};
-        for (int f = 0; f < 4; f++) {
-            FX.quad(false, faces[f][0], top, top, faces[f][1], IceFx.CRYSTAL, pattern, LILY_SKY, tone[f], tone[f], LILY_SKY, 0.8 * alpha, 0, 1, 0, 1);
-            FX.quad(true, faces[f][0], top, top, faces[f][1], IceFx.CRYSTAL, pattern, tone[f], CRYS_CORE, CRYS_CORE, tone[f], (0.5 + 0.25 * (f % 2)) * alpha, 0, 1, 0, 1);
-        }
-    }
-
-    /** A hexagonal crystal plate on the ground, raised a little to its centre: the layered heart of the snowflake. */
-    private static void hexPlate(Ground g, Vec3 o, double rad, double h, double alpha, int pattern) {
-        if (FX == null || rad < 0.3) return;
-        Vec3 top = lift(g, o, o.y, 0.12 + h);
-        for (int k = 0; k < 6; k++) {
-            double a0 = 0.06 + Math.PI / 6 + k * Math.PI / 3, a1 = a0 + Math.PI / 3;
-            Vec3 v0 = lift(g, o.add(Math.cos(a0) * rad, 0, Math.sin(a0) * rad), o.y, 0.12), v1 = lift(g, o.add(Math.cos(a1) * rad, 0, Math.sin(a1) * rad), o.y, 0.12);
-            int tone = k % 2 == 0 ? CRYS_PALE : CRYS_SKY;
-            FX.quad(false, v0, top, top, v1, IceFx.CRYSTAL, pattern, LILY_SKY, tone, tone, LILY_SKY, 0.75 * alpha, 0, 1, 0, 1);
-            FX.quad(true, v0, top, top, v1, IceFx.CRYSTAL, pattern, tone, CRYS_CORE, CRYS_CORE, tone, 0.6 * alpha, 0, 1, 0, 1);
+    /** The snowflake as one sheet of the shader's FLAKE effect over the ground (its shape drawn per pixel), in cells that follow the terrain. */
+    private static void flakeSheet(Ground g, Vec3 o, double R, double drawn, double glow) {
+        if (FX == null) return;
+        int n = 14;
+        double ext = R * 1.1;
+        int tint = ((int) Math.round(clamp01(drawn / 64.0) * 255) << 16) | ((int) Math.round(clamp01(glow) * 255) << 8) | 0xFF;
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                double x0 = (double) i / n, x1 = (double) (i + 1) / n, z0 = (double) j / n, z1 = (double) (j + 1) / n;
+                if (Math.hypot(x0 + x1 - 1.0, z0 + z1 - 1.0) - 1.42 / n > 1.0) continue; // the cell is wholly outside the flake
+                Vec3 pa = lift(g, o.add(ext * (2 * x0 - 1), 0, ext * (2 * z0 - 1)), o.y, 0.13), pb = lift(g, o.add(ext * (2 * x1 - 1), 0, ext * (2 * z0 - 1)), o.y, 0.13);
+                Vec3 pd = lift(g, o.add(ext * (2 * x1 - 1), 0, ext * (2 * z1 - 1)), o.y, 0.13), pe = lift(g, o.add(ext * (2 * x0 - 1), 0, ext * (2 * z1 - 1)), o.y, 0.13);
+                FX.quad(false, pa, pb, pd, pe, IceFx.FLAKE, 0, tint, tint, tint, tint, 1.0, x0, x1, z0, z1);
+                FX.quad(true, pa, pb, pd, pe, IceFx.FLAKE, 0, tint, tint, tint, tint, 1.0, x0, x1, z0, z1);
+            }
         }
     }
 

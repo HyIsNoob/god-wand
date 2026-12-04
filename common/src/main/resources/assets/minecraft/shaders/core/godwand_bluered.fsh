@@ -105,6 +105,33 @@ mat2 rot(float a) {
     return mat2(c, -s, s, c);
 }
 
+float flakeEase(float x) { x = clamp(x, 0.0, 1.0); return 1.0 - (1.0 - x) * (1.0 - x) * (1.0 - x); }
+
+// Width of a crystal blade along it (0 root .. 1 tip): rising from the root, tapering, a narrow neck, a spear head, the point.
+float flakeProfile(float u) {
+    if (u < 0.0 || u > 1.0) return -1.0;
+    if (u < 0.1) return u / 0.1;
+    if (u < 0.78) return mix(1.0, 0.55, (u - 0.1) / 0.68);
+    if (u < 0.83) return mix(0.55, 0.32, (u - 0.78) / 0.05);
+    if (u < 0.9) return mix(0.32, 1.0, (u - 0.83) / 0.07);
+    return mix(1.0, 0.0, (u - 0.9) / 0.1);
+}
+
+// Keeps the blade from o along dir (len long, widest hw) where P lies deeper inside it than in anything so far: the depth (to its edge),
+// the height across it (1 on the spine, 0 at the edge) and the normal of the facet P is on.
+void flakeBlade(vec2 P, vec2 o, vec2 dir, float len, float hw, inout float best, inout float hgt, inout vec2 nrm) {
+    if (len < 0.004) return;
+    vec2 d = P - o;
+    float x = dot(d, dir), y = dot(d, vec2(-dir.y, dir.x));
+    float w = hw * flakeProfile(x / len);
+    float depth = w - abs(y);
+    if (depth > best) {
+        best = depth;
+        hgt = clamp(1.0 - abs(y) / max(w, 1e-4), 0.0, 1.0);
+        nrm = (y >= 0.0 ? 1.0 : -1.0) * vec2(-dir.y, dir.x);
+    }
+}
+
 void main() {
     if (texCoord0.y < 2.0) {
         vec4 c = texture(Sampler0, texCoord0) * vertexColor;
@@ -594,6 +621,85 @@ void main() {
         col = mix(col, vec3(0.7, 0.86, 1.0), milk);
         col += vec3(0.6, 0.8, 1.0) * bubble * 0.3 + vec3(1.0) * glint * 1.6 + tint * sheen * 0.14;
         a = clamp(0.92 + 0.08 * crack, 0.0, 1.0);
+    } else if (effect == 22) {
+        // SNOWFLAKE (Ice Domain; owner, 2026-12-04: the flake laid out of flat pieces read as a png; ref: a cut crystal flake). One sheet over
+        // the flake on the ground, its shape drawn per pixel in six fold symmetry: long blades with a raised spine, a lit and a shaded facet
+        // either side of it and a spear head, side branches with arrow heads, needle lances, short blades between, a stepped hexagonal
+        // heart with engraved lines; clear ice inside, bright cut edges, glints. Tint r = how far it is drawn (ticks / 64), g = its glow;
+        // an odd seed is the light pass. Units: 1 = the flake's radius.
+        bool lit = mod(seed, 2.0) > 0.5;
+        float T = vertexColor.r * 64.0, glowK = vertexColor.g;
+        vec2 v = q * 1.1;
+        float r = length(v);
+        if (r > 1.1) discard;
+        float ang = atan(v.y, v.x);
+        float sect = floor((ang + 0.5235988) / 1.0471976);
+        float ua = ang - sect * 1.0471976;
+        float sd = ua >= 0.0 ? 1.0 : -1.0;
+        vec2 w = r * vec2(cos(ua), abs(sin(ua)));       // folded onto one blade: x along it, y off it
+        float kb = mod(sect + 6.0, 6.0), ks = sd > 0.0 ? kb : mod(kb + 5.0, 6.0);
+        float best = -0.05, hgt = 0.0;
+        vec2 nrm = vec2(0.0);
+        // The heart: a hexagonal plate, corners on the blades, a smaller one stepped up on it.
+        float hp = flakeEase(T / 8.0);
+        float hd = dot(w, vec2(0.8660254, 0.5)) / 0.8660254;
+        float plate = 0.27 * hp - hd;
+        if (plate > best) { best = plate; hgt = clamp(plate / 0.27, 0.0, 1.0); nrm = vec2(0.8660254, 0.5); }
+        // The six long blades one after another, each branch sprouting as its blade's tip passes it.
+        float ra = (T - 6.0 - 3.0 * kb) / 18.0, pa = flakeEase(ra);
+        flakeBlade(w, vec2(0.1, 0.0), vec2(1.0, 0.0), 0.9 * pa, 0.075, best, hgt, nrm);
+        for (int j = 0; j < 3; j++) {
+            float bx = j == 0 ? 0.3 : (j == 1 ? 0.5 : 0.68), bl = j == 0 ? 0.17 : (j == 1 ? 0.15 : 0.12);
+            flakeBlade(w, vec2(bx, 0.0), vec2(0.5, 0.8660254), bl * flakeEase((ra - bx * 0.8) / 0.3), 0.032, best, hgt, nrm);
+        }
+        // Needle lances flanking every blade, reaching past its tip; then the short blades between.
+        float rl = (T - 16.0 - 3.0 * kb) / 20.0, pl = flakeEase(rl);
+        vec2 ld = vec2(0.9855, 0.1692);
+        flakeBlade(w, ld * 0.2, ld, 0.88 * pl, 0.013, best, hgt, nrm);
+        float rs = (T - 26.0 - 3.0 * ks) / 14.0, ps = flakeEase(rs);
+        vec2 sdir = vec2(0.8660254, 0.5);
+        flakeBlade(w, sdir * 0.12, sdir, 0.46 * ps, 0.055, best, hgt, nrm);
+
+        float aa = fwidth(r) * 1.2 + 0.0015;
+        float cov = smoothstep(-aa, aa, best);
+        vec2 n = vec2(nrm.x, nrm.y * sd);
+        float cs = cos(sect * 1.0471976), sn = sin(sect * 1.0471976);
+        n = vec2(cs * n.x - sn * n.y, sn * n.x + cs * n.y);
+        float f = dot(n, vec2(0.6967, 0.7174));          // light from one side: one facet of each blade lit, the other in shade
+        float facet = 0.5 + 0.5 * f;
+        float edge = cov * exp(-max(best, 0.0) / 0.006);
+        float spine = cov * smoothstep(0.78, 0.97, hgt);
+        float gl = abs(fract(hd / 0.034 + 0.5) - 0.5) * 0.034;
+        float engrave = cov * exp(-sq(gl / 0.0022)) * step(hd, 0.27 * hp);
+        float step2 = cov * exp(-sq((0.16 * hp - hd) / 0.004));
+        // Engraved hexagonal frames, corners between the blades, traced round.
+        float around = (ang + 3.1415927) / 6.2831853, hd2 = w.x / 0.8660254, frames = 0.0;
+        for (int i = 0; i < 2; i++) {
+            float fr = i == 0 ? 0.36 : 0.58, drawn = clamp((T - 34.0 - 5.0 * float(i)) / 9.0, 0.0, 1.0);
+            frames += exp(-sq((hd2 - fr) / 0.004)) * step(around, drawn);
+        }
+        if (!lit) {
+            if (cov <= 0.002) discard;
+            float n1 = fbm2(vec3(v * 9.0, 3.0));
+            float streak = noise(vec3(w.x * 7.0, w.y * 70.0, 1.0));
+            col = mix(vec3(0.04, 0.14, 0.34), vec3(0.55, 0.8, 1.0), clamp(0.12 + 0.62 * facet + 0.22 * hgt * facet, 0.0, 1.0));
+            col *= 0.78 + 0.35 * n1 + 0.16 * streak;
+            col = mix(col, vec3(0.86, 0.95, 1.0), clamp(edge * 0.8 + spine * facet * 0.5 + engrave * 0.35 + step2 * 0.5, 0.0, 1.0));
+            a = cov * clamp(0.42 + 0.36 * facet + 0.3 * edge + 0.12 * n1, 0.0, 0.95);
+        } else {
+            // The light: cut edges, the lit spines, light caught inside, glints, and the bright pen at each line still being drawn.
+            vec2 gg = v * 60.0, gc = floor(gg), gf = fract(gg) - 0.5;
+            float gh = hash(vec3(gc, 7.0));
+            float glint = cov * step(0.94, gh) * exp(-dot(gf, gf) * 26.0) * (0.5 + 0.5 * sin(VfxTime * (2.0 + 4.0 * gh) + gh * 40.0));
+            float pen = 0.0;
+            vec2 tp = vec2(0.1 + 0.9 * pa, 0.0), tl = ld * (0.2 + 0.88 * pl), ts = sdir * (0.12 + 0.46 * ps);
+            if (ra > 0.0 && ra < 1.0) pen += (1.0 - ra) * (exp(-dot(w - tp, w - tp) / 0.0005) + 0.25 * exp(-dot(w - tp, w - tp) / 0.006));
+            if (rl > 0.0 && rl < 1.0) pen += 0.6 * (1.0 - rl) * exp(-dot(w - tl, w - tl) / 0.0004);
+            if (rs > 0.0 && rs < 1.0) pen += 0.8 * (1.0 - rs) * exp(-dot(w - ts, w - ts) / 0.0005);
+            float lv = edge * (0.3 + 0.7 * facet) + spine * facet * 0.55 + cov * 0.1 * facet + engrave * 0.3 + step2 * 0.6 + frames * 0.55;
+            col = mix(vec3(0.4, 0.75, 1.0), vec3(1.0), clamp(lv * 0.8 + pen, 0.0, 1.0));
+            a = clamp((lv + pen * 1.6 + glint * 1.5) * glowK, 0.0, 1.0);
+        }
     } else if (effect == 20) {
         // ICE GLOW: a soft light with wisps of frost mist and a hot centre (added), instead of a flat round card.
         float d = length(q);

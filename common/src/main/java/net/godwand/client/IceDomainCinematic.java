@@ -112,6 +112,23 @@ public final class IceDomainCinematic {
         return g.fw().scale(Math.cos(turn)).add(g.r().scale(Math.sin(turn)));
     }
 
+    /**
+     * The stem and the drain as one unbroken move (owner, 2026-12-04: the cut between them flipped the view back and forth): low by the foot
+     * of the stem looking up it as it shoots up, the camera already turning round it, drawing back and rising, until it looks across the
+     * drained land up at the bud - a steady orbit that never stops or turns back.
+     */
+    private static AtomicCinematic.Pose riseAndDrain(Rig g, double t) {
+        double s = Mth.clamp((t - COLUMN_START) / (double) (SHOT_STARTS[4] - COLUMN_START), 0.0, 1.0);
+        Vec3 nod = IceDomainDraw.nodDir(g.s().yaw()), side = new Vec3(-nod.z, 0, nod.x);
+        double R = Math.max(32.0, g.s().radiusBlocks()), turn = -0.1 + 1.05 * s;
+        Vec3 out = side.scale(Math.cos(turn)).add(nod.scale(-Math.sin(turn)));
+        Vec3 pos = g.a().add(out.scale(28.0 + (R * 0.95 - 28.0) * s)).add(0, 3.0 + 17.0 * s * s, 0);
+        double H = IceDomainDraw.COLUMN_HEIGHT;
+        double tip = Math.max(6.0, H * easeOut((t - COLUMN_START) / (double) (STEM_UP - COLUMN_START)));
+        double ly = Mth.lerp(IceDomainDraw.smooth((t - 140.0) / 50.0), tip, H * (0.75 + 0.3 * s));
+        return lookAt(pos, IceDomainDraw.stemAt(g.a(), nod, Math.min(ly, H), H).add(0, Math.max(0.0, ly - H), 0));
+    }
+
     /** Radius the frost wave has reached at cutscene tick {@code t}. */
     private static double wave(Rig g, double t) {
         return IceDomainSequence.waveRadius(t, g.s().radiusBlocks());
@@ -155,21 +172,10 @@ public final class IceDomainCinematic {
             }),
             // 2. Low by the foot of the stem as it shoots up out of the flake inside the wind, looking up its length (owner, 2026-12-04: the
             // cutscene opens on the stem growing).
-            new Cut("S2 the stem shoots up", SHOT_STARTS[2], SHOT_STARTS[3], 1.05, 0, (g, u, t) -> {
-                double H = IceDomainDraw.COLUMN_HEIGHT * easeOut((t - COLUMN_START) / (double) (STEM_UP - COLUMN_START));
-                Vec3 nod = IceDomainDraw.nodDir(g.s().yaw());
-                Vec3 pos = g.a().add(heading(g, -0.5 + 0.2 * u).scale(32.0 + 8.0 * u)).add(0, 3.0 + 3.0 * u, 0);
-                return lookAt(pos, IceDomainDraw.stemAt(g.a(), nod, Math.max(6.0, H), Math.max(6.0, H)));
-            }),
+            new Cut("S2 the stem shoots up", SHOT_STARTS[2], SHOT_STARTS[3], 1.1, 0, (g, u, t) -> riseAndDrain(g, t)),
             // 4. The bud drains the world (owner, 2026-12-04): wide and low across the land, light lifting off it everywhere and flowing up
             // into the bud, the sky winding into a vortex over it; the camera drifting in and round, never still.
-            new Cut("S3 the world drained", SHOT_STARTS[3], SHOT_STARTS[4], 1.15, 30, (g, u, t) -> {
-                Vec3 nod = IceDomainDraw.nodDir(g.s().yaw()), side = new Vec3(-nod.z, 0, nod.x);
-                double R = Math.max(32.0, g.s().radiusBlocks()), turn = 0.45 + 0.5 * u;
-                Vec3 out = side.scale(Math.cos(turn)).add(nod.scale(-Math.sin(turn)));
-                Vec3 pos = g.a().add(out.scale(R * (0.95 - 0.25 * u))).add(0, 4.0 + 8.0 * u, 0);
-                return lookAt(pos, g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * (0.8 + 0.25 * u), 0));
-            }),
+            new Cut("S3 the world drained", SHOT_STARTS[3], SHOT_STARTS[4], 1.1, 0, (g, u, t) -> riseAndDrain(g, t)),
             // 5. Impact - the bloom: cut on the burst (impact frame), the flower facing the lens, the camera thrown back, then drifting on.
             new Cut("S4 the lily bursts open", SHOT_STARTS[4], SHOT_STARTS[5], 1.15, 0, (g, u, t) -> {
                 Vec3 nod = IceDomainDraw.nodDir(g.s().yaw());

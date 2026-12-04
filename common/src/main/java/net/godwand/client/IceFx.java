@@ -8,7 +8,7 @@ import net.minecraft.world.phys.Vec3;
  * Built each frame camera-relative with straight alpha (GateDraw's premultiplied glow does not apply here), replayed by IceDomainRenderer.
  */
 final class IceFx {
-    static final int PETAL = 18, CRYSTAL = 19, GLOW = 20, FLOOR = 21;
+    static final int PETAL = 18, CRYSTAL = 19, GLOW = 20, FLOOR = 21, FLAKE = 22;
 
     /** Texture coordinates (u, v per corner a, b, d, e) for a quad of {@code effect}, body pass, local x0..x1, y0..y1 (each within 0..1). */
     static float[] uv(int effect, int pattern, double x0, double x1, double y0, double y1) {
