@@ -638,35 +638,35 @@ void main() {
         float T = vertexColor.r * 64.0, glowK = vertexColor.g;
         vec2 v0 = q * 1.1;
         if (length(v0) > 1.1) discard;
-        vec2 v = v0 + 0.014 * vec2(noise(vec3(v0 * 16.0, 1.0)) - 0.5, noise(vec3(v0 * 16.0, 2.0)) - 0.5);   // chipped, wavering edges
+        vec2 v = v0;   // straight cut edges, no waver (owner, 2026-12-04: crystal, not roots)
         float r = length(v);
         float ang = atan(v.y, v.x);
         float sect = floor((ang + 0.5235988) / 1.0471976);
         float ua = ang - sect * 1.0471976;
         float sd = ua >= 0.0 ? 1.0 : -1.0;
         float kb = mod(sect + 6.0, 6.0), ks = sd > 0.0 ? kb : mod(kb + 5.0, 6.0);
-        float lean = (hash(vec3(kb, 3.0, 9.0)) - 0.5) * 0.06;          // each arm leans a little off true
+        float lean = 0.0;                                                 // arms true to 60 degrees
         ua -= lean;
         vec2 w = r * vec2(cos(ua), abs(sin(ua)));                         // folded onto one arm: x along it, y off it
         float side = kb * 2.0 + (ua >= 0.0 ? 1.0 : 0.0);                  // this arm's left or right, for uneven dendrites
-        float armL = 0.84 + 0.2 * hash(vec3(kb, 4.0, 9.0)), armW = 0.8 + 0.4 * hash(vec3(kb, 5.0, 9.0));
+        float armL = 0.94 + 0.06 * hash(vec3(kb, 4.0, 9.0)), armW = 0.9 + 0.2 * hash(vec3(kb, 5.0, 9.0));
         float best = -0.05, hgt = 0.0;
         vec2 nrm = vec2(0.0);
         // The heart: an uneven hexagonal plate.
         float hp = smoothstep(0.0, 1.0, T / 14.0);
         float hd = dot(w, vec2(0.8660254, 0.5)) / 0.8660254;
-        float plate = (0.15 + 0.03 * hash(vec3(kb, 6.0, 9.0))) * hp - hd + 0.012 * (fbm2(vec3(v * 10.0, 4.0)) - 0.5);
+        float plate = (0.15 + 0.03 * hash(vec3(kb, 6.0, 9.0))) * hp - hd;
         if (plate > best) { best = plate; hgt = clamp(plate / 0.15, 0.0, 1.0); nrm = vec2(0.8660254, 0.5); }
         // The arm, then dendrites crowding along it as its tip passes, biggest midway, uneven and different either side.
         float ra = (T - 4.0) / 46.0, pa = smoothstep(0.0, 1.0, ra);   // all six arms open together, slowly (owner, 2026-12-04)
         flakeBlade(w, vec2(0.08, 0.0), vec2(1.0, 0.0), 0.92 * armL * pa, 0.036 * armW, best, hgt, nrm);
-        for (int j = 0; j < 9; j++) {
-            float fj = float(j), hj = hash(vec3(side, fj, 11.0));
-            float bx = (0.17 + fj * 0.085 + 0.03 * (hj - 0.5)) * armL;
+        for (int j = 0; j < 7; j++) {
+            float fj = float(j), hj = hash(vec3(kb, fj, 11.0));   // both sides of an arm alike: mirror-straight
+            float bx = (0.2 + fj * 0.1) * armL;
             float env = sin(3.1415927 * clamp((bx / armL - 0.1) / 0.85, 0.0, 1.0));
-            float bl = (0.03 + 0.17 * env) * (0.55 + 0.7 * hash(vec3(side, fj, 12.0)));
-            float ba = 1.0472 + 0.18 * (hash(vec3(side, fj, 13.0)) - 0.5);
-            flakeBlade(w, vec2(bx, 0.0), vec2(cos(ba), sin(ba)), bl * smoothstep(0.0, 1.0, (pa * armL - bx) / 0.18), -(0.012 + 0.008 * hj), best, hgt, nrm);
+            float bl = (0.03 + 0.17 * env) * (0.8 + 0.3 * hj);
+            float ba = 1.0472;
+            flakeBlade(w, vec2(bx, 0.0), vec2(cos(ba), sin(ba)), bl * smoothstep(0.0, 1.0, (pa * armL - bx) / 0.18), -0.011, best, hgt, nrm);
         }
         // A needle on some arms only; then the short arms between, with a few dendrites of their own.
         float rl = (T - 12.0) / 44.0, pl = smoothstep(0.0, 1.0, rl);
@@ -698,7 +698,7 @@ void main() {
         float spine = cov * smoothstep(0.8, 0.98, hgt);
         float inner = cov * exp(-sq((hgt - 0.42) / 0.07));               // the second reflection inside the bevel
         vec2 c1 = vorP(p, 7.0, 3.0), c2 = vorP(p, 19.0, 8.0);
-        float fracture = cov * (exp(-sq((c1.y - c1.x) / 0.025)) * 0.8 + exp(-sq((c2.y - c2.x) / 0.03)) * 0.35);
+        float fracture = 0.0 * (c1.x + c2.x);   // no fracture net: it read as roots (owner)
         float cloud = fbm2(vec3(v * 7.0, 6.0));
         if (!lit) {
             if (cov <= 0.002) discard;
@@ -706,7 +706,7 @@ void main() {
             col = mix(deep, pale, clamp(0.08 + 0.55 * facet * (0.5 + 0.5 * hgt) + 0.3 * cloud * cloud, 0.0, 1.0));
             col = mix(col, vec3(0.9, 0.97, 1.0), clamp(edge * 0.4 + seam * 0.25 + spine * facet * 0.35 + fracture * 0.2, 0.0, 1.0));
             // Clear in the middle of the blade, solid towards its cut edges, clouded where it is frosted inside.
-            a = cov * clamp(0.02 + 0.06 * facet + 0.06 * edge + 0.05 * seam + 0.035 * cloud + 0.04 * fracture, 0.0, 0.3);   // clearer still (owner)   // nearly clear (owner, 2026-12-04)
+            a = cov * clamp(0.01 + 0.03 * facet + 0.1 * edge + 0.04 * seam + 0.04 * spine, 0.0, 0.2);   // clear glass, its cut lines carry it   // clearer still (owner)   // nearly clear (owner, 2026-12-04)
         } else {
             vec2 gg = v0 * 55.0, gc = floor(gg), gf = fract(gg) - 0.5;
             float gh = hash(vec3(gc, 7.0));
@@ -715,7 +715,7 @@ void main() {
             vec2 tp = vec2(0.08 + 0.92 * armL * pa, 0.0), ts = sdir * (0.1 + sL * ps);
             if (ra > 0.0 && ra < 1.0) pen += (1.0 - ra) * (exp(-dot(w - tp, w - tp) / 0.0005) + 0.25 * exp(-dot(w - tp, w - tp) / 0.006));
             if (rs > 0.0 && rs < 1.0) pen += 0.8 * (1.0 - rs) * exp(-dot(w - ts, w - ts) / 0.0005);
-            float lv = edge * (0.25 + 0.45 * facet) + seam * (0.12 + 0.3 * facet) + spine * facet * 0.4 + cov * (0.22 + 0.4 * facet) + inner * facet * 0.2 + fracture * 0.2 + cov * 0.08 * cloud;
+            float lv = edge * (0.25 + 0.45 * facet) + seam * (0.12 + 0.3 * facet) + spine * facet * 0.4 + cov * (0.07 + 0.18 * facet) + inner * facet * 0.25;
             // Where the light splits at a cut edge: violet on one side of it, cyan on the other.
             vec3 fringe = mix(vec3(0.55, 0.45, 1.0), vec3(0.4, 1.0, 0.95), smoothstep(-0.4, 0.4, f + 0.6 * (cloud - 0.5)));
             col = mix(mix(vec3(0.66, 0.88, 1.0), fringe, edge * 0.5), vec3(1.0), clamp(spine * facet * 0.6 + pen, 0.0, 1.0));

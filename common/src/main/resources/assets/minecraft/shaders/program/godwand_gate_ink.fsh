@@ -128,11 +128,19 @@ void main() {
         vec2 v = texCoord - 0.5;
         scene *= 1.0 - Grade * 0.35 * smoothstep(0.25, 0.75, dot(v, v) * 2.0);
     }
-    // (owner, 2026-12-04) the beat before the bloom: the frame darkens and closes in on the bud, only it left in the light.
+    // (owner, 2026-12-04) the beat before the bloom: the whole frame goes black and one point of blue light hangs where the bud is - a
+    // light drawn on the screen, not the bud itself. Spot 0..0.5 is the dark coming in, 0.5..1 the point flying at the lens, growing.
     if (spot > 0.0 && Ink < 0.5) {
+        float dark = min(spot * 2.0, 1.0), fly = max(spot * 2.0 - 1.0, 0.0);
         vec2 sd = (texCoord - vec2(CenterX, CenterY)) * vec2(OutSize.x / OutSize.y, 1.0);
-        float rad = mix(1.3, 0.09, spot);
-        scene *= 1.0 - spot * 0.96 * smoothstep(rad * 0.3, rad, length(sd));
+        float d = length(sd);
+        float r = (0.006 + 0.26 * fly * fly) * (1.0 + 0.15 * sin(WarpTime * 14.0) * (1.0 - fly));   // throbbing, still once it flies
+        float core = exp(-(d / r) * (d / r));
+        float halo = exp(-d / (r * 4.0 + 0.012));
+        float wide = exp(-d / (0.12 + 0.5 * fly));
+        float streak = exp(-abs(sd.y) / (r * 0.5 + 0.002)) * exp(-abs(sd.x) / (0.12 + 0.7 * fly));   // a thin flare across it
+        vec3 dot_ = vec3(1.0) * core + vec3(0.3, 0.58, 1.0) * halo * 0.9 + vec3(0.08, 0.22, 0.6) * wide * 0.45 + vec3(0.55, 0.8, 1.0) * streak * 0.5;
+        scene = scene * (1.0 - dark) + dot_ * dark;
     }
     // The scope bars stay black: the frame flips, not the screen.
     if (Ink < 0.5 || texCoord.y < Bar || texCoord.y > 1.0 - Bar) {

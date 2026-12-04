@@ -346,13 +346,13 @@ public final class IceDomainRenderer {
             }
         }
 
-        // The beat before the bloom (owner, 2026-12-04): the frame darkens and closes in on the bud.
+        // The beat before the bloom (owner, 2026-12-04): the frame goes black, a point of light drawn where the bud is.
         double hush = age < IceDomainSequence.CROWN_BURST ? IceDomainDraw.smooth((age - IceDomainSequence.DRAIN_END + 8.0) / 12.0) : 0.0;
         if (hush > 0.0) {
             double H = IceDomainDraw.COLUMN_HEIGHT;
             double fl = IceDomainDraw.dotFlight(age);
             lightPos = IceDomainDraw.stemAt(nearest.castSite(), IceDomainDraw.nodDir(nearest.yaw()), H, H).lerp(camera.getPosition(), fl);
-            hush *= 1.0 - 0.8 * fl / 0.85;   // the dark opens as the point comes at the lens
+            hush = 0.5 * hush + 0.5 * fl / 0.85;   // 0..0.5 the dark coming in, 0.5..1 the point flying at the lens (see the ink pass)
         }
         // Grade > 1 selects the ice grade in the ink pass (deep navy shadows, saturated azure, cyan-white light, more contrast).
         GatePostFx.grade = night > 0.01 ? (float) (1.0 + 0.85 * night + 2.0 * Math.round(hush * 64.0)) : 0f;   // + the closing-in, see the ink pass

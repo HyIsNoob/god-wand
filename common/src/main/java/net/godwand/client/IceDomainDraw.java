@@ -809,8 +809,10 @@ final class IceDomainDraw {
         if (c.glow()) {
             double drain = age < CROWN_BURST ? smooth((age - DRAIN_START) / 20.0) : 0.5, st = stir(age);
             Vec3 eyeP = ctr.add(0, -6, 0);
-            if (FX != null) FX.sprite(eyeP, 26.0 + 10.0 * drain, IceFx.GLOW, 330, CRYS_PALE, (0.22 + 0.3 * drain) * on * st);
-            GateDraw.halo(c, eyeP, 7.0 + 4.0 * drain, (0.35 + 0.4 * drain) * on * st, WHITE);
+            // While the bud drains the world the eye goes out, so the bud is the one light (owner, 2026-12-04: one spotlight, not two).
+            double eyeK = age < DRAIN_START || age >= CROWN_BURST ? 1.0 : 1.0 - smooth((age - DRAIN_START) / 16.0);
+            if (FX != null && eyeK > 0.01) FX.sprite(eyeP, 26.0 + 10.0 * drain, IceFx.GLOW, 330, CRYS_PALE, (0.22 + 0.3 * drain) * on * st * eyeK);
+            if (eyeK > 0.01) GateDraw.halo(c, eyeP, 7.0 + 4.0 * drain, (0.35 + 0.4 * drain) * on * st * eyeK, WHITE);
             for (int arm = 0; arm < 4; arm++) {
                 Vec3 prev = null;
                 for (int q = 0; q <= 24; q++) {
@@ -818,7 +820,7 @@ final class IceDomainDraw {
                     double ang = arm * TAU / 4 + Math.log(rr / 16.0) * 1.7 + vortexSpin(age) * Math.pow(16.0 / rr, 0.6);
                     Vec3 p = ctr.add(Math.cos(ang) * rr, -5.0 + q * 0.15, Math.sin(ang) * rr);
                     if (prev != null && p.distanceToSqr(c.eye) < 260 * 260) {
-                        double k = (1.0 - q / 25.0) * (0.12 + 0.25 * drain) * on * st;
+                        double k = (1.0 - q / 25.0) * (0.12 + 0.25 * drain) * on * st * (0.3 + 0.7 * eyeK);
                         GateDraw.streamer(c, prev, p, 0.8 + 2.2 * q / 24.0, arm % 2 == 0 ? CRYS_PALE : LILY_SKY, k, 0);
                     }
                     prev = p;
@@ -1088,19 +1090,11 @@ final class IceDomainDraw {
                 Vec3 heart = top.add(head.axis().scale(3.0));
                 double beat = 1.0 + 0.18 * Math.sin(age * (0.5 + 0.5 * gather)) * gather * stir(age);
                 // In the beat of stillness (owner, 2026-12-04) the light draws in to one point of blue fire in the bud, flaring just before it bursts.
-                double hk = age < CROWN_BURST ? 1.0 - stir(age) : 0.0, flare = age < CROWN_BURST ? smooth((age - CROWN_BURST + 6.0) / 6.0) : 0.0;
+                double hk = age < CROWN_BURST ? 1.0 - stir(age) : 0.0;
                 beat *= 1.0 - 0.6 * hk;
                 GateDraw.halo(c, heart, (3.0 + 7.0 * gather) * beat, 0.95 * gather * stand, WHITE);
                 GateDraw.halo(c, heart, (8.0 + 14.0 * gather) * beat, 0.35 * gather * stand, ICE_CYAN);
-                if (hk > 0.01) {
-                    double throb = (1.0 + 0.12 * Math.sin(age * 0.7)) * (1.0 - 0.6 * dotFlight(age) / 0.85);
-                    heart = heart.lerp(c.eye, dotFlight(age));
-                    GateDraw.halo(c, heart, (1.0 + 1.4 * hk) * throb + 4.0 * flare, hk * stand, WHITE);
-                    GateDraw.halo(c, heart, (5.0 + 9.0 * hk) * throb + 22.0 * flare, (0.95 * hk + 0.3 * flare) * stand, LILY_BLUE);
-                    GateDraw.halo(c, heart, (3.0 + 4.0 * hk) * throb, 0.9 * hk * stand, LILY_SKY);
-                    GateDraw.halo(c, heart, 18.0 * hk + 40.0 * flare, (0.3 * hk + 0.5 * flare) * stand, ICE_CYAN);
-                    if (FX != null) FX.sprite(heart, (8.0 + 10.0 * hk) * throb + 30.0 * flare, IceFx.GLOW, 321, LILY_SKY, (0.6 * hk + 0.4 * flare) * stand);
-                }
+                // The point of light in the quiet is drawn on the screen by the ink pass (owner, 2026-12-04: a light, not the bud).
                 heart = top.add(head.axis().scale(3.0));
                 if (FX != null) FX.sprite(heart, (10.0 + 18.0 * gather) * beat, IceFx.GLOW, 320, CRYS_PALE, 0.5 * gather * stand);
                 // Light streaming in to it from all round, faster as it fills.
@@ -1152,15 +1146,6 @@ final class IceDomainDraw {
                     Vec3 p = new Vec3(px, groundY(g, px, pz, site.y) + 0.3 + ph * 7.0, pz);
                     if (p.distanceToSqr(c.eye) > 160 * 160) continue;
                     GateDraw.sprite(c, p, 0.25 + 0.25 * hash01(i, 375), Math.sin(Math.PI * ph) * 0.8 * drain, i % 2 == 0 ? CRYS_PALE : WHITE, GateAtlas.STAR, i);
-                }
-                // The eye of the sky pours down into it.
-                Vec3 eyeP = site.add(0, DECK_HEIGHT - 6.0, 0);
-                for (int w = 0; w < 3 && drain > 0.01; w++) {
-                    GateDraw.streamer(c, eyeP, heart, new double[]{3.5, 1.4, 0.45}[w], w == 2 ? WHITE : CRYS_PALE, new double[]{0.12, 0.3, 0.7}[w] * drain * (0.6 + 0.4 * gather), 0);
-                }
-                for (int b = 0; b < 6 && drain > 0.01; b++) {
-                    double ph = (age * 0.05 + b / 6.0) % 1.0;
-                    GateDraw.halo(c, eyeP.add(heart.subtract(eyeP).scale(ph)), 2.5, 0.7 * drain * Math.sin(Math.PI * ph), WHITE);
                 }
                 // Rings closing on it.
                 for (int k = 0; k < 2; k++) {
