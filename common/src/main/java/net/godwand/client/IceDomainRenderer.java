@@ -50,6 +50,7 @@ public final class IceDomainRenderer {
     public static boolean active() {
         return !IceDomainCinematic.casts().isEmpty()
                 || !IceDomainCinematic.dives().isEmpty()
+                || !IceDomainCinematic.slashes().isEmpty()
                 || !IceDomainCinematic.frozenVisuals().isEmpty()
                 || !IceDomainCinematic.shatters().isEmpty();
     }
@@ -184,6 +185,7 @@ public final class IceDomainRenderer {
                 IceDomainDraw.emitScene(ctx, c, age, endAge, i == 0 ? shells : List.of(), i == 0 ? shatters : List.of(), ground,
                         casterPos, IceDomainCinematic.steps(c.casterId(), now));
                 if (i == 0) for (var dive : IceDomainCinematic.dives()) IceDomainDraw.emitDive(ctx, dive, now - dive.startedAt(), ground);
+                if (i == 0) for (var sl : IceDomainCinematic.slashes()) IceDomainDraw.emitSlash(ctx, sl, now - sl.startedAt(), ground);
                 double[] aura = IceDomainCinematic.aura(c.casterId(), now);
                 if (aura != null && casterPos != null) IceDomainDraw.emitFrostAura(ctx, casterPos, aura[0], aura[1], ground);
                 totalQuads += rec.quads[0] + rec.quads[1];

@@ -23,10 +23,12 @@ public record IceDomainPayload(int phase, int casterId, long startedAt, double x
     public static final int DIVE = 6;
     /** The frost aura of a caster holding right click in their domain: entityIds {1} while held, {0} when let go. */
     public static final int AURA = 7;
+    /** The world slash: pos is where the cut starts, ids {heading x * 10000, heading z * 10000}. */
+    public static final int SLASH = 8;
     public static final int MAX_IDS = 256;
 
     public IceDomainPayload {
-        if (phase < START || phase > AURA || casterId < 0 || entityIds == null || entityIds.length > MAX_IDS) {
+        if (phase < START || phase > SLASH || casterId < 0 || entityIds == null || entityIds.length > MAX_IDS) {
             throw new IllegalArgumentException("Invalid Ice Domain payload");
         }
         for (double c : new double[]{x, y, z}) {

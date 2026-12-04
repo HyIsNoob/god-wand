@@ -171,7 +171,7 @@ class IceDomainManagerTest {
 
         assertThrows(IllegalArgumentException.class, () -> new IceDomainPayload(-1, 1, 0, 0, 0, 0, new int[0]));
         assertDoesNotThrow(() -> new IceDomainPayload(IceDomainPayload.DIVE, 1, 0, 4, 64, 30, new int[]{-20, 120, -26}));
-        assertThrows(IllegalArgumentException.class, () -> new IceDomainPayload(IceDomainPayload.AURA + 1, 1, 0, 0, 0, 0, new int[0]));
+        assertThrows(IllegalArgumentException.class, () -> new IceDomainPayload(IceDomainPayload.SLASH + 1, 1, 0, 0, 0, 0, new int[0]));
         assertThrows(IllegalArgumentException.class, () -> new IceDomainPayload(IceDomainPayload.START, 1, 0, Double.NaN, 0, 0, new int[0]));
         assertThrows(IllegalArgumentException.class, () -> new IceDomainPayload(IceDomainPayload.FREEZE, 1, 0, 0, 0, 0, new int[IceDomainPayload.MAX_IDS + 1]));
     }

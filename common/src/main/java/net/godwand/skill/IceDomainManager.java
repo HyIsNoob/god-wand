@@ -145,6 +145,9 @@ public final class IceDomainManager {
         long auraSince = -1L, auraReadyAt;
         final Map<Integer, Integer> auraHits = new HashMap<>();
         final List<Dive> dives = new ArrayList<>();
+        /** The world slash: ready again at slashReadyAt; the cuts still running. */
+        long slashReadyAt;
+        final List<Slash> slashes = new ArrayList<>();
         boolean cutsceneDoneNotified;
 
         Task(ServerPlayer player) {
@@ -170,6 +173,18 @@ public final class IceDomainManager {
 
     /** A dragon dive on its way: where it strikes and when. */
     private record Dive(Vec3 target, long hitAt) {}
+
+    /** A world slash running: where it starts, its heading, when it began, its sheets (in order along the cut) and how far it has got. */
+    private static final class Slash {
+        final Vec3 origin; final double fx, fz; final long start; final List<IceDomainSequence.Spike> sheets;
+        int sheetsPlaced; double reached;
+        final java.util.Set<Integer> struck = new java.util.HashSet<>();
+        Slash(Vec3 origin, double fx, double fz, long start) {
+            this.origin = origin; this.fx = fx; this.fz = fz; this.start = start;
+            this.sheets = IceDomainSequence.slashSheets(origin.x, origin.z, fx, fz);
+            this.sheets.sort(java.util.Comparator.comparingDouble(IceDomainSequence.Spike::dist));
+        }
+    }
 
     private static final Map<UUID, Task> TASKS = new LinkedHashMap<>();
     private static final FreezeBook BOOK = new FreezeBook();
@@ -220,7 +235,10 @@ public final class IceDomainManager {
         Task task = player == null ? null : TASKS.get(player.getUUID());
         if (task == null || invalid(task) || !holding(player)) return false;
         long now = task.world.getGameTime();
-        if (task.inCutscene(now) || now < task.diveReadyAt) return false;
+        if (task.inCutscene(now)) return false;
+        // Both buttons (owner's design): left click while the right is held for the aura is the world slash.
+        if (task.auraSince >= 0) return slash(task, player, now);
+        if (now < task.diveReadyAt) return false;
         if (Math.hypot(player.getX() - task.castSite.x, player.getZ() - task.castSite.z) > task.radiusBlocks) return false;
         Vec3 eye = player.getEyePosition(), look = player.getViewVector(1f);
         var hit = task.world.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(look.scale(IceDomainSequence.DIVE_REACH)),
@@ -237,6 +255,57 @@ public final class IceDomainManager {
         sender.send(task.world, target, new IceDomainPayload(IceDomainPayload.DIVE, player.getId(), now, target.x, target.y, target.z,
                 new int[]{(int) Math.floor(from.x), (int) Math.floor(from.y), (int) Math.floor(from.z)}));
         return true;
+    }
+
+    /**
+     * The world slash (design: an ice greatsword forms, one cut along the look 150 blocks long, a colossal wall of jagged ice sheets
+     * erupting along it): the aura gives way to the sword; the cut runs out from SLASH_CUT, striking what stands on its line.
+     */
+    private static boolean slash(Task task, ServerPlayer player, long now) {
+        if (now < task.slashReadyAt) return false;
+        Vec3 look = player.getViewVector(1f);
+        double fx = look.x, fz = look.z, n = Math.hypot(fx, fz);
+        if (n < 1e-3) { double yaw = Math.toRadians(player.getYRot()); fx = -Math.sin(yaw); fz = Math.cos(yaw); n = 1.0; }
+        fx /= n; fz /= n;
+        stopAura(task);
+        task.slashReadyAt = now + GodWandConfig.SERVER.iceSlashCooldownTicks;
+        task.diveReadyAt = Math.max(task.diveReadyAt, now + IceDomainSequence.SLASH_CUT + IceDomainSequence.SLASH_RUN);
+        Vec3 origin = player.position();
+        task.slashes.add(new Slash(origin, fx, fz, now));
+        sender.send(task.world, origin, new IceDomainPayload(IceDomainPayload.SLASH, player.getId(), now, origin.x, origin.y, origin.z,
+                new int[]{(int) Math.round(fx * 10000), (int) Math.round(fz * 10000)}));
+        return true;
+    }
+
+    /** One tick of a running slash: what the cut has reached since last tick is struck, its sheets thrust up, its rift carved. */
+    private static boolean tickSlash(Task task, Slash sl, long now, long age) {
+        double t = now - sl.start, front = IceDomainSequence.slashFront(t);
+        if (front > sl.reached) {
+            double from = sl.reached, to = front;
+            sl.reached = front;
+            var source = task.world.damageSources().indirectMagic(task.caster, task.caster);
+            float damage = GodWandConfig.SERVER.iceSlashDamage * GodWandConfig.SERVER.damageMultiplier;
+            Vec3 a = sl.origin.add(sl.fx * from, 0, sl.fz * from), b = sl.origin.add(sl.fx * to, 0, sl.fz * to);
+            double w = IceDomainSequence.SLASH_HALF_WIDTH;
+            List<Integer> newlyFrozen = new ArrayList<>();
+            for (LivingEntity e : task.world.getEntitiesOfClass(LivingEntity.class, new AABB(a, b).inflate(w + 2, 14, w + 2),
+                    e -> eligible(e, task.caster) && !sl.struck.contains(e.getId()))) {
+                double rx = e.getX() - sl.origin.x, rz = e.getZ() - sl.origin.z, along = rx * sl.fx + rz * sl.fz;
+                if (along < from - 1 || along > to + 1 || Math.abs(rx * -sl.fz + rz * sl.fx) > w + e.getBbWidth() * 0.5) continue;
+                sl.struck.add(e.getId());
+                // A creature already frozen shatters at the blow (onHurt); the rest are cut, then frozen where they stand.
+                SpellDamage.hurt(e, source, damage);
+                if (e.isAlive() && !e.isRemoved() && freezeEntity(e, task)) newlyFrozen.add(e.getId());
+            }
+            broadcastFrozen(task, newlyFrozen);
+            IceFrost.rift(task.world, a, b, 1.5, 5);
+        }
+        while (sl.sheetsPlaced < sl.sheets.size() && sl.sheets.get(sl.sheetsPlaced).dist() <= front) {
+            var p = sl.sheets.get(sl.sheetsPlaced++);
+            Vec3 foot = IceFrost.spikeFoot(task.world, sl.origin, p);
+            if (foot != null) task.spikesGrowing.add(new GrowingSpike(foot, p, age));
+        }
+        return t > IceDomainSequence.SLASH_CUT + IceDomainSequence.SLASH_RUN + 2;
     }
 
     private static void strike(Task task, Dive dive) {
@@ -449,13 +518,7 @@ public final class IceDomainManager {
                         }
                         task.spikesPlaced++;
                     }
-                    // The blocks grow out over a few ticks with the thrust the client shows (IceDomainDraw.emitSpikes).
-                    for (var gi = task.spikesGrowing.iterator(); gi.hasNext();) {
-                        GrowingSpike gs = gi.next();
-                        double t = age - gs.start();
-                        IceFrost.spike(world, gs.foot(), gs.spike(), thrust(t / 4.0), thrust((t - 1.5) / 4.0), thrust((t - 2.5) / 4.0));
-                        if (t >= 7) gi.remove();
-                    }
+                    growSpikes(task, age);
                 }
                 if (age >= IceDomainSequence.WAVE_START && age <= IceDomainSequence.WAVE_END + 2) {
                     freezeByWave(task, age);
@@ -482,6 +545,8 @@ public final class IceDomainManager {
                 }
                 tickDomainAura(task, age);
                 tickAura(task, now);
+                task.slashes.removeIf(sl -> tickSlash(task, sl, now, age));
+                growSpikes(task, age);
                 for (var di = task.dives.iterator(); di.hasNext();) {
                     Dive dive = di.next();
                     if (now >= dive.hitAt()) {
@@ -538,6 +603,16 @@ public final class IceDomainManager {
     /** What stands at a spike's foot is struck and carried up onto it, held frozen high on its length. */
     /** A spike of the spread whose blocks are still growing out (from {@code start}, cutscene ticks). */
     record GrowingSpike(Vec3 foot, IceDomainSequence.Spike spike, long start) {}
+
+    /** The blocks of the spikes (and the slash's sheets) grow out over a few ticks with the thrust the client shows (IceDomainDraw.emitSpikes). */
+    private static void growSpikes(Task task, long age) {
+        for (var gi = task.spikesGrowing.iterator(); gi.hasNext();) {
+            GrowingSpike gs = gi.next();
+            double t = age - gs.start();
+            IceFrost.spike(task.world, gs.foot(), gs.spike(), thrust(t / 4.0), thrust((t - 1.5) / 4.0), thrust((t - 2.5) / 4.0));
+            if (t >= 7) gi.remove();
+        }
+    }
 
     /** How far out a spike has thrust, 0..1, at {@code u} of its four ticks (ease-out). */
     static double thrust(double u) {

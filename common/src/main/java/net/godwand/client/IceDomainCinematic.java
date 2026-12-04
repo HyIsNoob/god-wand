@@ -40,6 +40,8 @@ public final class IceDomainCinematic {
 
     /** A dragon dive seen on this client: who cast it, when it began, where it forms and where it strikes. */
     public record Dive(int casterId, long startedAt, Vec3 from, Vec3 target) {}
+    /** A world slash seen on this client: who cut it, when, from where, its heading and its sheets (in order along the cut). */
+    public record Slash(int casterId, long startedAt, Vec3 origin, double fx, double fz, List<IceDomainSequence.Spike> sheets) {}
 
     /** Client record of a shattered frozen mob for crystal shard explosion bursts. */
     public record ShatterBurst(Vec3 pos, long tick) {}
@@ -73,6 +75,7 @@ public final class IceDomainCinematic {
     private static final Map<Integer, FrozenVisual> FROZEN = new LinkedHashMap<>();
     private static final Deque<ShatterBurst> SHATTERS = new ArrayDeque<>();
     private static final List<Dive> DIVES = new ArrayList<>();
+    private static final List<Slash> SLASHES = new ArrayList<>();
     private static long lastDiveCheck = Long.MIN_VALUE;
 
     private static long localCast = Long.MIN_VALUE;
@@ -371,6 +374,21 @@ public final class IceDomainCinematic {
                 DIVES.add(new Dive(p.casterId(), p.startedAt(), from, target));
                 while (DIVES.size() > 16) DIVES.remove(0);
             }
+            case IceDomainPayload.SLASH -> {
+                int[] f = p.entityIds();
+                if (f.length < 2) break;
+                double fx = f[0] / 10000.0, fz = f[1] / 10000.0;
+                Vec3 o = new Vec3(p.x(), p.y(), p.z());
+                var sheets = new ArrayList<>(IceDomainSequence.slashSheets(o.x, o.z, fx, fz));
+                sheets.sort(java.util.Comparator.comparingDouble(IceDomainSequence.Spike::dist));
+                SLASHES.add(new Slash(p.casterId(), p.startedAt(), o, fx, fz, sheets));
+                while (SLASHES.size() > 8) SLASHES.remove(0);
+                if (client.player != null && p.casterId() == client.player.getId()) {
+                    slashMine = SLASHES.get(SLASHES.size() - 1);
+                    slashCam = GodWandConfig.CLIENT.iceMoveCameras;
+                    auraCam = false; auraWeight = 0;   // the sword takes over from the aura
+                }
+            }
             case IceDomainPayload.AURA -> {
                 Cast c = CASTS.get(p.casterId());
                 if (c == null || c.startedAt != p.startedAt()) break;
@@ -404,6 +422,8 @@ public final class IceDomainCinematic {
     static Collection<FrozenVisual> frozenVisuals() { return FROZEN.values(); }
 
     static List<Dive> dives() { return DIVES; }
+
+    static List<Slash> slashes() { return SLASHES; }
 
     static {
         net.godwand.item.GodWandItem.clientIceAura = IceDomainCinematic::ownDomainLive;
@@ -501,7 +521,7 @@ public final class IceDomainCinematic {
     }
 
     public static boolean hidesHand() {
-        return active() || auraWeight > 0.15;   // the aura shot looks at the caster from outside
+        return active() || auraWeight > 0.15 || slashWeight > 0.15;   // the aura and slash shots look at the caster from outside
     }
 
     public static boolean escape() {
@@ -573,6 +593,19 @@ public final class IceDomainCinematic {
         }
         lastDiveCheck = now;
         DIVES.removeIf(d -> now - d.startedAt() > IceDomainSequence.DIVE_END + 5);
+        // The slash: a jolt as the sword swings through, then the cut shakes whoever it runs past.
+        for (Slash sl : SLASHES) {
+            double t = now - sl.startedAt();
+            if (t == IceDomainSequence.SLASH_CUT && client.player.position().distanceTo(sl.origin()) < 40) GodWandCinematicEngine.addTrauma(0.7f, 14);
+            double prev = IceDomainSequence.slashFront(t - 1), cur = IceDomainSequence.slashFront(t);
+            if (cur > prev) {
+                Vec3 rel = client.player.position().subtract(sl.origin());
+                double along = rel.x * sl.fx() + rel.z * sl.fz(), lat = Math.abs(rel.x * -sl.fz() + rel.z * sl.fx());
+                if (along >= prev - 20 && along <= cur + 20 && lat < 40) GodWandCinematicEngine.addTrauma((float) (0.5 * (1.0 - lat / 40.0)), 10);
+            }
+        }
+        SLASHES.removeIf(sl -> now - sl.startedAt() > IceDomainSequence.SLASH_END + 5);
+        if (slashMine != null && !SLASHES.contains(slashMine)) slashMine = null;
         SHATTERS.removeIf(s -> now - s.tick() > 40);
 
         Cast mine = localCastObj();
@@ -673,8 +706,61 @@ public final class IceDomainCinematic {
                 Mth.rotLerp((float) w, vanillaYaw, shot.yaw()), Mth.lerp((float) w, vanillaPitch, shot.pitch()));
     }
 
+    // ---- The world slash's shot (design): close beside the caster as the sword forms, then thrown back and up behind them as the cut
+    // runs out, looking down its length to the horizon; an impact frame on the swing; about two seconds, then control returns.
+    private static Slash slashMine;
+    private static boolean slashCam;
+    private static double slashWeight;
+
+    /** The slash shot {@code t} ticks in, for a cut from {@code o} heading {@code fw} (unit, flat). */
+    static AtomicCinematic.Pose slashShot(Vec3 o, Vec3 fw, double t) {
+        Vec3 side = new Vec3(-fw.z, 0, fw.x);
+        double cut = IceDomainSequence.SLASH_CUT;
+        if (t < cut) {
+            // The draw: low beside and a little ahead of the caster, drifting round toward their back as the sword rises.
+            double u = t / cut;
+            Vec3 pos = o.add(side.scale(3.0 - 0.6 * u)).add(fw.scale(2.2 - 1.6 * u)).add(0, 1.6 + 0.8 * u, 0);
+            return lookAt(pos, o.add(0, 1.8 + 1.2 * u, 0).add(fw.scale(0.4)));
+        }
+        // Thrown back and up on the swing, easing into a slow drift that never stops, looking down the cut.
+        double k = t - cut, e = 1.0 - Math.exp(-k / 5.0);
+        Vec3 pos = o.subtract(fw.scale(1.6 + 10.0 * e + 0.15 * k)).add(side.scale(2.4 + 3.0 * e)).add(0, 3.0 + 13.0 * e + 0.1 * k, 0);
+        return lookAt(pos, o.add(fw.scale(22.0 + 45.0 * e)).add(0, 1.0, 0));
+    }
+
+    /** How much of the slash shot shows {@code t} ticks in: in over 3 ticks, held, back to the player's view over the last 8. */
+    static double slashShotWeight(double t) {
+        double end = IceDomainSequence.SLASH_CUT + 28.0;
+        return Mth.clamp(Math.min(t / 3.0, (end - t) / 8.0), 0.0, 1.0);
+    }
+
+    private static AtomicCinematic.Pose slashCamera(float delta, Vec3 vanilla, float vanillaYaw, float vanillaPitch) {
+        Minecraft client = Minecraft.getInstance();
+        Slash sl = slashMine;
+        if (sl == null || !slashCam || world == null || client.player == null || menuOpen(client)) { slashWeight = 0; return null; }
+        double t = world.getGameTime() + delta - sl.startedAt();
+        slashWeight = slashShotWeight(t);
+        if (slashWeight <= 0.0) return null;
+        AtomicCinematic.Pose shot = slashShot(sl.origin(), new Vec3(sl.fx(), 0, sl.fz()), t);
+        // The domain is thick with ice spikes: pulling the shot in to the caster left it staring at their back, so it rises clear instead.
+        Vec3 at = shot.position();
+        var bp = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int i = 0; i < 24; i++) {
+            bp.set(Mth.floor(at.x), Mth.floor(at.y), Mth.floor(at.z));
+            if (world.getBlockState(bp).getCollisionShape(world, bp).isEmpty()) break;
+            at = at.add(0, 1.0, 0);
+        }
+        if (at != shot.position()) shot = lookAt(at, at.add(Vec3.directionFromRotation(shot.pitch(), shot.yaw())));
+        double w = ease(slashWeight);
+        return new AtomicCinematic.Pose(vanilla.lerp(shot.position(), w),
+                Mth.rotLerp((float) w, vanillaYaw, shot.yaw()), Mth.lerp((float) w, vanillaPitch, shot.pitch()));
+    }
+
     public static AtomicCinematic.Pose camera(float delta, Vec3 vanilla, float vanillaYaw, float vanillaPitch) {
-        if (!active()) return auraCamera(delta, vanilla, vanillaYaw, vanillaPitch);
+        if (!active()) {
+            AtomicCinematic.Pose sp = slashCamera(delta, vanilla, vanillaYaw, vanillaPitch);
+            return sp != null ? sp : auraCamera(delta, vanilla, vanillaYaw, vanillaPitch);
+        }
         Minecraft client = Minecraft.getInstance();
         Cast c = localCastObj();
         if (c == null || client.player == null || world == null) return null;
@@ -713,7 +799,15 @@ public final class IceDomainCinematic {
 
     /** {ink, white} for the local caster's cutscene now, or null when they are not watching it. */
     static double[] impactNow(float partial) {
-        if (!active()) return null;
+        if (!active()) {
+            // The slash's impact frame as the sword swings through: black on white for a tick, then white burning off.
+            if (slashMine == null || world == null || GodWandConfig.CLIENT.iceMoveCameras == false) return null;
+            double d = world.getGameTime() + partial - slashMine.startedAt() - IceDomainSequence.SLASH_CUT;
+            if (d < 0) return null;
+            if (d < 1) return new double[]{2, 0};
+            double w = 0.55 * Math.exp(-(d - 1) / 3.0);
+            return w < 0.01 ? null : new double[]{0, w};
+        }
         Cast c = localCastObj();
         return c == null ? null : impact(castAge(c, partial));
     }

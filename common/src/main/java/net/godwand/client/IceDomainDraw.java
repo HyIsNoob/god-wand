@@ -1861,6 +1861,150 @@ final class IceDomainDraw {
      * stopping dead for a heartbeat at the strike (hit-stop) before its whole body pours into the ground after it and is gone into the ice;
      * then a ring of frost bursts out, spikes erupt, shards and glitter fly, mist lingers. It breaks no block.
      */
+    /** The slash's thin crimson ribbons: the one warm accent of the whole domain (design palette). */
+    static final int SLASH_CRIMSON = 0xD0203E;
+
+    /**
+     * The world slash {@code t} ticks in (design, refs slash-*): an ice greatsword forms in the caster's hands, raised behind them, and is
+     * swung through at SLASH_CUT; a blinding crescent of light runs out along the cut, a line of white burning on the ground behind it,
+     * while the server thrusts a wall of jagged ice sheets up along it (drawn here only with terrain damage off); cold breath bursts out of
+     * each sheet, thin crimson ribbons drift along the wall, and a storm of glitter settles over it.
+     */
+    static void emitSlash(GateDraw.Ctx c, IceDomainCinematic.Slash sl, double t, Ground g) {
+        if (t < 0 || t > IceDomainSequence.SLASH_END) return;
+        Vec3 fw = new Vec3(sl.fx(), 0, sl.fz()), side = new Vec3(-sl.fz(), 0, sl.fx());
+        Vec3 o = sl.origin();
+        double cut = IceDomainSequence.SLASH_CUT, front = IceDomainSequence.slashFront(t);
+        // 1. The sword: grown out of the hands over the first ticks, raised high behind; swung down through the cut; shattering after.
+        if (t < cut + 10) {
+            double grow = easeOut(clamp01(t / (cut - 2))), swing = smooth((t - cut + 2.5) / 3.5);
+            double raise = Math.toRadians(-40 + 170 * swing);   // from up and back over the shoulder (from straight up) to forward and low
+            Vec3 dir = fw.scale(Math.sin(raise)).add(0, Math.cos(raise), 0).add(side.scale(0.25 * (1.0 - swing))).normalize();
+            Vec3 hand = o.add(0, 1.25, 0).add(side.scale(0.35)).add(fw.scale(0.3));
+            double fade = 1.0 - smooth((t - cut - 3) / 7.0), len = 5.5 * grow;
+            if (fade > 0.01 && len > 0.3) {
+                if (FX != null && c.body()) crystalSpike(c.eye, hand.subtract(dir.scale(0.6)), dir, 0.2 * fade + 0.02, (len + 0.6) * (0.6 + 0.4 * fade), 92, 0.3);
+                if (c.glow()) {
+                    GateDraw.streamer(c, hand, hand.add(dir.scale(len)), 0.12, WHITE, 0.55 * fade, 0);
+                    GateDraw.halo(c, hand, 1.4 + 2.0 * grow, 0.35 * fade, CRYS_PALE);
+                    double gl = (t * 0.25) % 1.0;
+                    GateDraw.sprite(c, hand.add(dir.scale(len * gl)), 0.9, Math.sin(Math.PI * gl) * fade, WHITE, GateAtlas.STAR, t);
+                }
+            }
+            // The blade breaking into glitter once the cut is made.
+            if (t > cut + 2 && c.glow()) {
+                double u = (t - cut - 2) / 8.0;
+                for (int i = 0; i < 24; i++) {
+                    Vec3 p = hand.add(fw.scale(len * hash01(i, 601))).add(0, 0.5 * hash01(i, 602), 0)
+                            .add(new Vec3(hash01(i, 603) - 0.5, hash01(i, 604) - 0.2, hash01(i, 605) - 0.5).scale(5.0 * u));
+                    GateDraw.sprite(c, p, 0.25, (1.0 - u) * 0.9, i % 3 == 0 ? CRYS_PALE : WHITE, GateAtlas.STAR, i);
+                }
+            }
+        }
+        if (t < cut) return;
+        double since = t - cut;
+        // 2. The crescent of light running out at the head of the cut, and the line burning white on the ground behind it.
+        double crest = 1.0 - smooth((since - IceDomainSequence.SLASH_RUN) / 5.0);
+        if (c.glow() && crest > 0.01) {
+            Vec3 head = o.add(fw.scale(front));
+            double hy = groundY(g, head.x, head.z, o.y);
+            Vec3 prev = null;
+            for (int k = -8; k <= 8; k++) {
+                double grow = 1.0 + front / 40.0;   // it stays big as it runs away from the camera
+                double u = k / 8.0, lat = u * 11.0 * grow, up = (7.0 * (1.0 - u * u) + 0.5) * grow, back = 4.0 * u * u * grow;
+                Vec3 p = new Vec3(head.x, hy, head.z).add(side.scale(lat)).add(fw.scale(-back)).add(0, up, 0);
+                if (prev != null) {
+                    double edge = 1.0 - Math.abs(u);
+                    GateDraw.streamer(c, prev, p, (0.25 + 1.1 * edge) * grow, WHITE, 0.85 * crest, 0);
+                    GateDraw.streamer(c, prev, p, (0.9 + 3.0 * edge) * grow, ICE_CYAN, 0.25 * crest, 0);
+                }
+                prev = p;
+            }
+            GateDraw.halo(c, new Vec3(head.x, hy + 3.0, head.z), 22.0 * (1.0 + front / 40.0), 0.35 * crest, ICE_BRIGHT);
+        }
+        double burn = 1.0 - smooth((since - 6.0) / 30.0);
+        if (c.glow() && burn > 0.01) {
+            int segs = (int) Math.ceil(front / 3.0);
+            for (int k = 0; k < segs; k++) {
+                double a0 = k * 3.0, a1 = Math.min(front, a0 + 3.0);
+                Vec3 p0 = o.add(fw.scale(a0)), p1 = o.add(fw.scale(a1));
+                p0 = new Vec3(p0.x, groundY(g, p0.x, p0.z, o.y) + 0.15, p0.z);
+                p1 = new Vec3(p1.x, groundY(g, p1.x, p1.z, o.y) + 0.15, p1.z);
+                double head = 1.0 - smooth((front - a1) / 30.0);   // whiter near the head of the cut
+                ribbon(c, p0, p1, 0.35 + 0.5 * head, WHITE, (0.35 + 0.5 * head) * burn, (0.35 + 0.5 * head) * burn);
+                ribbon(c, p0, p1, 2.2, ICE_CYAN, 0.12 * burn, 0.12 * burn);
+            }
+        }
+        // 3. The wall: the server's ice sheets; cold breath bursting out of each as it rises (and drawn crystal with terrain damage off).
+        boolean drawn = !net.godwand.config.GodWandConfig.SERVER.terrain(net.godwand.config.GodWandConfig.SERVER.iceTerrainDamage);
+        List<IceDomainSequence.Spike> sheets = sl.sheets();
+        for (int i = 0; i < sheets.size(); i++) {
+            var p = sheets.get(i);
+            double up = t - (cut + IceDomainSequence.SLASH_RUN * slashAt(p.dist()));
+            if (up < 0) break;
+            double x = o.x + p.dx(), z = o.z + p.dz(), gy = groundY(g, x, z, o.y);
+            Vec3 foot = new Vec3(x, gy, z), dir = new Vec3(p.dirX(), p.dirY(), p.dirZ());
+            if (drawn) crystalSpike(c.eye, foot.subtract(dir), dir, p.radius() + 0.2, (p.length() + 1.0) * (1.0 - Math.pow(1.0 - clamp01(up / 4.0), 3)), 80 + i % 8, i * 0.7);
+            if (up < 26) {
+                double k = 1.0 - up / 26.0;
+                for (int q = 0; q < 3; q++) {
+                    double a = hash01(i * 7 + q, 611) * TAU, rr = 1.0 + up * 0.3;
+                    Vec3 mp = foot.add(Math.cos(a) * rr, 0.8 + up * 0.12, Math.sin(a) * rr);
+                    if (c.body()) GateDraw.sprite(c, mp, 2.6 + up * 0.22, 0.2 * k, ICE_MIST, GateAtlas.SMOKE, a);
+                }
+                if (up < 6 && c.glow()) GateDraw.halo(c, foot.add(dir.scale(p.length() * 0.5)), 5.0, 0.3 * (1.0 - up / 6.0), CRYS_PALE);
+            }
+        }
+        // 4. Thin crimson ribbons drifting along the wall, the one warm colour of the domain.
+        double rib = smooth((since - 3.0) / 10.0) * (1.0 - smooth((t - IceDomainSequence.SLASH_END + 35) / 35.0));
+        if (rib > 0.01) {
+            for (int r = 0; r < 3; r++) {
+                Vec3 prev = null;
+                double h0 = 4.0 + 4.0 * r, ph = r * 2.1 + since * 0.05;
+                for (int k = 0; k <= 40; k++) {
+                    double a = front * k / 40.0;
+                    double y = groundY(g, o.x + fw.x * a, o.z + fw.z * a, o.y) + h0 + 2.2 * Math.sin(a * 0.06 + ph) + 0.02 * since;
+                    Vec3 p = o.add(fw.scale(a)).add(side.scale(3.5 * Math.sin(a * 0.045 + ph * 1.3) * (r % 2 == 0 ? 1 : -1)));
+                    p = new Vec3(p.x, y, p.z);
+                    if (prev != null) {
+                        double f0 = Math.sin(Math.PI * (k - 1) / 40.0), f1 = Math.sin(Math.PI * k / 40.0);
+                        // one continuous strip facing the camera, drawn solid (body) so the bright ice cannot wash it out; a faint glow round it
+                        if (c.body()) strip(c, prev, p, 0.16, SLASH_CRIMSON, 0.95 * rib * f0, 0.95 * rib * f1);
+                        if (c.glow()) strip(c, prev, p, 0.6, SLASH_CRIMSON, 0.16 * rib * f0, 0.16 * rib * f1);
+                    }
+                    prev = p;
+                }
+            }
+        }
+        // 5. The glitter storm settling over the wall.
+        double storm = smooth((since - 5.0) / 12.0) * (1.0 - smooth((t - IceDomainSequence.SLASH_END + 30) / 30.0));
+        if (c.glow() && storm > 0.01) {
+            for (int i = 0; i < 260; i++) {
+                double a = hash01(i, 621) * front, ph = (since * (0.008 + 0.01 * hash01(i, 622)) + hash01(i, 623)) % 1.0;
+                double lat = (hash01(i, 624) - 0.5) * 22.0 + 3.0 * Math.sin(since * 0.05 + i);
+                Vec3 p = o.add(fw.scale(a)).add(side.scale(lat));
+                double y = groundY(g, p.x, p.z, o.y) + 18.0 * (1.0 - ph);
+                if (p.distanceToSqr(c.eye) > 140 * 140) continue;
+                double tw = 0.5 + 0.5 * Math.sin(since * (0.4 + hash01(i, 625)) + i);
+                GateDraw.sprite(c, new Vec3(p.x, y, p.z), 0.2 + 0.25 * hash01(i, 626), Math.sin(Math.PI * ph) * tw * storm, i % 4 == 0 ? CRYS_PALE : WHITE, GateAtlas.STAR, i);
+            }
+        }
+    }
+
+    /** A flat strip from {@code a} to {@code b} turned to face the camera, {@code half} wide, square-ended so strips chain without gaps. */
+    private static void strip(GateDraw.Ctx c, Vec3 a, Vec3 b, double half, int color, double a0, double a1) {
+        Vec3 side = b.subtract(a).cross(a.add(b).scale(0.5).subtract(c.eye));
+        if (side.lengthSqr() < 1e-9) return;
+        side = side.normalize().scale(half);
+        GateDraw.gradient(c, a.subtract(side), a.add(side), b.add(side), b.subtract(side), color, a0, a0, a1, a1);
+    }
+
+    /** 0..1 of the slash's run at which the cut reaches {@code along} blocks (inverse of IceDomainSequence.slashFront's easing). */
+    static double slashAt(double along) {
+        double f = clamp01(along / IceDomainSequence.SLASH_LENGTH);
+        return 1.0 - Math.sqrt(1.0 - f);
+    }
+
     static void emitDive(GateDraw.Ctx c, IceDomainCinematic.Dive d, double age, Ground g) {
         if (age < 0 || age > DIVE_END) return;
         double form = smooth(age / DIVE_FORM);

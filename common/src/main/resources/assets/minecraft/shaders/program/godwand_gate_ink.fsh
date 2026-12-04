@@ -124,7 +124,9 @@ void main() {
         ramp = mix(ramp, vec3(0.93, 0.96, 1.0), smoothstep(0.86, 1.0, t));
         ramp = max(mix(vec3(dot(ramp, vec3(0.2126, 0.7152, 0.0722))), ramp, 1.3) * vec3(0.97, 1.0, 1.04), 0.0);   // (owner: "a touch bluer, not a copy")
         vec3 s = mix(ramp, ramp * (0.8 + 0.4 * scene / max(mx, 0.02)), 0.25);
-        scene = mix(scene, s, g);
+        // The world slash's crimson ribbons are the one warm accent (design palette): kept out of the grade.
+        float crimson = smoothstep(0.08, 0.3, scene.r - max(scene.g, scene.b));
+        scene = mix(scene, s, g * (1.0 - 0.9 * crimson));
         vec2 v = texCoord - 0.5;
         scene *= 1.0 - g * 0.4 * smoothstep(0.25, 0.75, dot(v, v) * 2.0);
     } else if (Grade > 0.0 && Ink < 0.5) {  // skip under impact/censor ink frames so midnight vignette never crushes silhouettes or key colour

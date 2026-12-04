@@ -33,6 +33,40 @@ public final class IceDomainSequence {
     /** Blocks round the strike the dive hurts and freezes; how far the caster can aim it. */
     public static final double DIVE_RADIUS = 10.0, DIVE_REACH = 64.0;
 
+    /**
+     * The world slash (right click held, then left click, inside your own domain): an ice greatsword forms over SLASH_CUT ticks, then one
+     * cut runs out along the look SLASH_LENGTH blocks in SLASH_RUN ticks, a wall of jagged ice sheets bursting up behind it; the crimson
+     * ribbons and the glitter storm linger to SLASH_END.
+     */
+    public static final int SLASH_CUT = 12, SLASH_RUN = 7, SLASH_END = 120;
+    public static final double SLASH_LENGTH = 150.0, SLASH_HALF_WIDTH = 3.5;
+
+    /** How far (blocks) the cut has run {@code t} ticks after the slash began: nothing until the swing, then fast and easing. */
+    public static double slashFront(double t) {
+        double u = Math.max(0.0, Math.min(1.0, (t - SLASH_CUT) / SLASH_RUN));
+        return SLASH_LENGTH * (1.0 - (1.0 - u) * (1.0 - u));
+    }
+
+    /**
+     * The jagged sheets of ice along a cut from (ox, oz) heading (fx, fz) (unit): blades leaning out to either side of the line, tallest
+     * in its middle reach, as Spikes (offset from the origin, so dist() is how far along the cut they stand).
+     */
+    public static java.util.List<Spike> slashSheets(double ox, double oz, double fx, double fz) {
+        java.util.List<Spike> out = new java.util.ArrayList<>();
+        int x = (int) Math.floor(ox), z = (int) Math.floor(oz);
+        double sx = -fz, sz = fx;
+        int i = 0;
+        for (double a = 5.0; a < SLASH_LENGTH; a += 2.0 + 1.4 * mixHash(x, z, i, 71), i++) {
+            double side = i % 2 == 0 ? 1.0 : -1.0, off = side * (0.6 + 1.8 * mixHash(x, z, i, 72));
+            double env = Math.sin(Math.PI * Math.min(1.0, a / SLASH_LENGTH * 1.15)), tilt = Math.toRadians(18 + 30 * mixHash(x, z, i, 73));
+            double len = 4.0 + (5.0 + 9.0 * mixHash(x, z, i, 74)) * (0.45 + 0.55 * env);
+            double up = Math.cos(tilt), out2 = Math.sin(tilt), fwd = 0.35 * (mixHash(x, z, i, 75) - 0.3);
+            double dx = sx * side * out2 + fx * fwd, dy = up, dz = sz * side * out2 + fz * fwd, n = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            out.add(new Spike(fx * a + sx * off, fz * a + sz * off, len, 0.9 + 0.8 * mixHash(x, z, i, 76), dx / n, dy / n, dz / n));
+        }
+        return out;
+    }
+
     /** Height of the storm deck over the cast site (the sky closes over the domain; the dragon tears down through it). */
     public static final double DECK_HEIGHT = 96.0;
 

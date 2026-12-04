@@ -42,7 +42,7 @@ public final class IceDomainProbe implements ClientModInitializer {
     private static final float LILY_YAW = (float) Math.toDegrees(Math.atan2(-(LILY_HEAD[0] - LILY_CAM[0]), LILY_HEAD[2] - LILY_CAM[2]));
     private static final float LILY_PITCH = (float) -Math.toDegrees(Math.atan2(LILY_HEAD[1] - LILY_CAM[1],
             Math.hypot(LILY_HEAD[0] - LILY_CAM[0], LILY_HEAD[2] - LILY_CAM[2])));
-    private static final int[] DOMAIN_SHOTS = {10, 30, 55, 85, 118, 135, 160, 190};
+    private static final int[] DOMAIN_SHOTS = {10, 30, 55, 85, 160, 175, 200, 220};
 
     private int ticks, stage, since, clickAt, ground;
     private long cutFpsSum, cutFpsN, domFpsSum, domFpsN;
@@ -339,6 +339,13 @@ public final class IceDomainProbe implements ClientModInitializer {
             if (domAge == 108) server.submit(() -> System.out.println("ICE_QA AURA released cooldownOk="
                     + !IceDomainManager.beginAura(server.getPlayerList().getPlayer(c.player.getUUID())))).join();
             if (domAge == 109) grab(c, "f-aura-off");
+            // The world slash: left click while the aura is held (domain tick 106), the cut run ahead through the zombies; stills through it.
+            if (domAge == 106) server.submit(() -> System.out.println("ICE_QA SLASH ok="
+                    + IceDomainManager.onLeftClick(server.getPlayerList().getPlayer(c.player.getUUID())))).join();
+            if (domAge >= 106 && domAge <= 150) { c.player.setYRot(0f); c.player.setXRot(10f); }
+            for (int k : new int[]{108, 112, 116, 118, 119, 121, 124, 128, 134, 142, 156}) {
+                if (domAge == k) grab(c, String.format(Locale.ROOT, "g-slash-%02d", k - 106));
+            }
             // Test instant shatter on the first frozen zombie at domain tick 45
             if (!shatteredTested && domAge >= 45) {
                 shatteredTested = true;
@@ -360,8 +367,8 @@ public final class IceDomainProbe implements ClientModInitializer {
                     System.out.printf(Locale.ROOT, "ICE_QA SHOT d-%03d fps=%d quads=%d%n", shot, fps, quads);
                 }
             }
-            // Test sneak + right-click cancel at domain tick 110
-            if (!cancelledTested && domAge >= 110) {
+            // Test sneak + right-click cancel at domain tick 165 (after the slash)
+            if (!cancelledTested && domAge >= 165) {
                 cancelledTested = true;
                 server.submit(() -> {
                     var p = server.getPlayerList().getPlayer(c.player.getUUID());
@@ -371,7 +378,7 @@ public final class IceDomainProbe implements ClientModInitializer {
                     System.out.println("ICE_QA CANCEL ok=" + ok);
                 }).join();
             }
-            if (domAge >= 200) {
+            if (domAge >= 230) {
                 finish(c);
             }
         }

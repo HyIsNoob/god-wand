@@ -137,4 +137,21 @@ class IceDomainSequenceTest {
         assertEquals(48.0, IceDomainSequence.thawFront(IceDomainSequence.THAW_FRONT_TICKS / 2.0, 96), 1e-9);
         assertEquals(0.0, IceDomainSequence.thawFront(IceDomainSequence.THAW_FRONT_TICKS + 5, 96), 1e-9);
     }
+
+    @Test
+    void slashRunsOutFastAndItsSheetsLeanOffTheLine() {
+        assertEquals(0.0, IceDomainSequence.slashFront(IceDomainSequence.SLASH_CUT), 1e-9);
+        assertEquals(IceDomainSequence.SLASH_LENGTH, IceDomainSequence.slashFront(IceDomainSequence.SLASH_CUT + IceDomainSequence.SLASH_RUN), 1e-9);
+        double half = IceDomainSequence.slashFront(IceDomainSequence.SLASH_CUT + IceDomainSequence.SLASH_RUN / 2.0);
+        assertTrue(half > IceDomainSequence.SLASH_LENGTH * 0.5, "eases out: " + half);
+        var sheets = IceDomainSequence.slashSheets(10.5, -3.5, 0.6, 0.8);
+        assertTrue(sheets.size() > 40, "a wall, not a few: " + sheets.size());
+        for (var p : sheets) {
+            double along = p.dx() * 0.6 + p.dz() * 0.8, lat = p.dx() * -0.8 + p.dz() * 0.6;
+            assertTrue(along > 0 && along < IceDomainSequence.SLASH_LENGTH + 3, "along the cut: " + along);
+            assertTrue(Math.abs(lat) < 3.0, "close by the line: " + lat);
+            assertTrue(p.dirY() > 0.5 && (p.dirX() * -0.8 + p.dirZ() * 0.6) * lat > 0, "leaning up and out to its own side");
+        }
+        assertEquals(sheets, IceDomainSequence.slashSheets(10.5, -3.5, 0.6, 0.8), "server and client lay out the same wall");
+    }
 }
