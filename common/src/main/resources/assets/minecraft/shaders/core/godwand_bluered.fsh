@@ -655,8 +655,9 @@ void main() {
         // The heart: an uneven hexagonal plate.
         float hp = smoothstep(0.0, 1.0, T / 14.0);
         float hd = dot(w, vec2(0.8660254, 0.5)) / 0.8660254;
-        float plate = (0.15 + 0.03 * hash(vec3(kb, 6.0, 9.0))) * hp - hd;
-        if (plate > best) { best = plate; hgt = clamp(plate / 0.15, 0.0, 1.0); nrm = vec2(0.8660254, 0.5); }
+        float plate = 0.24 * hp - hd;   // a bigger even hex plate, its outlines nested inside (ref)
+        if (plate > best) { best = plate; hgt = clamp(plate / 0.24, 0.0, 1.0); nrm = vec2(0.8660254, 0.5); }
+        float plateD = best;
         // The arm, then dendrites crowding along it as its tip passes, biggest midway, uneven and different either side.
         float ra = (T - 4.0) / 46.0, pa = smoothstep(0.0, 1.0, ra);   // all six arms open together, slowly (owner, 2026-12-04)
         flakeBlade(w, vec2(0.08, 0.0), vec2(1.0, 0.0), 0.92 * armL * pa, 0.036 * armW, best, hgt, nrm);
@@ -694,20 +695,24 @@ void main() {
         float facet = clamp(safePow(cut, 1.6) * 1.15, 0.0, 1.0);           // diamond facets: hard light and dark
         float seam = cov * exp(-sq((abs(fract(hgt * 3.0 + 0.5) - 0.5)) / 0.03)) * step(0.1, hgt);
         float edge = cov * exp(-max(best, 0.0) / 0.0022);   // a fine cut edge, not a drawn outline (owner, 2026-12-04)
-        float spine = cov * smoothstep(0.8, 0.98, hgt);
+        float spine = cov * smoothstep(0.9, 0.99, hgt);   // a thin mid line, not a ridge
         float inner = cov * exp(-sq((hgt - 0.42) / 0.07));               // the second reflection inside the bevel
         // The owner's reference (docs/refs/ice-domain/snowflake-crystal-ref.webp, 2026-12-04: its texture, not its shape): blue-violet glass
         // lit from inside, every blade rimmed by a fine bright cut edge, stepped outlines nested inside each edge like terraces of cut
         // crystal, faint ridges across the blades, a bright spine, and a white star of light burning at the heart.
         float terr = cov * exp(-sq((fract(best / 0.0075) - 0.5) / 0.11)) * step(0.0035, best) * (1.0 - smoothstep(0.014, 0.03, best));
+        // The plate: hexagons nested inside one another all the way in, its glass clearer than the blades'.
+        float onPlate = abs(best - plateD) < 1e-6 ? 1.0 : 0.0;
+        terr = mix(terr, cov * exp(-sq((fract(best / 0.03) - 0.5) / 0.06)) * step(0.0035, best) * 0.8, onPlate);
         float stri = cov * safePow(0.5 + 0.5 * sin(w.x * 170.0 + kb), 10.0) * step(0.5, hash(vec3(floor(w.x * 22.0), kb, 17.0))) * step(0.004, best);
-        float core = (exp(-r / 0.03) + 0.35 * exp(-r / 0.11)) * hp;
-        float star = exp(-abs(w.y) / 0.005) * exp(-w.x / 0.3) * hp;
+        float core = (0.5 * exp(-r / 0.015) + 0.12 * exp(-r / 0.08)) * hp;   // a small soft heart (owner: too bright, too solid)
+        float star = 0.3 * exp(-abs(w.y) / 0.004) * exp(-w.x / 0.2) * hp;
         if (!lit) {
             if (cov <= 0.002) discard;
             vec3 deep = vec3(0.14, 0.2, 0.72), mid = vec3(0.38, 0.55, 1.0);
-            col = mix(deep, mid, clamp(0.15 + 0.35 * facet + 0.5 * terr + 0.7 * edge + 0.4 * spine, 0.0, 1.0));
-            a = cov * clamp(0.13 + 0.07 * facet + 0.3 * edge + 0.14 * terr + 0.1 * spine + 0.05 * stri, 0.0, 0.5);   // see-through blue glass
+            // Flat glass (owner, 2026-12-04: the facet shading made it look like a solid 3D block): one even tint, its lines carry it.
+            col = mix(deep, mid, clamp(0.25 + 0.5 * terr + 0.7 * edge + 0.3 * spine, 0.0, 1.0));
+            a = cov * clamp(0.16 * (1.0 - 0.5 * onPlate) + 0.3 * edge + 0.14 * terr + 0.06 * spine + 0.04 * stri, 0.0, 0.5);   // see-through blue glass
         } else {
             vec2 gg = v0 * 55.0, gc = floor(gg), gf = fract(gg) - 0.5;
             float gh = hash(vec3(gc, 7.0));
@@ -716,8 +721,8 @@ void main() {
             vec2 tp = vec2(0.08 + 0.92 * armL * pa, 0.0), ts = sdir * (0.1 + sL * ps);
             if (ra > 0.0 && ra < 1.0) pen += (1.0 - ra) * (exp(-dot(w - tp, w - tp) / 0.0005) + 0.25 * exp(-dot(w - tp, w - tp) / 0.006));
             if (rs > 0.0 && rs < 1.0) pen += 0.8 * (1.0 - rs) * exp(-dot(w - ts, w - ts) / 0.0005);
-            float wFill = cov * (0.16 + 0.12 * facet), wEdge = edge * 1.1, wTerr = terr * 0.45 + stri * 0.12, wSpine = spine * 0.7;
-            float wCore = (core + star) * 1.2 + pen * 1.6 + glint * 1.5;
+            float wFill = cov * 0.2 * (1.0 - 0.6 * onPlate), wEdge = edge * 1.1, wTerr = terr * 0.45 + stri * 0.12, wSpine = spine * 0.3;
+            float wCore = (core + star) + pen * 1.6 + glint * 1.2;
             float sum = wFill + wEdge + wTerr + wSpine + wCore + 1e-4;
             col = (vec3(0.34, 0.42, 1.0) * wFill + vec3(0.72, 0.9, 1.0) * wEdge + vec3(0.5, 0.68, 1.0) * wTerr
                     + vec3(0.82, 0.95, 1.0) * wSpine + vec3(0.92, 0.97, 1.0) * wCore) / sum;

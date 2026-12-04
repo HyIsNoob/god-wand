@@ -285,7 +285,7 @@ final class IceDomainDraw {
         double coreK = age < FLAKE_GROWN ? smooth((age - FLAKE_START) / 6.0) : 0.3 + 0.7 * (1.0 - smooth((age - FLAKE_GROWN) / 40.0));
         if (c.glow() && coreK > 0.01) {
             Vec3 core = site.add(0, 0.5, 0);
-            GateDraw.halo(c, core, 1.6, 0.45 * coreK, WHITE);
+            GateDraw.halo(c, core, 1.2, 0.2 * coreK, WHITE);   // soft: a bright core made the flake look solid (owner)
             GateDraw.halo(c, core, 4.0, 0.12 * coreK, ICE_BRIGHT);
         }
         // Shards torn up from the flake, rising at the camera (shot 2).
@@ -872,8 +872,9 @@ final class IceDomainDraw {
     /** How far the blue point of light has flown from the bud toward the lens, 0..1, over the last ticks before the bloom (owner,
      *  2026-12-04: the point moves, then a bright impact frame cuts to the flower opening). */
     static double dotFlight(double age) {
-        // (owner, 2026-12-04, refs quiet-dot-trail-ref-*) the point sweeps one stroke of light across the black, then bursts: 0..1.
-        return age < CROWN_BURST ? clamp01((age - CROWN_BURST + 11.0) / 11.0) : 0.0;
+        // The point of light blazing up where it hangs, into the impact frame (owner, 2026-12-04): 0..1.
+        double m = age < CROWN_BURST ? smooth((age - CROWN_BURST + 7.0) / 7.0) : 0.0;
+        return m * m;
     }
 
     /** 1 while the world moves, 0 in the beat of stillness between the end of the drain and the bloom (owner, 2026-12-04). */
