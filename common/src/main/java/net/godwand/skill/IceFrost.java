@@ -459,6 +459,37 @@ public final class IceFrost {
         }
     }
 
+    /**
+     * The dragon's crater: a bowl {@code depth} deep at the middle and {@code radius} wide punched where it struck, everything above its
+     * floor cleared, the floor glazed in ice (blue at the heart, packed further out). Permanent; only with terrain damage on.
+     */
+    public static void crater(ServerLevel level, net.minecraft.world.phys.Vec3 at, double radius, int depth) {
+        if (level == null || !GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.iceTerrainDamage)) return;
+        int cx = (int) Math.floor(at.x), cz = (int) Math.floor(at.z), base = (int) Math.floor(at.y - 0.01);
+        int ir = (int) Math.ceil(radius);
+        BlockState air = Blocks.AIR.defaultBlockState(), blueIce = Blocks.BLUE_ICE.defaultBlockState(), packedIce = Blocks.PACKED_ICE.defaultBlockState();
+        for (int dx = -ir; dx <= ir; dx++) {
+            for (int dz = -ir; dz <= ir; dz++) {
+                double d = Math.sqrt(dx * dx + dz * dz) / radius;
+                if (d > 1.0) continue;
+                int dep = (int) Math.round(depth * (1.0 - d * d));
+                if (dep < 1) continue;
+                int x = cx + dx, z = cz + dz;
+                if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) continue;
+                int top = Math.max(base + 2, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) + 1);
+                int floor = base - dep;
+                for (int y = floor; y <= top; y++) {
+                    BlockPos p = new BlockPos(x, y, z);
+                    if (!level.isInWorldBounds(p) || SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
+                    BlockState cur = level.getBlockState(p);
+                    if (cur.hasBlockEntity() || cur.getDestroySpeed(level, p) < 0) continue;
+                    BlockState want = y == floor ? (d < 0.5 ? blueIce : packedIce) : air;
+                    if (cur != want) level.setBlock(p, want, FLAGS);
+                }
+            }
+        }
+    }
+
     private static void placeSpire(ServerLevel level, int bx, int by, int bz, int h, double baseRad, double taper, double leanX, double leanZ) {
         BlockState blueIce = Blocks.BLUE_ICE.defaultBlockState();
         BlockState packedIce = Blocks.PACKED_ICE.defaultBlockState();

@@ -294,6 +294,15 @@ final class IceDomainDraw {
                 }
             }
             hexPlate(g, site, 1.8 * easeOut(ringU * 2.0), 0.3, 0.7 * a, 69);
+            // Thin frost veins cracking out from the caster's feet (owner, 2026-12-04), branching as they run, a bright bead at each tip.
+            if (c.glow()) {
+                double vu = clamp01(age / 36.0);
+                for (int k = 0; k < 16; k++) {
+                    double ang = k * TAU / 16 + hash01(k, 61) * 0.35;
+                    vein(c, g, site.add(Math.cos(ang) * 0.4, 0, Math.sin(ang) * 0.4), ang, (4.0 + 5.0 * hash01(k, 62)) * easeOut(vu * 1.2 - hash01(k, 63) * 0.2), 2,
+                            0.75 * a, site.y, k * 31);
+                }
+            }
             for (int m = 0; m < 12; m++) {
                 double ph = (age * 0.03 + hash01(m, 11)) % 1.0, ang = hash01(m, 12) * TAU + ph * 0.6, rr = 1.0 + 7.0 * ph;
                 Vec3 q = site.add(Math.cos(ang) * rr, 0.3 + ph * 1.2, Math.sin(ang) * rr);
@@ -1696,6 +1705,24 @@ final class IceDomainDraw {
         return 0.02 + 0.12 * n * n * n;
     }
 
+    /** A thin frost vein lying on the ground: a jagged crack of light, forking {@code depth} times, a bright bead at its tip. */
+    private static void vein(GateDraw.Ctx c, Ground g, Vec3 o, double angle, double len, int depth, double alpha, double fallbackY, int seed) {
+        if (len < 0.3 || alpha < 0.03) return;
+        int segs = 5;
+        Vec3 p = lift(g, o, fallbackY, 0.05);
+        double a = angle;
+        for (int i = 0; i < segs; i++) {
+            a += (hash01(seed + i, 64) - 0.5) * 0.9;
+            Vec3 q = lift(g, new Vec3(p.x + Math.cos(a) * len / segs, 0, p.z + Math.sin(a) * len / segs), fallbackY, 0.05);
+            double fade = 1.0 - 0.13 * i;
+            ribbon(c, p, q, 0.022 + 0.012 * depth, i % 2 == 0 ? CRYS_PALE : WHITE, alpha * fade, alpha * (fade - 0.13));
+            if (depth > 0 && hash01(seed + i, 65) < 0.45)
+                vein(c, g, q, a + (hash01(seed + i, 66) < 0.5 ? 0.7 : -0.7), len * 0.45, depth - 1, alpha * 0.75, fallbackY, seed * 7 + i);
+            p = q;
+        }
+        GateDraw.sprite(c, p.add(0, 0.05, 0), 0.22, alpha, WHITE, GateAtlas.STAR, seed);
+    }
+
     /** A frost fern lying on the ground: a stem with side fronds, recursing {@code depth} times. */
     private static void fern(GateDraw.Ctx c, Ground g, Vec3 o, double angle, double len, int depth, double alpha, double fallbackY) {
         if (len < 0.4 || alpha < 0.03) return;
@@ -1966,7 +1993,7 @@ final class IceDomainDraw {
             Vec3 tan = divePoint(d, sk + 0.002).subtract(divePoint(d, sk - 0.002));
             Vec3 side = tan.cross(up);
             side = side.lengthSqr() < 1e-8 ? new Vec3(1, 0, 0) : side.normalize();
-            double r = (f < 0.12 ? 3.6 + 12.0 * f : 5.0 * Math.pow(1.0 - (f - 0.12) / 0.88, 0.8) + 0.4) * (0.4 + 0.6 * form);
+            double r = (f < 0.12 ? 3.6 + 12.0 * f : 5.0 * Math.pow(1.0 - (f - 0.12) / 0.88, 0.8) + 0.4) * (0.4 + 0.6 * form) * 2.1;
             double appear = clamp01(form * 1.6 - f * 0.6);
             if (prev != null && appear > 0.01) {
                 crystalLimb(prev, p, prevR, r, 8, 60 + (k % 7) * 8, 0.95 * appear, ICE_EDGE, LILY_SKY);
@@ -1974,9 +2001,14 @@ final class IceDomainDraw {
                 if (k % 2 == 0 && f < 0.9) {
                     Vec3 n = side.cross(tan.normalize()).normalize();
                     if (n.y < 0) n = n.scale(-1);
-                    crystalLimb(p.add(n.scale(r * 0.7)), p.add(n.scale(r * 0.7 + 4.2 * (1 - f))).subtract(tan.normalize().scale(2.4)), 0.8 * (1 - f) + 0.15, 0, 4, 120 + k, 0.9 * appear, ICE_CYAN, WHITE);
+                    crystalLimb(p.add(n.scale(r * 0.7)), p.add(n.scale(r * 0.7 + 8.5 * (1 - f))).subtract(tan.normalize().scale(4.5)), 1.6 * (1 - f) + 0.3, 0, 4, 120 + k, 0.9 * appear, ICE_CYAN, WHITE);
                 }
                 if (c.glow() && k % 3 == 0) GateDraw.sprite(c, p, r * 1.6, 0.08 * appear, LILY_BLUE, GateAtlas.CLOUD, k + age * 0.03);
+                // Cold vapour pouring off the body all along it.
+                if (k % 2 == 1 && c.body()) {
+                    double ph = (age * 0.08 + hash01(k, 307)) % 1.0;
+                    GateDraw.sprite(c, p.add(side.scale((hash01(k, 308) - 0.5) * r * 2.0)).add(0, r * 0.6 + ph * r, 0), r * (1.2 + 1.5 * ph), 0.2 * (1.0 - ph) * appear, FOG_WALL, GateAtlas.SMOKE, k + age * 0.02);
+                }
             }
             prev = p;
             prevR = r;
@@ -2063,7 +2095,7 @@ final class IceDomainDraw {
         Vec3 right = fwd.cross(new Vec3(0, 1, 0));
         right = right.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : right.normalize();
         Vec3 up = right.cross(fwd).normalize();
-        double k = (0.5 + 0.5 * form) * 1.9;
+        double k = (0.5 + 0.5 * form) * 3.6;
         double jaw = 0.55 + 0.25 * Math.sin(age * 0.4);
         Vec3 back = h.subtract(fwd.scale(4.0 * k)), snout = h.add(fwd.scale(7.0 * k)).add(up.scale(0.4 * k));
         crystalLimb(back.add(up.scale(0.6 * k)), snout, 2.6 * k, 0.7 * k, 6, 200, form, ICE_EDGE, LILY_SKY);
@@ -2135,6 +2167,22 @@ final class IceDomainDraw {
                 double ang = hash01(i, 331) * TAU, len = DIVE_RADIUS * (0.6 + 0.7 * hash01(i, 332)) * easeOut(a / 6.0);
                 Vec3 q = at.add(Math.cos(ang) * len, 0.1, Math.sin(ang) * len);
                 ribbon(c, at.add(0, 0.1, 0), new Vec3(q.x, groundY(g, q.x, q.z, gy) + 0.1, q.z), 0.25, WHITE, 0.9 * life, 0.0);
+            }
+            // Vapour bursting up from the blow and rolling out over the ground, steam still venting from the crater after.
+            if (c.body()) {
+                for (int i = 0; i < 40; i++) {
+                    double ang = hash01(i, 381) * TAU, sp = 0.3 + 0.5 * hash01(i, 382);
+                    double vr = Math.min(DIVE_RADIUS * 2.6, 2.0 + sp * a * 1.4), up = (1.0 + 4.0 * hash01(i, 383)) * easeOut(a / 10.0);
+                    Vec3 q = at.add(Math.cos(ang) * vr, up + 1.0, Math.sin(ang) * vr);
+                    double near = smooth((Math.sqrt(q.distanceToSqr(c.eye)) - 4.0) / 10.0);
+                    GateDraw.sprite(c, q, 6.0 + a * 0.35 + 4.0 * hash01(i, 384), 0.3 * life * near * (1.0 - smooth((a - 30.0) / 20.0)), FOG_WALL, GateAtlas.SMOKE, ang + a * 0.015);
+                }
+                for (int i = 0; i < 14; i++) {
+                    double ph = (a * 0.035 + hash01(i, 391)) % 1.0, ang = hash01(i, 392) * TAU, vr = DIVE_RADIUS * 0.5 * hash01(i, 393);
+                    Vec3 q = at.add(Math.cos(ang) * vr, 0.5 + ph * 16.0, Math.sin(ang) * vr);
+                    double near = smooth((Math.sqrt(q.distanceToSqr(c.eye)) - 4.0) / 10.0);
+                    GateDraw.sprite(c, q, 3.0 + ph * 9.0, 0.26 * Math.sin(Math.PI * ph) * life * near * smooth(a / 6.0), ICE_MIST, GateAtlas.SMOKE, ang + a * 0.02);
+                }
             }
             // Mist settling.
             for (int i = 0; i < 12; i++) {

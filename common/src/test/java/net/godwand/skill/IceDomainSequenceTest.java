@@ -8,21 +8,22 @@ class IceDomainSequenceTest {
 
     @Test
     void shotsMapCutsceneAgesAcrossNineBeats() {
-        assertEquals(9, IceDomainSequence.SHOT_STARTS.length);
-        assertEquals(340, IceDomainSequence.CUTSCENE_TICKS);
+        assertEquals(10, IceDomainSequence.SHOT_STARTS.length);
+        assertEquals(456, IceDomainSequence.CUTSCENE_TICKS);
         assertEquals(0, IceDomainSequence.shot(-5));
-        assertEquals(0, IceDomainSequence.shot(19.9));
-        assertEquals(1, IceDomainSequence.shot(IceDomainSequence.COLUMN_START));
+        assertEquals(0, IceDomainSequence.shot(39.9));
+        assertEquals(1, IceDomainSequence.shot(IceDomainSequence.FLAKE_START));
+        assertEquals(2, IceDomainSequence.shot(IceDomainSequence.COLUMN_START));
         assertEquals(2, IceDomainSequence.shot(IceDomainSequence.STEM_UP));
         assertEquals(3, IceDomainSequence.shot(IceDomainSequence.DRAIN_START + 20));
         assertEquals(4, IceDomainSequence.shot(IceDomainSequence.CROWN_BURST));
-        assertEquals(4, IceDomainSequence.shot(180));
         assertEquals(5, IceDomainSequence.shot(IceDomainSequence.ENERGY_DOWN));
         assertEquals(5, IceDomainSequence.shot(IceDomainSequence.WAVE_START));
-        assertEquals(6, IceDomainSequence.shot(230));
-        assertEquals(7, IceDomainSequence.shot(250));
-        assertEquals(8, IceDomainSequence.shot(IceDomainSequence.WAVE_END + 8));
-        assertEquals(8, IceDomainSequence.shot(600));
+        assertEquals(6, IceDomainSequence.shot(290));
+        assertEquals(7, IceDomainSequence.shot(330));
+        assertEquals(8, IceDomainSequence.shot(IceDomainSequence.WAVE_END + 10));
+        assertEquals(9, IceDomainSequence.shot(400));
+        assertEquals(9, IceDomainSequence.shot(600));
         // The power gathers after the bloom and lands at the root as the frost goes out.
         assertTrue(IceDomainSequence.CROWN_BURST < IceDomainSequence.ENERGY_DOWN && IceDomainSequence.ENERGY_DOWN < IceDomainSequence.WAVE_START);
         // The bud is up before it drains the world, and drains it before it blooms.
@@ -61,11 +62,11 @@ class IceDomainSequenceTest {
 
     @Test
     void waveArrivalIsLinearAcrossDomainRadius() {
-        assertEquals(218.0, IceDomainSequence.waveArrival(0, 48), 1e-6);
-        assertEquals(243.0, IceDomainSequence.waveArrival(24, 48), 1e-6);
-        assertEquals(268.0, IceDomainSequence.waveArrival(48, 48), 1e-6);
-        assertEquals(218.0, IceDomainSequence.waveArrival(-10, 48), 1e-6);
-        assertEquals(268.0, IceDomainSequence.waveArrival(96, 48), 1e-6);
+        assertEquals(280.0, IceDomainSequence.waveArrival(0, 48), 1e-6);
+        assertEquals(312.0, IceDomainSequence.waveArrival(24, 48), 1e-6);
+        assertEquals(344.0, IceDomainSequence.waveArrival(48, 48), 1e-6);
+        assertEquals(280.0, IceDomainSequence.waveArrival(-10, 48), 1e-6);
+        assertEquals(344.0, IceDomainSequence.waveArrival(96, 48), 1e-6);
     }
 
     @Test

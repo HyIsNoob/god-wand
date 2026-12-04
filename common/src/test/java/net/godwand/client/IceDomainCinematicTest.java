@@ -23,7 +23,7 @@ class IceDomainCinematicTest {
     @Test
     void shotsTileCutsceneTimeline() {
         var cuts = IceDomainCinematic.CUTS;
-        assertEquals(9, cuts.size());
+        assertEquals(10, cuts.size());
         assertEquals(0, cuts.get(0).t0());
         assertEquals(IceDomainSequence.CUTSCENE_TICKS, cuts.get(cuts.size() - 1).t1());
         for (int i = 1; i < cuts.size(); i++) {
@@ -59,11 +59,17 @@ class IceDomainCinematicTest {
         Vec3 toCaster0 = casterMid.subtract(p0.position()).normalize();
         assertTrue(forward(p0).dot(toCaster0) > 0.95, "Shot 0 must frame the caster");
 
-        // Shot 1 (the stem shoots up, owner 2026-12-04): low beside the stem, looking up it
-        var p1 = IceDomainCinematic.cameraFor(s, 50.0, null, eye, look);
+        // Shot 1 (the snowflake drawn, owner 2026-12-04): high overhead looking straight down at the caster
+        var p1 = IceDomainCinematic.cameraFor(s, 65.0, null, eye, look);
         assertNotNull(p1);
-        assertTrue(p1.position().y < SITE.y + 12.0, "Shot 1 must be low");
-        assertTrue(forward(p1).y > 0.2, "Shot 1 must look up the stem");
+        assertTrue(p1.position().y > SITE.y + 25.0, "Shot 1 must be high top-down");
+        Vec3 toCaster1 = SITE.subtract(p1.position()).normalize();
+        assertTrue(forward(p1).dot(toCaster1) > 0.95, "Shot 1 must keep caster centered");
+        // Shot 2 (the stem shoots up): low beside the stem, looking up it
+        var p2 = IceDomainCinematic.cameraFor(s, 140.0, null, eye, look);
+        assertNotNull(p2);
+        assertTrue(p2.position().y < SITE.y + 12.0, "Shot 2 must be low");
+        assertTrue(forward(p2).y > 0.2, "Shot 2 must look up the stem");
     }
 
     @Test

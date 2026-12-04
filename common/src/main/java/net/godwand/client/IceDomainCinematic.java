@@ -137,24 +137,29 @@ public final class IceDomainCinematic {
 
     static final List<Cut> CUTS = List.of(
             // 1. Low by the caster, circling slowly and rising, as the wand is planted and the frost ring goes out.
+            // (owner, 2026-12-04) Close at the caster's shoulder, then thrown back and up behind them, looking down at the frost veins
+            // creeping out from their feet.
             new Cut("S0 the wand planted", SHOT_STARTS[0], SHOT_STARTS[1], 0.9, 0, (g, u, t) -> {
-                Vec3 pos = g.a().add(heading(g, 0.6 - 0.7 * u).scale(6.5 - 1.0 * u)).add(0, 0.9 + 2.4 * u, 0);
-                return lookAt(pos, g.a().add(0, 1.2 + 2.6 * ease(u), 0));
+                Vec3 fw = new Vec3(g.fw().x, 0, g.fw().z);
+                fw = fw.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : fw.normalize();
+                Vec3 side = new Vec3(-fw.z, 0, fw.x);
+                double e = easeOut(u);
+                Vec3 pos = g.a().subtract(fw.scale(1.6 + 8.0 * e)).add(side.scale(0.6 + 1.2 * e)).add(0, 1.9 + 3.2 * e, 0);
+                return lookAt(pos, g.a().add(fw.scale(1.5 * (1.0 - e))).add(0, 0.3 + 0.8 * e, 0));
+            }),
+            // 2. High over the caster, rising and turning slowly while the snowflake draws itself into the ground, piece by piece.
+            new Cut("S1 snowflake from above", SHOT_STARTS[1], SHOT_STARTS[2], 1.0, 0, (g, u, t) -> {
+                double h = 44.0 + 20.0 * u;
+                Vec3 off = heading(g, 0.6 + 0.5 * u).scale(1.5 + 0.03 * h);
+                return lookAt(g.a().add(off).add(0, h, 0), g.a());
             }),
             // 2. Low by the foot of the stem as it shoots up out of the flake inside the wind, looking up its length (owner, 2026-12-04: the
             // cutscene opens on the stem growing).
-            new Cut("S1 the stem shoots up", SHOT_STARTS[1], SHOT_STARTS[2], 1.05, 0, (g, u, t) -> {
+            new Cut("S2 the stem shoots up", SHOT_STARTS[2], SHOT_STARTS[3], 1.05, 0, (g, u, t) -> {
                 double H = IceDomainDraw.COLUMN_HEIGHT * easeOut((t - COLUMN_START) / (double) (STEM_UP - COLUMN_START));
                 Vec3 nod = IceDomainDraw.nodDir(g.s().yaw());
                 Vec3 pos = g.a().add(heading(g, -0.5 + 0.2 * u).scale(32.0 + 8.0 * u)).add(0, 3.0 + 3.0 * u, 0);
                 return lookAt(pos, IceDomainDraw.stemAt(g.a(), nod, Math.max(6.0, H), Math.max(6.0, H)));
-            }),
-            // 3. The closed bud at the top, the camera circling in on it as the first light starts to seep into it.
-            new Cut("S2 the bud", SHOT_STARTS[2], SHOT_STARTS[3], 1.0, 0, (g, u, t) -> {
-                Vec3 core = flowerCore(g);
-                Vec3 side = heading(g, 1.6 + 0.4 * u);
-                Vec3 pos = core.add(side.scale(30.0 - 8.0 * ease(u))).add(0, 2.0 - 3.0 * u, 0);
-                return lookAt(new Vec3(pos.x, Math.max(g.a().y + 4.0, pos.y), pos.z), core);
             }),
             // 4. The bud drains the world (owner, 2026-12-04): wide and low across the land, light lifting off it everywhere and flowing up
             // into the bud, the sky winding into a vortex over it; the camera drifting in and round, never still.
@@ -175,18 +180,14 @@ public final class IceDomainCinematic {
                 double d = 30.0 + 30.0 * (1.0 - Math.exp(-b / 6.0)) + 0.3 * b;
                 return lookAt(core.add(view.scale(d)), core.add(0, -4.0, 0));
             }),
-            // 6. Close on the flower's heart as the power packs into it (the camera pushing in), then down the stem fast with it; impact at
-            // the root as the frost goes out.
-            new Cut("S5 the power gathers and drops", SHOT_STARTS[5], SHOT_STARTS[6], 1.0, 0, (g, u, t) -> {
+            // 6. (owner, 2026-12-04: not the close angle) Low and far off, the whole stem in view: the light packed into the heart falls down it
+            // and lands at the root - impact - the frost goes out.
+            new Cut("S5 the light falls to the root", SHOT_STARTS[5], SHOT_STARTS[6], 1.05, 0, (g, u, t) -> {
                 Vec3 nod = IceDomainDraw.nodDir(g.s().yaw());
                 double H = IceDomainDraw.COLUMN_HEIGHT;
-                double y = H * (1.0 - IceDomainDraw.energyFall(t));
-                Vec3 head = t < ENERGY_DOWN ? flowerCore(g) : IceDomainDraw.stemAt(g.a(), nod, y, H);
-                double push = Mth.clamp((t - SHOT_STARTS[5]) / (double) (ENERGY_DOWN - SHOT_STARTS[5]), 0.0, 1.0);
-                Vec3 side = heading(g, 2.0 + 0.35 * u);
-                double dist = 34.0 - 12.0 * ease(push);
-                Vec3 pos = head.add(side.scale(dist)).add(0, 5.0 - 2.0 * push, 0);
-                return lookAt(new Vec3(pos.x, Math.max(g.a().y + 4.0, pos.y), pos.z), head);
+                double y = t < ENERGY_DOWN ? H * 0.92 : Math.max(2.0, H * (1.0 - IceDomainDraw.energyFall(t)));
+                Vec3 pos = g.a().add(heading(g, -1.1 + 0.25 * u).scale(48.0 - 10.0 * u)).add(0, 2.5 + 1.5 * u, 0);
+                return lookAt(pos, IceDomainDraw.stemAt(g.a(), nod, y, H));
             }),
             // 7. The frost goes out fast and far, seen high from behind the flower's nod (so its petals lean away and leave the view open).
             new Cut("S6 the spread from on high", SHOT_STARTS[6], SHOT_STARTS[7], 1.1, 0, (g, u, t) -> {
@@ -205,8 +206,19 @@ public final class IceDomainCinematic {
                 Vec3 pos = g.a().add(d.scale(w + 18.0 - 6.0 * u)).add(side.scale(1.5)).add(0, 5.0 + 3.0 * u, 0);
                 return lookAt(pos, g.a().add(d.scale(Math.max(0.0, w - 8.0))).add(0, 2.5, 0));
             }),
-            // 9. Low over the ice, slowly, from far out behind the caster in toward them and into their eyes, one unbroken move (owner, 2026-12-04).
-            new Cut("S8 low over the ice, home", SHOT_STARTS[8], CUTSCENE_TICKS, 1.1, 0, (g, u, t) -> {
+            // 9. Low across the frozen land, sideways (a truck), the lily held in frame, spikes and crystal sliding past; it ends where the
+            // flight home begins, looking at the same point.
+            new Cut("S8 across the frozen land", SHOT_STARTS[8], SHOT_STARTS[9], 1.1, 0, (g, u, t) -> {
+                double R = g.s().radiusBlocks();
+                Vec3 lh = new Vec3(g.look().x, 0, g.look().z);
+                lh = lh.lengthSqr() < 1e-6 ? g.fw() : lh.normalize();
+                Vec3 side = new Vec3(-lh.z, 0, lh.x);
+                double k = 0.15 * u + 0.85 * ease(u);
+                Vec3 pos = g.a().add(lh.scale(-R * 0.6)).add(side.scale(R * (-0.5 + 0.95 * k))).add(0, 4.2 - 1.0 * k, 0);
+                return lookAt(pos, g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * 0.45, 0));
+            }),
+            // 10. Low over the ice, slowly, from far out behind the caster in toward them and into their eyes, one unbroken move (owner, 2026-12-04).
+            new Cut("S9 low over the ice, home", SHOT_STARTS[9], CUTSCENE_TICKS, 1.1, 0, (g, u, t) -> {
                 double R = g.s().radiusBlocks();
                 Vec3 lh = new Vec3(g.look().x, 0, g.look().z);
                 lh = lh.lengthSqr() < 1e-6 ? g.fw() : lh.normalize();
@@ -496,6 +508,7 @@ public final class IceDomainCinematic {
             }
         }
         FROZEN.values().removeIf(fv -> now - fv.frozenAt() > fv.durationTicks() + 40);
+        clouds(client, !CASTS.isEmpty());
         // A dive's strike shakes whoever is near, by distance (the large tier: it is a blow from the sky).
         for (Dive d : DIVES) {
             long hit = d.startedAt() + IceDomainSequence.DIVE_HIT;
@@ -503,6 +516,11 @@ public final class IceDomainCinematic {
                 double dist = client.player.position().distanceTo(d.target());
                 if (dist < 70) GodWandCinematicEngine.addTrauma((float) (0.95 * (1.0 - dist / 70.0)), 16);
             }
+            double da = now - d.startedAt(), near = Math.max(0.0, 1.0 - client.player.position().distanceTo(d.target()) / 90.0);
+            if (near > 0 && da >= IceDomainSequence.DIVE_FORM && da < IceDomainSequence.DIVE_HIT && (long) da % 2 == 0)
+                GodWandCinematicEngine.addTrauma((float) (0.08 + 0.2 * (da - IceDomainSequence.DIVE_FORM) / (IceDomainSequence.DIVE_HIT - IceDomainSequence.DIVE_FORM)) * (float) near, 4);
+            if (near > 0 && da > IceDomainSequence.DIVE_HIT + 2 && da < IceDomainSequence.DIVE_HIT + 40 && (long) da % 3 == 0)
+                GodWandCinematicEngine.addTrauma((float) (0.3 * (1.0 - (da - IceDomainSequence.DIVE_HIT) / 40.0) * near), 6);
         }
         lastDiveCheck = now;
         DIVES.removeIf(d -> now - d.startedAt() > IceDomainSequence.DIVE_END + 5);
@@ -514,13 +532,14 @@ public final class IceDomainCinematic {
             if (beatCast != mine.startedAt) {
                 beatCast = mine.startedAt;
                 lastAge = age;
-                if (age < 4) GodWandCinematicEngine.addTrauma(0.35f, 10);
+                if (age < 4) GodWandCinematicEngine.addTrauma(0.18f, 10);
             }
-            if (lastAge < FLAKE_START + 6 && age >= FLAKE_START + 6) GodWandCinematicEngine.addTrauma(0.2f, 12);
+            if (lastAge < FLAKE_START + 6 && age >= FLAKE_START + 6) GodWandCinematicEngine.addTrauma(0.06f, 12);
             if (lastAge < WAVE_START && age >= WAVE_START) GodWandCinematicEngine.addTrauma(0.85f, 20);
             if (lastAge < ENERGY_DOWN && age >= ENERGY_DOWN) GodWandCinematicEngine.addTrauma(0.5f, 14);
-            if (age >= COLUMN_START && age < STEM_UP && (int) age % 2 == 0)
-                GodWandCinematicEngine.addTrauma((float) (0.05 + 0.15 * (age - COLUMN_START) / (STEM_UP - COLUMN_START)), 4);
+            // Phase one is elegant (owner, 2026-12-04): only a faint tremor as the stem grows.
+            if (age >= COLUMN_START && age < STEM_UP && (int) age % 4 == 0)
+                GodWandCinematicEngine.addTrauma((float) (0.02 + 0.04 * (age - COLUMN_START) / (STEM_UP - COLUMN_START)), 6);
             // The spread hammers on (owner, 2026-12-04: faster, relentless): a jolt every other tick, the shock rings harder still.
             if (age >= WAVE_START && age < WAVE_END && (int) age % 2 == 0) GodWandCinematicEngine.addTrauma(0.12f, 5);
             for (double sh : IceDomainDraw.SHOCKS) if (sh > 0 && lastAge < WAVE_START + sh && age >= WAVE_START + sh) GodWandCinematicEngine.addTrauma(0.35f, 10);
@@ -536,8 +555,7 @@ public final class IceDomainCinematic {
                 }
             }
             // The world being drained: a low rumble growing toward the burst.
-            if (age >= DRAIN_START && age < CROWN_BURST && (int) age % 6 == 0)
-                GodWandCinematicEngine.addTrauma((float) (0.04 + 0.12 * (age - DRAIN_START) / (CROWN_BURST - DRAIN_START)), 6);
+
             if (lastAge < CROWN_BURST && age >= CROWN_BURST) GodWandCinematicEngine.addTrauma(0.9f, 24);
             lastAge = age;
             if (age < CUTSCENE_TICKS && !menuOpen(client)
@@ -670,7 +688,22 @@ public final class IceDomainCinematic {
         }
     }
 
+    private static net.minecraft.client.CloudStatus savedClouds;
+
+    /** Vanilla clouds draw through the domain's sky: hidden while a domain is up, the player's own setting put back after. */
+    private static void clouds(Minecraft client, boolean hide) {
+        var opt = client.options.cloudStatus();
+        if (hide && savedClouds == null) {
+            savedClouds = opt.get();
+            opt.set(net.minecraft.client.CloudStatus.OFF);
+        } else if (!hide && savedClouds != null) {
+            opt.set(savedClouds);
+            savedClouds = null;
+        }
+    }
+
     public static void reset() {
+        clouds(Minecraft.getInstance(), false);
         CASTS.clear();
         FROZEN.clear();
         DIVES.clear();

@@ -248,6 +248,8 @@ public final class IceDomainManager {
             if (e.isAlive() && !e.isRemoved() && freezeEntity(e, task)) newlyFrozen.add(e.getId());
         }
         broadcastFrozen(task, newlyFrozen);
+        // (owner, 2026-12-04) A real crater, about ten blocks deep, ice at its floor; only with terrain damage on.
+        IceFrost.crater(task.world, dive.target(), r * 0.9, 10);
         sender.send(task.world, dive.target(), new CinematicFxPayload(CinematicFxPayload.EVENT_TRAUMA_SHAKE,
                 dive.target().x, dive.target().y, dive.target().z, 0.85f, 18));
     }

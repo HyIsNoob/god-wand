@@ -149,6 +149,10 @@ public final class IceDomainRenderer {
                 double endAge = c.endedAt() < 0 ? -1.0 : now - c.endedAt();
                 Sheet sheet = SHEETS.computeIfAbsent(c.casterId(), k -> new Sheet());
                 boolean changing = (age >= IceDomainSequence.WAVE_START && age <= IceDomainSequence.WAVE_END + 8) || endAge >= 0;
+                for (var d : IceDomainCinematic.dives()) {
+                    double da = now - d.startedAt() - IceDomainSequence.DIVE_HIT;
+                    if (da >= 0 && da < 30) changing = true;
+                }
                 if (sheet.key != c.startedAt() || age - sheet.builtAge >= (changing ? 6 : 20) || sheet.cam.distanceToSqr(eye) > 24 * 24) {
                     sheet.key = c.startedAt();
                     sheet.builtAge = age;
