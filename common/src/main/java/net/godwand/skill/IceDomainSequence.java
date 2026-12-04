@@ -17,6 +17,8 @@ public final class IceDomainSequence {
     /** The stem is up, a closed bud on top; the bud drains the world from DRAIN_START and bursts open at CROWN_BURST. */
     public static final int STEM_UP = 158;
     public static final int DRAIN_START = 166;
+    /** The drain is done (owner, 2026-12-04): the clouds drunk, the streams spent - a beat of stillness until the bloom at CROWN_BURST. */
+    public static final int DRAIN_END = 212;
     public static final int CROWN_BURST = 236;
     /** The light gathered in the flower's heart starts down the stem; it reaches the root (and the frost goes out) at WAVE_START. */
     public static final int ENERGY_DOWN = 266;

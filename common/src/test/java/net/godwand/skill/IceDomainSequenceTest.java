@@ -28,7 +28,8 @@ class IceDomainSequenceTest {
         // The power gathers after the bloom and lands at the root as the frost goes out.
         assertTrue(IceDomainSequence.CROWN_BURST < IceDomainSequence.ENERGY_DOWN && IceDomainSequence.ENERGY_DOWN < IceDomainSequence.WAVE_START);
         // The bud is up before it drains the world, and drains it before it blooms.
-        assertTrue(IceDomainSequence.STEM_UP <= IceDomainSequence.DRAIN_START && IceDomainSequence.DRAIN_START < IceDomainSequence.CROWN_BURST);
+        assertTrue(IceDomainSequence.STEM_UP <= IceDomainSequence.DRAIN_START && IceDomainSequence.DRAIN_START < IceDomainSequence.DRAIN_END
+                && IceDomainSequence.DRAIN_END + 16 <= IceDomainSequence.CROWN_BURST);
         // The camera is already overhead when the snowflake starts (its blades must not rise past a close camera).
         assertTrue(IceDomainSequence.SHOT_STARTS[1] < IceDomainSequence.FLAKE_START);
         assertTrue(IceDomainSequence.WAVE_END <= IceDomainSequence.SHOT_STARTS[8]);

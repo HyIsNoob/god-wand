@@ -777,25 +777,25 @@ final class IceDomainDraw {
             ang += 3.0 * pull * pull;
             Vec3 p = ctr.add(Math.cos(ang) * rr * reach, (hash01(i, 422) - 0.5) * 10.0 - 8.0 * pull + 18.0 * fling, Math.sin(ang) * rr * reach);
             if (p.distanceToSqr(c.eye) > 260 * 260) continue;
-            double size = (18.0 + 14.0 * hash01(i, 423)) * (1.0 - 0.45 * pull);
+            double size = (18.0 + 14.0 * hash01(i, 423)) * (1.0 - 0.45 * pull), cloudStir = stir(age - 6.0 * hash01(i, 430));
             double near = 1.0 - rr / R;
             for (int k = 0; k < 2; k++) {
                 Vec3 q = p.add((hash01(i * 3 + k, 424) - 0.5) * size, (hash01(i * 3 + k, 425) - 0.5) * size * 0.35, (hash01(i * 3 + k, 426) - 0.5) * size);
                 double roll = hash01(i * 3 + k, 427) * TAU + age * 0.002 * (k % 2 == 0 ? 1 : -1);
-                if (c.shade()) GateDraw.sprite(c, q, size * 1.15, 0.58 * on, DECK_ABSORB, GateAtlas.SMOKE, roll);
+                if (c.shade()) GateDraw.sprite(c, q, size * 1.15, 0.58 * on * cloudStir, DECK_ABSORB, GateAtlas.SMOKE, roll);
                 if (c.glow()) {
-                    GateDraw.sprite(c, q, size, 0.07 * on, DECK_BODY, GateAtlas.SMOKE, roll);
+                    GateDraw.sprite(c, q, size, 0.07 * on * cloudStir, DECK_BODY, GateAtlas.SMOKE, roll);
                     // Underside lit by the lily below: strongest over the middle of the domain.
-                    GateDraw.sprite(c, q.add(0, -size * 0.3, 0), size * 0.75, (0.05 + 0.24 * near * near) * on, (i + k) % 3 == 0 ? LILY_VIOLET : LILY_SKY, GateAtlas.SMOKE, roll + 1.7);
+                    GateDraw.sprite(c, q.add(0, -size * 0.3, 0), size * 0.75, (0.05 + 0.24 * near * near) * on * cloudStir, (i + k) % 3 == 0 ? LILY_VIOLET : LILY_SKY, GateAtlas.SMOKE, roll + 1.7);
                 }
             }
         }
         // The eye of the vortex, and luminous threads winding into it along the arms.
         if (c.glow()) {
-            double drain = smooth((age - DRAIN_START) / 30.0) * (1.0 - 0.5 * smooth((age - CROWN_BURST) / 30.0));
+            double drain = age < CROWN_BURST ? smooth((age - DRAIN_START) / 30.0) : 0.5, st = stir(age);
             Vec3 eyeP = ctr.add(0, -6, 0);
-            if (FX != null) FX.sprite(eyeP, 26.0 + 10.0 * drain, IceFx.GLOW, 330, CRYS_PALE, (0.22 + 0.3 * drain) * on);
-            GateDraw.halo(c, eyeP, 7.0 + 4.0 * drain, (0.35 + 0.4 * drain) * on, WHITE);
+            if (FX != null) FX.sprite(eyeP, 26.0 + 10.0 * drain, IceFx.GLOW, 330, CRYS_PALE, (0.22 + 0.3 * drain) * on * st);
+            GateDraw.halo(c, eyeP, 7.0 + 4.0 * drain, (0.35 + 0.4 * drain) * on * st, WHITE);
             for (int arm = 0; arm < 4; arm++) {
                 Vec3 prev = null;
                 for (int q = 0; q <= 24; q++) {
@@ -803,7 +803,7 @@ final class IceDomainDraw {
                     double ang = arm * TAU / 4 + Math.log(rr / 16.0) * 1.7 + vortexSpin(age) * Math.pow(16.0 / rr, 0.6);
                     Vec3 p = ctr.add(Math.cos(ang) * rr, -5.0 + q * 0.15, Math.sin(ang) * rr);
                     if (prev != null && p.distanceToSqr(c.eye) < 260 * 260) {
-                        double k = (1.0 - q / 25.0) * (0.12 + 0.25 * drain) * on;
+                        double k = (1.0 - q / 25.0) * (0.12 + 0.25 * drain) * on * st;
                         GateDraw.streamer(c, prev, p, 0.8 + 2.2 * q / 24.0, arm % 2 == 0 ? CRYS_PALE : LILY_SKY, k, 0);
                     }
                     prev = p;
@@ -826,7 +826,7 @@ final class IceDomainDraw {
         if (c.glow() && age > 60) {
             int beat = (int) (age / 17);
             double a = age - beat * 17;
-            if (a < 6 && hash01(beat, 431) < 0.8) {
+            if (a < 6 && hash01(beat, 431) < 0.8 && stir(age) > 0.5) {
                 double ang = hash01(beat, 432) * TAU, rr = R * (0.2 + 0.7 * hash01(beat, 433));
                 Vec3 p = ctr.add(Math.cos(ang) * rr, -4, Math.sin(ang) * rr);
                 double k = 1.0 - a / 6.0;
@@ -847,14 +847,19 @@ final class IceDomainDraw {
      * the world, flung far out by the bloom, settling back.
      */
     static double cloudReach(double age) {
-        if (age < CROWN_BURST) return 1.0 - 0.8 * smooth((age - DRAIN_START) / (double) (CROWN_BURST - DRAIN_START));
+        if (age < CROWN_BURST) return 1.0 - 0.8 * smooth((age - DRAIN_START) / (double) (DRAIN_END - DRAIN_START));
         double b = age - CROWN_BURST;
         return 0.2 + 1.6 * easeOut(b / 10.0) - 0.8 * smooth((b - 10.0) / 110.0);
     }
 
+    /** 1 while the world moves, 0 in the beat of stillness between the end of the drain and the bloom (owner, 2026-12-04). */
+    static double stir(double age) {
+        return age < CROWN_BURST ? 1.0 - smooth((age - DRAIN_END + 6.0) / 10.0) : smooth((age - CROWN_BURST) / 4.0);
+    }
+
     /** How far the vortex has turned at its eye by cutscene tick {@code age}: slow, and winding up while the lily drains the world. */
     static double vortexSpin(double age) {
-        double w = clamp01((age - DRAIN_START + 10) / (CROWN_BURST - DRAIN_START + 10));
+        double w = smooth((age - DRAIN_START + 10) / (DRAIN_END - DRAIN_START + 10));
         return age * 0.004 + 4.0 * w * w;
     }
 
@@ -1056,10 +1061,10 @@ final class IceDomainDraw {
         if (c.glow() && age > DRAIN_START) {
             double v = (age - ENERGY_DOWN) / (double) (WAVE_START - ENERGY_DOWN);
             if (v < 0.0) {
-                double gather = age < CROWN_BURST ? smooth((age - DRAIN_START) / (double) (CROWN_BURST - DRAIN_START))
+                double gather = age < CROWN_BURST ? smooth((age - DRAIN_START) / (double) (DRAIN_END - DRAIN_START))
                         : smooth((age - CROWN_BURST - 4) / (double) (ENERGY_DOWN - CROWN_BURST - 4));
                 Vec3 heart = top.add(head.axis().scale(3.0));
-                double beat = 1.0 + 0.18 * Math.sin(age * (0.5 + 0.5 * gather)) * gather;
+                double beat = 1.0 + 0.18 * Math.sin(age * (0.5 + 0.5 * gather)) * gather * stir(age);
                 GateDraw.halo(c, heart, (3.0 + 7.0 * gather) * beat, 0.95 * gather * stand, WHITE);
                 GateDraw.halo(c, heart, (8.0 + 14.0 * gather) * beat, 0.35 * gather * stand, ICE_CYAN);
                 if (FX != null) FX.sprite(heart, (10.0 + 18.0 * gather) * beat, IceFx.GLOW, 320, CRYS_PALE, 0.5 * gather * stand);
@@ -1070,11 +1075,11 @@ final class IceDomainDraw {
                     Vec3 dir = head.dir(az).scale(Math.cos(el)).add(head.axis().scale(Math.sin(el)));
                     double r0 = (14.0 + 18.0 * hash01(i, 344)) * (1.0 - ph * ph);
                     Vec3 a = heart.add(dir.scale(r0)), b = heart.add(dir.scale(Math.max(0.0, r0 - 4.0 - 4.0 * gather)));
-                    GateDraw.streamer(c, a, b, 0.12 + 0.1 * gather, i % 3 == 0 ? ICE_CYAN : WHITE, 0.8 * gather * Math.sin(Math.PI * ph) * stand, 0);
+                    GateDraw.streamer(c, a, b, 0.12 + 0.1 * gather, i % 3 == 0 ? ICE_CYAN : WHITE, 0.8 * gather * Math.sin(Math.PI * ph) * stand * stir(age), 0);
                 }
                 // The world drained (owner, 2026-12-04): light lifting off the land all round, far past the domain, and flowing in long
                 // swirling curves up into the heart; more and faster as it fills.
-                double drain = smooth((age - DRAIN_START + 6) / 30.0) * (1.0 - smooth((age - CROWN_BURST) / 8.0)) * stand;
+                double drain = smooth((age - DRAIN_START + 6) / 30.0) * (1.0 - smooth((age - DRAIN_END + 8.0) / 10.0)) * stand;   // spent by DRAIN_END
                 for (int i = 0; i < 72 && drain > 0.01; i++) {
                     double ph = (age * (0.012 + 0.01 * hash01(i, 361)) * (1.0 + gather) + hash01(i, 362)) % 1.0;
                     double az = hash01(i, 363) * TAU, far = 40.0 + 90.0 * hash01(i, 364);
@@ -1193,7 +1198,7 @@ final class IceDomainDraw {
         double b = age - CROWN_BURST;
         double open = b < 0 ? 0.0 : easeOut(b / 14.0) * (1.0 + 0.06 * Math.sin(Math.min(1.0, b / 20.0) * Math.PI));
         // The closed bud swells as the world's light packs into it.
-        double swell = b < 0 ? 0.14 * smooth((age - DRAIN_START) / (double) (CROWN_BURST - DRAIN_START)) * (1.0 + 0.08 * Math.sin(age * 0.9)) : 0.0;
+        double swell = b < 0 ? 0.14 * smooth((age - DRAIN_START) / (double) (DRAIN_END - DRAIN_START)) * (1.0 + 0.08 * Math.sin(age * 0.9) * stir(age)) : 0.0;
         double size = (0.35 + swell + 0.65 * easeOut(Math.max(0.0, b) / 10.0)) * rise * stand;
         double sway = 0.03 * Math.sin(age * 0.02);
         for (int k = 0; k < 6; k++) {
