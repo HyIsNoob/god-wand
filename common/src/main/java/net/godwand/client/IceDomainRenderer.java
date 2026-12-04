@@ -340,7 +340,8 @@ public final class IceDomainRenderer {
             }
         }
 
-        GatePostFx.grade = (float) (0.55 * night);
+        // Grade > 1 selects the ice grade in the ink pass (deep navy shadows, saturated azure, cyan-white light, more contrast).
+        GatePostFx.grade = night > 0.01 ? (float) (1.0 + 0.85 * night) : 0f;
         Vec3 rel = lightPos.subtract(camera.getPosition());
         Vector4f clip = new Vector4f((float) rel.x, (float) rel.y, (float) rel.z, 1f)
                 .mul(pose.last().pose()).mul(RenderSystem.getModelViewMatrix()).mul(RenderSystem.getProjectionMatrix());

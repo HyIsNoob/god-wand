@@ -102,7 +102,20 @@ void main() {
     }
     // Sword Rain's night (art review, 2026-11-26): the world cooled to a dim blue-teal and less colourful, the bright light kept as it is, so the
     // white and gold of the spell stand out from everything else.
-    if (Grade > 0.0 && Ink < 0.5) {  // skip under impact/censor ink frames so midnight vignette never crushes silhouettes or key colour
+    // Ice Domain's grade (owner, 2026-12-04: the colours not beautiful enough; refs: ice caverns): Grade 1..2. Shadows sink to deep navy,
+    // the mid tones turn saturated azure, the light stays cyan-white, and the contrast rises, so the pale ice reads as lit glass in the dark.
+    if (Grade > 1.0 && Ink < 0.5) {
+        float g = Grade - 1.0;
+        float l = dot(scene, vec3(0.2126, 0.7152, 0.0722));
+        vec3 sat = max(mix(vec3(l), scene, 1.35), 0.0);
+        vec3 toned = sat * mix(vec3(0.5, 0.74, 1.28), vec3(0.94, 1.02, 1.06), smoothstep(0.12, 0.8, l));
+        vec3 s = clamp(toned, 0.0, 1.0);
+        s = mix(s, s * s * (3.0 - 2.0 * s), 0.5);
+        s += vec3(0.0, 0.01, 0.035) * (1.0 - smoothstep(0.0, 0.18, l));
+        scene = mix(scene, s, g);
+        vec2 v = texCoord - 0.5;
+        scene *= 1.0 - g * 0.4 * smoothstep(0.25, 0.75, dot(v, v) * 2.0);
+    } else if (Grade > 0.0 && Ink < 0.5) {  // skip under impact/censor ink frames so midnight vignette never crushes silhouettes or key colour
         float l = dot(scene, vec3(0.2126, 0.7152, 0.0722));
         vec3 cool = mix(vec3(l), scene, 0.45) * vec3(0.80, 0.94, 1.12) * 0.82;
         // The spell's gold is spared the cooling and warmed a touch (owner, 2026-11-29: it looked washed out, "a little more gold, not too much").

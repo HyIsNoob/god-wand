@@ -9,21 +9,24 @@ class IceDomainSequenceTest {
     @Test
     void shotsMapCutsceneAgesAcrossNineBeats() {
         assertEquals(9, IceDomainSequence.SHOT_STARTS.length);
-        assertEquals(424, IceDomainSequence.CUTSCENE_TICKS);
+        assertEquals(340, IceDomainSequence.CUTSCENE_TICKS);
         assertEquals(0, IceDomainSequence.shot(-5));
-        assertEquals(0, IceDomainSequence.shot(35.9));
-        assertEquals(1, IceDomainSequence.shot(36));
-        assertEquals(2, IceDomainSequence.shot(IceDomainSequence.COLUMN_START));
-        assertEquals(3, IceDomainSequence.shot(IceDomainSequence.CROWN_BURST));
+        assertEquals(0, IceDomainSequence.shot(19.9));
+        assertEquals(1, IceDomainSequence.shot(IceDomainSequence.COLUMN_START));
+        assertEquals(2, IceDomainSequence.shot(IceDomainSequence.STEM_UP));
+        assertEquals(3, IceDomainSequence.shot(IceDomainSequence.DRAIN_START + 20));
+        assertEquals(4, IceDomainSequence.shot(IceDomainSequence.CROWN_BURST));
         assertEquals(4, IceDomainSequence.shot(180));
         assertEquals(5, IceDomainSequence.shot(IceDomainSequence.ENERGY_DOWN));
         assertEquals(5, IceDomainSequence.shot(IceDomainSequence.WAVE_START));
-        assertEquals(6, IceDomainSequence.shot(260));
-        assertEquals(7, IceDomainSequence.shot(300));
+        assertEquals(6, IceDomainSequence.shot(230));
+        assertEquals(7, IceDomainSequence.shot(250));
         assertEquals(8, IceDomainSequence.shot(IceDomainSequence.WAVE_END + 8));
         assertEquals(8, IceDomainSequence.shot(600));
         // The power gathers after the bloom and lands at the root as the frost goes out.
         assertTrue(IceDomainSequence.CROWN_BURST < IceDomainSequence.ENERGY_DOWN && IceDomainSequence.ENERGY_DOWN < IceDomainSequence.WAVE_START);
+        // The bud is up before it drains the world, and drains it before it blooms.
+        assertTrue(IceDomainSequence.STEM_UP <= IceDomainSequence.DRAIN_START && IceDomainSequence.DRAIN_START < IceDomainSequence.CROWN_BURST);
         // The camera is already overhead when the snowflake starts (its blades must not rise past a close camera).
         assertTrue(IceDomainSequence.SHOT_STARTS[1] < IceDomainSequence.FLAKE_START);
         assertTrue(IceDomainSequence.WAVE_END <= IceDomainSequence.SHOT_STARTS[8]);
@@ -58,11 +61,11 @@ class IceDomainSequenceTest {
 
     @Test
     void waveArrivalIsLinearAcrossDomainRadius() {
-        assertEquals(252.0, IceDomainSequence.waveArrival(0, 48), 1e-6);
-        assertEquals(294.0, IceDomainSequence.waveArrival(24, 48), 1e-6);
-        assertEquals(336.0, IceDomainSequence.waveArrival(48, 48), 1e-6);
-        assertEquals(252.0, IceDomainSequence.waveArrival(-10, 48), 1e-6);
-        assertEquals(336.0, IceDomainSequence.waveArrival(96, 48), 1e-6);
+        assertEquals(218.0, IceDomainSequence.waveArrival(0, 48), 1e-6);
+        assertEquals(243.0, IceDomainSequence.waveArrival(24, 48), 1e-6);
+        assertEquals(268.0, IceDomainSequence.waveArrival(48, 48), 1e-6);
+        assertEquals(218.0, IceDomainSequence.waveArrival(-10, 48), 1e-6);
+        assertEquals(268.0, IceDomainSequence.waveArrival(96, 48), 1e-6);
     }
 
     @Test

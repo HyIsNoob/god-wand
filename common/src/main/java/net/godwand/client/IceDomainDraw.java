@@ -45,7 +45,7 @@ final class IceDomainDraw {
     /** The petals' own gradient: crystal, pale and bright (owner, 2026-12-03: the lily read too deep; light blue, sparkling). */
     static final int CRYS_CORE = 0xF0FCFF, CRYS_PALE = 0xB4E8FF, CRYS_SKY = 0x7ACAFF, CRYS_TIP = 0xB4BCFF;
     /** Fog is mid-tone blue-grey, not pale: stacked pale mist built up to a white disc (owner, 2026-12-04, ref: an ice cavern in blue haze). */
-    static final int FOG_LOW = 0x5E7FA8, FOG_WALL = 0x7C9CC4, FOG_HAZE = 0x6F8DB0;
+    static final int FOG_LOW = 0x3D68B0, FOG_WALL = 0x5A88D0, FOG_HAZE = 0x4874BC;
     private static final double TAU = Math.PI * 2.0;
 
     static double clamp01(double x) { return Math.max(0.0, Math.min(1.0, x)); }
@@ -87,6 +87,7 @@ final class IceDomainDraw {
         emitSnowflake(ctx, site, age, front, ground);
         if (age >= WAVE_START - 2) {
             emitWaveFront(ctx, site, state.radiusBlocks(), age, ground);
+            emitShocks(ctx, site, state.radiusBlocks(), age, ground);
             emitFields(ctx, state, age, front, ground);
             emitMist(ctx, state, age, front, ground);
         }
@@ -508,7 +509,7 @@ final class IceDomainDraw {
         if (st <= 0.01) return;
         double r0 = 2.6 + 2.4 * smooth((age - 30.0) / 90.0);
         r0 = r0 + (9.0 - r0) * lily;
-        double rise = easeOut((age - COLUMN_START) / (double) (CROWN_BURST - COLUMN_START));
+        double rise = easeOut((age - COLUMN_START) / (double) (STEM_UP - COLUMN_START));
         double hgt = 7.0 + 12.0 * smooth(age / 50.0);
         hgt = hgt + (14.0 + 52.0 * rise - hgt) * lily;
         double spin = 0.055 - 0.02 * lily;
@@ -766,6 +767,38 @@ final class IceDomainDraw {
         }
     }
 
+    /** Ticks after WAVE_START at which a shock ring goes out (owner, 2026-12-04: the spread faster, relentless, further, wider). */
+    static final double[] SHOCKS = {0.0, 4.0, 9.0, 15.0};
+
+    /** Shock rings racing over the ground ahead of the frost, the first far past the domain's rim; each a bright edge and a cold wake. */
+    private static void emitShocks(GateDraw.Ctx c, Vec3 site, int radiusBlocks, double age, Ground g) {
+        if (!c.glow()) return;
+        double R = radiusBlocks;
+        for (int k = 0; k < SHOCKS.length; k++) {
+            double t = age - WAVE_START - SHOCKS[k];
+            if (t < 0 || t > 26) continue;
+            double u = t / 26.0, rr = 3.0 + R * (k == 0 ? 2.4 : 1.5 - 0.15 * k) * (1.0 - Math.pow(1.0 - u, 2.4));
+            double a = (1.0 - u) * (1.0 - u) * (k == 0 ? 0.95 : 0.7);
+            int n = (int) Math.min(420, Math.max(32, TAU * rr / 2.5));
+            Vec3 prev = null, prevIn = null;
+            for (int i = 0; i <= n; i++) {
+                double ang = i * TAU / n;
+                double x = site.x + Math.cos(ang) * rr, z = site.z + Math.sin(ang) * rr;
+                Vec3 p = new Vec3(x, groundY(g, x, z, site.y) + 0.15, z);
+                double xi = site.x + Math.cos(ang) * rr * 0.93, zi = site.z + Math.sin(ang) * rr * 0.93;
+                Vec3 pin = new Vec3(xi, groundY(g, xi, zi, site.y) + 0.12, zi);
+                boolean far = p.distanceToSqr(c.eye) > 260 * 260;
+                if (prev != null && !far) {
+                    double near = smooth((Math.sqrt(p.distanceToSqr(c.eye)) - 3.0) / 10.0);
+                    ribbon(c, prev, p, 0.25 + 1.4 * u, k == 0 ? WHITE : ICE_CYAN, a * near, a * near);
+                    GateDraw.gradient(c, prevIn, pin, p, prev, LILY_SKY, 0.0, 0.0, 0.35 * a * near, 0.35 * a * near);
+                }
+                prev = p;
+                prevIn = pin;
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- 3. crystal fields and ice flowers over the domain
 
     /** Ticks after its arrival for a crystal to break from the ground at {@code dist}; thawing it crumbles from the front inward. */
@@ -924,7 +957,7 @@ final class IceDomainDraw {
         }
         // The eye of the vortex, and luminous threads winding into it along the arms.
         if (c.glow()) {
-            double drain = smooth((age - SHOT_STARTS[4]) / 30.0) * (1.0 - 0.5 * smooth((age - ENERGY_DOWN) / 30.0));
+            double drain = smooth((age - DRAIN_START) / 30.0) * (1.0 - 0.5 * smooth((age - CROWN_BURST) / 30.0));
             Vec3 eyeP = ctr.add(0, -6, 0);
             if (FX != null) FX.sprite(eyeP, 26.0 + 10.0 * drain, IceFx.GLOW, 330, CRYS_PALE, (0.22 + 0.3 * drain) * on);
             GateDraw.halo(c, eyeP, 7.0 + 4.0 * drain, (0.35 + 0.4 * drain) * on, WHITE);
@@ -976,7 +1009,7 @@ final class IceDomainDraw {
 
     /** How far the vortex has turned at its eye by cutscene tick {@code age}: slow, and winding up while the lily drains the world. */
     static double vortexSpin(double age) {
-        double w = clamp01((age - SHOT_STARTS[4] + 10) / (ENERGY_DOWN - SHOT_STARTS[4] + 10));
+        double w = clamp01((age - DRAIN_START + 10) / (CROWN_BURST - DRAIN_START + 10));
         return age * 0.004 + 4.0 * w * w;
     }
 
@@ -1072,7 +1105,7 @@ final class IceDomainDraw {
         if (age < COLUMN_START || front < 1.0) return;
         double fall = clamp01(1.0 - front / 22.0);
         double stand = 1.0 - fall;
-        double rise = easeOut((age - COLUMN_START) / (double) (CROWN_BURST - COLUMN_START));
+        double rise = easeOut((age - COLUMN_START) / (double) (STEM_UP - COLUMN_START));
         double H = COLUMN_HEIGHT * rise * (0.25 + 0.75 * stand);
         Vec3 nod = nodDir(yaw);
         Vec3 top = stemAt(site, nod, H, H);
@@ -1175,10 +1208,11 @@ final class IceDomainDraw {
             }
         }
         // The light gathered in the heart runs down the stem to the root, and the frost goes out from there; after, pulses keep running down.
-        if (c.glow() && age > CROWN_BURST + 8) {
+        if (c.glow() && age > DRAIN_START) {
             double v = (age - ENERGY_DOWN) / (double) (WAVE_START - ENERGY_DOWN);
             if (v < 0.0) {
-                double gather = smooth((age - CROWN_BURST - 8) / (double) (ENERGY_DOWN - CROWN_BURST - 8));
+                double gather = age < CROWN_BURST ? smooth((age - DRAIN_START) / (double) (CROWN_BURST - DRAIN_START))
+                        : smooth((age - CROWN_BURST - 4) / (double) (ENERGY_DOWN - CROWN_BURST - 4));
                 Vec3 heart = top.add(head.axis().scale(3.0));
                 double beat = 1.0 + 0.18 * Math.sin(age * (0.5 + 0.5 * gather)) * gather;
                 GateDraw.halo(c, heart, (3.0 + 7.0 * gather) * beat, 0.95 * gather * stand, WHITE);
@@ -1195,7 +1229,7 @@ final class IceDomainDraw {
                 }
                 // The world drained (owner, 2026-12-04): light lifting off the land all round, far past the domain, and flowing in long
                 // swirling curves up into the heart; more and faster as it fills.
-                double drain = smooth((age - SHOT_STARTS[4] + 6) / 30.0) * stand;
+                double drain = smooth((age - DRAIN_START + 6) / 30.0) * (1.0 - smooth((age - CROWN_BURST) / 8.0)) * stand;
                 for (int i = 0; i < 72 && drain > 0.01; i++) {
                     double ph = (age * (0.012 + 0.01 * hash01(i, 361)) * (1.0 + gather) + hash01(i, 362)) % 1.0;
                     double az = hash01(i, 363) * TAU, far = 40.0 + 90.0 * hash01(i, 364);
@@ -1312,7 +1346,9 @@ final class IceDomainDraw {
         // The flower: a closed bud while the stem rises, bursting open at CROWN_BURST, swaying very slowly once in bloom.
         double b = age - CROWN_BURST;
         double open = b < 0 ? 0.0 : easeOut(b / 14.0) * (1.0 + 0.06 * Math.sin(Math.min(1.0, b / 20.0) * Math.PI));
-        double size = (0.35 + 0.65 * easeOut(Math.max(0.0, b) / 10.0)) * rise * stand;
+        // The closed bud swells as the world's light packs into it.
+        double swell = b < 0 ? 0.14 * smooth((age - DRAIN_START) / (double) (CROWN_BURST - DRAIN_START)) * (1.0 + 0.08 * Math.sin(age * 0.9)) : 0.0;
+        double size = (0.35 + swell + 0.65 * easeOut(Math.max(0.0, b) / 10.0)) * rise * stand;
         double sway = 0.03 * Math.sin(age * 0.02);
         for (int k = 0; k < 6; k++) {
             boolean outer = k % 2 == 0;

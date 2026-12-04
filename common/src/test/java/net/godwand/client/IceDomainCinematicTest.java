@@ -54,17 +54,16 @@ class IceDomainCinematicTest {
         Vec3 look = new Vec3(0, 0, 1);
 
         // Shot 0 (wand planted): camera looks toward caster
-        var p0 = IceDomainCinematic.cameraFor(s, 20.0, null, eye, look);
+        var p0 = IceDomainCinematic.cameraFor(s, 10.0, null, eye, look);
         assertNotNull(p0);
         Vec3 toCaster0 = casterMid.subtract(p0.position()).normalize();
         assertTrue(forward(p0).dot(toCaster0) > 0.95, "Shot 0 must frame the caster");
 
-        // Shot 1 (MUST top-down snowflake): high overhead looking straight down at caster
-        var p1 = IceDomainCinematic.cameraFor(s, 65.0, null, eye, look);
+        // Shot 1 (the stem shoots up, owner 2026-12-04): low beside the stem, looking up it
+        var p1 = IceDomainCinematic.cameraFor(s, 50.0, null, eye, look);
         assertNotNull(p1);
-        assertTrue(p1.position().y > SITE.y + 25.0, "Shot 1 must be high top-down");
-        Vec3 toCaster1 = SITE.subtract(p1.position()).normalize();
-        assertTrue(forward(p1).dot(toCaster1) > 0.95, "Shot 1 must keep caster centered");
+        assertTrue(p1.position().y < SITE.y + 12.0, "Shot 1 must be low");
+        assertTrue(forward(p1).y > 0.2, "Shot 1 must look up the stem");
     }
 
     @Test

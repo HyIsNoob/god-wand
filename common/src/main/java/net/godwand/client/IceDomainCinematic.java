@@ -141,21 +141,32 @@ public final class IceDomainCinematic {
                 Vec3 pos = g.a().add(heading(g, 0.6 - 0.7 * u).scale(6.5 - 1.0 * u)).add(0, 0.9 + 2.4 * u, 0);
                 return lookAt(pos, g.a().add(0, 1.2 + 2.6 * ease(u), 0));
             }),
-            // 2. High over the caster, rising and turning slowly while the snowflake draws itself into the ground, piece by piece.
-            new Cut("S1 snowflake from above", SHOT_STARTS[1], SHOT_STARTS[2], 1.0, 0, (g, u, t) -> {
-                double h = 44.0 + 20.0 * u;
-                Vec3 off = heading(g, 0.6 + 0.5 * u).scale(1.5 + 0.03 * h);
-                return lookAt(g.a().add(off).add(0, h, 0), g.a());
-            }),
-            // 3. Low by the foot of the stem as it rises out of the flake inside the wind, looking up its length.
-            new Cut("S2 the stem shoots up", SHOT_STARTS[2], SHOT_STARTS[3], 1.05, 0, (g, u, t) -> {
-                double H = IceDomainDraw.COLUMN_HEIGHT * easeOut((t - COLUMN_START) / (double) (CROWN_BURST - COLUMN_START));
+            // 2. Low by the foot of the stem as it shoots up out of the flake inside the wind, looking up its length (owner, 2026-12-04: the
+            // cutscene opens on the stem growing).
+            new Cut("S1 the stem shoots up", SHOT_STARTS[1], SHOT_STARTS[2], 1.05, 0, (g, u, t) -> {
+                double H = IceDomainDraw.COLUMN_HEIGHT * easeOut((t - COLUMN_START) / (double) (STEM_UP - COLUMN_START));
                 Vec3 nod = IceDomainDraw.nodDir(g.s().yaw());
                 Vec3 pos = g.a().add(heading(g, -0.5 + 0.2 * u).scale(32.0 + 8.0 * u)).add(0, 3.0 + 3.0 * u, 0);
                 return lookAt(pos, IceDomainDraw.stemAt(g.a(), nod, Math.max(6.0, H), Math.max(6.0, H)));
             }),
-            // 4. The bloom: cut on the burst (impact frame), the flower facing the lens, the camera thrown back, then drifting on.
-            new Cut("S3 the lily bursts open", SHOT_STARTS[3], SHOT_STARTS[4], 1.15, 0, (g, u, t) -> {
+            // 3. The closed bud at the top, the camera circling in on it as the first light starts to seep into it.
+            new Cut("S2 the bud", SHOT_STARTS[2], SHOT_STARTS[3], 1.0, 0, (g, u, t) -> {
+                Vec3 core = flowerCore(g);
+                Vec3 side = heading(g, 1.6 + 0.4 * u);
+                Vec3 pos = core.add(side.scale(30.0 - 8.0 * ease(u))).add(0, 2.0 - 3.0 * u, 0);
+                return lookAt(new Vec3(pos.x, Math.max(g.a().y + 4.0, pos.y), pos.z), core);
+            }),
+            // 4. The bud drains the world (owner, 2026-12-04): wide and low across the land, light lifting off it everywhere and flowing up
+            // into the bud, the sky winding into a vortex over it; the camera drifting in and round, never still.
+            new Cut("S3 the world drained", SHOT_STARTS[3], SHOT_STARTS[4], 1.15, 0, (g, u, t) -> {
+                Vec3 nod = IceDomainDraw.nodDir(g.s().yaw()), side = new Vec3(-nod.z, 0, nod.x);
+                double R = Math.max(32.0, g.s().radiusBlocks()), turn = 0.45 + 0.5 * u;
+                Vec3 out = side.scale(Math.cos(turn)).add(nod.scale(-Math.sin(turn)));
+                Vec3 pos = g.a().add(out.scale(R * (0.95 - 0.25 * u))).add(0, 4.0 + 8.0 * u, 0);
+                return lookAt(pos, g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * (0.8 + 0.25 * u), 0));
+            }),
+            // 5. Impact - the bloom: cut on the burst (impact frame), the flower facing the lens, the camera thrown back, then drifting on.
+            new Cut("S4 the lily bursts open", SHOT_STARTS[4], SHOT_STARTS[5], 1.15, 0, (g, u, t) -> {
                 Vec3 nod = IceDomainDraw.nodDir(g.s().yaw());
                 Vec3 core = flowerCore(g);
                 Vec3 axis = IceDomainDraw.flowerFrame(nod).axis();
@@ -164,16 +175,8 @@ public final class IceDomainCinematic {
                 double d = 30.0 + 30.0 * (1.0 - Math.exp(-b / 6.0)) + 0.3 * b;
                 return lookAt(core.add(view.scale(d)), core.add(0, -4.0, 0));
             }),
-            // 5. The lily drains the world (owner, 2026-12-04): wide and low across the land, light lifting off it everywhere and flowing up
-            // into the flower, the sky winding into a vortex over it; the camera drifting in and round, never still.
-            new Cut("S4 the world drained", SHOT_STARTS[4], SHOT_STARTS[5], 1.15, 0, (g, u, t) -> {
-                Vec3 nod = IceDomainDraw.nodDir(g.s().yaw()), side = new Vec3(-nod.z, 0, nod.x);
-                double R = Math.max(32.0, g.s().radiusBlocks()), turn = 0.45 + 0.5 * u;
-                Vec3 out = side.scale(Math.cos(turn)).add(nod.scale(-Math.sin(turn)));
-                Vec3 pos = g.a().add(out.scale(R * (0.95 - 0.2 * u))).add(0, 4.0 + 8.0 * u, 0);
-                return lookAt(pos, g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * (0.8 + 0.25 * u), 0));
-            }),
-            // 6. Close on the flower's heart as the power packs into it (the camera pushing in), then down the stem fast with it.
+            // 6. Close on the flower's heart as the power packs into it (the camera pushing in), then down the stem fast with it; impact at
+            // the root as the frost goes out.
             new Cut("S5 the power gathers and drops", SHOT_STARTS[5], SHOT_STARTS[6], 1.0, 0, (g, u, t) -> {
                 Vec3 nod = IceDomainDraw.nodDir(g.s().yaw());
                 double H = IceDomainDraw.COLUMN_HEIGHT;
@@ -185,7 +188,7 @@ public final class IceDomainCinematic {
                 Vec3 pos = head.add(side.scale(dist)).add(0, 5.0 - 2.0 * push, 0);
                 return lookAt(new Vec3(pos.x, Math.max(g.a().y + 4.0, pos.y), pos.z), head);
             }),
-            // 7. The frost goes out, seen high and far from behind the flower's nod (so its petals lean away and leave the view open).
+            // 7. The frost goes out fast and far, seen high from behind the flower's nod (so its petals lean away and leave the view open).
             new Cut("S6 the spread from on high", SHOT_STARTS[6], SHOT_STARTS[7], 1.1, 0, (g, u, t) -> {
                 double R = g.s().radiusBlocks();
                 Vec3 nod = IceDomainDraw.nodDir(g.s().yaw()), side = new Vec3(-nod.z, 0, nod.x);
@@ -267,7 +270,11 @@ public final class IceDomainCinematic {
         double p = age - 3;
         if (p >= 0) white = Math.max(white, 0.14 * Math.exp(-p / 2.0));
         double e = age - ENERGY_DOWN;
-        if (e >= 0) white = Math.max(white, 0.35 * Math.exp(-e / 2.5));
+        if (e >= 0) white = Math.max(white, 0.2 * Math.exp(-e / 2.5));
+        // The second impact: the light lands at the root and the frost goes out.
+        double w = age - WAVE_START;
+        if (w >= 0 && w < 2) ink = w < 1 ? 2 : 1;
+        else if (w >= 2) white = Math.max(white, 0.4 * Math.exp(-(w - 2) / 2.5));
         return new double[]{ink, white < 0.01 ? 0 : white};
     }
 
@@ -510,11 +517,13 @@ public final class IceDomainCinematic {
                 if (age < 4) GodWandCinematicEngine.addTrauma(0.35f, 10);
             }
             if (lastAge < FLAKE_START + 6 && age >= FLAKE_START + 6) GodWandCinematicEngine.addTrauma(0.2f, 12);
-            if (lastAge < WAVE_START && age >= WAVE_START) GodWandCinematicEngine.addTrauma(0.55f, 16);
+            if (lastAge < WAVE_START && age >= WAVE_START) GodWandCinematicEngine.addTrauma(0.85f, 20);
             if (lastAge < ENERGY_DOWN && age >= ENERGY_DOWN) GodWandCinematicEngine.addTrauma(0.5f, 14);
-            if (age >= COLUMN_START && age < CROWN_BURST && (int) age % 2 == 0)
-                GodWandCinematicEngine.addTrauma((float) (0.05 + 0.15 * (age - COLUMN_START) / (CROWN_BURST - COLUMN_START)), 4);
-            if (age >= WAVE_START && age < WAVE_END && (int) age % 4 == 0) GodWandCinematicEngine.addTrauma(0.08f, 6);
+            if (age >= COLUMN_START && age < STEM_UP && (int) age % 2 == 0)
+                GodWandCinematicEngine.addTrauma((float) (0.05 + 0.15 * (age - COLUMN_START) / (STEM_UP - COLUMN_START)), 4);
+            // The spread hammers on (owner, 2026-12-04: faster, relentless): a jolt every other tick, the shock rings harder still.
+            if (age >= WAVE_START && age < WAVE_END && (int) age % 2 == 0) GodWandCinematicEngine.addTrauma(0.12f, 5);
+            for (double sh : IceDomainDraw.SHOCKS) if (sh > 0 && lastAge < WAVE_START + sh && age >= WAVE_START + sh) GodWandCinematicEngine.addTrauma(0.35f, 10);
             if (lastAge < WAVE_END && age >= WAVE_END) GodWandCinematicEngine.addTrauma(0.3f, 12);
             if (age >= WAVE_START && lastAge <= WAVE_END) {
                 Vec3 cam = client.gameRenderer.getMainCamera().getPosition();
@@ -527,8 +536,8 @@ public final class IceDomainCinematic {
                 }
             }
             // The world being drained: a low rumble growing toward the burst.
-            if (age >= SHOT_STARTS[4] && age < ENERGY_DOWN && (int) age % 6 == 0)
-                GodWandCinematicEngine.addTrauma((float) (0.04 + 0.1 * (age - SHOT_STARTS[4]) / (ENERGY_DOWN - SHOT_STARTS[4])), 6);
+            if (age >= DRAIN_START && age < CROWN_BURST && (int) age % 6 == 0)
+                GodWandCinematicEngine.addTrauma((float) (0.04 + 0.12 * (age - DRAIN_START) / (CROWN_BURST - DRAIN_START)), 6);
             if (lastAge < CROWN_BURST && age >= CROWN_BURST) GodWandCinematicEngine.addTrauma(0.9f, 24);
             lastAge = age;
             if (age < CUTSCENE_TICKS && !menuOpen(client)
