@@ -118,7 +118,7 @@ public final class IceDomainCinematic {
      * drained land up at the bud - a steady orbit that never stops or turns back.
      */
     private static AtomicCinematic.Pose riseAndDrain(Rig g, double t) {
-        double s = Mth.clamp((t - COLUMN_START) / (double) (SHOT_STARTS[4] - COLUMN_START), 0.0, 1.0);
+        double s = Mth.clamp((hushTime(t) - COLUMN_START) / (double) (SHOT_STARTS[4] - COLUMN_START), 0.0, 1.0);
         Vec3 nod = IceDomainDraw.nodDir(g.s().yaw()), side = new Vec3(-nod.z, 0, nod.x);
         double R = Math.max(32.0, g.s().radiusBlocks()), turn = -0.1 + 1.05 * s;
         Vec3 out = side.scale(Math.cos(turn)).add(nod.scale(-Math.sin(turn)));
@@ -127,6 +127,17 @@ public final class IceDomainCinematic {
         double tip = Math.max(6.0, H * easeOut((t - COLUMN_START) / (double) (STEM_UP - COLUMN_START)));
         double ly = Mth.lerp(IceDomainDraw.smooth((t - 140.0) / 50.0), tip, H * (0.75 + 0.3 * s));
         return lookAt(pos, IceDomainDraw.stemAt(g.a(), nod, Math.min(ly, H), H).add(0, Math.max(0.0, ly - H), 0));
+    }
+
+    /**
+     * Cutscene time for the camera's move, running at a quarter speed through the beat of stillness before the bloom (owner, 2026-12-04:
+     * the camera kept its pace through the quiet): eased down over 10 ticks from just before DRAIN_END, held slow until CROWN_BURST.
+     */
+    static double hushTime(double t) {
+        double from = DRAIN_END - 8.0, u = (Math.min(t, CROWN_BURST) - from) / 10.0;
+        if (u <= 0.0) return t;
+        double area = u <= 1.0 ? u * u * u - u * u * u * u / 2.0 : 0.5 + (u - 1.0);   // the integral of smoothstep
+        return t - 0.75 * 10.0 * area;
     }
 
     /** Radius the frost wave has reached at cutscene tick {@code t}. */

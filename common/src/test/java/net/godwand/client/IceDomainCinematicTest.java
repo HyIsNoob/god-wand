@@ -88,6 +88,19 @@ class IceDomainCinematicTest {
     }
 
     @Test
+    void cameraSlowsThroughTheQuietBeforeTheBloom() {
+        assertEquals(150.0, IceDomainCinematic.hushTime(150.0), 1e-9);
+        double quiet = IceDomainCinematic.hushTime(IceDomainSequence.CROWN_BURST) - IceDomainCinematic.hushTime(IceDomainSequence.CROWN_BURST - 4);
+        assertEquals(1.0, quiet, 1e-6, "a quarter speed in the quiet");
+        double prev = IceDomainCinematic.hushTime(100);
+        for (double t = 100.5; t <= IceDomainSequence.CROWN_BURST; t += 0.5) {
+            double h = IceDomainCinematic.hushTime(t);
+            assertTrue(h > prev && h - prev <= 0.5 + 1e-9, "smooth and never backwards at t=" + t);
+            prev = h;
+        }
+    }
+
+    @Test
     void afterCutsceneGivesCameraBack() {
         var s = state();
         assertNull(IceDomainCinematic.cameraFor(s, IceDomainSequence.CUTSCENE_TICKS, null, SITE.add(0, 1.62, 0), new Vec3(0, 0, 1)));

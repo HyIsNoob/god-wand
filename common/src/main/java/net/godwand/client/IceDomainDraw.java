@@ -766,18 +766,33 @@ final class IceDomainDraw {
         Vec3 site = s.castSite();
         double R = s.radiusBlocks() * 1.45;
         Vec3 ctr = site.add(0, DECK_HEIGHT, 0);
+        Vec3 bud = stemAt(site, nodDir(s.yaw()), COLUMN_HEIGHT, COLUMN_HEIGHT);
         int n = 84;
         for (int i = 0; i < n; i++) {
             double h = hash01(i, 421), rr = 16.0 + (R - 16.0) * Math.sqrt(h);
             int arm = i % 4;
             double ang = arm * TAU / 4 + Math.log(rr / 16.0) * 1.7 + (hash01(i, 428) - 0.5) * 0.45 + vortexSpin(age) * Math.pow(16.0 / rr, 0.6);
-            // (owner, 2026-12-04) the bud drinks the sky too: the clouds wound in and down onto it; the bloom throws them back out.
-            // (owner, 2026-12-04) they stay high and swirl in as they are drawn, and are flung out higher still.
-            double reach = cloudReach(age - 8.0 * hash01(i, 429)), pull = clamp01((1.0 - reach) / 0.8), fling = clamp01((reach - 1.0) / 0.8);
-            ang += 3.0 * pull * pull;
-            Vec3 p = ctr.add(Math.cos(ang) * rr * reach, (hash01(i, 422) - 0.5) * 10.0 - 8.0 * pull + 18.0 * fling, Math.sin(ang) * rr * reach);
-            if (p.distanceToSqr(c.eye) > 260 * 260) continue;
-            double size = (18.0 + 14.0 * hash01(i, 423)) * (1.0 - 0.45 * pull), cloudStir = stir(age - 6.0 * hash01(i, 430));
+            // (owner, 2026-12-04) the bud drinks the sky: each cloud in its turn swirls in and down into the bud and is gone into it (all
+            // drunk by DRAIN_END); the bloom throws them back out of it, flung up and out past where they sat, settling back.
+            double y0 = (hash01(i, 422) - 0.5) * 10.0, vis = 1.0, size = 18.0 + 14.0 * hash01(i, 423);
+            Vec3 p;
+            if (age < CROWN_BURST) {
+                double k = smooth((age - DRAIN_START - 30.0 * hash01(i, 429)) / 16.0);
+                ang += 4.0 * k * k;
+                double rad = rr * (1.0 - 0.15 * smooth((age - DRAIN_START) / 30.0)) * (1.0 - k);
+                Vec3 deck = ctr.add(0, y0, 0);
+                p = new Vec3(bud.x + Math.cos(ang) * rad, deck.y + (bud.y - deck.y) * Math.pow(k, 1.4), bud.z + Math.sin(ang) * rad);
+                vis = 1.0 - smooth((k - 0.55) / 0.45);
+                size *= 1.0 - 0.75 * k;
+            } else {
+                double b = age - CROWN_BURST - 3.0 * hash01(i, 429), e = easeOut(b / 14.0), fling = clamp01((cloudReach(age) - 1.0) / 0.8);
+                double rad = rr * cloudReach(age);
+                p = new Vec3(bud.x + (Math.cos(ang) * rad) * e, bud.y + (ctr.y + y0 + 18.0 * fling - bud.y) * e, bud.z + (Math.sin(ang) * rad) * e);
+                vis = smooth(b / 6.0);
+                size *= 0.3 + 0.7 * e;
+            }
+            if (vis <= 0.01 || p.distanceToSqr(c.eye) > 260 * 260) continue;
+            double cloudStir = vis;
             double near = 1.0 - rr / R;
             for (int k = 0; k < 2; k++) {
                 Vec3 q = p.add((hash01(i * 3 + k, 424) - 0.5) * size, (hash01(i * 3 + k, 425) - 0.5) * size * 0.35, (hash01(i * 3 + k, 426) - 0.5) * size);
@@ -1065,8 +1080,19 @@ final class IceDomainDraw {
                         : smooth((age - CROWN_BURST - 4) / (double) (ENERGY_DOWN - CROWN_BURST - 4));
                 Vec3 heart = top.add(head.axis().scale(3.0));
                 double beat = 1.0 + 0.18 * Math.sin(age * (0.5 + 0.5 * gather)) * gather * stir(age);
+                // In the beat of stillness (owner, 2026-12-04) the light draws in to one point of blue fire in the bud, flaring just before it bursts.
+                double hk = age < CROWN_BURST ? 1.0 - stir(age) : 0.0, flare = age < CROWN_BURST ? smooth((age - CROWN_BURST + 6.0) / 6.0) : 0.0;
+                beat *= 1.0 - 0.6 * hk;
                 GateDraw.halo(c, heart, (3.0 + 7.0 * gather) * beat, 0.95 * gather * stand, WHITE);
                 GateDraw.halo(c, heart, (8.0 + 14.0 * gather) * beat, 0.35 * gather * stand, ICE_CYAN);
+                if (hk > 0.01) {
+                    double throb = 1.0 + 0.12 * Math.sin(age * 0.7);
+                    GateDraw.halo(c, heart, (1.0 + 1.4 * hk) * throb + 4.0 * flare, hk * stand, WHITE);
+                    GateDraw.halo(c, heart, (5.0 + 9.0 * hk) * throb + 22.0 * flare, (0.95 * hk + 0.3 * flare) * stand, LILY_BLUE);
+                    GateDraw.halo(c, heart, (3.0 + 4.0 * hk) * throb, 0.9 * hk * stand, LILY_SKY);
+                    GateDraw.halo(c, heart, 18.0 * hk + 40.0 * flare, (0.3 * hk + 0.5 * flare) * stand, ICE_CYAN);
+                    if (FX != null) FX.sprite(heart, (8.0 + 10.0 * hk) * throb + 30.0 * flare, IceFx.GLOW, 321, LILY_SKY, (0.6 * hk + 0.4 * flare) * stand);
+                }
                 if (FX != null) FX.sprite(heart, (10.0 + 18.0 * gather) * beat, IceFx.GLOW, 320, CRYS_PALE, 0.5 * gather * stand);
                 // Light streaming in to it from all round, faster as it fills.
                 for (int i = 0; i < 36; i++) {
@@ -1178,7 +1204,11 @@ final class IceDomainDraw {
         for (int k = 0; k < 3 && age > WAVE_START; k++) {   // they come up as the frost goes out (owner, 2026-12-04)
             double bloom = easeOut((age - WAVE_START - 2.0 - 6.0 * k) / 22.0) * stand;
             if (bloom <= 0.02) continue;
-            double az = k * TAU / 3 + 0.9 + 0.3 * hash01(k, 301);
+            // Placed round the caster's facing (owner, 2026-12-04: the giant stood in the way of the glide home, which comes in from behind
+            // and to the right, and ends looking ahead): the small one there, the middling one off to the left, the giant behind and left.
+            double fy = Math.toRadians(yaw), fx = -Math.sin(fy), fz = Math.cos(fy), sx = -fz, sz = fx;
+            double[][] at = {{-0.6, 0.45}, {0.15, -1.0}, {-0.8, -0.6}};
+            double az = Math.atan2(at[k][0] * fz + at[k][1] * sz, at[k][0] * fx + at[k][1] * sx);
             double big = k == 0 ? 1.0 : k == 1 ? 1.8 : 3.0, out = 2.5 * (0.6 + 0.4 * big);
             Vec3 foot = new Vec3(site.x + Math.cos(az) * out, groundY(g, site.x + Math.cos(az) * out, site.z + Math.sin(az) * out, site.y), site.z + Math.sin(az) * out);
             double tall = 10.0 * big * (0.4 + 0.6 * bloom);
@@ -1493,17 +1523,17 @@ final class IceDomainDraw {
         }
         // Frost ferns grown across the ice near the camera (ref 02).
         if (c.glow()) {
-            int cell = 7, reach = 72;
+            int cell = 7, reach = 56;   // (owner, 2026-12-04: the domain lagged) fewer, simpler ferns: they were most of the floor's quads
             int cx0 = (int) Math.floor((cam.x - reach) / cell), cz0 = (int) Math.floor((cam.z - reach) / cell);
             for (int ix = cx0; ix <= cx0 + 2 * reach / cell; ix++) {
                 for (int iz = cz0; iz <= cz0 + 2 * reach / cell; iz++) {
-                    if (hash01(ix * 131 + iz, 191) > 0.6) continue;
+                    if (hash01(ix * 131 + iz, 191) > 0.4) continue;
                     double ox = ix * cell + cell * hash01(ix, iz + 192), oz = iz * cell + cell * hash01(ix + 193, iz);
                     double dist = Math.hypot(ox - site.x, oz - site.z);
                     if (dist > R - 2 || Math.hypot(ox - cam.x, oz - cam.z) > reach) continue;
                     double life = smooth((age - IceDomainSequence.waveArrival(dist, radius) - 4.0) / 10.0);
                     if (life <= 0) continue;
-                    fern(c, g, new Vec3(ox, 0, oz), hash01(ix, iz * 3 + 194) * TAU, (3.0 + 4.0 * hash01(iz, ix + 195)) * life, 2, 0.45 * life, site.y);
+                    fern(c, g, new Vec3(ox, 0, oz), hash01(ix, iz * 3 + 194) * TAU, (3.0 + 4.0 * hash01(iz, ix + 195)) * life, 1, 0.5 * life, site.y);
                 }
             }
         }

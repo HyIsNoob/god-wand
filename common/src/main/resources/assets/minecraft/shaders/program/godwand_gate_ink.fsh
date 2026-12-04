@@ -104,8 +104,10 @@ void main() {
     // white and gold of the spell stand out from everything else.
     // Ice Domain's grade (owner, 2026-12-04: the colours not beautiful enough; refs: ice caverns): Grade 1..2. Shadows sink to deep navy,
     // the mid tones turn saturated azure, the light stays cyan-white, and the contrast rises, so the pale ice reads as lit glass in the dark.
+    // Grade above 1 also carries Ice Domain's closing-in (2 per 64th of it, over the grade's own 0..1), so no new uniform (and no adapter) is needed.
+    float spot = Grade > 1.0 ? floor((Grade - 1.0) / 2.0) / 64.0 : 0.0;
     if (Grade > 1.0 && Ink < 0.5) {
-        float g = Grade - 1.0;
+        float g = Grade - 1.0 - 128.0 * spot;
         float l = dot(scene, vec3(0.2126, 0.7152, 0.0722));
         vec3 sat = max(mix(vec3(l), scene, 1.35), 0.0);
         vec3 toned = sat * mix(vec3(0.5, 0.74, 1.28), vec3(0.94, 1.02, 1.06), smoothstep(0.12, 0.8, l));
@@ -125,6 +127,12 @@ void main() {
         // A soft dark edge, so the world and the spell's light sit in one picture (owner, 2026-11-27: no grain - it read as noise).
         vec2 v = texCoord - 0.5;
         scene *= 1.0 - Grade * 0.35 * smoothstep(0.25, 0.75, dot(v, v) * 2.0);
+    }
+    // (owner, 2026-12-04) the beat before the bloom: the frame darkens and closes in on the bud, only it left in the light.
+    if (spot > 0.0 && Ink < 0.5) {
+        vec2 sd = (texCoord - vec2(CenterX, CenterY)) * vec2(OutSize.x / OutSize.y, 1.0);
+        float rad = mix(1.3, 0.09, spot);
+        scene *= 1.0 - spot * 0.96 * smoothstep(rad * 0.3, rad, length(sd));
     }
     // The scope bars stay black: the frame flips, not the screen.
     if (Ink < 0.5 || texCoord.y < Bar || texCoord.y > 1.0 - Bar) {
