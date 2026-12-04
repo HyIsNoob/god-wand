@@ -65,6 +65,41 @@ float ridge(float n) { return 1.0 - abs(n * 2.0 - 1.0); }
 float sq(float x) { return x * x; }
 float safePow(float x, float y) { return !(x > 0.0) ? 0.0 : pow(x, y); }
 
+// Tileable (period 1 in p): lattice ids wrapped by the cell count, so a pattern runs on seamlessly from one tile to the next.
+float hashP(vec2 c, float per, float s) { return hash(vec3(mod(c, per), s)); }
+
+float noiseP(vec2 x, float per, float s) {
+    vec2 i = floor(x), f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hashP(i, per, s), hashP(i + vec2(1.0, 0.0), per, s), f.x), mix(hashP(i + vec2(0.0, 1.0), per, s), hashP(i + vec2(1.0, 1.0), per, s), f.x), f.y);
+}
+
+float fbmP(vec2 p, float per, float s) {
+    float v = 0.0, a = 0.5;
+    vec2 x = p * per;
+    for (int i = 0; i < 4; i++) {
+        v += a * noiseP(x, per, s);
+        x *= 2.0; per *= 2.0; a *= 0.5;
+    }
+    return v * 1.0666667;
+}
+
+// Distances to the nearest and second nearest cell point of an n x n tileable voronoi.
+vec2 vorP(vec2 p, float n, float s) {
+    vec2 g = p * n, gi = floor(g), gf = fract(g);
+    float d1 = 8.0, d2 = 8.0;
+    for (int j = -1; j <= 1; j++) {
+        for (int i = -1; i <= 1; i++) {
+            vec2 o = vec2(float(i), float(j));
+            vec2 id = mod(gi + o, n);
+            vec2 r = o + vec2(hash(vec3(id, s)), hash(vec3(id, s + 7.0))) - gf;
+            float d = dot(r, r);
+            if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+        }
+    }
+    return vec2(sqrt(d1), sqrt(d2));
+}
+
 mat2 rot(float a) {
     float c = cos(a), s = sin(a);
     return mat2(c, -s, s, c);
@@ -534,6 +569,31 @@ void main() {
                 a = clamp(v, 0.0, 1.0);
             }
         }
+    } else if (effect == 21) {
+        // ICE FLOOR (Ice Domain; owner, 2026-12-04: the frozen ground read as blue blocks laid on top; ref: a dark ice floor). p = the
+        // position in a 16-block tile of the world, every layer tileable so it runs on across tiles. Thick clear ice: dark cloudy depth,
+        // fracture planes through it (a sharp crack at the surface, its echo deeper down and offset), milky frost along them, fine
+        // crazing, trapped bubbles, glints, a slow sheen. Tint = the ice colour at this point.
+        float dpt = fbmP(p, 3.0, 1.0);
+        float frost = fbmP(p, 12.0, 4.0);
+        vec2 c1 = vorP(p, 6.0, 2.0);
+        vec2 c2 = vorP(fract(p + vec2(0.012, 0.019)), 6.0, 2.0);
+        vec2 c3 = vorP(p, 18.0, 7.0);
+        float wob = noiseP(p * 40.0, 40.0, 5.0);
+        float crack = exp(-sq((c1.y - c1.x) / (0.018 + 0.03 * wob)));
+        float deep = exp(-sq((c2.y - c2.x) / 0.07));
+        float fine = exp(-sq((c3.y - c3.x) / 0.02)) * smoothstep(0.42, 0.72, frost);
+        vec2 bg = p * 96.0, bc = floor(bg), bf = fract(bg) - 0.5;
+        float bh = hashP(bc, 96.0, 9.0);
+        float bubble = step(0.93, bh) * smoothstep(0.22, 0.08, length(bf));
+        float glint = step(0.986, bh) * exp(-dot(bf, bf) * 30.0) * (0.5 + 0.5 * sin(VfxTime * (2.0 + 5.0 * bh) + bh * 50.0));
+        float sheen = safePow(0.5 + 0.5 * sin(6.2831853 * (p.x + p.y) - VfxTime * 0.35), 10.0);
+        col = tint * (0.14 + 0.26 * dpt);
+        col = mix(col, tint * 0.8 + vec3(0.03, 0.06, 0.1), deep * 0.35);
+        float milk = clamp(crack * 0.75 + fine * 0.3 + smoothstep(0.66, 0.9, frost) * (0.08 + 0.2 * deep), 0.0, 1.0);
+        col = mix(col, vec3(0.7, 0.86, 1.0), milk);
+        col += vec3(0.6, 0.8, 1.0) * bubble * 0.3 + vec3(1.0) * glint * 1.6 + tint * sheen * 0.14;
+        a = clamp(0.92 + 0.08 * crack, 0.0, 1.0);
     } else if (effect == 20) {
         // ICE GLOW: a soft light with wisps of frost mist and a hot centre (added), instead of a flat round card.
         float d = length(q);

@@ -196,11 +196,14 @@ public final class IceDomainRenderer {
             GateDraw.premultiplied = false;
             GateAtlas.bind();
             RenderSystem.defaultBlendFunc();
+            float sheetSeconds = (float) (now / 20.0 % 3600.0);
+            if (!LIVE_SHEETS.isEmpty()) BlueRedShader.bind(sheetSeconds);
             for (Sheet s : LIVE_SHEETS) {
                 BufferBuilder b = begin();
                 s.rec.replay(0, b, shifted(pose, s.eye, eye));
                 draw(b);
             }
+            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             for (int i = 0; i < sceneCount; i++) {
                 BufferBuilder b = begin();
                 RECORDS.get(i).replay(0, b, pose.last().pose());
@@ -345,7 +348,7 @@ public final class IceDomainRenderer {
         float cx = seen ? clip.x / clip.w * 0.5f + 0.5f : 0.5f;
         float cy = seen ? clip.y / clip.w * 0.5f + 0.5f : 0.5f;
         // Softer once play resumes: the frozen field should stay readable.
-        double play = age >= IceDomainSequence.CUTSCENE_TICKS ? 0.35 : 0.7;
+        double play = age >= IceDomainSequence.CUTSCENE_TICKS ? 0.12 : 0.7;
         float strength = (float) (GodWandConfig.CLIENT.bloomStrength * (0.95 + 0.45 * burst) * night * play);
         double[] hit = IceDomainCinematic.impactNow(partial);
         float ink = hit == null ? 0f : (float) hit[0];
