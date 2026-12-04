@@ -742,20 +742,20 @@ public final class IceDomainCinematic {
         }
         if (age > 12 && age < CUTSCENE_TICKS - 20) {
             g.drawCenteredString(client.font, Component.translatable("gui.godwand.atomic_skip"),
-                    w / 2, h - Math.max(barH, 12) + 2, 0xA0D8F4FF);
+                    w / 2, h - Math.max(barH, 12) + 2, 0xA0DCE9F7);
         }
     }
 
     private static void renderFrostVignette(GuiGraphics g, int w, int h, float strength) {
         int border = Math.max(18, (int) (Math.min(w, h) * 0.14f * strength));
         int edgeAlpha = (int) (155 * strength);
-        int edgeColor = (edgeAlpha << 24) | 0xA8ECFF;
+        int edgeColor = (edgeAlpha << 24) | 0xAFCEE9;
         // Soft translucent pale-cyan frost frame around all four edges
-        g.fillGradient(0, 0, w, border, edgeColor, 0x00A8ECFF);
-        g.fillGradient(0, h - border, w, h, 0x00A8ECFF, edgeColor);
+        g.fillGradient(0, 0, w, border, edgeColor, 0x00AFCEE9);
+        g.fillGradient(0, h - border, w, h, 0x00AFCEE9, edgeColor);
         int sideAlpha = (int) (110 * strength);
-        g.fill(0, 0, Math.max(8, border / 2), h, (sideAlpha << 24) | 0xB8F2FF);
-        g.fill(w - Math.max(8, border / 2), 0, w, h, (sideAlpha << 24) | 0xB8F2FF);
+        g.fill(0, 0, Math.max(8, border / 2), h, (sideAlpha << 24) | 0xC4D3E4);
+        g.fill(w - Math.max(8, border / 2), 0, w, h, (sideAlpha << 24) | 0xC4D3E4);
 
         // Crystalline crack streaks radiating inward from the four corners
         var m = g.pose().last().pose();

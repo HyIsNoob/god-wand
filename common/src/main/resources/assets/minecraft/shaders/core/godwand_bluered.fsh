@@ -138,6 +138,42 @@ void flakeBlade(vec2 P, vec2 o, vec2 dir, float len, float hw, inout float best,
     }
 }
 
+// Design E of the snowflake (owner, 2026-12-04; build/flake-designs, refs docs/refs/ice-domain/snowflake-carved-ice-ref.png and
+// radiate-freeze-ref-*): carved into a frozen lake. Units: 1 = the flake's arm.
+float eHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float eNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(eHash(i), eHash(i + vec2(1, 0)), f.x), mix(eHash(i + vec2(0, 1)), eHash(i + vec2(1, 1)), f.x), f.y); }
+float eFbm(vec2 p) { float v = 0.0, k = 0.5; for (int i = 0; i < 5; i++) { v += k * eNoise(p); p = p * 2.03 + 17.1; k *= 0.5; } return v; }
+vec2 eRot(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x + s * p.y, -s * p.x + c * p.y); }
+float eLine(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
+// A flat blade from o at angle ang: half-width rising from wRoot to wMax at peak (0..1), then to a point. How far inside (negative outside).
+float eBlade(vec2 p, vec2 o, float ang, float len, float wRoot, float wMax, float peak) {
+    vec2 q = eRot(p - o, ang);
+    float t = clamp(q.x / len, 0.0, 1.0);
+    float w = t < peak ? mix(wRoot, wMax, t / peak) : wMax * (1.0 - (t - peak) / (1.0 - peak));
+    return min(w - abs(q.y), min(q.x, len - q.x));
+}
+// The flake folded onto one arm (x along it, 0..30 degrees): six broad plates with a window cut through each, six spears with barbs
+// swept back like arrows, fine needles between.
+float eFlake(vec2 w) {
+    vec2 o = 0.1 * vec2(0.8660254, 0.5);
+    float d = eBlade(w, o, 0.5235988, 0.62, 0.06, 0.17, 0.45);
+    d = min(d, -eBlade(w, o + 0.2 * vec2(0.8660254, 0.5), 0.5235988, 0.3, 0.02, 0.07, 0.5));
+    d = max(d, eBlade(w, vec2(0.04, 0.0), 0.0, 0.95, 0.016, 0.022, 0.15));
+    d = max(d, eBlade(w, vec2(0.62, 0.0), 2.55, 0.12, 0.012, 0.016, 0.2));
+    d = max(d, eBlade(w, vec2(0.82, 0.0), 2.55, 0.09, 0.012, 0.016, 0.2));
+    d = max(d, eBlade(w, vec2(0.1, 0.02), 0.26, 0.72, 0.006, 0.008, 0.2));
+    return d;
+}
+// The frozen lake: steel blue-grey ice, frost in drifts, fine flecks (shared with the ice floor).
+vec3 eLake(vec2 p) {
+    float n = eFbm(p * 2.2), m = eFbm(p * 9.0 + 4.0);
+    vec3 c = mix(vec3(0.2, 0.24, 0.31), vec3(0.4, 0.47, 0.56), smoothstep(0.25, 0.8, n));
+    c = mix(c, vec3(0.6, 0.67, 0.75), smoothstep(0.62, 0.85, m) * 0.5);
+    c += vec3(0.5, 0.56, 0.62) * smoothstep(0.66, 0.8, eFbm(p * 38.0 + 3.0)) * smoothstep(0.45, 0.8, eFbm(p * 5.0 + 9.0)) * 0.45;
+    return c;
+}
+
 void main() {
     if (texCoord0.y < 2.0) {
         vec4 c = texture(Sampler0, texCoord0) * vertexColor;
@@ -621,112 +657,70 @@ void main() {
         float bubble = step(0.93, bh) * smoothstep(0.22, 0.08, length(bf));
         float glint = step(0.986, bh) * exp(-dot(bf, bf) * 30.0) * (0.5 + 0.5 * sin(VfxTime * (2.0 + 5.0 * bh) + bh * 50.0));
         float sheen = safePow(0.5 + 0.5 * sin(6.2831853 * (p.x + p.y) - VfxTime * 0.35), 10.0);
-        col = tint * (0.34 + 0.34 * dpt);   // (owner, 2026-12-04: the floor was murky and too dark) brighter, clearer ice
+        // (owner, 2026-12-04, ref snowflake-carved-ice-ref) the lake ice of the flake's design E: steel blue-grey, frost in drifts; the
+        // tint (the old blue patches) only colours it a little.
+        col = mix(eLake(p * 4.0), tint * 0.6, 0.12) * (0.85 + 0.3 * dpt);
         col = mix(col, tint * 0.8 + vec3(0.03, 0.06, 0.1), deep * 0.35);
         float milk = clamp(crack * 0.6 + fine * 0.2 + smoothstep(0.72, 0.92, frost) * (0.05 + 0.1 * deep), 0.0, 1.0);
-        col = mix(col, vec3(0.7, 0.86, 1.0), milk);
+        col = mix(col, vec3(0.7, 0.78, 0.86), milk);
         col += vec3(0.6, 0.8, 1.0) * bubble * 0.3 + vec3(1.0) * glint * 1.6 + tint * sheen * 0.14;
-        a = clamp(0.62 + 0.25 * crack + 0.1 * milk, 0.0, 1.0);   // see-through: the snow and ice blocks beneath light it from below
+        a = clamp(0.88 + 0.12 * crack, 0.0, 1.0);
     } else if (effect == 22) {
-        // SNOWFLAKE (Ice Domain). One sheet over the flake on the ground, its shape drawn per pixel. (owner, 2026-12-04: the flake read as
-        // geometry, worked out by an algorithm - it has to be crystal.) So nothing in it is ruled: no two arms alike (each its own length,
-        // width and lean), dendrites crowding along each arm like frost ferns, their sizes uneven, left and right differing; chipped wavering
-        // edges; fracture planes running through the whole flake across its symmetry; clear in the middle of each blade and bright at its
-        // cut edges like glass, a pale spine, cloudy depth, a violet and cyan fringe where the light splits. Tint r = how far it is drawn
-        // (ticks / 64), g = its glow; an odd seed is the light pass. Units: 1 = the flake's radius.
+        // SNOWFLAKE (Ice Domain), design E (owner, 2026-12-04): carved into a frozen lake, and the freeze running out from the heart without
+        // a break - one front, fast then easing, running on ahead along the arms, its edge ragged with frost, the cold breath it throws
+        // streaked outward behind it; where it has passed the ground is lake ice with the flake cut in it, cracks running on out. Tint r =
+        // ticks since the flake began (/ 64), g = its glow; an odd seed is the light pass. Units: 1 = the flake's arm; the sheet spans 2.
         bool lit = mod(seed, 2.0) > 0.5;
         float T = vertexColor.r * 64.0, glowK = vertexColor.g;
-        vec2 v0 = q * 1.1;
-        if (length(v0) > 1.1) discard;
-        vec2 v = v0;   // straight cut edges, no waver (owner, 2026-12-04: crystal, not roots)
-        float r = length(v);
-        float ang = atan(v.y, v.x);
-        float sect = floor((ang + 0.5235988) / 1.0471976);
-        float ua = ang - sect * 1.0471976;
-        float sd = ua >= 0.0 ? 1.0 : -1.0;
-        float kb = mod(sect + 6.0, 6.0), ks = sd > 0.0 ? kb : mod(kb + 5.0, 6.0);
-        float lean = 0.0;                                                 // arms true to 60 degrees
-        ua -= lean;
-        vec2 w = r * vec2(cos(ua), abs(sin(ua)));                         // folded onto one arm: x along it, y off it
-        float side = kb * 2.0 + (ua >= 0.0 ? 1.0 : 0.0);                  // this arm's left or right, for uneven dendrites
-        float armL = 0.94 + 0.06 * hash(vec3(kb, 4.0, 9.0)), armW = 0.9 + 0.2 * hash(vec3(kb, 5.0, 9.0));
-        float best = -0.05, hgt = 0.0;
-        vec2 nrm = vec2(0.0);
-        // The heart: an uneven hexagonal plate.
-        float hp = smoothstep(0.0, 1.0, T / 14.0);
-        float hd = dot(w, vec2(0.8660254, 0.5)) / 0.8660254;
-        float plate = 0.24 * hp - hd;   // a bigger even hex plate, its outlines nested inside (ref)
-        if (plate > best) { best = plate; hgt = clamp(plate / 0.24, 0.0, 1.0); nrm = vec2(0.8660254, 0.5); }
-        float plateD = best;
-        // The arm, then dendrites crowding along it as its tip passes, biggest midway, uneven and different either side.
-        float ra = (T - 4.0) / 46.0, pa = smoothstep(0.0, 1.0, ra);   // all six arms open together, slowly (owner, 2026-12-04)
-        flakeBlade(w, vec2(0.08, 0.0), vec2(1.0, 0.0), 0.92 * armL * pa, 0.036 * armW, best, hgt, nrm);
-        for (int j = 0; j < 7; j++) {
-            float fj = float(j), hj = hash(vec3(kb, fj, 11.0));   // both sides of an arm alike: mirror-straight
-            float bx = (0.2 + fj * 0.1) * armL;
-            float env = sin(3.1415927 * clamp((bx / armL - 0.1) / 0.85, 0.0, 1.0));
-            float bl = (0.03 + 0.17 * env) * (0.8 + 0.3 * hj);
-            float ba = 1.0472;
-            flakeBlade(w, vec2(bx, 0.0), vec2(cos(ba), sin(ba)), bl * smoothstep(0.0, 1.0, (pa * armL - bx) / 0.18), -0.011, best, hgt, nrm);
+        vec2 v = q * 2.0;
+        float r = length(v), ang = atan(v.y, v.x);
+        if (r > 2.0) discard;
+        float fa = mod(ang + 0.5235988, 1.0471976) - 0.5235988;
+        vec2 w = r * vec2(cos(abs(fa)), sin(abs(fa)));
+        float g = clamp(T / 50.0, 0.0, 1.0), R = 1.75 * (1.0 - safePow(1.0 - g, 1.7));
+        float lead = 0.2 * safePow(0.5 + 0.5 * cos(ang * 6.0), 6.0) + 0.08 * safePow(0.5 + 0.5 * cos(ang * 6.0 + 3.14159265), 8.0);
+        float rag = 0.06 * (eFbm(vec2(ang * 3.0, r * 4.0)) - 0.5) + 0.025 * (eNoise(vec2(ang * 40.0, r * 30.0)) - 0.5);
+        float ahead = r - R * (0.8 + lead) + rag;                      // > 0: the front has not got there yet
+        float shown = smoothstep(0.04, -0.06, ahead);
+        float edgeFade = smoothstep(2.0, 1.6, r);
+        float d = eFlake(w);
+        float aa = fwidth(d) + 0.001;
+        float inside = smoothstep(-aa, aa, d) * shown;
+        float chip = 0.8 + 0.4 * smoothstep(0.3, 0.7, eNoise(v * 30.0));
+        float rim = (exp(-abs(d) / 0.0028) + 0.35 * inside * exp(-d / 0.012)) * chip * shown;
+        float rim2 = inside * exp(-sq((d - 0.018) / 0.0025)) * 0.45 * chip;
+        float dust = shown * (1.0 - inside) * exp(-max(-d, 0.0) / 0.012) * smoothstep(0.6, 0.8, eFbm(v * 45.0)) * 0.7;
+        float rimFrost = shown * exp(-abs(d) / 0.014) * smoothstep(0.58, 0.82, eFbm(v * 55.0 + 7.0));
+        float cracks = 0.0;
+        for (int i = 0; i < 18; i++) {
+            float fi = float(i), a0 = fi * 0.3490659 + (eHash(vec2(fi, 5.0)) - 0.5) * 0.25, bend = 0.08 * (eHash(vec2(fi, 7.0)) - 0.5);
+            float len = 0.75 + 0.9 * eHash(vec2(fi, 6.0));
+            vec2 ca = 0.35 * vec2(cos(a0), sin(a0)), cb = (0.35 + len) * vec2(cos(a0 + bend), sin(a0 + bend));
+            cracks += exp(-abs(eLine(v, ca, cb) + 0.004 * (eNoise(v * 40.0 + fi) - 0.5)) / 0.0016) * (0.4 + 0.6 * eNoise(v * 12.0 + fi));
         }
-        // A needle on some arms only; then the short arms between, with a few dendrites of their own.
-        float rl = (T - 12.0) / 44.0, pl = smoothstep(0.0, 1.0, rl);
-        vec2 ld = vec2(cos(0.16 + 0.06 * hash(vec3(side, 1.0, 14.0))), sin(0.16 + 0.06 * hash(vec3(side, 1.0, 14.0))));
-        if (hash(vec3(side, 2.0, 14.0)) > 0.45) flakeBlade(w, ld * 0.22, ld, (0.6 + 0.3 * hash(vec3(side, 3.0, 14.0))) * pl, -0.007, best, hgt, nrm);
-        float rs = (T - 10.0) / 44.0, ps = smoothstep(0.0, 1.0, rs);
-        float sL = 0.36 + 0.16 * hash(vec3(ks, 7.0, 9.0));
-        vec2 sdir = vec2(0.8660254, 0.5), sn2 = vec2(-0.5, 0.8660254);
-        flakeBlade(w, sdir * 0.1, sdir, sL * ps, 0.026, best, hgt, nrm);
-        for (int j = 0; j < 3; j++) {
-            float fj = float(j), bx = 0.2 + fj * 0.09;
-            float bl = (0.04 + 0.07 * hash(vec3(side, fj, 15.0))) * (1.0 - fj * 0.2);
-            vec2 bd = sdir * 0.5 - sn2 * 0.8660254;                       // 60 degrees off the short arm, toward this arm's side
-            flakeBlade(w, sdir * bx, bd, bl * smoothstep(0.0, 1.0, (ps * sL + 0.1 - bx) / 0.12), -0.01, best, hgt, nrm);
-        }
-
-        float aa = fwidth(r) * 1.2 + 0.0015;
-        float cov = smoothstep(-aa, aa, best);
-        vec2 n = vec2(nrm.x, nrm.y * sd);
-        float cs = cos(sect * 1.0471976 + lean * sd), sn = sin(sect * 1.0471976 + lean * sd);
-        n = vec2(cs * n.x - sn * n.y, sn * n.x + cs * n.y);
-        float f = dot(n, vec2(0.6967, 0.7174));
-        float band = min(floor(hgt * 3.0), 2.0);
-        float cut = 0.5 + 0.5 * cos(f * 2.6 + band * 2.1 + kb * 0.9 + sd * 0.7);
-        float facet = clamp(safePow(cut, 1.6) * 1.15, 0.0, 1.0);           // diamond facets: hard light and dark
-        float seam = cov * exp(-sq((abs(fract(hgt * 3.0 + 0.5) - 0.5)) / 0.03)) * step(0.1, hgt);
-        float edge = cov * exp(-max(best, 0.0) / 0.0022);   // a fine cut edge, not a drawn outline (owner, 2026-12-04)
-        float spine = cov * smoothstep(0.9, 0.99, hgt);   // a thin mid line, not a ridge
-        float inner = cov * exp(-sq((hgt - 0.42) / 0.07));               // the second reflection inside the bevel
-        // The owner's reference (docs/refs/ice-domain/snowflake-crystal-ref.webp, 2026-12-04: its texture, not its shape): blue-violet glass
-        // lit from inside, every blade rimmed by a fine bright cut edge, stepped outlines nested inside each edge like terraces of cut
-        // crystal, faint ridges across the blades, a bright spine, and a white star of light burning at the heart.
-        float terr = cov * exp(-sq((fract(best / 0.0075) - 0.5) / 0.11)) * step(0.0035, best) * (1.0 - smoothstep(0.014, 0.03, best));
-        // The plate: hexagons nested inside one another all the way in, its glass clearer than the blades'.
-        float onPlate = abs(best - plateD) < 1e-6 ? 1.0 : 0.0;
-        terr = mix(terr, cov * exp(-sq((fract(best / 0.03) - 0.5) / 0.06)) * step(0.0035, best) * 0.8, onPlate);
-        float stri = cov * safePow(0.5 + 0.5 * sin(w.x * 170.0 + kb), 10.0) * step(0.5, hash(vec3(floor(w.x * 22.0), kb, 17.0))) * step(0.004, best);
-        float core = (0.5 * exp(-r / 0.015) + 0.12 * exp(-r / 0.08)) * hp;   // a small soft heart (owner: too bright, too solid)
-        float star = 0.3 * exp(-abs(w.y) / 0.004) * exp(-w.x / 0.2) * hp;
+        cracks *= (1.0 - inside * 0.6) * smoothstep(0.1, -0.05, ahead - 0.15);
+        float front = exp(-sq(ahead / 0.06)) * (0.6 + 0.8 * eFbm(vec2(ang * 18.0, r * 50.0))) * (1.0 - smoothstep(0.85, 1.0, g));
+        float mistBand = exp(-sq((ahead + 0.12) / (0.18 + 0.3 * g))) * (1.0 - 0.8 * smoothstep(0.4, 1.0, g));
+        float streak = eFbm(vec2(ang * 26.0, r * 1.2 - g * 5.0)) * 0.7 + 0.5 * eFbm(vec2(ang * 9.0 + 3.0, r * 3.0 - g * 4.0));
+        float mist = clamp(mistBand * (0.15 + 1.1 * streak * streak), 0.0, 0.9) * smoothstep(0.0, 0.03, g);
         if (!lit) {
-            if (cov <= 0.002) discard;
-            vec3 deep = vec3(0.14, 0.2, 0.72), mid = vec3(0.38, 0.55, 1.0);
-            // Flat glass (owner, 2026-12-04: the facet shading made it look like a solid 3D block): one even tint, its lines carry it.
-            col = mix(deep, mid, clamp(0.25 + 0.5 * terr + 0.7 * edge + 0.3 * spine, 0.0, 1.0));
-            a = cov * clamp(0.16 * (1.0 - 0.5 * onPlate) + 0.3 * edge + 0.14 * terr + 0.06 * spine + 0.04 * stri, 0.0, 0.5);   // see-through blue glass
+            // The ground turned to lake ice where the front has passed, the cut a little lighter and clearer, the cold breath over it.
+            vec3 lake = eLake(v * 0.5);
+            vec3 ice = mix(lake, lake * 0.75 + vec3(0.22, 0.28, 0.36), inside * 0.6);
+            float ka = shown * edgeFade;
+            a = clamp(ka * 0.9 + mist * (1.0 - ka * 0.9), 0.0, 0.95);
+            if (a <= 0.003) discard;
+            col = (ice * ka * 0.9 + vec3(0.74, 0.82, 0.92) * mist * (1.0 - ka * 0.9)) / max(a, 1e-3);
+            col = mix(col, vec3(0.74, 0.82, 0.92), mist * ka * 0.6);
         } else {
-            vec2 gg = v0 * 55.0, gc = floor(gg), gf = fract(gg) - 0.5;
-            float gh = hash(vec3(gc, 7.0));
-            float glint = cov * step(0.95, gh) * exp(-dot(gf, gf) * 26.0) * (0.5 + 0.5 * sin(VfxTime * (2.0 + 4.0 * gh) + gh * 40.0));
-            float pen = 0.0;
-            vec2 tp = vec2(0.08 + 0.92 * armL * pa, 0.0), ts = sdir * (0.1 + sL * ps);
-            if (ra > 0.0 && ra < 1.0) pen += (1.0 - ra) * (exp(-dot(w - tp, w - tp) / 0.0005) + 0.25 * exp(-dot(w - tp, w - tp) / 0.006));
-            if (rs > 0.0 && rs < 1.0) pen += 0.8 * (1.0 - rs) * exp(-dot(w - ts, w - ts) / 0.0005);
-            float wFill = cov * 0.2 * (1.0 - 0.6 * onPlate), wEdge = edge * 1.1, wTerr = terr * 0.45 + stri * 0.12, wSpine = spine * 0.3;
-            float wCore = (core + star) + pen * 1.6 + glint * 1.2;
-            float sum = wFill + wEdge + wTerr + wSpine + wCore + 1e-4;
-            col = (vec3(0.34, 0.42, 1.0) * wFill + vec3(0.72, 0.9, 1.0) * wEdge + vec3(0.5, 0.68, 1.0) * wTerr
-                    + vec3(0.82, 0.95, 1.0) * wSpine + vec3(0.92, 0.97, 1.0) * wCore) / sum;
-            a = clamp(sum * glowK, 0.0, 1.0);
+            float rays = safePow(0.5 + 0.5 * cos(ang * 12.0), 30.0) * 0.6 + safePow(0.5 + 0.5 * cos(ang * 36.0 + 1.3), 60.0) * 0.4;
+            float flash = 1.0 + 0.5 * exp(-g * 8.0);   // the game adds its own bloom and halos: kept low
+            float L = (0.5 * exp(-r / 0.04) + 0.18 * exp(-r / 0.15) + rays * exp(-r / (0.1 + 0.2 * g)) * 0.3)
+                    * smoothstep(0.0, 0.04, g) * flash;
+            float lv = (rim * 0.5 + rim2 * 0.6 + dust * 0.4 + rimFrost * 0.4 + cracks * 0.35) * edgeFade + front * 0.25;
+            col = mix(vec3(0.85, 0.92, 1.0), vec3(0.78, 0.9, 1.0), clamp(L / (lv + L + 1e-4), 0.0, 1.0));
+            a = clamp((lv + L) * glowK, 0.0, 1.0);
+            if (a <= 0.003) discard;
         }
     } else if (effect == 20) {
         // ICE GLOW: a soft light with wisps of frost mist and a hot centre (added), instead of a flat round card.

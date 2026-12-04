@@ -39,13 +39,14 @@ final class IceDomainDraw {
     static final double FIELD_RANGE = 176.0;
     static final double COLUMN_HEIGHT = 64.0, CROWN_RADIUS = 56.0, FLAKE_RADIUS = 42.0;
 
-    static final int WHITE = 0xFFFFFF, ICE_BRIGHT = 0xDCFAFF, ICE_CYAN = 0x9AE8FF, ICE_EDGE = 0x6FA8E0, ICE_DEEP = 0x4656C8, ICE_MIST = 0xB8F0FF;
+    // (owner, 2026-12-04) the palette measured from docs/refs/ice-domain: steel slate blue, low saturation.
+    static final int WHITE = 0xFFFFFF, ICE_BRIGHT = 0xDCE9F7, ICE_CYAN = 0xA9C3E2, ICE_EDGE = 0x7B92B4, ICE_DEEP = 0x3B4A63, ICE_MIST = 0xC4D3E4;
     /** The lily's gradient (ref MUST-lily-bloom): white-cyan heart, sky blue, cornflower, violet at the edges and tips. */
-    static final int LILY_CORE = 0xE4FAFF, LILY_SKY = 0x4FB8FF, LILY_BLUE = 0x3F7CFF, LILY_VIOLET = 0xA07CFF;
+    static final int LILY_CORE = 0xE8F1FA, LILY_SKY = 0x87A0BE, LILY_BLUE = 0x647996, LILY_VIOLET = 0x8E8FB4;
     /** The petals' own gradient: crystal, pale and bright (owner, 2026-12-03: the lily read too deep; light blue, sparkling). */
-    static final int CRYS_CORE = 0xF0FCFF, CRYS_PALE = 0xB4E8FF, CRYS_SKY = 0x7ACAFF, CRYS_TIP = 0xB4BCFF;
+    static final int CRYS_CORE = 0xF2F7FC, CRYS_PALE = 0xBACDE3, CRYS_SKY = 0x91A5C0, CRYS_TIP = 0xAEB4D0;
     /** Fog is mid-tone blue-grey, not pale: stacked pale mist built up to a white disc (owner, 2026-12-04, ref: an ice cavern in blue haze). */
-    static final int FOG_LOW = 0x3D68B0, FOG_WALL = 0x5A88D0, FOG_HAZE = 0x4874BC;
+    static final int FOG_LOW = 0x3D495A, FOG_WALL = 0x59687D, FOG_HAZE = 0x4C5A6C;
     private static final double TAU = Math.PI * 2.0;
 
     static double clamp01(double x) { return Math.max(0.0, Math.min(1.0, x)); }
@@ -171,21 +172,6 @@ final class IceDomainDraw {
         }
     }
 
-    /** The ground frosted grey-blue under the snowflake (body layer), solid at the centre and thinning out. */
-    private static void frostDisc(GateDraw.Ctx c, Ground g, Vec3 o, double r, double alpha) {
-        if (!c.body()) return;
-        int rings = 16, segs = 48;
-        for (int j = 0; j < rings; j++) {
-            double r0 = r * j / rings, r1 = r * (j + 1) / rings;
-            double a0 = alpha * (1.0 - smooth((double) j / rings)), a1 = alpha * (1.0 - smooth((double) (j + 1) / rings));
-            for (int i = 0; i < segs; i++) {
-                double t0 = i * TAU / segs, t1 = (i + 1) * TAU / segs;
-                Vec3 p00 = onGround(g, o, t0, r0, 0.04), p01 = onGround(g, o, t1, r0, 0.04), p11 = onGround(g, o, t1, r1, 0.04), p10 = onGround(g, o, t0, r1, 0.04);
-                GateDraw.shaded(c, new Vec3[]{p00, p01, p11, p10}, new int[]{ICE_EDGE, ICE_EDGE, ICE_DEEP, ICE_DEEP}, new double[]{a0, a0, a1, a1}, null, 0, 1, 0, 1);
-            }
-        }
-    }
-
     private static Vec3 onGround(Ground g, Vec3 o, double a, double r, double lift) {
         double x = o.x + Math.cos(a) * r, z = o.z + Math.sin(a) * r;
         return new Vec3(x, groundY(g, x, z, o.y) + lift, z);
@@ -256,37 +242,17 @@ final class IceDomainDraw {
         double R = FLAKE_RADIUS;
         if (R * grow > front) return; // the thaw front has passed the whole flake
         double flare = age < SHOT_STARTS[2] ? 1.0 : 0.22 + 0.78 * (1.0 - smooth((age - SHOT_STARTS[2] + 4) / 16.0));
-        frostDisc(c, g, site, R * 1.18 * grow, 0.22);
-        // (owner, 2026-12-04: the flake laid out of flat pieces still read as a png; ref: a cut crystal flake) drawn per pixel on one sheet
-        // over the ground; the same order as before: the heart, the six blades one after another with their branches, the lances, the
-        // short blades, the frames traced round.
+        // (owner, 2026-12-04: design E) the sheet is the frozen lake with the flake cut in it, the freeze front and its cracks; it reaches
+        // out to twice the flake.
         double T = age - FLAKE_START;
-        if (c.body()) flakeSheet(g, site, R, T, flare); // the pens at the drawing tips are in the shader (each arm has its own length)
-        // Cracks racing out past the flake.
-        if (c.glow()) {
-            double crackU = easeOut((age - FLAKE_START - 34) / 26.0);
-            for (int i = 0; i < 10 && crackU > 0; i++) {
-                double ang = hash01(i, 11) * TAU;
-                double start = R * (0.55 + 0.4 * hash01(i, 12));
-                double len = R * (0.2 + 0.35 * hash01(i, 13)) * crackU;
-                Vec3 p = site.add(Math.cos(ang) * start, 0, Math.sin(ang) * start);
-                for (int s = 0; s < 6; s++) {
-                    double seg = len / 6.0, jag = (hash01(i * 7 + s, 14) - 0.5) * 0.28;
-                    double aa = ang + jag;
-                    Vec3 q = p.add(Math.cos(aa) * seg, 0, Math.sin(aa) * seg);
-                    Vec3 pp = new Vec3(p.x, groundY(g, p.x, p.z, site.y) + 0.1, p.z), qq = new Vec3(q.x, groundY(g, q.x, q.z, site.y) + 0.1, q.z);
-                    double w = 0.4 * (1.0 - s / 7.0);
-                    ribbon(c, pp, qq, w, ICE_BRIGHT, 0.75 * flare * (1 - s / 7.0), 0.75 * flare * (1 - (s + 1) / 7.0));
-                    p = q;
-                }
-            }
-        }
+        if (c.body()) flakeSheet(g, site, R, T, flare);
+        freezeBreath(c, g, site, R, T);
         // The blinding white core and its flat star.
         double coreK = age < FLAKE_GROWN ? smooth((age - FLAKE_START) / 6.0) : 0.3 + 0.7 * (1.0 - smooth((age - FLAKE_GROWN) / 40.0));
         if (c.glow() && coreK > 0.01) {
             Vec3 core = site.add(0, 0.5, 0);
             GateDraw.halo(c, core, 1.2, 0.2 * coreK, WHITE);   // soft: a bright core made the flake look solid (owner)
-            GateDraw.halo(c, core, 4.0, 0.12 * coreK, ICE_BRIGHT);
+            GateDraw.halo(c, core, 4.0, 0.06 * coreK, ICE_BRIGHT);
         }
         // Shards torn up from the flake, rising at the camera (shot 2).
         if (age > FLAKE_START && age < COLUMN_START) {
@@ -306,11 +272,46 @@ final class IceDomainDraw {
         }
     }
 
+    /** Where design E's freeze front is, T ticks after the flake began (the shader's R * 0.8, its arms run a little further). */
+    private static double freezeFront(double R, double T) {
+        double gg = clamp01(T / 50.0);
+        return R * 1.75 * (1.0 - Math.pow(1.0 - gg, 1.7)) * 0.8;
+    }
+
+    /** (owner, 2026-12-04: "not just the marks: the cold breath and wind pushed out") the cold breath the freeze front throws: billows
+     *  rolling out low over the ground behind the front, rising and swelling as they go, and quick streaks of wind skimming out ahead. */
+    private static void freezeBreath(GateDraw.Ctx c, Ground g, Vec3 site, double R, double T) {
+        if (T <= 0.0 || T > 90.0) return;
+        for (int i = 0; i < 56; i++) {
+            double born = 46.0 * Math.pow(hash01(i, 401), 1.3), s = T - born;
+            if (s <= 0.0 || s > 34.0) continue;
+            double ang = hash01(i, 402) * TAU, push = 7.0 * (1.0 - Math.exp(-s / 9.0)) + s * 0.08;
+            double rad = freezeFront(R, born) * (0.85 + 0.15 * hash01(i, 403)) + push;
+            double x = site.x + Math.cos(ang) * rad, z = site.z + Math.sin(ang) * rad;
+            Vec3 q = new Vec3(x, groundY(g, x, z, site.y) + 0.5 + s * 0.07, z);
+            double life = smooth(s / 4.0) * (1.0 - smooth((s - 16.0) / 18.0)), size = 2.2 + s * 0.22 + 1.5 * hash01(i, 404);
+            if (c.body()) GateDraw.sprite(c, q, size, 0.2 * life, ICE_MIST, GateAtlas.SMOKE, ang + s * 0.02 * (hash01(i, 405) - 0.5));
+            if (c.glow()) GateDraw.sprite(c, q, size * 0.9, 0.04 * life, CRYS_PALE, GateAtlas.SMOKE, ang + 1.3);
+        }
+        if (!c.glow()) return;
+        for (int i = 0; i < 40; i++) {
+            double ph = (T * 0.045 + hash01(i, 411)) % 1.0, ang = hash01(i, 412) * TAU + (hash01(i, 413) - 0.5) * 0.05;
+            double rad = freezeFront(R, T) * (0.6 + 0.5 * ph) + ph * 10.0, len = 2.5 + 4.0 * hash01(i, 414);
+            double life = Math.sin(Math.PI * ph) * (1.0 - smooth((T - 60.0) / 25.0));
+            if (life <= 0.01) continue;
+            double x0 = site.x + Math.cos(ang) * rad, z0 = site.z + Math.sin(ang) * rad;
+            double x1 = site.x + Math.cos(ang) * (rad + len), z1 = site.z + Math.sin(ang) * (rad + len);
+            double h = 0.25 + 0.6 * hash01(i, 415);
+            Vec3 a = new Vec3(x0, groundY(g, x0, z0, site.y) + h, z0), b = new Vec3(x1, groundY(g, x1, z1, site.y) + h, z1);
+            ribbon(c, a, b, 0.05 + 0.05 * hash01(i, 416), i % 3 == 0 ? CRYS_PALE : WHITE, 0.0, 0.45 * life);
+        }
+    }
+
     /** The snowflake as one sheet of the shader's FLAKE effect over the ground (its shape drawn per pixel), in cells that follow the terrain. */
     private static void flakeSheet(Ground g, Vec3 o, double R, double drawn, double glow) {
         if (FX == null) return;
-        int n = 14;
-        double ext = R * 1.1;
+        int n = 22;
+        double ext = R * 2.0;   // design E: the cracks run on out to twice the flake
         int tint = ((int) Math.round(clamp01(drawn / 64.0) * 255) << 16) | ((int) Math.round(clamp01(glow) * 255) << 8) | 0xFF;
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
@@ -766,7 +767,7 @@ final class IceDomainDraw {
     // ---------------------------------------------------------------- 3b. the storm deck: the sky closes over the domain
 
     /** What the deck takes out of the light behind it (shade layer): most of the warm light, less of the blue, so the sky goes cold and dark. */
-    static final int DECK_ABSORB = 0xFFE4C8, DECK_BODY = 0x30406E;
+    static final int DECK_ABSORB = 0xFFE4C8, DECK_BODY = 0x303D4E;
 
     /**
      * A thick deck of storm cloud closing over the whole domain (as Sword Rain's sky does), turning slowly round the lily, dark against

@@ -102,18 +102,27 @@ void main() {
     }
     // Sword Rain's night (art review, 2026-11-26): the world cooled to a dim blue-teal and less colourful, the bright light kept as it is, so the
     // white and gold of the spell stand out from everything else.
-    // Ice Domain's grade (owner, 2026-12-04: the colours not beautiful enough; refs: ice caverns): Grade 1..2. Shadows sink to deep navy,
-    // the mid tones turn saturated azure, the light stays cyan-white, and the contrast rises, so the pale ice reads as lit glass in the dark.
+    // Ice Domain's grade (owner, 2026-12-04: the colours not beautiful enough; refs: ice caverns): Grade 1..2. All of it is mapped onto the
+    // refs' steel-slate palette (below).
     // Grade above 1 also carries Ice Domain's closing-in (2 per 64th of it, over the grade's own 0..1), so no new uniform (and no adapter) is needed.
     float spot = Grade > 1.0 ? floor((Grade - 1.0) / 2.0) / 64.0 : 0.0;
     if (Grade > 1.0 && Ink < 0.5) {
         float g = Grade - 1.0 - 128.0 * spot;
+        // (owner, 2026-12-04: "the colours don't match the refs, take them from the images, make it all one") a gradient map onto the
+        // palette measured from docs/refs/ice-domain (snowflake-carved-ice-ref, radiate-freeze-ref-*): desaturated steel slate, hue ~213,
+        // from #0e141c through #1c2633, #303d4e, #4b5d76, #647996, #87a0be, #afcee9 to a blue-white; a little of the scene's own colour stays.
         float l = dot(scene, vec3(0.2126, 0.7152, 0.0722));
-        vec3 sat = max(mix(vec3(l), scene, 1.35), 0.0);
-        vec3 toned = sat * mix(vec3(0.5, 0.74, 1.28), vec3(0.94, 1.02, 1.06), smoothstep(0.12, 0.8, l));
-        vec3 s = clamp(toned, 0.0, 1.0);
-        s = mix(s, s * s * (3.0 - 2.0 * s), 0.5);
-        s += vec3(0.0, 0.01, 0.035) * (1.0 - smoothstep(0.0, 0.18, l));
+        float mx = max(scene.r, max(scene.g, scene.b));
+        float t = clamp(mix(l, mx, 0.45) * 1.05, 0.0, 1.0);   // the brightest channel counts too, or a blue light would sink to black
+        t = mix(t, t * t * (3.0 - 2.0 * t), 0.35);
+        vec3 ramp = mix(vec3(0.055, 0.078, 0.11), vec3(0.11, 0.149, 0.2), smoothstep(0.0, 0.12, t));
+        ramp = mix(ramp, vec3(0.188, 0.239, 0.306), smoothstep(0.08, 0.26, t));
+        ramp = mix(ramp, vec3(0.294, 0.365, 0.463), smoothstep(0.22, 0.42, t));
+        ramp = mix(ramp, vec3(0.392, 0.475, 0.588), smoothstep(0.38, 0.58, t));
+        ramp = mix(ramp, vec3(0.529, 0.627, 0.745), smoothstep(0.54, 0.74, t));
+        ramp = mix(ramp, vec3(0.686, 0.808, 0.914), smoothstep(0.7, 0.88, t));
+        ramp = mix(ramp, vec3(0.93, 0.96, 1.0), smoothstep(0.86, 1.0, t));
+        vec3 s = mix(ramp, ramp * (0.8 + 0.4 * scene / max(mx, 0.02)), 0.25);
         scene = mix(scene, s, g);
         vec2 v = texCoord - 0.5;
         scene *= 1.0 - g * 0.4 * smoothstep(0.25, 0.75, dot(v, v) * 2.0);
