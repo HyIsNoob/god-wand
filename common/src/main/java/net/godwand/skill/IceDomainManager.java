@@ -6,6 +6,7 @@ import net.godwand.network.CinematicFxPayload;
 import net.godwand.network.IceDomainPayload;
 import net.godwand.platform.Services;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
@@ -136,6 +137,8 @@ public final class IceDomainManager {
         final int weakTicks;
         final int permanentClusters;
         boolean clustersPlaced;
+        final List<IceDomainSequence.Pillar> pillars;
+        int pillarsPlaced;
         long diveReadyAt;
         final List<Dive> dives = new ArrayList<>();
         boolean cutsceneDoneNotified;
@@ -147,6 +150,7 @@ public final class IceDomainManager {
             this.started = world.getGameTime();
             this.castSite = player.position();
             this.radiusBlocks = cfg.iceDomainRadiusBlocks;
+            this.pillars = IceDomainSequence.pillars(Mth.floor(castSite.x), Mth.floor(castSite.z), radiusBlocks);
             this.domainTicks = cfg.iceDomainTicks;
             this.freezeTicks = cfg.iceFreezeTicks;
             this.nearFreezeBlocks = cfg.iceNearFreezeBlocks;
@@ -367,6 +371,13 @@ public final class IceDomainManager {
                 }
                 if (age >= IceDomainSequence.WAVE_START) {
                     frost.reach(world, BlockPos.containing(task.castSite), task.radiusBlocks, age, task.caster.getUUID());
+                    // Ice pillars burst up where the frost arrives, through whatever stands there.
+                    while (task.pillarsPlaced < task.pillars.size()) {
+                        var p = task.pillars.get(task.pillarsPlaced);
+                        if (age < IceDomainSequence.waveArrival(p.dist(), task.radiusBlocks)) break;
+                        IceFrost.pillar(world, task.castSite, p);
+                        task.pillarsPlaced++;
+                    }
                 }
                 if (!task.clustersPlaced && age >= IceDomainSequence.CROWN_BURST) {
                     task.clustersPlaced = true;

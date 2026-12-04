@@ -34,7 +34,7 @@ import java.util.*;
  */
 public final class IceDomainProbe implements ClientModInitializer {
     private static final int OX = 5000, OZ = 5000;
-    private static final int[] CUTSCENE_SHOTS = {10, 30, 50, 72, 90, 110, 130, 150, 170, 190, 204, 220, 240, 256, 272, 290, 312, 340, 370, 405};
+    private static final int[] CUTSCENE_SHOTS = {10, 30, 48, 62, 80, 100, 125, 145, 156, 172, 188, 199, 204, 212, 230, 250, 266, 285, 320, 365};
     // The lily nods toward yaw 0 + 0.6 rad (IceDomainDraw.nodDir): stand out on that side, above, to see its face.
     private static final double NX = -Math.sin(0.6), NZ = Math.cos(0.6);
     private static final double[] LILY_CAM = {OX + 0.5 + NX * 52, 46, OZ + 0.5 + NZ * 52};

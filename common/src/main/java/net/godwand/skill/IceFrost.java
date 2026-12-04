@@ -418,12 +418,34 @@ public final class IceFrost {
             if (level.getChunkSource().getChunkNow(bx >> 4, bz >> 4) == null) continue;
             int by = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
             int h = spec.height();
-            double baseRad = 1.6 + (h - 8) * 0.14;
+            placeSpire(level, bx, by, bz, h, 1.6 + (h - 8) * 0.14, 0.88, spec.leanX(), spec.leanZ());
+        }
+    }
+
+    /**
+     * An ice pillar of the spread (owner, 2026-12-03: they burst up through houses and do damage): from the ground (beside a roof, so it
+     * pierces the house) to its height above the top there. Permanent, like the clusters, and like them only when terrain damage is on.
+     */
+    public static void pillar(ServerLevel level, net.minecraft.world.phys.Vec3 castSite, IceDomainSequence.Pillar p) {
+        if (level == null || !GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.iceTerrainDamage)) return;
+        int bx = (int) Math.floor(castSite.x + p.dx()), bz = (int) Math.floor(castSite.z + p.dz());
+        if (level.getChunkSource().getChunkNow(bx >> 4, bz >> 4) == null) return;
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
+        int by = IceDomainSequence.pillarBase(top, (int) Math.floor(castSite.y));
+        int h = top - by + (int) Math.round(p.height());
+        placeSpire(level, bx, by, bz, h, p.radius(), 0.7, p.leanX(), p.leanZ());
+    }
+
+    private static void placeSpire(ServerLevel level, int bx, int by, int bz, int h, double baseRad, double taper, double leanX, double leanZ) {
+        BlockState blueIce = Blocks.BLUE_ICE.defaultBlockState();
+        BlockState packedIce = Blocks.PACKED_ICE.defaultBlockState();
+        BlockState ice = Blocks.ICE.defaultBlockState();
+        {
             for (int yOff = -1; yOff < h; yOff++) {
                 double frac = Math.max(0.0, yOff / (double) h);
-                double rad = Math.max(0.45, baseRad * (1.0 - frac * 0.88));
-                double cx = bx + spec.leanX() * yOff;
-                double cz = bz + spec.leanZ() * yOff;
+                double rad = Math.max(0.45, baseRad * (1.0 - frac * taper));
+                double cx = bx + leanX * yOff;
+                double cz = bz + leanZ * yOff;
                 int ir = (int) Math.ceil(rad);
                 for (int dx = -ir; dx <= ir; dx++) {
                     for (int dz = -ir; dz <= ir; dz++) {

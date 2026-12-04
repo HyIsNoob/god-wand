@@ -23,7 +23,7 @@ class IceDomainCinematicTest {
     @Test
     void shotsTileCutsceneTimeline() {
         var cuts = IceDomainCinematic.CUTS;
-        assertEquals(8, cuts.size());
+        assertEquals(9, cuts.size());
         assertEquals(0, cuts.get(0).t0());
         assertEquals(IceDomainSequence.CUTSCENE_TICKS, cuts.get(cuts.size() - 1).t1());
         for (int i = 1; i < cuts.size(); i++) {

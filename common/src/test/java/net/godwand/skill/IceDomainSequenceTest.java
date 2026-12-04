@@ -7,33 +7,54 @@ import static org.junit.jupiter.api.Assertions.*;
 class IceDomainSequenceTest {
 
     @Test
-    void shotsMapCutsceneAgesAcrossEightBeats() {
-        assertEquals(8, IceDomainSequence.SHOT_STARTS.length);
-        assertEquals(424, IceDomainSequence.CUTSCENE_TICKS);
+    void shotsMapCutsceneAgesAcrossNineBeats() {
+        assertEquals(9, IceDomainSequence.SHOT_STARTS.length);
+        assertEquals(380, IceDomainSequence.CUTSCENE_TICKS);
         assertEquals(0, IceDomainSequence.shot(-5));
-        assertEquals(0, IceDomainSequence.shot(59.9));
-        assertEquals(1, IceDomainSequence.shot(60));
-        assertEquals(2, IceDomainSequence.shot(156));
+        assertEquals(0, IceDomainSequence.shot(35.9));
+        assertEquals(1, IceDomainSequence.shot(36));
+        assertEquals(2, IceDomainSequence.shot(IceDomainSequence.COLUMN_START));
         assertEquals(3, IceDomainSequence.shot(IceDomainSequence.CROWN_BURST));
-        assertEquals(4, IceDomainSequence.shot(236));
-        assertEquals(5, IceDomainSequence.shot(268));
-        assertEquals(6, IceDomainSequence.shot(336));
-        assertEquals(7, IceDomainSequence.shot(396));
-        assertEquals(7, IceDomainSequence.shot(600));
-        // The bloom lets the frost go: the wave starts after the lily opens and reaches the rim before the wide shot.
-        assertTrue(IceDomainSequence.WAVE_START > IceDomainSequence.CROWN_BURST);
+        assertEquals(4, IceDomainSequence.shot(180));
+        assertEquals(5, IceDomainSequence.shot(IceDomainSequence.WAVE_START));
+        assertEquals(6, IceDomainSequence.shot(256));
+        assertEquals(7, IceDomainSequence.shot(IceDomainSequence.WAVE_END));
+        assertEquals(8, IceDomainSequence.shot(352));
+        assertEquals(8, IceDomainSequence.shot(600));
+        // The power gathers after the bloom and lands at the root as the frost goes out.
+        assertTrue(IceDomainSequence.CROWN_BURST < IceDomainSequence.ENERGY_DOWN && IceDomainSequence.ENERGY_DOWN < IceDomainSequence.WAVE_START);
         // The camera is already overhead when the snowflake starts (its blades must not rise past a close camera).
         assertTrue(IceDomainSequence.SHOT_STARTS[1] < IceDomainSequence.FLAKE_START);
-        assertTrue(IceDomainSequence.WAVE_END <= IceDomainSequence.SHOT_STARTS[6]);
+        assertTrue(IceDomainSequence.WAVE_END <= IceDomainSequence.SHOT_STARTS[7]);
+    }
+
+    @Test
+    void pillarsLineTheLaneOnBothSidesAndStayInside() {
+        var ps = IceDomainSequence.pillars(12, -40, 96);
+        assertTrue(ps.size() >= 20, "pillars: " + ps.size());
+        double lane = IceDomainSequence.laneAngle(12, -40);
+        int left = 0, right = 0;
+        for (int i = 0; i < ps.size(); i++) {
+            var p = ps.get(i);
+            assertTrue(p.dist() >= 19.0 && p.dist() <= 90.0, "inside: " + p.dist());
+            if (i > 0) assertTrue(p.dist() >= ps.get(i - 1).dist(), "nearest first");
+            double cross = Math.cos(lane) * p.dz() - Math.sin(lane) * p.dx();
+            double along = Math.cos(lane) * p.dx() + Math.sin(lane) * p.dz();
+            if (along > 0 && Math.abs(cross) < 15.0) { if (cross > 0) left++; else right++; }
+        }
+        assertTrue(left >= 3 && right >= 3, "both sides of the lane: " + left + "/" + right);
+        assertEquals(ps, IceDomainSequence.pillars(12, -40, 96), "same plan on server and client");
+        assertEquals(57, IceDomainSequence.pillarBase(80, 60));
+        assertEquals(61, IceDomainSequence.pillarBase(62, 60));
     }
 
     @Test
     void waveArrivalIsLinearAcrossDomainRadius() {
-        assertEquals(268.0, IceDomainSequence.waveArrival(0, 48), 1e-6);
-        assertEquals(302.0, IceDomainSequence.waveArrival(24, 48), 1e-6);
-        assertEquals(336.0, IceDomainSequence.waveArrival(48, 48), 1e-6);
-        assertEquals(268.0, IceDomainSequence.waveArrival(-10, 48), 1e-6);
-        assertEquals(336.0, IceDomainSequence.waveArrival(96, 48), 1e-6);
+        assertEquals(216.0, IceDomainSequence.waveArrival(0, 48), 1e-6);
+        assertEquals(258.0, IceDomainSequence.waveArrival(24, 48), 1e-6);
+        assertEquals(300.0, IceDomainSequence.waveArrival(48, 48), 1e-6);
+        assertEquals(216.0, IceDomainSequence.waveArrival(-10, 48), 1e-6);
+        assertEquals(300.0, IceDomainSequence.waveArrival(96, 48), 1e-6);
     }
 
     @Test

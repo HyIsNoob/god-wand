@@ -314,6 +314,12 @@ public final class IceDomainRenderer {
             burst = 0.18 * (1.0 - 0.4 * Math.min(1.0, (age - IceDomainSequence.FLAKE_START) / 40.0));
             lightPos = nearest.castSite().add(0, 0.5, 0);
         }
+        // The power gathered in the flower bursts and drops.
+        double et = age - IceDomainSequence.ENERGY_DOWN;
+        if (et >= 0.0 && et < 14.0) {
+            burst = Math.max(burst, 0.7 * (1.0 - et / 14.0));
+            lightPos = nearest.castSite().add(0, IceDomainDraw.COLUMN_HEIGHT, 0);
+        }
         // The light from the flower lands at the root and the frost goes out.
         double lt = age - IceDomainSequence.WAVE_START;
         if (lt >= 0.0 && lt < 20.0) {
