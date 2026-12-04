@@ -179,7 +179,10 @@ public final class IceDomainCinematic {
             }),
             // 2. High over the caster, rising and turning slowly while the snowflake draws itself into the ground, piece by piece.
             new Cut("S1 snowflake from above", SHOT_STARTS[1], SHOT_STARTS[2], 1.0, 0, (g, u, t) -> {
-                double h = 24.0 + 34.0 * u;   // starts lower, rising as the flake opens (owner, 2026-12-04)
+                // (owner, 2026-12-04: an impact push-out as the flake starts) sinking slowly in, then thrown up and back the moment the
+                // flake strikes, easing into a steady rise that never stops.
+                double k = t - FLAKE_START;
+                double h = k < 0 ? 22.0 + 0.06 * k : 22.0 + 16.0 * (1.0 - Math.exp(-k / 4.0)) + 0.3 * k;
                 Vec3 off = heading(g, 0.6 + 0.5 * u).scale(1.5 + 0.03 * h);
                 return lookAt(g.a().add(off).add(0, h, 0), g.a());
             }),
@@ -580,7 +583,7 @@ public final class IceDomainCinematic {
                 lastAge = age;
                 if (age < 4) GodWandCinematicEngine.addTrauma(0.18f, 10);
             }
-            if (lastAge < FLAKE_START + 6 && age >= FLAKE_START + 6) GodWandCinematicEngine.addTrauma(0.06f, 12);
+            if (lastAge < FLAKE_START && age >= FLAKE_START) GodWandCinematicEngine.addTrauma(0.4f, 10);   // the flake strikes (owner)
             if (lastAge < WAVE_START && age >= WAVE_START) GodWandCinematicEngine.addTrauma(0.85f, 20);
             if (lastAge < ENERGY_DOWN && age >= ENERGY_DOWN) GodWandCinematicEngine.addTrauma(0.5f, 14);
             // Phase one is elegant (owner, 2026-12-04): only a faint tremor as the stem grows.

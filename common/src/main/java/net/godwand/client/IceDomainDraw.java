@@ -420,18 +420,19 @@ final class IceDomainDraw {
             Vec3 foot = new Vec3(x, gy[1], z);
             // The server grows the spike in real ice blocks (owner, 2026-12-04: in-game blocks, not a drawn crystal); drawn only where it has
             // none (terrain damage off).
-            if (!iceAt(foot.add(dir.scale(1.5)))) crystalSpike(c.eye, foot.subtract(dir), dir, p.radius() + 0.2, (len + 1.0) * shoot, 80 + i % 8, i * 0.7);
+            // (owner, 2026-12-04: a drawn crystal showed over a block spike up close) only with terrain damage off, when there are no blocks.
+            boolean drawn = !net.godwand.config.GodWandConfig.SERVER.terrain(net.godwand.config.GodWandConfig.SERVER.iceTerrainDamage);
+            if (drawn) crystalSpike(c.eye, foot.subtract(dir), dir, p.radius() + 0.2, (len + 1.0) * shoot, 80 + i % 8, i * 0.7);
             for (int k = 0; k < 2; k++) {
                 double u2 = clamp01((t - 1.5 - k) / 4.0), sh2 = 1.0 - Math.pow(1.0 - u2, 3);
                 Vec3 d2 = dir.add(side.scale(k == 0 ? 0.42 : -0.38)).add(0, -0.12, 0).normalize();
                 Vec3 f2 = new Vec3(x, gy[0], z).add(side.scale((k == 0 ? 1 : -1) * p.radius() * 0.9)).subtract(d2);
-                if (!iceAt(f2.add(d2.scale(1.5)))) crystalSpike(c.eye, f2, d2, p.radius() * (0.5 + 0.12 * k), (p.length() * (0.45 + 0.12 * k) + 1.0) * sh2, 88 + (i + k) % 8, i + k * 2.1);
+                if (drawn) crystalSpike(c.eye, f2, d2, p.radius() * (0.5 + 0.12 * k), (p.length() * (0.45 + 0.12 * k) + 1.0) * sh2, 88 + (i + k) % 8, i + k * 2.1);
             }
             Vec3 ground = new Vec3(x, gy[0] + 0.5, z);
             if (t < 8 && c.glow()) {
                 double k = 1.0 - t / 8.0;
                 GateDraw.halo(c, ground, 4.0 + 1.5 * t, 0.45 * k, CRYS_PALE);
-                GateDraw.streamer(c, foot, foot.add(dir.scale(len * shoot)), 0.5, WHITE, 0.7 * k, 0);
             }
             if (t < 24) {
                 double k = 1.0 - t / 24.0;
@@ -450,16 +451,6 @@ final class IceDomainDraw {
             double gl = (age * 0.02 + hash01(i, 357)) % 1.0;
             if (c.glow() && gl < 0.12 && u >= 1.0) GateDraw.sprite(c, foot.add(dir.scale(len * (0.3 + 5.0 * gl))), 1.2, Math.sin(Math.PI * gl / 0.12) * 0.9, WHITE, GateAtlas.STAR, i);
         }
-    }
-
-    /** Whether the client's world has ice (any of the spike's three kinds) at {@code p}; false outside a running client. */
-    private static boolean iceAt(Vec3 p) {
-        if (FX == null) return false;
-        var level = net.minecraft.client.Minecraft.getInstance().level;
-        if (level == null) return false;
-        var st = level.getBlockState(net.minecraft.core.BlockPos.containing(p));
-        return st.is(net.minecraft.world.level.block.Blocks.ICE) || st.is(net.minecraft.world.level.block.Blocks.PACKED_ICE)
-                || st.is(net.minecraft.world.level.block.Blocks.BLUE_ICE);
     }
 
     /** A cut-crystal spike from {@code base} along {@code dir}: six faces swelling a little, then narrowing to a sharp point, every face flat lit. */
@@ -839,18 +830,7 @@ final class IceDomainDraw {
                     prev = p;
                 }
             }
-            // Soft shafts of light from the eye down onto the ice once the domain is out.
-            double shaft = smooth((age - WAVE_START) / 40.0) * on * (1.0 - smooth((age - CUTSCENE_TICKS + 30.0) / 30.0));
-            for (int k = 0; k < 6 && shaft > 0.01; k++) {
-                double a = k * TAU / 6 + 0.4 + age * 0.002, rr = 18.0 + 22.0 * hash01(k, 441);
-                Vec3 bot = site.add(Math.cos(a) * rr, 0.5, Math.sin(a) * rr), dir = bot.subtract(eyeP).normalize();
-                Vec3 sd = new Vec3(-dir.z, 0, dir.x).normalize();
-                double flick = 0.7 + 0.3 * Math.sin(age * 0.03 + k * 2.0), al = 0.07 * shaft * flick;
-                for (int sgn = -1; sgn <= 1; sgn += 2) {
-                    Vec3 t0 = eyeP, t1 = eyeP.add(sd.scale(sgn * 2.0)), b0 = bot, b1 = bot.add(sd.scale(sgn * 7.0));
-                    GateDraw.gradient(c, t0, t1, b1, b0, CRYS_PALE, al, 0, 0, 0);
-                }
-            }
+            // (owner, 2026-12-04: white columns and bands looked messy) no shafts of light from the eye.
         }
         // Frost lightning: every 17 ticks a spot of the deck lights up for a few ticks, a crawler of light running through it.
         if (c.glow() && age > 60) {

@@ -122,6 +122,7 @@ void main() {
         ramp = mix(ramp, vec3(0.529, 0.627, 0.745), smoothstep(0.54, 0.74, t));
         ramp = mix(ramp, vec3(0.686, 0.808, 0.914), smoothstep(0.7, 0.88, t));
         ramp = mix(ramp, vec3(0.93, 0.96, 1.0), smoothstep(0.86, 1.0, t));
+        ramp = max(mix(vec3(dot(ramp, vec3(0.2126, 0.7152, 0.0722))), ramp, 1.3) * vec3(0.97, 1.0, 1.04), 0.0);   // (owner: "a touch bluer, not a copy")
         vec3 s = mix(ramp, ramp * (0.8 + 0.4 * scene / max(mx, 0.02)), 0.25);
         scene = mix(scene, s, g);
         vec2 v = texCoord - 0.5;
@@ -149,7 +150,8 @@ void main() {
         float halo = exp(-d / (r * 4.0 + 0.012));
         float wide = exp(-d / (0.12 + 0.6 * b));
         float streak = exp(-abs(sd.y) / (r * 0.5 + 0.002)) * exp(-abs(sd.x) / (0.12 + 0.7 * b));   // a thin flare across it
-        vec3 dot_ = vec3(1.0) * core + vec3(0.3, 0.58, 1.0) * halo * 0.9 + vec3(0.08, 0.22, 0.6) * wide * 0.45 + vec3(0.55, 0.8, 1.0) * streak * 0.5;
+        // (owner, 2026-12-04) the point in the grade's steel blue: a blue-white core, a slate-blue halo and glow.
+        vec3 dot_ = vec3(0.94, 0.97, 1.0) * core + vec3(0.46, 0.62, 0.9) * halo * 0.9 + vec3(0.16, 0.22, 0.34) * wide * 0.45 + vec3(0.66, 0.79, 0.95) * streak * 0.5;
         scene = scene * (1.0 - dark) + dot_ * dark;
     }
     // The scope bars stay black: the frame flips, not the screen.
