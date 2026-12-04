@@ -28,6 +28,8 @@ public final class GodWandConfig {
         public boolean gateCutscene = true;
         public boolean swordCutscene = true;
         public boolean iceCutscene = true;
+        /** Ice Domain's moves get short camera shots (the frost aura framed from outside when its hold starts standing still). */
+        public boolean iceMoveCameras = true;
         /** Switch to third person while casting Blue/Red, and back after (owner, 2026-11-20). */
         public boolean blueRedThirdPerson = false;
         /** Purple's own cutscene switch (the screen's Cutscenes switch sets this and the others). */

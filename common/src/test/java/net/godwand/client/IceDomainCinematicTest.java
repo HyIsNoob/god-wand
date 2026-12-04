@@ -88,6 +88,24 @@ class IceDomainCinematicTest {
     }
 
     @Test
+    void auraShotFramesTheCasterFromInFrontAndBlendsBothWays() {
+        Vec3 feet = new Vec3(10, 64, -5);
+        for (float yaw : new float[]{0f, 90f, -135f}) {
+            var shot = IceDomainCinematic.auraShot(feet, yaw, 0);
+            Vec3 forward = new Vec3(-Math.sin(Math.toRadians(yaw)), 0, Math.cos(Math.toRadians(yaw)));
+            assertTrue(shot.position().subtract(feet).dot(forward) > 2.0, "in front of the caster at yaw " + yaw);
+            Vec3 view = new Vec3(-Math.sin(Math.toRadians(shot.yaw())), 0, Math.cos(Math.toRadians(shot.yaw())));
+            assertTrue(view.dot(forward) < -0.5, "looking back at the caster at yaw " + yaw);
+        }
+        assertTrue(IceDomainCinematic.auraShot(feet, 0f, 80).position().distanceTo(feet) > IceDomainCinematic.auraShot(feet, 0f, 0).position().distanceTo(feet));
+        double w = 0;
+        for (int i = 0; i < 10; i++) w = IceDomainCinematic.auraBlend(w, true, 1.0);
+        assertEquals(1.0, w, 1e-9);
+        for (int i = 0; i < 8; i++) w = IceDomainCinematic.auraBlend(w, false, 1.0);
+        assertEquals(0.0, w, 1e-9);
+    }
+
+    @Test
     void cameraSlowsThroughTheQuietBeforeTheBloom() {
         assertEquals(150.0, IceDomainCinematic.hushTime(150.0), 1e-9);
         double quiet = IceDomainCinematic.hushTime(IceDomainSequence.CROWN_BURST) - IceDomainCinematic.hushTime(IceDomainSequence.CROWN_BURST - 4);

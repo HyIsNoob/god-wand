@@ -371,7 +371,12 @@ public final class IceDomainCinematic {
             case IceDomainPayload.AURA -> {
                 Cast c = CASTS.get(p.casterId());
                 if (c == null || c.startedAt != p.startedAt()) break;
-                if (p.entityIds().length > 0 && p.entityIds()[0] == 1) { c.auraSince = now; c.auraEnd = -1L; }
+                if (p.entityIds().length > 0 && p.entityIds()[0] == 1) {
+                    c.auraSince = now; c.auraEnd = -1L;
+                    if (client.player != null && client.player.position().distanceTo(new Vec3(p.x(), p.y(), p.z())) < 24)
+                        GodWandCinematicEngine.addTrauma(0.3f, 10);
+                    if (client.player != null && p.casterId() == client.player.getId()) auraPending = true;   // decided on the next frame
+                }
                 else if (c.auraSince >= 0 && c.auraEnd < 0) c.auraEnd = now;
             }
             case IceDomainPayload.END, IceDomainPayload.CANCEL -> {
@@ -493,7 +498,7 @@ public final class IceDomainCinematic {
     }
 
     public static boolean hidesHand() {
-        return active();
+        return active() || auraWeight > 0.15;   // the aura shot looks at the caster from outside
     }
 
     public static boolean escape() {
@@ -612,8 +617,61 @@ public final class IceDomainCinematic {
         }
     }
 
+    // ---- The frost aura's shot (design 2026-12-02): while the hold that started standing still lasts, the camera swings out to frame the
+    // caster powering up; once they move it glides back to their own view and stays there for the rest of the hold.
+    private static boolean auraCam, auraPending;
+    private static Vec3 auraFrom = Vec3.ZERO;
+    private static float auraYaw;
+    private static double auraWeight, auraClock = -1.0;
+
+    /** The blend toward the aura shot after {@code dt} ticks: out over about 10 ticks, back over about 8. */
+    static double auraBlend(double w, boolean want, double dt) {
+        return Mth.clamp(w + (want ? dt / 10.0 : -dt / 8.0), 0.0, 1.0);
+    }
+
+    /** The aura shot {@code held} ticks in: low in front of the caster and to one side, looking up at them, drawing back and circling slowly. */
+    static AtomicCinematic.Pose auraShot(Vec3 feet, float yaw, double held) {
+        double k = 1.0 - Math.exp(-held / 25.0);
+        double a = Math.toRadians(yaw) + 0.55 + 0.012 * held;   // in front of the caster (MC yaw 0 faces +Z), a little to one side
+        Vec3 dir = new Vec3(-Math.sin(a), 0, Math.cos(a));
+        Vec3 pos = feet.add(dir.scale(4.5 + 4.5 * k)).add(0, 0.6 + 1.6 * k, 0);
+        return lookAt(pos, feet.add(0, 1.5, 0));
+    }
+
+    private static AtomicCinematic.Pose auraCamera(float delta, Vec3 vanilla, float vanillaYaw, float vanillaPitch) {
+        Minecraft client = Minecraft.getInstance();
+        Cast c = localCastObj();
+        if (c == null || client.player == null || world == null) { auraWeight = 0; auraClock = -1; return null; }
+        double now = world.getGameTime() + delta;
+        boolean held = c.auraSince >= 0 && c.auraEnd < 0 && c.endedAt < 0;
+        if (auraPending) {
+            // The shot runs only when the hold starts standing still; moving at the start means no camera at all (no jerk).
+            auraPending = false;
+            Vec3 v = client.player.getDeltaMovement();
+            auraCam = held && GodWandConfig.CLIENT.iceMoveCameras && Math.hypot(v.x, v.z) < 0.03;
+            auraFrom = client.player.position();
+            auraYaw = client.player.getYRot();
+        }
+        if (held && auraCam && Math.hypot(client.player.getX() - auraFrom.x, client.player.getZ() - auraFrom.z) > 0.3) auraCam = false;   // walking, not falling or jumping
+        double dt = auraClock < 0 ? 0 : Mth.clamp(now - auraClock, 0.0, 6.0);   // a long frame still moves it on; a pause does not jump it
+        auraClock = now;
+        auraWeight = auraBlend(auraWeight, held && auraCam && !menuOpen(client), dt);
+        if (auraWeight <= 0.0 || c.auraSince < 0) return null;
+        Vec3 feet = client.player.getPosition(delta);
+        AtomicCinematic.Pose shot = auraShot(feet, auraYaw, now - c.auraSince);
+        // Never through a wall or into the ground: pulled in to what stands between the caster and the shot.
+        Vec3 from = feet.add(0, 1.5, 0), to = shot.position();
+        var hit = world.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.VISUAL,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, client.player));
+        if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS)
+            shot = lookAt(hit.getLocation().add(from.subtract(to).normalize().scale(0.4)), from);
+        double w = ease(auraWeight);
+        return new AtomicCinematic.Pose(vanilla.lerp(shot.position(), w),
+                Mth.rotLerp((float) w, vanillaYaw, shot.yaw()), Mth.lerp((float) w, vanillaPitch, shot.pitch()));
+    }
+
     public static AtomicCinematic.Pose camera(float delta, Vec3 vanilla, float vanillaYaw, float vanillaPitch) {
-        if (!active()) return null;
+        if (!active()) return auraCamera(delta, vanilla, vanillaYaw, vanillaPitch);
         Minecraft client = Minecraft.getInstance();
         Cast c = localCastObj();
         if (c == null || client.player == null || world == null) return null;
