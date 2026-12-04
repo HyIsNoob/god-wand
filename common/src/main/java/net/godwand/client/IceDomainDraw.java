@@ -772,8 +772,10 @@ final class IceDomainDraw {
             int arm = i % 4;
             double ang = arm * TAU / 4 + Math.log(rr / 16.0) * 1.7 + (hash01(i, 428) - 0.5) * 0.45 + vortexSpin(age) * Math.pow(16.0 / rr, 0.6);
             // (owner, 2026-12-04) the bud drinks the sky too: the clouds wound in and down onto it; the bloom throws them back out.
-            double reach = cloudReach(age - 8.0 * hash01(i, 429)), pull = clamp01((1.0 - reach) / 0.8);
-            Vec3 p = ctr.add(Math.cos(ang) * rr * reach, (hash01(i, 422) - 0.5) * 10.0 - pull * (DECK_HEIGHT - COLUMN_HEIGHT - 6.0), Math.sin(ang) * rr * reach);
+            // (owner, 2026-12-04) they stay high and swirl in as they are drawn, and are flung out higher still.
+            double reach = cloudReach(age - 8.0 * hash01(i, 429)), pull = clamp01((1.0 - reach) / 0.8), fling = clamp01((reach - 1.0) / 0.8);
+            ang += 3.0 * pull * pull;
+            Vec3 p = ctr.add(Math.cos(ang) * rr * reach, (hash01(i, 422) - 0.5) * 10.0 - 8.0 * pull + 18.0 * fling, Math.sin(ang) * rr * reach);
             if (p.distanceToSqr(c.eye) > 260 * 260) continue;
             double size = (18.0 + 14.0 * hash01(i, 423)) * (1.0 - 0.45 * pull);
             double near = 1.0 - rr / R;
@@ -1168,8 +1170,8 @@ final class IceDomainDraw {
             }
         }
         // Three lilies growing from the foot of the stem, leaning out, big enough to clothe its bare lower length (owner, 2026-12-03).
-        for (int k = 0; k < 3 && age > CROWN_BURST; k++) {
-            double bloom = easeOut((age - CROWN_BURST - 4.0 - 8.0 * k) / 24.0) * stand;
+        for (int k = 0; k < 3 && age > WAVE_START; k++) {   // they come up as the frost goes out (owner, 2026-12-04)
+            double bloom = easeOut((age - WAVE_START - 2.0 - 6.0 * k) / 22.0) * stand;
             if (bloom <= 0.02) continue;
             double az = k * TAU / 3 + 0.9 + 0.3 * hash01(k, 301);
             double big = k == 0 ? 1.0 : k == 1 ? 1.8 : 3.0, out = 2.5 * (0.6 + 0.4 * big);

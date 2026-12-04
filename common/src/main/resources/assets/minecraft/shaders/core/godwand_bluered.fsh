@@ -706,7 +706,7 @@ void main() {
             col = mix(deep, pale, clamp(0.08 + 0.55 * facet * (0.5 + 0.5 * hgt) + 0.3 * cloud * cloud, 0.0, 1.0));
             col = mix(col, vec3(0.88, 0.96, 1.0), clamp(edge * 0.7 + seam * 0.5 + spine * facet * 0.45 + fracture * 0.3, 0.0, 1.0));
             // Clear in the middle of the blade, solid towards its cut edges, clouded where it is frosted inside.
-            a = cov * clamp(0.015 + 0.07 * facet + 0.25 * edge + 0.14 * seam + 0.05 * cloud + 0.07 * fracture, 0.0, 0.55);   // clearer still (owner)   // nearly clear (owner, 2026-12-04)
+            a = cov * clamp(0.01 + 0.05 * facet + 0.18 * edge + 0.1 * seam + 0.035 * cloud + 0.05 * fracture, 0.0, 0.4);   // clearer still (owner)   // nearly clear (owner, 2026-12-04)
         } else {
             vec2 gg = v0 * 55.0, gc = floor(gg), gf = fract(gg) - 0.5;
             float gh = hash(vec3(gc, 7.0));
@@ -720,7 +720,7 @@ void main() {
             vec3 fringe = mix(vec3(0.55, 0.45, 1.0), vec3(0.4, 1.0, 0.95), smoothstep(-0.4, 0.4, f + 0.6 * (cloud - 0.5)));
             col = mix(mix(vec3(0.66, 0.88, 1.0), fringe, edge * 0.5), vec3(1.0), clamp(spine * facet * 0.6 + pen, 0.0, 1.0));
             col = mix(col, fire, clamp(0.35 * facet * cov + 0.6 * glint, 0.0, 0.6));   // fire
-            a = clamp((lv * 1.4 + pen * 1.6 + glint * 1.6) * glowK, 0.0, 1.0);   // brighter (owner, 2026-12-04)
+            a = clamp((lv * 1.75 + pen * 1.6 + glint * 1.8) * glowK, 0.0, 1.0);   // brighter (owner, 2026-12-04)
         }
     } else if (effect == 20) {
         // ICE GLOW: a soft light with wisps of frost mist and a hot centre (added), instead of a flat round card.
