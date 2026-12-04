@@ -693,34 +693,35 @@ void main() {
         float cut = 0.5 + 0.5 * cos(f * 2.6 + band * 2.1 + kb * 0.9 + sd * 0.7);
         float facet = clamp(safePow(cut, 1.6) * 1.15, 0.0, 1.0);           // diamond facets: hard light and dark
         float seam = cov * exp(-sq((abs(fract(hgt * 3.0 + 0.5) - 0.5)) / 0.03)) * step(0.1, hgt);
-        vec3 fire = 0.5 + 0.5 * cos(6.2831853 * (cut * 0.9 + band * 0.31 + VfxTime * 0.05 + vec3(0.0, 0.33, 0.67)));
         float edge = cov * exp(-max(best, 0.0) / 0.0022);   // a fine cut edge, not a drawn outline (owner, 2026-12-04)
         float spine = cov * smoothstep(0.8, 0.98, hgt);
         float inner = cov * exp(-sq((hgt - 0.42) / 0.07));               // the second reflection inside the bevel
-        vec2 c1 = vorP(p, 7.0, 3.0), c2 = vorP(p, 19.0, 8.0);
-        float fracture = 0.0 * (c1.x + c2.x);   // no fracture net: it read as roots (owner)
-        float cloud = fbm2(vec3(v * 7.0, 6.0));
+        // The owner's reference (docs/refs/ice-domain/snowflake-crystal-ref.webp, 2026-12-04: its texture, not its shape): blue-violet glass
+        // lit from inside, every blade rimmed by a fine bright cut edge, stepped outlines nested inside each edge like terraces of cut
+        // crystal, faint ridges across the blades, a bright spine, and a white star of light burning at the heart.
+        float terr = cov * exp(-sq((fract(best / 0.0075) - 0.5) / 0.11)) * step(0.0035, best) * (1.0 - smoothstep(0.014, 0.03, best));
+        float stri = cov * safePow(0.5 + 0.5 * sin(w.x * 170.0 + kb), 10.0) * step(0.5, hash(vec3(floor(w.x * 22.0), kb, 17.0))) * step(0.004, best);
+        float core = (exp(-r / 0.03) + 0.35 * exp(-r / 0.11)) * hp;
+        float star = exp(-abs(w.y) / 0.005) * exp(-w.x / 0.3) * hp;
         if (!lit) {
             if (cov <= 0.002) discard;
-            vec3 deep = vec3(0.32, 0.56, 0.82), pale = vec3(0.84, 0.95, 1.0);   // pale ice blue (owner, 2026-12-04)
-            col = mix(deep, pale, clamp(0.08 + 0.55 * facet * (0.5 + 0.5 * hgt) + 0.3 * cloud * cloud, 0.0, 1.0));
-            col = mix(col, vec3(0.9, 0.97, 1.0), clamp(edge * 0.4 + seam * 0.25 + spine * facet * 0.35 + fracture * 0.2, 0.0, 1.0));
-            // Clear in the middle of the blade, solid towards its cut edges, clouded where it is frosted inside.
-            a = cov * clamp(0.01 + 0.03 * facet + 0.1 * edge + 0.04 * seam + 0.04 * spine, 0.0, 0.2);   // clear glass, its cut lines carry it   // clearer still (owner)   // nearly clear (owner, 2026-12-04)
+            vec3 deep = vec3(0.14, 0.2, 0.72), mid = vec3(0.38, 0.55, 1.0);
+            col = mix(deep, mid, clamp(0.15 + 0.35 * facet + 0.5 * terr + 0.7 * edge + 0.4 * spine, 0.0, 1.0));
+            a = cov * clamp(0.13 + 0.07 * facet + 0.3 * edge + 0.14 * terr + 0.1 * spine + 0.05 * stri, 0.0, 0.5);   // see-through blue glass
         } else {
             vec2 gg = v0 * 55.0, gc = floor(gg), gf = fract(gg) - 0.5;
             float gh = hash(vec3(gc, 7.0));
-            float glint = cov * step(0.93, gh) * exp(-dot(gf, gf) * 26.0) * (0.5 + 0.5 * sin(VfxTime * (2.0 + 4.0 * gh) + gh * 40.0));
+            float glint = cov * step(0.95, gh) * exp(-dot(gf, gf) * 26.0) * (0.5 + 0.5 * sin(VfxTime * (2.0 + 4.0 * gh) + gh * 40.0));
             float pen = 0.0;
             vec2 tp = vec2(0.08 + 0.92 * armL * pa, 0.0), ts = sdir * (0.1 + sL * ps);
             if (ra > 0.0 && ra < 1.0) pen += (1.0 - ra) * (exp(-dot(w - tp, w - tp) / 0.0005) + 0.25 * exp(-dot(w - tp, w - tp) / 0.006));
             if (rs > 0.0 && rs < 1.0) pen += 0.8 * (1.0 - rs) * exp(-dot(w - ts, w - ts) / 0.0005);
-            float lv = edge * (0.25 + 0.45 * facet) + seam * (0.12 + 0.3 * facet) + spine * facet * 0.4 + cov * (0.07 + 0.18 * facet) + inner * facet * 0.25;
-            // Where the light splits at a cut edge: violet on one side of it, cyan on the other.
-            vec3 fringe = mix(vec3(0.55, 0.45, 1.0), vec3(0.4, 1.0, 0.95), smoothstep(-0.4, 0.4, f + 0.6 * (cloud - 0.5)));
-            col = mix(mix(vec3(0.66, 0.88, 1.0), fringe, edge * 0.5), vec3(1.0), clamp(spine * facet * 0.6 + pen, 0.0, 1.0));
-            col = mix(col, fire, clamp(0.35 * facet * cov + 0.6 * glint, 0.0, 0.6));   // fire
-            a = clamp((lv * 1.3 + pen * 1.6 + glint * 1.8) * glowK, 0.0, 1.0);   // brighter (owner, 2026-12-04)
+            float wFill = cov * (0.16 + 0.12 * facet), wEdge = edge * 1.1, wTerr = terr * 0.45 + stri * 0.12, wSpine = spine * 0.7;
+            float wCore = (core + star) * 1.2 + pen * 1.6 + glint * 1.5;
+            float sum = wFill + wEdge + wTerr + wSpine + wCore + 1e-4;
+            col = (vec3(0.34, 0.42, 1.0) * wFill + vec3(0.72, 0.9, 1.0) * wEdge + vec3(0.5, 0.68, 1.0) * wTerr
+                    + vec3(0.82, 0.95, 1.0) * wSpine + vec3(0.92, 0.97, 1.0) * wCore) / sum;
+            a = clamp(sum * glowK, 0.0, 1.0);
         }
     } else if (effect == 20) {
         // ICE GLOW: a soft light with wisps of frost mist and a hot centre (added), instead of a flat round card.
