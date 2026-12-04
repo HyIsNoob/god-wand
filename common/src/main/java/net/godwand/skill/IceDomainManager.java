@@ -139,6 +139,7 @@ public final class IceDomainManager {
         boolean clustersPlaced;
         final List<IceDomainSequence.Spike> spikes;
         int spikesPlaced;
+        final java.util.List<GrowingSpike> spikesGrowing = new java.util.ArrayList<>();
         long diveReadyAt;
         /** The frost aura: held since auraSince (-1 when not), ready again at auraReadyAt; how many pulses each entity in it has taken. */
         long auraSince = -1L, auraReadyAt;
@@ -443,10 +444,17 @@ public final class IceDomainManager {
                         if (age < IceDomainSequence.waveArrival(p.dist(), task.radiusBlocks)) break;
                         Vec3 foot = IceFrost.spikeFoot(world, task.castSite, p);
                         if (foot != null) {
-                            IceFrost.spike(world, foot, p);
+                            task.spikesGrowing.add(new GrowingSpike(foot, p, age));
                             impale(task, foot, p);
                         }
                         task.spikesPlaced++;
+                    }
+                    // The blocks grow out over a few ticks with the thrust the client shows (IceDomainDraw.emitSpikes).
+                    for (var gi = task.spikesGrowing.iterator(); gi.hasNext();) {
+                        GrowingSpike gs = gi.next();
+                        double t = age - gs.start();
+                        IceFrost.spike(world, gs.foot(), gs.spike(), thrust(t / 4.0), thrust((t - 1.5) / 4.0), thrust((t - 2.5) / 4.0));
+                        if (t >= 7) gi.remove();
                     }
                 }
                 if (age >= IceDomainSequence.WAVE_START && age <= IceDomainSequence.WAVE_END + 2) {
@@ -528,6 +536,15 @@ public final class IceDomainManager {
     }
 
     /** What stands at a spike's foot is struck and carried up onto it, held frozen high on its length. */
+    /** A spike of the spread whose blocks are still growing out (from {@code start}, cutscene ticks). */
+    record GrowingSpike(Vec3 foot, IceDomainSequence.Spike spike, long start) {}
+
+    /** How far out a spike has thrust, 0..1, at {@code u} of its four ticks (ease-out). */
+    static double thrust(double u) {
+        u = Math.max(0.0, Math.min(1.0, u));
+        return 1.0 - Math.pow(1.0 - u, 3);
+    }
+
     private static void impale(Task task, Vec3 foot, IceDomainSequence.Spike p) {
         var source = task.world.damageSources().indirectMagic(task.caster, task.caster);
         float damage = GodWandConfig.SERVER.iceDiveDamage * GodWandConfig.SERVER.damageMultiplier;

@@ -417,12 +417,14 @@ final class IceDomainDraw {
             // Thrust out in four ticks with a small overshoot.
             double u = clamp01(t / 4.0), shoot = 1.0 - Math.pow(1.0 - u, 3) + 0.06 * Math.sin(Math.PI * u);
             Vec3 foot = new Vec3(x, gy[1], z);
-            crystalSpike(c.eye, foot.subtract(dir), dir, p.radius() + 0.2, (len + 1.0) * shoot, 80 + i % 8, i * 0.7);
+            // The server grows the spike in real ice blocks (owner, 2026-12-04: in-game blocks, not a drawn crystal); drawn only where it has
+            // none (terrain damage off).
+            if (!iceAt(foot.add(dir.scale(1.5)))) crystalSpike(c.eye, foot.subtract(dir), dir, p.radius() + 0.2, (len + 1.0) * shoot, 80 + i % 8, i * 0.7);
             for (int k = 0; k < 2; k++) {
                 double u2 = clamp01((t - 1.5 - k) / 4.0), sh2 = 1.0 - Math.pow(1.0 - u2, 3);
                 Vec3 d2 = dir.add(side.scale(k == 0 ? 0.42 : -0.38)).add(0, -0.12, 0).normalize();
                 Vec3 f2 = new Vec3(x, gy[0], z).add(side.scale((k == 0 ? 1 : -1) * p.radius() * 0.9)).subtract(d2);
-                crystalSpike(c.eye, f2, d2, p.radius() * (0.5 + 0.12 * k), (p.length() * (0.45 + 0.12 * k) + 1.0) * sh2, 88 + (i + k) % 8, i + k * 2.1);
+                if (!iceAt(f2.add(d2.scale(1.5)))) crystalSpike(c.eye, f2, d2, p.radius() * (0.5 + 0.12 * k), (p.length() * (0.45 + 0.12 * k) + 1.0) * sh2, 88 + (i + k) % 8, i + k * 2.1);
             }
             Vec3 ground = new Vec3(x, gy[0] + 0.5, z);
             if (t < 8 && c.glow()) {
@@ -447,6 +449,16 @@ final class IceDomainDraw {
             double gl = (age * 0.02 + hash01(i, 357)) % 1.0;
             if (c.glow() && gl < 0.12 && u >= 1.0) GateDraw.sprite(c, foot.add(dir.scale(len * (0.3 + 5.0 * gl))), 1.2, Math.sin(Math.PI * gl / 0.12) * 0.9, WHITE, GateAtlas.STAR, i);
         }
+    }
+
+    /** Whether the client's world has ice (any of the spike's three kinds) at {@code p}; false outside a running client. */
+    private static boolean iceAt(Vec3 p) {
+        if (FX == null) return false;
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level == null) return false;
+        var st = level.getBlockState(net.minecraft.core.BlockPos.containing(p));
+        return st.is(net.minecraft.world.level.block.Blocks.ICE) || st.is(net.minecraft.world.level.block.Blocks.PACKED_ICE)
+                || st.is(net.minecraft.world.level.block.Blocks.BLUE_ICE);
     }
 
     /** A cut-crystal spike from {@code base} along {@code dir}: six faces swelling a little, then narrowing to a sharp point, every face flat lit. */

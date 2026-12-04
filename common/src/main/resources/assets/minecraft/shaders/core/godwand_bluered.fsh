@@ -621,12 +621,12 @@ void main() {
         float bubble = step(0.93, bh) * smoothstep(0.22, 0.08, length(bf));
         float glint = step(0.986, bh) * exp(-dot(bf, bf) * 30.0) * (0.5 + 0.5 * sin(VfxTime * (2.0 + 5.0 * bh) + bh * 50.0));
         float sheen = safePow(0.5 + 0.5 * sin(6.2831853 * (p.x + p.y) - VfxTime * 0.35), 10.0);
-        col = tint * (0.14 + 0.26 * dpt);
+        col = tint * (0.34 + 0.34 * dpt);   // (owner, 2026-12-04: the floor was murky and too dark) brighter, clearer ice
         col = mix(col, tint * 0.8 + vec3(0.03, 0.06, 0.1), deep * 0.35);
-        float milk = clamp(crack * 0.75 + fine * 0.3 + smoothstep(0.66, 0.9, frost) * (0.08 + 0.2 * deep), 0.0, 1.0);
+        float milk = clamp(crack * 0.6 + fine * 0.2 + smoothstep(0.72, 0.92, frost) * (0.05 + 0.1 * deep), 0.0, 1.0);
         col = mix(col, vec3(0.7, 0.86, 1.0), milk);
         col += vec3(0.6, 0.8, 1.0) * bubble * 0.3 + vec3(1.0) * glint * 1.6 + tint * sheen * 0.14;
-        a = clamp(0.92 + 0.08 * crack, 0.0, 1.0);
+        a = clamp(0.62 + 0.25 * crack + 0.1 * milk, 0.0, 1.0);   // see-through: the snow and ice blocks beneath light it from below
     } else if (effect == 22) {
         // SNOWFLAKE (Ice Domain). One sheet over the flake on the ground, its shape drawn per pixel. (owner, 2026-12-04: the flake read as
         // geometry, worked out by an algorithm - it has to be crystal.) So nothing in it is ruled: no two arms alike (each its own length,

@@ -436,14 +436,38 @@ public final class IceFrost {
      * way. Permanent, like the clusters, and like them only when terrain damage is on.
      */
     public static void spike(ServerLevel level, net.minecraft.world.phys.Vec3 foot, IceDomainSequence.Spike s) {
+        spike(level, foot, s, 1.0, 1.0, 1.0);
+    }
+
+    /**
+     * The spike grown to {@code upTo} (0..1) of its length, and its two smaller side spikes to {@code side0} and {@code side1}: called
+     * each tick while it thrusts out, so the blocks themselves grow (owner, 2026-12-04: the spikes are in-game blocks, nothing drawn on them).
+     */
+    public static void spike(ServerLevel level, net.minecraft.world.phys.Vec3 foot, IceDomainSequence.Spike s, double upTo, double side0, double side1) {
         if (level == null || !GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.iceTerrainDamage)) return;
         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(foot.x), (int) Math.floor(foot.z));
         double len = IceDomainSequence.spikeLength(s, top, (int) Math.floor(foot.y));
+        var dir = new net.minecraft.world.phys.Vec3(s.dirX(), s.dirY(), s.dirZ());
+        cone(level, foot, dir, s.radius(), len * upTo, len);
+        // The two smaller ones fanning out beside it, as IceDomainDraw.emitSpikes lays them out.
+        var side = new net.minecraft.world.phys.Vec3(-dir.z, 0, dir.x).normalize();
+        for (int k = 0; k < 2; k++) {
+            double up = k == 0 ? side0 : side1;
+            if (up <= 0.0) continue;
+            var d2 = dir.add(side.scale(k == 0 ? 0.42 : -0.38)).add(0, -0.12, 0).normalize();
+            var f2 = new net.minecraft.world.phys.Vec3(foot.x, top, foot.z).add(side.scale((k == 0 ? 1 : -1) * s.radius() * 0.9));
+            double len2 = s.length() * (0.45 + 0.12 * k) + 1.0;
+            cone(level, f2.subtract(d2), d2, s.radius() * (0.5 + 0.12 * k), len2 * up, len2);
+        }
+    }
+
+    /** A cone of ice from {@code foot} along {@code dir}, {@code full} long when grown, laid as far as {@code upTo}: blue at its heart low down, ice at its skin and point. */
+    private static void cone(ServerLevel level, net.minecraft.world.phys.Vec3 foot, net.minecraft.world.phys.Vec3 dir, double radius, double upTo, double full) {
         BlockState blueIce = Blocks.BLUE_ICE.defaultBlockState(), packedIce = Blocks.PACKED_ICE.defaultBlockState(), ice = Blocks.ICE.defaultBlockState();
         java.util.Set<BlockPos> done = new java.util.HashSet<>();
-        for (double t = -1.0; t <= len; t += 1.0) {
-            double f = Math.max(0.0, t) / len, rad = Math.max(0.45, s.radius() * (1.0 - f));
-            double cx = foot.x + s.dirX() * t, cy = foot.y + s.dirY() * t, cz = foot.z + s.dirZ() * t;
+        for (double t = -1.0; t <= upTo; t += 1.0) {
+            double f = Math.max(0.0, t) / full, rad = Math.max(0.45, radius * (1.0 - f));
+            double cx = foot.x + dir.x * t, cy = foot.y + dir.y * t, cz = foot.z + dir.z * t;
             int ir = (int) Math.ceil(rad);
             for (int dx = -ir; dx <= ir; dx++) for (int dy = -ir; dy <= ir; dy++) for (int dz = -ir; dz <= ir; dz++) {
                 double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -453,8 +477,9 @@ public final class IceFrost {
                 if (!level.isInWorldBounds(p) || level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) == null) continue;
                 if (SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
                 BlockState cur = level.getBlockState(p);
-                if (cur.hasBlockEntity() || cur.getDestroySpeed(level, p) < 0) continue;
-                level.setBlock(p, (f < 0.3 && d < rad * 0.55) ? blueIce : (f > 0.7 || d > rad * 0.72) ? ice : packedIce, FLAGS);
+                BlockState want = (f < 0.3 && d < rad * 0.55) ? blueIce : (f > 0.7 || d > rad * 0.72) ? ice : packedIce;
+                if (cur == want || cur.hasBlockEntity() || cur.getDestroySpeed(level, p) < 0) continue;
+                level.setBlock(p, want, FLAGS);
             }
         }
     }
