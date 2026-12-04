@@ -166,7 +166,7 @@ public final class IceDomainCinematic {
             }),
             // 2. High over the caster, rising and turning slowly while the snowflake draws itself into the ground, piece by piece.
             new Cut("S1 snowflake from above", SHOT_STARTS[1], SHOT_STARTS[2], 1.0, 0, (g, u, t) -> {
-                double h = 44.0 + 20.0 * u;
+                double h = 24.0 + 34.0 * u;   // starts lower, rising as the flake opens (owner, 2026-12-04)
                 Vec3 off = heading(g, 0.6 + 0.5 * u).scale(1.5 + 0.03 * h);
                 return lookAt(g.a().add(off).add(0, h, 0), g.a());
             }),

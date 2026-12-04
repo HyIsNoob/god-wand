@@ -771,9 +771,11 @@ final class IceDomainDraw {
             double h = hash01(i, 421), rr = 16.0 + (R - 16.0) * Math.sqrt(h);
             int arm = i % 4;
             double ang = arm * TAU / 4 + Math.log(rr / 16.0) * 1.7 + (hash01(i, 428) - 0.5) * 0.45 + vortexSpin(age) * Math.pow(16.0 / rr, 0.6);
-            Vec3 p = ctr.add(Math.cos(ang) * rr, (hash01(i, 422) - 0.5) * 10.0, Math.sin(ang) * rr);
+            // (owner, 2026-12-04) the bud drinks the sky too: the clouds wound in and down onto it; the bloom throws them back out.
+            double reach = cloudReach(age - 8.0 * hash01(i, 429)), pull = clamp01((1.0 - reach) / 0.8);
+            Vec3 p = ctr.add(Math.cos(ang) * rr * reach, (hash01(i, 422) - 0.5) * 10.0 - pull * (DECK_HEIGHT - COLUMN_HEIGHT - 6.0), Math.sin(ang) * rr * reach);
             if (p.distanceToSqr(c.eye) > 260 * 260) continue;
-            double size = 18.0 + 14.0 * hash01(i, 423);
+            double size = (18.0 + 14.0 * hash01(i, 423)) * (1.0 - 0.45 * pull);
             double near = 1.0 - rr / R;
             for (int k = 0; k < 2; k++) {
                 Vec3 q = p.add((hash01(i * 3 + k, 424) - 0.5) * size, (hash01(i * 3 + k, 425) - 0.5) * size * 0.35, (hash01(i * 3 + k, 426) - 0.5) * size);
@@ -795,7 +797,7 @@ final class IceDomainDraw {
             for (int arm = 0; arm < 4; arm++) {
                 Vec3 prev = null;
                 for (int q = 0; q <= 24; q++) {
-                    double rr = 8.0 + (R * 0.8 - 8.0) * q / 24.0;
+                    double rr = (8.0 + (R * 0.8 - 8.0) * q / 24.0) * Math.max(0.3, cloudReach(age));
                     double ang = arm * TAU / 4 + Math.log(rr / 16.0) * 1.7 + vortexSpin(age) * Math.pow(16.0 / rr, 0.6);
                     Vec3 p = ctr.add(Math.cos(ang) * rr, -5.0 + q * 0.15, Math.sin(ang) * rr);
                     if (prev != null && p.distanceToSqr(c.eye) < 260 * 260) {
@@ -836,6 +838,16 @@ final class IceDomainDraw {
                 }
             }
         }
+    }
+
+    /**
+     * How far out the storm deck's clouds are at cutscene tick {@code age} (1 = where they sit): drawn in toward the bud while it drains
+     * the world, flung far out by the bloom, settling back.
+     */
+    static double cloudReach(double age) {
+        if (age < CROWN_BURST) return 1.0 - 0.8 * smooth((age - DRAIN_START) / (double) (CROWN_BURST - DRAIN_START));
+        double b = age - CROWN_BURST;
+        return 0.2 + 1.6 * easeOut(b / 10.0) - 0.8 * smooth((b - 10.0) / 110.0);
     }
 
     /** How far the vortex has turned at its eye by cutscene tick {@code age}: slow, and winding up while the lily drains the world. */
@@ -1160,19 +1172,20 @@ final class IceDomainDraw {
             double bloom = easeOut((age - CROWN_BURST - 4.0 - 8.0 * k) / 24.0) * stand;
             if (bloom <= 0.02) continue;
             double az = k * TAU / 3 + 0.9 + 0.3 * hash01(k, 301);
-            Vec3 foot = new Vec3(site.x + Math.cos(az) * 2.5, groundY(g, site.x + Math.cos(az) * 2.5, site.z + Math.sin(az) * 2.5, site.y), site.z + Math.sin(az) * 2.5);
-            double tall = (10.0 + 6.0 * k) * (0.4 + 0.6 * bloom);
+            double big = k == 0 ? 1.0 : k == 1 ? 1.8 : 3.0, out = 2.5 * (0.6 + 0.4 * big);
+            Vec3 foot = new Vec3(site.x + Math.cos(az) * out, groundY(g, site.x + Math.cos(az) * out, site.z + Math.sin(az) * out, site.y), site.z + Math.sin(az) * out);
+            double tall = 10.0 * big * (0.4 + 0.6 * bloom);
             Vec3 lean = new Vec3(Math.cos(az) * 0.55, 1.0, Math.sin(az) * 0.55).normalize();
             Vec3 heart = foot.add(lean.scale(tall));
-            double len = (13.0 + 3.0 * k) * bloom;
-            limb(c, foot, heart, 0.7, 0.45, 0.8);
+            double len = 13.0 * big * bloom;
+            limb(c, foot, heart, 0.7 * big, 0.45 * big, 0.8);
             Frame f = Frame.of(lean.add(0, 0.4, 0).normalize());
             for (int p = 0; p < 6; p++) {
                 boolean outer = p % 2 == 0;
                 double pl = len * (outer ? 1.0 : 0.86);
                 petal(heart, f, p * TAU / 6 + hash01(k, 304) * 2.0, pl, pl * (outer ? 0.2 : 0.23), bloom * (outer ? 1.0 : 0.86), 1.0, 0.9, 0.9, 60 + k * 6 + p, 8, 2);
             }
-            if (c.glow() && FX != null) FX.sprite(heart, len * 0.7, IceFx.GLOW, 300 + k, CRYS_PALE, 0.25 * bloom);
+            if (c.glow() && FX != null) FX.sprite(heart, len * 0.7, IceFx.GLOW, 300 + k, CRYS_PALE, 0.25 * bloom / Math.sqrt(big));
         }
         // The flower: a closed bud while the stem rises, bursting open at CROWN_BURST, swaying very slowly once in bloom.
         double b = age - CROWN_BURST;
