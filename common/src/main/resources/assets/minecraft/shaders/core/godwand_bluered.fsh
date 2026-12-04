@@ -119,11 +119,17 @@ float flakeProfile(float u) {
 
 // Keeps the blade from o along dir (len long, widest hw) where P lies deeper inside it than in anything so far: the depth (to its edge),
 // the height across it (1 on the spine, 0 at the edge) and the normal of the facet P is on.
+// A dendrite: rising from its root, then thinning steadily to a fine point (no spear head - that read as a drawn arrow).
+float flakeTaper(float u) {
+    if (u < 0.0 || u > 1.0) return -1.0;
+    return u < 0.08 ? u / 0.08 : safePow(1.0 - (u - 0.08) / 0.92, 0.6);
+}
+
 void flakeBlade(vec2 P, vec2 o, vec2 dir, float len, float hw, inout float best, inout float hgt, inout vec2 nrm) {
     if (len < 0.004) return;
     vec2 d = P - o;
     float x = dot(d, dir), y = dot(d, vec2(-dir.y, dir.x));
-    float w = hw * flakeProfile(x / len);
+    float w = hw > 0.0 ? hw * flakeProfile(x / len) : -hw * flakeTaper(x / len);
     float depth = w - abs(y);
     if (depth > best) {
         best = depth;
@@ -622,82 +628,93 @@ void main() {
         col += vec3(0.6, 0.8, 1.0) * bubble * 0.3 + vec3(1.0) * glint * 1.6 + tint * sheen * 0.14;
         a = clamp(0.92 + 0.08 * crack, 0.0, 1.0);
     } else if (effect == 22) {
-        // SNOWFLAKE (Ice Domain; owner, 2026-12-04: the flake laid out of flat pieces read as a png; ref: a cut crystal flake). One sheet over
-        // the flake on the ground, its shape drawn per pixel in six fold symmetry: long blades with a raised spine, a lit and a shaded facet
-        // either side of it and a spear head, side branches with arrow heads, needle lances, short blades between, a stepped hexagonal
-        // heart with engraved lines; clear ice inside, bright cut edges, glints. Tint r = how far it is drawn (ticks / 64), g = its glow;
-        // an odd seed is the light pass. Units: 1 = the flake's radius.
+        // SNOWFLAKE (Ice Domain). One sheet over the flake on the ground, its shape drawn per pixel. (owner, 2026-12-04: the flake read as
+        // geometry, worked out by an algorithm - it has to be crystal.) So nothing in it is ruled: no two arms alike (each its own length,
+        // width and lean), dendrites crowding along each arm like frost ferns, their sizes uneven, left and right differing; chipped wavering
+        // edges; fracture planes running through the whole flake across its symmetry; clear in the middle of each blade and bright at its
+        // cut edges like glass, a pale spine, cloudy depth, a violet and cyan fringe where the light splits. Tint r = how far it is drawn
+        // (ticks / 64), g = its glow; an odd seed is the light pass. Units: 1 = the flake's radius.
         bool lit = mod(seed, 2.0) > 0.5;
         float T = vertexColor.r * 64.0, glowK = vertexColor.g;
-        vec2 v = q * 1.1;
+        vec2 v0 = q * 1.1;
+        if (length(v0) > 1.1) discard;
+        vec2 v = v0 + 0.014 * vec2(noise(vec3(v0 * 16.0, 1.0)) - 0.5, noise(vec3(v0 * 16.0, 2.0)) - 0.5);   // chipped, wavering edges
         float r = length(v);
-        if (r > 1.1) discard;
         float ang = atan(v.y, v.x);
         float sect = floor((ang + 0.5235988) / 1.0471976);
         float ua = ang - sect * 1.0471976;
         float sd = ua >= 0.0 ? 1.0 : -1.0;
-        vec2 w = r * vec2(cos(ua), abs(sin(ua)));       // folded onto one blade: x along it, y off it
         float kb = mod(sect + 6.0, 6.0), ks = sd > 0.0 ? kb : mod(kb + 5.0, 6.0);
+        float lean = (hash(vec3(kb, 3.0, 9.0)) - 0.5) * 0.06;          // each arm leans a little off true
+        ua -= lean;
+        vec2 w = r * vec2(cos(ua), abs(sin(ua)));                         // folded onto one arm: x along it, y off it
+        float side = kb * 2.0 + (ua >= 0.0 ? 1.0 : 0.0);                  // this arm's left or right, for uneven dendrites
+        float armL = 0.84 + 0.2 * hash(vec3(kb, 4.0, 9.0)), armW = 0.8 + 0.4 * hash(vec3(kb, 5.0, 9.0));
         float best = -0.05, hgt = 0.0;
         vec2 nrm = vec2(0.0);
-        // The heart: a hexagonal plate, corners on the blades, a smaller one stepped up on it.
+        // The heart: an uneven hexagonal plate.
         float hp = flakeEase(T / 8.0);
         float hd = dot(w, vec2(0.8660254, 0.5)) / 0.8660254;
-        float plate = 0.27 * hp - hd;
-        if (plate > best) { best = plate; hgt = clamp(plate / 0.27, 0.0, 1.0); nrm = vec2(0.8660254, 0.5); }
-        // The six long blades one after another, each branch sprouting as its blade's tip passes it.
+        float plate = (0.2 + 0.03 * hash(vec3(kb, 6.0, 9.0))) * hp - hd + 0.012 * (fbm2(vec3(v * 10.0, 4.0)) - 0.5);
+        if (plate > best) { best = plate; hgt = clamp(plate / 0.2, 0.0, 1.0); nrm = vec2(0.8660254, 0.5); }
+        // The arm, then dendrites crowding along it as its tip passes, biggest midway, uneven and different either side.
         float ra = (T - 6.0 - 3.0 * kb) / 18.0, pa = flakeEase(ra);
-        flakeBlade(w, vec2(0.1, 0.0), vec2(1.0, 0.0), 0.9 * pa, 0.075, best, hgt, nrm);
-        for (int j = 0; j < 3; j++) {
-            float bx = j == 0 ? 0.3 : (j == 1 ? 0.5 : 0.68), bl = j == 0 ? 0.17 : (j == 1 ? 0.15 : 0.12);
-            flakeBlade(w, vec2(bx, 0.0), vec2(0.5, 0.8660254), bl * flakeEase((ra - bx * 0.8) / 0.3), 0.032, best, hgt, nrm);
+        flakeBlade(w, vec2(0.08, 0.0), vec2(1.0, 0.0), 0.92 * armL * pa, 0.055 * armW, best, hgt, nrm);
+        for (int j = 0; j < 9; j++) {
+            float fj = float(j), hj = hash(vec3(side, fj, 11.0));
+            float bx = (0.17 + fj * 0.085 + 0.03 * (hj - 0.5)) * armL;
+            float env = sin(3.1415927 * clamp((bx / armL - 0.1) / 0.85, 0.0, 1.0));
+            float bl = (0.03 + 0.17 * env) * (0.55 + 0.7 * hash(vec3(side, fj, 12.0)));
+            float ba = 1.0472 + 0.18 * (hash(vec3(side, fj, 13.0)) - 0.5);
+            flakeBlade(w, vec2(bx, 0.0), vec2(cos(ba), sin(ba)), bl * flakeEase((ra - bx * 0.85) / 0.22), -(0.022 + 0.012 * hj), best, hgt, nrm);
         }
-        // Needle lances flanking every blade, reaching past its tip; then the short blades between.
+        // A needle on some arms only; then the short arms between, with a few dendrites of their own.
         float rl = (T - 16.0 - 3.0 * kb) / 20.0, pl = flakeEase(rl);
-        vec2 ld = vec2(0.9855, 0.1692);
-        flakeBlade(w, ld * 0.2, ld, 0.88 * pl, 0.013, best, hgt, nrm);
+        vec2 ld = vec2(cos(0.16 + 0.06 * hash(vec3(side, 1.0, 14.0))), sin(0.16 + 0.06 * hash(vec3(side, 1.0, 14.0))));
+        if (hash(vec3(side, 2.0, 14.0)) > 0.45) flakeBlade(w, ld * 0.22, ld, (0.6 + 0.3 * hash(vec3(side, 3.0, 14.0))) * pl, -0.012, best, hgt, nrm);
         float rs = (T - 26.0 - 3.0 * ks) / 14.0, ps = flakeEase(rs);
-        vec2 sdir = vec2(0.8660254, 0.5);
-        flakeBlade(w, sdir * 0.12, sdir, 0.46 * ps, 0.055, best, hgt, nrm);
+        float sL = 0.36 + 0.16 * hash(vec3(ks, 7.0, 9.0));
+        vec2 sdir = vec2(0.8660254, 0.5), sn2 = vec2(-0.5, 0.8660254);
+        flakeBlade(w, sdir * 0.1, sdir, sL * ps, 0.04, best, hgt, nrm);
+        for (int j = 0; j < 3; j++) {
+            float fj = float(j), bx = 0.2 + fj * 0.09;
+            float bl = (0.04 + 0.07 * hash(vec3(side, fj, 15.0))) * (1.0 - fj * 0.2);
+            vec2 bd = sdir * 0.5 - sn2 * 0.8660254;                       // 60 degrees off the short arm, toward this arm's side
+            flakeBlade(w, sdir * bx, bd, bl * flakeEase((rs - bx / sL * 0.85) / 0.3), -0.018, best, hgt, nrm);
+        }
 
         float aa = fwidth(r) * 1.2 + 0.0015;
         float cov = smoothstep(-aa, aa, best);
         vec2 n = vec2(nrm.x, nrm.y * sd);
-        float cs = cos(sect * 1.0471976), sn = sin(sect * 1.0471976);
+        float cs = cos(sect * 1.0471976 + lean * sd), sn = sin(sect * 1.0471976 + lean * sd);
         n = vec2(cs * n.x - sn * n.y, sn * n.x + cs * n.y);
-        float f = dot(n, vec2(0.6967, 0.7174));          // light from one side: one facet of each blade lit, the other in shade
+        float f = dot(n, vec2(0.6967, 0.7174));
         float facet = 0.5 + 0.5 * f;
-        float edge = cov * exp(-max(best, 0.0) / 0.006);
-        float spine = cov * smoothstep(0.78, 0.97, hgt);
-        float gl = abs(fract(hd / 0.034 + 0.5) - 0.5) * 0.034;
-        float engrave = cov * exp(-sq(gl / 0.0022)) * step(hd, 0.27 * hp);
-        float step2 = cov * exp(-sq((0.16 * hp - hd) / 0.004));
-        // Engraved hexagonal frames, corners between the blades, traced round.
-        float around = (ang + 3.1415927) / 6.2831853, hd2 = w.x / 0.8660254, frames = 0.0;
-        for (int i = 0; i < 2; i++) {
-            float fr = i == 0 ? 0.36 : 0.58, drawn = clamp((T - 34.0 - 5.0 * float(i)) / 9.0, 0.0, 1.0);
-            frames += exp(-sq((hd2 - fr) / 0.004)) * step(around, drawn);
-        }
+        float edge = cov * exp(-max(best, 0.0) / 0.005);
+        float spine = cov * smoothstep(0.8, 0.98, hgt);
+        float inner = cov * exp(-sq((hgt - 0.42) / 0.07));               // the second reflection inside the bevel
+        vec2 c1 = vorP(p, 7.0, 3.0), c2 = vorP(p, 19.0, 8.0);
+        float fracture = cov * (exp(-sq((c1.y - c1.x) / 0.025)) * 0.8 + exp(-sq((c2.y - c2.x) / 0.03)) * 0.35);
+        float cloud = fbm2(vec3(v * 7.0, 6.0));
         if (!lit) {
             if (cov <= 0.002) discard;
-            float n1 = fbm2(vec3(v * 9.0, 3.0));
-            float streak = noise(vec3(w.x * 7.0, w.y * 70.0, 1.0));
-            col = mix(vec3(0.04, 0.14, 0.34), vec3(0.55, 0.8, 1.0), clamp(0.12 + 0.62 * facet + 0.22 * hgt * facet, 0.0, 1.0));
-            col *= 0.78 + 0.35 * n1 + 0.16 * streak;
-            col = mix(col, vec3(0.86, 0.95, 1.0), clamp(edge * 0.8 + spine * facet * 0.5 + engrave * 0.35 + step2 * 0.5, 0.0, 1.0));
-            a = cov * clamp(0.42 + 0.36 * facet + 0.3 * edge + 0.12 * n1, 0.0, 0.95);
+            vec3 deep = vec3(0.32, 0.56, 0.82), pale = vec3(0.84, 0.95, 1.0);   // pale ice blue (owner, 2026-12-04)
+            col = mix(deep, pale, clamp(0.08 + 0.55 * facet * (0.5 + 0.5 * hgt) + 0.3 * cloud * cloud, 0.0, 1.0));
+            col = mix(col, vec3(0.8, 0.93, 1.0), clamp(edge * 0.7 + spine * facet * 0.45 + inner * facet * 0.25 + fracture * 0.4, 0.0, 1.0));
+            // Clear in the middle of the blade, solid towards its cut edges, clouded where it is frosted inside.
+            a = cov * clamp(0.08 + 0.18 * (1.0 - hgt) + 0.16 * facet + 0.35 * edge + 0.16 * cloud + 0.15 * fracture, 0.0, 0.8);   // clearer (owner)
         } else {
-            // The light: cut edges, the lit spines, light caught inside, glints, and the bright pen at each line still being drawn.
-            vec2 gg = v * 60.0, gc = floor(gg), gf = fract(gg) - 0.5;
+            vec2 gg = v0 * 55.0, gc = floor(gg), gf = fract(gg) - 0.5;
             float gh = hash(vec3(gc, 7.0));
-            float glint = cov * step(0.94, gh) * exp(-dot(gf, gf) * 26.0) * (0.5 + 0.5 * sin(VfxTime * (2.0 + 4.0 * gh) + gh * 40.0));
+            float glint = cov * step(0.95, gh) * exp(-dot(gf, gf) * 26.0) * (0.5 + 0.5 * sin(VfxTime * (2.0 + 4.0 * gh) + gh * 40.0));
             float pen = 0.0;
-            vec2 tp = vec2(0.1 + 0.9 * pa, 0.0), tl = ld * (0.2 + 0.88 * pl), ts = sdir * (0.12 + 0.46 * ps);
+            vec2 tp = vec2(0.08 + 0.92 * armL * pa, 0.0), ts = sdir * (0.1 + sL * ps);
             if (ra > 0.0 && ra < 1.0) pen += (1.0 - ra) * (exp(-dot(w - tp, w - tp) / 0.0005) + 0.25 * exp(-dot(w - tp, w - tp) / 0.006));
-            if (rl > 0.0 && rl < 1.0) pen += 0.6 * (1.0 - rl) * exp(-dot(w - tl, w - tl) / 0.0004);
             if (rs > 0.0 && rs < 1.0) pen += 0.8 * (1.0 - rs) * exp(-dot(w - ts, w - ts) / 0.0005);
-            float lv = edge * (0.3 + 0.7 * facet) + spine * facet * 0.55 + cov * 0.1 * facet + engrave * 0.3 + step2 * 0.6 + frames * 0.55;
-            col = mix(vec3(0.4, 0.75, 1.0), vec3(1.0), clamp(lv * 0.8 + pen, 0.0, 1.0));
+            float lv = edge * (0.4 + 0.8 * facet) + spine * facet * 0.6 + inner * facet * 0.35 + fracture * 0.4 + cov * (0.1 + 0.12 * cloud);
+            // Where the light splits at a cut edge: violet on one side of it, cyan on the other.
+            vec3 fringe = mix(vec3(0.55, 0.45, 1.0), vec3(0.4, 1.0, 0.95), smoothstep(-0.4, 0.4, f + 0.6 * (cloud - 0.5)));
+            col = mix(mix(vec3(0.66, 0.88, 1.0), fringe, edge * 0.5), vec3(1.0), clamp(spine * facet * 0.6 + pen, 0.0, 1.0));
             a = clamp((lv + pen * 1.6 + glint * 1.5) * glowK, 0.0, 1.0);
         }
     } else if (effect == 20) {

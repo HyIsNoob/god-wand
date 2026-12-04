@@ -256,18 +256,12 @@ final class IceDomainDraw {
         double R = FLAKE_RADIUS;
         if (R * grow > front) return; // the thaw front has passed the whole flake
         double flare = age < SHOT_STARTS[2] ? 1.0 : 0.22 + 0.78 * (1.0 - smooth((age - SHOT_STARTS[2] + 4) / 16.0));
-        frostDisc(c, g, site, R * 1.18 * grow, 0.4);
+        frostDisc(c, g, site, R * 1.18 * grow, 0.22);
         // (owner, 2026-12-04: the flake laid out of flat pieces still read as a png; ref: a cut crystal flake) drawn per pixel on one sheet
         // over the ground; the same order as before: the heart, the six blades one after another with their branches, the lances, the
         // short blades, the frames traced round.
         double T = age - FLAKE_START;
-        if (c.body()) flakeSheet(g, site, R, T, flare);
-        for (int k = 0; k < 6; k++) {
-            double a = k * Math.PI / 3.0, ra = (T - 6.0 - k * 3.0) / 18.0;
-            if (ra <= 0.0 || ra >= 1.0) continue;
-            double tipR = R * (0.1 + 0.9 * easeOut(ra));
-            pen(c, g, site.add(Math.cos(a) * tipR, 0, Math.sin(a) * tipR), 1.0 - ra, age + k);
-        }
+        if (c.body()) flakeSheet(g, site, R, T, flare); // the pens at the drawing tips are in the shader (each arm has its own length)
         // Cracks racing out past the flake.
         if (c.glow()) {
             double crackU = easeOut((age - FLAKE_START - 34) / 26.0);
@@ -328,15 +322,6 @@ final class IceDomainDraw {
                 FX.quad(true, pa, pb, pd, pe, IceFx.FLAKE, 0, tint, tint, tint, tint, 1.0, x0, x1, z0, z1);
             }
         }
-    }
-
-    /** The bright point at the end of a line of the snowflake as it is drawn. */
-    private static void pen(GateDraw.Ctx c, Ground g, Vec3 at, double k, double roll) {
-        if (!c.glow() || k <= 0.01) return;
-        Vec3 p = new Vec3(at.x, groundY(g, at.x, at.z, at.y) + 0.4, at.z);
-        GateDraw.halo(c, p, 2.4, 0.85 * k, WHITE);
-        GateDraw.halo(c, p, 6.0, 0.25 * k, ICE_CYAN);
-        GateDraw.sprite(c, p, 1.6, 0.9 * k, WHITE, GateAtlas.STAR, roll * 0.1);
     }
 
     // ---------------------------------------------------------------- 1b. the whirlwind of frost: round the caster, then round the lily
