@@ -182,7 +182,6 @@ public final class IceDomainManager {
         Slash(Vec3 origin, double fx, double fz, long start) {
             this.origin = origin; this.fx = fx; this.fz = fz; this.start = start;
             this.sheets = IceDomainSequence.slashSheets(origin.x, origin.z, fx, fz);
-            this.sheets.sort(java.util.Comparator.comparingDouble(IceDomainSequence.Spike::dist));
         }
     }
 
@@ -258,8 +257,8 @@ public final class IceDomainManager {
     }
 
     /**
-     * The world slash (design: an ice greatsword forms, one cut along the look 150 blocks long, a colossal wall of jagged ice sheets
-     * erupting along it): the aura gives way to the sword; the cut runs out from SLASH_CUT, striking what stands on its line.
+     * The world slash (owner, 2026-12-05: a flat cut, refs hslash-*): the aura gives way to a sword drawn up out of the ground; it is swung
+     * flat at SLASH_CUT and the cut runs out across a wide arc ahead, striking what stands in it, jagged ice bursting up behind it.
      */
     private static boolean slash(Task task, ServerPlayer player, long now) {
         if (now < task.slashReadyAt) return false;
@@ -277,7 +276,7 @@ public final class IceDomainManager {
         return true;
     }
 
-    /** One tick of a running slash: what the cut has reached since last tick is struck, its sheets thrust up, its rift carved. */
+    /** One tick of a running slash: what the cut has swept over since last tick is struck, and its ice thrust up. */
     private static boolean tickSlash(Task task, Slash sl, long now, long age) {
         double t = now - sl.start, front = IceDomainSequence.slashFront(t);
         if (front > sl.reached) {
@@ -285,20 +284,21 @@ public final class IceDomainManager {
             sl.reached = front;
             var source = task.world.damageSources().indirectMagic(task.caster, task.caster);
             float damage = GodWandConfig.SERVER.iceSlashDamage * GodWandConfig.SERVER.damageMultiplier;
-            Vec3 a = sl.origin.add(sl.fx * from, 0, sl.fz * from), b = sl.origin.add(sl.fx * to, 0, sl.fz * to);
-            double w = IceDomainSequence.SLASH_HALF_WIDTH;
             List<Integer> newlyFrozen = new ArrayList<>();
-            for (LivingEntity e : task.world.getEntitiesOfClass(LivingEntity.class, new AABB(a, b).inflate(w + 2, 14, w + 2),
+            AABB box = new AABB(sl.origin, sl.origin).inflate(to + 2, 0, to + 2)
+                    .expandTowards(0, IceDomainSequence.SLASH_ABOVE, 0).expandTowards(0, -IceDomainSequence.SLASH_BELOW, 0);
+            for (LivingEntity e : task.world.getEntitiesOfClass(LivingEntity.class, box,
                     e -> eligible(e, task.caster) && !sl.struck.contains(e.getId()))) {
-                double rx = e.getX() - sl.origin.x, rz = e.getZ() - sl.origin.z, along = rx * sl.fx + rz * sl.fz;
-                if (along < from - 1 || along > to + 1 || Math.abs(rx * -sl.fz + rz * sl.fx) > w + e.getBbWidth() * 0.5) continue;
+                double rx = e.getX() - sl.origin.x, rz = e.getZ() - sl.origin.z, r = Math.hypot(rx, rz), pad = e.getBbWidth() * 0.5;
+                if (r < from - 1 - pad || r > to + 1 + pad) continue;
+                double th = Math.atan2(rx * -sl.fz + rz * sl.fx, rx * sl.fx + rz * sl.fz);
+                if (Math.abs(th) > IceDomainSequence.SLASH_ARC + (r < 1e-3 ? Math.PI : Math.atan(pad / r))) continue;
                 sl.struck.add(e.getId());
                 // A creature already frozen shatters at the blow (onHurt); the rest are cut, then frozen where they stand.
                 SpellDamage.hurt(e, source, damage);
                 if (e.isAlive() && !e.isRemoved() && freezeEntity(e, task)) newlyFrozen.add(e.getId());
             }
             broadcastFrozen(task, newlyFrozen);
-            IceFrost.rift(task.world, a, b, 1.5, 5);
         }
         while (sl.sheetsPlaced < sl.sheets.size() && sl.sheets.get(sl.sheetsPlaced).dist() <= front) {
             var p = sl.sheets.get(sl.sheetsPlaced++);

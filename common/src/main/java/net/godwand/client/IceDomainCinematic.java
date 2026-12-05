@@ -600,8 +600,9 @@ public final class IceDomainCinematic {
             double prev = IceDomainSequence.slashFront(t - 1), cur = IceDomainSequence.slashFront(t);
             if (cur > prev) {
                 Vec3 rel = client.player.position().subtract(sl.origin());
-                double along = rel.x * sl.fx() + rel.z * sl.fz(), lat = Math.abs(rel.x * -sl.fz() + rel.z * sl.fx());
-                if (along >= prev - 20 && along <= cur + 20 && lat < 40) GodWandCinematicEngine.addTrauma((float) (0.5 * (1.0 - lat / 40.0)), 10);
+                double r = Math.hypot(rel.x, rel.z), th = Math.atan2(rel.x * -sl.fz() + rel.z * sl.fx(), rel.x * sl.fx() + rel.z * sl.fz());
+                double off = Math.max(0.0, Math.abs(th) - IceDomainSequence.SLASH_ARC) * r;   // how far outside the arc, along its rim
+                if (r >= prev - 20 && r <= cur + 20 && off < 30) GodWandCinematicEngine.addTrauma((float) (0.5 * (1.0 - off / 30.0)), 10);
             }
         }
         SLASHES.removeIf(sl -> now - sl.startedAt() > IceDomainSequence.SLASH_END + 5);
@@ -706,40 +707,47 @@ public final class IceDomainCinematic {
                 Mth.rotLerp((float) w, vanillaYaw, shot.yaw()), Mth.lerp((float) w, vanillaPitch, shot.pitch()));
     }
 
-    // ---- The world slash's shot (design): close beside the caster as the sword forms, then thrown back and up behind them as the cut
-    // runs out, looking down its length to the horizon; an impact frame on the swing; about two seconds, then control returns.
+    // ---- The world slash's shots (owner, 2026-12-05, refs hslash-*): close and low on the sword drawn up out of the ground, the face over
+    // the readied blade, an impact frame on the swing, then low behind the caster as the cut runs out across the frame; then control returns.
     private static Slash slashMine;
     private static boolean slashCam;
     private static double slashWeight;
 
-    /** The side of the caster (+1 / -1) and how far out (1 = as written, less to stay clear) this slash's shot is taken from. */
+    /** The side of the caster (+1 / -1) and how far out (1 = as written, less to stay clear) this slash's shots are taken from. */
     private static long slashPickFor = Long.MIN_VALUE;
-    private static double slashSide = 1.0, slashReach = 1.0;
+    private static double slashSide = 1.0, slashReach = 1.0, slashPullSide = 1.0, slashPullReach = 1.0;
 
     /**
-     * The slash shot {@code t} ticks in, for a cut from {@code o} heading {@code fw} (unit, flat), from {@code sideSign} of the caster,
-     * its distances scaled by {@code reach}.
+     * The slash shot {@code t} ticks in, for a cut from {@code o} heading {@code fw} (unit, flat), from {@code sideSign} of the caster
+     * (+1 their right), its distances scaled by {@code reach} (owner, 2026-12-05, refs hslash-*).
      */
     static AtomicCinematic.Pose slashShot(Vec3 o, Vec3 fw, double t, double sideSign, double reach) {
         Vec3 side = new Vec3(-fw.z, 0, fw.x).scale(sideSign);
         double cut = IceDomainSequence.SLASH_CUT;
-        if (t < cut) {
-            // (owner, 2026-12-05: clearer) the draw from low in front and to the side, looking up past the caster at the sword rising
-            // against the sky (not across the domain's spikes), orbiting slowly round toward their sword arm.
-            double u = t / cut, a = Math.toRadians(35.0 + 25.0 * u);
-            Vec3 pos = o.add(fw.scale(Math.cos(a) * 3.0 * reach)).add(side.scale(Math.sin(a) * 3.0 * reach)).add(0, 0.6 + 0.2 * u, 0);
-            return lookAt(pos, o.add(0, 1.5 + 0.5 * u, 0));
+        if (t < 14) {
+            // Close and low on the ground before the caster, craning up after the hilt as the sword is drawn up out of the earth.
+            double u = t / 14.0;
+            Vec3 hilt = IceDomainDraw.slashBlade(o, fw, t)[0];
+            Vec3 pos = o.add(fw.scale((2.7 - 0.3 * u) * reach)).add(side.scale((1.5 - 0.2 * u) * reach)).add(0, 0.8 + 0.8 * u, 0);
+            return lookAt(pos, hilt.lerp(o.add(0, 1.5, 0), 0.25 * u));
         }
-        // Thrown high and back on the swing, the caster a small figure at the foot of the frame, easing into a drift that never stops,
-        // looking down onto the cut so the wall of ice stands out against the ground, not lost in the domain's spikes on the horizon.
-        double k = t - cut, e = 1.0 - Math.exp(-k / 5.0);
-        Vec3 pos = o.subtract(fw.scale(7.0 + 9.0 * e + 0.15 * k)).add(side.scale(3.0 + 3.0 * e)).add(0, 10.0 + 14.0 * e + 0.12 * k, 0);
-        return lookAt(pos, o.add(fw.scale(22.0 + 33.0 * e)));
+        if (t < cut) {
+            // The readied blade held low across them in the foreground, the caster's face over it (ref hslash-1), pushing slowly in.
+            double u = (t - 14.0) / (cut - 14.0);
+            Vec3 pos = o.add(fw.scale((2.4 - 0.4 * u) * reach)).add(side.scale(0.3 * reach)).add(0, 1.0, 0);
+            return lookAt(pos, o.add(0, 1.45, 0).add(fw.scale(0.3)));
+        }
+        // Thrown back on the swing, low behind the caster, a small figure at the foot of the frame with the cut running out across it,
+        // easing into a drift that never stops.
+        double k = t - cut, e = 1.0 - Math.exp(-k / 4.0);
+        Vec3 pos = o.subtract(fw.scale((4.5 + 4.5 * e + 0.12 * k) * reach)).add(side.scale((1.2 + 0.8 * e) * reach))
+                .add(0, 1.4 + 1.6 * e + 0.04 * k, 0);
+        return lookAt(pos, o.add(fw.scale(30.0)).add(0, 4.0 + 2.0 * e, 0));
     }
 
     /** How much of the slash shot shows {@code t} ticks in: in over 3 ticks, held, back to the player's view over the last 8. */
     static double slashShotWeight(double t) {
-        double end = IceDomainSequence.SLASH_CUT + 28.0;
+        double end = IceDomainSequence.SLASH_CUT + 30.0;
         return Mth.clamp(Math.min(t / 3.0, (end - t) / 8.0), 0.0, 1.0);
     }
 
@@ -753,27 +761,31 @@ public final class IceDomainCinematic {
     }
 
     /**
-     * Chooses once per slash where its shot is taken from (owner, 2026-12-05: the domain is thick with ice spikes and the shot kept ending up
-     * inside them): the side and distance whose whole path sees the caster, the nearer side first.
+     * Chooses once per slash where its shots are taken from (owner, 2026-12-05: the domain is thick with ice spikes and the shot kept ending
+     * up inside them): for the close shots and for the pull-back apart, the side and distance whose whole path sees the caster.
      */
     private static void pickSlashShot(Slash sl) {
         if (slashPickFor == sl.startedAt()) return;
         slashPickFor = sl.startedAt();
         Vec3 o = sl.origin(), fw = new Vec3(sl.fx(), 0, sl.fz()), chest = o.add(0, 1.4, 0);
-        // Only the draw is judged: the pull-back is high over the spikes and looks at the cut, not the caster.
-        double[] draw = {0, 4, 8, 11};
+        double[] r = pickShot(o, fw, chest, new double[]{0, 6, 12, 15, 19}, new double[]{1.0, 0.8, 0.6});
+        slashSide = r[0]; slashReach = r[1];
+        r = pickShot(o, fw, chest, new double[]{20, 24, 32, 44}, new double[]{1.0, 0.7, 1.4});
+        slashPullSide = r[0]; slashPullReach = r[1];
+    }
+
+    private static double[] pickShot(Vec3 o, Vec3 fw, Vec3 chest, double[] times, double[] reaches) {
         int best = -1;
         double bestSide = 1.0, bestReach = 1.0;
-        search:
-        for (double reach : new double[]{1.0, 0.75, 0.5}) {
+        for (double reach : reaches) {
             for (double sideSign : new double[]{1.0, -1.0}) {
                 int clear = 0;
-                for (double t : draw) if (clearShot(chest, slashShot(o, fw, t, sideSign, reach).position())) clear++;
+                for (double t : times) if (clearShot(chest, slashShot(o, fw, t, sideSign, reach).position())) clear++;
                 if (clear > best) { best = clear; bestSide = sideSign; bestReach = reach; }
-                if (clear == draw.length) break search;
+                if (clear == times.length) return new double[]{bestSide, bestReach};
             }
         }
-        slashSide = bestSide; slashReach = bestReach;
+        return new double[]{bestSide, bestReach};
     }
 
     private static AtomicCinematic.Pose slashCamera(float delta, Vec3 vanilla, float vanillaYaw, float vanillaPitch) {
@@ -785,8 +797,8 @@ public final class IceDomainCinematic {
         if (slashWeight <= 0.0) return null;
         pickSlashShot(sl);
         boolean draw = t < IceDomainSequence.SLASH_CUT;
-        AtomicCinematic.Pose shot = slashShot(sl.origin(), new Vec3(sl.fx(), 0, sl.fz()), t, slashSide,
-                draw ? slashReach : 1.0);
+        AtomicCinematic.Pose shot = slashShot(sl.origin(), new Vec3(sl.fx(), 0, sl.fz()), t, draw ? slashSide : slashPullSide,
+                draw ? slashReach : slashPullReach);
         // Still blocked here and there: risen clear rather than pulled in (pulled in, it stared at the caster's back).
         Vec3 at = shot.position();
         var bp = new net.minecraft.core.BlockPos.MutableBlockPos();

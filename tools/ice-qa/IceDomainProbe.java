@@ -346,8 +346,8 @@ public final class IceDomainProbe implements ClientModInitializer {
                 p.setYRot(180f); p.setYHeadRot(180f); p.setXRot(10f);   // the look follows the head
                 System.out.println("ICE_QA SLASH gt=" + p.level().getGameTime() + " look=" + p.getViewVector(1f) + " ok=" + IceDomainManager.onLeftClick(p));
             }).join();
-            if (domAge >= 106 && domAge <= 150) { c.player.setYRot(180f); c.player.setXRot(10f); }
-            for (int k : new int[]{108, 112, 116, 118, 119, 121, 124, 128, 134, 142, 156}) {
+            if (domAge >= 106 && domAge <= 160) { c.player.setYRot(180f); c.player.setXRot(10f); c.player.setYHeadRot(180f); c.player.yBodyRot = 180f; c.player.yBodyRotO = 180f; }
+            for (int k : new int[]{108, 112, 116, 119, 122, 124, 126, 127, 129, 132, 136, 142, 150, 162}) {
                 if (domAge == k) {
                     grab(c, String.format(Locale.ROOT, "g-slash-%02d", k - 106));
                     var cam = c.gameRenderer.getMainCamera();
@@ -376,8 +376,8 @@ public final class IceDomainProbe implements ClientModInitializer {
                     System.out.printf(Locale.ROOT, "ICE_QA SHOT d-%03d fps=%d quads=%d%n", shot, fps, quads);
                 }
             }
-            // Test sneak + right-click cancel at domain tick 165 (after the slash)
-            if (!cancelledTested && domAge >= 165) {
+            // Test sneak + right-click cancel at domain tick 195 (after the slash)
+            if (!cancelledTested && domAge >= 195) {
                 cancelledTested = true;
                 server.submit(() -> {
                     var p = server.getPlayerList().getPlayer(c.player.getUUID());
@@ -387,7 +387,7 @@ public final class IceDomainProbe implements ClientModInitializer {
                     System.out.println("ICE_QA CANCEL ok=" + ok);
                 }).join();
             }
-            if (domAge >= 230) {
+            if (domAge >= 245) {
                 finish(c);
             }
         }

@@ -139,18 +139,22 @@ class IceDomainSequenceTest {
     }
 
     @Test
-    void slashRunsOutFastAndItsSheetsLeanOffTheLine() {
+    void slashRunsOutFastAcrossItsArcAndItsIceLeansAlongTheSweep() {
         assertEquals(0.0, IceDomainSequence.slashFront(IceDomainSequence.SLASH_CUT), 1e-9);
         assertEquals(IceDomainSequence.SLASH_LENGTH, IceDomainSequence.slashFront(IceDomainSequence.SLASH_CUT + IceDomainSequence.SLASH_RUN), 1e-9);
         double half = IceDomainSequence.slashFront(IceDomainSequence.SLASH_CUT + IceDomainSequence.SLASH_RUN / 2.0);
         assertTrue(half > IceDomainSequence.SLASH_LENGTH * 0.5, "eases out: " + half);
         var sheets = IceDomainSequence.slashSheets(10.5, -3.5, 0.6, 0.8);
-        assertTrue(sheets.size() > 40, "a wall, not a few: " + sheets.size());
+        assertTrue(sheets.size() > 40 && sheets.size() < 110, "a wall, not a few, not a forest: " + sheets.size());
+        double last = 0;
         for (var p : sheets) {
-            double along = p.dx() * 0.6 + p.dz() * 0.8, lat = p.dx() * -0.8 + p.dz() * 0.6;
-            assertTrue(along > 0 && along < IceDomainSequence.SLASH_LENGTH + 3, "along the cut: " + along);
-            assertTrue(Math.abs(lat) < 3.0, "close by the line: " + lat);
-            assertTrue(p.dirY() > 0.5 && (p.dirX() * -0.8 + p.dirZ() * 0.6) * lat > 0, "leaning up and out to its own side");
+            double along = p.dx() * 0.6 + p.dz() * 0.8, right = p.dx() * -0.8 + p.dz() * 0.6, th = Math.atan2(right, along);
+            assertTrue(p.dist() >= last, "nearest first");
+            last = p.dist();
+            assertTrue(p.dist() < IceDomainSequence.SLASH_LENGTH && Math.abs(th) < IceDomainSequence.SLASH_ARC + 0.1, "inside the arc: " + th);
+            // the sweep runs left to right: the arc's tangent toward the right is (cos th) right - (sin th) fw
+            double sweep = -(p.dirX() * (0.6 * Math.sin(th) + 0.8 * Math.cos(th)) + p.dirZ() * (0.8 * Math.sin(th) - 0.6 * Math.cos(th)));
+            assertTrue(p.dirY() > 0.4 && sweep > 0.3, "leaning up and along the sweep: " + sweep);
         }
         assertEquals(sheets, IceDomainSequence.slashSheets(10.5, -3.5, 0.6, 0.8), "server and client lay out the same wall");
     }

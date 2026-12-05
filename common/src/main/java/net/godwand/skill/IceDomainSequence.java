@@ -34,12 +34,15 @@ public final class IceDomainSequence {
     public static final double DIVE_RADIUS = 10.0, DIVE_REACH = 64.0;
 
     /**
-     * The world slash (right click held, then left click, inside your own domain): an ice greatsword forms over SLASH_CUT ticks, then one
-     * cut runs out along the look SLASH_LENGTH blocks in SLASH_RUN ticks, a wall of jagged ice sheets bursting up behind it; the crimson
-     * ribbons and the glitter storm linger to SLASH_END.
+     * The world slash (right click held, then left click, inside your own domain; owner, 2026-12-05, refs hslash-*): an ice sword forms in
+     * the ground at the caster's feet and is drawn up out of it, held low across the body; at SLASH_CUT it is swung flat through a wide arc, left to right
+     * over SLASH_SWEEP ticks, and the cut runs out across the whole arc (SLASH_ARC either side of the look) to SLASH_LENGTH blocks in
+     * SLASH_RUN ticks, jagged ice bursting up behind it; the crimson ribbons and the glitter storm linger to SLASH_END.
      */
-    public static final int SLASH_CUT = 12, SLASH_RUN = 7, SLASH_END = 120;
-    public static final double SLASH_LENGTH = 150.0, SLASH_HALF_WIDTH = 3.5;
+    public static final int SLASH_CUT = 20, SLASH_SWEEP = 3, SLASH_RUN = 10, SLASH_END = 130;
+    public static final double SLASH_LENGTH = 64.0, SLASH_ARC = Math.toRadians(75.0);
+    /** How far below and above the caster's feet the flat cut strikes. */
+    public static final double SLASH_BELOW = 4.0, SLASH_ABOVE = 14.0;
 
     /** How far (blocks) the cut has run {@code t} ticks after the slash began: nothing until the swing, then fast and easing. */
     public static double slashFront(double t) {
@@ -48,22 +51,33 @@ public final class IceDomainSequence {
     }
 
     /**
-     * The jagged sheets of ice along a cut from (ox, oz) heading (fx, fz) (unit): blades leaning out to either side of the line, tallest
-     * in its middle reach, as Spikes (offset from the origin, so dist() is how far along the cut they stand).
+     * The jagged ice along a flat cut from (ox, oz) heading (fx, fz) (unit): rows of blades on arcs across the cut, leaning up and along
+     * the sweep (left to right, toward the caster's right), tallest across the middle of the arc and in the middle rows, as Spikes (offset from the
+     * origin, so dist() is how far out they stand).
      */
     public static java.util.List<Spike> slashSheets(double ox, double oz, double fx, double fz) {
         java.util.List<Spike> out = new java.util.ArrayList<>();
         int x = (int) Math.floor(ox), z = (int) Math.floor(oz);
-        double sx = -fz, sz = fx;
+        double sx = -fz, sz = fx;   // the caster's right
+        double[] rows = {10.0, 22.0, 37.0, 55.0}, rowTall = {0.75, 1.0, 1.0, 0.8};
         int i = 0;
-        for (double a = 5.0; a < SLASH_LENGTH; a += 2.0 + 1.4 * mixHash(x, z, i, 71), i++) {
-            double side = i % 2 == 0 ? 1.0 : -1.0, off = side * (0.6 + 1.8 * mixHash(x, z, i, 72));
-            double env = Math.sin(Math.PI * Math.min(1.0, a / SLASH_LENGTH * 1.15)), tilt = Math.toRadians(18 + 30 * mixHash(x, z, i, 73));
-            double len = 4.0 + (5.0 + 9.0 * mixHash(x, z, i, 74)) * (0.45 + 0.55 * env);
-            double up = Math.cos(tilt), out2 = Math.sin(tilt), fwd = 0.35 * (mixHash(x, z, i, 75) - 0.3);
-            double dx = sx * side * out2 + fx * fwd, dy = up, dz = sz * side * out2 + fz * fwd, n = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            out.add(new Spike(fx * a + sx * off, fz * a + sz * off, len, 0.9 + 0.8 * mixHash(x, z, i, 76), dx / n, dy / n, dz / n));
+        for (int row = 0; row < rows.length; row++) {
+            double step = 2.6 + 0.05 * rows[row], arcLen = 2.0 * SLASH_ARC * rows[row];
+            for (double s = 0.5 * step * mixHash(x, z, row, 70); s < arcLen; s += step * (0.8 + 0.4 * mixHash(x, z, i, 71)), i++) {
+                double th = SLASH_ARC - s / rows[row], r = rows[row] + 3.0 * (mixHash(x, z, i, 72) - 0.5);
+                double c = Math.cos(th), sn = Math.sin(th);
+                double px = (fx * c + sx * sn) * r, pz = (fz * c + sz * sn) * r;
+                double env = Math.pow(Math.cos(th / SLASH_ARC * Math.PI * 0.5), 0.7);
+                double len = 3.0 + (5.0 + 9.0 * mixHash(x, z, i, 74)) * (0.4 + 0.6 * env) * rowTall[row];
+                // along the sweep (the arc's tangent toward the right), a little out, and up
+                double tx = sx * c - fx * sn, tz = sz * c - fz * sn, ox2 = fx * c + sx * sn, oz2 = fz * c + sz * sn;
+                double tilt = Math.toRadians(30 + 28 * mixHash(x, z, i, 73)), lean = Math.sin(tilt);
+                double dx = tx * lean + ox2 * 0.3 * lean, dy = Math.cos(tilt), dz = tz * lean + oz2 * 0.3 * lean;
+                double n = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                out.add(new Spike(px, pz, len, 0.8 + 0.8 * mixHash(x, z, i, 76), dx / n, dy / n, dz / n));
+            }
         }
+        out.sort(java.util.Comparator.comparingDouble(Spike::dist));
         return out;
     }
 

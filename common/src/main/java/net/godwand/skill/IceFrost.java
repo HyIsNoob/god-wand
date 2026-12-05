@@ -515,41 +515,6 @@ public final class IceFrost {
         }
     }
 
-    /**
-     * The world slash's rift from {@code a} to {@code b} (heights ignored): a trench {@code halfWidth} either side of the line and {@code depth}
-     * deep along its middle, everything above its floor cleared, the floor blue ice. Permanent; only with terrain damage on.
-     */
-    public static void rift(ServerLevel level, net.minecraft.world.phys.Vec3 a, net.minecraft.world.phys.Vec3 b, double halfWidth, int depth) {
-        if (level == null || !GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.iceTerrainDamage)) return;
-        double dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);
-        if (len < 1e-3) return;
-        double fx = dx / len, fz = dz / len;
-        BlockState air = Blocks.AIR.defaultBlockState(), blueIce = Blocks.BLUE_ICE.defaultBlockState();
-        java.util.Set<Long> done = new java.util.HashSet<>();
-        int ir = (int) Math.ceil(halfWidth);
-        for (double t = 0.0; t <= len; t += 0.5) {
-            for (int k = -ir * 2; k <= ir * 2; k++) {
-                double off = k * 0.5;
-                if (Math.abs(off) > halfWidth) continue;
-                int x = (int) Math.floor(a.x + fx * t - fz * off), z = (int) Math.floor(a.z + fz * t + fx * off);
-                if (!done.add(((long) x << 32) ^ (z & 0xFFFFFFFFL))) continue;
-                if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) continue;
-                double d = Math.abs(off) / halfWidth;
-                int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
-                int floor = top - (int) Math.round(depth * (1.0 - d * d)) - 1;
-                if (floor >= top) continue;
-                for (int y = floor; y <= top; y++) {
-                    BlockPos p = new BlockPos(x, y, z);
-                    if (!level.isInWorldBounds(p) || SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
-                    BlockState cur = level.getBlockState(p);
-                    if (cur.hasBlockEntity() || cur.getDestroySpeed(level, p) < 0) continue;
-                    BlockState want = y == floor ? blueIce : air;
-                    if (cur != want) level.setBlock(p, want, FLAGS);
-                }
-            }
-        }
-    }
-
     private static void placeSpire(ServerLevel level, int bx, int by, int bz, int h, double baseRad, double taper, double leanX, double leanZ) {
         BlockState blueIce = Blocks.BLUE_ICE.defaultBlockState();
         BlockState packedIce = Blocks.PACKED_ICE.defaultBlockState();
