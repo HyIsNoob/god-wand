@@ -274,6 +274,59 @@ public final class IceDomainRenderer {
             RenderSystem.defaultBlendFunc();
             RenderSystem.disableBlend();
         }
+        renderAuraRubble(pose, eye, level, now, partial);
+    }
+
+    /**
+     * The aura lifts the ground (owner, 2026-12-05: the power-up pushes and lifts blocks): chunks of the real ground round the caster rise
+     * one by one and hover, turning, while it is held; let go, they are flung outward and drop away. Drawn only - no block moves.
+     */
+    private static void renderAuraRubble(PoseStack pose, Vec3 eye, net.minecraft.client.multiplayer.ClientLevel level, double now, float partial) {
+        Minecraft client = Minecraft.getInstance();
+        var buffers = client.renderBuffers().bufferSource();
+        var blocks = client.getBlockRenderer();
+        var cursor = new net.minecraft.core.BlockPos.MutableBlockPos();
+        boolean any = false;
+        for (IceDomainCinematic.CastState c : IceDomainCinematic.casts()) {
+            double[] aura = IceDomainCinematic.aura(c.casterId(), now);
+            Entity e = level.getEntity(c.casterId());
+            if (aura == null || e == null) continue;
+            Vec3 at = e.getPosition(partial);
+            double held = aura[0], off = aura[1];
+            for (int i = 0; i < 18; i++) {
+                double rise = IceDomainDraw.smooth((held - 14.0 * IceDomainDraw.hash01(i, 481)) / 18.0);
+                if (rise <= 0.0) continue;
+                double a0 = IceDomainDraw.hash01(i, 482) * Math.PI * 2.0, r0 = 2.4 + 4.5 * IceDomainDraw.hash01(i, 483);
+                int bx = (int) Math.floor(at.x + Math.cos(a0) * r0), bz = (int) Math.floor(at.z + Math.sin(a0) * r0);
+                int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz) - 1;
+                if (Math.abs(top + 1 - at.y) > 4) continue;
+                var state = level.getBlockState(cursor.set(bx, top, bz));
+                if (state.isAir() || state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL)
+                    state = net.minecraft.world.level.block.Blocks.PACKED_ICE.defaultBlockState();
+                double size = (0.28 + 0.42 * IceDomainDraw.hash01(i, 484)) * (0.4 + 0.6 * rise);
+                double a = a0 + held * 0.006 * (0.5 + IceDomainDraw.hash01(i, 485));
+                double y = top + 1 + rise * (0.8 + 3.6 * IceDomainDraw.hash01(i, 486)) + 0.18 * rise * Math.sin(held * 0.08 + i * 1.7);
+                Vec3 p = new Vec3(at.x + Math.cos(a) * r0, y, at.z + Math.sin(a) * r0);
+                if (off >= 0) {
+                    Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
+                    p = p.add(out.scale(off * 0.55)).add(0, off * 0.32 - 0.04 * off * off, 0);
+                    size *= 1.0 - IceDomainDraw.smooth(off / 16.0);
+                }
+                if (size < 0.03) continue;
+                double spin = held * (0.03 + 0.05 * IceDomainDraw.hash01(i, 487)) + i;
+                Vec3 axis = new Vec3(IceDomainDraw.hash01(i, 488) - 0.5, 0.6, IceDomainDraw.hash01(i, 489) - 0.5).normalize();
+                pose.pushPose();
+                pose.translate(p.x - eye.x, p.y - eye.y, p.z - eye.z);
+                pose.mulPose(new org.joml.Quaternionf().rotateAxis((float) spin, (float) axis.x, (float) axis.y, (float) axis.z));
+                pose.scale((float) size, (float) size, (float) size);
+                pose.translate(-0.5, -0.5, -0.5);
+                int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, net.minecraft.core.BlockPos.containing(p));
+                blocks.renderSingleBlock(state, pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+                pose.popPose();
+                any = true;
+            }
+        }
+        if (any) buffers.endBatch();
     }
 
     private static List<IceDomainDraw.ShellBox> collectShells(net.minecraft.client.multiplayer.ClientLevel level, float partial, double now) {

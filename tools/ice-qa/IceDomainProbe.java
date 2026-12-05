@@ -189,8 +189,9 @@ public final class IceDomainProbe implements ClientModInitializer {
             return;
         }
 
-        // Video mode (build/fuga-qa/video exists): every tick of the cutscene and the first 6 s of play, for tools/ice-qa/video.ps1.
-        if (age < IceDomainSequence.CUTSCENE_TICKS + 120 && Files.exists(c.gameDirectory.toPath().getParent().resolve("video"))) {
+        // Video mode (build/fuga-qa/video exists): every tick of the cutscene and the first 10 s of play (the slash ends near domain
+        // tick 160; owner, 2026-12-05: the video lost its end), for tools/ice-qa/video.ps1.
+        if (age < IceDomainSequence.CUTSCENE_TICKS + 200 && Files.exists(c.gameDirectory.toPath().getParent().resolve("video"))) {
             grab(c, String.format(Locale.ROOT, "v-%04d", age));
         }
         int fps = c.getFps();
@@ -296,7 +297,7 @@ public final class IceDomainProbe implements ClientModInitializer {
                     p.connection.teleport(OX + 0.5, ground + 1, OZ + 0.5 - 24, 0f, 12f);   // back from the dive's crater, for the aura
                 }).join();
             }
-            for (int k : new int[]{34, 40, 44, 47, 49, 54, 70}) {
+            for (int k : new int[]{36, 46, 56, 63, 67, 70, 72, 76, 84}) {
                 if (domAge == k) grab(c, String.format(Locale.ROOT, "e-dive-%02d", k - 30));
             }
             // The frost aura: right click held from domain tick 89 to 104, seen from behind the caster.
@@ -323,6 +324,16 @@ public final class IceDomainProbe implements ClientModInitializer {
                     System.out.println("ICE_QA AURACAM t=" + domAge + " cam=" + fc.get(null) + " w=" + fw.get(null)
                             + " cfg=" + net.godwand.config.GodWandConfig.CLIENT.iceMoveCameras + " v=" + c.player.getDeltaMovement()
                             + " camPos=" + c.gameRenderer.getMainCamera().getPosition() + " eye=" + c.player.getEyePosition());
+                    StringBuilder sb = new StringBuilder("ICE_QA AURABLOCKS t=" + domAge);
+                    var cp = c.gameRenderer.getMainCamera().getPosition();
+                    for (int dy = -2; dy <= 3; dy++) {
+                        var bp = net.minecraft.core.BlockPos.containing(cp.x, cp.y + dy, cp.z);
+                        sb.append(" ").append(dy).append(":").append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(c.level.getBlockState(bp).getBlock()).getPath());
+                    }
+                    var fp2 = c.player.blockPosition();
+                    sb.append(" feet:").append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(c.level.getBlockState(fp2.below()).getBlock()).getPath())
+                      .append(" top=").append(c.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, fp2.getX(), fp2.getZ()));
+                    System.out.println(sb);
                 } catch (ReflectiveOperationException e) { System.out.println("ICE_QA AURACAM " + e); }
             }
             if (domAge == 95) server.submit(() -> System.out.println("ICE_QA AURA serverUsing="

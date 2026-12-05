@@ -166,11 +166,13 @@ float eFlake(vec2 w) {
     return d;
 }
 // The frozen lake: steel blue-grey ice, frost in drifts, fine flecks (shared with the ice floor).
-vec3 eLake(vec2 p) {
+// fw: how far p moves across one pixel; the fine flecks (finer than a pixel far off, only noise there) are left out where they can't show.
+vec3 eLake(vec2 p, float fw) {
     float n = eFbm(p * 2.2), m = eFbm(p * 9.0 + 4.0);
     vec3 c = mix(vec3(0.2, 0.24, 0.31), vec3(0.4, 0.47, 0.56), smoothstep(0.25, 0.8, n));
     c = mix(c, vec3(0.6, 0.67, 0.75), smoothstep(0.62, 0.85, m) * 0.5);
-    c += vec3(0.5, 0.56, 0.62) * smoothstep(0.66, 0.8, eFbm(p * 38.0 + 3.0)) * smoothstep(0.45, 0.8, eFbm(p * 5.0 + 9.0)) * 0.45;
+    float fleck = 1.0 - smoothstep(0.3, 0.6, fw * 38.0);
+    if (fleck > 0.01) c += vec3(0.5, 0.56, 0.62) * smoothstep(0.66, 0.8, eFbm(p * 38.0 + 3.0)) * smoothstep(0.45, 0.8, eFbm(p * 5.0 + 9.0)) * 0.45 * fleck;
     return c;
 }
 
@@ -647,11 +649,12 @@ void main() {
         float frost = fbmP(p, 12.0, 4.0);
         vec2 c1 = vorP(p, 6.0, 2.0);
         vec2 c2 = vorP(fract(p + vec2(0.012, 0.019)), 6.0, 2.0);
-        vec2 c3 = vorP(p, 18.0, 7.0);
+        float fw = length(fwidth(p));   // the tile's share of one pixel: the finest layers are left out where they would only alias
+        vec2 c3 = fw * 18.0 < 0.3 ? vorP(p, 18.0, 7.0) : vec2(0.0, 1.0);
         float wob = noiseP(p * 40.0, 40.0, 5.0);
         float crack = exp(-sq((c1.y - c1.x) / (0.018 + 0.03 * wob)));
         float deep = exp(-sq((c2.y - c2.x) / 0.07));
-        float fine = exp(-sq((c3.y - c3.x) / 0.02)) * smoothstep(0.42, 0.72, frost);
+        float fine = exp(-sq((c3.y - c3.x) / 0.02)) * smoothstep(0.42, 0.72, frost) * (1.0 - smoothstep(0.15, 0.3, fw * 18.0));
         vec2 bg = p * 96.0, bc = floor(bg), bf = fract(bg) - 0.5;
         float bh = hashP(bc, 96.0, 9.0);
         float bubble = step(0.93, bh) * smoothstep(0.22, 0.08, length(bf));
@@ -659,7 +662,7 @@ void main() {
         float sheen = safePow(0.5 + 0.5 * sin(6.2831853 * (p.x + p.y) - VfxTime * 0.35), 10.0);
         // (owner, 2026-12-04, ref snowflake-carved-ice-ref) the lake ice of the flake's design E: steel blue-grey, frost in drifts; the
         // tint (the old blue patches) only colours it a little.
-        col = mix(eLake(p * 4.0), tint * 0.6, 0.12) * (0.85 + 0.3 * dpt);
+        col = mix(eLake(p * 4.0, fw * 4.0), tint * 0.6, 0.12) * (0.85 + 0.3 * dpt);
         col = mix(col, tint * 0.8 + vec3(0.03, 0.06, 0.1), deep * 0.35);
         float milk = clamp(crack * 0.6 + fine * 0.2 + smoothstep(0.72, 0.92, frost) * (0.05 + 0.1 * deep), 0.0, 1.0);
         col = mix(col, vec3(0.7, 0.78, 0.86), milk);
@@ -686,42 +689,87 @@ void main() {
         float d = eFlake(w);
         float aa = fwidth(d) + 0.001;
         float inside = smoothstep(-aa, aa, d) * shown;
-        float chip = 0.8 + 0.4 * smoothstep(0.3, 0.7, eNoise(v * 30.0));
-        float rim = (exp(-abs(d) / 0.0028) + 0.35 * inside * exp(-d / 0.012)) * chip * shown;
-        float rim2 = inside * exp(-sq((d - 0.018) / 0.0025)) * 0.45 * chip;
-        float dust = shown * (1.0 - inside) * exp(-max(-d, 0.0) / 0.012) * smoothstep(0.6, 0.8, eFbm(v * 45.0)) * 0.7;
-        float rimFrost = shown * exp(-abs(d) / 0.014) * smoothstep(0.58, 0.82, eFbm(v * 55.0 + 7.0));
-        float cracks = 0.0;
-        for (int i = 0; i < 18; i++) {
-            float fi = float(i), a0 = fi * 0.3490659 + (eHash(vec2(fi, 5.0)) - 0.5) * 0.25, bend = 0.08 * (eHash(vec2(fi, 7.0)) - 0.5);
-            float len = 0.75 + 0.9 * eHash(vec2(fi, 6.0));
-            vec2 ca = 0.35 * vec2(cos(a0), sin(a0)), cb = (0.35 + len) * vec2(cos(a0 + bend), sin(a0 + bend));
-            cracks += exp(-abs(eLine(v, ca, cb) + 0.004 * (eNoise(v * 40.0 + fi) - 0.5)) / 0.0016) * (0.4 + 0.6 * eNoise(v * 12.0 + fi));
-        }
-        cracks *= (1.0 - inside * 0.6) * smoothstep(0.1, -0.05, ahead - 0.15);
-        float front = exp(-sq(ahead / 0.06)) * (0.6 + 0.8 * eFbm(vec2(ang * 18.0, r * 50.0))) * (1.0 - smoothstep(0.85, 1.0, g));
+        float lakeFw = length(fwidth(v * 0.5));   // derivatives taken here, outside the branches below
+        // Each pass works out only what it draws, and each term only where it shows (owner, 2026-12-05: lag - this sheet fills the
+        // screen while the camera is over the flake, and every term was being worked out for every pixel twice).
         float mistBand = exp(-sq((ahead + 0.12) / (0.18 + 0.3 * g))) * (1.0 - 0.8 * smoothstep(0.4, 1.0, g));
-        float streak = eFbm(vec2(ang * 26.0, r * 1.2 - g * 5.0)) * 0.7 + 0.5 * eFbm(vec2(ang * 9.0 + 3.0, r * 3.0 - g * 4.0));
-        float mist = clamp(mistBand * (0.15 + 1.1 * streak * streak), 0.0, 0.9) * smoothstep(0.0, 0.03, g);
         if (!lit) {
             // The ground turned to lake ice where the front has passed, the cut a little lighter and clearer, the cold breath over it.
-            vec3 lake = eLake(v * 0.5);
-            vec3 ice = mix(lake, lake * 0.75 + vec3(0.22, 0.28, 0.36), inside * 0.6);
+            float mist = 0.0;
+            if (mistBand > 0.004) {
+                float streak = eFbm(vec2(ang * 26.0, r * 1.2 - g * 5.0)) * 0.7 + 0.5 * eFbm(vec2(ang * 9.0 + 3.0, r * 3.0 - g * 4.0));
+                mist = clamp(mistBand * (0.15 + 1.1 * streak * streak), 0.0, 0.9) * smoothstep(0.0, 0.03, g);
+            }
             float ka = shown * edgeFade;
             a = clamp(ka * 0.9 + mist * (1.0 - ka * 0.9), 0.0, 0.95);
             if (a <= 0.003) discard;
+            vec3 lake = ka > 0.003 ? eLake(v * 0.5, lakeFw) : vec3(0.0);
+            vec3 ice = mix(lake, lake * 0.75 + vec3(0.22, 0.28, 0.36), inside * 0.6);
             col = (ice * ka * 0.9 + vec3(0.74, 0.82, 0.92) * mist * (1.0 - ka * 0.9)) / max(a, 1e-3);
             col = mix(col, vec3(0.74, 0.82, 0.92), mist * ka * 0.6);
         } else {
+            float lv = 0.0;
+            if (abs(d) < 0.09 && shown > 0.002) {
+                float chip = 0.8 + 0.4 * smoothstep(0.3, 0.7, eNoise(v * 30.0));
+                float rim = (exp(-abs(d) / 0.0028) + 0.35 * inside * exp(-d / 0.012)) * chip * shown;
+                float rim2 = inside * exp(-sq((d - 0.018) / 0.0025)) * 0.45 * chip;
+                float dust = d < 0.0 ? shown * (1.0 - inside) * exp(-max(-d, 0.0) / 0.012) * smoothstep(0.6, 0.8, eFbm(v * 45.0)) * 0.7 : 0.0;
+                float rimFrost = shown * exp(-abs(d) / 0.014) * smoothstep(0.58, 0.82, eFbm(v * 55.0 + 7.0));
+                lv += rim * 0.5 + rim2 * 0.6 + dust * 0.4 + rimFrost * 0.4;
+            }
+            float crackOn = smoothstep(0.1, -0.05, ahead - 0.15);
+            if (crackOn > 0.002) {
+                float cracks = 0.0;
+                for (int i = 0; i < 18; i++) {
+                    float fi = float(i), a0 = fi * 0.3490659 + (eHash(vec2(fi, 5.0)) - 0.5) * 0.25, bend = 0.08 * (eHash(vec2(fi, 7.0)) - 0.5);
+                    float len = 0.75 + 0.9 * eHash(vec2(fi, 6.0));
+                    vec2 ca = 0.35 * vec2(cos(a0), sin(a0)), cb = (0.35 + len) * vec2(cos(a0 + bend), sin(a0 + bend));
+                    float dl = eLine(v, ca, cb);
+                    if (dl < 0.016)
+                        cracks += exp(-abs(dl + 0.004 * (eNoise(v * 40.0 + fi) - 0.5)) / 0.0016) * (0.4 + 0.6 * eNoise(v * 12.0 + fi));
+                }
+                lv += cracks * (1.0 - inside * 0.6) * crackOn * 0.35;
+            }
+            lv *= edgeFade;
+            if (abs(ahead) < 0.25) lv += exp(-sq(ahead / 0.06)) * (0.6 + 0.8 * eFbm(vec2(ang * 18.0, r * 50.0))) * (1.0 - smoothstep(0.85, 1.0, g)) * 0.25;
             float rays = safePow(0.5 + 0.5 * cos(ang * 12.0), 30.0) * 0.6 + safePow(0.5 + 0.5 * cos(ang * 36.0 + 1.3), 60.0) * 0.4;
             float flash = 1.0 + 0.5 * exp(-g * 8.0);   // the game adds its own bloom and halos: kept low
             float L = (0.5 * exp(-r / 0.04) + 0.18 * exp(-r / 0.15) + rays * exp(-r / (0.1 + 0.2 * g)) * 0.3)
                     * smoothstep(0.0, 0.04, g) * flash;
-            float lv = (rim * 0.5 + rim2 * 0.6 + dust * 0.4 + rimFrost * 0.4 + cracks * 0.35) * edgeFade + front * 0.25;
             col = mix(vec3(0.85, 0.92, 1.0), vec3(0.78, 0.9, 1.0), clamp(L / (lv + L + 1e-4), 0.0, 1.0));
             a = clamp((lv + L) * glowK, 0.0, 1.0);
             if (a <= 0.003) discard;
         }
+    } else if (effect == 23) {
+        // ICE SWEEP (Ice Domain moves; owner, 2026-12-05: "rẻ tiền", refs hslash-5..7): a band of cutting light, added. x from its tail (0)
+        // to its head (1), y across. A white-hot core line, a cold body torn at both edges, streaks of speed racing along it toward the head,
+        // the tail breaking up into frost; the head burns brightest. Pattern (seed / 2) odd: a ground wave (frost ferns, no core line).
+        float s = floor(seed / 2.0);
+        bool ground = mod(s, 2.0) > 0.5;
+        float tt = VfxTime + s * 1.37;
+        float e = abs(q.y);
+        float n = fbm3(vec3(p.x * 5.0 - tt * 1.6, q.y * 1.6, s * 0.31));
+        float n2 = fbm3(vec3(p.x * 14.0 - tt * 3.2, q.y * 4.0, s * 0.53 + 3.0));
+        // torn edges: the band's width breathes along it and is bitten away by the noise
+        float edge = 0.62 + 0.3 * (n - 0.5) + 0.16 * (n2 - 0.5);
+        float keep = smoothstep(edge + 0.12, edge - 0.18, e);
+        if (keep <= 0.002) discard;
+        // the tail crumbles into frost, the head is clipped sharp
+        float tail = smoothstep(0.0, 0.55, p.x + (n2 - 0.5) * 0.45) * smoothstep(1.0, 0.94, p.x);
+        float streak = safePow(noise(vec3(p.x * 2.2 - tt * 4.5, q.y * 26.0, s)), 4.0) * 1.6;
+        float core = ground ? 0.0 : exp(-sq(q.y / (0.07 + 0.05 * n)));
+        float body = exp(-sq(e / 0.55)) * (0.45 + 0.75 * n);
+        float head = exp(-sq((1.0 - p.x) / 0.12));
+        float fern = 0.0;
+        if (ground) {
+            vec2 fg = vec2(p.x * 40.0, q.y * 6.0);
+            float fh = abs(fract(fg.x + fg.y * 0.6 * sign(q.y)) - 0.5);
+            fern = exp(-sq(fh / 0.08)) * smoothstep(0.2, 0.9, n2) * smoothstep(1.0, 0.3, e);
+        }
+        float v = core * 1.3 + body * (ground ? 0.6 : 0.75) + streak * body * 0.9 + fern * 0.7 + head * 0.6 * (1.0 - e);
+        col = mix(tint, vec3(1.0), clamp(core * 1.1 + streak * 0.4 + head * 0.5 + fern * 0.5, 0.0, 1.0));
+        a = clamp(v * keep * tail, 0.0, 1.0);
+        if (a <= 0.003) discard;
     } else if (effect == 20) {
         // ICE GLOW: a soft light with wisps of frost mist and a hot centre (added), instead of a flat round card.
         float d = length(q);

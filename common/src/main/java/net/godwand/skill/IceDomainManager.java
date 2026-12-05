@@ -372,7 +372,9 @@ public final class IceDomainManager {
         if (!p.isUsingItem() || !holding(p) || !inside(task, p.position())) { stopAura(task); return; }
         if ((now - task.auraSince) % 4 != 0) return;
         var cfg = GodWandConfig.SERVER;
-        double r = cfg.iceAuraRadius;
+        // each surge of the power-up (client: a thump over the ground, the camera shaken) throws everything near well back and up
+        boolean surge = now > task.auraSince && (now - task.auraSince) % IceDomainSequence.AURA_PULSE == 0;
+        double r = cfg.iceAuraRadius * (surge ? 1.3 : 1.0);
         var source = task.world.damageSources().indirectMagic(p, p);
         float damage = cfg.iceAuraDamage * cfg.damageMultiplier;
         List<Integer> newlyFrozen = new ArrayList<>();
@@ -384,7 +386,8 @@ public final class IceDomainManager {
             SpellDamage.hurt(e, source, damage);
             if (!e.isAlive() || e.isRemoved()) continue;
             Vec3 push = d < 1e-3 ? p.getViewVector(1f).multiply(1, 0, 1) : out.scale(1.0 / d);
-            e.setDeltaMovement(e.getDeltaMovement().add(push.scale(0.55 * (1.0 - 0.5 * d / r))).add(0, 0.12, 0));
+            double fall = 1.0 - 0.5 * d / r;
+            e.setDeltaMovement(e.getDeltaMovement().add(push.scale((surge ? 1.5 : 0.7) * fall)).add(0, surge ? 0.4 : 0.12, 0));
             e.hurtMarked = true;
             if (task.auraHits.merge(e.getId(), 1, Integer::sum) >= 3 && freezeEntity(e, task)) newlyFrozen.add(e.getId());
         }

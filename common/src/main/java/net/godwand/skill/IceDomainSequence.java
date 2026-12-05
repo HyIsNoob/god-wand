@@ -29,7 +29,7 @@ public final class IceDomainSequence {
     public static final int FLAKE_GROWN = 86;
 
     /** The dragon dive (left click inside your own domain): it forms in the sky, dives, strikes at DIVE_HIT and pours into the ice. */
-    public static final int DIVE_FORM = 8, DIVE_HIT = 18, DIVE_END = 62;
+    public static final int DIVE_FORM = 12, DIVE_HIT = 40, DIVE_END = 92;   // (owner, 2026-12-05: a long dragon, a longer dive)
     /** Blocks round the strike the dive hurts and freezes; how far the caster can aim it. */
     public static final double DIVE_RADIUS = 10.0, DIVE_REACH = 64.0;
 
@@ -39,6 +39,8 @@ public final class IceDomainSequence {
      * over SLASH_SWEEP ticks, and the cut runs out across the whole arc (SLASH_ARC either side of the look) to SLASH_LENGTH blocks in
      * SLASH_RUN ticks, jagged ice bursting up behind it; the crimson ribbons and the glitter storm linger to SLASH_END.
      */
+    /** The frost aura surges every AURA_PULSE ticks held (owner, 2026-12-05: a power-up whose pressure thumps out, pushing all back). */
+    public static final int AURA_PULSE = 24;
     public static final int SLASH_CUT = 20, SLASH_SWEEP = 3, SLASH_RUN = 10, SLASH_END = 130;
     public static final double SLASH_LENGTH = 64.0, SLASH_ARC = Math.toRadians(75.0);
     /** How far below and above the caster's feet the flat cut strikes. */

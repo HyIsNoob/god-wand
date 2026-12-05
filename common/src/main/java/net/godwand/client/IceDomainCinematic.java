@@ -373,6 +373,12 @@ public final class IceDomainCinematic {
                 Vec3 from = f.length >= 3 ? new Vec3(f[0] + 0.5, f[1], f[2] + 0.5) : target.add(0, 60, 0);
                 DIVES.add(new Dive(p.casterId(), p.startedAt(), from, target));
                 while (DIVES.size() > 16) DIVES.remove(0);
+                if (client.player != null && p.casterId() == client.player.getId() && GodWandConfig.CLIENT.iceMoveCameras) {
+                    diveMine = DIVES.get(DIVES.size() - 1);
+                    diveOrigin = client.player.position();
+                    divePickFor = Long.MIN_VALUE;
+                    auraCam = false; auraWeight = 0;
+                }
             }
             case IceDomainPayload.SLASH -> {
                 int[] f = p.entityIds();
@@ -521,7 +527,7 @@ public final class IceDomainCinematic {
     }
 
     public static boolean hidesHand() {
-        return active() || auraWeight > 0.15 || slashWeight > 0.15;   // the aura and slash shots look at the caster from outside
+        return active() || auraWeight > 0.15 || slashWeight > 0.15 || diveWeight > 0.15;   // the aura, slash and dive shots look at the caster from outside
     }
 
     public static boolean escape() {
@@ -586,13 +592,17 @@ public final class IceDomainCinematic {
                 if (dist < 70) GodWandCinematicEngine.addTrauma((float) (0.95 * (1.0 - dist / 70.0)), 16);
             }
             double da = now - d.startedAt(), near = Math.max(0.0, 1.0 - client.player.position().distanceTo(d.target()) / 90.0);
-            if (near > 0 && da >= IceDomainSequence.DIVE_FORM && da < IceDomainSequence.DIVE_HIT && (long) da % 2 == 0)
-                GodWandCinematicEngine.addTrauma((float) (0.08 + 0.2 * (da - IceDomainSequence.DIVE_FORM) / (IceDomainSequence.DIVE_HIT - IceDomainSequence.DIVE_FORM)) * (float) near, 4);
+            // the rumble of the dive building to the strike (owner, 2026-12-05: shake), harder the nearer it comes
+            if (near > 0 && da >= IceDomainSequence.DIVE_FORM && da < IceDomainSequence.DIVE_HIT && (long) da % 2 == 0) {
+                double u = (da - IceDomainSequence.DIVE_FORM) / (IceDomainSequence.DIVE_HIT - IceDomainSequence.DIVE_FORM);
+                GodWandCinematicEngine.addTrauma((float) ((0.06 + 0.4 * u * u) * near), 4);
+            }
             if (near > 0 && da > IceDomainSequence.DIVE_HIT + 2 && da < IceDomainSequence.DIVE_HIT + 40 && (long) da % 3 == 0)
                 GodWandCinematicEngine.addTrauma((float) (0.3 * (1.0 - (da - IceDomainSequence.DIVE_HIT) / 40.0) * near), 6);
         }
         lastDiveCheck = now;
         DIVES.removeIf(d -> now - d.startedAt() > IceDomainSequence.DIVE_END + 5);
+        if (diveMine != null && !DIVES.contains(diveMine)) diveMine = null;
         // The slash: a jolt as the sword swings through, then the cut shakes whoever it runs past.
         for (Slash sl : SLASHES) {
             double t = now - sl.startedAt();
@@ -606,6 +616,16 @@ public final class IceDomainCinematic {
             }
         }
         SLASHES.removeIf(sl -> now - sl.startedAt() > IceDomainSequence.SLASH_END + 5);
+        // The aura's pressure (owner, 2026-12-05): each surge thumps out over the ground and shakes whoever is near.
+        for (Cast c : CASTS.values()) {
+            long held = now - c.auraSince;
+            if (c.auraSince < 0 || c.auraEnd >= 0 || c.endedAt >= 0 || held <= 0 || held % IceDomainSequence.AURA_PULSE != 0) continue;
+            Entity e = world.getEntity(c.casterId);
+            if (e == null) continue;
+            ImpactDebrisRenderer.groundWave(e.position(), 12, 0xBFE8FF);
+            double dist = client.player.position().distanceTo(e.position());
+            if (dist < 40) GodWandCinematicEngine.addTrauma((float) (0.32 * (1.0 - dist / 40.0)), 8);
+        }
         if (slashMine != null && !SLASHES.contains(slashMine)) slashMine = null;
         SHATTERS.removeIf(s -> now - s.tick() > 40);
 
@@ -668,11 +688,36 @@ public final class IceDomainCinematic {
 
     /** The aura shot {@code held} ticks in: low in front of the caster and to one side, looking up at them, drawing back and circling slowly. */
     static AtomicCinematic.Pose auraShot(Vec3 feet, float yaw, double held) {
+        return auraShot(feet, yaw, held, 0.55, 1.0);
+    }
+
+    /** As above from {@code off} radians round from straight in front, its distance scaled by {@code reach}. */
+    static AtomicCinematic.Pose auraShot(Vec3 feet, float yaw, double held, double off, double reach) {
         double k = 1.0 - Math.exp(-held / 25.0);
-        double a = Math.toRadians(yaw) + 0.55 + 0.012 * held;   // in front of the caster (MC yaw 0 faces +Z), a little to one side
+        double a = Math.toRadians(yaw) + off + Math.signum(off) * 0.012 * held;   // in front of the caster (MC yaw 0 faces +Z), to one side
         Vec3 dir = new Vec3(-Math.sin(a), 0, Math.cos(a));
-        Vec3 pos = feet.add(dir.scale(4.5 + 4.5 * k)).add(0, 0.6 + 1.6 * k, 0);
+        Vec3 pos = feet.add(dir.scale((4.5 + 4.5 * k) * reach)).add(0, 0.6 + 1.6 * k, 0);
         return lookAt(pos, feet.add(0, 1.5, 0));
+    }
+
+    private static double auraOff = 0.55, auraReach = 1.0;
+
+    /**
+     * Where the aura shot is taken from, chosen once per hold (owner, 2026-12-05: the shot was pulled in among the domain's spikes, a wall of
+     * glass filling the frame): the side and distance whose whole path sees the caster.
+     */
+    private static void pickAuraShot(Vec3 feet, float yaw) {
+        Vec3 chest = feet.add(0, 1.4, 0);
+        int best = -1;
+        auraOff = 0.55; auraReach = 1.0;
+        for (double reach : new double[]{1.0, 0.75, 0.55}) {
+            for (double off : new double[]{0.55, -0.55, 1.3, -1.3, 2.2, -2.2}) {
+                int clear = 0;
+                for (double h : new double[]{0, 12, 30, 60}) if (clearShot(chest, auraShot(feet, yaw, h, off, reach).position())) clear++;
+                if (clear > best) { best = clear; auraOff = off; auraReach = reach; }
+                if (clear == 4) return;
+            }
+        }
     }
 
     private static AtomicCinematic.Pose auraCamera(float delta, Vec3 vanilla, float vanillaYaw, float vanillaPitch) {
@@ -688,6 +733,7 @@ public final class IceDomainCinematic {
             auraCam = held && GodWandConfig.CLIENT.iceMoveCameras && Math.hypot(v.x, v.z) < 0.03;
             auraFrom = client.player.position();
             auraYaw = client.player.getYRot();
+            if (auraCam) pickAuraShot(auraFrom, auraYaw);
         }
         if (held && auraCam && Math.hypot(client.player.getX() - auraFrom.x, client.player.getZ() - auraFrom.z) > 0.3) auraCam = false;   // walking, not falling or jumping
         double dt = auraClock < 0 ? 0 : Mth.clamp(now - auraClock, 0.0, 6.0);   // a long frame still moves it on; a pause does not jump it
@@ -695,7 +741,7 @@ public final class IceDomainCinematic {
         auraWeight = auraBlend(auraWeight, held && auraCam && !menuOpen(client), dt);
         if (auraWeight <= 0.0 || c.auraSince < 0) return null;
         Vec3 feet = client.player.getPosition(delta);
-        AtomicCinematic.Pose shot = auraShot(feet, auraYaw, now - c.auraSince);
+        AtomicCinematic.Pose shot = auraShot(feet, auraYaw, now - c.auraSince, auraOff, auraReach);
         // Never through a wall or into the ground: pulled in to what stands between the caster and the shot.
         Vec3 from = feet.add(0, 1.5, 0), to = shot.position();
         var hit = world.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.VISUAL,
@@ -813,9 +859,81 @@ public final class IceDomainCinematic {
                 Mth.rotLerp((float) w, vanillaYaw, shot.yaw()), Mth.lerp((float) w, vanillaPitch, shot.pitch()));
     }
 
+    // ---- The dragon dive's shot (owner, 2026-12-05: the dive looked cheap; in the player's own view the dragon was mostly out of frame):
+    // over the caster's shoulder, raised, the dragon forming in the sky and plunging onto the target in frame; an impact frame on the strike,
+    // then thrown back and up as the frost bursts out, easing into a drift; then control returns.
+    private static Dive diveMine;
+    private static Vec3 diveOrigin = Vec3.ZERO;
+    private static long divePickFor = Long.MIN_VALUE;
+    private static double diveSide = 1.0, diveReach = 1.0, diveWeight;
+
+    /** The dive shot {@code t} ticks in, for a caster at {@code o} striking {@code target} from {@code from}. */
+    static AtomicCinematic.Pose diveShot(Vec3 o, Vec3 from, Vec3 target, double t, double sideSign, double reach) {
+        Vec3 aim = new Vec3(target.x - o.x, 0, target.z - o.z);
+        aim = aim.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : aim.normalize();
+        Vec3 side = new Vec3(-aim.z, 0, aim.x).scale(sideSign);
+        double hit = IceDomainSequence.DIVE_HIT;
+        // well back and up behind the caster, framing the target low in the frame so the dragon comes down into it from the top (looking up
+        // at the sky only put the lily's flower in the way)
+        double dist = Math.hypot(target.x - o.x, target.z - o.z);
+        // (r69: the dive comes down from the sky behind the caster, so a camera behind them sat inside the giant body) well out to the
+        // side and back: the dragon is seen side-on, plunging the whole height of the frame onto the target
+        Vec3 base = o.subtract(aim.scale((5.0 + 0.05 * dist) * reach)).add(side.scale((12.0 + 0.3 * dist) * reach)).add(0, 3.0 + 0.04 * dist, 0);
+        if (t < hit) {
+            double u = t / hit, s = IceDomainDraw.diveS(t);
+            Vec3 pos = base.add(aim.scale(1.5 * u)).add(0, -0.4 * u, 0);
+            return lookAt(pos, target.lerp(o, 0.3).add(0, 12.0 * (1.0 - s) + 2.0, 0));
+        }
+        double k = t - hit, e = 1.0 - Math.exp(-k / 4.0);
+        Vec3 pos = base.add(aim.scale(1.5)).add(0, -0.4, 0).subtract(aim.scale((6.0 * e + 0.08 * k) * reach)).add(0, 4.0 * e + 0.05 * k, 0);
+        return lookAt(pos, target.add(0, 1.5 + 2.0 * e, 0));
+    }
+
+    /** How much of the dive shot shows {@code t} ticks in: in over 4 ticks, held, back to the player's view over the last 8. */
+    static double diveShotWeight(double t) {
+        double end = IceDomainSequence.DIVE_HIT + 26.0;
+        return Mth.clamp(Math.min(t / 4.0, (end - t) / 8.0), 0.0, 1.0);
+    }
+
+    private static AtomicCinematic.Pose diveCamera(float delta, Vec3 vanilla, float vanillaYaw, float vanillaPitch) {
+        Minecraft client = Minecraft.getInstance();
+        Dive d = diveMine;
+        if (d == null || world == null || client.player == null || menuOpen(client)) { diveWeight = 0; return null; }
+        double t = world.getGameTime() + delta - d.startedAt();
+        diveWeight = diveShotWeight(t);
+        if (diveWeight <= 0.0) return null;
+        if (divePickFor != d.startedAt()) {
+            divePickFor = d.startedAt();
+            int best = -1;
+            Vec3 chest = diveOrigin.add(0, 1.4, 0);
+            search:
+            for (double reach : new double[]{1.0, 0.7, 0.45}) {
+                for (double sideSign : new double[]{1.0, -1.0}) {
+                    int clear = 0;
+                    for (double tt : new double[]{0, 10, 18, 26, 40}) if (clearShot(chest, diveShot(diveOrigin, d.from(), d.target(), tt, sideSign, reach).position())) clear++;
+                    if (clear > best) { best = clear; diveSide = sideSign; diveReach = reach; }
+                    if (clear == 5) break search;
+                }
+            }
+        }
+        AtomicCinematic.Pose shot = diveShot(diveOrigin, d.from(), d.target(), t, diveSide, diveReach);
+        Vec3 at = shot.position();
+        var bp = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int i = 0; i < 24; i++) {
+            bp.set(Mth.floor(at.x), Mth.floor(at.y), Mth.floor(at.z));
+            if (world.getBlockState(bp).getCollisionShape(world, bp).isEmpty()) break;
+            at = at.add(0, 1.0, 0);
+        }
+        if (at != shot.position()) shot = lookAt(at, at.add(Vec3.directionFromRotation(shot.pitch(), shot.yaw())));
+        double w = ease(diveWeight);
+        return new AtomicCinematic.Pose(vanilla.lerp(shot.position(), w),
+                Mth.rotLerp((float) w, vanillaYaw, shot.yaw()), Mth.lerp((float) w, vanillaPitch, shot.pitch()));
+    }
+
     public static AtomicCinematic.Pose camera(float delta, Vec3 vanilla, float vanillaYaw, float vanillaPitch) {
         if (!active()) {
             AtomicCinematic.Pose sp = slashCamera(delta, vanilla, vanillaYaw, vanillaPitch);
+            if (sp == null) sp = diveCamera(delta, vanilla, vanillaYaw, vanillaPitch);
             return sp != null ? sp : auraCamera(delta, vanilla, vanillaYaw, vanillaPitch);
         }
         Minecraft client = Minecraft.getInstance();
@@ -857,6 +975,13 @@ public final class IceDomainCinematic {
     /** {ink, white} for the local caster's cutscene now, or null when they are not watching it. */
     static double[] impactNow(float partial) {
         if (!active()) {
+            // The dive's impact frame on the strike (the same beat as the slash's).
+            if (diveMine != null && world != null && (slashMine == null || diveMine.startedAt() > slashMine.startedAt())) {
+                double d = world.getGameTime() + partial - diveMine.startedAt() - IceDomainSequence.DIVE_HIT;
+                if (d >= 0 && d < 1) return new double[]{2, 0};
+                double w = d < 0 ? 0 : 0.5 * Math.exp(-(d - 1) / 3.0);
+                return w < 0.01 ? null : new double[]{0, w};
+            }
             // The slash's impact frame as the sword swings through: black on white for a tick, then white burning off.
             if (slashMine == null || world == null || GodWandConfig.CLIENT.iceMoveCameras == false) return null;
             double d = world.getGameTime() + partial - slashMine.startedAt() - IceDomainSequence.SLASH_CUT;
