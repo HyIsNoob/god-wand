@@ -712,26 +712,68 @@ public final class IceDomainCinematic {
     private static boolean slashCam;
     private static double slashWeight;
 
-    /** The slash shot {@code t} ticks in, for a cut from {@code o} heading {@code fw} (unit, flat). */
-    static AtomicCinematic.Pose slashShot(Vec3 o, Vec3 fw, double t) {
-        Vec3 side = new Vec3(-fw.z, 0, fw.x);
+    /** The side of the caster (+1 / -1) and how far out (1 = as written, less to stay clear) this slash's shot is taken from. */
+    private static long slashPickFor = Long.MIN_VALUE;
+    private static double slashSide = 1.0, slashReach = 1.0;
+
+    /**
+     * The slash shot {@code t} ticks in, for a cut from {@code o} heading {@code fw} (unit, flat), from {@code sideSign} of the caster,
+     * its distances scaled by {@code reach}.
+     */
+    static AtomicCinematic.Pose slashShot(Vec3 o, Vec3 fw, double t, double sideSign, double reach) {
+        Vec3 side = new Vec3(-fw.z, 0, fw.x).scale(sideSign);
         double cut = IceDomainSequence.SLASH_CUT;
         if (t < cut) {
-            // The draw: low beside and a little ahead of the caster, drifting round toward their back as the sword rises.
-            double u = t / cut;
-            Vec3 pos = o.add(side.scale(3.0 - 0.6 * u)).add(fw.scale(2.2 - 1.6 * u)).add(0, 1.6 + 0.8 * u, 0);
-            return lookAt(pos, o.add(0, 1.8 + 1.2 * u, 0).add(fw.scale(0.4)));
+            // (owner, 2026-12-05: clearer) the draw from low in front and to the side, looking up past the caster at the sword rising
+            // against the sky (not across the domain's spikes), orbiting slowly round toward their sword arm.
+            double u = t / cut, a = Math.toRadians(35.0 + 25.0 * u);
+            Vec3 pos = o.add(fw.scale(Math.cos(a) * 3.0 * reach)).add(side.scale(Math.sin(a) * 3.0 * reach)).add(0, 0.6 + 0.2 * u, 0);
+            return lookAt(pos, o.add(0, 1.5 + 0.5 * u, 0));
         }
-        // Thrown back and up on the swing, easing into a slow drift that never stops, looking down the cut.
+        // Thrown high and back on the swing, the caster a small figure at the foot of the frame, easing into a drift that never stops,
+        // looking down onto the cut so the wall of ice stands out against the ground, not lost in the domain's spikes on the horizon.
         double k = t - cut, e = 1.0 - Math.exp(-k / 5.0);
-        Vec3 pos = o.subtract(fw.scale(1.6 + 10.0 * e + 0.15 * k)).add(side.scale(2.4 + 3.0 * e)).add(0, 3.0 + 13.0 * e + 0.1 * k, 0);
-        return lookAt(pos, o.add(fw.scale(22.0 + 45.0 * e)).add(0, 1.0, 0));
+        Vec3 pos = o.subtract(fw.scale(7.0 + 9.0 * e + 0.15 * k)).add(side.scale(3.0 + 3.0 * e)).add(0, 10.0 + 14.0 * e + 0.12 * k, 0);
+        return lookAt(pos, o.add(fw.scale(22.0 + 33.0 * e)));
     }
 
     /** How much of the slash shot shows {@code t} ticks in: in over 3 ticks, held, back to the player's view over the last 8. */
     static double slashShotWeight(double t) {
         double end = IceDomainSequence.SLASH_CUT + 28.0;
         return Mth.clamp(Math.min(t / 3.0, (end - t) / 8.0), 0.0, 1.0);
+    }
+
+    /** True when the shot at {@code pos} has a clear line to the caster's chest and is not inside a block. */
+    private static boolean clearShot(Vec3 chest, Vec3 pos) {
+        var bp = net.minecraft.core.BlockPos.containing(pos);
+        if (!world.getBlockState(bp).getCollisionShape(world, bp).isEmpty()) return false;
+        var hit = world.clip(new net.minecraft.world.level.ClipContext(chest, pos, net.minecraft.world.level.ClipContext.Block.VISUAL,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+        return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+    }
+
+    /**
+     * Chooses once per slash where its shot is taken from (owner, 2026-12-05: the domain is thick with ice spikes and the shot kept ending up
+     * inside them): the side and distance whose whole path sees the caster, the nearer side first.
+     */
+    private static void pickSlashShot(Slash sl) {
+        if (slashPickFor == sl.startedAt()) return;
+        slashPickFor = sl.startedAt();
+        Vec3 o = sl.origin(), fw = new Vec3(sl.fx(), 0, sl.fz()), chest = o.add(0, 1.4, 0);
+        // Only the draw is judged: the pull-back is high over the spikes and looks at the cut, not the caster.
+        double[] draw = {0, 4, 8, 11};
+        int best = -1;
+        double bestSide = 1.0, bestReach = 1.0;
+        search:
+        for (double reach : new double[]{1.0, 0.75, 0.5}) {
+            for (double sideSign : new double[]{1.0, -1.0}) {
+                int clear = 0;
+                for (double t : draw) if (clearShot(chest, slashShot(o, fw, t, sideSign, reach).position())) clear++;
+                if (clear > best) { best = clear; bestSide = sideSign; bestReach = reach; }
+                if (clear == draw.length) break search;
+            }
+        }
+        slashSide = bestSide; slashReach = bestReach;
     }
 
     private static AtomicCinematic.Pose slashCamera(float delta, Vec3 vanilla, float vanillaYaw, float vanillaPitch) {
@@ -741,8 +783,11 @@ public final class IceDomainCinematic {
         double t = world.getGameTime() + delta - sl.startedAt();
         slashWeight = slashShotWeight(t);
         if (slashWeight <= 0.0) return null;
-        AtomicCinematic.Pose shot = slashShot(sl.origin(), new Vec3(sl.fx(), 0, sl.fz()), t);
-        // The domain is thick with ice spikes: pulling the shot in to the caster left it staring at their back, so it rises clear instead.
+        pickSlashShot(sl);
+        boolean draw = t < IceDomainSequence.SLASH_CUT;
+        AtomicCinematic.Pose shot = slashShot(sl.origin(), new Vec3(sl.fx(), 0, sl.fz()), t, slashSide,
+                draw ? slashReach : 1.0);
+        // Still blocked here and there: risen clear rather than pulled in (pulled in, it stared at the caster's back).
         Vec3 at = shot.position();
         var bp = new net.minecraft.core.BlockPos.MutableBlockPos();
         for (int i = 0; i < 24; i++) {

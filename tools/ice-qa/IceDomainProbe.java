@@ -340,11 +340,20 @@ public final class IceDomainProbe implements ClientModInitializer {
                     + !IceDomainManager.beginAura(server.getPlayerList().getPlayer(c.player.getUUID())))).join();
             if (domAge == 109) grab(c, "f-aura-off");
             // The world slash: left click while the aura is held (domain tick 106), the cut run ahead through the zombies; stills through it.
-            if (domAge == 106) server.submit(() -> System.out.println("ICE_QA SLASH ok="
-                    + IceDomainManager.onLeftClick(server.getPlayerList().getPlayer(c.player.getUUID())))).join();
-            if (domAge >= 106 && domAge <= 150) { c.player.setYRot(0f); c.player.setXRot(10f); }
+            // Aimed away from the lily (yaw 180), out across the domain and past its edge, as a player clear of the tree would.
+            if (domAge == 106) server.submit(() -> {
+                var p = server.getPlayerList().getPlayer(c.player.getUUID());
+                p.setYRot(180f); p.setYHeadRot(180f); p.setXRot(10f);   // the look follows the head
+                System.out.println("ICE_QA SLASH gt=" + p.level().getGameTime() + " look=" + p.getViewVector(1f) + " ok=" + IceDomainManager.onLeftClick(p));
+            }).join();
+            if (domAge >= 106 && domAge <= 150) { c.player.setYRot(180f); c.player.setXRot(10f); }
             for (int k : new int[]{108, 112, 116, 118, 119, 121, 124, 128, 134, 142, 156}) {
-                if (domAge == k) grab(c, String.format(Locale.ROOT, "g-slash-%02d", k - 106));
+                if (domAge == k) {
+                    grab(c, String.format(Locale.ROOT, "g-slash-%02d", k - 106));
+                    var cam = c.gameRenderer.getMainCamera();
+                    System.out.println("ICE_QA SLASHCAM " + (k - 106) + " rel=" + cam.getPosition().subtract(c.player.position())
+                            + " yaw=" + cam.getYRot() + " pitch=" + cam.getXRot() + " gt=" + c.level.getGameTime() + " body=" + c.player.yBodyRot);
+                }
             }
             // Test instant shatter on the first frozen zombie at domain tick 45
             if (!shatteredTested && domAge >= 45) {

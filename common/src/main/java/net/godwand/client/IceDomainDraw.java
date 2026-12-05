@@ -1915,8 +1915,9 @@ final class IceDomainDraw {
                 Vec3 p = new Vec3(head.x, hy, head.z).add(side.scale(lat)).add(fw.scale(-back)).add(0, up, 0);
                 if (prev != null) {
                     double edge = 1.0 - Math.abs(u);
-                    GateDraw.streamer(c, prev, p, (0.25 + 1.1 * edge) * grow, WHITE, 0.85 * crest, 0);
-                    GateDraw.streamer(c, prev, p, (0.9 + 3.0 * edge) * grow, ICE_CYAN, 0.25 * crest, 0);
+                    // one unbroken blade of light (owner, 2026-12-05: it read as a row of beads), thick in the middle, fine at its horns
+                    strip(c, prev, p, (0.2 + 0.9 * edge) * grow, WHITE, 0.9 * crest, 0.9 * crest);
+                    strip(c, prev, p, (0.8 + 2.6 * edge) * grow, ICE_CYAN, 0.22 * crest, 0.22 * crest);
                 }
                 prev = p;
             }
@@ -1960,7 +1961,7 @@ final class IceDomainDraw {
         if (rib > 0.01) {
             for (int r = 0; r < 3; r++) {
                 Vec3 prev = null;
-                double h0 = 4.0 + 4.0 * r, ph = r * 2.1 + since * 0.05;
+                double h0 = 5.0 + 4.0 * r, ph = r * 2.1 + since * 0.05;
                 for (int k = 0; k <= 40; k++) {
                     double a = front * k / 40.0;
                     double y = groundY(g, o.x + fw.x * a, o.z + fw.z * a, o.y) + h0 + 2.2 * Math.sin(a * 0.06 + ph) + 0.02 * since;
@@ -1969,8 +1970,9 @@ final class IceDomainDraw {
                     if (prev != null) {
                         double f0 = Math.sin(Math.PI * (k - 1) / 40.0), f1 = Math.sin(Math.PI * k / 40.0);
                         // one continuous strip facing the camera, drawn solid (body) so the bright ice cannot wash it out; a faint glow round it
-                        if (c.body()) strip(c, prev, p, 0.16, SLASH_CRIMSON, 0.95 * rib * f0, 0.95 * rib * f1);
-                        if (c.glow()) strip(c, prev, p, 0.6, SLASH_CRIMSON, 0.16 * rib * f0, 0.16 * rib * f1);
+                        double wd = 0.3 + 0.004 * a;   // a touch wider far off, so it still reads down the cut
+                        if (c.body()) strip(c, prev, p, wd, SLASH_CRIMSON, 0.95 * rib * f0, 0.95 * rib * f1);
+                        if (c.glow()) strip(c, prev, p, wd * 3.0, SLASH_CRIMSON, 0.16 * rib * f0, 0.16 * rib * f1);
                     }
                     prev = p;
                 }
