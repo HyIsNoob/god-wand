@@ -44,6 +44,7 @@ public final class IceDomainProbe implements ClientModInitializer {
             Math.hypot(LILY_HEAD[0] - LILY_CAM[0], LILY_HEAD[2] - LILY_CAM[2])));
     private static final int[] DOMAIN_SHOTS = {10, 30, 55, 85, 160, 175, 200, 220};
 
+    private static final int VIDEO_RATE = 5;
     private int ticks, stage, since, clickAt, ground;
     private long cutFpsSum, cutFpsN, domFpsSum, domFpsN;
     private int cutFpsMin = Integer.MAX_VALUE, domFpsMin = Integer.MAX_VALUE;
@@ -184,14 +185,21 @@ public final class IceDomainProbe implements ClientModInitializer {
 
         if (stage != 2) return;
         int age = ticks - clickAt;
-        if (age > 650) {
+        if (age > IceDomainSequence.CUTSCENE_TICKS + 260) {   // backstop; the run ends itself at domain tick 245
             finish(c);
             return;
         }
 
         // Video mode (build/fuga-qa/video exists): every tick of the cutscene and the first 10 s of play (the slash ends near domain
         // tick 160; owner, 2026-12-05: the video lost its end), for tools/ice-qa/video.ps1.
-        if (age < IceDomainSequence.CUTSCENE_TICKS + 200 && Files.exists(c.gameDirectory.toPath().getParent().resolve("video"))) {
+        // The game runs at a quarter speed while it films, so every tick gets a frame of its own even on a busy machine (at 20 ticks a
+        // second a frame rate under 20 left ticks sharing a frame: the video stuttered though the game did not; owner, 2026-12-06).
+        boolean video = Files.exists(c.gameDirectory.toPath().getParent().resolve("video"));
+        if (video && (age == 0 || age == IceDomainSequence.CUTSCENE_TICKS + 200)) {
+            String rate = age == 0 ? "tick rate " + VIDEO_RATE : "tick rate 20";
+            server.submit(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), rate)).join();
+        }
+        if (video && age < IceDomainSequence.CUTSCENE_TICKS + 200) {
             grab(c, String.format(Locale.ROOT, "v-%04d", age));
         }
         int fps = c.getFps();
@@ -303,7 +311,7 @@ public final class IceDomainProbe implements ClientModInitializer {
             // The frost aura: right click held from domain tick 89 to 104, seen from behind the caster.
             // The game slowed to a fifth through the aura so the stills land on their ticks (QA frame rates can be very low).
             if (domAge == 87 || domAge == 109) {
-                String rate = domAge == 87 ? "tick rate 4" : "tick rate 20";
+                String rate = domAge == 87 ? "tick rate 4" : "tick rate " + (video ? VIDEO_RATE : 20);
                 server.submit(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), rate)).join();
             }
             if (domAge == 93) {
