@@ -2825,7 +2825,9 @@ final class IceDomainDraw {
 
     /** The rift: its radius out from the caster, where it starts and ends across the view (radians off the cut's middle; wide end first),
      *  the height of its middle over the cut's line at the wide end and at the point, and its half-height at the wide end. */
-    static final double RIFT_R = 30.0, RIFT_FROM = Math.toRadians(80), RIFT_TO = Math.toRadians(-60), RIFT_UP0 = 14.0, RIFT_UP1 = 8.5, RIFT_H = 13.0;   // (r89: its lower lip sank into the ice blades)
+    static final double RIFT_R = 30.0, RIFT_FROM = Math.toRadians(105), RIFT_TO = Math.toRadians(-105), RIFT_UP0 = 7.0, RIFT_UP1 = 5.0, RIFT_H = 13.0;
+    // (r90, owner: "thấy được cái đầu với cái đuôi" - both ends now well off the view; r91: set high to clear the ice blades, its ink bloomed
+    // off the top of the view - back across the middle of it, the blades in front standing as its lower lip of ice, as in the ref)
     /** The light inside the rift: a pale lilac, streaked with white. */
     static final int RIFT_LIGHT = 0xA98CEB;
     /** The cuts after the click (owner, 2026-12-06: plain white cuts slashed back and forth, no opening): how many, and when each is drawn
@@ -2834,11 +2836,14 @@ final class IceDomainDraw {
     static double afterCutStart(int i) { return i == AFTER_CUTS - 1 ? 14.0 : 3.0 + 0.7 * i + 0.4 * hash01(i, 881); }
 
     /**
-     * The rift (owner, 2026-12-06, ref owner-2026-12-06-rift-wedge): the cut tears the world open into a great wedge of light across the
-     * view, wide at one end and running to a point at the other, its lips bristling with brushed ice - dark teeth hanging from the upper
-     * lip, pale ones rising from the lower, all swept toward the point - and the space inside a glare of white and lilac, streaked as by a
-     * brush. It opens behind the cut as the blade goes; at the click it zips shut from the point back to the wide end into a white line that
-     * flares and throws off light. Then a flurry of plain white cuts slashed back and forth across the space in front, the last the biggest.
+     * The rift (owner, 2026-12-06, refs owner-2026-12-06-rift-wedge and slash-progression-1..6), in beats:
+     * 1. the cut: a white line drawn across the whole view;
+     * 2. ink: dark blots of it bloom out from the line and spread, pale shards of ice flung out diagonally among them, snow in the air;
+     * 3. light: the line splits and a glare of white and lilac floods out of it, pushing the ink back into the lips, which bristle with
+     *    brushed ice teeth and icicles - a great wedge, its ends well off the view;
+     * 4. it holds, trembling as the sword goes home; at the click it zips shut into a white line (red impact frames, IceDomainCinematic),
+     *    and bursts: light, shards and flecks of ink thrown out of it at the viewer, the ink scattering;
+     * 5. then a flurry of plain white cuts slashed back and forth across the space in front, the last the biggest.
      */
     private static void slashRift(GateDraw.Ctx c, Vec3 o, Vec3 fw, Vec3 right, double t) {
         double since = t - IceDomainSequence.SLASH_CUT, ck = t - IceDomainSequence.SLASH_CLICK;
@@ -2859,6 +2864,7 @@ final class IceDomainDraw {
             if (most > 0.02) {
                 if (c.body()) riftSheet(mid, perp, half, 900, RIFT_LIGHT, 0.97);
                 riftTeeth(c, o, fw, right, since, ck, t);
+                riftIcicles(c, o, fw, right, since, ck, t);
                 // sparks of light drifting in the space beyond, lilac and white
                 if (c.glow()) {
                     for (int i = 0; i < 70; i++) {
@@ -2868,6 +2874,26 @@ final class IceDomainDraw {
                         double tw = 0.5 + 0.5 * Math.sin(t * (0.3 + 0.4 * hash01(i, 933)) + i * 2.1);
                         Vec3 p = riftMid(o, fw, right, Math.min(1.0, f + 0.002 * t * hash01(i, 934)), RIFT_R - 0.8).add(0, y, 0);
                         GateDraw.sprite(c, p, 0.15 + 0.35 * hash01(i, 935), 0.85 * tw * smooth(h / 3.0), i % 3 == 0 ? 0xF0B8E8 : WHITE, GateAtlas.STAR, i);
+                    }
+                    // motes of its light spilling out over the lips toward the viewer, one after another
+                    for (int i = 0; i < 110; i++) {
+                        double f = 0.03 + 0.94 * hash01(i, 1261), h = riftHalf(f, since, ck, t);
+                        if (h < 1.0) continue;
+                        double u = (t * (0.04 + 0.03 * hash01(i, 1262)) + hash01(i, 1263)) % 1.0, side = hash01(i, 1264) < 0.5 ? -1.0 : 1.0;
+                        Vec3 start = riftMid(o, fw, right, f, RIFT_R - 0.8);
+                        Vec3 in = new Vec3(o.x - start.x, 0, o.z - start.z).normalize();
+                        Vec3 p = start.add(0, side * h * (0.85 + 0.6 * u), 0).add(in.scale(9.0 * u)).add(riftAlong(o, fw, right, f, RIFT_R).scale(3.0 * u));
+                        GateDraw.sprite(c, p, 0.2 + 0.35 * hash01(i, 1265), Math.sin(Math.PI * u) * 0.8 * smooth(h / 3.0),
+                                i % 4 == 0 ? 0xF0B8E8 : i % 4 == 1 ? RIFT_LIGHT : WHITE, GateAtlas.STAR, i);
+                    }
+                    // streaks of light racing along inside it toward the point
+                    for (int i = 0; i < 40; i++) {
+                        double f0 = (hash01(i, 1271) + t * (0.006 + 0.008 * hash01(i, 1272))) % 1.0, f1 = Math.min(1.0, f0 + 0.03 + 0.04 * hash01(i, 1273));
+                        double h = riftHalf(f0, since, ck, t);
+                        if (h < 1.5) continue;
+                        double y = (hash01(i, 1274) * 2.0 - 1.0) * 0.7 * h;
+                        strip(c, riftMid(o, fw, right, f0, RIFT_R - 0.7).add(0, y, 0), riftMid(o, fw, right, f1, RIFT_R - 0.7).add(0, y, 0),
+                                0.05 + 0.08 * hash01(i, 1275), WHITE, 0.0, 0.75 * smooth(h / 4.0));
                     }
                 }
                 if (c.glow()) {
@@ -2883,19 +2909,24 @@ final class IceDomainDraw {
                     }
                 }
             }
-            // the slam: a white line where it was, flaring and dying, light flung off it
+            riftInk(c, o, fw, right, since, ck, t);
+            // 1. the cut: a white line drawn across the view in a blink, burning a while, then lost in the glare
+            double line = 1.0 - smooth((since - 3.0) / 6.0);
+            if (c.glow() && line > 0.01) {
+                int m = (int) Math.ceil(n * clamp01(since / 1.5));
+                if (m >= 2) {
+                    Vec3[] lp = new Vec3[m + 1];
+                    System.arraycopy(mid, 0, lp, 0, m + 1);
+                    slamLine(c, lp, 0.18, 1.4, line);
+                }
+            }
+            // the slam: a white line where it was, flaring and dying
             double slam = ck < 0 ? 0.0 : smooth(ck / 1.2) * Math.exp(-Math.max(0.0, ck - 2.0) / 3.0);
             if (c.glow() && slam > 0.01) {
                 slamLine(c, mid, 0.15 + 0.25 * slam, 1.2 + 1.5 * slam, slam);
-                GateDraw.halo(c, mid[n / 3], 34.0, 0.55 * slam, WHITE);
-                for (int i = 0; i < 70; i++) {
-                    double f = hash01(i, 921), u = clamp01((ck - 1.6 * f) / 8.0);
-                    if (u <= 0 || u >= 1) continue;
-                    Vec3 v = new Vec3(hash01(i, 922) - 0.5, (hash01(i, 923) - 0.5) * 1.6, hash01(i, 924) - 0.5).scale(8.0 * easeOut(u));
-                    GateDraw.sprite(c, riftMid(o, fw, right, f, RIFT_R).add(v), 0.3 + 0.4 * hash01(i, 925), (1.0 - u) * 0.9,
-                            i % 3 == 0 ? RIFT_LIGHT : WHITE, GateAtlas.STAR, i);
-                }
+                GateDraw.halo(c, mid[n / 2], 34.0, 0.55 * slam, WHITE);
             }
+            riftBurst(c, o, fw, right, ck);
         }
         for (int i = 0; i < AFTER_CUTS; i++) afterCut(c, o, fw, right, ck - afterCutStart(i), i);
     }
@@ -2908,10 +2939,128 @@ final class IceDomainDraw {
     /** How far the rift stands open each way at {@code f}: a wedge, opening behind the cut, holding (breathing a little), zipped shut from
      *  the point back at the click. */
     private static double riftHalf(double f, double since, double ck, double t) {
-        double open = easeOut(clamp01((since - 0.5 - 1.5 * f) / 4.0));
+        double open = easeOut(clamp01((since - 4.5 - 1.5 * f) / 5.0));   // after the ink has bloomed
         double shut = 1.0 - smooth((ck - 1.6 * (1.0 - f)) / 0.9);
-        double breathe = 1.0 + 0.03 * Math.sin(t * 0.45 + f * 7.0);
+        // it trembles as the sword goes home, as if straining against being closed
+        double strain = ck > -4.0 && ck < 0.0 ? smooth((ck + 4.0) / 4.0) : 0.0;
+        double breathe = 1.0 + 0.03 * Math.sin(t * 0.45 + f * 7.0) + 0.07 * strain * Math.sin(t * 3.1 + f * 23.0);
         return RIFT_H * Math.pow(1.0 - f, 0.85) * smooth(f / 0.05) * open * shut * breathe;
+    }
+
+    /** The rift's full half-height at {@code f} once open (no timing). */
+    private static double riftSpan(double f) {
+        return RIFT_H * Math.pow(1.0 - f, 0.85) * smooth(f / 0.05);
+    }
+
+    /** The way along the rift at {@code f}, level. */
+    private static Vec3 riftAlong(Vec3 o, Vec3 fw, Vec3 right, double f, double R) {
+        return riftMid(o, fw, right, Math.min(1.0, f + 0.01), R).subtract(riftMid(o, fw, right, Math.max(0.0, f - 0.01), R)).normalize();
+    }
+
+    /** Beat 2: the ink. Dark blots bloom out from the cut's line and spread (ref slash-progression-1..3), the glare then pushing them back
+     *  into the lips; pale shards of ice flung out diagonally among them; snow in the air. Swallowed and scattered as the rift slams shut. */
+    private static void riftInk(GateDraw.Ctx c, Vec3 o, Vec3 fw, Vec3 right, double since, double ck, double t) {
+        if (FX == null) return;
+        double gone = smooth((ck - 0.5) / 2.5);
+        if (gone >= 1.0) return;
+        double R = RIFT_R - 0.6;
+        for (int i = 0; i < 150; i++) {
+            double f = (i + hash01(i, 1101)) / 150.0;
+            double local = since - 0.6 - 1.5 * f - 0.8 * hash01(i, 1102);
+            if (local <= 0) continue;
+            double spread = easeOut(clamp01(local / 6.0)), side = hash01(i, 1103) < 0.5 ? -1.0 : 1.0;
+            double reach = (0.15 + 0.85 * hash01(i, 1104) * hash01(i, 1108)) * (riftSpan(f) + 3.0) + 0.6;   // most close round the line
+            double v = side * Math.max(reach * spread, riftHalf(f, since, ck, t) + 0.8);
+            double size = (2.0 + 3.5 * hash01(i, 1105)) * (0.55 + 0.45 * Math.pow(1.0 - f, 0.5)) * (0.3 + 0.7 * spread) * (1.0 - gone);
+            if (size < 0.05) continue;
+            Vec3 at = riftMid(o, fw, right, f, R).add(0, v, 0), ahead = riftAlong(o, fw, right, f, R);
+            double tilt = (hash01(i, 1106) - 0.5) * 0.8, len = size * (1.8 + 1.6 * hash01(i, 1107));
+            Vec3 d = ahead.scale(Math.cos(tilt)).add(0, Math.sin(tilt), 0);
+            Vec3[] p = {at.subtract(d.scale(len * 0.5)), at, at.add(d.scale(len * 0.5))};
+            if (c.body()) {
+                brushStroke(p, new double[]{size * 0.35, size * 0.62, size * 0.22}, 1100 + i % 24, i % 3 == 0 ? 0x16223C : i % 3 == 1 ? 0x1E2C48 : 0x263A5E,
+                        0.93, false);
+                // a paler wash laid in it, as the light catches the wet ink
+                if (i % 2 == 0) brushStroke(new Vec3[]{p[0].add(0, size * 0.2, 0), p[1].add(0, size * 0.25, 0), p[2].add(0, size * 0.15, 0)},
+                        new double[]{size * 0.15, size * 0.28, size * 0.08}, 1130 + i % 24, 0x4A6A9E, 0.7, false);
+            }
+        }
+        // drops of ink dripping off the blots as the rift hangs open
+        if (c.body() && since > 6.0) {
+            for (int i = 0; i < 50; i++) {
+                double f = hash01(i, 1281), side = hash01(i, 1282) < 0.5 ? -1.0 : 1.0;
+                double u = (t * (0.035 + 0.03 * hash01(i, 1283)) + hash01(i, 1284)) % 1.0;
+                double h = riftHalf(f, since, ck, t), off = h + 1.0 + 3.0 * hash01(i, 1285) * (riftSpan(f) + 3.0) / 16.0;
+                Vec3 top = riftMid(o, fw, right, f, R - 0.2).add(0, side * off - 7.0 * u * u, 0);
+                double l = 0.25 + 0.5 * u, w = (0.07 + 0.06 * hash01(i, 1286)) * (1.0 - gone);
+                brushStroke(new Vec3[]{top.add(0, l, 0), top.add(0, l * 0.4, 0), top}, new double[]{0.01, w * 0.7, w}, 1290 + i % 12, 0x16223C,
+                        0.9 * (1.0 - u) * smooth(u / 0.08), false);
+            }
+        }
+        // pale shards of ice flung out diagonally from the line
+        for (int i = 0; i < 60; i++) {
+            double f = hash01(i, 1141), local = since - 1.0 - 1.5 * f - hash01(i, 1142);
+            if (local <= 0) continue;
+            double fly = easeOut(clamp01(local / 3.0)), side = hash01(i, 1143) < 0.5 ? -1.0 : 1.0;
+            double reach = (0.2 + 0.9 * hash01(i, 1144)) * (riftSpan(f) + 5.0);
+            double v = side * Math.max(reach * fly, riftHalf(f, since, ck, t) + 1.2);
+            Vec3 at = riftMid(o, fw, right, f, R - 0.4).add(0, v, 0), ahead = riftAlong(o, fw, right, f, R);
+            double tilt = side * (0.3 + 0.45 * hash01(i, 1145)), len = (1.5 + 4.5 * hash01(i, 1146)) * (0.5 + 0.5 * fly) * (1.0 - gone);
+            double w = 0.12 + 0.3 * hash01(i, 1147);
+            Vec3 d = ahead.scale(Math.cos(tilt)).add(0, Math.sin(tilt), 0);
+            Vec3[] p = {at.subtract(d.scale(len * 0.5)), at, at.add(d.scale(len * 0.5))};
+            if (c.body()) brushStroke(p, new double[]{w * 0.3, w, 0.02}, 1150 + i % 20, i % 3 == 0 ? WHITE : i % 3 == 1 ? CRYS_PALE : ICE_BRIGHT, 0.95, false);
+            if (c.glow()) brushStroke(p, new double[]{w * 0.8, w * 2.2, 0.1}, 1170 + i % 20, ICE_CYAN, 0.3, true);
+        }
+        // snow in the air round it
+        if (c.glow()) {
+            double a = smooth((since - 1.0) / 3.0) * (1.0 - gone);
+            for (int i = 0; i < 80; i++) {
+                double f = hash01(i, 1181), v = (hash01(i, 1182) * 2.0 - 1.0) * (riftSpan(f) + 6.0) - 0.05 * since;
+                Vec3 p = riftMid(o, fw, right, Math.min(1.0, f + 0.0015 * since), R - 2.0 * hash01(i, 1183)).add(0, v, 0);
+                GateDraw.sprite(c, p, 0.12 + 0.2 * hash01(i, 1184), 0.8 * a * (0.5 + 0.5 * Math.sin(t * 0.5 + i)), WHITE, GateAtlas.STAR, i);
+            }
+        }
+    }
+
+    /** Icicles hanging under the upper lip into the light, growing as it opens. */
+    private static void riftIcicles(GateDraw.Ctx c, Vec3 o, Vec3 fw, Vec3 right, double since, double ck, double t) {
+        if (FX == null || !c.body()) return;
+        double R = RIFT_R - 0.5;
+        for (int i = 0; i < 70; i++) {
+            double f = (i + hash01(i, 1201)) / 70.0, h = riftHalf(f, since, ck, t);
+            if (h < 1.0) continue;
+            double len = (0.6 + 2.6 * hash01(i, 1202) * hash01(i, 1203)) * smooth(h / 4.0) * (0.5 + 0.5 * Math.pow(1.0 - f, 0.5));
+            Vec3 top = riftMid(o, fw, right, f, R).add(0, h + 0.2, 0);
+            double w = 0.06 + 0.1 * hash01(i, 1204);
+            brushStroke(new Vec3[]{top, top.add(0, -0.5 * len, 0), top.add(0, -len, 0)}, new double[]{w, w * 0.6, 0.008}, 1210 + i % 16,
+                    i % 2 == 0 ? CRYS_PALE : ICE_CYAN, 0.9, false);
+        }
+    }
+
+    /** Beat 4's burst as the rift slams shut: light, shards and flecks of ink thrown out of it at the viewer and every way. */
+    private static void riftBurst(GateDraw.Ctx c, Vec3 o, Vec3 fw, Vec3 right, double ck) {
+        if (ck < 0.6 || ck > 16) return;
+        for (int i = 0; i < 160; i++) {
+            double f = 0.02 + 0.96 * hash01(i, 1221), u = clamp01((ck - 0.6 - 1.0 * (1.0 - f)) / 12.0);
+            if (u <= 0 || u >= 1) continue;
+            Vec3 base = riftMid(o, fw, right, f, RIFT_R);
+            Vec3 in = new Vec3(o.x - base.x, 0, o.z - base.z).normalize(), along = riftAlong(o, fw, right, f, RIFT_R);
+            Vec3 vel = in.scale(0.6 + 1.4 * hash01(i, 1222)).add(0, (hash01(i, 1223) - 0.5) * 1.8, 0).add(along.scale((hash01(i, 1224) - 0.5) * 1.2));
+            double go = 16.0 * easeOut(u);
+            Vec3 p = base.add(vel.scale(go)).add(0, -2.0 * u * u, 0);
+            int kind = i % 4;
+            if (kind == 3) {
+                // a fleck of ink or a shard of ice, streaking
+                if (!c.body()) continue;
+                Vec3 tail = base.add(vel.scale(go * 0.82)).add(0, -2.0 * u * u * 0.8, 0);
+                double w = (0.12 + 0.25 * hash01(i, 1225)) * (1.0 - u);
+                brushStroke(new Vec3[]{tail, tail.add(p).scale(0.5), p}, new double[]{0.02, w, w * 0.6}, 1240 + i % 16,
+                        i % 8 == 3 ? 0x16223C : CRYS_PALE, 0.95 * (1.0 - u), false);
+            } else if (c.glow()) {
+                GateDraw.sprite(c, p, 0.45 + 0.8 * hash01(i, 1226), (1.0 - u) * 0.95, kind == 0 ? RIFT_LIGHT : kind == 1 ? 0xF0B8E8 : WHITE, GateAtlas.STAR, i);
+            }
+        }
     }
 
     /** The rift's lips: a band of brushed ice along each (dark above, pale below) and teeth of it swept toward the point, the upper ones
@@ -2936,7 +3085,7 @@ final class IceDomainDraw {
                 brushStroke(p, gw, 932 + (upper ? 0 : 1), ICE_CYAN, upper ? 0.15 : 0.35, true);
             }
             // (r88: little nubs) long blades of it, two rows: long ones and short ones between; some of the upper ones bristle outward
-            int teeth = 70;
+            int teeth = 110;
             for (int i = 0; i < teeth; i++) {
                 double f = (i + 0.7 * hash01(i, 941 + s)) / teeth * 0.97, h = riftHalf(f, since, ck, t);
                 if (h < 0.4) continue;

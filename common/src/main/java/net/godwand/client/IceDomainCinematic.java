@@ -998,17 +998,18 @@ public final class IceDomainCinematic {
             if (slashMine == null || world == null || GodWandConfig.CLIENT.iceMoveCameras == false) return null;
             double d = world.getGameTime() + partial - slashMine.startedAt() - IceDomainSequence.SLASH_CUT;
             if (d < 0) return null;
-            // (owner, 2026-12-06: a real impact frame) two frames on the cut - black on white, then the reverse - and again on the click
+            // (owner, 2026-12-06: a real impact frame; again: "dài hơi tí có thêm tí đỏ vô") on the cut four frames - black on white, red and
+            // black, the reverse, red again; on the click, as the rift slams shut, five, the red ones first
             double k = d - (IceDomainSequence.SLASH_CLICK - IceDomainSequence.SLASH_CUT);
             if (k >= 0) {
-                if (k < 1) return new double[]{2, 0};
-                if (k < 2) return new double[]{1, 0};
-                double w = 0.45 * Math.exp(-(k - 2) / 3.0);
+                double[] seq = {9, 2, 10, 1, 9};
+                if (k < seq.length) return new double[]{seq[(int) k], 0};
+                double w = 0.5 * Math.exp(-(k - seq.length) / 3.0);
                 return w < 0.01 ? null : new double[]{0, w};
             }
-            if (d < 1) return new double[]{2, 0};
-            if (d < 2) return new double[]{1, 0};
-            double w = 0.55 * Math.exp(-(d - 2) / 3.0);
+            double[] seq = {2, 9, 1, 10};
+            if (d < seq.length) return new double[]{seq[(int) d], 0};
+            double w = 0.55 * Math.exp(-(d - seq.length) / 3.0);
             return w < 0.01 ? null : new double[]{0, w};
         }
         Cast c = localCastObj();

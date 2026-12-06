@@ -782,8 +782,10 @@ void main() {
         float inside = smoothstep(torn + 0.04, torn - 0.04, e);
         if (inside <= 0.002) discard;
         // (r89: read as speed lines) fewer, broader strokes of paint, a little fine dry-brush in them
-        float st1 = fbm3(vec3(p.x * 3.0 - tt * 0.1, q.y * 4.5, s));
-        float st2 = noise(vec3(p.x * 14.0 - tt * 0.3, q.y * 30.0, s + 3.0));
+        // (owner, 2026-12-06: "cái trắng bên trong ... đừng có đứng yên") the light pours along the tear toward its point, the strokes
+        // rushing with it and swaying, the fine dry-brush faster still
+        float st1 = fbm3(vec3(p.x * 3.0 - tt * 0.35, q.y * 4.5 + 0.35 * sin(p.x * 6.0 + tt * 0.9), s + tt * 0.08));
+        float st2 = noise(vec3(p.x * 14.0 - tt * 2.2, q.y * 30.0, s + 3.0));
         float streak = smoothstep(0.4, 0.8, st1 * 0.82 + st2 * 0.18);
         // (r88: read as a flat white wall) the lilac kept: white only in a hot band low in the tear and toward its point, the streaks
         // alternating paler and deeper paint
@@ -792,8 +794,11 @@ void main() {
         lilac = mix(lilac * 0.82, mix(lilac, vec3(1.0), 0.45), streak);
         col = mix(lilac, vec3(1.0), hot * 0.85);
         // a few darker strokes of lilac dragged through it, as dry paint
-        float dry = smoothstep(0.62, 0.8, noise(vec3(p.x * 9.0 + 4.0, q.y * 22.0, s + 6.0))) * (1.0 - hot);
+        float dry = smoothstep(0.62, 0.8, noise(vec3(p.x * 9.0 + 4.0 - tt * 0.8, q.y * 22.0, s + 6.0))) * (1.0 - hot);
         col = mix(col, tint * 0.8, dry * 0.45);
+        // waves of glare running along it, one after another
+        float wave = exp(-sq((fract(p.x * 2.5 - tt * 0.5 + 0.15 * sin(q.y * 3.0)) - 0.5) / 0.1)) * (0.55 + 0.45 * st1);
+        col = mix(col, vec3(1.0), wave * 0.4);
         // cool shade in under the icy lips, so the space reads as deep behind them
         float shade = smoothstep(0.5, 0.95, e) * (1.0 - 0.6 * hot);
         col = mix(col, vec3(0.42, 0.5, 0.78), shade * 0.45);

@@ -163,7 +163,7 @@ void main() {
     }
     // Ink 7 and 8: Sword Rain's censor shot (2026-11-24) - the world was covered in a key magenta; that is the ground, all else the figure:
     // black figure on white (7), or white on black (8). Flat, no lines: a silhouette.
-    if (Ink > 6.5) {
+    if (Ink > 6.5 && Ink < 8.5) {
         bool key = scene.r > 0.55 && scene.b > 0.55 && scene.g < 0.4;
         float t = key ? 1.0 : 0.0;
         if (Ink > 7.5) t = 1.0 - t;
@@ -171,6 +171,22 @@ void main() {
         return;
     }
     vec2 px = 1.5 / OutSize;
+    // Ink 9 and 10: Ice Domain's cut (owner, 2026-12-06, ref slash-progression-6): painted in red and black, what is lit a white cut through
+    // it; the red laid on in broad strokes. 10 is the same with the red and black swapped round.
+    if (Ink > 8.5 && Ink < 10.5) {
+        float l = dot(scene, vec3(0.2126, 0.7152, 0.0722));
+        float e2 = length(vec2(lum(texCoord + vec2(px.x, 0.0)) - lum(texCoord - vec2(px.x, 0.0)),
+                               lum(texCoord + vec2(0.0, px.y)) - lum(texCoord - vec2(0.0, px.y))));
+        float stroke = 0.5 + 0.5 * sin(texCoord.x * 9.0 + sin(texCoord.y * 23.0 + texCoord.x * 4.0) * 2.2);
+        vec3 red = mix(vec3(0.38, 0.0, 0.02), vec3(0.86, 0.02, 0.05), stroke);
+        vec3 black = vec3(0.03, 0.0, 0.01) + vec3(0.1, 0.0, 0.0) * stroke;
+        float mid = smoothstep(0.12, 0.2, l);
+        vec3 col = Ink > 9.5 ? mix(red, black, mid) : mix(black, red, mid);
+        col = mix(col, vec3(0.97, 0.95, 0.93), smoothstep(0.55, 0.7, l));
+        col *= 1.0 - smoothstep(0.03, 0.09, e2) * 0.85;
+        fragColor = vec4(col, 1.0);
+        return;
+    }
     float edge = length(vec2(lum(texCoord + vec2(px.x, 0.0)) - lum(texCoord - vec2(px.x, 0.0)),
                              lum(texCoord + vec2(0.0, px.y)) - lum(texCoord - vec2(0.0, px.y))));
     // Lit or not, and the outlines drawn in the other tone: black lines inside what is white, white lines in the dark. A flat silhouette would lose the drawing.
