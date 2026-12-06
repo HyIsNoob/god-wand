@@ -9,6 +9,7 @@ public enum WandSkin {
     SHADOW_BLADE("shadow_blade", "skin.godwand.shadow_blade"),
     SILENT_WITCH("silent_witch", "skin.godwand.silent_witch"),
     COMMAND_STAFF("command_staff", "skin.godwand.command_staff"),
+    ALASTOR_WAND("alastor_wand", "skin.godwand.alastor_wand"),
     FIST("fist", "skin.godwand.fist");
 
     private final String id;

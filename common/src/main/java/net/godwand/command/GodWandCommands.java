@@ -91,7 +91,7 @@ public final class GodWandCommands {
 
     private static int configReload(CommandSourceStack source) {
         GodWandConfig.reloadServer();
-        stampAllPlayers(source);
+        net.godwand.config.GodWandConfigSync.broadcastAll(source.getServer());
         source.sendSuccess(() -> Component.translatable("command.godwand.config_reloaded"), true);
         return 1;
     }
@@ -100,6 +100,7 @@ public final class GodWandCommands {
         setter.accept(value);
         GodWandConfig.SERVER.validate();
         GodWandConfig.saveServer();
+        net.godwand.config.GodWandConfigSync.broadcastAll(source.getServer());
         source.sendSuccess(() -> Component.translatable("command.godwand.config_set", key, String.valueOf(value)), true);
         return 1;
     }
@@ -108,6 +109,7 @@ public final class GodWandCommands {
         setter.accept(value);
         GodWandConfig.SERVER.validate();
         GodWandConfig.saveServer();
+        net.godwand.config.GodWandConfigSync.broadcastAll(source.getServer());
         source.sendSuccess(() -> Component.translatable("command.godwand.config_set", key, String.format(java.util.Locale.ROOT, "%.2f", value)), true);
         return 1;
     }
@@ -116,6 +118,7 @@ public final class GodWandCommands {
         GodWandConfig.SERVER.spellTargets = mode;
         GodWandConfig.SERVER.validate();
         GodWandConfig.saveServer();
+        net.godwand.config.GodWandConfigSync.broadcastAll(source.getServer());
         source.sendSuccess(() -> Component.translatable("command.godwand.config_set", "spellTargets", mode), true);
         return 1;
     }
@@ -124,6 +127,7 @@ public final class GodWandCommands {
         GodWandConfig.SERVER.blockDominionWingMaxTicks = Math.min(72000, Math.max(0, seconds * 20));
         GodWandConfig.SERVER.validate();
         GodWandConfig.saveServer();
+        net.godwand.config.GodWandConfigSync.broadcastAll(source.getServer());
         String label = seconds == 0 ? "0 (unlimited)" : seconds + "s (" + GodWandConfig.SERVER.blockDominionWingMaxTicks + " ticks)";
         source.sendSuccess(() -> Component.translatable("command.godwand.config_set", "blockDominionWingMaxTicks", label), true);
         return 1;
@@ -149,18 +153,10 @@ public final class GodWandCommands {
         }
         GodWandConfig.SERVER.validate();
         GodWandConfig.saveServer();
-        stampAllPlayers(source);
+        net.godwand.config.GodWandConfigSync.broadcastAll(source.getServer());
         source.sendSuccess(() -> Component.translatable(enable ? "command.godwand.skill_enabled" : "command.godwand.skill_disabled",
                 Component.translatable("skill.godwand." + mode)), true);
         return 1;
-    }
-
-    private static void stampAllPlayers(CommandSourceStack source) {
-        var server = source.getServer();
-        if (server == null) return;
-        for (var level : server.getAllLevels()) {
-            WandSkillLock.stampHeld(level);
-        }
     }
 
     private static int resetCooldowns(CommandSourceStack source, java.util.Collection<net.minecraft.server.level.ServerPlayer> players) {

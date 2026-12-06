@@ -65,6 +65,7 @@ public final class BlueRedManager {
         /** When the crater was dug and the land stained (ages), -1 until then. */
         public int dugAt = -1, stainedAt = -1;
         final List<BlueEater.Eaten> lifted = new ArrayList<>();
+        final Set<UUID> released = new HashSet<>();
         Purple(ServerLevel level, Vec3 center, ServerPlayer owner, ServerPlayer shooter) { this.level = level; this.center = center; this.owner = owner; this.shooter = shooter; }
         public int age() { return age; }
         public Vec3 center() { return center; }
@@ -282,7 +283,7 @@ public final class BlueRedManager {
 
     /** The Purple shot (owner, 2026-11-20): gathering in front of its caster until let go, then flying. */
     private static final class Shot {
-        final ServerPlayer owner; final ServerLevel level; int age; boolean fired, blueUsed; Vec3 pos, dir; double flown;
+        final ServerPlayer owner; final ServerLevel level; int age; boolean fired, blueUsed; Vec3 pos, dir; double flown, power = 1.0;
         final java.util.Set<java.util.UUID> struck = new java.util.HashSet<>();
         Shot(ServerPlayer owner, ServerLevel level) { this.owner = owner; this.level = level; }
     }
@@ -310,18 +311,22 @@ public final class BlueRedManager {
         return true;
     }
 
-    /** Let go: fired once formed; before that it is called off with no cooldown. */
+    /** Let go: fired once past SHOT_MERGE (scaled by hold time up to full at SHOT_FORM); before SHOT_MERGE it is called off cleanly. */
     static void releaseShot(ServerPlayer player) {
         Shot s = shotOf(player);
         if (s == null) return;
         Vec3 eye = player.getEyePosition();
-        if (s.age < BlueRedRules.SHOT_FORM) { endShot(s, eye, true); return; }
+        double power = BlueRedRules.shotPower(s.age);
+        if (power <= 0) { endShot(s, eye, true); return; }
+        s.power = power;
         s.fired = true;
         s.dir = player.getLookAngle().normalize();
         s.pos = eye.add(s.dir.scale(BlueRedRules.SHOT_AHEAD));
         GodWandAdvancements.award(player, "purple");
-        send(s.level, s.pos, new BlueRedPayload(BlueRedPayload.SHOT_FIRE, player.getId(), -1, 0, s.pos.x, s.pos.y, s.pos.z, s.dir.x, s.dir.y, s.dir.z, 0));
-        int lock = GodWandConfig.cooldownTicks(GodWandConfig.SERVER.purpleCooldownTicks) / 4;
+        int powerPct = Math.max(1, (int) Math.round(power * 100.0));
+        send(s.level, s.pos, new BlueRedPayload(BlueRedPayload.SHOT_FIRE, player.getId(), -1, 0, s.pos.x, s.pos.y, s.pos.z, s.dir.x, s.dir.y, s.dir.z, powerPct));
+        int fullLock = GodWandConfig.cooldownTicks(GodWandConfig.SERVER.purpleCooldownTicks) / 4;
+        int lock = fullLock <= 0 ? 0 : Math.max(10, (int) Math.round(fullLock * (0.45 + 0.55 * power)));
         SkillCooldowns.start(player, GodWandItem.MODE_BLUE_RED, lock);
         SkillCooldowns.start(player, SkillCooldownState.RED_SLOT, lock);
     }
@@ -338,28 +343,53 @@ public final class BlueRedManager {
         var cfg = GodWandConfig.SERVER;
         if (!s.fired) {
             s.age++;
-            if (!s.owner.isAlive() || s.owner.hasDisconnected() || s.owner.serverLevel() != s.level || !holdsBlueRed(s.owner)) endShot(s, s.owner.getEyePosition(), true);
+            if (!s.owner.isAlive() || s.owner.hasDisconnected() || s.owner.serverLevel() != s.level || !holdsBlueRed(s.owner)) {
+                if (s.age >= BlueRedRules.SHOT_MERGE) s.blueUsed = true;
+                endShot(s, s.owner.getEyePosition(), true);
+            }
             return 0;
         }
+        double radius = BlueRedRules.shotRadius(s.power), maxRange = BlueRedRules.shotRange(s.power);
+        int carveR = BlueRedRules.shotCarveRadius(s.power);
         Vec3 from = s.pos, to = from.add(s.dir.scale(BlueRedRules.SHOT_SPEED));
         if (s.level.getChunkSource().getChunkNow(Mth.floor(to.x) >> 4, Mth.floor(to.z) >> 4) == null) { endShot(s, from, false); return 0; }
-        float damage = (float) (cfg.purpleDamage * cfg.damageMultiplier * .2 * Math.max(0, cfg.smallPurpleStrength));
-        double reach = BlueRedRules.SHOT_RADIUS + 1;
+        float damage = (float) (cfg.purpleDamage * cfg.damageMultiplier * BlueRedRules.shotDamageScale(s.power) * Math.max(0, cfg.smallPurpleStrength));
+        double reach = radius + 1.4;
         for (Entity e : finder.find(s.level, new AABB(from, to).inflate(reach + 1))) {
             if (SpellDamage.isCaster(e, s.owner) || e.isSpectator() || e instanceof Display || !SpellDamage.affects(e, s.owner)) continue;
             Vec3 middle = e.position().add(0, e.getBbHeight() / 2, 0);
             if (BlueRedRules.distanceToSegment(middle, from, to) > reach + e.getBbWidth() / 2 || !s.struck.add(e.getUUID())) continue;
-            if (e instanceof LivingEntity) hurter.hurt(e, s.owner, damage);
-            e.setDeltaMovement(e.getDeltaMovement().add(s.dir.scale(2.2)).add(0, .5, 0));
+            if (e instanceof LivingEntity || e instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal) hurter.hurt(e, s.owner, damage);
+            e.setDeltaMovement(e.getDeltaMovement().add(s.dir.scale(2.2 + 1.4 * s.power)).add(0, .55, 0));
             e.hurtMarked = true;
         }
         int used = 0;
-        for (double step = 0; step <= BlueRedRules.SHOT_SPEED; step += .8)
-            used += BlueEater.carve(s.level, from.add(s.dir.scale(step)), BlueRedRules.SHOT_CARVE, Math.max(budget - used, 6000), Math.max(deadline, System.nanoTime() + 6_000_000L),
-                    Integer.MAX_VALUE, null, cfg.terrain(cfg.purpleTerrainDamage));
+        int shotBudget = Math.min(5500, Math.max(budget, 4500));
+        long shotDeadline = Math.min(deadline + 4_000_000L, System.nanoTime() + 10_000_000L);
+        if (cfg.terrain(cfg.purpleTerrainDamage)) {
+            for (double step = 0; step <= BlueRedRules.SHOT_SPEED && used < shotBudget && System.nanoTime() < shotDeadline; step += .9)
+                used += BlueEater.carve(s.level, from.add(s.dir.scale(step)), carveR, shotBudget - used, shotDeadline,
+                        Integer.MAX_VALUE, null, true);
+        }
         s.pos = to;
         s.flown += BlueRedRules.SHOT_SPEED;
-        if (s.flown >= BlueRedRules.SHOT_RANGE) endShot(s, to, false);
+        if (s.flown >= maxRange) {
+            double endReach = radius * 2.2;
+            for (Entity e : finder.find(s.level, new AABB(to, to).inflate(endReach + 1))) {
+                if (SpellDamage.isCaster(e, s.owner) || e.isSpectator() || e instanceof Display || !SpellDamage.affects(e, s.owner)) continue;
+                if (!s.struck.add(e.getUUID())) continue;
+                if (e instanceof LivingEntity || e instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal) hurter.hurt(e, s.owner, damage * 0.65f);
+                Vec3 out = e.position().subtract(to);
+                Vec3 dirOut = out.lengthSqr() > 1e-4 ? out.normalize() : s.dir;
+                e.setDeltaMovement(e.getDeltaMovement().add(dirOut.scale(1.6 * s.power)).add(0, .6, 0));
+                e.hurtMarked = true;
+            }
+            if (cfg.terrain(cfg.purpleTerrainDamage) && used < shotBudget && System.nanoTime() < shotDeadline) {
+                used += BlueEater.carve(s.level, to, carveR + 1, shotBudget - used, shotDeadline,
+                        Integer.MAX_VALUE, null, true);
+            }
+            endShot(s, to, false);
+        }
         return used;
     }
 
@@ -391,16 +421,37 @@ public final class BlueRedManager {
         for (Purple p : PURPLES) if (p.age < BlueRedRules.PURPLE_CINEMATIC && p.participant(player)) return true;
         return false;
     }
-    /** Purple's two players cannot be hurt or move while their cutscene plays. */
+    /** Purple's two players cannot be hurt or move while their cutscene plays (unless they skipped the cutscene early). */
     public static boolean invulnerable(ServerPlayer player) { return inCinematic(player); }
-    public static boolean movementLocked(ServerPlayer player) { return inCinematic(player); }
+    public static boolean movementLocked(ServerPlayer player) {
+        if (player == null) return false;
+        for (Purple p : PURPLES) {
+            if (p.age < BlueRedRules.PURPLE_CINEMATIC && p.participant(player) && !p.released.contains(player.getUUID())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Unlocks movement & Block Wings for a participant who skipped Purple's cutscene early; the blast continues in the world. */
+    public static boolean releaseCutscene(ServerPlayer player) {
+        if (player == null) return false;
+        boolean unlocked = false;
+        for (Purple p : PURPLES) {
+            if (p.age < BlueRedRules.PURPLE_CINEMATIC && p.participant(player) && p.released.add(player.getUUID())) {
+                unlocked = true;
+            }
+        }
+        if (unlocked) player.fallDistance = 0;
+        return unlocked;
+    }
 
     private static int tickPurple(Purple p, int budget, long deadline) {
         var cfg = GodWandConfig.SERVER;
         p.age++;
         if (p.age < BlueRedRules.PURPLE_CINEMATIC) {
-            if (p.owner.isFallFlying()) p.owner.stopFallFlying();
-            if (p.shooter != p.owner && p.shooter.isFallFlying()) p.shooter.stopFallFlying();
+            if (!p.released.contains(p.owner.getUUID()) && p.owner.isFallFlying()) p.owner.stopFallFlying();
+            if (p.shooter != p.owner && !p.released.contains(p.shooter.getUUID()) && p.shooter.isFallFlying()) p.shooter.stopFallFlying();
         }
         if (p.age == BlueRedRules.PURPLE_DETONATE) detonate(p);
         int used = 0;

@@ -133,6 +133,34 @@ public final class BlockDominionPose {
         STATES.entrySet().removeIf(e -> nowTick - e.getValue().lastTick > 40);
     }
 
+    static boolean shouldOverrideCutscenePose(boolean wingFlying, boolean volleyCharging, boolean isLocal,
+                                              boolean cutsceneActive, boolean movementLocked) {
+        if (!wingFlying && !volleyCharging) return false;
+        return !isLocal || (!cutsceneActive && !movementLocked);
+    }
+
+    /**
+     * True when active Block Dominion flight or volley summoning should take over arm/body pose,
+     * model facing, and {@code GodWandClientApi.getEntityCastState()} from a still-running
+     * post-cutscene skill timeline (e.g. after pressing Esc and taking flight).
+     * Leaves in-cutscene and standing-on-ground poses untouched.
+     */
+    public static boolean shouldOverrideCutscenePose(int entityId) {
+        boolean wingFlying = BlockDominionRenderer.isEntityWingFlying(entityId);
+        boolean volleyCharging = BlockDominionRenderer.isEntityVolleyCharging(entityId);
+        if (!wingFlying && !volleyCharging) return false;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        boolean isLocal = mc != null && mc.player != null && mc.player.getId() == entityId;
+        return shouldOverrideCutscenePose(wingFlying, volleyCharging, isLocal,
+                net.godwand.api.client.GodWandClientApi.isCutsceneActive(),
+                net.godwand.api.client.GodWandClientApi.isMovementLocked());
+    }
+
+    /** Scales aerodynamic body pitch down while vanilla swimming pitch is active so they never stack upside down. */
+    static float effectiveBodyPitch(float pitchDeg, float swimAmount) {
+        return pitchDeg * (1.0f - Mth.clamp(swimAmount, 0.0f, 1.0f));
+    }
+
     /** Returns the smooth interpolated forward body pitch in degrees (10 rocket climb -> 82 horizontal Glide -> 162 Meteor Dive). */
     public static float bodyPitchDegrees(int entityId, float partialTick) {
         PoseState st = STATES.get(entityId);
@@ -188,7 +216,7 @@ public final class BlockDominionPose {
             return;
         }
 
-        float pitch = Mth.lerp(partialTick, st.prevPitchDeg, st.pitchDeg);
+        float pitch = effectiveBodyPitch(Mth.lerp(partialTick, st.prevPitchDeg, st.pitchDeg), entity.getSwimAmount(partialTick));
         float roll = Mth.lerp(partialTick, st.prevRollDeg, st.rollDeg);
 
         // Weightless vertical hover float (synchronized with active wingbeats when Idle Hover Perch is OFF)
@@ -228,8 +256,11 @@ public final class BlockDominionPose {
                                      ModelPart rightLeg, ModelPart leftLeg,
                                      ModelPart hat) {
         if (entity == null || net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPose(entity)) return;
-        if (AtomicRenderer.frameFor(entity.getId(), partialTick) != null
-                || FugaRenderer.frameFor(entity.getId(), partialTick) != null) {
+        if (!shouldOverrideCutscenePose(entity.getId())
+                && (AtomicRenderer.frameFor(entity.getId(), partialTick) != null
+                || FugaRenderer.frameFor(entity.getId(), partialTick) != null
+                || SilentGateRenderer.frame(entity.getId(), partialTick) != null
+                || SwordRainRenderer.frame(entity.getId(), partialTick) != null)) {
             return;
         }
 

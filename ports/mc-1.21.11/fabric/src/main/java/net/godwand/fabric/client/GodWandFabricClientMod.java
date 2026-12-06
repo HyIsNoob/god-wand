@@ -98,6 +98,8 @@ public class GodWandFabricClientMod implements ClientModInitializer {
                 context.client().execute(() -> net.godwand.client.BlueRedRenderer.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.BlockDominionStatePayload.ID, (payload, context) ->
                 context.client().execute(() -> net.godwand.client.BlockDominionRenderer.receive(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.ServerConfigSyncPayload.ID, (payload, context) ->
+                context.client().execute(() -> net.godwand.client.ClientServerConfig.receive(payload)));
 
         ClientPlayNetworking.registerGlobalReceiver(SpatialAuraPayload.ID, (payload, context) ->
                 context.client().execute(() -> SpatialAuraRenderer.receive(payload)));
@@ -214,6 +216,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.BlockDominionInput.reset();
+            net.godwand.client.ClientServerConfig.reset();
             net.godwand.client.BlockDominionRenderer.reset();
             net.godwand.client.PurpleCinematic.reset();
             DrillWindRenderer.reset();
@@ -241,6 +244,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.BlockDominionInput.reset();
+            net.godwand.client.ClientServerConfig.reset();
             net.godwand.client.BlockDominionRenderer.reset();
             net.godwand.client.PurpleCinematic.reset();
             StoneCannonWindSound.reset();

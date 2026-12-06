@@ -431,9 +431,9 @@
     ['dimensionBlacklist']
   ];
 
-  // All 21 client keys with exact defaults & ranges from GodWandConfig.Client
+  // All 23 client keys with exact defaults & ranges from GodWandConfig.Client
   const CLIENT_SCHEMA = [
-    { key: 'wandSkin', group: 'appearance', type: 'enum', def: 'AUTO', options: ['AUTO', 'DEFAULT', 'AQUA_HEARTIA', 'SHADOW_BLADE', 'SILENT_WITCH', 'COMMAND_STAFF', 'FIST'],
+    { key: 'wandSkin', group: 'appearance', type: 'enum', def: 'AUTO', options: ['AUTO', 'DEFAULT', 'AQUA_HEARTIA', 'SHADOW_BLADE', 'SILENT_WITCH', 'COMMAND_STAFF', 'ALASTOR_WAND', 'FIST'],
       en: 'Wand appearance model (AUTO switches per skill; FIST casts bare-handed across all skills).',
       vi: 'Ngoại hình trượng (AUTO tự đổi theo kỹ năng; FIST dùng tay không cho cả 11 chiêu).',
       zh: '法杖外观模型（AUTO 随技能切换；FIST 全技能空手施法）。' },
@@ -479,14 +479,22 @@
       en: 'Idle midair Block Wings stance: true = Hover Perch (foot platform + furled wings), false = full-size active wingbeats.',
       vi: 'Tư thế lơ lửng đứng yên của Block Wings: true = bục chân + thu gọn cánh, false = giữ cánh full-size vỗ nhịp mạnh.',
       zh: '方块之翼空中悬停姿态：true = 脚下石台+半收羽翼，false = 保持全尺寸强力振翅。' },
+    { key: 'dominionAutoDefense', group: 'purple_ux', type: 'bool', def: true,
+      en: 'Block Wings Auto-Defense: true = orbiting/wing blocks automatically break off to parry hits and reflect projectiles, false = preserve wings intact.',
+      vi: 'Tự động đỡ đòn của Block Wings: true = khối trên cánh tự bay ra đỡ đòn/chặn tên, false = giữ nguyên đôi cánh.',
+      zh: '方块之翼自动防御：true = 翼块与环绕方块自动格挡攻击与反弹箭矢，false = 保持双翼完整不消耗。' },
+    { key: 'dominionCutsceneWings', group: 'purple_ux', type: 'bool', def: false, isNew: true,
+      en: 'Cutscene Wings: keep active Block Wings spread upright behind you during all skill cutscenes (Atomic, Fuga, Silent Gate, Sword Rain, Hollow Nuke).',
+      vi: 'Cutscene Wings: giữ đôi cánh Block Wings dang sau lưng trong cutscene của mọi chiêu (Atomic, Fuga, Silent Gate, Sword Rain, Hollow Nuke).',
+      zh: '过场动画保留双翼：施放过场动画技能时，保留已展开的方块之翼在身后。' },
     { key: 'redRecoil', group: 'purple_ux', type: 'bool', def: true,
       en: 'Charged Red kicks the shooter backward.',
       vi: 'Bắn Red tụ lực đẩy giật người bắn về sau.',
       zh: '发射蓄力红时产生后坐力推退。' },
     { key: 'blueRedThirdPerson', group: 'purple_ux', type: 'bool', def: false,
-      en: 'Auto switch to third person while casting Blue/Red.',
-      vi: 'Tự chuyển sang góc nhìn thứ ba khi dùng Blue/Red.',
-      zh: '施放蓝或红时自动切换至第三人称。' },
+      en: 'Auto switch to third person while casting Blue, Red, or Hollow Purple.',
+      vi: 'Tự chuyển sang góc nhìn thứ ba khi dùng Blue, Red hoặc Hollow Purple.',
+      zh: '施放蓝、红或虚式「茈」时自动切换至第三人称。' },
 
     { key: 'postEffects', group: 'visuals', type: 'bool', def: true,
       en: 'Post-processing shaders (black hole distortion, sky tear).',
@@ -525,7 +533,7 @@
   const CLIENT_JSON_ORDER = [
     'wandSkin', 'postEffects', 'impactFrames', 'cameraFov', 'skyBlackout', 'targetMarker',
     'atomicCutscene', 'fugaCutscene', 'gateCutscene', 'swordCutscene', 'blueRedThirdPerson', 'purpleCutscene',
-    'soundVolume', 'skillHud', 'dominionGuide', 'dominionWingPerch', 'bareHand', 'redRecoil', 'cameraShake', 'bloomStrength', 'bloomDownsample'
+    'soundVolume', 'skillHud', 'dominionGuide', 'dominionWingPerch', 'dominionAutoDefense', 'dominionCutsceneWings', 'bareHand', 'redRecoil', 'cameraShake', 'bloomStrength', 'bloomDownsample'
   ];
 
   const SERVER_PRESETS = [

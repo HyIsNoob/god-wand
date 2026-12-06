@@ -1,4 +1,4 @@
-# God Wand 1.8.3
+# God Wand 1.8.4
 
 One wand with eleven skills: walk through mountains, pull enemies into a gravity orb, raise a drill, unleash Supernova, fire a stone projectile, hold **I am Atomic** until you choose to release, fire Fuga’s blazing arrow, open the **Silent Gate**, collide Blue and Red into **Purple**, command up to 48 orbiting blocks in **Block Dominion** to fly on sculpted block wings and drop in a Cataclysmic Meteor Dive, or darken the sky in **Sword Rain** to unleash 1,200 golden spirit swords and cleave the earth with **開天**.
 
@@ -6,22 +6,22 @@ One wand with eleven skills: walk through mountains, pull enemies into a gravity
 
 | Minecraft | Loader | Java | Installable file |
 | --- | --- | --- | --- |
-| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.8.3.jar` |
-| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.8.3.jar` |
-| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.8.3.jar` |
-| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.8.3.jar` |
-| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.8.3.jar` |
-| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.8.3.jar` |
-| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.8.3.jar` |
-| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.8.3.jar` |
-| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.8.3.jar` |
-| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.8.3.jar` |
+| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.8.4.jar` |
+| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.8.4.jar` |
+| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.8.4.jar` |
+| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.8.4.jar` |
+| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.8.4.jar` |
+| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.8.4.jar` |
+| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.8.4.jar` |
+| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.8.4.jar` |
+| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.8.4.jar` |
+| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.8.4.jar` |
 
 Install one God Wand jar matching your exact Minecraft version and loader. The mod is required on the client and server. For multiplayer, update God Wand on both the server and every player’s client.
 
 ## Skills and controls
 
-Hold **V** with the wand to open the multi-page Skill Wheel (scroll, `< / >`, or `A`/`D`/`←`/`→`/`Tab` to switch pages; or bind **Next skill** / **Previous skill** in Controls). Press **K** for client graphics, HUD, controls guide, wing hover style, and wand model settings.
+Hold **V** with the wand to open the multi-page Skill Wheel (scroll, `< / >`, or `A`/`D`/`←`/`→`/`Tab` to switch pages; or bind **Next skill** / **Previous skill** in Controls). Press **K** (or open the mod's Config Screen via Mod Menu / Forge / NeoForge / Create) for the 4-tab configuration screen covering **Client** visuals & HUD, **Server** balance, **Terrain** rules, and **Skills** toggles/cooldowns with live OP Level 4 sync.
 
 1. **Spatial Path:** toggle a temporary tunnel and Infinity shield (defuses nearby Creepers and blocks attacks from Guardians, Elder Guardians, Creepers, and Wardens including Sonic Boom, plus incoming projectiles). Tap Shift while active for a bridge made from nearby blocks.
 2. **Singularity:** hold and release right-click to launch a gravity orb. Right-click again to collapse it early. Displaced terrain returns afterward (uses visual-only blocks when terrain damage is off).
@@ -32,7 +32,7 @@ Hold **V** with the wand to open the multi-page Skill Wheel (scroll, `< / >`, or
 7. **Fuga:** hold to form a fire arrow, aim while standing still, then release to fire. Releasing before the arrow is ready cancels. Toggle its camera in **K**.
 8. **Silent Gate:** a giant magic circle opens the sky and a winged gate descends. Right-click to command it (or wait about seven seconds and it fires by itself): hundreds of circles rain beams on every monster around you and a golden beam finishes the strongest. Sneak while it forms to stop it. Toggle its camera in **K**.
 9. **Purple:** hold left-click for **Blue** (gravity orb), hold right-click for **Red** (repulsive blast), fire a fully charged Red into a ready Blue to trigger **Hollow Nuke**, or hold both buttons to launch a purple sphere straight ahead. Includes an optional on-screen controls hint.
-10. **Block Dominion:** **Shift + Left-click** to turn on and control up to 48 nearby blocks. Left-click a block to lift it, left-click air to pull up to 24 blocks from surrounding ground/walls/pillars, or left-click a mob to trap it in a mob-sized **Monolith Cage** (8 blocks) and skewer it with stone lances. **Double-tap Shift** (4+ blocks, mainhand or offhand) to raise a temporary **Sky Pillar** up to 48 blocks high (double-tap Shift again to stop or recall, **Space** to vault off, or **Double-tap Space** to launch straight into Block Wings). Right-click to fire a block or hold right-click for a rapid volley. **Double-tap Space** (6+ blocks) to form **Block Wings** with Hover/Glide (`Shift + Space`), Boost (`Ctrl` / `Space`), optional Active Wingbeats (`K` → Idle Hover Perch OFF), high-speed flyby wing slashes, Orbital Volley (`Shift + RMB`), Hero Landing shockwave upheaval, and a 3-tier **Meteor Dive**. Orbiting blocks also shield you and reflect projectiles back.
+10. **Block Dominion:** **Shift + Left-click** to turn on and control up to 48 nearby blocks. Left-click a block to lift it, left-click air to pull up to 24 blocks from surrounding ground/walls/pillars, or left-click a mob to trap it in a mob-sized **Monolith Cage** (8 blocks) and skewer it with stone lances. **Double-tap Shift** (4+ blocks, mainhand or offhand) to raise a temporary **Sky Pillar** up to 48 blocks high (double-tap Shift again to stop or recall, **Space** to vault off, or **Double-tap Space** to launch straight into Block Wings). Right-click to fire a block or hold right-click for a rapid volley. **Double-tap Space** (6+ blocks) to form **Block Wings** with Hover/Glide (`Shift + Space`), Boost (`Ctrl` / `Space`), optional Active Wingbeats (`K` → Idle Hover Perch OFF), optional **Wings Auto-Defense** (`K` → toggle parries/projectile interception), high-speed flyby wing slashes, Orbital Volley (`Shift + RMB`), Hero Landing shockwave upheaval, and a 3-tier **Meteor Dive** (scattering wing blocks around the crater rim when terrain damage is enabled). Orbiting blocks also shield you and reflect projectiles back when Auto-Defense is on.
 11. **Sword Rain *(Page 2)*:** Right-click to rise into a darkened night sky and summon up to **1,200 golden spirit swords**, aim and right-click again to unleash a storm of blades, and finish with **開天 (Heaven-Cleaving Blade)** carving craters and a blazing fissure. Respects ceilings and the Nether roof; sneak or press **Esc** while waiting to cancel early.
 
 AUTO selects Aqua Heartia for skills 3/5, Shadow Blade for skill 6, Silent Witch Staff for skill 8, Command Staff *(Requested by PiuPiu2097)* for skill 10, and Eclipse for the others. **K** also supports manual model choice (including **Fist** bare-hand mode) and separate toggles for the skill HUD and controls guides.

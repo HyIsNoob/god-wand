@@ -804,9 +804,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function getEmbeddedAiContext() {
-    return `# God Wand v1.8.3 - Player & Server Configuration Guide
+    return `# God Wand v1.8.4 - Player & Server Configuration Guide
 
-You are an assistant answering questions about the Minecraft mod "God Wand" (v1.8.3).
+You are an assistant answering questions about the Minecraft mod "God Wand" (v1.8.4).
 Use this reference to explain skills, controls, advancements, and server/client configuration files.
 
 ## Summary & Supported Versions
@@ -837,7 +837,7 @@ Use this reference to explain skills, controls, advancements, and server/client 
    - Red (hold right-click): Charges in 2.5s (50 ticks), fires up to 100b, 2b tunnel, 500 DMG, 5b crater. Cooldown: 4s (80 ticks).
    - Full Purple: Fully charged Red into a ready Blue (2b catch assist). Cutscene + 48b crater, 9,999 DMG in 72b. Works across players. Locks Blue & Red for 60s (1200 ticks).
    - Small Purple: Any other Red into a Blue. Bursts on the spot after 2.5s; scales with Blue charge & smallPurpleStrength. Locks both for 15s (300 ticks).
-   - Purple sphere (hold both buttons): Forms in 2.5s (0.3s input grace), release to fire straight ahead (1.6 b/tick, 90b range, 3b tunnel, 20% purpleDamage * smallPurpleStrength). Locks both for 15s (300 ticks).
+   - Hollow Purple (hold both buttons): Merges at 0.9s (unlocks partial-charge firing) and reaches full charge with a ready ring + chime at 2.5s (0.3s input grace), with two-handed clasped pose and dark-vortex VFX; release to fire up to 120b at 2.0 b/tick carving a 5b tunnel (20% purpleDamage * smallPurpleStrength at full charge). Locks both for 15s (300 ticks).
 10. Block Dominion:
    - Shift + Left-Click to turn on/off (up to 48 orbiting blocks by default; supports keyboard/mouse and controller mods). Left-click a block to lift it, left-click air to pull up to 24 blocks from surrounding ground/walls/pillars, or left-click a mob (8 blocks) to lock it in a mob-scaled Monolith Cage skewered by 6 stone lances.
    - Double-tap Shift (4+ blocks) to raise a temporary Sky Pillar up to 48 blocks high (2x Shift again to stop/recall, Space to vault, 2x Space to pull into Block Wings).
@@ -859,13 +859,13 @@ Atomic, Fuga, Silent Gate, Purple, and Sword Rain each have a cutscene and sound
 - Left-Click: Purple (hold for Blue; hold with Right-Click for Purple sphere); Block Dominion (Shift+LMB toggle, LMB lift/pull/Monolith Cage); other modes: 5 melee DMG
 - Double-tap Space (Block Dominion, 6+ blocks): Block Wings (Shift+Space Hover/Glide, Ctrl/Space Boost, Shift+RMB Orbital Volley)
 - Double-tap Shift (Block Dominion, 4+ blocks): Sky Pillar (up to 48 blocks; 2x Shift stops/recalls, Space vaults, 2x Space launches Block Wings)
-- K: Client settings (wand appearance, Cutscenes, Skill Sounds volume, Skill HUD, Controls Guide, Bare Hand, Red Recoil, Purple: Third Person, effects)
+- K: 4-tab Config Screen (Client, Server, Terrain, Skills with live OP 4 sync; wand appearance incl. Alastor Wand, Cutscenes, Cutscene Wings, Wings Auto-Defense, Skill Sounds, HUD, Controls Guide, Bare Hand, Red Recoil, Purple: Third Person, effects)
 - Shift: Bridge in Spatial Path; cancel Silent Gate, Sword Rain (while waiting), or charging Red
 - Esc or F5: Skip cutscene camera (Esc also cancels Sword Rain while waiting)
 - /godwand lock <skill>, /godwand unlock (OP Lv 2), /godwand reset_cooldowns [players], /godwand config <status|reload|terrainDamage|pvp|allowUnbreakable|landingCooldown|spellTargets|damageMultiplier|cooldownMultiplier|wingMaxSeconds|skill> (OP Lv 4)
 
 ## Configuration
 - Server: config/godwand-server.json (91 keys grouped by skill; existing files gain new keys automatically).
-- Client: config/godwand-client.json (21 keys; most adjustable in K menu).`;
+- Client: config/godwand-client.json (23 keys; most adjustable in K menu).`;
   }
 });

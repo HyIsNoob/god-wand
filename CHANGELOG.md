@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.8.4]
+
+### New & Improved
+
+- **Alastor Wand Skin:** Added the new **Alastor Wand** model in the **K** settings menu.
+- **Revamped In-Game Config Menu:** Expanded **K** into 4 tabs (**Client**, **Server**, **Terrain**, **Skills**) with Mod Menu / Forge / NeoForge / Create integration, live sync, and addon settings support.
+- **Hollow Purple Overhaul:** Added partial-charge firing, ready cues, stronger beam & dark-vortex VFX, auto third-person support, and a two-handed clasped animation.
+- **Block Wings Options & Meteor Dive:** Added **Wings Auto-Defense** and **Cutscene Wings** toggles in **K**, crater rim block scatter on **Meteor Dive**, and slightly faster steep-dive speed.
+
+### Fixed
+
+- **Block Wings & Cutscenes:** Fixed black screens from camera-blocking blocks, underwater boost flipping, and early cutscene escape locking Block Wings or leaving old poses active.
+- **Meteor Dive:** Fixed dive tier and plunge animation lingering after releasing keys or slowing down.
+- **Hollow Purple:** Fixed depth rendering over players/terrain, `0s` cooldown and recast visuals, first-person body overlap with YSM/First-Person Model, and third-person arm rotation with Shoulder Surfing.
+- **Singularity:** Fixed visual-only blocks rendering pitch-black or clipping when terrain damage is off.
+
 ## [1.8.3]
 
 ### New & Improved

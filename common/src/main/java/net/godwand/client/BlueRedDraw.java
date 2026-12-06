@@ -24,7 +24,7 @@ final class BlueRedDraw {
     static final int SHOCK_WHITE = 0xFFF4F4;
     static final int VIOLET = 0x9A2CFF, ORCHID = 0xF064FF, PALE = 0xF6D8FF, NIGHT = 0x2A0650, VOID = 0x07020F, INK = 0x050002;
     /** Shader effects (godwand_bluered.fsh). ORB seeds: variant (0 blue, 1 red, 2 purple) + 4 * level. */
-    static final int ORB = 0, FLOW = 1, FLAME = 2, SMOKE = 3, SHOCK = 4, BOLT = 5, SPARK = 6, RAYS = 7, NEBULA = 8, SPEEDLINES = 9, DEBRIS = 10, RING = 11, BRUSH = 12, PLASMA = 13, CHALK = 14, GALAXY = 15, SOLID_FX = 16, VBOLT = 17;
+    static final int ORB = 0, FLOW = 1, FLAME = 2, SMOKE = 3, SHOCK = 4, BOLT = 5, SPARK = 6, RAYS = 7, NEBULA = 8, SPEEDLINES = 9, DEBRIS = 10, RING = 11, BRUSH = 12, PLASMA = 13, CHALK = 14, GALAXY = 15, SOLID_FX = 16, VBOLT = 17, VORTEX = 18;
     static final int BLUE_TINT = 0x1A6CFF;
 
     private BlueRedDraw() {}
@@ -1471,73 +1471,142 @@ final class BlueRedDraw {
         if (t < 0) return;
         if (c.glow() && t < 7) {
             double b = t / 7;
-            glow(c, center, R * (3 - 2 * b), (1 - b) * flashScale(), 0xFFFFFF);
-            fxSprite(c, center, R * (1 + 4 * b), SHOCK, 9940, PALE, .9 * (1 - b), 0);
-            fxSprite(c, center, R * (1 + 3 * b), SHOCK, 9941, ORCHID, .6 * (1 - b), 0);
-            fxSprite(c, center, R * (1.5 + 2.5 * b), RAYS, 9942, ORCHID, .7 * (1 - b), b);
-            sparks(c, center, R * (1 + 2 * b), age, (int) (60 * (1 - b)), PALE, 9943);
+            glow(c, center, R * (2.2 - 1.4 * b), (1 - b) * flashScale(), 0xFFFFFF);
+            fxSprite(c, center, R * (0.8 + 2.2 * b), SHOCK, 9940, PALE, .75 * (1 - b), 0);
+            fxSprite(c, center, R * (0.7 + 1.6 * b), SHOCK, 9941, ORCHID, .55 * (1 - b), 0);
+            fxSprite(c, center, R * (1.0 + 1.5 * b), RAYS, 9942, ORCHID, .55 * (1 - b), b);
+            sparks(c, center, R * (0.8 + 1.2 * b), age, (int) (36 * (1 - b)), PALE, 9943);
         }
         double grow = smooth(t / (form - merge)), ready = age >= form ? 1 : 0;
-        // A slow, light breath (owner, 2026-11-20: the fast pulse looked jittery this close).
-        double s = R * (.35 + .65 * grow) * (1 + .015 * Math.sin(age * .35));
+        // A slow, light breath; scales up cleanly from partial-merge strength (0.4) to full ready (1.0).
+        double pScale = 0.44 + 0.38 * (0.4 + 0.6 * grow);
+        double s = BlueRedRules.SHOT_RADIUS * pScale * (1 + .018 * Math.sin(age * .42));
+        hollowDistortion(c, center, s, age, 0.55 + 0.45 * grow + 0.25 * ready, 9950L);
         if (c.body()) orb(c, center, s, 2, 12 + (int) Math.min(3, 3 * grow + ready), VIOLET, smooth(t / 4));
-        inflow(c, center, s, age, 40 + (int) (40 * grow), ORCHID, PALE, 9950, 1);
-        if (!c.glow()) return;
-        glow(c, center, s * .5, .9, 0xFFFFFF);
-        glow(c, center, s * 1.6, .4 + .2 * ready, VIOLET);
-        for (int b = 0; b < 4 + (int) (8 * grow) + (int) (4 * ready); b++) {
-            Vec3 d0 = nvec(9960 + b, age * .3).normalize(), d1 = d0.add(nvec(9970 + b, age * .35).scale(.8)).normalize();
-            liveBolt(c, center.add(d0.scale(s * .92)), center.add(d1.scale(s * (1.3 + .9 * vnoise(9980 + b, age * .4)))), 7, .45, .04 + .04 * grow,
-                    b % 2 == 0 ? VIOLET : 0xB050FF, smooth(t / 4), 9990 + b * 13, age, 1, VBOLT);
+        if (ready > 0) {
+            double sinceReady = age - form;
+            if (sinceReady >= 0 && sinceReady < 12) {
+                double rk = sinceReady / 12.0;
+                if (c.glow()) {
+                    glow(c, center, s * (2.2 - 1.4 * rk), (1 - rk) * flashScale(), 0xFFFFFF);
+                    fxSprite(c, center, s * (0.9 + 2.6 * rk), SHOCK, 9986, ORCHID, .75 * (1 - rk), 0);
+                    fxSprite(c, center, s * (0.8 + 1.8 * rk), SHOCK, 9987, 0xFFFFFF, .85 * (1 - rk), 1);
+                    fxSprite(c, center, s * (1.2 + 1.8 * rk), RAYS, 9988, ORCHID, .5 * (1 - rk), rk * 1.4);
+                    sparks(c, center, s * (1.0 + 1.4 * rk), age, (int) (30 * (1 - rk)), 0xFFFFFF, 9989);
+                }
+            }
+            if (c.glow()) {
+                double pulse = (sinceReady % 12.0) / 12.0;
+                fxSprite(c, center, s * (2.2 - 1.3 * pulse), SHOCK, 9984, 0xE880FF, 0.38 * Math.sin(Math.PI * pulse), 0);
+            }
         }
-        sparks(c, center, s * 1.5, age, 20 + (int) (30 * grow), PALE, 9995);
+    }
+
+    /** Dark inward-swirling spatial distortion + crisp white-violet lightning around Hollow Purple. */
+    private static void hollowDistortion(Ctx c, Vec3 at, double s, double age, double intensity, long seed) {
+        if (c.body()) {
+            double aOuter = Math.min(0.95, 0.72 + 0.22 * intensity);
+            double aInner = Math.min(0.92, 0.68 + 0.20 * intensity);
+            fxSprite(c, at, s * 2.55, VORTEX, (int) (seed % 977), 0x3A0C88, aOuter, age * 0.045);
+            fxSprite(c, at, s * 1.95, VORTEX, (int) ((seed + 37) % 977), 0x16042E, aInner, -age * 0.07);
+        }
+        inflow(c, at, s * 0.65, age, 30 + (int) (24 * intensity), 0xFFD8FF, ORCHID, seed + 100, Math.min(1.0, 0.7 + 0.25 * intensity));
+        if (!c.glow()) return;
+        glow(c, at, s * 0.50, 0.90, 0xFFFFFF);
+        glow(c, at, s * 1.12, Math.min(0.92, 0.58 + 0.20 * intensity), 0xDF40FF);
+        glow(c, at, s * 1.95, Math.min(0.60, 0.30 + 0.16 * intensity), 0x6E18FF);
+        int boltCount = 4 + (int) (4 * intensity);
+        for (int b = 0; b < boltCount; b++) {
+            Vec3 d0 = nvec(seed + 900 + b, age * 0.32).normalize();
+            Vec3 d1 = d0.add(nvec(seed + 950 + b, age * 0.38).scale(0.95)).normalize();
+            Vec3 from = at.add(d0.scale(s * 0.85));
+            Vec3 to = at.add(d1.scale(s * (1.35 + 0.65 * vnoise(seed + 980 + b, age * 0.45))));
+            liveBolt(c, from, to, 8, 0.48, s * (0.018 + 0.010 * intensity), b % 2 == 0 ? ORCHID : VIOLET, Math.min(1.0, intensity), seed + 1000 + b * 13L, age, 1.0, VBOLT);
+            liveBolt(c, from, to, 8, 0.48, s * (0.006 + 0.004 * intensity), 0xFFFFFF, Math.min(1.0, 0.85 * intensity), seed + 1000 + b * 13L, age, 1.0, BOLT);
+        }
+        sparks(c, at, s * 1.45, age, 18 + (int) (18 * intensity), PALE, (int) (seed + 1200));
     }
 
     /** The Purple shot flying: {@code t} ticks since it was fired from {@code origin} along {@code dir}, its sphere at {@code head};
      *  {@code ended} ticks since it ran out (-1 while it flies). */
     static void purpleShotFlight(Ctx c, Vec3 origin, Vec3 dir, Vec3 head, double t, double ended) {
-        double R = BlueRedRules.SHOT_RADIUS, fade = ended < 0 ? 1 : 1 - clamp01(ended / 12);
+        purpleShotFlight(c, origin, dir, head, t, ended, 1.0);
+    }
+
+    static void purpleShotFlight(Ctx c, Vec3 origin, Vec3 dir, Vec3 head, double t, double ended, double power) {
+        double R = BlueRedRules.shotRadius(power), fade = ended < 0 ? 1 : 1 - clamp01(ended / 18.0);
         if (fade <= 0) return;
-        if (c.glow() && t < 10) {
-            double k = t / 10;
-            glow(c, origin, R * (3 - 2 * k), (1 - k) * flashScale(), 0xFFFFFF);
-            fxSprite(c, origin, R * (1 + 6 * k), SHOCK, 10000, PALE, .9 * (1 - k), 0);
-            fxSprite(c, origin, R * (1.5 + 4 * k), RAYS, 10001, ORCHID, .7 * (1 - k), k);
+        Vec3[] uw = basis(dir);
+        if (t < 10) {
+            double k = t / 10.0;
+            if (c.glow()) {
+                glow(c, origin, R * (2.2 - 1.4 * k), (1 - k) * flashScale(), 0xFFFFFF);
+                fxSprite(c, origin, R * (0.8 + 2.4 * k), SHOCK, 10000, ORCHID, .65 * (1 - k), 0);
+                fxSprite(c, origin, R * (0.7 + 1.6 * k), SHOCK, 10001, PALE, .55 * (1 - k), 1);
+                fxSprite(c, origin, R * (1.1 + 1.8 * k), RAYS, 10002, ORCHID, .45 * (1 - k), k * 1.2);
+            }
         }
-        // Its wake: a violet trail tapering back from the sphere.
-        double len = Math.min(12, head.distanceTo(origin));
+        double len = Math.min(18.0 + 14.0 * power, head.distanceTo(origin));
         if (len > .5) {
-            int n = 12;
+            int n = 16;
             Vec3[] pts = new Vec3[n + 1];
-            double[] w = new double[n + 1], al = new double[n + 1];
+            double[] wSmoke = new double[n + 1], wFlow = new double[n + 1], wCore = new double[n + 1], al = new double[n + 1];
             for (int i = 0; i <= n; i++) {
                 double u = (double) i / n;
-                pts[i] = head.subtract(dir.scale(len * (1 - u))).add(nvec(10010 + i, t * .2).scale(.15 * (1 - u)));
-                w[i] = R * (.15 + .7 * u);
-                al[i] = u * nearFade(c, pts[i]);
+                pts[i] = head.subtract(dir.scale(len * (1 - u))).add(nvec(10010 + i, t * .22).scale(.05 * (1 - u)));
+                wSmoke[i] = R * (0.12 + 0.85 * u);
+                wFlow[i] = R * (0.08 + 0.56 * u);
+                wCore[i] = R * (0.03 + 0.16 * u);
+                al[i] = u * u * nearFade(c, pts[i]);
             }
-            if (c.body()) fxRibbon(c, pts, w, al, SMOKE, 10020, 0x5A2096, .5 * fade);
-            else fxRibbon(c, pts, w, al, FLOW, 10021, ORCHID, .45 * fade);
+            if (c.body()) {
+                fxRibbon(c, pts, wSmoke, al, SMOKE, 10020, 0x24064A, 0.48 * fade);
+            }
+            if (c.glow()) {
+                fxRibbon(c, pts, wFlow, al, FLOW, 10021, VIOLET, 0.55 * fade);
+                fxRibbon(c, pts, wCore, al, FLOW, 10022, PALE, 0.65 * fade);
+            }
         }
         if (ended < 0) {
-            double s = R * (1 + .015 * Math.sin(t * .35));
+            double s = R * (1 + .02 * Math.sin(t * .38));
+            hollowDistortion(c, head, s, t + 60.0, 0.70 + 0.40 * power, 10030L);
             if (c.body()) orb(c, head, s, 2, 15, VIOLET, 1);
-            inflow(c, head, s, t, 40, ORCHID, PALE, 10030, 1);
-            if (!c.glow()) return;
-            glow(c, head, s * .5, .9, 0xFFFFFF);
-            glow(c, head, s * 1.8, .5, VIOLET);
-            for (int b = 0; b < 10; b++) {
-                Vec3 d0 = nvec(10040 + b, t * .3).normalize(), d1 = d0.add(nvec(10050 + b, t * .35).scale(.8)).normalize().subtract(dir.scale(.6)).normalize();
-                liveBolt(c, head.add(d0.scale(s * .92)), head.add(d1.scale(s * (1.6 + vnoise(10060 + b, t * .4)))), 7, .45, .07, b % 2 == 0 ? VIOLET : 0xB050FF, 1, 10070 + b * 13, t, 1, VBOLT);
+            if (c.glow()) {
+                for (int b = 0; b < 4; b++) {
+                    Vec3 d0 = nvec(10040 + b, t * .32).normalize();
+                    Vec3 tail = head.subtract(dir.scale(R * (1.8 + 1.6 * vnoise(10060 + b, t * .4))))
+                            .add(uw[0].scale(R * 0.9 * snoise(10045 + b, t * .35)))
+                            .add(uw[1].scale(R * 0.9 * snoise(10055 + b, t * .35)));
+                    liveBolt(c, head.add(d0.scale(s * .85)), tail, 8, .45, R * .022, VIOLET, .85, 10070 + b * 13L, t, 1, VBOLT);
+                    liveBolt(c, head.add(d0.scale(s * .85)), tail, 8, .45, R * .008, 0xFFFFFF, .8, 10070 + b * 13L, t, 1, BOLT);
+                }
             }
-            sparks(c, head, s * 1.6, t, 40, PALE, 10080);
-        } else if (c.glow()) {
-            double k = clamp01(ended / 12);
-            glow(c, head, R * (2 + 3 * k), (1 - k) * flashScale(), PALE);
-            fxSprite(c, head, R * (1 + 5 * k), SHOCK, 10090, ORCHID, 1 - k, 0);
-            sparks(c, head, R * (1 + 3 * k), ended, (int) (60 * (1 - k)), PALE, 10091);
+        } else {
+            double k = clamp01(ended / 18.0);
+            if (c.body()) {
+                for (int i = 0; i < 12; i++) {
+                    Vec3 d = nvec(10092 + i, 0).normalize();
+                    fxSprite(c, head.add(d.scale(R * (0.5 + 3.0 * k))), R * (0.65 + 1.3 * k), SMOKE, 10093 + i,
+                            i % 3 == 0 ? VOID : i % 3 == 1 ? NIGHT : 0x5A2096, 0.58 * fade, ended * 0.05 + i);
+                }
+            }
+            if (c.glow()) {
+                glow(c, head, R * (2.2 + 3.4 * k), (1 - k) * flashScale(), 0xFFFFFF);
+                fxSprite(c, head, R * (1.0 + 4.2 * k), SHOCK, 10090, ORCHID, 0.85 * (1 - k), 0);
+                fxSprite(c, head, R * (1.1 + 3.0 * k), SHOCK, 10091, PALE, 0.65 * (1 - k), 1);
+                fxSprite(c, head, R * (1.5 + 3.0 * k), RAYS, 10095, PALE, 0.70 * (1 - k), k);
+                for (int i = 0; i < 16; i++) {
+                    long sd = 10110 + i * 37L;
+                    Vec3 d = new Vec3(hash(sd) * 2 - 1, (hash(sd + 1) * 2 - 1) * .7, hash(sd + 2) * 2 - 1).normalize();
+                    double spikeLen = R * (4.0 + 6.0 * hash(sd + 3)) * (1 - Math.pow(1 - k, 3));
+                    fxBeam(c, head.add(d.scale(R * 0.4)), head.add(d.scale(R * 0.4 + spikeLen)), R * 0.25 * (1 - k), 0.02, BOLT, 10120 + i, i % 2 == 0 ? 0xFFFFFF : ORCHID, (1 - k) * fade);
+                }
+                sparks(c, head, R * (1.2 + 4.0 * k), ended, (int) (80 * (1 - k)), PALE, 10096);
+            }
         }
     }
+
+    private static double uFade(double fade) { return Math.max(0, Math.min(1, fade)); }
 
     /** Charged chunks floating round Purple this frame (their centres), set by the renderer. */
     static final List<Vec3> CHARGED = new ArrayList<>();

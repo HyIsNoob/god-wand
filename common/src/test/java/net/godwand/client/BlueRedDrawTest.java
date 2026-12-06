@@ -288,4 +288,32 @@ class BlueRedDrawTest {
         BlueRedDraw.burst(c, AT, 4, false);
         assertTrue(c.quads > 50);
     }
+
+    @Test void hollowPurpleDrawsDarkVortexDistortionWithinBudget() {
+        var chargeMid = ctx(-1);
+        BlueRedDraw.purpleShotCharge(chargeMid, AT, LOOK, LOOK, BlueRedRules.SHOT_MERGE + 10);
+        var mFx = effects(chargeMid);
+        assertTrue(mFx.contains(BlueRedDraw.VORTEX), "charge draws dark VORTEX distortion: " + mFx);
+        assertFalse(mFx.contains(BlueRedDraw.BRUSH), "charge does not draw jagged BRUSH tendrils: " + mFx);
+        assertFalse(mFx.contains(BlueRedDraw.DEBRIS), "charge does not draw clunky DEBRIS blobs: " + mFx);
+        assertTrue(chargeMid.quads < SilentGateRenderer.QUAD_BUDGET);
+
+        var chargeReady = ctx(-1);
+        BlueRedDraw.purpleShotCharge(chargeReady, AT, LOOK, LOOK, BlueRedRules.SHOT_FORM + 2);
+        assertTrue(chargeReady.quads < SilentGateRenderer.QUAD_BUDGET);
+
+        for (double power : new double[]{0.45, 1.0}) {
+            var flight = ctx(-1);
+            BlueRedDraw.purpleShotFlight(flight, EYE.add(LOOK.scale(2)), LOOK, AT.add(0, 0, 20), 12, -1, power);
+            var fFx = effects(flight);
+            assertTrue(fFx.contains(BlueRedDraw.VORTEX) && fFx.contains(BlueRedDraw.FLOW) && fFx.contains(BlueRedDraw.SMOKE),
+                    "flight at power " + power + " draws VORTEX + FLOW + SMOKE: " + fFx);
+            assertFalse(fFx.contains(BlueRedDraw.BRUSH), "flight does not draw jagged BRUSH ribbons: " + fFx);
+            assertTrue(flight.quads < SilentGateRenderer.QUAD_BUDGET);
+        }
+
+        var end = ctx(-1);
+        BlueRedDraw.purpleShotFlight(end, EYE.add(LOOK.scale(2)), LOOK, AT.add(0, 0, 30), 30, 4, 1.0);
+        assertTrue(end.quads > 20 && end.quads < SilentGateRenderer.QUAD_BUDGET);
+    }
 }

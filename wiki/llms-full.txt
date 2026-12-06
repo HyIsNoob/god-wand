@@ -1,6 +1,6 @@
-# God Wand v1.8.3 - Complete Knowledge Base & Configuration Reference
+# God Wand v1.8.4 - Complete Knowledge Base & Configuration Reference
 
-This document is the complete plain-text reference for the Minecraft mod **God Wand** (version 1.8.3).
+This document is the complete plain-text reference for the Minecraft mod **God Wand** (version 1.8.4).
 Reminder: 20 game ticks = 1 second.
 
 ## Flash Warning
@@ -12,11 +12,11 @@ This mod contains intense flashing lights and visual effects that may trigger se
 
 One wand (`godwand:god_wand`). Eleven skills across a multi-page Skill Wheel (10 per page). Install God Wand on both the client and the server.
 10 builds:
-- Minecraft 1.21.1: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.8.3.jar`, `godwand-neoforge-1.8.3.jar`, Java 21)
-- Minecraft 1.20.1: Fabric (+ Fabric API) & Forge (`godwand-fabric-1.20.1-1.8.3.jar`, `godwand-forge-1.20.1-1.8.3.jar`, Java 17)
-- Minecraft 1.21.11: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.21.11-1.8.3.jar`, `godwand-neoforge-1.21.11-1.8.3.jar`, Java 21)
-- Minecraft 26.1.2: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.1.2-1.8.3.jar`, `godwand-neoforge-26.1.2-1.8.3.jar`, Java 25)
-- Minecraft 26.3: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.3-1.8.3.jar`, `godwand-neoforge-26.3-1.8.3.jar`, Java 25)
+- Minecraft 1.21.1: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.8.4.jar`, `godwand-neoforge-1.8.4.jar`, Java 21)
+- Minecraft 1.20.1: Fabric (+ Fabric API) & Forge (`godwand-fabric-1.20.1-1.8.4.jar`, `godwand-forge-1.20.1-1.8.4.jar`, Java 17)
+- Minecraft 1.21.11: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-1.21.11-1.8.4.jar`, `godwand-neoforge-1.21.11-1.8.4.jar`, Java 21)
+- Minecraft 26.1.2: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.1.2-1.8.4.jar`, `godwand-neoforge-26.1.2-1.8.4.jar`, Java 25)
+- Minecraft 26.3: Fabric (+ Fabric API) & NeoForge (`godwand-fabric-26.3-1.8.4.jar`, `godwand-neoforge-26.3-1.8.4.jar`, Java 25)
 
 Compatible with Iris, Oculus, and OptiFine shaderpacks (extra shaderpack optional) and animation mods (Emotecraft, Better Combat, Not Enough Animations, Yes Steve Model).
 
@@ -31,7 +31,8 @@ Unlocks automatically in the recipe book upon obtaining a Nether Star.
 
 ---
 
-## 2. What's New in 1.8.3, 1.8.2, 1.8.1 & 1.8.0 (100K Downloads Milestone!)
+## 2. What's New in 1.8.4, 1.8.3, 1.8.2, 1.8.1 & 1.8.0 (100K Downloads Milestone!)
+0. **1.8.4 Alastor Wand, Hollow Purple Overhaul, Block Wings QoL & 4-Tab Config Screen:** Added the **Alastor Wand** skin (`ALASTOR_WAND`), expanded the `K` / Mod Menu / Forge / NeoForge / Create Config Screen into a 4-tab scrollable UI (`Client`, `Server`, `Terrain`, `Skills`) with live OP Level 4 server sync and addon settings support, overhauled **Hollow Purple** (hold LMB + RMB: partial-charge firing after 0.9 s merge, ready ring + chime at 2.5 s, 2.6-block sphere / 5-block tunnel / 120-block range / 2.0 b/t speed, dark-vortex VFX, two-handed clasped pose, auto third-person support, fixed depth occlusion & `0s` partial-shot cooldowns, wrapped Shoulder Surfing yaw), added `dominionAutoDefense` and `dominionCutsceneWings` toggles, kept Block Wings unlocked on early cutscene escape, added crater-rim block scatter and smoother deceleration + slightly faster steep-dive speeds on Meteor Dive, and fixed visual-only Singularity clones turning black inside solid blocks (`terrainDamage: false`).
 1. **Companion Sword Rain & Silent Gate Parity (1.8.3):** Entity/companion casts (including Touhou Little Maid when terrain damage is enabled in addon settings) now deal full player-scale Sword Rain destruction (rain craters, main 開天 crater + 160-block fissure + ground scorching, and both flank blades) and full Silent Gate barrages + crater radii using the server's time-budgeted crater queues.
 2. **Official Addon — God Wand: Touhou Little Maid Compat (1.8.2):** Released on CurseForge (`https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat`) for Forge 1.20.1 & NeoForge 1.21.1 (requires God Wand 1.8.1+ and Touhou Little Maid).
 3. **Multiplayer & Shader Performance (1.8.2):** Time-budgeted server carving and isolated per-cast client caching make overlapping **Sword Rain**, **Fuga**, and **Supernova** casts smoother on dedicated servers and with shaderpacks; Fuga chunks are reference-counted across concurrent casts and active casts sync to players arriving mid-cast.
@@ -105,7 +106,7 @@ Two orbs, one in each hand:
 - **Red (hold right-click):** Charges to full in `redChargeTicks` (2.5 s / 50 ticks); outer crosshair ring fills clockwise and flashes when full. Keep holding as long as desired (tap < 0.3 s or sneak cancels with no cooldown). Release to fire: flies 3 blocks/tick up to `redRange` (100 blocks), carves a `redTunnelRadius` (2 blocks) tunnel, deals up to `redDamage` (500, scaled 20%-100% by charge) with a 3-tick hit-stop before knockback, and detonates into a `redCraterRadius` (5 blocks) crater on ground or at max range. Full Red kicks shooter back (`redRecoil`). Cooldown: `redCooldownTicks` (4 s / 80 ticks), starting when fired.
 - **Full Purple:** A fully charged Red (unless `purpleNeedsFullRed: false`) hitting a ready Blue. A ready Blue reaches out `purpleAssist` (2) extra blocks to catch a passing Red. Plays the Purple cutscene, rises 16 blocks, and detonates: erases a sphere of radius `purpleRadius` (48 blocks), stains the crater violet, and deals `purpleDamage` (9,999) within 1.5x radius (72 blocks). Works across players (Player A's Blue + Player B's Red). Locks both Blue and Red for `purpleCooldownTicks` (60 s / 1200 ticks).
 - **Small Purple:** Any other Red into a Blue (unready Blue or partial Red). No cutscene; explodes on the spot after 2.5 s (50 ticks). Crater size and damage grow with how charged the Blue was (0.4-0.8 factor, scaled by `smallPurpleStrength`). Disable with `smallPurple: false`. Quick combo: fire Red, then summon Blue right in its path. Locks both Blue and Red for 1/4 of `purpleCooldownTicks` (15 s / 300 ticks).
-- **Purple sphere (hold both buttons):** Hold left-click and right-click together. Two orbs rush straight in (meet at 0.9 s / 18 ticks) and form a 2-block purple sphere 2.4 blocks ahead at 2.5 s (50 ticks). Look around freely; release either button to fire straight ahead at 1.6 blocks/tick up to 90 blocks, carving a 3-block tunnel and dealing `purpleDamage * 0.2 * smallPurpleStrength` (1,999.8 default). Releasing before 2.5 s cancels with no cooldown. Pressing both buttons within 0.3 s (6 ticks input grace) never flashes Blue or Red alone. Locks both Blue and Red for 1/4 of `purpleCooldownTicks` (15 s / 300 ticks).
+- **Hollow Purple (hold both buttons):** Hold left-click and right-click together. Two orbs rush straight in (meet at 0.9 s / 18 ticks, unlocking early partial-charge firing from 40% to 100% power) and reach full charge with a ready ring + chime at 2.5 s (50 ticks). Look around freely in a two-handed clasped pose (switches to third person automatically when `blueRedThirdPerson` is on); release either button after 0.9 s to fire straight ahead up to 2.0 blocks/tick for up to 120 blocks, carving up to a 5-block tunnel and dealing `purpleDamage * 0.2 * smallPurpleStrength` (1,999.8 at full charge). Releasing before 0.9 s cancels with no cooldown. Pressing both buttons within 0.3 s (6 ticks input grace) never flashes Blue or Red alone. Locks both Blue and Red for 1/4 of `purpleCooldownTicks` (15 s / 300 ticks).
 - **Cooldown HUD:** Shows `"Blue: 3s"` in blue, `"Red: 4s"` in red, or `"Purple: 15s"` in violet when Purple locked both.
 
 #### Purple Multiplayer (Player A's Blue + Player B's Red)
@@ -287,11 +288,11 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 
 ---
 
-## 8. Client Configuration (`config/godwand-client.json` - 21 Keys)
+## 8. Client Configuration (`config/godwand-client.json` - 23 Keys)
 
 Most options are also in the in-game settings menu (**K**). The **Cutscenes** switch in the K menu toggles `atomicCutscene`, `fugaCutscene`, `gateCutscene`, `swordCutscene`, and `purpleCutscene` all at once.
 
-- `wandSkin`: default `"AUTO"`, values `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH` | `COMMAND_STAFF` | `FIST` (bare-hand casting across all 11 skills) - Wand Model.
+- `wandSkin`: default `"AUTO"`, values `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH` | `COMMAND_STAFF` | `ALASTOR_WAND` | `FIST` (bare-hand casting across all 11 skills) - Wand Model.
 - `postEffects`: default `true`, range `boolean` - Post Shaders.
 - `impactFrames`: default `true`, range `boolean` - Impact Frames.
 - `cameraFov`: default `true`, range `boolean` - Dynamic FOV.
@@ -301,12 +302,14 @@ Most options are also in the in-game settings menu (**K**). The **Cutscenes** sw
 - `fugaCutscene`: default `true`, range `boolean` - Fuga cutscene (JSON per-skill switch).
 - `gateCutscene`: default `true`, range `boolean` - Silent Gate cutscene (JSON per-skill switch).
 - `swordCutscene` [New in 1.8.0]: default `true`, range `boolean` - Sword Rain cutscene (JSON per-skill switch).
-- `blueRedThirdPerson`: default `false`, range `boolean` - Purple: Third Person (auto third-person while casting Blue/Red).
+- `blueRedThirdPerson`: default `false`, range `boolean` - Purple: Third Person (auto third-person while casting Blue, Red, or Hollow Purple).
 - `purpleCutscene`: default `true`, range `boolean` - Purple cutscene (JSON per-skill switch).
 - `soundVolume`: default `1.0`, range `0.0` to `1.0` - Skill Sounds volume slider (mod sounds only).
 - `skillHud`: default `true`, range `boolean` - Skill HUD (Blue/Red crosshair rings and Block Dominion block counter).
 - `dominionGuide`: default `true`, range `boolean` - Controls Guide (compact Block Dominion controls guide in the bottom-left corner, independent from `skillHud`).
 - `dominionWingPerch`: default `true`, range `boolean` - Idle Hover Perch (ON = foot platform + furled wings while hovering still; OFF = full-size active wingbeats with no foot platform).
+- `dominionAutoDefense`: default `true`, range `boolean` - Wings Auto-Defense (ON = orbiting/wing blocks automatically break off to parry hits and intercept projectiles; OFF = preserve wings intact).
+- `dominionCutsceneWings`: default `false`, range `boolean` - Cutscene Wings (keeps active Block Wings spread upright behind you during all skill cutscenes).
 - `bareHand`: default `true`, range `boolean` - Bare Hand (first-person bare hand for Purple and Fuga).
 - `redRecoil`: default `true`, range `boolean` - Red Recoil (charged Red pushes shooter backward).
 - `cameraShake`: default `1.0`, range `0.0` to `1.0` - Camera Shake intensity.

@@ -25,6 +25,28 @@ public final class BlueRedHud {
             ring(g, cx, cy, 10, 48, k, lit, 0x40FF3A4A, 0);
             if (done) ring(g, cx, cy, 13, 56, 1, 0x80FF2A3A, 0, 0);
         }
+        double shot = BlueRedRenderer.shotChargeAge(me.getId(), partial);
+        if (shot >= 0) {
+            int merge = net.godwand.skill.BlueRedRules.SHOT_MERGE, form = net.godwand.skill.BlueRedRules.SHOT_FORM;
+            if (shot < merge) {
+                int r = 14 - (int) Math.round(4.0 * (shot / merge));
+                ring(g, cx, cy, r, 40, 1, 0xB83AE8FF, 0, now * .16);
+                ring(g, cx, cy, Math.max(7, r - 2), 36, 1, 0xB8FF3855, 0, -now * .16);
+            } else {
+                double k = Math.min(1.0, (shot - merge) / (double) (form - merge));
+                boolean ready = shot >= form;
+                ring(g, cx, cy, 7, 36, 1, ready ? 0xFFE8B0FF : 0xB8C060FF, 0, 0);
+                int lit = ready ? (Math.sin(now * 1.1) > 0 ? 0xFFFFFFFF : 0xFFE866FF) : 0xFFE058FF;
+                ring(g, cx, cy, 11, 52, k, lit, 0x44A040E0, 0);
+                if (ready) {
+                    ring(g, cx, cy, 14, 64, 1, 0xB0B040FF, 0, 0);
+                    g.fill(cx, cy - 17, cx + 1, cy - 14, 0xFFFFFFFF);
+                    g.fill(cx, cy + 15, cx + 1, cy + 18, 0xFFFFFFFF);
+                    g.fill(cx - 17, cy, cx - 14, cy + 1, 0xFFFFFFFF);
+                    g.fill(cx + 15, cy, cx + 18, cy + 1, 0xFFFFFFFF);
+                }
+            }
+        }
         int blue = BlueRedRenderer.blueState(me.getId());
         if (blue >= 0 && BlueRedRenderer.blueAge(me.getId(), partial) >= net.godwand.skill.BlueRedRules.INPUT_GRACE) {
             if (blue == 1) ring(g, cx, cy, 6, 32, 1, 0xFF8EEBFF, 0, 0);

@@ -28,8 +28,39 @@ public final class BlueRedRules {
     /** The Purple shot (both buttons): Blue and Red meet at SHOT_MERGE, it is formed (and may be fired) at SHOT_FORM; it gathers SHOT_AHEAD
      *  blocks in front of the eye, is SHOT_RADIUS blocks round, flies SHOT_SPEED blocks a tick for SHOT_RANGE, carving SHOT_CARVE round. */
     public static final int SHOT_MERGE = 18, SHOT_FORM = 50;
-    public static final double SHOT_AHEAD = 2.4, SHOT_RADIUS = 2, SHOT_SPEED = 1.6, SHOT_RANGE = 90;
-    public static final int SHOT_CARVE = 3;
+    public static final double SHOT_AHEAD = 3.8, SHOT_RADIUS = 2.6, SHOT_SPEED = 2.0, SHOT_RANGE = 120;
+    public static final int SHOT_CARVE = 5;
+
+    /** Returns 0..1 Hollow Purple power from hold ticks (0 before SHOT_MERGE, 0.4..1.0 after, 1.0 at SHOT_FORM). */
+    public static double shotPower(int age) {
+        if (age < SHOT_MERGE) return 0;
+        if (age >= SHOT_FORM) return 1.0;
+        return 0.4 + 0.6 * ((age - SHOT_MERGE) / (double) (SHOT_FORM - SHOT_MERGE));
+    }
+
+    /** World sphere radius scaled smoothly by release charge power (0.4..1.0). */
+    public static double shotRadius(double power) {
+        double p = Math.max(0.4, Math.min(1.0, power));
+        return SHOT_RADIUS * (0.52 + 0.48 * p);
+    }
+
+    /** Travel range in blocks scaled smoothly by release charge power (0.4..1.0). */
+    public static double shotRange(double power) {
+        double p = Math.max(0.4, Math.min(1.0, power));
+        return SHOT_RANGE * (0.55 + 0.45 * p);
+    }
+
+    /** Tunnel carve radius in blocks scaled smoothly by release charge power (0.4..1.0). */
+    public static int shotCarveRadius(double power) {
+        double p = Math.max(0.4, Math.min(1.0, power));
+        return Math.max(2, (int) Math.round(SHOT_CARVE * (0.45 + 0.55 * p)));
+    }
+
+    /** Damage multiplier relative to purpleDamage * damageMultiplier * smallPurpleStrength. */
+    public static double shotDamageScale(double power) {
+        double p = Math.max(0.4, Math.min(1.0, power));
+        return 0.55 * (0.35 + 0.65 * p * p);
+    }
     /** Blue and Red alone show only after this many ticks (owner, 2026-11-20): pressing both buttons goes straight into the Purple shot
      *  without either flashing up first. */
     public static final int INPUT_GRACE = 6;

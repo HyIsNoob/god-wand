@@ -467,6 +467,25 @@ void main() {
         // Darker still (owner, round 41) so the spheres stand out.
         col = vec3(0.002, 0.0, 0.004) + side * bank * fall * 0.22 + side * 0.012 * fall;
         a = 1.0;
+    } else if (effect == 18) {
+        // VORTEX: dark inward-swirling spatial distortion halo for Hollow Purple (sheared obsidian spirals + white-violet warp rims).
+        float d = length(q);
+        if (d > 1.0) discard;
+        float ring = smoothstep(0.24, 0.48, d) * smoothstep(1.0, 0.56, d);
+        if (ring < 0.004) discard;
+        float ang = atan(q.y, q.x);
+        float lr = log(max(d, 0.06));
+        float sp1 = ang + 3.4 * lr - t * 2.4;
+        float sp2 = ang + 5.2 * lr - t * 3.6;
+        float warp1 = fbm3(vec3(cos(sp1) * 2.6, sin(sp1) * 2.6, lr * 3.0 + t * 3.4 + seed * 0.13));
+        float warp2 = fbm2(vec3(cos(sp2) * 4.2 + 3.0, sin(sp2) * 4.2, lr * 4.6 + t * 5.0 + seed * 0.29));
+        float body = smoothstep(0.28, 0.72, warp1 * 0.7 + warp2 * 0.3);
+        float rimShear = safePow(ridge(warp1), 6.0) * 0.75 + safePow(ridge(warp2), 8.0) * 0.55;
+        float innerGlow = smoothstep(0.62, 0.34, d);
+        vec3 darkObsidian = vec3(0.015, 0.004, 0.03);
+        vec3 warpLight = mix(tint * 1.35 + vec3(0.18, 0.04, 0.32), vec3(0.92, 0.85, 1.0), 0.55);
+        col = darkObsidian + tint * innerGlow * 0.45 + warpLight * rimShear;
+        a = clamp((body * 0.88 + rimShear * 0.65) * ring, 0.0, 1.0);
     } else {
         discard;
     }

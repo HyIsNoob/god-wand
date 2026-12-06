@@ -890,7 +890,7 @@ public final class BlockDominionBrain {
             double r = 1.98;
             lx = Math.cos(a) * r;
             ly = Math.sin(a) * r * 0.92;
-            curveBack = -0.82;
+            curveBack = -0.56;
         }
 
         double breathe = Math.sin(time * 0.14 + index * 0.7) * 0.025;

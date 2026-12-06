@@ -1,0 +1,25 @@
+{
+  "reason": "Modern Minecraft Model/RenderType API adapter",
+  "changes": [
+    {
+      "before": "import net.minecraft.client.renderer.LightTexture;\nimport net.minecraft.client.renderer.RenderType;\n",
+      "after": "import net.minecraft.client.renderer.rendertype.RenderType;\n"
+    },
+    {
+      "before": "public class AlastorWandModel extends Model {\n",
+      "after": "public class AlastorWandModel {\n"
+    },
+    {
+      "before": "    public AlastorWandModel(ModelPart root) {\n        super(RenderType::entityCutoutNoCull);\n        this.root = root;\n",
+      "after": "    public AlastorWandModel(ModelPart root) {\n        this.root = root;\n"
+    },
+    {
+      "before": "    @Override\n    public void renderToBuffer(PoseStack matrices, VertexConsumer vertexConsumer, int light, int overlay, int color) {\n",
+      "after": "    public void renderToBuffer(PoseStack matrices, VertexConsumer vertexConsumer, int light, int overlay, int color) {\n"
+    },
+    {
+      "before": "                quad(matrices, emissive, q[0], q[1], q[2], q[3], LightTexture.FULL_BRIGHT, overlay, glowColor, true, false);\n",
+      "after": "                quad(matrices, emissive, q[0], q[1], q[2], q[3], 0x00F000F0, overlay, glowColor, true, false);\n"
+    }
+  ]
+}

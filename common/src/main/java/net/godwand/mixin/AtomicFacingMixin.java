@@ -19,6 +19,7 @@ public abstract class AtomicFacingMixin {
         var frame=AtomicRenderer.frameFor(entity.getId(),partial);
         if(frame==null)return;
         // Rotate only the rendered model; mouse view and server rotation stay under player control.
+        if(net.godwand.client.BlockDominionPose.shouldOverrideCutscenePose(entity.getId()))return;
         matrices.mulPose(Axis.YP.rotationDegrees(Mth.wrapDegrees(yaw-frame.yaw())*AtomicSequence.facing(frame.age())));
     }
 }

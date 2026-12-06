@@ -69,6 +69,14 @@ class BlockDominionPayloadTest {
         var pillarJump = new BlockDominionInputPayload(BlockDominionInputPayload.ACTION_PILLAR_JUMP, BlockPos.ZERO);
         assertEquals(pillarJump, roundTrip(BlockDominionInputPayload.CODEC, pillarJump));
 
+        var autoDefOn = BlockDominionInputPayload.setAutoDefense(true);
+        assertTrue(autoDefOn.autoDefenseEnabled());
+        assertEquals(autoDefOn, roundTrip(BlockDominionInputPayload.CODEC, autoDefOn));
+
+        var autoDefOff = BlockDominionInputPayload.setAutoDefense(false);
+        assertFalse(autoDefOff.autoDefenseEnabled());
+        assertEquals(autoDefOff, roundTrip(BlockDominionInputPayload.CODEC, autoDefOff));
+
         assertEquals(0, BlockDominionRules.pillarMaxHeight(3));
         assertEquals(12, BlockDominionRules.pillarMaxHeight(12));
         assertEquals(48, BlockDominionRules.pillarMaxHeight(72));
@@ -91,7 +99,7 @@ class BlockDominionPayloadTest {
 
     @Test
     void rejectsOutOfRangeActionsModesFormationsAndBlockCounts() {
-        assertThrows(IllegalArgumentException.class, () -> new BlockDominionInputPayload(BlockDominionInputPayload.ACTION_PILLAR_JUMP + 1, BlockPos.ZERO));
+        assertThrows(IllegalArgumentException.class, () -> new BlockDominionInputPayload(BlockDominionInputPayload.ACTION_RELEASE_CUTSCENE + 1, BlockPos.ZERO));
         assertThrows(IllegalArgumentException.class, () -> new BlockDominionStatePayload(
                 1, 3, 0, 0, 0, 0, 0, 1, 0, 0, 0, new int[0], 0, 0, 0, 0, 0));
         assertThrows(IllegalArgumentException.class, () -> new BlockDominionStatePayload(
