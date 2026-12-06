@@ -174,6 +174,8 @@ public final class IceDomainManager {
 
         long age(long now) { return Math.max(0L, now - started); }
         boolean inCutscene(long now) { return age(now) < IceDomainSequence.CUTSCENE_TICKS; }
+        /** The caster left the cutscene (Esc or Shift on their client) and walked off: no longer pinned, held or spared. */
+        boolean released;
         long totalDuration() { return IceDomainSequence.CUTSCENE_TICKS + (long) domainTicks; }
     }
 
@@ -426,13 +428,13 @@ public final class IceDomainManager {
         if (player == null || !player.isAlive() || player.isSpectator()) return false;
         if (frozen(player)) return true;
         Task task = TASKS.get(player.getUUID());
-        return task != null && task.world == player.serverLevel() && task.inCutscene(task.world.getGameTime());
+        return task != null && task.world == player.serverLevel() && task.inCutscene(task.world.getGameTime()) && !task.released;
     }
 
     public static boolean invulnerable(ServerPlayer player) {
         if (player == null) return false;
         Task task = TASKS.get(player.getUUID());
-        return task != null && !invalid(task) && task.inCutscene(task.world.getGameTime());
+        return task != null && !invalid(task) && task.inCutscene(task.world.getGameTime()) && !task.released;
     }
 
     public static boolean frozen(LivingEntity entity) {
@@ -536,7 +538,9 @@ public final class IceDomainManager {
             }
             long age = task.age(now);
             if (age < IceDomainSequence.CUTSCENE_TICKS) {
-                pinCaster(task);
+                // (owner, 2026-12-06) Esc or Shift leaves the cutscene on the client and the caster walks off: once they move, let go.
+                if (!task.released && age > 10 && task.caster.position().distanceToSqr(task.castSite) > 0.04) task.released = true;
+                if (!task.released) pinCaster(task);
                 if (age >= IceDomainSequence.WAVE_START) {
                     // Ice spikes thrust out where the frost arrives, through whatever stands there, carrying what stood on them up their
                     // length (before the wave freezes it where it stands).

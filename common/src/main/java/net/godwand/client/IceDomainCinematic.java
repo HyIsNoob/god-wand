@@ -81,6 +81,8 @@ public final class IceDomainCinematic {
     private static long localCast = Long.MIN_VALUE;
     private static long beatCast = Long.MIN_VALUE;
     private static boolean skipped;
+    /** Shift has been up since the cutscene started, so a press now is a new one (it skips the cutscene). */
+    private static boolean shiftArmed;
     private static double lastAge;
 
     // ---- Camera shot definitions ----
@@ -244,7 +246,7 @@ public final class IceDomainCinematic {
                 lh = lh.lengthSqr() < 1e-6 ? g.fw() : lh.normalize();
                 Vec3 side = new Vec3(-lh.z, 0, lh.x);
                 Vec3 end = lh.scale(-0.6).add(side.scale(0.45));
-                double k = 0.15 * u + 0.85 * ease(u), th = Math.atan2(end.z, end.x) - 0.6 * (1.0 - k);
+                double k = 0.15 * u + 0.85 * ease(u), th = Math.atan2(end.z, end.x) - 1.0 * (1.0 - k);   // (owner, 2026-12-06) a longer pass
                 Vec3 pos = g.a().add(Math.cos(th) * R * 0.75, 4.6 - 1.4 * k, Math.sin(th) * R * 0.75);
                 return lookAt(pos, g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * 0.45, 0));
             }),
@@ -552,7 +554,8 @@ public final class IceDomainCinematic {
         Cast c = localCastObj();
         if (c == null || c.endedAt >= 0) return false;
         double age = castAge(c, 0f);
-        return age >= 0.0 && age < CUTSCENE_TICKS;
+        // (owner, 2026-12-06: "esc để thoát cutscene và di chuyển bình thường") skipped, the caster walks; the server lets go once they move
+        return age >= 0.0 && age < CUTSCENE_TICKS && !(skipped && localCast == c.startedAt);
     }
 
     public static boolean rotationLocked() {
@@ -728,6 +731,12 @@ public final class IceDomainCinematic {
                     && GLFW.glfwGetKey(client.getWindow().getWindow(), GLFW.GLFW_KEY_F5) == GLFW.GLFW_PRESS) {
                 skipped = true;
             }
+            // (owner, 2026-12-06) Shift leaves the cutscene too - a fresh press: the cast itself is sneak + right click, still held as it starts.
+            boolean shift = client.options.keyShift.isDown();
+            if (age < CUTSCENE_TICKS && !menuOpen(client)) {
+                if (!shift) shiftArmed = true;
+                else if (shiftArmed && age > 10) skipped = true;
+            } else shiftArmed = false;
         }
 
         // Drive GateNight together with Silent Gate and Sword Rain so the cold night holds for the whole domain.

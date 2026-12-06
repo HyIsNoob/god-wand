@@ -281,6 +281,63 @@ public final class IceDomainRenderer {
             RenderSystem.disableBlend();
         }
         renderAuraRubble(pose, eye, level, now, partial);
+        renderSlashDebris(pose, eye, level, now);
+    }
+
+    /**
+     * The slash tears the ground (owner, 2026-12-06: "destruction lớn"): chunks of the real ground under the band (or of the hill it cuts
+     * through) are thrown up and out as it passes, tumbling, and fall back. Drawn only - the server's cut is the slit.
+     */
+    private static void renderSlashDebris(PoseStack pose, Vec3 eye, net.minecraft.client.multiplayer.ClientLevel level, double now) {
+        var slashes = IceDomainCinematic.slashes();
+        if (slashes.isEmpty()) return;
+        Minecraft client = Minecraft.getInstance();
+        var buffers = client.renderBuffers().bufferSource();
+        var blocks = client.getBlockRenderer();
+        var cursor = new net.minecraft.core.BlockPos.MutableBlockPos();
+        boolean any = false;
+        for (IceDomainCinematic.Slash sl : slashes) {
+            double since = now - sl.startedAt() - IceDomainSequence.SLASH_CUT;
+            if (since < 0 || since > IceDomainSequence.SLASH_RUN + 44) continue;
+            Vec3 o = sl.origin(), fw = new Vec3(sl.fx(), 0, sl.fz()), right = new Vec3(-sl.fz(), 0, sl.fx());
+            for (int i = 0; i < 170; i++) {
+                double r = 5.0 + 85.0 * Math.sqrt(IceDomainDraw.hash01(i, 901));
+                double p = since - IceDomainSequence.SLASH_RUN * IceDomainDraw.slashAt(r);
+                if (p < 0 || p > 40) continue;
+                double th = (IceDomainDraw.hash01(i, 902) * 2.0 - 1.0) * IceDomainSequence.SLASH_ARC, c = Math.cos(th), s = Math.sin(th);
+                Vec3 out = fw.scale(c).add(right.scale(s)), along = right.scale(c).subtract(fw.scale(s));
+                double x = o.x + out.x * r, z = o.z + out.z * r;
+                if ((x - eye.x) * (x - eye.x) + (z - eye.z) * (z - eye.z) > 100 * 100) continue;
+                int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+                int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz) - 1;
+                double cutY = o.y + IceDomainSequence.slashHeight(r);
+                // from the hill's face where the cut goes through it, else from the ground under the band
+                int from = top + 1 > cutY ? (int) Math.floor(cutY) - 1 : top;
+                var state = level.getBlockState(cursor.set(bx, from, bz));
+                if (state.isAir() || state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL)
+                    state = level.getBlockState(cursor.set(bx, top, bz));
+                if (state.isAir() || state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL)
+                    state = net.minecraft.world.level.block.Blocks.PACKED_ICE.defaultBlockState();
+                double h = IceDomainDraw.hash01(i, 903), y0 = Math.min(top + 1.0, cutY);
+                double vo = 0.12 + 0.3 * h, vt = 0.25 * (IceDomainDraw.hash01(i, 904) + 0.2), vy = 0.35 + 0.45 * IceDomainDraw.hash01(i, 905);
+                double y = y0 + vy * p - 0.035 * p * p;
+                if (y < top - 0.5) continue;
+                Vec3 at = new Vec3(x, y, z).add(out.scale(vo * p)).add(along.scale(vt * p));
+                double size = (0.3 + 0.55 * h) * IceDomainDraw.smooth(p / 2.0) * (1.0 - IceDomainDraw.smooth((p - 28.0) / 12.0));
+                if (size < 0.03) continue;
+                Vec3 axis = new Vec3(IceDomainDraw.hash01(i, 906) - 0.5, 0.5, IceDomainDraw.hash01(i, 907) - 0.5).normalize();
+                pose.pushPose();
+                pose.translate(at.x - eye.x, at.y - eye.y, at.z - eye.z);
+                pose.mulPose(new org.joml.Quaternionf().rotateAxis((float) (p * (0.15 + 0.25 * h) + i), (float) axis.x, (float) axis.y, (float) axis.z));
+                pose.scale((float) size, (float) size, (float) size);
+                pose.translate(-0.5, -0.5, -0.5);
+                int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, net.minecraft.core.BlockPos.containing(at));
+                blocks.renderSingleBlock(state, pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+                pose.popPose();
+                any = true;
+            }
+        }
+        if (any) buffers.endBatch();
     }
 
     /**

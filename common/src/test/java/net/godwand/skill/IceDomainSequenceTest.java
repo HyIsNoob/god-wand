@@ -9,7 +9,7 @@ class IceDomainSequenceTest {
     @Test
     void shotsMapCutsceneAgesAcrossNineBeats() {
         assertEquals(10, IceDomainSequence.SHOT_STARTS.length);
-        assertEquals(480, IceDomainSequence.CUTSCENE_TICKS);
+        assertEquals(532, IceDomainSequence.CUTSCENE_TICKS);
         assertEquals(0, IceDomainSequence.shot(-5));
         assertEquals(0, IceDomainSequence.shot(39.9));
         assertEquals(1, IceDomainSequence.shot(IceDomainSequence.FLAKE_START));
@@ -23,7 +23,8 @@ class IceDomainSequenceTest {
         assertEquals(7, IceDomainSequence.shot(310));
         assertEquals(7, IceDomainSequence.shot(IceDomainSequence.WAVE_END + 10));   // the run along the spread outlasts the wave
         assertEquals(8, IceDomainSequence.shot(380));
-        assertEquals(9, IceDomainSequence.shot(410));
+        assertEquals(8, IceDomainSequence.shot(410));
+        assertEquals(9, IceDomainSequence.shot(460));
         assertEquals(9, IceDomainSequence.shot(600));
         // The power gathers after the bloom and lands at the root as the frost goes out.
         assertTrue(IceDomainSequence.CROWN_BURST < IceDomainSequence.ENERGY_DOWN && IceDomainSequence.ENERGY_DOWN < IceDomainSequence.WAVE_START);
@@ -65,10 +66,10 @@ class IceDomainSequenceTest {
     @Test
     void waveArrivalIsLinearAcrossDomainRadius() {
         assertEquals(260.0, IceDomainSequence.waveArrival(0, 48), 1e-6);
-        assertEquals(292.0, IceDomainSequence.waveArrival(24, 48), 1e-6);
-        assertEquals(324.0, IceDomainSequence.waveArrival(48, 48), 1e-6);
+        assertEquals(310.0, IceDomainSequence.waveArrival(24, 48), 1e-6);
+        assertEquals(360.0, IceDomainSequence.waveArrival(48, 48), 1e-6);
         assertEquals(260.0, IceDomainSequence.waveArrival(-10, 48), 1e-6);
-        assertEquals(324.0, IceDomainSequence.waveArrival(96, 48), 1e-6);
+        assertEquals(360.0, IceDomainSequence.waveArrival(96, 48), 1e-6);
     }
 
     @Test

@@ -130,7 +130,8 @@ class IceDomainCinematicTest {
         assertTrue(IceDomainSequence.nightDepth(0, -1) < 0.01);
         assertEquals(1.0, IceDomainSequence.nightDepth(60, -1), 1e-4);
         assertEquals(1.0, IceDomainSequence.nightDepth(800, -1), 1e-4);
-        assertTrue(IceDomainSequence.nightDepth(1460, 25) > 0.1 && IceDomainSequence.nightDepth(1460, 25) < 0.9);
+        int half = IceDomainSequence.NIGHT_FADE_OUT / 2;
+        assertTrue(IceDomainSequence.nightDepth(1460, half) > 0.1 && IceDomainSequence.nightDepth(1460, half) < 0.9);
         assertEquals(0.0, IceDomainSequence.nightDepth(1560, IceDomainSequence.NIGHT_FADE_OUT + 10), 1e-4);
     }
 
