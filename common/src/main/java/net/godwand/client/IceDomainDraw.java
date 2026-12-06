@@ -2825,7 +2825,7 @@ final class IceDomainDraw {
 
     /** The rift: its radius out from the caster, where it starts and ends across the view (radians off the cut's middle; wide end first),
      *  the height of its middle over the cut's line at the wide end and at the point, and its half-height at the wide end. */
-    static final double RIFT_R = 30.0, RIFT_FROM = Math.toRadians(80), RIFT_TO = Math.toRadians(-60), RIFT_UP0 = 11.0, RIFT_UP1 = 6.0, RIFT_H = 13.0;
+    static final double RIFT_R = 30.0, RIFT_FROM = Math.toRadians(80), RIFT_TO = Math.toRadians(-60), RIFT_UP0 = 14.0, RIFT_UP1 = 8.5, RIFT_H = 13.0;   // (r89: its lower lip sank into the ice blades)
     /** The light inside the rift: a pale lilac, streaked with white. */
     static final int RIFT_LIGHT = 0xA98CEB;
     /** The cuts after the click (owner, 2026-12-06: plain white cuts slashed back and forth, no opening): how many, and when each is drawn
@@ -2859,6 +2859,17 @@ final class IceDomainDraw {
             if (most > 0.02) {
                 if (c.body()) riftSheet(mid, perp, half, 900, RIFT_LIGHT, 0.97);
                 riftTeeth(c, o, fw, right, since, ck, t);
+                // sparks of light drifting in the space beyond, lilac and white
+                if (c.glow()) {
+                    for (int i = 0; i < 70; i++) {
+                        double f = 0.04 + 0.9 * hash01(i, 931), h = riftHalf(f, since, ck, t);
+                        if (h < 1.0) continue;
+                        double y = ((hash01(i, 932) * 2.0 - 1.0) * 0.8 + 0.25 * Math.sin(t * 0.07 + i)) * h;
+                        double tw = 0.5 + 0.5 * Math.sin(t * (0.3 + 0.4 * hash01(i, 933)) + i * 2.1);
+                        Vec3 p = riftMid(o, fw, right, Math.min(1.0, f + 0.002 * t * hash01(i, 934)), RIFT_R - 0.8).add(0, y, 0);
+                        GateDraw.sprite(c, p, 0.15 + 0.35 * hash01(i, 935), 0.85 * tw * smooth(h / 3.0), i % 3 == 0 ? 0xF0B8E8 : WHITE, GateAtlas.STAR, i);
+                    }
+                }
                 if (c.glow()) {
                     for (int s = -1; s <= 1; s += 2) {
                         Vec3[] p = new Vec3[n + 1];
@@ -2940,7 +2951,15 @@ final class IceDomainDraw {
                 Vec3[] q = {base, base.add(tip).scale(0.5), tip};
                 double[] qw = {w, 0.55 * w, 0.015};
                 int col = upper ? (i % 3 == 0 ? ICE_DEEP : 0x22314F) : (i % 3 == 0 ? ICE_EDGE : i % 3 == 1 ? CRYS_SKY : ICE_CYAN);
-                if (c.body()) brushStroke(q, qw, 960 + i % 20, col, 0.95, false);
+                if (c.body()) {
+                    // (r89: the pale lower teeth were lost against the glare) each lower tooth on a darker wash, as a range of ice against
+                    // the light; each upper one with a pale rim of light along its lit side
+                    if (!upper) brushStroke(new Vec3[]{base.add(0, -0.15, 0), q[1].add(0, -0.15, 0), tip.add(0, -0.1, 0)}, new double[]{w * 1.4, w * 0.8, 0.03},
+                            1010 + i % 20, ICE_DEEP, 0.9, false);
+                    brushStroke(q, qw, 960 + i % 20, col, 0.95, false);
+                    if (upper && big) brushStroke(new Vec3[]{base.add(0, -0.5 * w, 0), q[1].add(0, -0.4 * w, 0), tip}, new double[]{w * 0.22, w * 0.15, 0.01},
+                            1030 + i % 20, CRYS_PALE, 0.9, false);
+                }
                 if (c.glow() && !upper) brushStroke(q, new double[]{w * 2.0, w * 1.2, 0.05}, 990 + i % 20, ICE_CYAN, 0.3, true);
             }
         }

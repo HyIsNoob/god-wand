@@ -781,9 +781,10 @@ void main() {
         float torn = 0.9 + 0.08 * noise(vec3(p.x * 60.0, q.y > 0.0 ? 1.0 : 0.0, s)) - 0.06 * noise(vec3(p.x * 200.0, 2.0, s));
         float inside = smoothstep(torn + 0.04, torn - 0.04, e);
         if (inside <= 0.002) discard;
-        float st1 = fbm3(vec3(p.x * 5.0 - tt * 0.15, q.y * 9.0, s));
-        float st2 = noise(vec3(p.x * 14.0 - tt * 0.3, q.y * 34.0, s + 3.0));
-        float streak = smoothstep(0.42, 0.78, st1 * 0.7 + st2 * 0.3);
+        // (r89: read as speed lines) fewer, broader strokes of paint, a little fine dry-brush in them
+        float st1 = fbm3(vec3(p.x * 3.0 - tt * 0.1, q.y * 4.5, s));
+        float st2 = noise(vec3(p.x * 14.0 - tt * 0.3, q.y * 30.0, s + 3.0));
+        float streak = smoothstep(0.4, 0.8, st1 * 0.82 + st2 * 0.18);
         // (r88: read as a flat white wall) the lilac kept: white only in a hot band low in the tear and toward its point, the streaks
         // alternating paler and deeper paint
         float hot = clamp(0.6 * exp(-sq((q.y + 0.45) / 0.3)) + 0.5 * smoothstep(0.55, 1.0, p.x), 0.0, 1.0);
@@ -793,6 +794,9 @@ void main() {
         // a few darker strokes of lilac dragged through it, as dry paint
         float dry = smoothstep(0.62, 0.8, noise(vec3(p.x * 9.0 + 4.0, q.y * 22.0, s + 6.0))) * (1.0 - hot);
         col = mix(col, tint * 0.8, dry * 0.45);
+        // cool shade in under the icy lips, so the space reads as deep behind them
+        float shade = smoothstep(0.5, 0.95, e) * (1.0 - 0.6 * hot);
+        col = mix(col, vec3(0.42, 0.5, 0.78), shade * 0.45);
         a = inside;
     } else if (effect == 20) {
         // ICE GLOW: a soft light with wisps of frost mist and a hot centre (added), instead of a flat round card.
