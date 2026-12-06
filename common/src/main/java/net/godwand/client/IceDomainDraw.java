@@ -1016,27 +1016,30 @@ final class IceDomainDraw {
         // The stem (owner, 2026-12-06: the cut-crystal column was disliked outright - a different approach): five slender strands of
         // clear, smooth ice wound round each other as they rise, like a braided cord of glass, arching with the stem toward the nod;
         // at the foot they splay out and sink into the ice as roots; at the top they draw together into the calyx. Light runs up them.
-        int segs = 24, sides = 7, strands = 5;
-        for (int k = 0; k < strands && FX != null; k++) {
+        // (owner, 2026-12-06, again: "thân cây nhìn hơi rối") calmer: one smooth clear core, three slim strands winding slowly round it
+        // (under one turn), each strand one even glass from root to top instead of a new pattern every segment.
+        int segs = 24, sides = 7, strands = 3;
+        for (int k = -1; k < strands && FX != null; k++) {
             Vec3 prev = null;
             for (int j = 0; j <= segs; j++) {
                 double f = (double) j / segs, y = H * f;
                 double R = trunkR(y, H, 0), root = Math.pow(1.0 - smooth(f / 0.16), 2);
-                double turn = k * TAU / strands + f * TAU * 1.6 + 0.3;
-                double off = R * (0.55 + 1.9 * root) * (1.0 - 0.45 * smooth((f - 0.86) / 0.14));
-                Vec3 p = stemAt(site, nod, y, H).add(Math.cos(turn) * off, -1.2 * root, Math.sin(turn) * off);
+                double turn = k * TAU / strands + f * TAU * 0.85 + 0.3;
+                double off = k < 0 ? 0.0 : R * (0.7 + 1.6 * root) * (1.0 - 0.45 * smooth((f - 0.86) / 0.14));
+                Vec3 p = stemAt(site, nod, y, H).add(Math.cos(turn) * off, k < 0 ? 0.0 : -1.2 * root, Math.sin(turn) * off);
                 if (prev != null) {
-                    double rs = R * (0.42 - 0.1 * root);
-                    crystalLimb(prev, p, rs, rs, 8, 40 + (k * 7 + j) % 24, 0.5 * inside, k % 2 == 0 ? CRYS_SKY : LILY_SKY, CRYS_CORE);
+                    double rs = k < 0 ? R * 0.62 : R * (0.24 - 0.06 * root);
+                    if (k < 0) crystalLimb(prev, p, rs, rs, 10, 40, 0.42 * inside, CRYS_SKY, CRYS_CORE);
+                    else crystalLimb(prev, p, rs, rs, 8, 44 + k, 0.5 * inside, k == 1 ? LILY_SKY : CRYS_PALE, CRYS_CORE);
                 }
                 prev = p;
             }
         }
         if (c.glow() && FX != null) {
             for (int k = 0; k < strands; k++)
-                for (int m = 0; m < 5; m++) {
-                    double ph = (age * 0.012 + m / 5.0 + k * 0.13) % 1.0, f = 0.08 + 0.9 * ph, y = H * f;
-                    double turn = k * TAU / strands + f * TAU * 1.6 + 0.3, off = trunkR(y, H, 0) * 0.55;
+                for (int m = 0; m < 4; m++) {
+                    double ph = (age * 0.012 + m / 4.0 + k * 0.13) % 1.0, f = 0.08 + 0.9 * ph, y = H * f;
+                    double turn = k * TAU / strands + f * TAU * 0.85 + 0.3, off = trunkR(y, H, 0) * 0.7;
                     Vec3 p = stemAt(site, nod, y, H).add(Math.cos(turn) * off, 0, Math.sin(turn) * off);
                     FX.sprite(p, trunkR(y, H, 0) * 1.4, IceFx.GLOW, 290 + k, CRYS_CORE, 0.35 * Math.sin(Math.PI * ph) * inside);
                 }
@@ -2335,43 +2338,42 @@ final class IceDomainDraw {
         // hslash-5..7): a tall curtain in the SWEEP material (white-hot core line, torn edges, speed streaks racing toward its head), an
         // echo behind it, its light thrown on the ground under it, thin speed lines trailing; after its run it crumbles into motes.
         double crest = 1.0 - smooth((since - IceDomainSequence.SLASH_RUN) / 6.0);
-        if (c.glow() && FX != null && crest > 0.01 && front > 0.5) {
-            int n = 36;
-            for (int echo = 0; echo < 3; echo++) {
-                double R = front * (1.0 - 0.07 * echo), al = crest * (echo == 0 ? 1.0 : 0.45 / echo);
+        // (owner, 2026-12-06, again: "vẫn còn kiểu mesh png") no texture in it any more: the curtain is light only - a soft wall glowing up
+        // and down from the cut's line, brightest across the middle of the arc and at the head, a thin white core along the line, an echo
+        // behind it; speed lines racing along it.
+        if (c.glow() && crest > 0.01 && front > 0.5) {
+            int n = 48;
+            double mid0 = IceDomainSequence.SLASH_LINES[IceDomainSequence.SLASH_LINES.length - 1] * 0.5;
+            for (int echo = 0; echo < 2; echo++) {
+                double R = front * (1.0 - 0.06 * echo), al = crest * (echo == 0 ? 1.0 : 0.4);
                 if (R < 0.8) continue;
-                Vec3 pl = null, ph = null;
+                Vec3 pl = null;
+                double hl = 0, el = 0;
                 for (int k = 0; k <= n; k++) {
-                    double th = -(arc + (thEnd - arc) * k / n);   // left to right, as the blade went
+                    double f = (double) k / n, th = -(arc + (thEnd - arc) * f);
                     Vec3 p = o.add(fw.scale(Math.cos(th) * R)).add(right.scale(Math.sin(th) * R));
-                    double mid = 0.4 + 0.6 * Math.cos(th / arc * Math.PI * 0.5);
-                    double h = (0.8 + 0.1 * Math.min(R, 90.0)) * mid * (echo == 0 ? 1.0 : 0.7) + 2.8, cy = y0 + 0.08 * R + 2.8;
-                    Vec3 lo = new Vec3(p.x, cy - h, p.z), hi = new Vec3(p.x, cy + h, p.z);
-                    if (pl != null) FX.quad(true, pl, lo, hi, ph, IceFx.SWEEP, 42 + 2 * echo, ICE_CYAN, ICE_CYAN, ICE_CYAN, ICE_CYAN, 0.95 * al,
-                            (k - 1.0) / n, (double) k / n, 0, 1);
-                    pl = lo; ph = hi;
+                    p = new Vec3(p.x, o.y + IceDomainSequence.slashHeight(R) + mid0, p.z);
+                    double env = Math.pow(Math.sin(Math.PI * f), 0.6), h = ((0.6 + 0.06 * Math.min(R, 90.0)) * (echo == 0 ? 1.0 : 0.7) + 1.5) * (0.5 + 0.5 * env);
+                    if (pl != null) {
+                        double a0 = 0.3 * al * el, a1 = 0.3 * al * env;
+                        Vec3 p0 = pl, p1 = p;
+                        GateDraw.gradient(c, p0.add(0, -hl, 0), p1.add(0, -h, 0), p1, p0, ICE_CYAN, 0, 0, a1, a0);
+                        GateDraw.gradient(c, p0, p1, p1.add(0, h, 0), p0.add(0, hl, 0), ICE_CYAN, a0, a1, 0, 0);
+                        if (echo == 0) {
+                            double c0 = 0.6 * al * el, c1 = 0.6 * al * env;
+                            GateDraw.gradient(c, p0.add(0, -0.35, 0), p1.add(0, -0.35, 0), p1, p0, WHITE, 0, 0, c1, c0);
+                            GateDraw.gradient(c, p0, p1, p1.add(0, 0.35, 0), p0.add(0, 0.35, 0), WHITE, c0, c1, 0, 0);
+                        }
+                    }
+                    pl = p; hl = h; el = env;
                 }
-                if (echo == 0 && open < 1.0) FX.sprite(new Vec3(ph.x, y0 + 0.08 * R, ph.z), 3.0 + 0.12 * R, IceFx.GLOW, 280, ICE_BRIGHT, 0.7 * crest);
             }
-            // Its light on the ground: a frost wave under it (the ground form of the material, frost ferns in it).
-            double R = front, w = 1.5 + 0.06 * R;
-            Vec3 pi = null, po = null;
-            for (int k = 0; k <= n; k++) {
-                double th = -(arc + (thEnd - arc) * k / n);
-                double cx = Math.cos(th), sx = Math.sin(th);
-                Vec3 in = o.add(fw.scale(cx * (R - w))).add(right.scale(sx * (R - w))), out = o.add(fw.scale(cx * (R + w * 0.4))).add(right.scale(sx * (R + w * 0.4)));
-                in = new Vec3(in.x, groundY(g, in.x, in.z, o.y) + 0.12, in.z);
-                out = new Vec3(out.x, groundY(g, out.x, out.z, o.y) + 0.12, out.z);
-                if (pi != null) FX.quad(true, pi, in, out, po, IceFx.SWEEP, 41, LILY_SKY, LILY_SKY, ICE_BRIGHT, ICE_BRIGHT, 0.6 * crest,
-                        (k - 1.0) / n, (double) k / n, 0, 1);
-                pi = in; po = out;
-            }
-            for (int i = 0; i < 36; i++) {
-                double th = -(arc + (thEnd - arc) * hash01(i, 661)), RR = front - 2.0 - 14.0 * hash01(i, 662);
+            for (int i = 0; i < 60; i++) {
+                double th = -(arc + (thEnd - arc) * hash01(i, 661)), RR = front - 1.0 - 16.0 * hash01(i, 662);
                 if (RR < 2) continue;
-                double l = (3.0 + 6.0 * hash01(i, 663)) / RR, yy = y0 + 0.08 * RR + (hash01(i, 664) - 0.5) * (1.5 + 0.12 * RR);
+                double l = (3.0 + 8.0 * hash01(i, 663)) / RR, yy = o.y + IceDomainSequence.slashHeight(RR) + mid0 + (hash01(i, 664) - 0.5) * (2.0 + 0.08 * RR);
                 Vec3 a = o.add(fw.scale(Math.cos(th) * RR)).add(right.scale(Math.sin(th) * RR)), b = o.add(fw.scale(Math.cos(th + l) * RR)).add(right.scale(Math.sin(th + l) * RR));
-                strip(c, new Vec3(a.x, yy, a.z), new Vec3(b.x, yy, b.z), 0.04 + 0.004 * RR, WHITE, 0.0, 0.5 * crest);
+                strip(c, new Vec3(a.x, yy, a.z), new Vec3(b.x, yy, b.z), 0.025 + 0.003 * RR, WHITE, 0.0, 0.6 * crest);
             }
         }
         // The cut itself (owner, 2026-12-06: "cái vệt chém", "không chỉ 1 đường mà dày dày nhiều đường"; refs slash-world-cut-ref-*): a bundle of
@@ -2390,7 +2392,7 @@ final class IceDomainDraw {
                             DECK_ABSORB, GateAtlas.SMOKE, k * 1.7);
                 }
             }
-            if (c.body()) {
+            if (c.body() || c.glow()) {
                 for (int j = 0; j < 2 * lines.length - 1; j++) {
                     boolean main = j % 2 == 0;
                     double off = main ? lines[j / 2] : 0.5 * (lines[j / 2] + lines[j / 2 + 1]) + 0.3 * (hash01(j, 721) - 0.5);
@@ -2404,13 +2406,17 @@ final class IceDomainDraw {
                         p = new Vec3(p.x, o.y + IceDomainSequence.slashHeight(R) + off, p.z);
                         if (prev != null) {
                             double f0 = Math.sin(Math.PI * (k - 1.0) / n), f1 = Math.sin(Math.PI * k / n), wd = (main ? 0.08 + 0.006 * R : 0.03 + 0.0025 * R) * Math.max(f0, f1);
-                            strip(c, prev, p, wd, WHITE, crest * Math.sqrt(f0), crest * Math.sqrt(f1));
+                            if (c.body()) strip(c, prev, p, wd, WHITE, crest * Math.sqrt(f0), crest * Math.sqrt(f1));
+                            else if (main) strip(c, prev, p, wd * 6.0, ICE_CYAN, 0.28 * crest * Math.sqrt(f0), 0.28 * crest * Math.sqrt(f1));
                         }
                         prev = p;
                     }
                 }
-                // the teeth: shards of ice torn off the band's edges, leaning back along the cut, tallest across the middle of the arc
-                for (int k = 0; k < n; k++) {
+            }
+            if (c.glow()) {
+                // the teeth: shards of light torn off the band's edges, leaning back along the cut and fading to their points (not solid
+                // triangles), tallest across the middle of the arc
+                for (int k = 0; k < n; k += 2) {
                     double f0 = (double) k / n, f1 = (k + 1.0) / n, fm = (k + 0.5) / n;
                     double env = Math.sin(Math.PI * fm), R = front + 0.4;
                     for (int edge = 0; edge < 2; edge++) {
@@ -2420,8 +2426,8 @@ final class IceDomainDraw {
                         double tf = fm + (hash01(k * 2 + edge, 732) - 0.5) * 0.6 / n;
                         Vec3 b0 = arcAt(o, fw, right, arc, thEnd, f0, R, y), b1 = arcAt(o, fw, right, arc, thEnd, f1, R, y);
                         Vec3 tip = arcAt(o, fw, right, arc, thEnd, tf, R - tl * 0.9, y + sgn * tl);
-                        double al = 0.9 * crest;
-                        GateDraw.gradient(c, b0, b1, tip, tip, k % 3 == 0 ? CRYS_PALE : ICE_BRIGHT, al, al, al, al);
+                        double al = 0.75 * crest;
+                        GateDraw.gradient(c, b0, b1, tip, tip, k % 3 == 0 ? CRYS_PALE : WHITE, al, al, 0, 0);
                     }
                 }
             }

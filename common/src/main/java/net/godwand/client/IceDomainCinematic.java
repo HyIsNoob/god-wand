@@ -230,7 +230,8 @@ public final class IceDomainCinematic {
                 Vec3 d = new Vec3(Math.cos(lane), 0, Math.sin(lane)), side = new Vec3(-d.z, 0, d.x);
                 // (owner, 2026-12-06: too slow, too short) racing out just ahead of the front, low, looking across the lane and back at the
                 // frost coming, then panning on ahead as it overtakes and runs out to the edge
-                double R = g.s().radiusBlocks(), r = Math.min(wave(g, t) + 10.0, R * 0.85) + 0.15 * (t - SHOT_STARTS[7]), phi = -0.6 + 1.3 * ease(u);
+                // (owner, 2026-12-06, again: "đi chậm hơn tí") a touch slower: it rides three quarters of the front's speed and pans less.
+                double R = g.s().radiusBlocks(), r = Math.min(0.75 * wave(g, t) + 12.0, R * 0.75) + 0.1 * (t - SHOT_STARTS[7]), phi = -0.6 + 1.0 * ease(u);
                 Vec3 pos = g.a().add(d.scale(r)).add(side.scale(-6.0)).add(0, 5.0 + 3.0 * u, 0);
                 Vec3 view = side.scale(Math.cos(phi)).add(d.scale(Math.sin(phi)));
                 return lookAt(pos, pos.add(view.scale(30.0)).add(0, -7.0, 0));
@@ -921,11 +922,9 @@ public final class IceDomainCinematic {
         Vec3 eye = client.player.getEyePosition(delta);
         Vec3 look = client.player.getViewVector(delta);
         AtomicCinematic.Pose pose = cameraFor(state, age, subject, eye, look);
-        if (pose == null || age >= RETURN_START) return pose;
-        // Hills: never inside the ground (the paths are written for flat land around the cast site).
-        Vec3 p = pose.position();
-        int gy = world.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(p.x), (int) Math.floor(p.z));
-        return gy + 1.2 > p.y ? new AtomicCinematic.Pose(new Vec3(p.x, gy + 1.2, p.z), pose.yaw(), pose.pitch()) : pose;
+        // (owner, 2026-12-06: the camera jumped up a few blocks on the way back to the player) it passes through blocks: no lift over the
+        // heightmap (that also counted the domain's own ice spikes).
+        return pose;
     }
 
     private static Vec3 nearestFrozenPos(Vec3 origin, int casterId, float partial) {
