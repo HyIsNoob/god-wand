@@ -1862,6 +1862,37 @@ final class IceDomainDraw {
                     pi = in; po = out;
                 }
             }
+            // The power-up's silhouette (owner, 2026-12-06: the aura needs more): tongues of cold fire standing round the body, always turned
+            // to the camera so from any side it wears the flame shape of a fighter powering up - widest at the hips, licking up past the
+            // head, brightest at its edges (the body stays clear in the middle), leaping higher on each surge.
+            Vec3 toCam = new Vec3(c.eye.x - at.x, 0, c.eye.z - at.z);
+            double camD = toCam.length();
+            if (FX != null && camD > 1.2) {
+                toCam = toCam.scale(1.0 / camD);
+                Vec3 cr = new Vec3(-toCam.z, 0, toCam.x);
+                Vec3 behind = at.subtract(toCam.scale(0.3));
+                for (int j = 0; j <= 14; j++) {
+                    double u = j / 7.0 - 1.0, edge = Math.abs(u);
+                    double ph = (t * (0.11 + 0.05 * hash01(j, 471)) + hash01(j, 472)) % 1.0;
+                    double tall = (2.3 + 1.5 * (1.0 - u * u)) * (0.85 + 0.35 * surge) * (0.8 + 0.3 * Math.sin(Math.PI * ph));
+                    double flick = 0.6 + 0.4 * Math.sin(t * (0.7 + 0.4 * hash01(j, 473)) + j * 1.9);
+                    Vec3 base = behind.add(cr.scale(u * 0.75)).add(0, 0.05, 0);
+                    Vec3 top = behind.add(cr.scale(u * (0.5 + 0.25 * ph) + 0.15 * Math.sin(t * 0.2 + j))).add(0, tall, 0);
+                    sweepStrip(c.eye, base, top, 0.2 + 0.12 * edge, 0, 1, 110 + 2 * (j % 5), edge > 0.6 ? WHITE : ICE_BRIGHT,
+                            (0.25 + 0.6 * edge) * flick * life * Math.min(1.0, 0.7 + 0.5 * surge));
+                }
+            }
+            // Frost blown flat out over the ground by the pressure, streaking away from the feet.
+            for (int i = 0; i < 26 && FX != null; i++) {
+                double ph = (t * (0.035 + 0.02 * hash01(i, 481)) + hash01(i, 482)) % 1.0, a = hash01(i, 483) * TAU;
+                double r0 = 1.4 + (R * 0.75) * easeOut(ph), len = 1.5 + 3.5 * ph;
+                Vec3 dirO = new Vec3(Math.cos(a), 0, Math.sin(a));
+                Vec3 p0 = at.add(dirO.scale(r0)), p1 = at.add(dirO.scale(r0 + len));
+                p0 = new Vec3(p0.x, groundY(g, p0.x, p0.z, gy) + 0.15, p0.z);
+                p1 = new Vec3(p1.x, groundY(g, p1.x, p1.z, gy) + 0.15, p1.z);
+                sweepStrip(c.eye, p0, p1, 0.12 + 0.2 * ph, 0, 1, 121 + 2 * (i % 4), i % 3 == 0 ? LILY_SKY : ICE_BRIGHT,
+                        0.7 * life * Math.sin(Math.PI * ph) * smooth((Math.sqrt(c.eye.distanceToSqr(p0)) - 1.0) / 2.0));
+            }
             // Winds of frost spiralling out over the ground: what pushes everything back.
             for (int i = 0; i < 28; i++) {
                 double ph = (t * 0.05 + hash01(i, 401)) % 1.0, a = hash01(i, 402) * TAU + ph * 1.6;
