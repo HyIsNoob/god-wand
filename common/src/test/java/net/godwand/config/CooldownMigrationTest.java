@@ -21,6 +21,12 @@ class CooldownMigrationTest {
   Files.writeString(file,"{\"cooldownDefaultsVersion\":1,\"blueAnchorTicks\":240}");
   assertEquals(240,GodWandConfig.read(file,GodWandConfig.Server.class,new GodWandConfig.Server()).blueAnchorTicks);
  }
+ @Test void iceDomainRadiusWidensFromTheOldDefaultButAChosenValueStays() throws Exception {
+  Path file=dir.resolve("ice.json");Files.writeString(file,"{\"cooldownDefaultsVersion\":3,\"iceDomainRadiusBlocks\":96}");
+  assertEquals(160,GodWandConfig.read(file,GodWandConfig.Server.class,new GodWandConfig.Server()).iceDomainRadiusBlocks);
+  Files.writeString(file,"{\"cooldownDefaultsVersion\":3,\"iceDomainRadiusBlocks\":120}");
+  assertEquals(120,GodWandConfig.read(file,GodWandConfig.Server.class,new GodWandConfig.Server()).iceDomainRadiusBlocks);
+ }
  @Test void fullChargeDefaultsHaveLongerCooldownsAndDamageStaysUnchanged() {
   var s=new GodWandConfig.Server();for(int[] tiers:new int[][]{s.singularityCooldownTicks,s.earthDrillCooldownTicks,s.stoneCannonCooldownTicks})for(int i=1;i<tiers.length;i++)assertTrue(tiers[i]>tiers[i-1]);
   assertEquals(9999,s.atomicDamage);assertEquals(15,s.atomicShockwaveDamage);assertEquals(900,s.supernovaCooldownTicks);assertEquals(1200,s.atomicCooldownTicks);

@@ -649,12 +649,11 @@ void main() {
         float frost = fbmP(p, 12.0, 4.0);
         vec2 c1 = vorP(p, 6.0, 2.0);
         vec2 c2 = vorP(fract(p + vec2(0.012, 0.019)), 6.0, 2.0);
-        float fw = length(fwidth(p));   // the tile's share of one pixel: the finest layers are left out where they would only alias
-        vec2 c3 = fw * 18.0 < 0.3 ? vorP(p, 18.0, 7.0) : vec2(0.0, 1.0);
+        vec2 c3 = vorP(p, 18.0, 7.0);
         float wob = noiseP(p * 40.0, 40.0, 5.0);
         float crack = exp(-sq((c1.y - c1.x) / (0.018 + 0.03 * wob)));
         float deep = exp(-sq((c2.y - c2.x) / 0.07));
-        float fine = exp(-sq((c3.y - c3.x) / 0.02)) * smoothstep(0.42, 0.72, frost) * (1.0 - smoothstep(0.15, 0.3, fw * 18.0));
+        float fine = exp(-sq((c3.y - c3.x) / 0.02)) * smoothstep(0.42, 0.72, frost);
         vec2 bg = p * 96.0, bc = floor(bg), bf = fract(bg) - 0.5;
         float bh = hashP(bc, 96.0, 9.0);
         float bubble = step(0.93, bh) * smoothstep(0.22, 0.08, length(bf));
@@ -662,7 +661,7 @@ void main() {
         float sheen = safePow(0.5 + 0.5 * sin(6.2831853 * (p.x + p.y) - VfxTime * 0.35), 10.0);
         // (owner, 2026-12-04, ref snowflake-carved-ice-ref) the lake ice of the flake's design E: steel blue-grey, frost in drifts; the
         // tint (the old blue patches) only colours it a little.
-        col = mix(eLake(p * 4.0, fw * 4.0), tint * 0.6, 0.12) * (0.85 + 0.3 * dpt);
+        col = mix(eLake(p * 4.0, 0.0), tint * 0.6, 0.12) * (0.85 + 0.3 * dpt);
         col = mix(col, tint * 0.8 + vec3(0.03, 0.06, 0.1), deep * 0.35);
         float milk = clamp(crack * 0.6 + fine * 0.2 + smoothstep(0.72, 0.92, frost) * (0.05 + 0.1 * deep), 0.0, 1.0);
         col = mix(col, vec3(0.7, 0.78, 0.86), milk);

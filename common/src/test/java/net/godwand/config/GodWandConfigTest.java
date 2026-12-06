@@ -46,7 +46,7 @@ class GodWandConfigTest {
         s.iceThawTicks=0;
         s.iceWeakTicks=99999;
         s.validate();
-        assertEquals(160,s.iceDomainRadiusBlocks);
+        assertEquals(256,s.iceDomainRadiusBlocks);
         assertEquals(12,s.icePermanentClusters);
         assertEquals(0,s.iceCooldownTicks);
         assertTrue(s.iceDomainTicks>=100);

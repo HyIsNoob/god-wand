@@ -205,7 +205,7 @@ final class IceDomainDraw {
             if (c.glow()) {
                 for (int k = 0; k < 12; k++) {
                     double ang = k * TAU / 12 + hash01(k, 7) * 0.4, fg = easeOut(ringU * 1.3 - hash01(k, 8) * 0.3);
-                    fern(c, g, site.add(Math.cos(ang) * 0.6, 0, Math.sin(ang) * 0.6), ang, (3.0 + 2.5 * hash01(k, 9)) * fg, 2, 0.2 * a, site.y);
+                    fern(c, g, site.add(Math.cos(ang) * 0.6, 0, Math.sin(ang) * 0.6), ang, 3.0 + 2.5 * hash01(k, 9), fg, 2, 0.2 * a, site.y);
                 }
             }
             // Thin frost veins cracking out from the caster's feet (owner, 2026-12-04), branching as they run, a bright bead at each tip.
@@ -213,7 +213,8 @@ final class IceDomainDraw {
                 double vu = clamp01(age / 36.0);
                 for (int k = 0; k < 16; k++) {
                     double ang = k * TAU / 16 + hash01(k, 61) * 0.35;
-                    vein(c, g, site.add(Math.cos(ang) * 0.4, 0, Math.sin(ang) * 0.4), ang, (4.0 + 5.0 * hash01(k, 62)) * easeOut(vu * 1.2 - hash01(k, 63) * 0.2), 2,
+                    // each crack starts at its own moment and runs out fast, slowing as it goes
+                    vein(c, g, site.add(Math.cos(ang) * 0.4, 0, Math.sin(ang) * 0.4), ang, 5.0 + 6.0 * hash01(k, 62), easeOut(vu * 1.25 - hash01(k, 63) * 0.25), 2,
                             0.75 * a, site.y, k * 31);
                 }
             }
@@ -1084,7 +1085,7 @@ final class IceDomainDraw {
             if (v < 0.0) {
                 double gather = age < CROWN_BURST ? smooth((age - DRAIN_START) / (double) (DRAIN_END - DRAIN_START))
                         : smooth((age - CROWN_BURST - 4) / (double) (ENERGY_DOWN - CROWN_BURST - 4));
-                Vec3 heart = top.add(head.axis().scale(3.0));
+                Vec3 heart = budHeart(top, head, age, rise, stand);
                 double beat = 1.0 + 0.18 * Math.sin(age * (0.5 + 0.5 * gather)) * gather * stir(age);
                 // In the beat of stillness (owner, 2026-12-04) the light draws in to one point of blue fire in the bud, flaring just before it bursts.
                 double hk = age < CROWN_BURST ? 1.0 - stir(age) : 0.0;
@@ -1092,7 +1093,6 @@ final class IceDomainDraw {
                 GateDraw.halo(c, heart, (1.5 + 2.5 * gather) * beat, 0.7 * gather * stand, WHITE);   // small: the bud must read through it (owner)
                 GateDraw.halo(c, heart, (4.0 + 6.0 * gather) * beat, 0.25 * gather * stand, ICE_CYAN);
                 // The point of light in the quiet is drawn on the screen by the ink pass (owner, 2026-12-04: a light, not the bud).
-                heart = top.add(head.axis().scale(3.0));
                 if (FX != null) FX.sprite(heart, (5.0 + 7.0 * gather) * beat, IceFx.GLOW, 320, CRYS_PALE, 0.35 * gather * stand);
                 // Light streaming in to it from all round, faster as it fills.
                 for (int i = 0; i < 18; i++) {
@@ -1307,6 +1307,21 @@ final class IceDomainDraw {
         }
     }
 
+    /**
+     * Where the light gathers (owner, 2026-12-06: in the heart of the bud, not where the stem meets it): while the bud is closed, the middle
+     * of its swelling body, the mean of its six petals' mid-points; once open, the flower's heart just above the stem.
+     */
+    static Vec3 budHeart(Vec3 top, Frame head, double age, double rise, double stand) {
+        if (age >= CROWN_BURST) return top.add(head.axis().scale(3.0));
+        Vec3 crown = top.add(head.axis().scale(1.6));
+        double swell = 0.14 * smooth((age - DRAIN_START) / (double) (DRAIN_END - DRAIN_START));
+        double size = (0.35 + swell) * rise * stand;
+        Vec3 sum = Vec3.ZERO;
+        for (int k = 0; k < 6; k++)
+            sum = sum.add(petalPoint(crown, head, k * TAU / 6 + 0.3, CROWN_RADIUS * (k % 2 == 0 ? 1.0 : 0.88) * size, 0.0, 1.0, 0.5));
+        return sum.scale(1.0 / 6.0);
+    }
+
     /** How far (0 heart .. 1 root) the flower's light has run down the stem at cutscene tick {@code age}: slow off the heart, faster as it falls. */
     static double energyFall(double age) {
         double v = clamp01((age - ENERGY_DOWN) / (double) (WAVE_START - ENERGY_DOWN));
@@ -1508,7 +1523,9 @@ final class IceDomainDraw {
             for (int bz = z0; bz <= site.z + R; bz += 4) {
                 double dCam = Math.hypot(bx + 2 - cam.x, bz + 2 - cam.z);
                 if (dCam > FIELD_RANGE) continue;
-                int size = dCam < 28 ? 1 : dCam < 64 ? 2 : 4;
+                // (owner, 2026-12-06: the ice looked different walking near and away - the coarse tiles and their missing glow and walls
+                // rang the camera, jumping each time the sheet was rebuilt; the game runs smooth) block-sized tiles out to 56, coarser only far off
+                int size = dCam < 56 ? 1 : dCam < 96 ? 2 : 4;
                 for (int sx = 0; sx < 4; sx += size) {
                     for (int sz = 0; sz < 4; sz += size) {
                         int tx = bx + sx, tz = bz + sz;
@@ -1536,7 +1553,7 @@ final class IceDomainDraw {
                     if (dist > R - 2 || Math.hypot(ox - cam.x, oz - cam.z) > reach) continue;
                     double life = smooth((age - IceDomainSequence.waveArrival(dist, radius) - 4.0) / 10.0);
                     if (life <= 0) continue;
-                    fern(c, g, new Vec3(ox, 0, oz), hash01(ix, iz * 3 + 194) * TAU, (3.0 + 4.0 * hash01(iz, ix + 195)) * life, 1, 0.5 * life, site.y);
+                    fern(c, g, new Vec3(ox, 0, oz), hash01(ix, iz * 3 + 194) * TAU, 3.0 + 4.0 * hash01(iz, ix + 195), life, 1, 0.5 * Math.min(1.0, life * 2.0), site.y);
                 }
             }
         }
@@ -1568,7 +1585,7 @@ final class IceDomainDraw {
                 }
             }
         }
-        if (size < 4 && c.glow()) {
+        if (c.glow()) {
             // Light from inside the ice, strongest in the pale patches (per corner, so it flows across blocks).
             GateDraw.gradient(c, a, b, d, e, ICE_CYAN, 0.5 * innerGlow(tx, tz) * life, 0.5 * innerGlow(tx + size, tz) * life,
                     0.5 * innerGlow(tx + size, tz + size) * life, 0.5 * innerGlow(tx, tz + size) * life);
@@ -1580,40 +1597,62 @@ final class IceDomainDraw {
         return 0.02 + 0.12 * n * n * n;
     }
 
-    /** A thin frost vein lying on the ground: a jagged crack of light, forking {@code depth} times, a bright bead at its tip. */
-    private static void vein(GateDraw.Ctx c, Ground g, Vec3 o, double angle, double len, int depth, double alpha, double fallbackY, int seed) {
-        if (len < 0.3 || alpha < 0.03) return;
+    /**
+     * A thin frost vein cracking across the ground (owner, 2026-12-06: not a picture scaled up - it must really crack, spreading): its
+     * jagged path is fixed at its full length {@code len}; {@code grown} (0..1) of it has cracked so far. The tip runs on along the path,
+     * white-hot, throwing up a fleck of frost; behind it the crack opens wider and cools to pale; each fork starts cracking as the tip
+     * passes it.
+     */
+    private static void vein(GateDraw.Ctx c, Ground g, Vec3 o, double angle, double len, double grown, int depth, double alpha, double fallbackY, int seed) {
+        double reach = clamp01(grown) * len;
+        if (reach < 0.05 || alpha < 0.03) return;
         int segs = 5;
+        double seg = len / segs, done = 0.0;
         Vec3 p = lift(g, o, fallbackY, 0.05);
         double a = angle;
-        for (int i = 0; i < segs; i++) {
+        for (int i = 0; i < segs && done < reach; i++) {
             a += (hash01(seed + i, 64) - 0.5) * 0.9;
-            Vec3 q = lift(g, new Vec3(p.x + Math.cos(a) * len / segs, 0, p.z + Math.sin(a) * len / segs), fallbackY, 0.05);
+            Vec3 q = lift(g, new Vec3(p.x + Math.cos(a) * seg, 0, p.z + Math.sin(a) * seg), fallbackY, 0.05);
+            double frac = Math.min(1.0, (reach - done) / seg);
+            Vec3 end = p.lerp(q, frac);
+            // how long ago each end was reached, in blocks of crack behind the tip: the crack opens and cools behind it
+            double open0 = smooth((reach - done) / (0.35 * len + 0.5)), open1 = smooth((reach - done - seg * frac) / (0.35 * len + 0.5));
             double fade = 1.0 - 0.13 * i;
-            ribbon(c, p, q, 0.022 + 0.012 * depth, i % 2 == 0 ? CRYS_PALE : WHITE, alpha * fade, alpha * (fade - 0.13));
-            if (depth > 0 && hash01(seed + i, 65) < 0.45)
-                vein(c, g, q, a + (hash01(seed + i, 66) < 0.5 ? 0.7 : -0.7), len * 0.45, depth - 1, alpha * 0.75, fallbackY, seed * 7 + i);
-            p = q;
+            ribbon(c, p, end, (0.012 + 0.016 * depth) * (0.4 + 0.6 * open0), open0 > 0.5 ? CRYS_PALE : WHITE, alpha * fade, alpha * (fade - 0.13 * frac) * (0.6 + 0.4 * open1));
+            if (frac >= 1.0 && depth > 0 && hash01(seed + i, 65) < 0.45)
+                vein(c, g, q, a + (hash01(seed + i, 66) < 0.5 ? 0.7 : -0.7), len * 0.45, (reach - done - seg) / (len * 0.45) * 1.6, depth - 1, alpha * 0.75, fallbackY, seed * 7 + i);
+            done += seg * frac;
+            p = end;
         }
-        GateDraw.sprite(c, p.add(0, 0.05, 0), 0.22, alpha, WHITE, GateAtlas.STAR, seed);
+        boolean running = reach < len - 1e-3;
+        // the tip: white-hot and flecking frost while it runs, a dim bead once it stops
+        GateDraw.sprite(c, p.add(0, 0.05, 0), running ? 0.32 : 0.18, alpha * (running ? 1.0 : 0.6), WHITE, GateAtlas.STAR, seed);
+        if (running) GateDraw.sprite(c, p.add(0, 0.12 + 0.2 * hash01(seed, (int) (reach * 7)), 0), 0.1, alpha * 0.8, CRYS_PALE, GateAtlas.STAR, seed + reach);
     }
 
-    /** A frost fern lying on the ground: a stem with side fronds, recursing {@code depth} times. */
-    private static void fern(GateDraw.Ctx c, Ground g, Vec3 o, double angle, double len, int depth, double alpha, double fallbackY) {
-        if (len < 0.4 || alpha < 0.03) return;
+    /** A frost fern growing across the ground: a stem with side fronds, recursing {@code depth} times; {@code grown} (0..1) of its full
+     *  length {@code len} has grown so far, each frond starting as the stem's tip passes it (it grows out, it is not scaled up). */
+    private static void fern(GateDraw.Ctx c, Ground g, Vec3 o, double angle, double len, double grown, int depth, double alpha, double fallbackY) {
+        double reach = clamp01(grown) * len;
+        if (reach < 0.05 || alpha < 0.03) return;
         int segs = 4;
+        double seg = len / segs, done = 0.0;
         Vec3 p = lift(g, o, fallbackY, 0.07);
         double a = angle;
-        for (int i = 0; i < segs; i++) {
+        for (int i = 0; i < segs && done < reach; i++) {
             a += (hash01((int) (o.x * 13 + i), (int) (o.z * 7 + depth)) - 0.5) * 0.35;
-            Vec3 q = lift(g, new Vec3(p.x + Math.cos(a) * len / segs, 0, p.z + Math.sin(a) * len / segs), fallbackY, 0.07);
+            Vec3 q = lift(g, new Vec3(p.x + Math.cos(a) * seg, 0, p.z + Math.sin(a) * seg), fallbackY, 0.07);
+            double frac = Math.min(1.0, (reach - done) / seg);
+            Vec3 end = p.lerp(q, frac);
             double w = 0.05 + 0.025 * depth;
-            ribbon(c, p, q, w, WHITE, alpha * (1.0 - 0.15 * i), alpha * (1.0 - 0.15 * (i + 1)));
-            if (depth > 0) {
-                fern(c, g, q, a + 0.85, len * 0.42 * (1.0 - 0.18 * i), depth - 1, alpha * 0.8, fallbackY);
-                fern(c, g, q, a - 0.85, len * 0.42 * (1.0 - 0.18 * i), depth - 1, alpha * 0.8, fallbackY);
+            ribbon(c, p, end, w, WHITE, alpha * (1.0 - 0.15 * i), alpha * (1.0 - 0.15 * (i + frac)));
+            if (depth > 0 && frac >= 1.0) {
+                double sub = len * 0.42 * (1.0 - 0.18 * i), g2 = (reach - done - seg) / Math.max(0.1, sub) * 1.4;
+                fern(c, g, q, a + 0.85, sub, g2, depth - 1, alpha * 0.8, fallbackY);
+                fern(c, g, q, a - 0.85, sub, g2, depth - 1, alpha * 0.8, fallbackY);
             }
-            p = q;
+            done += seg * frac;
+            p = end;
         }
     }
 

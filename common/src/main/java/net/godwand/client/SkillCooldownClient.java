@@ -33,10 +33,20 @@ public final class SkillCooldownClient {
     }
     public static int remaining(int mode) {observe(Minecraft.getInstance());return observer==null?0:timers.remaining(mode,clock);}
     /** What the wheel and HUD show: Blue/Red show whichever of their two timers runs longer. */
-    public static int shown(int mode) {return mode==GodWandItem.MODE_BLUE_RED?Math.max(remaining(mode),remaining(SkillCooldownState.RED_SLOT)):remaining(mode);}
+    public static int shown(int mode) {
+        if(mode==GodWandItem.MODE_ICE_DOMAIN){int[] cd=IceDomainCinematic.moveCooldowns();if(cd!=null)return Math.max(cd[0],Math.max(cd[1],cd[2]));}
+        return mode==GodWandItem.MODE_BLUE_RED?Math.max(remaining(mode),remaining(SkillCooldownState.RED_SLOT)):remaining(mode);}
     public static float fraction(int mode) {
         int slot=mode==GodWandItem.MODE_BLUE_RED&&remaining(SkillCooldownState.RED_SLOT)>remaining(mode)?SkillCooldownState.RED_SLOT:mode;
         return remaining(slot)==0?0:timers.fraction(slot,clock);
+    }
+    /** With the domain up, its three moves' timers side by side, only those cooling, each in its colour (owner, 2026-12-06: like Purple's). */
+    private static Component iceMoves() {
+        int[] cd=IceDomainCinematic.moveCooldowns();if(cd==null)return null;
+        String[] keys={"skill.godwand.ice_dive","skill.godwand.ice_slash","skill.godwand.ice_aura"};int[] colours={0x9FD8FF,0xE8F4FF,0xB8C8FF};
+        net.minecraft.network.chat.MutableComponent line=Component.empty();boolean any=false;
+        for(int i=0;i<3;i++)if(cd[i]>0){int colour=colours[i];if(any)line.append("   ");line.append(text(keys[i],cd[i]).copy().withStyle(s->s.withColor(colour)));any=true;}
+        return any?line:null;
     }
     /** Gates right click; on Blue/Red right click is Red, on Block Dominion single/rapid fire has no cooldown. */
     public static boolean canUse(int mode) {
@@ -51,6 +61,7 @@ public final class SkillCooldownClient {
         if(!(stack.getItem() instanceof GodWandItem))return;
         int mode=GodWandItem.getSkillMode(stack),left=shown(mode);if(left==0)return;
         int x=graphics.guiWidth()/2,y=graphics.guiHeight()-84;
+        if(mode==GodWandItem.MODE_ICE_DOMAIN){var ice=iceMoves();if(ice!=null){graphics.drawCenteredString(client.font,ice,x,y,0xFFFFFFFF);return;}}
         if(mode==GodWandItem.MODE_BLUE_RED) {
             // Blue and Red each have their own timer; a Purple sets both at once (owner, 2026-11-20: say which one is cooling down).
             int blue=remaining(mode),red=remaining(SkillCooldownState.RED_SLOT);

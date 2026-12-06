@@ -101,7 +101,7 @@ public final class GodWandConfig {
 
     public static final class Server {
         // Grouped by skill: the file is written in this order, a blank line between skills (see format).
-        public int cooldownDefaultsVersion = 3;
+        public int cooldownDefaultsVersion = 4;
         public float cooldownMultiplier = 1;
         public float damageMultiplier = 1;
         /** Master switch over every skill's own terrain damage (owner, 2026-11-20: one switch for servers). */
@@ -186,7 +186,7 @@ public final class GodWandConfig {
         public int swordFissureLength = 160;
 
         public int iceCooldownTicks = 2400;
-        public int iceDomainRadiusBlocks = 96;
+        public int iceDomainRadiusBlocks = 160;   // (owner, 2026-12-06: much wider)
         public int iceDomainTicks = 1200;
         public int iceFreezeTicks = 300;
         public int iceNearFreezeBlocks = 4;
@@ -277,7 +277,7 @@ public final class GodWandConfig {
             swordSkySwords=Mth.clamp(swordSkySwords,500,1300);  // owner, 2026-11-24: fewer portals, further apart (a saved 1800 comes down too)
             swordFissureLength=Mth.clamp(swordFissureLength,8,160);
             iceCooldownTicks=Mth.clamp(iceCooldownTicks,0,72000);
-            iceDomainRadiusBlocks=Mth.clamp(iceDomainRadiusBlocks,32,160);
+            iceDomainRadiusBlocks=Mth.clamp(iceDomainRadiusBlocks,32,256);
             iceDomainTicks=Mth.clamp(iceDomainTicks,100,7200);
             iceFreezeTicks=Mth.clamp(iceFreezeTicks,40,2400);
             iceNearFreezeBlocks=Mth.clamp(iceNearFreezeBlocks,0,16);
@@ -386,10 +386,13 @@ public final class GodWandConfig {
 
     static boolean upgradeCooldownDefaults(com.google.gson.JsonObject object) {
         int version=object.has("cooldownDefaultsVersion")?object.get("cooldownDefaultsVersion").getAsInt():0;
-        if(version>=3)return false;
+        if(version>=4)return false;
+        // 1.9.0 (owner, 2026-12-06): the Ice Domain much wider; a radius someone chose is kept.
+        if(object.has("iceDomainRadiusBlocks")&&object.get("iceDomainRadiusBlocks").getAsInt()==96)object.addProperty("iceDomainRadiusBlocks",160);
+        if(version==3){object.addProperty("cooldownDefaultsVersion",4);return true;}
         // 1.6.0 test builds wrote a ready Blue's earlier hangs (15 s, then 5 s); a value someone chose is kept.
         if(object.has("blueAnchorTicks")){int t=object.get("blueAnchorTicks").getAsInt();if(t==300||t==100)object.addProperty("blueAnchorTicks",160);}
-        object.addProperty("cooldownDefaultsVersion",3);
+        object.addProperty("cooldownDefaultsVersion",4);
         if(version>=1)return true;
         var defaults=new Server();
         String[] names={"singularityCooldownTicks","earthDrillCooldownTicks","stoneCannonCooldownTicks","supernovaCooldownTicks","atomicCooldownTicks"};

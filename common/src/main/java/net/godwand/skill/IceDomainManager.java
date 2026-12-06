@@ -235,8 +235,8 @@ public final class IceDomainManager {
         if (task == null || invalid(task) || !holding(player)) return false;
         long now = task.world.getGameTime();
         if (task.inCutscene(now)) return false;
-        // Both buttons (owner's design): left click while the right is held for the aura is the world slash.
-        if (task.auraSince >= 0) return slash(task, player, now);
+        // The world slash: sneak + left click (owner, 2026-12-06: it should not need the aura), or left click while the aura is held.
+        if (task.auraSince >= 0 || player.isShiftKeyDown()) return inside(task, player.position()) && slash(task, player, now);
         if (now < task.diveReadyAt) return false;
         if (Math.hypot(player.getX() - task.castSite.x, player.getZ() - task.castSite.z) > task.radiusBlocks) return false;
         Vec3 eye = player.getEyePosition(), look = player.getViewVector(1f);
@@ -252,7 +252,7 @@ public final class IceDomainManager {
         task.diveReadyAt = now + GodWandConfig.SERVER.iceDiveCooldownTicks;
         task.dives.add(new Dive(target, now + IceDomainSequence.DIVE_HIT));
         sender.send(task.world, target, new IceDomainPayload(IceDomainPayload.DIVE, player.getId(), now, target.x, target.y, target.z,
-                new int[]{(int) Math.floor(from.x), (int) Math.floor(from.y), (int) Math.floor(from.z)}));
+                new int[]{(int) Math.floor(from.x), (int) Math.floor(from.y), (int) Math.floor(from.z), GodWandConfig.SERVER.iceDiveCooldownTicks}));
         return true;
     }
 
@@ -272,7 +272,7 @@ public final class IceDomainManager {
         Vec3 origin = player.position();
         task.slashes.add(new Slash(origin, fx, fz, now));
         sender.send(task.world, origin, new IceDomainPayload(IceDomainPayload.SLASH, player.getId(), now, origin.x, origin.y, origin.z,
-                new int[]{(int) Math.round(fx * 10000), (int) Math.round(fz * 10000)}));
+                new int[]{(int) Math.round(fx * 10000), (int) Math.round(fz * 10000), GodWandConfig.SERVER.iceSlashCooldownTicks}));
         return true;
     }
 
@@ -358,7 +358,7 @@ public final class IceDomainManager {
         task.auraSince = -1L;
         task.auraHits.clear();
         task.auraReadyAt = task.world.getGameTime() + GodWandConfig.SERVER.iceAuraCooldownTicks;
-        broadcast(task, IceDomainPayload.AURA, task.caster.position(), new int[]{0});
+        broadcast(task, IceDomainPayload.AURA, task.caster.position(), new int[]{0, GodWandConfig.SERVER.iceAuraCooldownTicks});
     }
 
     private static boolean inside(Task task, Vec3 p) {
