@@ -29,6 +29,8 @@ public abstract class AtomicGuiMixin {
             net.godwand.client.FugaCinematic.render(graphics, timer);
             net.godwand.client.SilentGateCinematic.render(graphics, timer);
             net.godwand.client.SwordRainCinematic.render(graphics, timer);
+            // (owner, 2026-12-06: "kết hợp blackbar nữa") its bars were never drawn: the HUD event it hangs on is cancelled here
+            net.godwand.client.IceDomainCinematic.render(graphics, timer);
             ci.cancel();
         }
     }

@@ -246,8 +246,11 @@ public final class IceDomainCinematic {
                 lh = lh.lengthSqr() < 1e-6 ? g.fw() : lh.normalize();
                 Vec3 side = new Vec3(-lh.z, 0, lh.x);
                 Vec3 end = lh.scale(-0.6).add(side.scale(0.45));
-                double k = 0.15 * u + 0.85 * ease(u), th = Math.atan2(end.z, end.x) - 1.0 * (1.0 - k);   // (owner, 2026-12-06) a longer pass
-                Vec3 pos = g.a().add(Math.cos(th) * R * 0.75, 4.6 - 1.4 * k, Math.sin(th) * R * 0.75);
+                // (owner, 2026-12-06: "vừa ngang vừa tiến, đi chậm thôi") sideways and in toward the caster at once, slowly: a shorter arc,
+                // drawing in from near the rim to where the flight home begins
+                double k = 0.35 * u + 0.65 * ease(u), th = Math.atan2(end.z, end.x) - 0.65 * (1.0 - k);
+                double rr = R * (0.75 + 0.22 * (1.0 - k));
+                Vec3 pos = g.a().add(Math.cos(th) * rr, 4.6 - 1.4 * k, Math.sin(th) * rr);
                 return lookAt(pos, g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * 0.45, 0));
             }),
             // 10. Low over the ice, slowly, from far out behind the caster in toward them and into their eyes, one unbroken move (owner, 2026-12-04).

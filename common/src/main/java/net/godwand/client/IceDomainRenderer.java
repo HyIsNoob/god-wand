@@ -469,7 +469,8 @@ public final class IceDomainRenderer {
         if (hush > 0.0) {
             double H = IceDomainDraw.COLUMN_HEIGHT;
             double fl = IceDomainDraw.dotFlight(age);
-            lightPos = IceDomainDraw.stemAt(nearest.castSite(), IceDomainDraw.nodDir(nearest.yaw()), H, H);
+            Vec3 nod = IceDomainDraw.nodDir(nearest.yaw());
+            lightPos = IceDomainDraw.budHeart(IceDomainDraw.stemAt(nearest.castSite(), nod, H, H), IceDomainDraw.flowerFrame(nod), age, 1.0, 1.0);
             hush = 0.5 * hush + 0.5 * fl;   // 0..0.5 the dark coming in, 0.5..1 the point's stroke and burst (see the ink pass)
         }
         // Grade > 1 selects the ice grade in the ink pass (deep navy shadows, saturated azure, cyan-white light, more contrast).

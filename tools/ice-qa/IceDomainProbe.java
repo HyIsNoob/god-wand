@@ -287,16 +287,23 @@ public final class IceDomainProbe implements ClientModInitializer {
                     System.out.println("ICE_QA DIVE ok=" + IceDomainManager.onLeftClick(p));
                 }).join();
             }
-            // Watch it from the side: 60 out, 25 up, looking at the middle of its curve.
+            // Watch it from the side, out past the target with the lily off to the left (from behind the lily its giant petals hid it): 62 out, 22 up, looking a little up the dive line.
             if (domAge == 31) {
                 server.submit(() -> {
                     var p = server.getPlayerList().getPlayer(c.player.getUUID());
                     p.getAbilities().flying = true;
                     p.onUpdateAbilities();
-                    p.connection.teleport(OX + 0.5 + 45, ground + 20, OZ + 0.5 + 70, 141f, -8f);
+                    p.connection.teleport(OX + 0.5 + 62, ground + 22, OZ + 0.5 + 24, 90f, -14f);
                 }).join();
             }
-            if (domAge >= 32 && domAge <= 86) { c.player.setYRot(141f); c.player.setXRot(-8f); c.player.setDeltaMovement(0, 0, 0); }
+            if (domAge >= 32 && domAge <= 86) {
+                // held there from the client too (r81: with the game slowed for the video the client fell back to the ground)
+                c.player.getAbilities().flying = true;
+                c.player.setPos(OX + 0.5 + 62, ground + 22, OZ + 0.5 + 24);
+                c.player.setYRot(90f); c.player.setXRot(-14f); c.player.setDeltaMovement(0, 0, 0);
+                if (domAge == 40) System.out.println("ICE_QA DIVEVIEW client=" + c.player.position() + " ground=" + ground + " server="
+                        + server.getPlayerList().getPlayer(c.player.getUUID()).position());
+            }
             if (domAge == 88) {
                 server.submit(() -> {
                     var p = server.getPlayerList().getPlayer(c.player.getUUID());
