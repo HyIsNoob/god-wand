@@ -34,17 +34,25 @@ public final class IceDomainSequence {
     public static final double DIVE_RADIUS = 10.0, DIVE_REACH = 64.0;
 
     /**
-     * The world slash (right click held, then left click, inside your own domain; owner, 2026-12-05, refs hslash-*): an ice sword forms in
-     * the ground at the caster's feet and is drawn up out of it, held low across the body; at SLASH_CUT it is swung flat through a wide arc, left to right
-     * over SLASH_SWEEP ticks, and the cut runs out across the whole arc (SLASH_ARC either side of the look) to SLASH_LENGTH blocks in
-     * SLASH_RUN ticks, jagged ice bursting up behind it; the crimson ribbons and the glitter storm linger to SLASH_END.
+     * The world slash (sneak + left click inside your own domain; owner, 2026-12-06: a draw and a flat cut): an ice sword forms sheathed at
+     * the caster's hip, the hands on hilt and sheath; at SLASH_CUT it is drawn and swung flat in one stroke through a wide arc, left to
+     * right, and the cut runs out across the whole arc (SLASH_ARC either side of the look) to SLASH_LENGTH blocks in SLASH_RUN ticks,
+     * slicing the ground it passes through, jagged ice bursting up behind it; the blade is slid home and at SLASH_CLICK, as it clicks
+     * into the sheath, the whole cut flashes and the world shakes; the crimson ribbons and the glitter storm linger to SLASH_END.
      */
     /** The frost aura surges every AURA_PULSE ticks held (owner, 2026-12-05: a power-up whose pressure thumps out, pushing all back). */
     public static final int AURA_PULSE = 24;
     public static final int SLASH_CUT = 20, SLASH_SWEEP = 3, SLASH_RUN = 10, SLASH_END = 130;
+    /** The tick the sword clicks home in its sheath after the cut: the second blow. */
+    public static final int SLASH_CLICK = 46;
     public static final double SLASH_LENGTH = 64.0, SLASH_ARC = Math.toRadians(75.0);
     /** How far below and above the caster's feet the flat cut strikes. */
     public static final double SLASH_BELOW = 4.0, SLASH_ABOVE = 14.0;
+
+    /** How high above the caster's feet the cut runs {@code r} blocks out: chest height, rising a little with distance (the band of light). */
+    public static double slashHeight(double r) {
+        return 1.2 + 0.08 * r;
+    }
 
     /** How far (blocks) the cut has run {@code t} ticks after the slash began: nothing until the swing, then fast and easing. */
     public static double slashFront(double t) {

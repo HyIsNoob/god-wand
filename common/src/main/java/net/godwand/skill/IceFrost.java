@@ -515,6 +515,44 @@ public final class IceFrost {
         }
     }
 
+    /**
+     * The world slash cutting through the ground (owner, 2026-12-06: "phá hủy lên địa hình"): a slit two blocks high is carved at the cut's
+     * height ({@link IceDomainSequence#slashHeight}) through whatever stands in the ring from {@code from} to {@code to} blocks out across
+     * the arc, so hills, trees and walls it passes through are sliced clean, the top left hanging over the gap. Some of the cut blocks
+     * break with their dust (capped per call). Terrain damage only. Returns how many blocks were cut.
+     */
+    public static int slit(ServerLevel level, net.minecraft.world.phys.Vec3 o, double fx, double fz, double from, double to) {
+        if (level == null || !GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.iceTerrainDamage)) return 0;
+        double r0 = Math.max(3.0, from), arc = IceDomainSequence.SLASH_ARC;
+        if (to <= r0) return 0;
+        int ir = (int) Math.ceil(to) + 1, cx = (int) Math.floor(o.x), cz = (int) Math.floor(o.z), cut = 0, dust = 0;
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dx = -ir; dx <= ir; dx++) {
+            for (int dz = -ir; dz <= ir; dz++) {
+                double rx = cx + dx + 0.5 - o.x, rz = cz + dz + 0.5 - o.z, r = Math.hypot(rx, rz);
+                if (r < r0 || r >= to) continue;
+                double th = Math.atan2(rx * -fz + rz * fx, rx * fx + rz * fz);
+                if (Math.abs(th) > arc) continue;
+                int x = cx + dx, z = cz + dz;
+                if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) continue;
+                int y1 = (int) Math.floor(o.y + IceDomainSequence.slashHeight(r));
+                for (int y = y1 - 1; y <= y1; y++) {
+                    p.set(x, y, z);
+                    if (!level.isInWorldBounds(p) || SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
+                    BlockState cur = level.getBlockState(p);
+                    if (cur.isAir() || cur.hasBlockEntity() || cur.getDestroySpeed(level, p) < 0) continue;
+                    if (!cur.getFluidState().isEmpty()) continue;
+                    // every third cut block breaks with its dust and sound, up to a few dozen a tick; the rest simply go
+                    if (cut % 3 == 0 && dust < 28) { level.levelEvent(2001, p, Block.getId(cur)); dust++; }
+                    level.setBlock(p, air, FLAGS);
+                    cut++;
+                }
+            }
+        }
+        return cut;
+    }
+
     private static void placeSpire(ServerLevel level, int bx, int by, int bz, int h, double baseRad, double taper, double leanX, double leanZ) {
         BlockState blueIce = Blocks.BLUE_ICE.defaultBlockState();
         BlockState packedIce = Blocks.PACKED_ICE.defaultBlockState();

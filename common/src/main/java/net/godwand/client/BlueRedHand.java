@@ -110,6 +110,7 @@ public final class BlueRedHand {
 
     /** Third person: while Blue or Red is held, the main arm points where they look (Red a little lower, drawn in); the shot snaps it out. */
     public static void thirdPerson(LivingEntity e, float partial, ModelPart rightArm, ModelPart leftArm, ModelPart head) {
+        IceSlashPose.apply(e, partial, rightArm, leftArm, head);   // the ice slash's draw and cut (shares this hook: no new mixin)
         if (!(e instanceof Player p) || !holds(p) || net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPose(e)) return;
         Motion m = motion(e.getId(), partial);
         double w = Math.min(1, Math.max(m.blue(), m.red()) + m.punch());

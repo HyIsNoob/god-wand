@@ -357,8 +357,8 @@ public final class IceDomainProbe implements ClientModInitializer {
                 p.setYRot(180f); p.setYHeadRot(180f); p.setXRot(10f);   // the look follows the head
                 System.out.println("ICE_QA SLASH gt=" + p.level().getGameTime() + " look=" + p.getViewVector(1f) + " ok=" + IceDomainManager.onLeftClick(p));
             }).join();
-            if (domAge >= 106 && domAge <= 160) { c.player.setYRot(180f); c.player.setXRot(10f); c.player.setYHeadRot(180f); c.player.yBodyRot = 180f; c.player.yBodyRotO = 180f; }
-            for (int k : new int[]{108, 112, 116, 119, 122, 124, 126, 127, 129, 132, 136, 142, 150, 162}) {
+            if (domAge >= 106 && domAge <= 180) { c.player.setYRot(180f); c.player.setXRot(10f); c.player.setYHeadRot(180f); c.player.yBodyRot = 180f; c.player.yBodyRotO = 180f; }
+            for (int k : new int[]{108, 112, 116, 120, 123, 124, 125, 126, 128, 132, 136, 142, 146, 150, 152, 153, 156, 164}) {
                 if (domAge == k) {
                     grab(c, String.format(Locale.ROOT, "g-slash-%02d", k - 106));
                     var cam = c.gameRenderer.getMainCamera();

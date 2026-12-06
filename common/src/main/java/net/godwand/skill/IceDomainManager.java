@@ -299,6 +299,7 @@ public final class IceDomainManager {
                 if (e.isAlive() && !e.isRemoved() && freezeEntity(e, task)) newlyFrozen.add(e.getId());
             }
             broadcastFrozen(task, newlyFrozen);
+            IceFrost.slit(task.world, sl.origin, sl.fx, sl.fz, from, to);
         }
         while (sl.sheetsPlaced < sl.sheets.size() && sl.sheets.get(sl.sheetsPlaced).dist() <= front) {
             var p = sl.sheets.get(sl.sheetsPlaced++);

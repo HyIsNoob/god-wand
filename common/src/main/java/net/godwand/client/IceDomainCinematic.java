@@ -629,7 +629,16 @@ public final class IceDomainCinematic {
         // The slash: a jolt as the sword swings through, then the cut shakes whoever it runs past.
         for (Slash sl : SLASHES) {
             double t = now - sl.startedAt();
-            if (t == IceDomainSequence.SLASH_CUT && client.player.position().distanceTo(sl.origin()) < 40) GodWandCinematicEngine.addTrauma(0.7f, 14);
+            double away = client.player.position().distanceTo(sl.origin());
+            if (t == IceDomainSequence.SLASH_CUT) {
+                if (away < 40) GodWandCinematicEngine.addTrauma(0.7f, 14);
+                ImpactDebrisRenderer.groundWave(sl.origin(), 18, 0xE8F4FF);
+            }
+            // the click home: the second blow, the whole cut shaking
+            if (t == IceDomainSequence.SLASH_CLICK) {
+                if (away < 80) GodWandCinematicEngine.addTrauma((float) (0.85 * (1.0 - away / 80.0)), 18);
+                ImpactDebrisRenderer.groundWave(sl.origin(), 30, 0xFFFFFF);
+            }
             double prev = IceDomainSequence.slashFront(t - 1), cur = IceDomainSequence.slashFront(t);
             if (cur > prev) {
                 Vec3 rel = client.player.position().subtract(sl.origin());
@@ -793,18 +802,25 @@ public final class IceDomainCinematic {
     static AtomicCinematic.Pose slashShot(Vec3 o, Vec3 fw, double t, double sideSign, double reach) {
         Vec3 side = new Vec3(-fw.z, 0, fw.x).scale(sideSign);
         double cut = IceDomainSequence.SLASH_CUT;
-        if (t < 14) {
-            // Close and low on the ground before the caster, craning up after the hilt as the sword is drawn up out of the earth.
-            double u = t / 14.0;
-            Vec3 hilt = IceDomainDraw.slashBlade(o, fw, t)[0];
-            Vec3 pos = o.add(fw.scale((2.7 - 0.3 * u) * reach)).add(side.scale((1.5 - 0.2 * u) * reach)).add(0, 0.8 + 0.8 * u, 0);
-            return lookAt(pos, hilt.lerp(o.add(0, 1.5, 0), 0.25 * u));
+        if (t < 9) {
+            // (owner, 2026-12-06: a draw and a cut) the sheath forming across the hips, the hands closing on it: close, at hip height, from
+            // the front and to the side, pushing slowly in.
+            double u = t / 9.0;
+            Vec3 pos = o.add(fw.scale((2.3 - 0.4 * u) * reach)).add(side.scale((1.3 - 0.2 * u) * reach)).add(0, 0.85 + 0.15 * u, 0);
+            return lookAt(pos, o.add(fw.scale(0.3)).add(0, 0.95 + 0.25 * u, 0));
         }
         if (t < cut) {
-            // The readied blade held low across them in the foreground, the caster's face over it (ref hslash-1), pushing slowly in.
-            double u = (t - 14.0) / (cut - 14.0);
-            Vec3 pos = o.add(fw.scale((2.4 - 0.4 * u) * reach)).add(side.scale(0.3 * reach)).add(0, 1.0, 0);
-            return lookAt(pos, o.add(0, 1.45, 0).add(fw.scale(0.3)));
+            // Low in front, looking up past the hilt and the gleam at the sheath's mouth to the caster's face, pushing in, slowing.
+            double u = (t - 9.0) / (cut - 9.0);
+            Vec3 pos = o.add(fw.scale((2.0 - 0.5 * u) * reach)).add(side.scale(0.35 * reach)).add(0, 0.7 + 0.1 * u, 0);
+            return lookAt(pos, o.add(fw.scale(0.3)).add(0, 1.3 + 0.1 * u, 0));
+        }
+        if (t >= IceDomainSequence.SLASH_CLICK - 8) {
+            // The blade slid home: low, behind and to the sheath's side, the caster on a third of the frame, the cut stretching away past
+            // them when it flashes at the click; drifting slowly on.
+            double u = t - (IceDomainSequence.SLASH_CLICK - 8);
+            Vec3 pos = o.subtract(side.scale(2.6 * reach)).subtract(fw.scale(1.6 - 0.03 * u)).add(0, 1.15 + 0.01 * u, 0);
+            return lookAt(pos, o.add(fw.scale(4.0 + 0.05 * u)).add(0, 1.3, 0));
         }
         // Thrown back on the swing, low behind the caster, a small figure at the foot of the frame with the cut running out across it,
         // easing into a drift that never stops.
@@ -816,7 +832,7 @@ public final class IceDomainCinematic {
 
     /** How much of the slash shot shows {@code t} ticks in: in over 3 ticks, held, back to the player's view over the last 8. */
     static double slashShotWeight(double t) {
-        double end = IceDomainSequence.SLASH_CUT + 30.0;
+        double end = IceDomainSequence.SLASH_CLICK + 14.0;
         return Mth.clamp(Math.min(t / 3.0, (end - t) / 8.0), 0.0, 1.0);
     }
 
@@ -839,7 +855,7 @@ public final class IceDomainCinematic {
         Vec3 o = sl.origin(), fw = new Vec3(sl.fx(), 0, sl.fz()), chest = o.add(0, 1.4, 0);
         double[] r = pickShot(o, fw, chest, new double[]{0, 6, 12, 15, 19}, new double[]{1.0, 0.8, 0.6});
         slashSide = r[0]; slashReach = r[1];
-        r = pickShot(o, fw, chest, new double[]{20, 24, 32, 44}, new double[]{1.0, 0.7, 1.4});
+        r = pickShot(o, fw, chest, new double[]{20, 24, 32, 38, 44, 52}, new double[]{1.0, 0.7, 1.4});
         slashPullSide = r[0]; slashPullReach = r[1];
     }
 
@@ -1009,8 +1025,17 @@ public final class IceDomainCinematic {
             if (slashMine == null || world == null || GodWandConfig.CLIENT.iceMoveCameras == false) return null;
             double d = world.getGameTime() + partial - slashMine.startedAt() - IceDomainSequence.SLASH_CUT;
             if (d < 0) return null;
+            // (owner, 2026-12-06: a real impact frame) two frames on the cut - black on white, then the reverse - and again on the click
+            double k = d - (IceDomainSequence.SLASH_CLICK - IceDomainSequence.SLASH_CUT);
+            if (k >= 0) {
+                if (k < 1) return new double[]{2, 0};
+                if (k < 2) return new double[]{1, 0};
+                double w = 0.45 * Math.exp(-(k - 2) / 3.0);
+                return w < 0.01 ? null : new double[]{0, w};
+            }
             if (d < 1) return new double[]{2, 0};
-            double w = 0.55 * Math.exp(-(d - 1) / 3.0);
+            if (d < 2) return new double[]{1, 0};
+            double w = 0.55 * Math.exp(-(d - 2) / 3.0);
             return w < 0.01 ? null : new double[]{0, w};
         }
         Cast c = localCastObj();

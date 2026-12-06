@@ -1993,60 +1993,27 @@ final class IceDomainDraw {
     static final int SLASH_CRIMSON = 0xD0203E;
 
     /**
-     * Where the sword is {@code t} ticks into a slash from {@code o} heading {@code fw} (owner, 2026-12-05, refs hslash-*): {hilt, blade
-     * direction (unit), blade length}. It forms buried point-down in the ground before the caster's right foot, the hilt rising out of the
-     * frost; is drawn up out of the ground in a rising arc; is brought down and held low across the body, pointing left (ref hslash-1);
-     * then swung flat from there left to right through the front, crossing it at SLASH_CUT, and held through on the right.
+     * Where the sword is {@code t} ticks into a slash by a caster standing at {@code o} heading {@code fw}: {hilt (the right hand, at the
+     * guard), blade direction (unit), blade length}. The motion is IceSlashPose's (owner, 2026-12-06: drawn from a sheath and swung flat).
      */
-    /** The swing's length in ticks, and how far through it (in its own time) the blade crosses the front at SLASH_CUT. */
-    static final double SWING_TICKS = 6.0, SWING_AT_CUT = 0.36;
-
-    /** The swing's ease: from rest, fastest a third of the way, then a long slowing follow-through to rest (s' = 12u(1-u)^2). */
-    static double swingEase(double u) {
-        u = clamp01(u);
-        return 1.0 - Math.pow(1.0 - u, 3) * (1.0 + 3.0 * u);
+    static Vec3[] slashBlade(Vec3 o, Vec3 fw, double t) {
+        var r = IceSlashPose.rig(t);
+        return new Vec3[]{IceSlashPose.world(o, fw, r.hand()), IceSlashPose.worldDir(fw, r.blade()), new Vec3(IceSlashPose.BLADE, 0, 0)};
     }
 
-    static Vec3[] slashBlade(Vec3 o, Vec3 fw, double t) {
-        Vec3 right = new Vec3(-fw.z, 0, fw.x), up = new Vec3(0, 1, 0);
-        double cut = IceDomainSequence.SLASH_CUT, len = 2.6;
-        Vec3 ground = o.add(fw.scale(1.1)).add(right.scale(0.45));
-        Vec3 hand, dir;
-        if (t < 6) {
-            hand = ground.add(0, 0.15 + 0.55 * easeOut(t / 6.0), 0);
-            dir = fw.scale(0.15).subtract(up).normalize();
-        } else if (t < 14) {
-            double u = smooth((t - 6.0) / 8.0), phi = Math.toRadians(-90.0 + 165.0 * u);
-            Vec3 high = o.add(right.scale(0.55)).add(fw.scale(0.5)).add(0, 1.75, 0);
-            hand = ground.add(0, 0.7, 0).lerp(high, u);
-            dir = fw.scale(Math.cos(phi)).add(up.scale(Math.sin(phi))).normalize();
-        } else {
-            // Readied low across the body, pointing left; then a wind-up (the blade drawn a little further back, easing to a stop), and the
-            // flat swing (owner, 2026-12-05: "nhát chém mượt thật"): it starts from rest, peaks a third of the way through - crossing the
-            // front at SLASH_CUT - and spends the rest in a long ease into the follow-through out on the right. One curve, no kinks: the
-            // hand rides the same arc round the body as the blade, a little ahead of it.
-            double phi = Math.toRadians(75.0);
-            double start = cut - SWING_AT_CUT * SWING_TICKS;
-            double wind = smooth((t - (start - 5.0)) / 5.0), sw = swingEase((t - start) / SWING_TICKS);
-            double psi = Math.toRadians(-80.0 - 22.0 * wind + 222.0 * sw);
-            Vec3 drawn = fw.scale(Math.cos(phi)).add(up.scale(Math.sin(phi)));
-            Vec3 high = o.add(right.scale(0.55)).add(fw.scale(0.5)).add(0, 1.75, 0);
-            double ha = 0.6 * psi + Math.toRadians(40.0), hr = 0.5 + 0.12 * Math.sin(Math.PI * sw);
-            Vec3 arcHand = o.add(fw.scale(Math.cos(ha) * hr)).add(right.scale(Math.sin(ha) * hr))
-                    .add(0, 1.12 - 0.08 * wind - 0.06 * Math.sin(Math.PI * Math.min(1.0, sw * 1.6)) + 0.22 * smooth((sw - 0.5) / 0.5), 0);
-            Vec3 flat = fw.scale(Math.cos(psi)).add(right.scale(Math.sin(psi)))
-                    .add(0, -0.12 + 0.04 * Math.sin(Math.PI * Math.min(1.0, sw * 1.6)) + 0.2 * smooth((sw - 0.45) / 0.55), 0).normalize();
-            double u2 = smooth((t - 14.0) / 3.0);
-            hand = high.lerp(arcHand, u2);
-            dir = drawn.lerp(flat, u2).normalize();
-        }
-        return new Vec3[]{hand, dir, new Vec3(len, 0, 0)};
+    /** Where the slashing caster stands now: their live position while they stay near where they cut from, else that spot. */
+    private static Vec3 slashBody(IceDomainCinematic.Slash sl, double t) {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        var e = level == null ? null : level.getEntity(sl.casterId());
+        if (e == null) return sl.origin();
+        Vec3 at = e.getPosition((float) (t - Math.floor(t)));
+        return at.distanceToSqr(sl.origin()) < 9.0 ? at : sl.origin();
     }
 
     /**
-     * The ice sword (owner, 2026-12-05: "làm cái kiếm" - a real sword, not a spike): a flat double-edged blade with a raised spine, a
-     * swept crossguard, a wrapped grip and a pommel stone, all in the crystal material. Its flat faces the way it cuts round (the edge
-     * leads the swing). {@code hand} is where the grip meets the guard.
+     * The ice sword (owner, 2026-12-06: "kiếm phải vừa tầm", a sword sized to the figure): a slim, gently curved single-edged blade (the
+     * edge leads the swing, a ridge down each face, the tip swept back toward the spine), a round guard, a dark wrapped grip and a cap, all
+     * in the crystal material. {@code hand} is where the grip meets the guard.
      */
     private static void sword(Vec3 hand, Vec3 dir, double len, double alpha, double glowUp) {
         if (FX == null || alpha <= 0.01) return;
@@ -2054,127 +2021,249 @@ final class IceDomainDraw {
         if (w.lengthSqr() < 0.04) w = new Vec3(1, 0, 0).cross(dir);
         w = w.normalize();
         Vec3 n = dir.cross(w).normalize();
-        double al = 0.92 * alpha, gl = (0.6 + 0.4 * glowUp) * alpha;
-        // the blade: stations along it (from the guard), half-width and spine thickness at each; a long point
-        double[] at = {0.1, 0.35, 0.8, 0.9, 1.0}, hw = {0.19, 0.21, 0.16, 0.09, 0.0}, th = {0.06, 0.06, 0.05, 0.03, 0.0};
+        double al = 0.95 * alpha, gl = (0.6 + 0.4 * glowUp) * alpha;
+        // stations along the blade from the guard: half-width and ridge thickness; the edge on -w (leading a left-to-right swing)
+        double[] at = {0.03, 0.3, 0.6, 0.86, 0.94, 1.0}, hw = {0.05, 0.048, 0.045, 0.04, 0.03, 0.0}, th = {0.017, 0.016, 0.015, 0.013, 0.01, 0.0};
         Vec3[][] sec = new Vec3[at.length][];
         for (int j = 0; j < at.length; j++) {
-            Vec3 cj = hand.add(dir.scale(len * at[j]));
-            sec[j] = new Vec3[]{cj.add(w.scale(hw[j])), cj.add(n.scale(th[j])), cj.subtract(w.scale(hw[j])), cj.subtract(n.scale(th[j]))};
+            Vec3 cj = hand.add(dir.scale(len * at[j])).add(w.scale(0.06 * len * at[j] * at[j]));
+            sec[j] = new Vec3[]{cj.subtract(w.scale(hw[j])), cj.add(n.scale(th[j])).add(w.scale(0.25 * hw[j])),
+                    cj.add(w.scale(0.85 * hw[j])), cj.subtract(n.scale(th[j])).add(w.scale(0.25 * hw[j]))};
         }
         for (int j = 0; j + 1 < at.length; j++)
             for (int k = 0; k < 4; k++) {
-                int tone = k % 2 == 0 ? CRYS_PALE : CRYS_SKY, k1 = (k + 1) % 4;
+                int tone = k == 0 || k == 3 ? CRYS_PALE : CRYS_SKY, k1 = (k + 1) % 4;
                 facet(true, sec[j][k], sec[j][k1], sec[j + 1][k1], sec[j + 1][k], IceFx.CRYSTAL, 92, tone, al, gl, k / 4.0, (k + 1) / 4.0, at[j], at[j + 1]);
                 facet(false, sec[j][k], sec[j][k1], sec[j + 1][k1], sec[j + 1][k], IceFx.CRYSTAL, 92, tone, al, gl, k / 4.0, (k + 1) / 4.0, at[j], at[j + 1]);
             }
-        // the crossguard: two arms out along the edge line, swept a little toward the blade, ending in points
-        Vec3 g0 = hand.add(dir.scale(0.06));
-        for (int sgn = -1; sgn <= 1; sgn += 2) {
-            Vec3 tip = g0.add(w.scale(0.5 * sgn)).add(dir.scale(0.16));
-            crystalLimb(g0, g0.add(w.scale(0.3 * sgn)).add(dir.scale(0.04)), 0.07 * Math.sqrt(alpha), 0.05, 5, 96, al, CRYS_SKY, CRYS_PALE);
-            crystalLimb(g0.add(w.scale(0.3 * sgn)).add(dir.scale(0.04)), tip, 0.05, 0.0, 5, 96, al, CRYS_SKY, CRYS_PALE);
+        // the guard: a small round plate, both faces and its rim
+        Vec3 g0 = hand, g1 = hand.add(dir.scale(0.03));
+        int sides = 10;
+        for (int i = 0; i < sides; i++) {
+            double a0 = i * TAU / sides, a1 = (i + 1) * TAU / sides;
+            Vec3 o0 = w.scale(Math.cos(a0) * 0.1).add(n.scale(Math.sin(a0) * 0.08)), o1 = w.scale(Math.cos(a1) * 0.1).add(n.scale(Math.sin(a1) * 0.08));
+            FX.quad(false, g0, g0.add(o0), g0.add(o1), g0, IceFx.CRYSTAL, 96, CRYS_SKY, CRYS_SKY, ICE_EDGE, ICE_EDGE, al, 0, 1, 0, 1);
+            FX.quad(false, g1, g1.add(o0), g1.add(o1), g1, IceFx.CRYSTAL, 96, CRYS_PALE, CRYS_PALE, CRYS_SKY, CRYS_SKY, al, 0, 1, 0, 1);
         }
-        // the grip, darker and wrapped (alternating rings), then the pommel
+        crystalLimb(g0, g1, 0.1, 0.1, sides, 96, al, CRYS_SKY, CRYS_PALE);
+        // the grip, dark and wrapped (alternating rings), then the cap
         for (int q = 0; q < 4; q++)
-            crystalLimb(hand.subtract(dir.scale(0.1 * q)), hand.subtract(dir.scale(0.1 * (q + 1))), q % 2 == 0 ? 0.05 : 0.042, q % 2 == 0 ? 0.042 : 0.05, 6, 98,
-                    al, ICE_EDGE, CRYS_SKY);
-        Vec3 pm = hand.subtract(dir.scale(0.46));
-        crystalLimb(hand.subtract(dir.scale(0.4)), pm, 0.04, 0.08, 6, 99, al, CRYS_SKY, CRYS_PALE);
-        crystalLimb(pm, hand.subtract(dir.scale(0.56)), 0.08, 0.0, 6, 99, al, CRYS_SKY, CRYS_PALE);
+            crystalLimb(hand.subtract(dir.scale(0.075 * q)), hand.subtract(dir.scale(0.075 * (q + 1))), q % 2 == 0 ? 0.034 : 0.028, q % 2 == 0 ? 0.028 : 0.034, 6, 98,
+                    al, STEM_DEEP, ICE_EDGE);
+        crystalLimb(hand.subtract(dir.scale(0.3)), hand.subtract(dir.scale(0.34)), 0.038, 0.03, 6, 99, al, CRYS_SKY, CRYS_PALE);
+    }
+
+    /** The sheath: a slim crystal tube from {@code mouth} along {@code dir}, {@code len} long, a pale collar at the mouth, a white cap. */
+    private static void sheath(Vec3 mouth, Vec3 dir, double len, double alpha) {
+        if (FX == null || alpha <= 0.01 || len < 0.05) return;
+        Vec3 tip = mouth.add(dir.scale(len));
+        crystalLimb(mouth, mouth.add(dir.scale(0.06)), 0.062, 0.06, 7, 101, 0.95 * alpha, CRYS_SKY, CRYS_CORE);
+        crystalLimb(mouth.add(dir.scale(0.06)), tip.subtract(dir.scale(0.05)), 0.058, 0.048, 7, 102, 0.85 * alpha, STEM_DEEP, STEM_TURQ);
+        crystalLimb(tip.subtract(dir.scale(0.05)), tip, 0.05, 0.03, 7, 103, 0.95 * alpha, CRYS_PALE, CRYS_CORE);
     }
 
     /**
-     * The world slash {@code t} ticks in (owner, 2026-12-05: a flat cut, refs hslash-*): the sword forms in the ground and is drawn up out of
-     * it in a rising arc, glowing; held low across the body, light gathering in it; swung flat at SLASH_CUT in a smear of light with a white burst and ice
-     * thrown up round the caster; a band of light runs out across the whole arc ahead while the server thrusts jagged ice up behind it
-     * (drawn here only with terrain damage off), cold breath bursting out of each; thin crimson ribbons wave across the arc and a storm of
-     * glitter settles over it.
+     * A length of silk {@code n} pieces of {@code seg} following where {@code at} has been (owner, 2026-12-06: "vải lụa"): it trails the path
+     * its anchor took, so it whips after a fast move and hangs when the anchor is still; it twists (narrowing where it turns edge-on) and
+     * flutters, lifted and blown by {@code wind}. Crimson, the one warm colour of the domain, drawn solid with a faint sheen.
+     */
+    private static void silk(GateDraw.Ctx c, java.util.function.DoubleFunction<Vec3> at, double t, int n, double seg, double half, double alpha,
+                             double seed, Vec3 wind, double floor) {
+        if (alpha <= 0.01) return;
+        Vec3[] p = new Vec3[n + 1];
+        p[0] = at.apply(t);
+        Vec3 prev = p[0];
+        double acc = 0;
+        int k = 1;
+        for (int s = 1; s <= 90 && k <= n; s++) {
+            Vec3 q = at.apply(t - 0.1 * s);
+            double d = q.distanceTo(prev);
+            while (k <= n && acc + d >= seg * k - 1e-9 && d > 1e-9) {
+                p[k] = prev.lerp(q, (seg * k - acc) / d);
+                k++;
+            }
+            acc += d;
+            prev = q;
+        }
+        for (; k <= n; k++) p[k] = p[k - 1].add(0, -seg, 0);   // still: it hangs
+        for (int j = 1; j <= n; j++) {
+            double f = j / (double) n;
+            Vec3 flutter = new Vec3(Math.sin(t * 0.45 + j * 0.7 + seed), 0.5 * Math.sin(t * 0.6 + j * 0.9 + seed), Math.cos(t * 0.4 + j * 0.8 + seed))
+                    .scale(0.035 * j * (0.6 + 0.4 * f));
+            p[j] = p[j].add(flutter).add(wind.scale(j * seg));
+            if (p[j].y < floor) p[j] = new Vec3(p[j].x, floor, p[j].z);
+        }
+        Vec3[] side = new Vec3[n + 1];
+        double[] wd = new double[n + 1];
+        for (int j = 0; j <= n; j++) {
+            Vec3 tan = p[Math.min(n, j + 1)].subtract(p[Math.max(0, j - 1)]);
+            Vec3 sd = tan.cross(p[j].subtract(c.eye));
+            side[j] = sd.lengthSqr() < 1e-12 ? new Vec3(0, 0, 0) : sd.normalize();
+            double twist = Math.abs(Math.cos(t * 0.35 + j * 0.55 + seed));
+            wd[j] = half * (0.35 + 0.65 * twist) * (1.0 - 0.35 * j / n);
+        }
+        for (int j = 0; j < n; j++) {
+            double a0 = alpha * (j == 0 ? 0.6 : 1.0), a1 = alpha * (1.0 - 0.5 * Math.pow((j + 1.0) / n, 3));
+            Vec3 l0 = p[j].subtract(side[j].scale(wd[j])), r0 = p[j].add(side[j].scale(wd[j]));
+            Vec3 l1 = p[j + 1].subtract(side[j + 1].scale(wd[j + 1])), r1 = p[j + 1].add(side[j + 1].scale(wd[j + 1]));
+            if (c.body()) GateDraw.gradient(c, l0, r0, r1, l1, SLASH_CRIMSON, 0.95 * a0, 0.95 * a0, 0.95 * a1, 0.95 * a1);
+            if (c.glow()) {
+                double sheen = Math.pow(Math.abs(Math.cos(t * 0.35 + j * 0.55 + seed)), 6);
+                GateDraw.gradient(c, l0, r0, r1, l1, SILK_SHEEN, 0.35 * sheen * a0, 0.35 * sheen * a0, 0.35 * sheen * a1, 0.35 * sheen * a1);
+            }
+        }
+    }
+
+    /** The silk's sheen where it turns to the light. */
+    static final int SILK_SHEEN = 0xFF8FA0;
+
+    /**
+     * The world slash {@code t} ticks in (owner, 2026-12-06: "rút kiếm chém ngang", "hiệu ứng 2D, vải lụa, gió", far more power): an ice
+     * sword forms sheathed across the caster's hips, crimson silk hanging from the sheath and the pommel, the wind drawn in round them, a
+     * gleam at the mouth as the thumb frees the blade; at SLASH_CUT it is drawn and swung flat in one stroke - a solid crescent of light
+     * behind it, a smear, a white burst, ice thrown up, a gust blowing out - and a band of light runs out across the whole arc, slicing the
+     * ground it passes through (server) while jagged ice is thrust up behind it; the blade is flicked, brought back and slid home, and as it
+     * clicks in (SLASH_CLICK) the whole cut flashes white and the world shakes; thin crimson ribbons wave over the arc and glitter settles.
      */
     static void emitSlash(GateDraw.Ctx c, IceDomainCinematic.Slash sl, double t, Ground g) {
         if (t < 0 || t > IceDomainSequence.SLASH_END) return;
         Vec3 fw = new Vec3(sl.fx(), 0, sl.fz()), right = new Vec3(-sl.fz(), 0, sl.fx());
-        Vec3 o = sl.origin();
+        Vec3 o = sl.origin(), body = slashBody(sl, t);
         double cut = IceDomainSequence.SLASH_CUT, since = t - cut, front = IceDomainSequence.slashFront(t), arc = IceDomainSequence.SLASH_ARC;
-        Vec3[] bl = slashBlade(o, fw, t);
-        Vec3 hand = bl[0], dir = bl[1];
-        double len = bl[2].x;
+        double click = IceDomainSequence.SLASH_CLICK, start = IceSlashPose.swingStart();
+        var rig = IceSlashPose.rig(t);
+        Vec3 hand = IceSlashPose.world(body, fw, rig.hand()), dir = IceSlashPose.worldDir(fw, rig.blade());
+        Vec3 mouth = IceSlashPose.world(body, fw, rig.mouth()), sheathDir = IceSlashPose.worldDir(fw, IceSlashPose.SHEATH);
+        double len = IceSlashPose.BLADE, solid = rig.solid();
         // The sword and what happens round it are filmed from a couple of blocks away: they must not clear near the camera.
         double nearMin = c.nearMin, nearMax = c.nearMax;
         c.nearMin = 0.3;
         c.nearMax = 1.2;
-        // 1. Forming: the ground cracks white before the right foot, ice shards sprouting round the hilt as it rises.
-        Vec3 groundSpot = o.add(fw.scale(1.1)).add(right.scale(0.45));
-        if (t < 16) {
-            double form = smooth(t / 4.0) * (1.0 - smooth((t - 10.0) / 6.0));
-            if (c.glow() && form > 0.01) {
-                GateDraw.halo(c, groundSpot.add(0, 0.2, 0), 2.5 + 2.0 * smooth(t / 8.0), 0.55 * form, CRYS_PALE);
-                for (int i = 0; i < 10; i++) {
-                    double a = i * TAU / 10 + hash01(i, 631), rr = 0.4 + 1.6 * smooth(t / 5.0) * (0.6 + 0.4 * hash01(i, 632));
-                    Vec3 p = groundSpot.add(Math.cos(a) * rr, 0.05, Math.sin(a) * rr);
-                    ribbon(c, groundSpot.add(0, 0.05, 0), p, 0.05, WHITE, 0.7 * form, 0.0);
-                }
-            }
+        double glowUp = smooth((t - 8.0) / 8.0) * 0.6 + smooth((t - start + 0.5) / 1.0) * 0.4 - 0.4 * smooth((since - 4.0) / 10.0);
+        // 1. Forming: the sheath crystallises from the mouth back along the hips, frost motes drawn into it; then the sword in it.
+        double grow = easeOut(t / 6.0);
+        if (solid > 0.01) {
             if (FX != null && c.body()) {
-                for (int i = 0; i < 7; i++) {
-                    double a = i * TAU / 7 + 0.4, grow = easeOut((t - 0.5 * i * 0.4) / 5.0) * (1.0 - smooth((t - 12.0) / 4.0));
-                    if (grow <= 0.02) continue;
-                    Vec3 d = new Vec3(Math.cos(a) * 0.7, 0.7, Math.sin(a) * 0.7).normalize();
-                    crystalSpike(c.eye, groundSpot.add(Math.cos(a) * 0.35, -0.1, Math.sin(a) * 0.35), d, 0.12, (0.5 + 0.7 * hash01(i, 633)) * grow, 88, i, 0.2, 0.8);
-                }
-            }
-        }
-        // 2. The sword, until it breaks into glitter after the cut.
-        double fade = 1.0 - smooth((since - 6.0) / 7.0);
-        if (fade > 0.01) {
-            double glowUp = smooth((t - 6.0) / 8.0) * 0.5 + smooth((t - 14.0) / 6.0) * 0.5;   // brighter as it comes out and is readied
-            // a slim blade (a thick spike read as a glass pillar up close); filmed up close until the cut; after it, it clears near the camera like any spike (it swings round past the camera behind)
-            if (FX != null && c.body()) {
-                // filmed up close until the cut; after it, it fades as it nears the camera (it swings round past a camera behind)
-                double along = Math.max(-0.5, Math.min(len, c.eye.subtract(hand).dot(dir)));
-                double near = since < 0 ? 1.0 : smooth((Math.sqrt(c.eye.distanceToSqr(hand.add(dir.scale(along)))) - 0.8) / 2.5);
-                sword(hand, dir, len * (0.75 + 0.25 * fade), fade * near, glowUp);
+                sheath(mouth, sheathDir, IceSlashPose.SHEATH_LEN * grow, solid);
+                double along = Math.max(-0.4, Math.min(len, c.eye.subtract(hand).dot(dir)));
+                double near = smooth((Math.sqrt(c.eye.distanceToSqr(hand.add(dir.scale(along)))) - 0.5) / 1.5);
+                sword(hand, dir, len, smooth((t - 3.0) / 3.0) * solid * near, glowUp);
             }
             if (c.glow()) {
-                // a white-hot edge down the glass blade (ref hslash-3), brighter as it is readied
-                strip(c, hand.add(dir.scale(0.3)), hand.add(dir.scale(len * 0.93)), 0.035 + 0.03 * glowUp, WHITE, (0.8 + 0.2 * glowUp) * fade, (0.6 + 0.4 * glowUp) * fade);
-                strip(c, hand.add(dir.scale(0.3)), hand.add(dir.scale(len)), 0.22 + 0.2 * glowUp, ICE_CYAN, 0.35 * fade, 0.2 * fade);
-                for (int q = 1; q <= 3; q++)
-                    GateDraw.halo(c, hand.add(dir.scale(len * q / 3.5)), 0.8 + 0.8 * glowUp, (0.18 + 0.22 * glowUp) * fade, CRYS_PALE);
-                GateDraw.halo(c, hand, 1.2, 0.5 * fade, WHITE);
-                double gl = (t * 0.22) % 1.0;
-                GateDraw.sprite(c, hand.add(dir.scale(len * gl)), 0.9, Math.sin(Math.PI * gl) * fade, WHITE, GateAtlas.STAR, t);
-                // light gathering into the readied blade
-                if (t > 14 && since < 0) {
+                if (t < 9) {
+                    double f = Math.sin(Math.PI * clamp01(t / 9.0));
+                    GateDraw.halo(c, mouth.add(sheathDir.scale(0.6 * grow)), 1.4, 0.45 * f, CRYS_PALE);
+                    for (int i = 0; i < 14; i++) {
+                        double ph = clamp01(t / 7.0 - hash01(i, 681) * 0.4), a = hash01(i, 682) * TAU;
+                        Vec3 to = mouth.add(sheathDir.scale(IceSlashPose.SHEATH_LEN * hash01(i, 683)));
+                        Vec3 p = to.add(new Vec3(Math.cos(a), hash01(i, 684) - 0.2, Math.sin(a)).scale(1.6 * (1.0 - ph)));
+                        GateDraw.sprite(c, p, 0.14, Math.sin(Math.PI * ph) * 0.8, i % 3 == 0 ? CRYS_PALE : WHITE, GateAtlas.STAR, i);
+                    }
+                }
+                // a white-hot line down the blade's edge once it is out, brighter as it is swung
+                if (t >= start && t < click) {
+                    Vec3 e0 = hand.add(dir.scale(0.08)), e1 = hand.add(dir.scale(len * 0.97));
+                    strip(c, e0, e1, 0.012 + 0.012 * glowUp, WHITE, 0.9 * solid, 0.7 * solid);
+                    strip(c, e0, e1, 0.08 + 0.06 * glowUp, ICE_CYAN, 0.3 * solid, 0.15 * solid);
+                    GateDraw.halo(c, hand.add(dir.scale(len * 0.5)), 0.6 + 0.6 * glowUp, 0.25 * glowUp * solid, CRYS_PALE);
+                }
+                // the gleam at the mouth as the thumb frees the blade (koiguchi), and the light gathering into it
+                double gleam = smooth((t - 13.0) / 1.5) * (1.0 - smooth((t - start) / 1.0));
+                if (gleam > 0.01) {
+                    Vec3 m = mouth.subtract(sheathDir.scale(0.05));
+                    GateDraw.sprite(c, m, 0.5 + 0.25 * Math.sin(t * 1.7), 0.9 * gleam, WHITE, GateAtlas.STAR, t);
+                    GateDraw.halo(c, m, 0.9, 0.5 * gleam, CRYS_PALE);
                     for (int i = 0; i < 12; i++) {
                         double ph = (t * 0.08 + hash01(i, 641)) % 1.0, a = hash01(i, 642) * TAU;
-                        Vec3 at = hand.add(dir.scale(len * hash01(i, 643))).add(new Vec3(Math.cos(a), hash01(i, 644) - 0.3, Math.sin(a)).scale(2.5 * (1.0 - ph)));
-                        GateDraw.sprite(c, at, 0.18, Math.sin(Math.PI * ph) * 0.8, i % 3 == 0 ? CRYS_PALE : WHITE, GateAtlas.STAR, i);
+                        Vec3 p = m.add(new Vec3(Math.cos(a), hash01(i, 644) - 0.3, Math.sin(a)).scale(2.2 * (1.0 - ph)));
+                        GateDraw.sprite(c, p, 0.16, Math.sin(Math.PI * ph) * 0.8 * gleam, i % 3 == 0 ? CRYS_PALE : WHITE, GateAtlas.STAR, i);
                     }
                 }
             }
+            // 2. Silk: two tails from the sheath's mouth and a cord from the pommel, trailing where they have been (whipped on the draw),
+            // lifted by the pressure while the cut is readied and blown out by its gust.
+            double lift = smooth((t - 6.0) / 6.0) * (1.0 - smooth((t - start) / 2.0)), gust = Math.sin(Math.PI * clamp01(since / 14.0));
+            Vec3 wind = new Vec3(0, 0.25 * lift + 0.1 * gust, 0).add(fw.scale(-0.2 * lift + 0.55 * gust)).add(right.scale(0.15 * gust));
+            double floor = body.y + 0.04;
+            for (int s = 0; s < 2; s++) {
+                final int side = s;
+                silk(c, tq -> {
+                    var r = IceSlashPose.rig(tq);
+                    return IceSlashPose.world(body, fw, r.mouth().add(IceSlashPose.SHEATH.scale(0.1 + 0.06 * side))).add(0, -0.05, 0);
+                }, t, 13, 0.13, 0.055, 0.95 * solid * grow, 2.1 * s, wind, floor);
+            }
+            silk(c, tq -> {
+                var r = IceSlashPose.rig(tq);
+                return IceSlashPose.world(body, fw, r.hand().subtract(r.blade().scale(0.34)));
+            }, t, 9, 0.12, 0.035, 0.95 * solid * smooth((t - 3.0) / 3.0), 4.7, wind.scale(0.6), floor);
         }
-        // The smear of the flat swing: a fan of cutting light swept behind the blade (the SWEEP material: hot edge, torn, streaked).
-        if (c.glow() && FX != null && t > cut - 2.5 && since < 4.0) {
-            double fan = 1.0 - smooth(since / 4.0);
-            Vec3 pi = null, po = null;
-            for (int j = 0; j <= 18; j++) {
-                double tj = t - 2.0 * j / 18.0;
-                Vec3[] b = slashBlade(o, fw, tj);
-                Vec3 in = b[0].add(b[1].scale(0.6)), out = b[0].add(b[1].scale(len * 1.9));
-                if (pi != null)
-                    FX.quad(true, in, pi, po, out, IceFx.SWEEP, 40, ICE_CYAN, ICE_CYAN, ICE_BRIGHT, ICE_BRIGHT, 0.95 * fan,
-                            1.0 - j / 18.0, 1.0 - (j - 1) / 18.0, 0, 1);
-                pi = in; po = out;
+        // 3. The wind drawn in round the caster while the cut is readied: streaks spiralling in.
+        double gather = smooth((t - 5.0) / 4.0) * (1.0 - smooth((t - start) / 1.0));
+        if (c.glow() && gather > 0.01) {
+            for (int i = 0; i < 30; i++) {
+                double ph = (t * 0.06 + hash01(i, 691)) % 1.0, a0 = hash01(i, 692) * TAU, y = 0.2 + 2.4 * hash01(i, 693);
+                double r0 = 0.8 + 7.0 * (1.0 - ph), a = a0 + 1.6 * ph, r1 = 0.8 + 7.0 * (1.0 - ph + 0.07), a1 = a0 + 1.6 * (ph - 0.07);
+                Vec3 p0 = body.add(Math.cos(a) * r0, y, Math.sin(a) * r0), p1 = body.add(Math.cos(a1) * r1, y + 0.1, Math.sin(a1) * r1);
+                strip(c, p1, p0, 0.025 + 0.02 * (1.0 - ph), WHITE, 0.0, 0.5 * Math.sin(Math.PI * ph) * gather);
             }
         }
-        // The blade breaking into glitter once the cut is made.
-        if (since > 5 && since < 16 && c.glow()) {
-            double u = (since - 5.0) / 11.0;
-            for (int i = 0; i < 28; i++) {
-                Vec3 p = hand.add(dir.scale(len * hash01(i, 601)))
-                        .add(new Vec3(hash01(i, 603) - 0.5, hash01(i, 604) - 0.3, hash01(i, 605) - 0.5).scale(5.0 * u));
-                GateDraw.sprite(c, p, 0.25, (1.0 - u) * 0.9, i % 3 == 0 ? CRYS_PALE : WHITE, GateAtlas.STAR, i);
+        // 4. The swing: a solid crescent of light behind the blade (flat, hard-edged: the 2D smear), and a softer smear round it.
+        if (FX != null && t > start && since < 3.5) {
+            double life = 1.0 - smooth(since / 3.5);
+            int n = 20;
+            Vec3 pi = null, po = null;
+            for (int j = 0; j <= n; j++) {
+                double tj = t - 1.6 * j / n;
+                Vec3[] b = slashBlade(body, fw, tj);
+                double f = j / (double) n, thick = len * 1.0 * Math.sin(Math.PI * Math.min(1.0, 0.15 + 0.85 * f));
+                Vec3 out = b[0].add(b[1].scale(len * 1.35)), in = b[0].add(b[1].scale(len * 1.35 - thick));
+                if (pi != null) {
+                    double a0 = life * (1.0 - (j - 1.0) / n), a1 = life * (1.0 - f);
+                    if (c.body()) GateDraw.gradient(c, pi, po, out, in, WHITE, a0, a0, a1, a1);
+                    if (c.glow()) FX.quad(true, in, pi, po, out, IceFx.SWEEP, 40, ICE_CYAN, ICE_CYAN, ICE_BRIGHT, ICE_BRIGHT, 0.9 * life,
+                            1.0 - f, 1.0 - (j - 1.0) / n, 0, 1);
+                }
+                pi = in; po = out;
+            }
+            // a hard cyan rim along the crescent's outer edge
+            if (c.glow()) {
+                Vec3 prev = null;
+                for (int j = 0; j <= n; j++) {
+                    Vec3[] b = slashBlade(body, fw, t - 1.6 * j / n);
+                    Vec3 out = b[0].add(b[1].scale(len * 1.38));
+                    if (prev != null) strip(c, prev, out, 0.06 * (1.0 - j / (double) n), ICE_CYAN, 0.9 * life, 0.9 * life);
+                    prev = out;
+                }
+            }
+        }
+        // the sword's light flung off on the flick (chiburi), and the click home: a ring of light at the mouth
+        if (c.glow() && t > 28 && t < 36) {
+            double u = (t - 28.0) / 8.0;
+            for (int i = 0; i < 14; i++) {
+                Vec3 p = hand.add(dir.scale(len * hash01(i, 695))).add(new Vec3(hash01(i, 696) - 0.5, -0.6 * u - 0.2 * hash01(i, 697), hash01(i, 698) - 0.5).scale(2.5 * u));
+                GateDraw.sprite(c, p, 0.15, (1.0 - u) * 0.9, i % 3 == 0 ? CRYS_PALE : WHITE, GateAtlas.STAR, i);
+            }
+        }
+        double ck = t - click;
+        if (c.glow() && ck >= 0 && ck < 10) {
+            double k = 1.0 - ck / 10.0;
+            GateDraw.halo(c, mouth, 1.0 + 2.5 * ck, 0.9 * k * k, WHITE);
+            GateDraw.sprite(c, mouth, 1.2 * k + 0.3, k, WHITE, GateAtlas.STAR, 0);
+            // a ring of wind thrown out low all round the caster
+            for (int i = 0; i < 36; i++) {
+                double a = i * TAU / 36 + hash01(i, 699) * 0.1, r0 = 1.0 + 4.5 * ck * (0.7 + 0.5 * hash01(i, 700)), y = 0.2 + 0.8 * hash01(i, 701);
+                Vec3 p0 = body.add(Math.cos(a) * r0, y, Math.sin(a) * r0), p1 = body.add(Math.cos(a) * (r0 + 2.0), y, Math.sin(a) * (r0 + 2.0));
+                strip(c, p0, p1, 0.04, WHITE, 0.0, 0.6 * k);
+            }
+        }
+        // the sword and sheath break into glitter as they go
+        double gone = (t - click - 10.0) / 12.0;
+        if (c.glow() && gone > 0 && gone < 1) {
+            for (int i = 0; i < 30; i++) {
+                double f = hash01(i, 601);
+                Vec3 p = (i % 2 == 0 ? hand.add(dir.scale(len * f)) : mouth.add(sheathDir.scale(IceSlashPose.SHEATH_LEN * f)))
+                        .add(new Vec3(hash01(i, 603) - 0.5, hash01(i, 604) * 0.6, hash01(i, 605) - 0.5).scale(3.0 * gone));
+                GateDraw.sprite(c, p, 0.18, Math.sin(Math.PI * gone) * 0.9, i % 3 == 0 ? CRYS_PALE : WHITE, GateAtlas.STAR, i);
             }
         }
         if (since < 0) { c.nearMin = nearMin; c.nearMax = nearMax; return; }
@@ -2237,6 +2326,55 @@ final class IceDomainDraw {
                 Vec3 a = o.add(fw.scale(Math.cos(th) * RR)).add(right.scale(Math.sin(th) * RR)), b = o.add(fw.scale(Math.cos(th + l) * RR)).add(right.scale(Math.sin(th + l) * RR));
                 strip(c, new Vec3(a.x, yy, a.z), new Vec3(b.x, yy, b.z), 0.04 + 0.004 * RR, WHITE, 0.0, 0.5 * crest);
             }
+        }
+        // The flying crescent at the band's head: one hard, solid white line of the cut, tapering to points at both ends (the 2D slash).
+        if (c.body() && crest > 0.01 && front > 1.0) {
+            int n = 40;
+            Vec3 prev = null;
+            for (int k = 0; k <= n; k++) {
+                double th = -(arc + (thEnd - arc) * k / n), R = front + 0.6;
+                Vec3 p = o.add(fw.scale(Math.cos(th) * R)).add(right.scale(Math.sin(th) * R));
+                p = new Vec3(p.x, o.y + IceDomainSequence.slashHeight(R), p.z);
+                if (prev != null) {
+                    double f0 = Math.sin(Math.PI * (k - 1.0) / n), f1 = Math.sin(Math.PI * k / n), wd = (0.07 + 0.006 * R) * Math.max(f0, f1);
+                    strip(c, prev, p, wd, WHITE, crest * Math.sqrt(f0), crest * Math.sqrt(f1));
+                }
+                prev = p;
+            }
+        }
+        // The gust of the cut: streaks of wind blown out across the arc ahead of the caster.
+        if (c.glow() && since < 14) {
+            double k = 1.0 - since / 14.0;
+            for (int i = 0; i < 44; i++) {
+                double th = (hash01(i, 702) * 2.0 - 1.0) * arc * 1.1, r0 = 1.5 + since * (2.2 + 2.5 * hash01(i, 703)), y = o.y + 0.3 + 3.2 * hash01(i, 704);
+                double l = 2.0 + 3.0 * hash01(i, 705);
+                Vec3 d = fw.scale(Math.cos(th)).add(right.scale(Math.sin(th)));
+                Vec3 p0 = o.add(d.scale(r0)), p1 = o.add(d.scale(r0 + l));
+                strip(c, new Vec3(p0.x, y, p0.z), new Vec3(p1.x, y, p1.z), 0.03 + 0.03 * hash01(i, 706), WHITE, 0.0, 0.55 * k);
+            }
+        }
+        // The click home (SLASH_CLICK): the whole cut flashes - white lines across the arc at the cut's height, rippling out - and fades.
+        double ckk = t - IceDomainSequence.SLASH_CLICK;
+        if (c.glow() && ckk >= 0 && ckk < 18) {
+            for (int ring = 0; ring < 13; ring++) {
+                double R = 4.0 + 5.0 * ring, u = (ckk - 3.0 * R / IceDomainSequence.SLASH_LENGTH) / 15.0;
+                if (u < 0 || u > 1 || R > IceDomainSequence.SLASH_LENGTH) continue;
+                double al = (u < 0.08 ? u / 0.08 : 1.0 - smooth((u - 0.08) / 0.92)) * 0.95;
+                int n = 24;
+                Vec3 prev = null;
+                for (int k = 0; k <= n; k++) {
+                    double th = -arc + 2.0 * arc * k / n;
+                    Vec3 p = o.add(fw.scale(Math.cos(th) * R)).add(right.scale(Math.sin(th) * R));
+                    p = new Vec3(p.x, o.y + IceDomainSequence.slashHeight(R) - 0.5, p.z);
+                    if (prev != null) {
+                        double f = Math.sin(Math.PI * (k - 0.5) / n);
+                        strip(c, prev, p, 0.09 + 0.01 * R, WHITE, al * f, al * f);
+                        strip(c, prev, p, 0.7 + 0.04 * R, ICE_CYAN, 0.35 * al * f, 0.35 * al * f);
+                    }
+                    prev = p;
+                }
+            }
+            if (ckk < 4) GateDraw.halo(c, o.add(fw.scale(20.0)).add(0, 3.0, 0), 40.0, 0.5 * (1.0 - ckk / 4.0), WHITE);
         }
         // ...and its death: the curtain crumbling into motes that drift up and out where it stopped.
         double crumble = (since - IceDomainSequence.SLASH_RUN) / 22.0;
