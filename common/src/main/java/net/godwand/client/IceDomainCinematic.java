@@ -674,6 +674,9 @@ public final class IceDomainCinematic {
                 if (away < 170) GodWandCinematicEngine.addTrauma((float) (0.9 * (1.0 - away / 170.0)), 18);
                 ImpactDebrisRenderer.groundWave(sl.origin(), 30, 0xFFFFFF);
             }
+            // the rift bursting after the impact frames
+            if (t == IceDomainSequence.SLASH_CLICK + Math.round(IceDomainDraw.BURST_AT) && away < 170)
+                GodWandCinematicEngine.addTrauma((float) (0.75 * (1.0 - away / 170.0)), 14);
             // each cut after the click jolts as it is slashed, the last hardest
             for (int i = 0; i < IceDomainDraw.AFTER_CUTS; i++) {
                 if (t != IceDomainSequence.SLASH_CLICK + Math.round(IceDomainDraw.afterCutStart(i))) continue;
