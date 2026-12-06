@@ -15,12 +15,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Brightness;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.entity.Display.BlockDisplay;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -123,16 +125,40 @@ public class SpatialDisplacementManager {
         }
     }
 
+    static Brightness sampleVisualBrightness(ServerLevel world, BlockPos pos, BlockPos fallbackAirPos) {
+        int blockLight = world.getBrightness(LightLayer.BLOCK, pos);
+        int skyLight = world.getBrightness(LightLayer.SKY, pos);
+        for (Direction dir : Direction.values()) {
+            BlockPos adj = pos.relative(dir);
+            blockLight = Math.max(blockLight, world.getBrightness(LightLayer.BLOCK, adj));
+            skyLight = Math.max(skyLight, world.getBrightness(LightLayer.SKY, adj));
+        }
+        if (blockLight == 0 && skyLight == 0 && fallbackAirPos != null) {
+            blockLight = Math.max(blockLight, world.getBrightness(LightLayer.BLOCK, fallbackAirPos));
+            skyLight = Math.max(skyLight, world.getBrightness(LightLayer.SKY, fallbackAirPos));
+        }
+        return new Brightness(Mth.clamp(blockLight, 0, 15), Mth.clamp(skyLight, 0, 15));
+    }
+
     /**
      * Spawns a visual-only {@link BlockDisplay} clone at {@code pos} without touching any world block.
      * Tagged {@code godwand_managed_displacement} so chunk reloads after task cleanup never leave orphan entities.
      */
     public static BlockDisplay spawnVisualDisplay(ServerLevel world, BlockPos pos, BlockState state) {
+        return spawnVisualDisplay(world, pos, state, null);
+    }
+
+    /**
+     * Spawns a visual-only {@link BlockDisplay} clone at {@code pos} with sampled neighbor/air brightness so
+     * visual clones inside untouched opaque world blocks never render pitch-black.
+     */
+    public static BlockDisplay spawnVisualDisplay(ServerLevel world, BlockPos pos, BlockState state, BlockPos lightFallbackPos) {
         BlockDisplay display = new BlockDisplay(EntityType.BLOCK_DISPLAY, world);
         display.addTag("godwand_displaced");
         display.addTag("godwand_managed_displacement");
         display.setPos(pos.getX(), pos.getY(), pos.getZ());
         display.setBlockState(state);
+        display.setBrightnessOverride(sampleVisualBrightness(world, pos, lightFallbackPos));
         display.setGlowingTag(false);
         display.setGlowColorOverride(-1);
         display.setTransformationInterpolationDelay(0);

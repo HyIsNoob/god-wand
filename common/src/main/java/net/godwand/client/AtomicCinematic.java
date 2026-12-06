@@ -40,6 +40,9 @@ public final class AtomicCinematic {
         }
         var local=AtomicRenderer.localFrame(0);
         if (local == null) return;
+        if ((skipped || !GodWandConfig.CLIENT.atomicCutscene) && local.age() >= AtomicSequence.DETONATION) {
+            movementReleased = true;
+        }
         if(movementReleased&&!movementReleaseSent) {
             net.godwand.platform.Services.NETWORK.sendToServer(new net.godwand.network.AtomicSkipPayload(local.startedAt()));
             movementReleaseSent=true;

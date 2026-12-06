@@ -58,11 +58,11 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public class GodWandNeoForgeClientMod {
 
-    static {
+    public static void init(net.neoforged.fml.ModContainer container) {
         GodWandConfig.loadClient(FMLPaths.CONFIGDIR.get());
-        net.neoforged.fml.ModLoadingContext.get().registerExtensionPoint(
+        container.registerExtensionPoint(
                 net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
-                () -> (container, parent) -> new net.godwand.client.gui.GodWandConfigScreen(parent)
+                (net.neoforged.neoforge.client.gui.IConfigScreenFactory) (modContainer, parent) -> new net.godwand.client.gui.GodWandConfigScreen(parent)
         );
     }
 
@@ -81,6 +81,8 @@ public class GodWandNeoForgeClientMod {
                 (payload, context) -> context.enqueueWork(() -> net.godwand.client.BlueRedRenderer.receive(payload)));
         registrar.playToClient(net.godwand.network.BlockDominionStatePayload.ID, net.godwand.network.BlockDominionStatePayload.CODEC,
                 (payload, context) -> context.enqueueWork(() -> net.godwand.client.BlockDominionRenderer.receive(payload)));
+        registrar.playToClient(net.godwand.network.ServerConfigSyncPayload.ID, net.godwand.network.ServerConfigSyncPayload.CODEC,
+                (payload, context) -> context.enqueueWork(() -> net.godwand.client.ClientServerConfig.receive(payload)));
         registrar.playToClient(
                 DrillWindPayload.ID,
                 DrillWindPayload.CODEC,
@@ -252,6 +254,7 @@ public class GodWandNeoForgeClientMod {
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.BlockDominionInput.reset();
+            net.godwand.client.ClientServerConfig.reset();
             net.godwand.client.BlockDominionRenderer.reset();
             net.godwand.client.PurpleCinematic.reset();
             DrillWindRenderer.reset();

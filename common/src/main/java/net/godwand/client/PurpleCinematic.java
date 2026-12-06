@@ -18,7 +18,11 @@ public final class PurpleCinematic {
     }
 
     static void start(int ownerId, int shooterId, int localId, Vec3 at, Vec3 localEye) {
-        if (localId != ownerId && localId != shooterId || !net.godwand.config.GodWandConfig.CLIENT.purpleCutscene) return;
+        if (localId != ownerId && localId != shooterId) return;
+        if (!net.godwand.config.GodWandConfig.CLIENT.purpleCutscene) {
+            notifyServerCutsceneReleased();
+            return;
+        }
         center = at; eye = localEye; age = 0;
         // Owner, round 39: the camera stays on the player's side; the orbit is turned so Red opens between it and Blue (a little off the line,
         // so Blue still shows behind).
@@ -67,7 +71,20 @@ public final class PurpleCinematic {
     }
     public static void reset() { age = -1; center = null; eye = null; }
     /** ESC (owner, 2026-11-20): back to the player's own view at once; the blast goes on in the world. */
-    public static void skip() { if (active()) reset(); }
+    public static void skip() {
+        if (active()) {
+            reset();
+            notifyServerCutsceneReleased();
+        }
+    }
+
+    private static void notifyServerCutsceneReleased() {
+        var mc = Minecraft.getInstance();
+        if (mc != null && mc.getConnection() != null) {
+            net.godwand.platform.Services.NETWORK.sendToServer(
+                    net.godwand.network.BlockDominionInputPayload.releaseCutscene());
+        }
+    }
 
     public static AtomicCinematic.Pose camera(float delta, Vec3 vanillaPosition, float vanillaYaw, float vanillaPitch) {
         if (!active()) return null;

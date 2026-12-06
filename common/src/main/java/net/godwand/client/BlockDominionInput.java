@@ -37,6 +37,8 @@ public final class BlockDominionInput {
     private static Vec3 localFlightVel = Vec3.ZERO;
     private static boolean wasLocalFlying;
     private static boolean wasLocalOnPillar;
+    private static boolean syncedAutoDefense;
+    private static int cutsceneReleaseCooldown;
     private static net.minecraft.client.multiplayer.ClientLevel lastLevel;
 
     static {
@@ -140,12 +142,20 @@ public final class BlockDominionInput {
     public static void tick(Minecraft client) {
         if (client == null || client.player == null || client.getConnection() == null || client.level == null) {
             lastLevel = null;
+            if (client == null || client.getConnection() == null) {
+                ClientServerConfig.reset();
+            }
             reset();
             return;
         }
         if (client.level != lastLevel) {
             lastLevel = client.level;
             reset();
+        }
+        if (!syncedAutoDefense) {
+            syncedAutoDefense = true;
+            Services.NETWORK.sendToServer(BlockDominionInputPayload.setAutoDefense(
+                    net.godwand.config.GodWandConfig.CLIENT.dominionAutoDefense));
         }
         LocalPlayer player = client.player;
         boolean inGui = client.screen != null;
@@ -183,6 +193,27 @@ public final class BlockDominionInput {
     }
 
     private static void tickMobility(Minecraft client, LocalPlayer player, boolean inGui) {
+        boolean inCutsceneLock = AtomicCinematic.movementLocked()
+                || FugaCinematic.movementLocked()
+                || SilentGateCinematic.movementLocked()
+                || SwordRainCinematic.movementLocked()
+                || PurpleCinematic.movementLocked();
+        boolean localCutscene = AtomicCinematic.active()
+                || FugaCinematic.active()
+                || SilentGateCinematic.active()
+                || SwordRainCinematic.active()
+                || PurpleCinematic.active();
+        if (BlockDominionRenderer.isLocalHiddenInCutscene() && !inCutsceneLock && !localCutscene) {
+            if (cutsceneReleaseCooldown <= 0) {
+                Services.NETWORK.sendToServer(BlockDominionInputPayload.releaseCutscene());
+                cutsceneReleaseCooldown = 10;
+            } else {
+                cutsceneReleaseCooldown--;
+            }
+        } else {
+            cutsceneReleaseCooldown = 0;
+        }
+
         boolean jumpDown = !inGui && (client.options.keyJump.isDown() || inputJump(player));
         boolean shiftDown = !inGui && (client.options.keyShift.isDown() || inputShift(player) || player.isShiftKeyDown());
         boolean freshJump = jumpDown && !prevJumpDown;
@@ -235,7 +266,9 @@ public final class BlockDominionInput {
                 if (!localFlying) {
                     if (player.getAbilities().flying) player.getAbilities().flying = false;
                     if (player.isFallFlying()) player.stopFallFlying();
+                    if (player.isSwimming()) player.setSwimming(false);
                     BlockDominionManager.setClientElytraSuppressed(player.getId());
+                    BlockDominionManager.setClientWingFlying(player.getId());
                 }
             } else if (hasPillar && !localFlying) {
                 double dx = player.getX() - pillar[0];
@@ -268,8 +301,12 @@ public final class BlockDominionInput {
             }
             BlockDominionManager.setClientPerchedOnPillar(-1);
             BlockDominionManager.setClientElytraSuppressed(player.getId());
+            BlockDominionManager.setClientWingFlying(player.getId());
             if (player.isFallFlying()) {
                 player.stopFallFlying();
+            }
+            if (player.isSwimming()) {
+                player.setSwimming(false);
             }
             int keyFwd = (client.options.keyUp.isDown() ? 1 : 0) - (client.options.keyDown.isDown() ? 1 : 0);
             float stickFwd = inputForward(player);
@@ -323,11 +360,6 @@ public final class BlockDominionInput {
             player.setNoGravity(false);
         }
 
-        boolean inCutsceneLock = AtomicCinematic.movementLocked()
-                || FugaCinematic.movementLocked()
-                || SilentGateCinematic.movementLocked()
-                || SwordRainCinematic.movementLocked()
-                || PurpleCinematic.movementLocked();
         boolean perchedOnPillar = false;
         boolean onPillar = false;
 
@@ -391,6 +423,7 @@ public final class BlockDominionInput {
         }
 
         BlockDominionManager.setClientPerchedOnPillar(perchedOnPillar ? player.getId() : -1);
+        BlockDominionManager.setClientWingFlying(-1);
         boolean suppressElytra = onPillar || inCutsceneLock;
         BlockDominionManager.setClientElytraSuppressed(suppressElytra ? player.getId() : -1);
         if (suppressElytra && player.isFallFlying()) {
@@ -415,7 +448,10 @@ public final class BlockDominionInput {
         localFlightVel = Vec3.ZERO;
         wasLocalFlying = false;
         wasLocalOnPillar = false;
+        syncedAutoDefense = false;
+        cutsceneReleaseCooldown = 0;
         BlockDominionManager.setClientPerchedOnPillar(-1);
         BlockDominionManager.setClientElytraSuppressed(-1);
+        BlockDominionManager.setClientWingFlying(-1);
     }
 }

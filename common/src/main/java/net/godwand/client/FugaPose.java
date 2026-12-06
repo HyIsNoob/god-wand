@@ -14,6 +14,7 @@ public final class FugaPose {
                        float leftPitch, float leftYaw, float leftRoll, float bodyYaw, float weight) {}
 
     public static boolean apply(int casterId, float partial, ModelPart rightArm, ModelPart leftArm, ModelPart body, ModelPart head) {
+        if (BlockDominionPose.shouldOverrideCutscenePose(casterId)) return false;
         if (net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPoseById(casterId)) return false;
         var frame = FugaRenderer.frameFor(casterId, partial);
         if (frame == null || frame.phase() > 2 || frame.phase() == 2 && frame.age() >= 14) return false;
@@ -71,6 +72,7 @@ public final class FugaPose {
     }
     /** Archer's stance: right foot back under the drawing shoulder, released smoothly after the shot. */
     public static void stance(int casterId,float partial,ModelPart rightLeg,ModelPart leftLeg) {
+        if (BlockDominionPose.shouldOverrideCutscenePose(casterId)) return;
         var f=FugaRenderer.frameFor(casterId,partial);if(f==null||f.phase()>1)return;
         float draw=f.phase()==0?FugaCinematic.smooth(f.age(),144,190):1-FugaCinematic.smooth(f.age(),10,24);
         float hips=TWIST*.7f*draw;

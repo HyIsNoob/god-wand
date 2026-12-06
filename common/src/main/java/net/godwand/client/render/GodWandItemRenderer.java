@@ -3,6 +3,7 @@ package net.godwand.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.godwand.GodWandMod;
+import net.godwand.client.model.AlastorWandModel;
 import net.godwand.client.model.AquaHeartiaModel;
 import net.godwand.client.model.CommandStaffModel;
 import net.godwand.client.model.GodWandModel;
@@ -27,6 +28,7 @@ public class GodWandItemRenderer {
     private final ShadowBladeModel shadowBladeModel;
     private final SilentWitchModel silentWitchModel;
     private final CommandStaffModel commandStaffModel;
+    private final AlastorWandModel alastorWandModel;
     private static ItemStack chargingStack, releasedStack;
     private static float previousCharge;
     private static long releaseTick = -100;
@@ -83,6 +85,7 @@ public class GodWandItemRenderer {
         this.shadowBladeModel = new ShadowBladeModel(ShadowBladeModel.getTexturedModelData().bakeRoot());
         this.silentWitchModel = new SilentWitchModel(SilentWitchModel.getTexturedModelData().bakeRoot());
         this.commandStaffModel = new CommandStaffModel(CommandStaffModel.getTexturedModelData().bakeRoot());
+        this.alastorWandModel = new AlastorWandModel(AlastorWandModel.getTexturedModelData().bakeRoot());
     }
 
     public void render(ItemStack stack, ItemDisplayContext mode, PoseStack matrices,
@@ -110,8 +113,9 @@ public class GodWandItemRenderer {
         if(swordView&&(mode==ItemDisplayContext.THIRD_PERSON_RIGHT_HAND||mode==ItemDisplayContext.THIRD_PERSON_LEFT_HAND
                 ||mode==ItemDisplayContext.GUI||mode==ItemDisplayContext.FIXED)) applySwordDisplayTransform(matrices,mode);
         else applyDisplayTransform(matrices, mode);
-        if (activeSkin == WandSkin.COMMAND_STAFF && (mode == ItemDisplayContext.GUI || mode == ItemDisplayContext.FIXED)) {
-            // Center Command Staff (y = -11.4..+30.2, mid +9.4) squarely in the inventory/hotbar/frame slot!
+        if ((activeSkin == WandSkin.COMMAND_STAFF || activeSkin == WandSkin.ALASTOR_WAND)
+                && (mode == ItemDisplayContext.GUI || mode == ItemDisplayContext.FIXED)) {
+            // Center tall 42px staves (y = -12..+30) squarely in the inventory/hotbar/frame slot!
             matrices.translate(0.0F, -19.4F / 16.0F, 0.0F);
             matrices.scale(1.12F, 1.12F, 1.12F);
         }
@@ -172,6 +176,12 @@ public class GodWandItemRenderer {
                     () -> vertexConsumers.getBuffer(RenderType.entityCutoutNoCull(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)),
                     frontSp.getU0(), frontSp.getV0(), frontSp.getU1(), frontSp.getV1(),
                     sideSp.getU0(), sideSp.getV0(), sideSp.getU1(), sideSp.getV1(),
+                    light, overlay, coreColor(currentMode, chargeRatio));
+        } else if (activeSkin == WandSkin.ALASTOR_WAND) {
+            this.alastorWandModel.setupProceduralAnimations(time, chargeRatio, currentMode);
+            this.alastorWandModel.renderWand(matrices,
+                    () -> vertexConsumers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)),
+                    () -> vertexConsumers.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE)),
                     light, overlay, coreColor(currentMode, chargeRatio));
         } else {
             this.model.setupProceduralAnimations(time, chargeRatio, currentMode);
@@ -309,6 +319,10 @@ public class GodWandItemRenderer {
                     frontSp.getU0(), frontSp.getV0(), frontSp.getU1(), frontSp.getV1(),
                     sideSp.getU0(), sideSp.getV0(), sideSp.getU1(), sideSp.getV1(),
                     light, noOverlay, 0xFF5CD8FF);
+        } else if (activeSkin == WandSkin.ALASTOR_WAND) {
+            this.alastorWandModel.setupProceduralAnimations(time, .6f, GodWandItem.MODE_SILENT_GATE);
+            this.alastorWandModel.renderWand(matrices, () -> buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)),
+                    () -> buffers.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE)), light, noOverlay, 0xFF5CD8FF);
         } else if (activeSkin == WandSkin.DEFAULT) {
             this.model.setupProceduralAnimations(time, .6f, GodWandItem.MODE_SILENT_GATE);
             this.model.renderWand(matrices, () -> buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)),

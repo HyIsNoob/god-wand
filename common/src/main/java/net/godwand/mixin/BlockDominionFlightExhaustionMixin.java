@@ -54,4 +54,15 @@ public abstract class BlockDominionFlightExhaustionMixin {
             ci.cancel();
         }
     }
+
+    @Inject(method = "updateSwimming", at = @At("HEAD"), cancellable = true)
+    private void godwand$suppressWingSwimming(CallbackInfo ci) {
+        boolean flying = (Object) this instanceof ServerPlayer sp
+                ? BlockDominionManager.isWingFlying(sp)
+                : ((Object) this instanceof Player p && BlockDominionManager.isClientWingFlying(p.getId()));
+        if (flying) {
+            ((Player) (Object) this).setSwimming(false);
+            ci.cancel();
+        }
+    }
 }

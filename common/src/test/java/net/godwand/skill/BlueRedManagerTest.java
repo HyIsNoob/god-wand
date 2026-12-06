@@ -335,6 +335,115 @@ class BlueRedManagerTest {
         assertEquals(1, sent.stream().filter(x -> x.kind() == BlueRedPayload.SHOT_END).findFirst().orElseThrow().state(), "called off");
     }
 
+    @Test void thePurpleShotEarlyReleaseAfterMergeFiresScaledShot() {
+        var p = player();
+        BlueRedManager.input(p, true);
+        BlueRedManager.beginRed(p);
+        int hold = BlueRedRules.SHOT_MERGE + 8;
+        ticks(hold);
+        BlueRedManager.releaseRed(p);
+        assertEquals(1, count(BlueRedPayload.SHOT_FIRE));
+        var fire = sent.stream().filter(x -> x.kind() == BlueRedPayload.SHOT_FIRE).findFirst().orElseThrow();
+        assertTrue(fire.state() > 40 && fire.state() < 100, "scaled early fire state: " + fire.state());
+        double expectedRange = BlueRedRules.shotRange(BlueRedRules.shotPower(hold));
+        ticks((int) Math.ceil(expectedRange / BlueRedRules.SHOT_SPEED) + 2);
+        assertEquals(1, count(BlueRedPayload.SHOT_END));
+        assertEquals(0, sent.stream().filter(x -> x.kind() == BlueRedPayload.SHOT_END).findFirst().orElseThrow().state());
+    }
+
+    @Test void hollowPurpleZeroCooldownDoesNotForceDelay() {
+        var cfg = net.godwand.config.GodWandConfig.SERVER;
+        int prevCooldown = cfg.purpleCooldownTicks;
+        try {
+            cfg.purpleCooldownTicks = 0;
+            var p = player();
+            BlueRedManager.input(p, true);
+            BlueRedManager.beginRed(p);
+            ticks(BlueRedRules.SHOT_MERGE + 2);
+            BlueRedManager.releaseRed(p);
+            assertEquals(1, count(BlueRedPayload.SHOT_FIRE));
+            cooldowns.verify(() -> SkillCooldowns.start(p, GodWandItem.MODE_BLUE_RED, 0));
+            cooldowns.verify(() -> SkillCooldowns.start(p, SkillCooldownState.RED_SLOT, 0));
+        } finally {
+            cfg.purpleCooldownTicks = prevCooldown;
+        }
+    }
+
+    @Test void purpleShotRespectsTerrainGuards() {
+        var cfg = net.godwand.config.GodWandConfig.SERVER;
+        when(lastChunk.getBlockState(any(net.minecraft.core.BlockPos.class))).thenReturn(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        int[] writes = {0};
+        when(world.setBlock(any(net.minecraft.core.BlockPos.class), any(net.minecraft.world.level.block.state.BlockState.class), anyInt()))
+                .thenAnswer(i -> { writes[0]++; return true; });
+        when(world.getMinBuildHeight()).thenReturn(-64);
+        when(world.getMaxBuildHeight()).thenReturn(320);
+        try (var displacement = mockStatic(net.godwand.spatial.SpatialDisplacementManager.class)) {
+            displacement.when(() -> net.godwand.spatial.SpatialDisplacementManager.canDisplace(any(), any(), any())).thenReturn(true);
+
+            cfg.terrainDamage = true;
+            cfg.purpleTerrainDamage = false;
+            var p1 = player();
+            BlueRedManager.input(p1, true);
+            BlueRedManager.beginRed(p1);
+            ticks(BlueRedRules.SHOT_MERGE + 2);
+            BlueRedManager.releaseRed(p1);
+            ticks(3);
+            assertEquals(0, writes[0], "zero writes when purpleTerrainDamage=false");
+
+            cfg.terrainDamage = false;
+            cfg.purpleTerrainDamage = true;
+            var p2 = player();
+            BlueRedManager.input(p2, true);
+            BlueRedManager.beginRed(p2);
+            ticks(BlueRedRules.SHOT_MERGE + 2);
+            BlueRedManager.releaseRed(p2);
+            ticks(3);
+            assertEquals(0, writes[0], "zero writes when terrainDamage=false");
+
+            cfg.terrainDamage = true;
+            cfg.purpleTerrainDamage = true;
+            var p3 = player();
+            BlueRedManager.input(p3, true);
+            BlueRedManager.beginRed(p3);
+            ticks(BlueRedRules.SHOT_MERGE + 2);
+            BlueRedManager.releaseRed(p3);
+            ticks(3);
+            assertTrue(writes[0] > 0, "carves tunnel when both terrainDamage and purpleTerrainDamage are true");
+        } finally {
+            cfg.terrainDamage = true;
+            cfg.purpleTerrainDamage = false;
+        }
+    }
+
+    @Test void purpleShotHurtsEndCrystal() {
+        var crystal = mock(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class);
+        when(crystal.isAlive()).thenReturn(true);
+        when(crystal.position()).thenReturn(new Vec3(0, 64.5, 8));
+        when(crystal.getBbWidth()).thenReturn(2.0f);
+        when(crystal.getBbHeight()).thenReturn(2.0f);
+        when(crystal.getDeltaMovement()).thenReturn(Vec3.ZERO);
+        when(crystal.getUUID()).thenReturn(UUID.randomUUID());
+        nearby.add(crystal);
+
+        var p = player();
+        BlueRedManager.input(p, true);
+        BlueRedManager.beginRed(p);
+        ticks(BlueRedRules.SHOT_MERGE);
+        BlueRedManager.releaseRed(p);
+        ticks(5);
+        assertTrue(hurt.contains(crystal), "Hollow Purple shot must hurt EndCrystal entities");
+    }
+
+    @Test void purpleCutsceneReleaseUnlocksMovementButKeepsInvulnerability() {
+        var pair = purple();
+        assertTrue(BlueRedManager.movementLocked(pair[0]));
+        assertTrue(BlueRedManager.invulnerable(pair[0]));
+        assertTrue(BlueRedManager.releaseCutscene(pair[0]));
+        assertFalse(BlueRedManager.movementLocked(pair[0]), "movement unlocks immediately on cutscene release");
+        assertTrue(BlueRedManager.invulnerable(pair[0]), "invulnerability remains active during blast");
+        assertTrue(BlueRedManager.movementLocked(pair[1]), "other participant remains locked until they release");
+    }
+
     @Test void redFirstThenBlueAlsoGathersTheShot() {
         var p = player();
         assertTrue(BlueRedManager.beginRed(p));

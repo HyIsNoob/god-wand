@@ -113,9 +113,6 @@ public class GodWandForgeClientMod {
             if(net.godwand.client.SwordRainCinematic.hidesHand())event.setCanceled(true);  // its WAIT and aftermath too, as the mixin does on the other loaders
         }
 
-        private static final org.joml.Matrix4f LEVEL_POSE = new org.joml.Matrix4f();
-        private static final org.joml.Matrix3f LEVEL_NORMAL = new org.joml.Matrix3f();
-
         @SubscribeEvent
         public static void onRenderLevelStage(RenderLevelStageEvent event) {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
@@ -135,9 +132,12 @@ public class GodWandForgeClientMod {
                         new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()),
                         new org.joml.Matrix4f(event.getProjectionMatrix()),
                         camera, tickDelta);
+                if (!net.godwand.client.BlueRedRenderer.shaderPackDeferred()) {
+                    org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_DEPTH_TEST);
+                    org.lwjgl.opengl.GL11.glDepthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
+                    net.godwand.client.BlueRedRenderer.render(matrices, camera, tickDelta);
+                }
                 net.godwand.client.AtomicPostFx.capture(matrices.last().pose(), event.getProjectionMatrix(), tickDelta);
-                LEVEL_POSE.set(matrices.last().pose());
-                LEVEL_NORMAL.set(matrices.last().normal());
                 CannonPressureRenderer.render(matrices, camera, tickDelta);
                 DrillWindRenderer.render(matrices, camera, tickDelta);
                 ImpactDebrisRenderer.render(matrices, camera, tickDelta);
@@ -149,13 +149,6 @@ public class GodWandForgeClientMod {
                 GodWandPostFxManager.onWorldRender(matrices.last().pose(), event.getProjectionMatrix(), tickDelta);
             } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
                 if (!net.godwand.client.BlueRedRenderer.shaderPackDeferred()) {
-                    // Last in the level, as Fabric's LAST: after the clouds (drawn earlier they painted over the orbs, which write no depth).
-                    // Not AFTER_WEATHER: Forge fires it with the camera already on the model-view stack, so the orbs were turned twice (owner, 2026-11-21).
-                    // Forge 1.20.1 hands AFTER_LEVEL the projection stack, not the camera's: draw with the level pose kept above.
-                    PoseStack level = new PoseStack();
-                    level.last().pose().set(LEVEL_POSE);
-                    level.last().normal().set(LEVEL_NORMAL);
-                    net.godwand.client.BlueRedRenderer.render(level, event.getCamera(), event.getPartialTick());
                     net.godwand.client.BlueRedRenderer.renderOverlay();
                 }
             }
@@ -200,6 +193,7 @@ public class GodWandForgeClientMod {
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.BlockDominionInput.reset();
+            net.godwand.client.ClientServerConfig.reset();
             net.godwand.client.BlockDominionRenderer.reset();
             net.godwand.client.PurpleCinematic.reset();
             DrillWindRenderer.reset();

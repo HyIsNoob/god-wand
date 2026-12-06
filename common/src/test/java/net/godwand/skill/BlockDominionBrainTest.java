@@ -278,4 +278,23 @@ class BlockDominionBrainTest {
         return (Math.abs(p.axisX().dot(dir)) * p.scale().x + Math.abs(p.axisY().dot(dir)) * p.scale().y
                 + Math.abs(p.axisZ().dot(dir)) * p.scale().z) * 0.5;
     }
+
+    @Test
+    void shieldPlateOuterPerimeterClearsPlayerEyeOriginFromAllThreatAngles() {
+        Vec3 eyeOffsetFromChest = new Vec3(0, 0.37, 0);
+        Vec3[] threats = {
+                new Vec3(0, 0, 1),
+                new Vec3(0, 1, 0),
+                new Vec3(0, -1, 0),
+                new Vec3(0, 0.6, 0.8).normalize()
+        };
+        for (Vec3 threat : threats) {
+            for (int i = 0; i < 48; i++) {
+                Vec3 off = BlockDominionBrain.shieldPlateOffset(i, 48, threat, 1.72, 10.0);
+                double distFromEye = off.distanceTo(eyeOffsetFromChest);
+                assertTrue(distFromEye >= 1.05,
+                        "Shield block " + i + " too close to eye for threat " + threat + ": dist=" + distFromEye);
+            }
+        }
+    }
 }

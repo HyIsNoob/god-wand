@@ -13,6 +13,7 @@ import java.util.List;
 
 public final class GodWandConfig {
     private static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Gson COMPACT_JSON = new Gson();
     public static Client CLIENT = new Client();
     public static Server SERVER = new Server();
 
@@ -39,6 +40,10 @@ public final class GodWandConfig {
         public boolean dominionGuide = true;
         /** Idle midair flight stance: ON = Hover Perch (platform + furled wings), OFF = full-size active wingbeats. */
         public boolean dominionWingPerch = true;
+        /** Wings Auto-Defense: when OFF, Block Wings stay intact while flying instead of breaking off to parry/intercept (ground orbiting blocks still auto-defend). */
+        public boolean dominionAutoDefense = true;
+        /** Cutscene Wings: when ON, active Block Wings stay spread behind you during skill cutscenes (Atomic, Fuga, Silent Gate, Sword Rain, Hollow Nuke). */
+        public boolean dominionCutsceneWings = false;
         /** The bare hand in first person for Purple and Fuga (off: the wand, as for the other skills). */
         public boolean bareHand = true;
         /** A fully charged Red throws its shooter back. */
@@ -345,6 +350,40 @@ public final class GodWandConfig {
 
     public static void saveServer(Path directory) {
         write(directory.resolve("godwand-server.json"), SERVER);
+    }
+
+    /** Serializes the active server config into compact JSON for live client-server synchronization. */
+    public static String serializeServerForSync() {
+        return serializeServerForSync(SERVER);
+    }
+
+    /** Serializes {@code source} into compact JSON for live client-server synchronization. */
+    public static String serializeServerForSync(Server source) {
+        Server target = source != null ? source : new Server();
+        target.validate();
+        return COMPACT_JSON.toJson(target);
+    }
+
+    /** Parses a server config JSON payload into a validated {@link Server} instance, or returns {@code null} if invalid. */
+    public static Server parseServerFromSync(String json) {
+        if (json == null || json.isBlank()) return null;
+        try {
+            var object = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
+            Server parsed = COMPACT_JSON.fromJson(object, Server.class);
+            if (parsed == null) return null;
+            parsed.cooldownDefaultsVersion = 3;
+            parsed.validate();
+            return parsed;
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    /** Returns an independent deep copy of {@code source} suitable for editing in the config GUI. */
+    public static Server copyServer(Server source) {
+        if (source == null) return new Server();
+        Server copy = parseServerFromSync(COMPACT_JSON.toJson(source));
+        return copy != null ? copy : new Server();
     }
 
     static boolean upgradeCooldownDefaults(com.google.gson.JsonObject object) {

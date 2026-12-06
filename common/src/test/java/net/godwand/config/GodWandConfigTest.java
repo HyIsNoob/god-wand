@@ -314,4 +314,23 @@ class GodWandConfigTest {
         server.validate();
         assertEquals(72000, server.blockDominionWingMaxTicks);
     }
+
+    @Test
+    void cutsceneWingsClientConfigDefaultsMigratesAndPersists() throws Exception {
+        var def = new GodWandConfig.Client();
+        assertFalse(def.dominionCutsceneWings);
+
+        Path file = directory.resolve("client.json");
+        Files.writeString(file, "{\"dominionWingPerch\":false}");
+        var migrated = GodWandConfig.read(file, GodWandConfig.Client.class, new GodWandConfig.Client());
+        assertFalse(migrated.dominionCutsceneWings);
+        assertFalse(migrated.dominionWingPerch);
+        var saved = com.google.gson.JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+        assertTrue(saved.has("dominionCutsceneWings"));
+        assertFalse(saved.get("dominionCutsceneWings").getAsBoolean());
+
+        Files.writeString(file, "{\"dominionCutsceneWings\":true}");
+        var enabled = GodWandConfig.read(file, GodWandConfig.Client.class, new GodWandConfig.Client());
+        assertTrue(enabled.dominionCutsceneWings);
+    }
 }

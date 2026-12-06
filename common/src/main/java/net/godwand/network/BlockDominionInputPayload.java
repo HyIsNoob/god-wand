@@ -21,12 +21,28 @@ public record BlockDominionInputPayload(int action, BlockPos targetPos) implemen
     public static final int ACTION_CAGE_ENTITY = 7;
     public static final int ACTION_TOGGLE_PILLAR = 8;
     public static final int ACTION_PILLAR_JUMP = 9;
+    public static final int ACTION_SET_AUTO_DEFENSE = 10;
+    public static final int ACTION_RELEASE_CUTSCENE = 11;
 
     public BlockDominionInputPayload {
-        if (action < ACTION_CYCLE_MODE || action > ACTION_PILLAR_JUMP) {
+        if (action < ACTION_CYCLE_MODE || action > ACTION_RELEASE_CUTSCENE) {
             throw new IllegalArgumentException("Invalid Block Dominion input action: " + action);
         }
         if (targetPos == null) targetPos = BlockPos.ZERO;
+    }
+
+    /** Notifies the server that the player skipped/exited a skill cutscene early so flight & movement unlock immediately. */
+    public static BlockDominionInputPayload releaseCutscene() {
+        return new BlockDominionInputPayload(ACTION_RELEASE_CUTSCENE, BlockPos.ZERO);
+    }
+
+    /** Syncs the player's Block Wings Auto-Defense preference to the server. */
+    public static BlockDominionInputPayload setAutoDefense(boolean enabled) {
+        return new BlockDominionInputPayload(ACTION_SET_AUTO_DEFENSE, new BlockPos(enabled ? 1 : 0, 0, 0));
+    }
+
+    public boolean autoDefenseEnabled() {
+        return targetPos.getX() != 0;
     }
 
     /** Sends Monolith Cage lock request targeting living entity {@code entityId}. */

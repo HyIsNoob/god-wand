@@ -349,4 +349,93 @@ class BlockDominionRulesTest {
         assertTrue(hoverRight.z > 0.05 && Math.abs(hoverRight.x) < 0.05,
                 "Hover dive strafe respects player yaw with zero backward drift: " + hoverRight);
     }
+
+    @Test
+    void autoDefenseToggleGatesAbsorptionAndMeteorScatterScalesByTier() {
+        assertTrue(BlockDominionRules.isAutoDefenseActive(false, false), "Walking on foot still auto-defends when Wings Auto-Defense is OFF");
+        assertTrue(BlockDominionRules.isAutoDefenseActive(false, true));
+        assertTrue(BlockDominionRules.isAutoDefenseActive(true, true));
+        assertFalse(BlockDominionRules.isAutoDefenseActive(true, false), "Flying on Block Wings respects Wings Auto-Defense OFF");
+
+        assertEquals(BlockDominionRules.AbsorbResult.CONSUME_RESERVE,
+                BlockDominionRules.decideAbsorb(BlockDominionRules.Mode.MANUAL, 10, false, false, false, false, false,
+                        BlockDominionRules.isAutoDefenseActive(false, false)));
+        assertEquals(BlockDominionRules.AbsorbResult.NONE,
+                BlockDominionRules.decideAbsorb(BlockDominionRules.Mode.MANUAL, 10, false, false, false, false, false,
+                        BlockDominionRules.isAutoDefenseActive(true, false)));
+        assertEquals(BlockDominionRules.AbsorbResult.CONSUME_RESERVE,
+                BlockDominionRules.decideAbsorb(BlockDominionRules.Mode.MANUAL, 10, false, false, false, false, false, true));
+        assertEquals(BlockDominionRules.AbsorbResult.NONE,
+                BlockDominionRules.decideAbsorb(BlockDominionRules.Mode.MANUAL, 10, false, false, false, false, false, false));
+        assertEquals(BlockDominionRules.AbsorbResult.NONE,
+                BlockDominionRules.decideAbsorb(BlockDominionRules.Mode.AUTO, 0, true, false, false, false, false, false));
+        // Own-block & post-parry i-frames stay active even when auto-defense is off
+        assertEquals(BlockDominionRules.AbsorbResult.FREE_INVULN,
+                BlockDominionRules.decideAbsorb(BlockDominionRules.Mode.MANUAL, 10, false, false, false, true, false, false));
+
+        assertEquals(0, BlockDominionRules.meteorScatterCount(1, 0));
+        assertEquals(0, BlockDominionRules.meteorScatterCount(0, 12));
+        assertEquals(5, BlockDominionRules.meteorScatterCount(1, 16));
+        assertEquals(10, BlockDominionRules.meteorScatterCount(2, 24));
+        assertEquals(16, BlockDominionRules.meteorScatterCount(3, 48));
+        assertEquals(7, BlockDominionRules.meteorScatterCount(3, 7));
+    }
+
+    @Test
+    void steepMeteorDiveReachesHigherMaxSpeedAndExitsPromptlyWhenDecelerating() {
+        Vec3 down = new Vec3(0.0, -1.0, 0.0);
+
+        Vec3 hoverBoostDive = Vec3.ZERO;
+        for (int t = 0; t < 24; t++) {
+            hoverBoostDive = BlockDominionRules.stepFlightVelocity(hoverBoostDive, down, 1, 0, 0, true, 48);
+        }
+        assertTrue(hoverBoostDive.length() > BlockDominionRules.FLIGHT_BOOST_SPEED + 0.25,
+                "Boosted steep Hover dive should accelerate slightly faster than old boost speed: " + hoverBoostDive.length());
+        assertEquals(BlockDominionRules.FLIGHT_DIVE_MAX_SPEED, hoverBoostDive.length(), 0.05);
+
+        Vec3 hoverCruiseDive = Vec3.ZERO;
+        for (int t = 0; t < 24; t++) {
+            hoverCruiseDive = BlockDominionRules.stepFlightVelocity(hoverCruiseDive, down, 1, 0, 0, false, 48);
+        }
+        assertTrue(hoverCruiseDive.length() > BlockDominionRules.FLIGHT_CRUISE_SPEED + 0.35,
+                "Unboosted steep Hover dive should accelerate slightly faster than old cruise speed: " + hoverCruiseDive.length());
+        assertEquals(BlockDominionRules.FLIGHT_DIVE_CRUISE_SPEED, hoverCruiseDive.length(), 0.05);
+
+        Vec3 glideBoostDive = new Vec3(0.0, -BlockDominionRules.GLIDE_MIN_SPEED, 0.0);
+        for (int t = 0; t < 24; t++) {
+            glideBoostDive = BlockDominionRules.stepGlideVelocity(glideBoostDive, down, 0, true, 48);
+        }
+        assertTrue(glideBoostDive.length() > 2.95,
+                "Boosted steep Glide dive should accelerate past 2.95 b/t: " + glideBoostDive.length());
+        assertEquals(BlockDominionRules.GLIDE_DIVE_MAX_SPEED, glideBoostDive.length(), 0.05);
+
+        // Releasing movement keys after a full Tier 3 dive decelerates & steps down tiers immediately instead of lingering
+        int diveTicks = BlockDominionRules.METEOR_DIVE_MAX_TICKS;
+        Vec3 brakeVel = hoverBoostDive;
+        int prevTier = BlockDominionRules.meteorDiveTier(diveTicks, 70.0, 48, -brakeVel.y);
+        assertEquals(3, prevTier);
+        boolean sawStepDown = false;
+        int ticksToExit = -1;
+        for (int t = 1; t <= 12; t++) {
+            brakeVel = BlockDominionRules.stepFlightVelocity(brakeVel, down, 0, 0, 0, false, 48);
+            boolean stillDiving = BlockDominionRules.isSteepMeteorDive(down, brakeVel, false);
+            diveTicks = BlockDominionRules.stepMeteorDiveTicks(diveTicks, stillDiving, brakeVel);
+            int tier = BlockDominionRules.meteorDiveTier(diveTicks, 70.0, 48, -brakeVel.y);
+            assertTrue(tier <= prevTier, "Meteor tier must not jump upward while decelerating");
+            if (tier < 3 && tier > 0) sawStepDown = true;
+            prevTier = tier;
+            if (diveTicks == 0 && tier == 0 && ticksToExit < 0) {
+                ticksToExit = t;
+            }
+        }
+        assertTrue(sawStepDown, "Decelerating from Tier 3 steps down smoothly before exiting");
+        assertTrue(ticksToExit > 0 && ticksToExit <= 10,
+                "Meteor dive must exit within 10 ticks of releasing keys (exited at tick " + ticksToExit + ")");
+
+        // Stationary or slow hovering downward speed never stays stuck in Meteor Dive
+        assertEquals(0, BlockDominionRules.stepMeteorDiveTicks(30, false, Vec3.ZERO));
+        assertEquals(0, BlockDominionRules.stepMeteorDiveTicks(30, false, new Vec3(0.0, -0.3, 0.0)));
+        assertEquals(0, BlockDominionRules.meteorDiveTier(40, 70.0, 48, 0.0));
+        assertEquals(0, BlockDominionRules.meteorDiveTier(40, 70.0, 48, 0.3));
+    }
 }
