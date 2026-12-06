@@ -51,6 +51,7 @@ public final class IceDomainRenderer {
         return !IceDomainCinematic.casts().isEmpty()
                 || !IceDomainCinematic.dives().isEmpty()
                 || !IceDomainCinematic.slashes().isEmpty()
+                || !IceDomainCinematic.bareAuras(0).isEmpty()
                 || !IceDomainCinematic.frozenVisuals().isEmpty()
                 || !IceDomainCinematic.shatters().isEmpty();
     }
@@ -140,6 +141,10 @@ public final class IceDomainRenderer {
             ctx.nearMax = 3.5;
             for (var s : shells) IceDomainDraw.emitShell(ctx, s, now);
             for (var sh : shatters) IceDomainDraw.emitShatter(ctx, sh);
+            // the moves made without a domain (iceMovesWithoutDomain)
+            for (var dive : IceDomainCinematic.dives()) IceDomainDraw.emitDive(ctx, dive, now - dive.startedAt(), ground);
+            for (var sl : IceDomainCinematic.slashes()) IceDomainDraw.emitSlash(ctx, sl, now - sl.startedAt(), ground);
+            bareAuras(ctx, level, partial, now, ground);
             rec.quads[rec.cur] = ctx.quads;
             totalQuads = rec.quads[0] + rec.quads[1];
         } else {
@@ -188,6 +193,7 @@ public final class IceDomainRenderer {
                 if (i == 0) for (var sl : IceDomainCinematic.slashes()) IceDomainDraw.emitSlash(ctx, sl, now - sl.startedAt(), ground);
                 double[] aura = IceDomainCinematic.aura(c.casterId(), now);
                 if (aura != null && casterPos != null) IceDomainDraw.emitFrostAura(ctx, casterPos, aura[0], aura[1], ground);
+                if (i == 0) bareAuras(ctx, level, partial, now, ground);
                 totalQuads += rec.quads[0] + rec.quads[1];
             }
         }
@@ -458,6 +464,14 @@ public final class IceDomainRenderer {
             }
         }
         return gy;
+    }
+
+    private static void bareAuras(GateDraw.Ctx ctx, net.minecraft.client.multiplayer.ClientLevel level, float partial, double now, IceDomainDraw.Ground ground) {
+        for (int id : IceDomainCinematic.bareAuras(now)) {
+            Entity e = level.getEntity(id);
+            double[] aura = IceDomainCinematic.aura(id, now);
+            if (e != null && aura != null) IceDomainDraw.emitFrostAura(ctx, e.getPosition(partial), aura[0], aura[1], ground);
+        }
     }
 
     private static boolean treeTop(net.minecraft.world.level.block.state.BlockState s) {

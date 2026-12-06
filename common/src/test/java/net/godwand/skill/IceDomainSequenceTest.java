@@ -21,7 +21,7 @@ class IceDomainSequenceTest {
         assertEquals(5, IceDomainSequence.shot(IceDomainSequence.WAVE_START));
         assertEquals(6, IceDomainSequence.shot(270));
         assertEquals(7, IceDomainSequence.shot(310));
-        assertEquals(8, IceDomainSequence.shot(IceDomainSequence.WAVE_END + 10));
+        assertEquals(7, IceDomainSequence.shot(IceDomainSequence.WAVE_END + 10));   // the run along the spread outlasts the wave
         assertEquals(8, IceDomainSequence.shot(380));
         assertEquals(9, IceDomainSequence.shot(410));
         assertEquals(9, IceDomainSequence.shot(600));
@@ -139,23 +139,12 @@ class IceDomainSequenceTest {
     }
 
     @Test
-    void slashRunsOutFastAcrossItsArcAndItsIceLeansAlongTheSweep() {
+    void slashRunsOutFastAcrossItsArcInABundleOfLines() {
         assertEquals(0.0, IceDomainSequence.slashFront(IceDomainSequence.SLASH_CUT), 1e-9);
         assertEquals(IceDomainSequence.SLASH_LENGTH, IceDomainSequence.slashFront(IceDomainSequence.SLASH_CUT + IceDomainSequence.SLASH_RUN), 1e-9);
         double half = IceDomainSequence.slashFront(IceDomainSequence.SLASH_CUT + IceDomainSequence.SLASH_RUN / 2.0);
         assertTrue(half > IceDomainSequence.SLASH_LENGTH * 0.5, "eases out: " + half);
-        var sheets = IceDomainSequence.slashSheets(10.5, -3.5, 0.6, 0.8);
-        assertTrue(sheets.size() > 40 && sheets.size() < 110, "a wall, not a few, not a forest: " + sheets.size());
-        double last = 0;
-        for (var p : sheets) {
-            double along = p.dx() * 0.6 + p.dz() * 0.8, right = p.dx() * -0.8 + p.dz() * 0.6, th = Math.atan2(right, along);
-            assertTrue(p.dist() >= last, "nearest first");
-            last = p.dist();
-            assertTrue(p.dist() < IceDomainSequence.SLASH_LENGTH && Math.abs(th) < IceDomainSequence.SLASH_ARC + 0.1, "inside the arc: " + th);
-            // the sweep runs left to right: the arc's tangent toward the right is (cos th) right - (sin th) fw
-            double sweep = -(p.dirX() * (0.6 * Math.sin(th) + 0.8 * Math.cos(th)) + p.dirZ() * (0.8 * Math.sin(th) - 0.6 * Math.cos(th)));
-            assertTrue(p.dirY() > 0.4 && sweep > 0.3, "leaning up and along the sweep: " + sweep);
-        }
-        assertEquals(sheets, IceDomainSequence.slashSheets(10.5, -3.5, 0.6, 0.8), "server and client lay out the same wall");
+        for (int i = 1; i < IceDomainSequence.SLASH_LINES.length; i++)
+            assertTrue(IceDomainSequence.SLASH_LINES[i] - IceDomainSequence.SLASH_LINES[i - 1] >= 2.0, "the lines' slits do not run into each other");
     }
 }

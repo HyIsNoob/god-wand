@@ -516,8 +516,8 @@ public final class IceFrost {
     }
 
     /**
-     * The world slash cutting through the ground (owner, 2026-12-06: "phá hủy lên địa hình"): a slit two blocks high is carved at the cut's
-     * height ({@link IceDomainSequence#slashHeight}) through whatever stands in the ring from {@code from} to {@code to} blocks out across
+     * The world slash cutting through the ground (owner, 2026-12-06: "phá hủy lên địa hình"): a slit two blocks high is carved at each of
+     * the cut's lines ({@link IceDomainSequence#slashHeight} + SLASH_LINES) through whatever stands in the ring from {@code from} to {@code to} blocks out across
      * the arc, so hills, trees and walls it passes through are sliced clean, the top left hanging over the gap. Some of the cut blocks
      * break with their dust (capped per call). Terrain damage only. Returns how many blocks were cut.
      */
@@ -536,8 +536,8 @@ public final class IceFrost {
                 if (Math.abs(th) > arc) continue;
                 int x = cx + dx, z = cz + dz;
                 if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) continue;
-                int y1 = (int) Math.floor(o.y + IceDomainSequence.slashHeight(r));
-                for (int y = y1 - 1; y <= y1; y++) {
+                for (double line : IceDomainSequence.SLASH_LINES)
+                for (int y1 = (int) Math.floor(o.y + IceDomainSequence.slashHeight(r) + line), y = y1 - 1; y <= y1; y++) {
                     p.set(x, y, z);
                     if (!level.isInWorldBounds(p) || SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
                     BlockState cur = level.getBlockState(p);

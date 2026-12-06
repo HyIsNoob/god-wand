@@ -181,8 +181,8 @@ class GodWandConfigTest {
         assertTrue(text.indexOf("earthDrillCooldownTicks") < text.indexOf("earthDrillTerrainDamage") && text.indexOf("earthDrillBlockLift") < text.indexOf("stoneCannonCooldownTicks"), "one skill's settings together");
         assertTrue(text.contains("\n\n  \"gateCooldownTicks\""), "a blank line before each skill");
         long lines = text.lines().count();
-        // 1.6.0 adds Purple and the safety switches; 1.7.0 adds Block Dominion.
-        assertTrue(lines < 125, "short: " + lines + " lines");
+        // 1.6.0 adds Purple and the safety switches; 1.7.0 adds Block Dominion; 1.9.0 the Ice Domain.
+        assertTrue(lines < 130, "short: " + lines + " lines");
         // A second load finds nothing to change.
         GodWandConfig.read(file, GodWandConfig.Server.class, new GodWandConfig.Server());
         assertEquals(text, Files.readString(file));

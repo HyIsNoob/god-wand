@@ -149,12 +149,18 @@ public final class IceDomainManager {
         long slashReadyAt;
         final List<Slash> slashes = new ArrayList<>();
         boolean cutsceneDoneNotified;
+        /** A bare task for the moves without a domain (iceMovesWithoutDomain): no cutscene, no ground, no bounds; it lasts while a move
+         *  runs or a cooldown is counting down. */
+        final boolean free;
 
-        Task(ServerPlayer player) {
+        Task(ServerPlayer player) { this(player, false); }
+
+        Task(ServerPlayer player, boolean free) {
+            this.free = free;
             var cfg = GodWandConfig.SERVER;
             this.caster = player;
             this.world = player.serverLevel();
-            this.started = world.getGameTime();
+            this.started = world.getGameTime() - (free ? IceDomainSequence.CUTSCENE_TICKS : 0);
             this.castSite = player.position();
             this.radiusBlocks = cfg.iceDomainRadiusBlocks;
             this.spikes = IceDomainSequence.spikes(Mth.floor(castSite.x), Mth.floor(castSite.z), radiusBlocks);
@@ -174,18 +180,43 @@ public final class IceDomainManager {
     /** A dragon dive on its way: where it strikes and when. */
     private record Dive(Vec3 target, long hitAt) {}
 
-    /** A world slash running: where it starts, its heading, when it began, its sheets (in order along the cut) and how far it has got. */
+    /** A world slash running: where it starts, its heading, when it began and how far it has got. */
     private static final class Slash {
-        final Vec3 origin; final double fx, fz; final long start; final List<IceDomainSequence.Spike> sheets;
-        int sheetsPlaced; double reached;
+        final Vec3 origin; final double fx, fz; final long start;
+        double reached;
         final java.util.Set<Integer> struck = new java.util.HashSet<>();
         Slash(Vec3 origin, double fx, double fz, long start) {
             this.origin = origin; this.fx = fx; this.fz = fz; this.start = start;
-            this.sheets = IceDomainSequence.slashSheets(origin.x, origin.z, fx, fz);
         }
     }
 
     private static final Map<UUID, Task> TASKS = new LinkedHashMap<>();
+    private static final Map<UUID, Task> FREE = new LinkedHashMap<>();
+
+    /**
+     * The task a move is made in: the caster's own domain when it is up, past its cutscene and they stand in it; otherwise, with
+     * iceMovesWithoutDomain, a bare one (owner, 2026-12-06: all three moves usable without the domain). Null when no move can be made.
+     */
+    private static Task moveTask(ServerPlayer player) {
+        if (player == null || !holding(player)) return null;
+        Task task = TASKS.get(player.getUUID());
+        long now = player.serverLevel().getGameTime();
+        if (task != null && !invalid(task)) {
+            if (task.inCutscene(now)) return null;
+            if (inside(task, player.position()) || !GodWandConfig.SERVER.iceMovesWithoutDomain) return task;
+        }
+        if (!GodWandConfig.SERVER.iceMovesWithoutDomain || player.isSpectator() || GodWandConfig.SERVER.skillDisabled(GodWandItem.MODE_ICE_DOMAIN)
+                || !GodWandConfig.SERVER.isDimensionAllowed(player.serverLevel().dimension().location().toString())) return null;
+        Task free = FREE.get(player.getUUID());
+        if (free == null || free.world != player.serverLevel()) FREE.put(player.getUUID(), free = new Task(player, true));
+        return free;
+    }
+
+    /** True while a bare task still has something going: a move running, or a cooldown counting down. */
+    private static boolean busy(Task t, long now) {
+        return t.auraSince >= 0 || !t.slashes.isEmpty() || !t.dives.isEmpty() || !t.spikesGrowing.isEmpty()
+                || now < t.diveReadyAt || now < t.slashReadyAt || now < t.auraReadyAt;
+    }
     private static final FreezeBook BOOK = new FreezeBook();
     /** Entities whose freeze expired while their chunk was unloaded: restore NoAI if they load again. */
     private static final Map<UUID, Boolean> PENDING_UNFREEZE = new LinkedHashMap<>();
@@ -231,14 +262,13 @@ public final class IceDomainManager {
      * a dragon of ice forms in the sky behind you and dives onto where you aim. It breaks no block; it hurts and freezes what it lands on.
      */
     public static boolean onLeftClick(ServerPlayer player) {
-        Task task = player == null ? null : TASKS.get(player.getUUID());
-        if (task == null || invalid(task) || !holding(player)) return false;
+        Task task = moveTask(player);
+        if (task == null) return false;
         long now = task.world.getGameTime();
-        if (task.inCutscene(now)) return false;
         // The world slash: sneak + left click (owner, 2026-12-06: it should not need the aura), or left click while the aura is held.
         if (task.auraSince >= 0 || player.isShiftKeyDown()) return inside(task, player.position()) && slash(task, player, now);
         if (now < task.diveReadyAt) return false;
-        if (Math.hypot(player.getX() - task.castSite.x, player.getZ() - task.castSite.z) > task.radiusBlocks) return false;
+        if (!inside(task, player.position())) return false;
         Vec3 eye = player.getEyePosition(), look = player.getViewVector(1f);
         var hit = task.world.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(look.scale(IceDomainSequence.DIVE_REACH)),
                 net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, player));
@@ -301,11 +331,6 @@ public final class IceDomainManager {
             broadcastFrozen(task, newlyFrozen);
             IceFrost.slit(task.world, sl.origin, sl.fx, sl.fz, from, to);
         }
-        while (sl.sheetsPlaced < sl.sheets.size() && sl.sheets.get(sl.sheetsPlaced).dist() <= front) {
-            var p = sl.sheets.get(sl.sheetsPlaced++);
-            Vec3 foot = IceFrost.spikeFoot(task.world, sl.origin, p);
-            if (foot != null) task.spikesGrowing.add(new GrowingSpike(foot, p, age));
-        }
         return t > IceDomainSequence.SLASH_CUT + IceDomainSequence.SLASH_RUN + 2;
     }
 
@@ -323,15 +348,15 @@ public final class IceDomainManager {
         }
         broadcastFrozen(task, newlyFrozen);
         // (owner, 2026-12-04) A real crater, about ten blocks deep, ice at its floor; only with terrain damage on.
-        IceFrost.crater(task.world, dive.target(), r * 0.9, 10);
+        IceFrost.crater(task.world, dive.target(), r * 1.5, 14);   // (owner, 2026-12-06: more destruction)
         sender.send(task.world, dive.target(), new CinematicFxPayload(CinematicFxPayload.EVENT_TRAUMA_SHAKE,
                 dive.target().x, dive.target().y, dive.target().z, 0.85f, 18));
     }
 
-    /** True when the player has a domain up (right click then holds the frost aura instead of casting). */
+    /** True when right click holds the frost aura instead of casting: the player has a domain up, or the moves work without one. */
     public static boolean hasDomain(ServerPlayer player) {
         Task task = player == null ? null : TASKS.get(player.getUUID());
-        return task != null && !invalid(task);
+        return task != null && !invalid(task) || GodWandConfig.SERVER.iceMovesWithoutDomain;
     }
 
     /**
@@ -339,10 +364,10 @@ public final class IceDomainManager {
      * for as long as it is held - within iceAuraRadius everything is struck, pushed back and, after three pulses, frozen.
      */
     public static boolean beginAura(ServerPlayer player) {
-        Task task = player == null ? null : TASKS.get(player.getUUID());
-        if (task == null || invalid(task) || !holding(player) || task.auraSince >= 0) return false;
+        Task task = moveTask(player);
+        if (task == null || task.auraSince >= 0) return false;
         long now = task.world.getGameTime();
-        if (task.inCutscene(now) || now < task.auraReadyAt || !inside(task, player.position())) return false;
+        if (now < task.auraReadyAt || !inside(task, player.position())) return false;
         task.auraSince = now;
         broadcast(task, IceDomainPayload.AURA, player.position(), new int[]{1});
         return true;
@@ -352,6 +377,8 @@ public final class IceDomainManager {
     public static void releaseAura(ServerPlayer player) {
         Task task = player == null ? null : TASKS.get(player.getUUID());
         if (task != null) stopAura(task);
+        Task free = player == null ? null : FREE.get(player.getUUID());
+        if (free != null) stopAura(free);
     }
 
     private static void stopAura(Task task) {
@@ -363,7 +390,7 @@ public final class IceDomainManager {
     }
 
     private static boolean inside(Task task, Vec3 p) {
-        return Math.hypot(p.x - task.castSite.x, p.z - task.castSite.z) <= task.radiusBlocks;
+        return task.free || Math.hypot(p.x - task.castSite.x, p.z - task.castSite.z) <= task.radiusBlocks;
     }
 
     /** One pulse of the frost aura, five a second: strike and push back what stands in it; what has taken three pulses freezes. */
@@ -488,6 +515,7 @@ public final class IceDomainManager {
         if (task != null) {
             endTask(task, true);
         }
+        FREE.remove(player.getUUID());
         FreezeBook.Entry frozenSelf = BOOK.remove(player.getUUID());
         if (frozenSelf != null && player.level() instanceof ServerLevel sl) {
             sendThaw(sl, player.position(), new int[]{player.getId()});
@@ -566,6 +594,22 @@ public final class IceDomainManager {
             }
         }
 
+        // 1b. The moves made without a domain
+        for (var it = FREE.values().iterator(); it.hasNext();) {
+            Task task = it.next();
+            if (task.world != world) continue;
+            if (invalid(task)) { it.remove(); continue; }
+            long age = task.age(now);
+            tickAura(task, now);
+            task.slashes.removeIf(sl -> tickSlash(task, sl, now, age));
+            growSpikes(task, age);
+            for (var di = task.dives.iterator(); di.hasNext();) {
+                Dive dive = di.next();
+                if (now >= dive.hitAt()) { di.remove(); strike(task, dive); }
+            }
+            if (!busy(task, now)) it.remove();
+        }
+
         // 2. Restore any previously unloaded mobs that just reloaded after thawing
         if (!PENDING_UNFREEZE.isEmpty()) {
             for (var it = PENDING_UNFREEZE.entrySet().iterator(); it.hasNext();) {
@@ -591,6 +635,7 @@ public final class IceDomainManager {
             }
         }
         TASKS.clear();
+        FREE.clear();
         BOOK.clear();
         PENDING_UNFREEZE.clear();
     }
@@ -608,7 +653,7 @@ public final class IceDomainManager {
     /** A spike of the spread whose blocks are still growing out (from {@code start}, cutscene ticks). */
     record GrowingSpike(Vec3 foot, IceDomainSequence.Spike spike, long start) {}
 
-    /** The blocks of the spikes (and the slash's sheets) grow out over a few ticks with the thrust the client shows (IceDomainDraw.emitSpikes). */
+    /** The blocks of the spikes grow out over a few ticks with the thrust the client shows (IceDomainDraw.emitSpikes). */
     private static void growSpikes(Task task, long age) {
         for (var gi = task.spikesGrowing.iterator(); gi.hasNext();) {
             GrowingSpike gs = gi.next();
@@ -830,7 +875,7 @@ public final class IceDomainManager {
         int max = IceDomainPayload.MAX_IDS;
         for (int from = 0; from < ids.size(); from += max) {
             int to = Math.min(ids.size(), from + max);
-            broadcast(task, IceDomainPayload.FREEZE, task.castSite,
+            broadcast(task, IceDomainPayload.FREEZE, task.free ? task.caster.position() : task.castSite,
                     ids.subList(from, to).stream().mapToInt(Integer::intValue).toArray());
         }
     }

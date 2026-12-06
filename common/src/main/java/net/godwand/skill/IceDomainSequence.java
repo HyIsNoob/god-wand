@@ -5,7 +5,7 @@ public final class IceDomainSequence {
     private IceDomainSequence() {}
 
     /** Cutscene shot starts (20 ticks/s): 0 the wand planted, 1 the snowflake drawn from above, 2 the stem shoots up, 3 the lily bursts open, 4 its power gathers in the heart and drops down the stem, 5 the spread seen high and far, 6 running with the frost looking back, 7 round the whole domain, 8 home to the eyes. */
-    public static final int[] SHOT_STARTS = {0, 40, 92, 140, 216, 242, 266, 284, 332, 400};   // (owner, 2026-12-04) the flake shot 1 s shorter
+    public static final int[] SHOT_STARTS = {0, 40, 92, 140, 216, 242, 266, 280, 348, 400};   // (owner, 2026-12-04) the flake shot 1 s shorter
     public static final int CUTSCENE_TICKS = 480;
 
     /** Frost wave expansion window during the cutscene. */
@@ -37,7 +37,7 @@ public final class IceDomainSequence {
      * The world slash (sneak + left click inside your own domain; owner, 2026-12-06: a draw and a flat cut): an ice sword forms sheathed at
      * the caster's hip, the hands on hilt and sheath; at SLASH_CUT it is drawn and swung flat in one stroke through a wide arc, left to
      * right, and the cut runs out across the whole arc (SLASH_ARC either side of the look) to SLASH_LENGTH blocks in SLASH_RUN ticks,
-     * slicing the ground it passes through, jagged ice bursting up behind it; the blade is slid home and at SLASH_CLICK, as it clicks
+     * a bundle of lines (SLASH_LINES) slicing through whatever stands in it (no ice is raised: owner, 2026-12-06); the blade is slid home and at SLASH_CLICK, as it clicks
      * into the sheath, the whole cut flashes and the world shakes; the crimson ribbons and the glitter storm linger to SLASH_END.
      */
     /** The frost aura surges every AURA_PULSE ticks held (owner, 2026-12-05: a power-up whose pressure thumps out, pushing all back). */
@@ -62,36 +62,10 @@ public final class IceDomainSequence {
     }
 
     /**
-     * The jagged ice along a flat cut from (ox, oz) heading (fx, fz) (unit): rows of blades on arcs across the cut, leaning up and along
-     * the sweep (left to right, toward the caster's right), tallest across the middle of the arc and in the middle rows, as Spikes (offset from the
-     * origin, so dist() is how far out they stand).
+     * (owner, 2026-12-06: "không chỉ 1 đường mà dày dày nhiều đường") the cut is a bundle of lines, not one: how far above the first
+     * ({@link #slashHeight}) each of the others runs. Each carves its own slit through what stands in it.
      */
-    public static java.util.List<Spike> slashSheets(double ox, double oz, double fx, double fz) {
-        java.util.List<Spike> out = new java.util.ArrayList<>();
-        int x = (int) Math.floor(ox), z = (int) Math.floor(oz);
-        double sx = -fz, sz = fx;   // the caster's right
-        // (owner, 2026-12-06: still messy) the wall of blades stays near; the far reach is the cut itself, not more ice
-        double[] rows = {10.0, 22.0, 37.0, 55.0}, rowTall = {0.75, 1.0, 1.0, 0.8};
-        int i = 0;
-        for (int row = 0; row < rows.length; row++) {
-            double step = 2.6 + 0.05 * rows[row], arcLen = 2.0 * SLASH_ARC * rows[row];
-            for (double s = 0.5 * step * mixHash(x, z, row, 70); s < arcLen; s += step * (0.8 + 0.4 * mixHash(x, z, i, 71)), i++) {
-                double th = SLASH_ARC - s / rows[row], r = rows[row] + 3.0 * (mixHash(x, z, i, 72) - 0.5);
-                double c = Math.cos(th), sn = Math.sin(th);
-                double px = (fx * c + sx * sn) * r, pz = (fz * c + sz * sn) * r;
-                double env = Math.pow(Math.cos(th / SLASH_ARC * Math.PI * 0.5), 0.7);
-                double len = 3.0 + (5.0 + 9.0 * mixHash(x, z, i, 74)) * (0.4 + 0.6 * env) * rowTall[row];
-                // along the sweep (the arc's tangent toward the right), a little out, and up
-                double tx = sx * c - fx * sn, tz = sz * c - fz * sn, ox2 = fx * c + sx * sn, oz2 = fz * c + sz * sn;
-                double tilt = Math.toRadians(30 + 28 * mixHash(x, z, i, 73)), lean = Math.sin(tilt);
-                double dx = tx * lean + ox2 * 0.3 * lean, dy = Math.cos(tilt), dz = tz * lean + oz2 * 0.3 * lean;
-                double n = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                out.add(new Spike(px, pz, len, 0.8 + 0.8 * mixHash(x, z, i, 76), dx / n, dy / n, dz / n));
-            }
-        }
-        out.sort(java.util.Comparator.comparingDouble(Spike::dist));
-        return out;
-    }
+    public static final double[] SLASH_LINES = {0.0, 2.6, 5.6};
 
     /** Height of the storm deck over the cast site (the sky closes over the domain; the dragon tears down through it). */
     public static final double DECK_HEIGHT = 96.0;

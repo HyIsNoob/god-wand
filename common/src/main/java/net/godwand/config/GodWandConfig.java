@@ -194,6 +194,9 @@ public final class GodWandConfig {
         public int iceWeakTicks = 200;
         public boolean iceTerrainDamage = true;
         public int icePermanentClusters = 5;
+        /** (owner, 2026-12-06) The dive, the slash and the aura without a domain up: left click, sneak + left click, held right click (sneak +
+         *  right click then casts the domain). */
+        public boolean iceMovesWithoutDomain = false;
         /** The dragon dive inside your own domain (left click): its cooldown and damage. */
         public int iceDiveCooldownTicks = 80;
         public float iceDiveDamage = 24;
