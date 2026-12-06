@@ -21,7 +21,7 @@ class IceDomainSequenceTest {
         assertEquals(5, IceDomainSequence.shot(IceDomainSequence.WAVE_START));
         assertEquals(6, IceDomainSequence.shot(270));
         assertEquals(7, IceDomainSequence.shot(310));
-        assertEquals(7, IceDomainSequence.shot(IceDomainSequence.WAVE_END + 10));   // the run along the spread outlasts the wave
+        assertEquals(8, IceDomainSequence.shot(IceDomainSequence.WAVE_END));   // (owner, 2026-12-06) the run along the spread is cut before the rim shows
         assertEquals(8, IceDomainSequence.shot(380));
         assertEquals(8, IceDomainSequence.shot(410));
         assertEquals(9, IceDomainSequence.shot(460));
@@ -33,7 +33,8 @@ class IceDomainSequenceTest {
                 && IceDomainSequence.DRAIN_END + 12 <= IceDomainSequence.CROWN_BURST);
         // The camera is already overhead when the snowflake starts (its blades must not rise past a close camera).
         assertTrue(IceDomainSequence.SHOT_STARTS[1] < IceDomainSequence.FLAKE_START);
-        assertTrue(IceDomainSequence.WAVE_END <= IceDomainSequence.SHOT_STARTS[8]);
+        // the pass starts 0.7 of the way out: the frost must already be past it
+        assertTrue(IceDomainSequence.waveRadius(IceDomainSequence.SHOT_STARTS[8], 100.0) >= 70.0);
     }
 
     @Test

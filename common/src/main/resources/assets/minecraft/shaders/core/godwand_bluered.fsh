@@ -771,6 +771,29 @@ void main() {
         col = mix(tint, vec3(1.0), clamp(core * 1.1 + streak * 0.4 + head * 0.5 + fern * 0.5, 0.0, 1.0));
         a = clamp(v * keep * tail, 0.0, 1.0);
         if (a <= 0.003) discard;
+    } else if (effect == 24) {
+        // ICE RIFT (owner, 2026-12-06, ref owner-2026-12-06-rift-wedge): the space seen through the world torn open, x along the tear (0..1),
+        // y across it (-1..1; the geometry makes the wedge). A glare of white and the tint (lilac), laid on in long brush streaks along the
+        // tear, whitest toward the lower lip and the point; its edge torn as a brush leaves it. Its icy lips are drawn over it.
+        float s = floor(seed / 2.0);
+        float tt = VfxTime + s * 1.37;
+        float e = abs(q.y);
+        float torn = 0.9 + 0.08 * noise(vec3(p.x * 60.0, q.y > 0.0 ? 1.0 : 0.0, s)) - 0.06 * noise(vec3(p.x * 200.0, 2.0, s));
+        float inside = smoothstep(torn + 0.04, torn - 0.04, e);
+        if (inside <= 0.002) discard;
+        float st1 = fbm3(vec3(p.x * 5.0 - tt * 0.15, q.y * 9.0, s));
+        float st2 = noise(vec3(p.x * 14.0 - tt * 0.3, q.y * 34.0, s + 3.0));
+        float streak = smoothstep(0.42, 0.78, st1 * 0.7 + st2 * 0.3);
+        // (r88: read as a flat white wall) the lilac kept: white only in a hot band low in the tear and toward its point, the streaks
+        // alternating paler and deeper paint
+        float hot = clamp(0.6 * exp(-sq((q.y + 0.45) / 0.3)) + 0.5 * smoothstep(0.55, 1.0, p.x), 0.0, 1.0);
+        vec3 lilac = mix(tint, tint * vec3(1.1, 0.72, 0.95) + vec3(0.18, 0.02, 0.1), smoothstep(0.0, 0.9, q.y));
+        lilac = mix(lilac * 0.82, mix(lilac, vec3(1.0), 0.45), streak);
+        col = mix(lilac, vec3(1.0), hot * 0.85);
+        // a few darker strokes of lilac dragged through it, as dry paint
+        float dry = smoothstep(0.62, 0.8, noise(vec3(p.x * 9.0 + 4.0, q.y * 22.0, s + 6.0))) * (1.0 - hot);
+        col = mix(col, tint * 0.8, dry * 0.45);
+        a = inside;
     } else if (effect == 20) {
         // ICE GLOW: a soft light with wisps of frost mist and a hot centre (added), instead of a flat round card.
         float d = length(q);

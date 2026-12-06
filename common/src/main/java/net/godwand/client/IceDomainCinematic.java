@@ -233,42 +233,53 @@ public final class IceDomainCinematic {
                 // (owner, 2026-12-06: too slow, too short) racing out just ahead of the front, low, looking across the lane and back at the
                 // frost coming, then panning on ahead as it overtakes and runs out to the edge
                 // (owner, 2026-12-06, again: "đi chậm hơn tí") a touch slower: it rides three quarters of the front's speed and pans less.
-                double R = g.s().radiusBlocks(), r = Math.min(0.75 * wave(g, t) + 12.0, R * 0.75) + 0.1 * (t - SHOT_STARTS[7]), phi = -0.6 + 1.0 * ease(u);
+                double R = g.s().radiusBlocks(), r = Math.min(0.75 * wave(g, t) + 12.0, R * 0.55) + 0.1 * (t - SHOT_STARTS[7]), phi = -0.6 + 1.0 * ease(u);
                 Vec3 pos = g.a().add(d.scale(r)).add(side.scale(-6.0)).add(0, 5.0 + 3.0 * u, 0);
                 Vec3 view = side.scale(Math.cos(phi)).add(d.scale(Math.sin(phi)));
                 return lookAt(pos, pos.add(view.scale(30.0)).add(0, -7.0, 0));
             }),
-            // 9. Low across the frozen land, sideways (a truck), the lily held in frame, spikes and crystal sliding past; it ends where the
-            // flight home begins, looking at the same point.
-            new Cut("S8 round the frozen land", SHOT_STARTS[8], SHOT_STARTS[9], 1.1, 0, (g, u, t) -> {
-                double R = g.s().radiusBlocks();
-                Vec3 lh = new Vec3(g.look().x, 0, g.look().z);
-                lh = lh.lengthSqr() < 1e-6 ? g.fw() : lh.normalize();
-                Vec3 side = new Vec3(-lh.z, 0, lh.x);
-                Vec3 end = lh.scale(-0.6).add(side.scale(0.45));
-                // (owner, 2026-12-06: "vừa ngang vừa tiến, đi chậm thôi") sideways and in toward the caster at once, slowly: a shorter arc,
-                // drawing in from near the rim to where the flight home begins
-                double k = 0.35 * u + 0.65 * ease(u), th = Math.atan2(end.z, end.x) - 0.65 * (1.0 - k);
-                double rr = R * (0.75 + 0.22 * (1.0 - k));
-                Vec3 pos = g.a().add(Math.cos(th) * rr, 4.6 - 1.4 * k, Math.sin(th) * rr);
-                return lookAt(pos, g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * 0.45, 0));
-            }),
-            // 10. Low over the ice, slowly, from far out behind the caster in toward them and into their eyes, one unbroken move (owner, 2026-12-04).
-            new Cut("S9 low over the ice, home", SHOT_STARTS[9], CUTSCENE_TICKS, 1.1, 14, (g, u, t) -> {
-                double R = g.s().radiusBlocks();
-                Vec3 lh = new Vec3(g.look().x, 0, g.look().z);
-                lh = lh.lengthSqr() < 1e-6 ? g.fw() : lh.normalize();
-                Vec3 side = new Vec3(-lh.z, 0, lh.x);
-                Vec3 p0 = g.a().add(lh.scale(-R * 0.6)).add(side.scale(R * 0.45)).add(0, 3.2, 0);
-                Vec3 p1 = g.a().add(lh.scale(-R * 0.32)).add(side.scale(R * 0.12)).add(0, 2.6, 0);
-                Vec3 p2 = g.eye().subtract(lh.scale(7.0)).add(0, 0.5, 0);
-                double k = 0.2 * u + 0.8 * ease(u), m = 1.0 - k;
-                Vec3 pos = p0.scale(m * m * m).add(p1.scale(3 * m * m * k)).add(p2.scale(3 * m * k * k)).add(g.eye().scale(k * k * k));
-                Vec3 lily = g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * 0.45, 0), home = g.eye().add(g.look().scale(10.0));
-                double lk = ease((u - 0.4) / 0.6);
-                return lookAt(pos, lily.scale(1.0 - lk).add(home.scale(lk)));
-            })
+            // 9-10. (owner, 2026-12-06: "camera đẩy về player smooth hơn không có bị dừng rồi mới tiến") one unbroken move: sideways and in
+            // across the frozen land with the lily held in frame, then on in low over the ice to the caster's eyes; one curve, no stop where
+            // the two shots meet.
+            new Cut("S8 round the frozen land", SHOT_STARTS[8], SHOT_STARTS[9], 1.1, 0, (g, u, t) -> homePath(g, t)),
+            new Cut("S9 low over the ice, home", SHOT_STARTS[9], CUTSCENE_TICKS, 1.1, 0, (g, u, t) -> homePath(g, t))
     );
+
+    /**
+     * Shots 9 and 10 as one move. The pass: an arc round the lily from near the rim, drawing in toward the caster as it trucks (owner,
+     * 2026-12-06: longer, and in a little faster); then on in over the ice and into the caster's eyes. Two cubic curves joined with the same
+     * velocity, run on one speed curve that keeps moving from the cut in and only slows as it arrives.
+     */
+    private static AtomicCinematic.Pose homePath(Rig g, double t) {
+        double R = g.s().radiusBlocks();
+        Vec3 lh = new Vec3(g.look().x, 0, g.look().z);
+        lh = lh.lengthSqr() < 1e-6 ? g.fw() : lh.normalize();
+        Vec3 side = new Vec3(-lh.z, 0, lh.x), end = lh.scale(-0.6).add(side.scale(0.45));
+        double thE = Math.atan2(end.z, end.x);
+        java.util.function.DoubleFunction<Vec3> arc = k -> {
+            double th = thE - 0.8 * (1.0 - k), rr = R * (0.45 + 0.25 * (1.0 - k));   // inside the frost front, which is still running out
+            return g.a().add(Math.cos(th) * rr, 4.8 - 1.8 * k, Math.sin(th) * rr);
+        };
+        Vec3 a0 = arc.apply(0.0), b0 = arc.apply(1.0);
+        Vec3 va = arc.apply(0.01).subtract(a0).scale(100.0), vb = b0.subtract(arc.apply(0.99)).scale(100.0);
+        double sb = 0.6, u = Mth.clamp((t - SHOT_STARTS[8]) / (double) (CUTSCENE_TICKS - SHOT_STARTS[8]), 0.0, 1.0);
+        double s = 0.45 * u + 0.55 * (1.0 - (1.0 - u) * (1.0 - u));
+        Vec3 pos;
+        if (s < sb) {
+            pos = bezier(a0, a0.add(va.scale(1.0 / 3.0)), b0.subtract(vb.scale(1.0 / 3.0)), b0, s / sb);
+        } else {
+            Vec3 p2 = g.eye().subtract(lh.scale(7.0)).add(0, 0.5, 0);
+            pos = bezier(b0, b0.add(vb.scale((1.0 - sb) / (3.0 * sb))), p2, g.eye(), (s - sb) / (1.0 - sb));
+        }
+        Vec3 lily = g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * 0.45, 0), home = g.eye().add(g.look().scale(10.0));
+        double lk = ease((s - 0.66) / 0.34);
+        return lookAt(pos, lily.scale(1.0 - lk).add(home.scale(lk)));
+    }
+
+    private static Vec3 bezier(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, double k) {
+        double m = 1.0 - k;
+        return p0.scale(m * m * m).add(p1.scale(3 * m * m * k)).add(p2.scale(3 * m * k * k)).add(p3.scale(k * k * k));
+    }
 
     private static int cutIndex(double age) {
         for (int i = 0; i < CUTS.size(); i++) if (age < CUTS.get(i).t1()) return i;
@@ -662,6 +673,12 @@ public final class IceDomainCinematic {
             if (t == IceDomainSequence.SLASH_CLICK) {
                 if (away < 170) GodWandCinematicEngine.addTrauma((float) (0.9 * (1.0 - away / 170.0)), 18);
                 ImpactDebrisRenderer.groundWave(sl.origin(), 30, 0xFFFFFF);
+            }
+            // each cut after the click jolts as it is slashed, the last hardest
+            for (int i = 0; i < IceDomainDraw.AFTER_CUTS; i++) {
+                if (t != IceDomainSequence.SLASH_CLICK + Math.round(IceDomainDraw.afterCutStart(i))) continue;
+                boolean last = i == IceDomainDraw.AFTER_CUTS - 1;
+                if (away < (last ? 120 : 60)) GodWandCinematicEngine.addTrauma(last ? 0.6f : 0.12f, last ? 14 : 4);
             }
             // (owner, 2026-12-06: the world cut, hurting the world far off) after the click the ground across the cut heaves, ring after
             // ring running out to its far edge, stones flung up all along it

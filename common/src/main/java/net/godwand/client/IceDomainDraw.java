@@ -1044,8 +1044,8 @@ final class IceDomainDraw {
         double grown = clamp01((age - COLUMN_START) / (double) (STEM_UP - COLUMN_START));
         double rise = easeOut(grown);
         // (owner, 2026-12-06: "thay vì kéo dãn ra thì làm kiểu mấy cái dây leo cuộn xoáy tạo thành") the stem no longer stretches up: it
-        // stands at its full height and is made by vines coiling up it from the root, their tips curled like tendrils, the core filling in
-        // behind them; the bud forms at the top as they arrive.
+        // stands at its full height: its core rises as a pillar and vines coil up round it, their tips curled like tendrils; the bud forms
+        // at the top as they arrive.
         double H = COLUMN_HEIGHT * (0.25 + 0.75 * stand);
         double crownIn = smooth((grown - 0.7) / 0.3);
         Vec3 nod = nodDir(yaw);
@@ -1060,18 +1060,14 @@ final class IceDomainDraw {
         // (owner, 2026-12-06, again: "thân cây nhìn hơi rối") calmer: one smooth clear core, three slim strands winding slowly round it
         // (under one turn), each strand one even glass from root to top instead of a new pattern every segment.
         int segs = 24, sides = 7, strands = 4;
-        // how far up each vine has climbed (0..1 of the stem), the first leading, the others close behind
+        // (owner, 2026-12-06, third time: "thân trụ mọc lên, xong rồi có mấy cái dây leo mọc cao theo bám tròn vào") the core rises first, a
+        // clear pillar shooting up out of the ice; the vines follow it up, coiling tight round it as they climb, the first leading
+        double coreTop = easeOut(clamp01(grown / 0.5)), coreIn = smooth(grown / 0.06);
         double[] climb = new double[strands];
-        double lowest = 1.0;
-        for (int k = 0; k < strands; k++) {
-            climb[k] = easeOut(clamp01((grown - 0.07 * k) / 0.72));
-            lowest = Math.min(lowest, climb[k]);
-        }
-        // while climbing the bundle swirls round; it settles as it reaches the top
-        double spin = 2.4 * (1.0 - rise) * (1.0 - rise);
+        for (int k = 0; k < strands; k++) climb[k] = easeOut(clamp01((grown - 0.22 - 0.06 * k) / 0.62));
+        // while climbing the coils wind on round it; they settle as they reach the top
+        double spin = 1.4 * (1.0 - rise) * (1.0 - rise);
         if (FX != null) {
-            // the centre stays empty while they coil in round it; the core comes into it once they have wound up
-            double coreTop = clamp01(lowest - 0.04), coreIn = smooth((grown - 0.72) / 0.28);
             if (coreTop > 0.03 && coreIn > 0.01) {
                 int n = 26;
                 Vec3[] cp = new Vec3[n + 1];
@@ -1081,7 +1077,7 @@ final class IceDomainDraw {
                     cp[j] = stemAt(site, nod, y, H);
                     double cap = coreTop >= 0.999 ? 1.0 : Math.sqrt(Math.max(0.0, 1.0 - Math.pow((double) j / n, 12)));
                     cr[j] = trunkR(y, H, 0) * 0.62 * cap;
-                    ca[j] = 0.42 * inside * coreIn;
+                    ca[j] = 0.5 * inside * coreIn;
                 }
                 crystalTube(cp, cr, ca, 10, 40, CRYS_SKY, CRYS_CORE);
             }
@@ -1096,7 +1092,7 @@ final class IceDomainDraw {
                     Vec3[] at = vineAt(site, nod, H, k, strands, f, cl, spin);
                     vp[j] = at[0];
                     double tipness = at[1].x, root = at[1].y;
-                    vr[j] = trunkR(H * f, H, 0) * (0.26 - 0.06 * root) * (1.0 - 0.75 * tipness);
+                    vr[j] = trunkR(H * f, H, 0) * (0.2 - 0.04 * root) * (1.0 - 0.75 * tipness);
                     va[j] = 0.55 * inside;
                 }
                 crystalTube(vp, vr, va, 8, 44 + k, k % 2 == 1 ? LILY_SKY : CRYS_PALE, CRYS_CORE);
@@ -1109,7 +1105,9 @@ final class IceDomainDraw {
                     Vec3 p = vineAt(site, nod, H, k, strands, f, climb[k], spin)[0];
                     FX.sprite(p, trunkR(H * f, H, 0) * 1.4, IceFx.GLOW, 290 + k, CRYS_CORE, 0.35 * Math.sin(Math.PI * ph) * inside);
                 }
-            // light at each climbing tip
+            // light at the rising tip of the core, and at each climbing vine's tip
+            if (coreTop > 0.02 && coreTop < 0.999)
+                FX.sprite(stemAt(site, nod, H * coreTop, H), 3.0, IceFx.GLOW, 295, CRYS_CORE, 0.7 * (1.0 - coreTop) * inside);
             for (int k = 0; k < strands; k++)
                 if (climb[k] > 0.01 && climb[k] < 0.999)
                     FX.sprite(vineAt(site, nod, H, k, strands, climb[k], climb[k], spin)[0], 2.2, IceFx.GLOW, 296 + k, CRYS_CORE, 0.5 * (1.0 - climb[k]) * inside);
@@ -1444,21 +1442,19 @@ final class IceDomainDraw {
 
     /**
      * A point {@code f} (0 root .. 1 top) up vine {@code k} of {@code n} that has climbed to {@code g}: {point, (tipness, root, 0)}. The vines
-     * wind round the core one and a half turns, splay out into roots at the foot, draw in to the calyx at the top; the last stretch below a
+     * coil tight round the core two turns and more, splay out into roots at the foot, draw in to the calyx at the top; the last stretch below a
      * climbing tip swings out and curls round like a tendril reaching for a hold, straightening as it is overtaken.
      */
     static Vec3[] vineAt(Vec3 site, Vec3 nod, double H, int k, int n, double f, double g, double spin) {
-        // (owner, 2026-12-06, again: "có 1 cái tâm giả ở giữa xong bọn nó cuộn vào khác góc nhau") each vine starts out on the ice in its
-        // own direction, 9-15 blocks off, and coils in round an empty centre; they wind in turn one way and the other, each at its own
-        // pitch, so they cross at different angles
-        double R = trunkR(H * f, H, 0), root = Math.pow(1.0 - smooth(f / 0.16), 2);
-        double tip = g >= 0.999 ? 0.0 : clamp01((f - (g - 0.14)) / 0.14);
+        // (owner, 2026-12-06, third time) the vines hug the core: each coils tight round it from a root splayed on the ice, winding one way
+        // and the other in turn, each at its own pitch, so they cross; the climbing tip lifts off it a little and curls like a tendril
+        double R = trunkR(H * f, H, 0), root = Math.pow(1.0 - smooth(f / 0.12), 2);
+        double tip = g >= 0.999 ? 0.0 : clamp01((f - (g - 0.1)) / 0.1);
         double curl = tip * tip;
-        double hand = k % 2 == 0 ? 1.0 : -1.0, turns = 1.0 + 0.4 * k + 0.2 * hash01(k, 911);
-        double reach = (9.0 + 6.0 * hash01(k, 912)) * Math.pow(1.0 - smooth(f / 0.34), 1.6);
-        double turn = k * TAU / n + 0.6 * hash01(k, 913) + hand * (f * TAU * turns + spin + curl * 2.6);
-        double off = R * (0.7 + 0.5 * root) * (1.0 - 0.45 * smooth((f - 0.86) / 0.14)) + reach + R * 1.3 * curl;
-        Vec3 p = stemAt(site, nod, H * f, H).add(Math.cos(turn) * off, -1.2 * root - 1.5 * curl * (1.0 - g), Math.sin(turn) * off);
+        double hand = k % 2 == 0 ? 1.0 : -1.0, turns = 2.2 + 0.3 * k + 0.2 * hash01(k, 911);
+        double turn = k * TAU / n + 0.6 * hash01(k, 913) + hand * (f * TAU * turns + spin + curl * 1.6);
+        double off = R * (0.74 + 0.8 * root) * (1.0 - 0.3 * smooth((f - 0.86) / 0.14)) + R * 0.6 * curl;
+        Vec3 p = stemAt(site, nod, H * f, H).add(Math.cos(turn) * off, -0.8 * root, Math.sin(turn) * off);
         return new Vec3[]{p, new Vec3(tip, root, 0)};
     }
 
@@ -2641,7 +2637,7 @@ final class IceDomainDraw {
                 }
             }
         }
-        // The gust of the cut: streaks of wind blown out across the arc ahead of the caster.        // The gust of the cut: streaks of wind blown out across the arc ahead of the caster.
+        // The gust of the cut: streaks of wind blown out across the arc ahead of the caster.
         if (c.glow() && since < 14) {
             double k = 1.0 - since / 14.0;
             for (int i = 0; i < 44; i++) {
@@ -2679,6 +2675,7 @@ final class IceDomainDraw {
             if (ckk < 4) GateDraw.halo(c, o.add(fw.scale(20.0)).add(0, 3.0, 0), 40.0, 0.5 * (1.0 - ckk / 4.0), WHITE);
         }
         slashSeam(c, sl, t, g);
+        slashRift(c, o, fw, right, t);
         // ...and its death: the curtain crumbling into motes that drift up and out where it stopped.
         double crumble = (since - IceDomainSequence.SLASH_RUN) / 22.0;
         if (c.glow() && crumble > 0 && crumble < 1) {
@@ -2824,6 +2821,206 @@ final class IceDomainDraw {
                 GateDraw.gradient(c, a0, a1, b1, b0, color, a, a, a, a);
             }
         }
+    }
+
+    /** The rift: its radius out from the caster, where it starts and ends across the view (radians off the cut's middle; wide end first),
+     *  the height of its middle over the cut's line at the wide end and at the point, and its half-height at the wide end. */
+    static final double RIFT_R = 30.0, RIFT_FROM = Math.toRadians(80), RIFT_TO = Math.toRadians(-60), RIFT_UP0 = 11.0, RIFT_UP1 = 6.0, RIFT_H = 13.0;
+    /** The light inside the rift: a pale lilac, streaked with white. */
+    static final int RIFT_LIGHT = 0xA98CEB;
+    /** The cuts after the click (owner, 2026-12-06: plain white cuts slashed back and forth, no opening): how many, and when each is drawn
+     *  (ticks after SLASH_CLICK; IceDomainCinematic jolts the camera then). The last is the big one. */
+    static final int AFTER_CUTS = 12;
+    static double afterCutStart(int i) { return i == AFTER_CUTS - 1 ? 14.0 : 3.0 + 0.7 * i + 0.4 * hash01(i, 881); }
+
+    /**
+     * The rift (owner, 2026-12-06, ref owner-2026-12-06-rift-wedge): the cut tears the world open into a great wedge of light across the
+     * view, wide at one end and running to a point at the other, its lips bristling with brushed ice - dark teeth hanging from the upper
+     * lip, pale ones rising from the lower, all swept toward the point - and the space inside a glare of white and lilac, streaked as by a
+     * brush. It opens behind the cut as the blade goes; at the click it zips shut from the point back to the wide end into a white line that
+     * flares and throws off light. Then a flurry of plain white cuts slashed back and forth across the space in front, the last the biggest.
+     */
+    private static void slashRift(GateDraw.Ctx c, Vec3 o, Vec3 fw, Vec3 right, double t) {
+        double since = t - IceDomainSequence.SLASH_CUT, ck = t - IceDomainSequence.SLASH_CLICK;
+        if (since < 0) return;
+        if (ck < 12) {
+            int n = 64;
+            Vec3 up = new Vec3(0, 1, 0);
+            Vec3[] mid = new Vec3[n + 1], perp = new Vec3[n + 1];
+            double[] half = new double[n + 1];
+            double most = 0;
+            for (int k = 0; k <= n; k++) {
+                double f = (double) k / n;
+                mid[k] = riftMid(o, fw, right, f, RIFT_R);
+                perp[k] = up;
+                half[k] = riftHalf(f, since, ck, t);
+                most = Math.max(most, half[k]);
+            }
+            if (most > 0.02) {
+                if (c.body()) riftSheet(mid, perp, half, 900, RIFT_LIGHT, 0.97);
+                riftTeeth(c, o, fw, right, since, ck, t);
+                if (c.glow()) {
+                    for (int s = -1; s <= 1; s += 2) {
+                        Vec3[] p = new Vec3[n + 1];
+                        double[] hw = new double[n + 1], al = new double[n + 1];
+                        for (int k = 0; k <= n; k++) {
+                            p[k] = mid[k].add(perp[k].scale(s * half[k]));
+                            hw[k] = 0.05 + 0.01 * half[k];
+                            al[k] = smooth(half[k] / 0.5);
+                        }
+                        lightLine(c, p, hw, WHITE, al);
+                    }
+                }
+            }
+            // the slam: a white line where it was, flaring and dying, light flung off it
+            double slam = ck < 0 ? 0.0 : smooth(ck / 1.2) * Math.exp(-Math.max(0.0, ck - 2.0) / 3.0);
+            if (c.glow() && slam > 0.01) {
+                slamLine(c, mid, 0.15 + 0.25 * slam, 1.2 + 1.5 * slam, slam);
+                GateDraw.halo(c, mid[n / 3], 34.0, 0.55 * slam, WHITE);
+                for (int i = 0; i < 70; i++) {
+                    double f = hash01(i, 921), u = clamp01((ck - 1.6 * f) / 8.0);
+                    if (u <= 0 || u >= 1) continue;
+                    Vec3 v = new Vec3(hash01(i, 922) - 0.5, (hash01(i, 923) - 0.5) * 1.6, hash01(i, 924) - 0.5).scale(8.0 * easeOut(u));
+                    GateDraw.sprite(c, riftMid(o, fw, right, f, RIFT_R).add(v), 0.3 + 0.4 * hash01(i, 925), (1.0 - u) * 0.9,
+                            i % 3 == 0 ? RIFT_LIGHT : WHITE, GateAtlas.STAR, i);
+                }
+            }
+        }
+        for (int i = 0; i < AFTER_CUTS; i++) afterCut(c, o, fw, right, ck - afterCutStart(i), i);
+    }
+
+    /** The rift's middle line {@code f} (0 wide end .. 1 point) across, {@code R} out. */
+    private static Vec3 riftMid(Vec3 o, Vec3 fw, Vec3 right, double f, double R) {
+        return arcAt(o, fw, right, RIFT_FROM, RIFT_TO, f, R, RIFT_UP0 + (RIFT_UP1 - RIFT_UP0) * f);
+    }
+
+    /** How far the rift stands open each way at {@code f}: a wedge, opening behind the cut, holding (breathing a little), zipped shut from
+     *  the point back at the click. */
+    private static double riftHalf(double f, double since, double ck, double t) {
+        double open = easeOut(clamp01((since - 0.5 - 1.5 * f) / 4.0));
+        double shut = 1.0 - smooth((ck - 1.6 * (1.0 - f)) / 0.9);
+        double breathe = 1.0 + 0.03 * Math.sin(t * 0.45 + f * 7.0);
+        return RIFT_H * Math.pow(1.0 - f, 0.85) * smooth(f / 0.05) * open * shut * breathe;
+    }
+
+    /** The rift's lips: a band of brushed ice along each (dark above, pale below) and teeth of it swept toward the point, the upper ones
+     *  hanging down into the light, the lower ones rising. Drawn a little in front of the space so they never fight it for depth. */
+    private static void riftTeeth(GateDraw.Ctx c, Vec3 o, Vec3 fw, Vec3 right, double since, double ck, double t) {
+        if (FX == null) return;
+        double R = RIFT_R - 0.4;
+        int n = 40;
+        for (int s = -1; s <= 1; s += 2) {
+            boolean upper = s > 0;
+            Vec3[] p = new Vec3[n + 1];
+            double[] hw = new double[n + 1];
+            for (int k = 0; k <= n; k++) {
+                double f = (double) k / n, h = riftHalf(f, since, ck, t);
+                p[k] = riftMid(o, fw, right, f, R).add(0, s * (h + 0.35), 0);
+                hw[k] = (upper ? 0.6 + 1.8 * Math.pow(1.0 - f, 0.6) : 0.35 + 1.0 * Math.pow(1.0 - f, 0.6)) * smooth(h / 1.5) + 0.02;
+            }
+            if (c.body()) brushStroke(p, hw, 930 + (upper ? 0 : 1), upper ? 0x22314F : ICE_EDGE, 0.95, false);
+            if (c.glow()) {
+                double[] gw = new double[n + 1];
+                for (int k = 0; k <= n; k++) gw[k] = hw[k] * 2.2;
+                brushStroke(p, gw, 932 + (upper ? 0 : 1), ICE_CYAN, upper ? 0.15 : 0.35, true);
+            }
+            // (r88: little nubs) long blades of it, two rows: long ones and short ones between; some of the upper ones bristle outward
+            int teeth = 70;
+            for (int i = 0; i < teeth; i++) {
+                double f = (i + 0.7 * hash01(i, 941 + s)) / teeth * 0.97, h = riftHalf(f, since, ck, t);
+                if (h < 0.4) continue;
+                boolean big = i % 2 == 0, out = upper && hash01(i, 953) < 0.25;
+                double len = (big ? 3.0 + 6.0 * hash01(i, 943 + s) : 1.2 + 2.0 * hash01(i, 945 + s)) * (0.35 + 0.65 * Math.pow(1.0 - f, 0.6))
+                        * (upper ? 1.0 : 0.7) * smooth(h / 3.0) * (out ? 0.6 : 1.0);
+                double dir = out ? -s : s;
+                Vec3 base = riftMid(o, fw, right, f, R).add(0, s * (h + 0.4), 0);
+                Vec3 ahead = riftMid(o, fw, right, Math.min(1.0, f + 0.02), R).subtract(riftMid(o, fw, right, f, R)).normalize();
+                Vec3 tip = base.add(ahead.scale(len * (0.6 + 0.35 * hash01(i, 947 + s)))).add(0, -dir * len * (0.45 + 0.35 * hash01(i, 949 + s)), 0);
+                double w = (0.2 + 0.35 * hash01(i, 951 + s)) * (0.5 + 0.5 * len / 4.0);
+                Vec3[] q = {base, base.add(tip).scale(0.5), tip};
+                double[] qw = {w, 0.55 * w, 0.015};
+                int col = upper ? (i % 3 == 0 ? ICE_DEEP : 0x22314F) : (i % 3 == 0 ? ICE_EDGE : i % 3 == 1 ? CRYS_SKY : ICE_CYAN);
+                if (c.body()) brushStroke(q, qw, 960 + i % 20, col, 0.95, false);
+                if (c.glow() && !upper) brushStroke(q, new double[]{w * 2.0, w * 1.2, 0.05}, 990 + i % 20, ICE_CYAN, 0.3, true);
+            }
+        }
+    }
+
+    /** One of the cuts after the click, {@code lt} ticks after it is drawn: a plain white cut slashed across the space in a blink, held a
+     *  moment, then gone in glitter. */
+    private static void afterCut(GateDraw.Ctx c, Vec3 o, Vec3 fw, Vec3 right, double lt, int i) {
+        if (lt < 0 || lt > 9) return;
+        boolean last = i == AFTER_CUTS - 1;
+        double th = last ? 0.0 : (hash01(i, 882) * 2.0 - 1.0) * IceDomainSequence.SLASH_ARC * 0.35;
+        // (r88: short, thin and bunched at the top of the view) long, across the middle of the view, crossing in front of the eyes
+        double D = last ? 20.0 : 12.0 + 10.0 * hash01(i, 883), L = last ? 64.0 : 30.0 + 30.0 * hash01(i, 884);
+        // back and forth: each leans the other way from the one before, so they cross
+        double roll = last ? -0.08 : (i % 2 == 0 ? 1.0 : -1.0) * (0.35 + 0.75 * hash01(i, 885)), y = o.y + (last ? 4.0 : 1.0 + 6.0 * hash01(i, 886));
+        double bow = (hash01(i, 887) - 0.5) * 0.08 * L;
+        Vec3 rad = fw.scale(Math.cos(th)).add(right.scale(Math.sin(th))), tg = fw.scale(-Math.sin(th)).add(right.scale(Math.cos(th)));
+        Vec3 along = tg.scale(Math.cos(roll)).add(0, Math.sin(roll), 0), perp = tg.scale(-Math.sin(roll)).add(0, Math.cos(roll), 0);
+        if (hash01(i, 888) < 0.5) along = along.scale(-1.0);
+        Vec3 ctr = new Vec3(o.x, y, o.z).add(rad.scale(D));
+        int m = 24;
+        double draw = easeOut(clamp01(lt / 0.6)), life = 1.0 - smooth((lt - 2.5) / 3.0);
+        double w = last ? 0.45 : 0.16 + 0.006 * D;
+        Vec3[] p = new Vec3[m + 1];
+        double[] hw = new double[m + 1], core = new double[m + 1], ca = new double[m + 1];
+        for (int k = 0; k <= m; k++) {
+            double ud = draw * k / m, bd = 1.0 - sq(2.0 * ud - 1.0);
+            p[k] = ctr.add(along.scale(L * (ud - 0.5))).add(perp.scale(bow * bd));
+            hw[k] = w * Math.pow(Math.sin(Math.PI * ud), 0.6) + 0.015;
+            core[k] = hw[k] * 0.35;
+            ca[k] = life;
+        }
+        if (life > 0.01) {
+            if (c.body()) brushStroke(p, hw, 940 + i, WHITE, life, false);
+            if (c.glow()) {
+                lightLine(c, p, core, WHITE, ca);
+                double[] gw = new double[m + 1];
+                for (int k = 0; k <= m; k++) gw[k] = hw[k] * 3.0;
+                brushStroke(p, gw, 960 + i, ICE_CYAN, 0.45 * life, true);
+                GateDraw.sprite(c, p[m], last ? 2.6 : 1.1, 0.95 * (1.0 - smooth((lt - 0.4) / 0.5)), WHITE, GateAtlas.STAR, i);
+                if (lt < 1.5) GateDraw.halo(c, ctr, last ? 24.0 : 0.3 * L, (last ? 0.5 : 0.18) * (1.0 - lt / 1.5), WHITE);
+            }
+        }
+        // gone in glitter along where it was
+        double u = clamp01((lt - 2.5) / 6.0);
+        if (c.glow() && u > 0 && u < 1) {
+            int g = last ? 40 : 10;
+            for (int j = 0; j < g; j++) {
+                Vec3 at = p[(int) (hash01(i * 50 + j, 891) * m)];
+                Vec3 v = new Vec3(hash01(i * 50 + j, 892) - 0.5, (hash01(i * 50 + j, 893) - 0.8) * 1.2, hash01(i * 50 + j, 894) - 0.5).scale(2.5 * easeOut(u));
+                GateDraw.sprite(c, at.add(v), 0.15 + 0.25 * hash01(i * 50 + j, 895), (1.0 - u) * 0.8, j % 3 == 0 ? ICE_CYAN : WHITE, GateAtlas.STAR, j);
+            }
+        }
+    }
+
+    /** The opened slit in the ICE RIFT material: {@code mid} along its middle, opened {@code half} each way along {@code perp}. Body pass. */
+    static void riftSheet(Vec3[] mid, Vec3[] perp, double[] half, int pattern, int tint, double alpha) {
+        if (FX == null) return;
+        int n = mid.length - 1;
+        for (int k = 0; k < n; k++) {
+            if (half[k] < 0.005 && half[k + 1] < 0.005) continue;
+            Vec3 b0 = mid[k].subtract(perp[k].scale(half[k])), b1 = mid[k + 1].subtract(perp[k + 1].scale(half[k + 1]));
+            Vec3 t0 = mid[k].add(perp[k].scale(half[k])), t1 = mid[k + 1].add(perp[k + 1].scale(half[k + 1]));
+            FX.quad(false, b0, b1, t1, t0, IceFx.RIFT, pattern, tint, tint, tint, tint, alpha, (double) k / n, (double) (k + 1) / n, 0, 1);
+        }
+    }
+
+    /** A cut snapping shut: a white line along {@code mid}, {@code core} and {@code glow} wide in the middle, tapering to its ends. */
+    private static void slamLine(GateDraw.Ctx c, Vec3[] mid, double core, double glow, double a) {
+        int n = mid.length;
+        double[] hc = new double[n], hg = new double[n], ac = new double[n], ag = new double[n];
+        for (int k = 0; k < n; k++) {
+            double w = Math.pow(Math.sin(Math.PI * k / (n - 1.0)), 0.5);
+            hc[k] = core * w + 0.02;
+            hg[k] = glow * w;
+            ac[k] = a * w;
+            ag[k] = 0.4 * a * w;
+        }
+        lightLine(c, mid, hc, WHITE, ac);
+        lightLine(c, mid, hg, ICE_CYAN, ag);
     }
 
     /** A point on the slash's arc {@code f} (0..1) of the way across (left to right, as the blade went), {@code R} out, {@code up} above its line. */
