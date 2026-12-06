@@ -606,6 +606,13 @@ public final class IceDomainCinematic {
             if (hit > lastDiveCheck && hit <= now) {
                 double dist = client.player.position().distanceTo(d.target());
                 if (dist < 70) GodWandCinematicEngine.addTrauma((float) (0.95 * (1.0 - dist / 70.0)), 16);
+                ImpactDebrisRenderer.groundWave(d.target(), 26, 0xBFE8FF);   // the ground heaves and stones fly as it drives in
+            }
+            // (owner, 2026-12-06) a second blow as it drives in to its full depth and breaks
+            long deep = d.startedAt() + IceDomainSequence.DIVE_HIT + (long) IceDomainDraw.PIERCE_TICKS;
+            if (deep > lastDiveCheck && deep <= now) {
+                double dist = client.player.position().distanceTo(d.target());
+                if (dist < 60) GodWandCinematicEngine.addTrauma((float) (0.6 * (1.0 - dist / 60.0)), 12);
             }
             double da = now - d.startedAt(), near = Math.max(0.0, 1.0 - client.player.position().distanceTo(d.target()) / 90.0);
             // the rumble of the dive building to the strike (owner, 2026-12-05: shake), harder the nearer it comes

@@ -42,6 +42,8 @@ final class IceDomainDraw {
     /** The lily's gradient (ref MUST-lily-bloom): white-cyan heart, sky blue, cornflower, violet at the edges and tips. */
     static final int LILY_CORE = 0xE8F1FA, LILY_SKY = 0x87A0BE, LILY_BLUE = 0x647996, LILY_VIOLET = 0x8E8FB4;
     /** The petals' own gradient: crystal, pale and bright (owner, 2026-12-03: the lily read too deep; light blue, sparkling). */
+    /** The crystal stem's extra shades (owner, 2026-12-06, refs stem-crystal-ref-*): turquoise and a deep sapphire among the pale blues. */
+    static final int STEM_TURQ = 0x6CC6DE, STEM_DEEP = 0x3D68A8;
     static final int CRYS_CORE = 0xF2F7FC, CRYS_PALE = 0xBACDE3, CRYS_SKY = 0x91A5C0, CRYS_TIP = 0xAEB4D0;
     /** Fog is mid-tone blue-grey, not pale: stacked pale mist built up to a white disc (owner, 2026-12-04, ref: an ice cavern in blue haze). */
     static final int FOG_LOW = 0x3D495A, FOG_WALL = 0x59687D, FOG_HAZE = 0x4C5A6C;
@@ -986,26 +988,44 @@ final class IceDomainDraw {
         // Seen from inside or right next to the stem (the caster stands where it grows), it thins out.
         double inside = 0.12 + 0.88 * smooth((Math.hypot(c.eye.x - site.x, c.eye.z - site.z) - trunkR(0, H, 0) * 0.7) / 6.0);
         // The stem: faceted ice in the CRYSTAL material, arching toward the nod.
-        // Cut crystal (owner, 2026-12-03, ref: a faceted crystal vase): rings of eight, the vertices alternately in and out so every cell
-        // breaks into two tilted flat faces, lightly see-through.
-        int segs = 12, sides = 8;
+        // (owner, 2026-12-06, refs stem-crystal-ref-*: cut crystal - sharp triangular facets in many blues, light glancing off some, crystal
+        // prisms growing out of it) a low-poly crystal: rings of seven with every vertex pushed in or out, turned and lifted a little, so
+        // the surface breaks into triangles each facing its own way and each its own shade, white where the light catches.
+        int segs = 20, sides = 7;
         Vec3[][] ring = new Vec3[segs + 1][sides + 1];
         for (int j = 0; j <= segs; j++) {
-            double y = H * j / segs, r = trunkR(y, H, j);
-            Vec3 cj = stemAt(site, nod, y, H);
             for (int i = 0; i <= sides; i++) {
-                double a = 0.3 + i * TAU / sides + (j % 2) * Math.PI / sides;
-                double rr = r * ((i + j) % 2 == 0 ? 1.08 : 0.92);
+                int k = i % sides;
+                double jy = j == 0 || j == segs ? 0.0 : (hash01(k + 11 * j, 503) - 0.5) * 0.55;
+                double y = H * (j + jy) / segs, r = trunkR(y, H, j);
+                Vec3 cj = stemAt(site, nod, y, H);
+                double a = 0.3 + (k + (hash01(k + 11 * j, 502) - 0.5) * 0.5) * TAU / sides + (j % 2) * Math.PI / sides;
+                double rr = r * (0.8 + 0.4 * hash01(k + 11 * j, 501));
                 ring[j][i] = cj.add(Math.cos(a) * rr, 0, Math.sin(a) * rr);
             }
         }
+        int[] shades = {CRYS_SKY, CRYS_PALE, STEM_TURQ, STEM_DEEP, CRYS_PALE, CRYS_CORE, STEM_TURQ};
         for (int j = 0; j < segs && FX != null; j++) {
             double y0f = (double) j / segs, y1f = (double) (j + 1) / segs;
-            int tone = mix(CRYS_SKY, CRYS_PALE, 0.3 + 0.7 * y1f);
             for (int i = 0; i < sides; i++) {
                 double x0 = (double) i / sides, x1 = (double) (i + 1) / sides;
-                facet(true, ring[j][i], ring[j][i + 1], ring[j + 1][i + 1], ring[j + 1][i], IceFx.CRYSTAL, 40 + i, tone, inside * 0.5, inside * 0.6, x0, x1, y0f, y1f);
-                facet(false, ring[j][i], ring[j][i + 1], ring[j + 1][i + 1], ring[j + 1][i], IceFx.CRYSTAL, 40 + i, tone, inside * 0.5, inside * 0.6, x0, x1, y0f, y1f);
+                int t1 = shades[(int) (hash01(i + 13 * j, 504) * shades.length)], t2 = shades[(int) (hash01(i + 13 * j, 505) * shades.length)];
+                facet(true, ring[j][i], ring[j][i + 1], ring[j + 1][i + 1], ring[j + 1][i], IceFx.CRYSTAL, 40 + i, t1, inside * 0.55, inside * 0.7, x0, x1, y0f, y1f);
+                facet(false, ring[j][i], ring[j][i + 1], ring[j + 1][i + 1], ring[j + 1][i], IceFx.CRYSTAL, 40 + i, t2, inside * 0.55, inside * 0.7, x0, x1, y0f, y1f);
+            }
+        }
+        // Crystal prisms growing out of the stem in clusters (ref stem-crystal-ref-1), up and out, each a six-sided prism with a point.
+        for (int q = 0; q < 9 && FX != null && H > 6.0; q++) {
+            double yq = H * (0.12 + 0.8 * q / 8.0 + 0.04 * (hash01(q, 511) - 0.5));
+            Vec3 at = stemAt(site, nod, yq, H);
+            double rq = trunkR(yq, H, 0);
+            for (int m = 0; m < 3; m++) {
+                double az = hash01(q * 5 + m, 512) * TAU, tilt = 0.5 + 0.6 * hash01(q * 5 + m, 513);
+                Vec3 out = new Vec3(Math.cos(az) * Math.cos(tilt), Math.sin(tilt), Math.sin(az) * Math.cos(tilt));
+                double len = (2.0 + 4.5 * hash01(q * 5 + m, 514)) * (1.0 - 0.45 * q / 8.0) * rise, w = len * (0.16 + 0.06 * hash01(q, 515));
+                Vec3 base = at.add(out.scale(rq * 0.7)), body = base.add(out.scale(len * 0.72)), tip = base.add(out.scale(len));
+                crystalLimb(base, body, w, w * 1.05, 6, 130 + (q * 3 + m) % 20, 0.6 * inside, STEM_DEEP, CRYS_PALE);
+                crystalLimb(body, tip, w * 1.05, 0.0, 6, 150 + (q * 3 + m) % 20, 0.65 * inside, STEM_TURQ, CRYS_CORE);
             }
         }
         // The calyx (owner, 2026-12-04: stem and flower did not join): the stem's last ring turns into a faceted cup along the flower's axis,
@@ -1918,8 +1938,11 @@ final class IceDomainDraw {
             Vec3 back = new Vec3(-t0.x, Math.abs(t0.y) + 0.4, -t0.z).normalize();
             return p0.add(back.scale(-s * p1.distanceTo(p0)));
         }
-        return p0.add(p1.subtract(p0).scale(Math.min(1.0, s)));
+        return p0.add(p1.subtract(p0).scale(s));   // past 1: on down the same line, into the ground
     }
+
+    /** How deep the dragon drives on into the ground after the strike (owner, 2026-12-06: it pierces and digs in, then shatters). */
+    static final double DIVE_PIERCE = 9.0, PIERCE_TICKS = 4.0;
 
     /** How far along its curve the dive's head is at {@code age} ticks: still while forming, then plunging faster and faster (ease-in),
      *  frozen for a hit-stop at the strike, then the body pours on into the ground (s past 1). */
@@ -2293,10 +2316,11 @@ final class IceDomainDraw {
         double prevR = 0;
         // (owner, 2026-12-05: cheap; the body poured into the ground read as a lattice tower) at the strike the body stops dead where it is
         // and shatters, from the head back to the tail, into shards thrown out and glitter.
-        double frozenS = Math.min(s, 1.0), after = age - DIVE_HIT - 2;
+        double pathLen = d.from().distanceTo(d.target());
+        double driven = age < DIVE_HIT ? s : 1.0 + DIVE_PIERCE / Math.max(10.0, pathLen) * easeOut((age - DIVE_HIT) / PIERCE_TICKS);
+        double after = age - DIVE_HIT - PIERCE_TICKS - 1.0;
         for (int k = 0; k <= segs; k++) {
-            double sk = (after > 0 ? frozenS : s) - k * ds;
-            if (sk > 1.0) { prev = null; continue; }
+            double sk = driven - k * ds;
             double f = (double) k / segs;
             double shatter = after > 0 ? clamp01((after - k * 0.22) / 3.0) : 0.0;
             Vec3 p = divePoint(d, sk);
@@ -2321,6 +2345,15 @@ final class IceDomainDraw {
                     if (n.y < 0) n = n.scale(-1);
                     crystalLimb(p.add(n.scale(r * 0.7)), p.add(n.scale(r * 0.7 + 16.0 * (1 - f))).subtract(tan.normalize().scale(8.0)), 3.0 * (1 - f) + 0.5, 0, 4, 120 + k, 0.9 * appear, ICE_CYAN, WHITE);
                 }
+                // Fins of crystal sweeping back from its flanks along the front half (owner, 2026-12-06: a better model).
+                if (k % 4 == 2 && f < 0.6) {
+                    Vec3 t1 = tan.normalize(), n1 = side.cross(t1).normalize();
+                    for (int sgn = -1; sgn <= 1; sgn += 2) {
+                        Vec3 root = p.add(side.scale(sgn * r * 0.8));
+                        Vec3 tip = root.add(side.scale(sgn * r * (1.6 - f))).subtract(t1.scale(r * 2.2)).add(n1.scale(r * 0.5));
+                        crystalLimb(root, tip, r * 0.28, 0, 4, 170 + k + sgn, 0.85 * appear, ICE_EDGE, LILY_SKY);
+                    }
+                }
                 if (c.glow() && k % 3 == 0) GateDraw.sprite(c, p, r * 1.6, 0.08 * appear, LILY_BLUE, GateAtlas.CLOUD, k + age * 0.03);
                 // Cold vapour pouring off the body all along it.
                 if (k % 2 == 1 && c.body()) {
@@ -2332,7 +2365,7 @@ final class IceDomainDraw {
             prevR = r;
         }
         // The head, until it shatters on the strike.
-        if (after <= 0) head(c, d, Math.min(1.0, s), age, form);
+        if (after <= 0) head(c, d, driven, age, form);
         else if (after < 25) diveShards(c, divePoint(d, 1.0).add(0, 3.0, 0), 16.0, after / 25.0, 997);
         downdraft(c, d, age, s, g);
         // Gathering: glitter converging on the dragon as it forms.
@@ -2472,13 +2505,13 @@ final class IceDomainDraw {
     /** The dragon's head at {@code s}: a long crystal skull with an open jaw, teeth, swept horns, a crest of spikes and burning white eyes. */
     private static void head(GateDraw.Ctx c, IceDomainCinematic.Dive d, double s, double age, double form) {
         Vec3 h = divePoint(d, s);
-        Vec3 fwd = divePoint(d, Math.min(1.0, s + 0.01)).subtract(divePoint(d, Math.max(-0.5, s - 0.01)));
+        Vec3 fwd = divePoint(d, s + 0.01).subtract(divePoint(d, Math.max(-0.5, s - 0.01)));
         fwd = fwd.lengthSqr() < 1e-8 ? new Vec3(0, -1, 0) : fwd.normalize();
         Vec3 right = fwd.cross(new Vec3(0, 1, 0));
         right = right.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : right.normalize();
         Vec3 up = right.cross(fwd).normalize();
         double k = (0.5 + 0.5 * form) * 6.5;
-        double jaw = 0.55 + 0.25 * Math.sin(age * 0.4);
+        double jaw = 0.22;   // (owner, 2026-12-06: no snapping jaw) set nearly closed: a spear of a skull, built to pierce
         Vec3 back = h.subtract(fwd.scale(4.0 * k)), snout = h.add(fwd.scale(7.0 * k)).add(up.scale(0.4 * k));
         crystalLimb(back.add(up.scale(0.6 * k)), snout, 2.6 * k, 0.7 * k, 6, 200, form, ICE_EDGE, LILY_SKY);
         Vec3 jawTip = h.add(fwd.scale(6.0 * k)).add(up.scale(-2.2 * jaw * k));
@@ -2488,10 +2521,15 @@ final class IceDomainDraw {
             double u = 0.25 + 0.12 * i;
             for (int sgn = -1; sgn <= 1; sgn += 2) {
                 Vec3 top = back.add(snout.subtract(back).scale(u)).add(right.scale(sgn * 0.9 * k * (1.1 - u))).add(up.scale(-0.9 * k));
-                spike(c, top, up.scale(-1).add(fwd.scale(0.2)).normalize(), 0.9 * k, 0.12 * k, form);
-                Vec3 bottom = h.subtract(fwd.scale(1.0 * k)).add(jawTip.subtract(h.subtract(fwd.scale(1.0 * k))).scale(u)).add(right.scale(sgn * 0.6 * k * (1.1 - u)));
-                spike(c, bottom, up.add(fwd.scale(0.2)).normalize(), 0.7 * k, 0.1 * k, form);
+                spike(c, top, up.scale(-1).add(fwd.scale(0.2)).normalize(), 0.5 * k, 0.1 * k, form);
             }
+        }
+        // A frill of crystal blades fanning back from behind the skull (owner, 2026-12-06: a better model).
+        for (int i = 0; i < 7; i++) {
+            double fa = (i / 6.0 - 0.5) * 2.4;
+            Vec3 root = h.subtract(fwd.scale(3.0 * k)).add(up.scale(Math.cos(fa) * 1.4 * k)).add(right.scale(Math.sin(fa) * 1.8 * k));
+            Vec3 out = up.scale(Math.cos(fa)).add(right.scale(Math.sin(fa))).scale(4.5 * k).subtract(fwd.scale(5.0 * k));
+            crystalLimb(root, root.add(out), 0.55 * k, 0, 4, 240 + i, 0.9 * form, ICE_EDGE, LILY_SKY);
         }
         // Horns sweeping back and up, and a crest of spikes down the neck.
         for (int sgn = -1; sgn <= 1; sgn += 2) {
@@ -2610,12 +2648,15 @@ final class IceDomainDraw {
         double grow = easeOut(box.age() / 7.0);
         double w = Math.max(0.35, box.width()), h = Math.max(0.5, box.height());
         int seed = (int) (box.feet().x * 13 + box.feet().z * 7);
-        // Crystals grown up around the body, leaning out, taller than it.
+        // (owner, 2026-12-06: a frozen creature was hard to see - its pale hull washed it out over the pale ice) the creature must read at a
+        // glance: clear ice round it so its body shows sharp inside, every edge of the hull a bright line, crystals kept low round its feet,
+        // and a dark band with a white ring on the ground under it so it stands off the floor.
+        // Crystals grown up round its feet and legs, leaning out.
         int n = 9;
         for (int j = 0; j < n; j++) {
             double a = j * TAU / n + hash01(seed, j) * 0.5;
             double off = w * (0.35 + 0.25 * hash01(seed, j + 20));
-            double ht = h * (0.65 + 0.6 * hash01(seed, j + 40)) * grow;
+            double ht = h * (0.3 + 0.35 * hash01(seed, j + 40)) * grow;
             double r = w * (0.28 + 0.16 * hash01(seed, j + 60));
             double lean = 0.1 + 0.18 * hash01(seed, j + 80);
             Vec3 b = box.feet().add(Math.cos(a) * off, -0.15, Math.sin(a) * off);
@@ -2633,11 +2674,33 @@ final class IceDomainDraw {
             Vec3 b0 = f.add(Math.cos(a0) * q0 * 0.85, 0.05, Math.sin(a0) * q0 * 0.85), b1 = f.add(Math.cos(a1) * q1 * 0.85, 0.05, Math.sin(a1) * q1 * 0.85);
             double lit = 0.5 + 0.5 * Math.cos((a0 + a1) * 0.5 - 0.8);
             int hi = lit > 0.55 ? WHITE : ICE_BRIGHT, lo = lit > 0.55 ? ICE_CYAN : ICE_EDGE;
-            GateDraw.shaded(c, new Vec3[]{b0, b1, m1, m0}, new int[]{lo, lo, hi, hi}, new double[]{0.5, 0.5, 0.36 + 0.2 * lit, 0.36 + 0.2 * lit}, null, 0, 1, 0, 1);
-            GateDraw.shaded(c, new Vec3[]{m0, m1, crest, crest}, new int[]{hi, hi, WHITE, WHITE}, new double[]{0.36 + 0.2 * lit, 0.36 + 0.2 * lit, 0.62, 0.62}, null, 0, 1, 0, 1);
+            GateDraw.shaded(c, new Vec3[]{b0, b1, m1, m0}, new int[]{lo, lo, hi, hi}, new double[]{0.26, 0.26, 0.12 + 0.1 * lit, 0.12 + 0.1 * lit}, null, 0, 1, 0, 1);
+            GateDraw.shaded(c, new Vec3[]{m0, m1, crest, crest}, new int[]{hi, hi, WHITE, WHITE}, new double[]{0.12 + 0.1 * lit, 0.12 + 0.1 * lit, 0.3, 0.3}, null, 0, 1, 0, 1);
+        }
+        // the dark band on the ground round it (body layer: it takes light away, so the white ring over it stands out)
+        if (c.body()) {
+            for (int k = 0; k < 20; k++) {
+                double a0 = k * TAU / 20, a1 = (k + 1) * TAU / 20, ri = hr * 0.95, ro = hr * 0.95 + 0.45;
+                GateDraw.shaded(c, new Vec3[]{f.add(Math.cos(a0) * ri, 0.14, Math.sin(a0) * ri), f.add(Math.cos(a1) * ri, 0.14, Math.sin(a1) * ri),
+                                f.add(Math.cos(a1) * ro, 0.14, Math.sin(a1) * ro), f.add(Math.cos(a0) * ro, 0.14, Math.sin(a0) * ro)},
+                        new int[]{ICE_DEEP, ICE_DEEP, ICE_DEEP, ICE_DEEP}, new double[]{0.75 * grow, 0.75 * grow, 0.0, 0.0}, null, 0, 1, 0, 1);
+            }
         }
         if (c.glow()) {
-            GateDraw.halo(c, f.add(0, h * 0.5, 0), h * 0.9, 0.22 * grow, ICE_CYAN);
+            GateDraw.halo(c, f.add(0, h * 0.5, 0), h * 0.9, 0.12 * grow, ICE_CYAN);
+            // every edge of the hull a bright line: it reads as a block of ice with the creature held in it
+            for (int k = 0; k < fs; k++) {
+                double a0 = k * TAU / fs + 0.2, q0 = hr * (0.9 + 0.25 * hash01(seed, 140 + k));
+                Vec3 m0 = f.add(Math.cos(a0) * q0, top * 0.55, Math.sin(a0) * q0), b0 = f.add(Math.cos(a0) * q0 * 0.85, 0.05, Math.sin(a0) * q0 * 0.85);
+                GateDraw.streamer(c, b0, m0, 0.03, WHITE, 0.7 * grow, 0);
+                GateDraw.streamer(c, m0, crest, 0.03, WHITE, 0.7 * grow, 0);
+            }
+            // a white ring on the dark band, breathing
+            double br = 0.75 + 0.25 * Math.sin(age * 0.15 + seed);
+            for (int k = 0; k < 20; k++) {
+                double a0 = k * TAU / 20, a1 = (k + 1) * TAU / 20, rr = hr * 0.95 + 0.12;
+                GateDraw.streamer(c, f.add(Math.cos(a0) * rr, 0.16, Math.sin(a0) * rr), f.add(Math.cos(a1) * rr, 0.16, Math.sin(a1) * rr), 0.05, WHITE, 0.8 * br * grow, 0);
+            }
             // Cracks spread as the freeze runs out.
             double cr = smooth((box.thawProgress() - 0.6) / 0.35);
             for (int k = 0; k < 5 && cr > 0; k++) {
