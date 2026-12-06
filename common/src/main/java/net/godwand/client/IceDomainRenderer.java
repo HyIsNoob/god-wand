@@ -154,7 +154,7 @@ public final class IceDomainRenderer {
                     double da = now - d.startedAt() - IceDomainSequence.DIVE_HIT;
                     if (da >= 0 && da < 30) changing = true;
                 }
-                if (sheet.key != c.startedAt() || age - sheet.builtAge >= (changing ? 6 : 20) || sheet.cam.distanceToSqr(eye) > 24 * 24) {
+                if (sheet.key != c.startedAt() || age - sheet.builtAge >= (changing ? 6 : 60)) {
                     sheet.key = c.startedAt();
                     sheet.builtAge = age;
                     sheet.cam = eye;
@@ -440,6 +440,16 @@ public final class IceDomainRenderer {
         // MOTION_BLOCKING: the client keeps only the heightmaps the server sends (this one and WORLD_SURFACE).
         int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
         if (gy <= level.getMinBuildHeight()) return Double.NaN;
+        // (owner, 2026-12-06: trees were boxed in ice - the floor lay on the canopy and walled it down) under a tree, the ground is below
+        // its leaves and trunk: step down through them (and the snow on them, and the air between) to what they stand on.
+        if (treeTop(level.getBlockState(cursor.set(bx, gy - 1, bz))) || treeTop(level.getBlockState(cursor.set(bx, gy - 2, bz)))) {
+            int y = gy;
+            for (int i = 0; i < 48 && y > level.getMinBuildHeight() + 1; i++, y--) {
+                var s = level.getBlockState(cursor.set(bx, y - 1, bz));
+                if (!(s.isAir() || treeTop(s) || s.getBlock() instanceof net.minecraft.world.level.block.SnowLayerBlock || s.canBeReplaced())) break;
+            }
+            gy = y;
+        }
         // The frost's snow layers sit on top (or are counted by the heightmap): stand on the snow, not under or over it.
         for (int y = gy - 1; y <= gy; y++) {
             var s = level.getBlockState(cursor.set(bx, y, bz));
@@ -448,6 +458,10 @@ public final class IceDomainRenderer {
             }
         }
         return gy;
+    }
+
+    private static boolean treeTop(net.minecraft.world.level.block.state.BlockState s) {
+        return s.is(net.minecraft.tags.BlockTags.LEAVES) || s.is(net.minecraft.tags.BlockTags.LOGS);
     }
 
     private static BufferBuilder begin() {

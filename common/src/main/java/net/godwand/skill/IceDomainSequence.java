@@ -45,7 +45,8 @@ public final class IceDomainSequence {
     public static final int SLASH_CUT = 20, SLASH_SWEEP = 3, SLASH_RUN = 10, SLASH_END = 130;
     /** The tick the sword clicks home in its sheath after the cut: the second blow. */
     public static final int SLASH_CLICK = 46;
-    public static final double SLASH_LENGTH = 64.0, SLASH_ARC = Math.toRadians(75.0);
+    /** (owner, 2026-12-06: "nhát cắt thế giới, chém dài gây sát thương thế giới xa vào") the cut runs far out across the domain. */
+    public static final double SLASH_LENGTH = 150.0, SLASH_ARC = Math.toRadians(75.0);
     /** How far below and above the caster's feet the flat cut strikes. */
     public static final double SLASH_BELOW = 4.0, SLASH_ABOVE = 14.0;
 
@@ -69,6 +70,7 @@ public final class IceDomainSequence {
         java.util.List<Spike> out = new java.util.ArrayList<>();
         int x = (int) Math.floor(ox), z = (int) Math.floor(oz);
         double sx = -fz, sz = fx;   // the caster's right
+        // (owner, 2026-12-06: still messy) the wall of blades stays near; the far reach is the cut itself, not more ice
         double[] rows = {10.0, 22.0, 37.0, 55.0}, rowTall = {0.75, 1.0, 1.0, 0.8};
         int i = 0;
         for (int row = 0; row < rows.length; row++) {

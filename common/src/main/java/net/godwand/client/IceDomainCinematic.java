@@ -605,14 +605,15 @@ public final class IceDomainCinematic {
             long hit = d.startedAt() + IceDomainSequence.DIVE_HIT;
             if (hit > lastDiveCheck && hit <= now) {
                 double dist = client.player.position().distanceTo(d.target());
-                if (dist < 70) GodWandCinematicEngine.addTrauma((float) (0.95 * (1.0 - dist / 70.0)), 16);
-                ImpactDebrisRenderer.groundWave(d.target(), 26, 0xBFE8FF);   // the ground heaves and stones fly as it drives in
+                if (dist < 90) GodWandCinematicEngine.addTrauma((float) (1.0 - dist / 90.0), 18);
+                ImpactDebrisRenderer.groundWave(d.target(), 40, 0xBFE8FF);   // the ground heaves and stones fly as it drives in
             }
             // (owner, 2026-12-06) a second blow as it drives in to its full depth and breaks
             long deep = d.startedAt() + IceDomainSequence.DIVE_HIT + (long) IceDomainDraw.PIERCE_TICKS;
             if (deep > lastDiveCheck && deep <= now) {
                 double dist = client.player.position().distanceTo(d.target());
-                if (dist < 60) GodWandCinematicEngine.addTrauma((float) (0.6 * (1.0 - dist / 60.0)), 12);
+                if (dist < 70) GodWandCinematicEngine.addTrauma((float) (0.75 * (1.0 - dist / 70.0)), 14);
+                ImpactDebrisRenderer.groundWave(d.target(), 30, 0xFFFFFF);
             }
             double da = now - d.startedAt(), near = Math.max(0.0, 1.0 - client.player.position().distanceTo(d.target()) / 90.0);
             // the rumble of the dive building to the strike (owner, 2026-12-05: shake), harder the nearer it comes
@@ -636,8 +637,21 @@ public final class IceDomainCinematic {
             }
             // the click home: the second blow, the whole cut shaking
             if (t == IceDomainSequence.SLASH_CLICK) {
-                if (away < 80) GodWandCinematicEngine.addTrauma((float) (0.85 * (1.0 - away / 80.0)), 18);
+                if (away < 170) GodWandCinematicEngine.addTrauma((float) (0.9 * (1.0 - away / 170.0)), 18);
                 ImpactDebrisRenderer.groundWave(sl.origin(), 30, 0xFFFFFF);
+            }
+            // (owner, 2026-12-06: the world cut, hurting the world far off) after the click the ground across the cut heaves, ring after
+            // ring running out to its far edge, stones flung up all along it
+            for (int ring = 0; ring < SLASH_FAR.length; ring++) {
+                double R = SLASH_FAR[ring];
+                if (t != IceDomainSequence.SLASH_CLICK + 1 + Math.round(3.0 * R / IceDomainSequence.SLASH_LENGTH * 4.0)) continue;
+                int n = 3 + 2 * ring;
+                for (int i = 0; i < n; i++) {
+                    double th = IceDomainSequence.SLASH_ARC * (2.0 * (i + 0.5) / n - 1.0);
+                    double gx = sl.origin().x + (sl.fx() * Math.cos(th) - sl.fz() * Math.sin(th)) * R;
+                    double gz = sl.origin().z + (sl.fz() * Math.cos(th) + sl.fx() * Math.sin(th)) * R;
+                    ImpactDebrisRenderer.groundWave(new Vec3(gx, sl.origin().y, gz), 8 + 0.05 * R, 0xE8F4FF);
+                }
             }
             double prev = IceDomainSequence.slashFront(t - 1), cur = IceDomainSequence.slashFront(t);
             if (cur > prev) {
@@ -788,6 +802,8 @@ public final class IceDomainCinematic {
     // ---- The world slash's shots (owner, 2026-12-05, refs hslash-*): close and low on the sword drawn up out of the ground, the face over
     // the readied blade, an impact frame on the swing, then low behind the caster as the cut runs out across the frame; then control returns.
     private static Slash slashMine;
+    /** How far out across the cut the ground heaves after the click. */
+    private static final double[] SLASH_FAR = {45.0, 90.0, 140.0};
     private static boolean slashCam;
     private static double slashWeight;
 
@@ -825,9 +841,10 @@ public final class IceDomainCinematic {
         // Thrown back on the swing, low behind the caster, a small figure at the foot of the frame with the cut running out across it,
         // easing into a drift that never stops.
         double k = t - cut, e = 1.0 - Math.exp(-k / 4.0);
-        Vec3 pos = o.subtract(fw.scale((4.5 + 4.5 * e + 0.12 * k) * reach)).add(side.scale((1.2 + 0.8 * e) * reach))
-                .add(0, 1.4 + 1.6 * e + 0.04 * k, 0);
-        return lookAt(pos, o.add(fw.scale(30.0)).add(0, 4.0 + 2.0 * e, 0));
+        // (owner, 2026-12-06: the cut runs far now) pulled further back and up so it shows running out to the horizon
+        Vec3 pos = o.subtract(fw.scale((4.5 + 6.0 * e + 0.15 * k) * reach)).add(side.scale((1.2 + 0.8 * e) * reach))
+                .add(0, 1.4 + 3.0 * e + 0.06 * k, 0);
+        return lookAt(pos, o.add(fw.scale(30.0 + 30.0 * e)).add(0, 4.0 + 3.0 * e, 0));
     }
 
     /** How much of the slash shot shows {@code t} ticks in: in over 3 ticks, held, back to the player's view over the last 8. */
@@ -1017,9 +1034,18 @@ public final class IceDomainCinematic {
             // The dive's impact frame on the strike (the same beat as the slash's).
             if (diveMine != null && world != null && (slashMine == null || diveMine.startedAt() > slashMine.startedAt())) {
                 double d = world.getGameTime() + partial - diveMine.startedAt() - IceDomainSequence.DIVE_HIT;
-                if (d >= 0 && d < 1) return new double[]{2, 0};
-                double w = d < 0 ? 0 : 0.5 * Math.exp(-(d - 1) / 3.0);
-                return w < 0.01 ? null : new double[]{0, w};
+                if (d < 0) return null;
+                // (owner, 2026-12-06: the dive felt weak) two frames on the strike, and again as it drives in to its full depth
+                double k = d - IceDomainDraw.PIERCE_TICKS;
+                if (k >= 0) {
+                    if (k < 1) return new double[]{1, 0};
+                    if (k < 2) return new double[]{2, 0};
+                    double w = 0.5 * Math.exp(-(k - 2) / 3.0);
+                    return w < 0.01 ? null : new double[]{0, w};
+                }
+                if (d < 1) return new double[]{2, 0};
+                if (d < 2) return new double[]{1, 0};
+                return new double[]{0, 0.6 * Math.exp(-(d - 2) / 2.0)};
             }
             // The slash's impact frame as the sword swings through: black on white for a tick, then white burning off.
             if (slashMine == null || world == null || GodWandConfig.CLIENT.iceMoveCameras == false) return null;

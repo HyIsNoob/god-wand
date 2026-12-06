@@ -641,32 +641,34 @@ void main() {
             }
         }
     } else if (effect == 21) {
-        // ICE FLOOR (Ice Domain; owner, 2026-12-04: the frozen ground read as blue blocks laid on top; ref: a dark ice floor). p = the
-        // position in a 16-block tile of the world, every layer tileable so it runs on across tiles. Thick clear ice: dark cloudy depth,
-        // fracture planes through it (a sharp crack at the surface, its echo deeper down and offset), milky frost along them, fine
-        // crazing, trapped bubbles, glints, a slow sheen. Tint = the ice colour at this point.
-        float dpt = fbmP(p, 3.0, 1.0);
-        float frost = fbmP(p, 12.0, 4.0);
-        vec2 c1 = vorP(p, 6.0, 2.0);
-        vec2 c2 = vorP(fract(p + vec2(0.012, 0.019)), 6.0, 2.0);
-        vec2 c3 = vorP(p, 18.0, 7.0);
-        float wob = noiseP(p * 40.0, 40.0, 5.0);
-        float crack = exp(-sq((c1.y - c1.x) / (0.018 + 0.03 * wob)));
-        float deep = exp(-sq((c2.y - c2.x) / 0.07));
-        float fine = exp(-sq((c3.y - c3.x) / 0.02)) * smoothstep(0.42, 0.72, frost);
-        vec2 bg = p * 96.0, bc = floor(bg), bf = fract(bg) - 0.5;
-        float bh = hashP(bc, 96.0, 9.0);
-        float bubble = step(0.93, bh) * smoothstep(0.22, 0.08, length(bf));
-        float glint = step(0.986, bh) * exp(-dot(bf, bf) * 30.0) * (0.5 + 0.5 * sin(VfxTime * (2.0 + 5.0 * bh) + bh * 50.0));
-        float sheen = safePow(0.5 + 0.5 * sin(6.2831853 * (p.x + p.y) - VfxTime * 0.35), 10.0);
-        // (owner, 2026-12-04, ref snowflake-carved-ice-ref) the lake ice of the flake's design E: steel blue-grey, frost in drifts; the
-        // tint (the old blue patches) only colours it a little.
-        col = mix(eLake(p * 4.0, 0.0), tint * 0.6, 0.12) * (0.85 + 0.3 * dpt);
-        col = mix(col, tint * 0.8 + vec3(0.03, 0.06, 0.1), deep * 0.35);
-        float milk = clamp(crack * 0.6 + fine * 0.2 + smoothstep(0.72, 0.92, frost) * (0.05 + 0.1 * deep), 0.0, 1.0);
-        col = mix(col, vec3(0.7, 0.78, 0.86), milk);
-        col += vec3(0.6, 0.8, 1.0) * bubble * 0.3 + vec3(1.0) * glint * 1.6 + tint * sheen * 0.14;
-        a = clamp(0.88 + 0.12 * crack, 0.0, 1.0);
+        // ICE FLOOR (Ice Domain). p = the position in a 64-block tile of the world; EVERY layer tiles (owner, 2026-12-06: square seams
+        // every 16 blocks - the lake layer did not tile - and a pattern repeating like a picture), so the ice runs on unbroken. Calm, wide
+        // clear ice: a soft cloudy depth in broad patches, a few long wavering fractures (a sharp line at the surface, its echo deeper),
+        // milky frost drifting along some of them, fine crazing only in the frost, bubbles and a rare glint. Tint = the ice colour here.
+        vec2 warp = vec2(fbmP(p, 6.0, 11.0), fbmP(p, 6.0, 12.0)) - 0.5;
+        vec2 pw = fract(p + warp * 0.035);
+        float dpt = fbmP(p, 5.0, 1.0);
+        float drift = fbmP(p, 14.0, 4.0);
+        vec2 c1 = vorP(pw, 9.0, 2.0);
+        vec2 c2 = vorP(fract(pw + vec2(0.004, 0.006)), 9.0, 2.0);
+        vec2 c3 = vorP(pw, 40.0, 7.0);
+        float wob = noiseP(p * 160.0, 160.0, 5.0);
+        float crack = exp(-sq((c1.y - c1.x) / (0.012 + 0.02 * wob))) * smoothstep(0.25, 0.55, fbmP(p, 4.0, 13.0));
+        float deep = exp(-sq((c2.y - c2.x) / 0.06));
+        float fine = exp(-sq((c3.y - c3.x) / 0.025)) * smoothstep(0.55, 0.8, drift);
+        vec2 bg = p * 384.0, bc = floor(bg), bf = fract(bg) - 0.5;
+        float bh = hashP(bc, 384.0, 9.0);
+        float bubble = step(0.95, bh) * smoothstep(0.22, 0.08, length(bf));
+        float glint = step(0.992, bh) * exp(-dot(bf, bf) * 30.0) * (0.5 + 0.5 * sin(VfxTime * (2.0 + 5.0 * bh) + bh * 50.0));
+        float sheen = safePow(0.5 + 0.5 * sin(6.2831853 * 3.0 * (p.x + p.y) - VfxTime * 0.35), 12.0);
+        float n = fbmP(p, 7.0, 21.0);
+        col = mix(vec3(0.17, 0.22, 0.31), vec3(0.33, 0.42, 0.54), smoothstep(0.25, 0.8, n));
+        col = mix(col, tint * 0.75, 0.3) * (0.88 + 0.24 * dpt);
+        col = mix(col, tint * 0.8 + vec3(0.03, 0.06, 0.1), deep * 0.25);
+        float milk = clamp(crack * 0.5 + fine * 0.12 + smoothstep(0.7, 0.92, drift) * 0.12, 0.0, 1.0);
+        col = mix(col, vec3(0.68, 0.76, 0.86), milk);
+        col += vec3(0.6, 0.8, 1.0) * bubble * 0.2 + vec3(1.0) * glint * 1.2 + tint * sheen * 0.1;
+        a = clamp(0.9 + 0.1 * crack, 0.0, 1.0);
     } else if (effect == 22) {
         // SNOWFLAKE (Ice Domain), design E (owner, 2026-12-04): carved into a frozen lake, and the freeze running out from the heart without
         // a break - one front, fast then easing, running on ahead along the arms, its edge ragged with frost, the cold breath it throws
