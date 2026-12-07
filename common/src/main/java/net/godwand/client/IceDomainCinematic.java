@@ -1075,7 +1075,7 @@ public final class IceDomainCinematic {
                 double w = 0.5 * Math.exp(-(k - seq.length) / 3.0);
                 return w < 0.01 ? null : new double[]{0, w};
             }
-            double[] seq = {9, 9, 12};
+            double[] seq = {9, 9, 9};   // (r119 review: the black frame on the cut was busy) the red held through
             if (d < seq.length) return new double[]{seq[(int) d], 0};
             double w = 0.55 * Math.exp(-(d - seq.length) / 3.0);
             return w < 0.01 ? null : new double[]{0, w};

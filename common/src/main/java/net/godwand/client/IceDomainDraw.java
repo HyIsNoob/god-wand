@@ -552,6 +552,9 @@ final class IceDomainDraw {
             if (!drawn && u >= 1.0) {
                 double far = Math.sqrt(new Vec3(x, gy[0], z).distanceToSqr(c.eye)), keep = 1.0 - smooth((far - 90.0) / 40.0);
                 double near = smooth((far - 3.0) / 6.0), L = (len + 1.0) * 0.92;
+                // (r119 review: far off the block spikes read as stair-steps) a cut-crystal skin over each, only from 30 blocks out where the
+                // steps show and no block face can be seen through it (the owner turned the crystal down up close, 2026-12-04)
+                if (keep > 0.01 && far > 30.0) crystalSpike(c.eye, foot.subtract(dir.scale(0.5)), dir, p.radius() + 0.7, (len + 1.6) * shoot, 80 + i % 8, i * 0.7, 30.0, 20.0);
                 if (c.glow() && keep > 0.01) {
                     Vec3[] q = {foot.add(dir.scale(0.6)), foot.add(dir.scale(L * 0.55)), foot.add(dir.scale(L))};
                     lightLine(c, q, new double[]{0.5 * p.radius(), 0.35 * p.radius(), 0.05}, SPEAR_AQUA, new double[]{0.0, 0.22 * keep * near, 0.35 * keep * near});
@@ -1146,7 +1149,7 @@ final class IceDomainDraw {
                     double f = coreTop * j / n, y = H * f;
                     cp[j] = stemAt(site, nod, y, H);
                     double cap = coreTop >= 0.999 ? 1.0 : Math.sqrt(Math.max(0.0, 1.0 - Math.pow((double) j / n, 12)));
-                    cr[j] = trunkR(y, H, 0) * 0.62 * cap;
+                    cr[j] = trunkR(y, H, 0) * 0.8 * cap;   // (r119 review: a thin stem) fuller
                     ca[j] = 0.5 * inside * coreIn;
                 }
                 crystalTube(cp, cr, ca, 10, 40, CRYS_SKY, CRYS_CORE);
@@ -1162,7 +1165,7 @@ final class IceDomainDraw {
                     Vec3[] at = vineAt(site, nod, H, k, strands, f, cl, spin);
                     vp[j] = at[0];
                     double tipness = at[1].x, root = at[1].y;
-                    vr[j] = trunkR(H * f, H, 0) * (0.15 + 0.08 * hash01(k, 919) + 0.05 * root) * (1.0 - 0.8 * tipness) * (1.0 - 0.45 * f);   // tapering as they climb
+                    vr[j] = trunkR(H * f, H, 0) * (0.2 + 0.1 * hash01(k, 919) + 0.06 * root) * (1.0 - 0.8 * tipness) * (1.0 - 0.45 * f);   // tapering as they climb
                     va[j] = 0.55 * inside;
                 }
                 crystalTube(vp, vr, va, 8, 44 + k, k % 2 == 1 ? LILY_SKY : CRYS_PALE, CRYS_CORE);
@@ -2009,8 +2012,10 @@ final class IceDomainDraw {
             GateDraw.halo(c, at.add(0, 1.2, 0), (1.2 + 3.0 * b) * big, 0.6 * k * big * low, WHITE);   // (r105: a flat plate of light) smaller
             if (FX != null) FX.sprite(at.add(0, 1.2, 0), (3.0 + 9.0 * b) * big, IceFx.GLOW, 270, SPEAR_AQUA, 0.4 * k * low);
             // (r106: still a fat flat band of white on the ground) a hairline of white on a wider cyan glow
-            groundRing(c, g, at, rr, 0.03 + 0.05 * k, WHITE, 0.8 * k);
-            groundRing(c, g, at, rr * 0.98, 0.35 * k + 0.05, SPEAR_AQUA, 0.3 * k);
+            // (r119 review: a hard flat ring) a softer front: a faint hairline riding a wide glow, with mist breaking along it
+            groundRing(c, g, at, rr, 0.02 + 0.03 * k, WHITE, 0.45 * k);
+            groundRing(c, g, at, rr * 0.97, 0.7 * k + 0.1, SPEAR_AQUA, 0.22 * k);
+            groundRing(c, g, at, rr * 0.9, 1.4 * k + 0.2, SPEAR_AQUA, 0.08 * k);
         }
         // (r103: the brushed band round it stood up like a wall of glass) the mist and the ring of light carry it instead
         if (c.body()) {
@@ -2105,10 +2110,24 @@ final class IceDomainDraw {
                 double fl = 0.65 + 0.35 * Math.sin(t * (0.9 + 0.5 * hash01(i, 1734)) + i * 2.0);
                 Vec3 b0 = at.add(Math.cos(a) * r, 0.0, Math.sin(a) * r), b1 = b0.add(0, H * (0.85 + 0.15 * fl) * (1.0 + 0.2 * surge), 0);
                 double near = smooth((Math.sqrt(c.eye.distanceToSqr(b0.add(0, 1.6, 0))) - 1.5) / 2.5);
-                strip(c, b0, b1, 0.05 + 0.05 * hash01(i, 1735), WHITE, 0.85 * on * fl * near, 0.0);
-                strip(c, b0, b1, 0.35 + 0.2 * hash01(i, 1737), SPEAR_AQUA, 0.3 * on * fl * near, 0.0);
-                double ph = (t * 0.05 + hash01(i, 1736)) % 1.0;
-                strip(c, b0.add(0, H * ph, 0), b0.add(0, H * ph + 2.0, 0), 0.09, WHITE, 0.9 * on * near * (1.0 - ph), 0.0);
+                // (r119 review: stiff straight posts) each one a strand winding up round the body, opening as it climbs and thinning to
+                // a point, a bright pulse running up it
+                int m = 12;
+                Vec3[] q = new Vec3[m + 1];
+                double[] qh = new double[m + 1], qa = new double[m + 1], gh = new double[m + 1], ga = new double[m + 1];
+                double twist = (i % 2 == 0 ? 1.0 : -1.0) * (1.4 + 1.2 * hash01(i, 1738)), spin = t * 0.06 * (i % 2 == 0 ? 1.0 : -1.0);
+                double hTop = b1.y - b0.y, ph = (t * 0.05 + hash01(i, 1736)) % 1.0;
+                for (int k = 0; k <= m; k++) {
+                    double u = (double) k / m, aa = a + spin + twist * u, rr = r * (1.0 + 2.2 * u * u);
+                    q[k] = at.add(Math.cos(aa) * rr, hTop * u, Math.sin(aa) * rr);
+                    double run = Math.exp(-Math.pow((u - ph) / 0.08, 2.0));
+                    qh[k] = (0.05 + 0.05 * hash01(i, 1735)) * (1.0 - 0.85 * u) + 0.05 * run;
+                    qa[k] = (0.75 * fl * (1.0 - 0.6 * u) + 0.6 * run * (1.0 - ph)) * on * near;
+                    gh[k] = (0.3 + 0.2 * hash01(i, 1737)) * (1.0 - 0.6 * u);
+                    ga[k] = 0.28 * on * fl * near * (1.0 - u);
+                }
+                lightLine(c, q, qh, WHITE, qa);
+                lightLine(c, q, gh, SPEAR_AQUA, ga);
             }
             // 5. Ripples of light going out over the ground one after another.
             for (int k = 0; k < 3; k++) {
@@ -2891,13 +2910,16 @@ final class IceDomainDraw {
                 double[] hw = new double[n + 1], al = new double[n + 1], gw = new double[n + 1], ga = new double[n + 1];
                 double ph = r * 2.3 + since * 0.05;
                 for (int k = 0; k <= n; k++) {
-                    double f = 0.08 + 0.84 * k / n, env = Math.pow(Math.sin(Math.PI * k / n), 0.9);
+                    // (r119 review: two thin sine lines) a brush stroke: swelling fast to a heavy belly a third of the way along, then a
+                    // long thinning tail (still one unbroken ribbon, owner's brief)
+                    double v = (double) k / n, f = 0.08 + 0.84 * v;
+                    double env = Math.pow(Math.sin(Math.PI * Math.pow(v, 0.62)), 1.3) * (1.0 - 0.35 * v);
                     // (owner brief, r108: "kéo dải đỏ nhập vào quỹ đạo chém") weaving up and down through the cut, crossing it
                     double sway = (0.8 * riftHalf(f, since, ck, t) + 1.2 + 0.8 * r) * Math.sin(f * 5.0 + ph + r * 2.6);
                     p[k] = riftMid(o, fw, right, f, RIFT_R - 3.0 - 1.5 * r).add(0, sway, 0);
-                    hw[k] = (0.16 + 0.12 * Math.sin(f * 11.0 + ph * 1.7) + 0.1) * env * (r == 0 ? 1.0 : 0.7) + 0.005;
+                    hw[k] = (0.45 + 0.15 * Math.sin(f * 7.0 + ph * 1.7)) * env * (r == 0 ? 1.0 : 0.6) + 0.005;
                     al[k] = 0.95 * rib;
-                    gw[k] = hw[k] * 4.0;
+                    gw[k] = hw[k] * 2.6;
                     ga[k] = 0.3 * rib * env;
                 }
                 if (c.body()) smoothRibbon(c, p, hw, SLASH_CRIMSON, al);
