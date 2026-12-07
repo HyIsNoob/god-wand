@@ -775,10 +775,14 @@ public final class IceDomainCinematic {
                 GodWandCinematicEngine.addTrauma((float) (0.02 + 0.04 * (age - COLUMN_START) / (STEM_UP - COLUMN_START)), 6);
             // The spread hammers on (owner, 2026-12-04: faster, relentless): a jolt every other tick, the shock rings harder still.
             // (owner, 2026-12-07: "spread thêm tí shake để impact hơn") harder throughout
-            if (age >= WAVE_START && age < WAVE_END && (int) age % 2 == 0) GodWandCinematicEngine.addTrauma(0.2f, 6);
+            // (owner, after r113: "đoạn shake bị lẹm qua đoạn lướt ngang") all of it stays in the spread's own shots: its last blow lands
+            // ten ticks before the cut to the pass, and at the cut whatever is left dies in a few ticks
+            int calm = IceDomainSequence.SHOT_STARTS[8];
+            if (age >= WAVE_START && age < Math.min(WAVE_END, calm - 10) && (int) age % 2 == 0) GodWandCinematicEngine.addTrauma(0.2f, 6);
             for (double sh : IceDomainDraw.SHOCKS) if (sh > 0 && lastAge < WAVE_START + sh && age >= WAVE_START + sh) GodWandCinematicEngine.addTrauma(0.6f, 12);
-            if (lastAge < WAVE_END && age >= WAVE_END) GodWandCinematicEngine.addTrauma(0.5f, 14);
-            if (age >= WAVE_START && lastAge <= WAVE_END) {
+            if (lastAge < calm - 10 && age >= calm - 10) GodWandCinematicEngine.addTrauma(0.5f, 9);
+            if (lastAge < calm && age >= calm) GodWandCinematicEngine.addTrauma(0.0f, 3);
+            if (age >= WAVE_START && lastAge <= WAVE_END && age < calm) {
                 Vec3 cam = client.gameRenderer.getMainCamera().getPosition();
                 for (var p : IceDomainSequence.spikes(Mth.floor(mine.castSite.x), Mth.floor(mine.castSite.z), mine.radiusBlocks)) {
                     double at = waveArrival(p.dist(), mine.radiusBlocks);
