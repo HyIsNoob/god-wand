@@ -1990,7 +1990,9 @@ final class IceDomainDraw {
         double rel = held - CH, on = (rel < 0 ? 0.0 : smooth(rel / 3.0)) * life;
         int pulse = (int) Math.floor(held / IceDomainSequence.AURA_PULSE);
         double since = held - pulse * (double) IceDomainSequence.AURA_PULSE;
-        double surge = pulse > 0 && off < 0 ? Math.exp(-since / 6.0) : 0.0, push = on * (1.0 + 0.6 * surge);
+        // (r107: in first person the ground round the feet was a white floor) the glow at the feet damped when seen from the caster's own eyes
+        double self = smooth((Math.hypot(c.eye.x - caster.x, c.eye.z - caster.z) - 1.0) / 3.0), low = 0.3 + 0.7 * self;
+        double surge = pulse > 0 && off < 0 ? Math.exp(-since / 9.0) : 0.0, push = on * (1.0 + 0.6 * surge);
         // 1. Gathering: streaks of cold drawn in to the body from every side, a ring on the ground closing in, the body brightening.
         if (c.glow() && rel < 2 && off < 0) {
             for (int i = 0; i < 70; i++) {
@@ -2008,15 +2010,15 @@ final class IceDomainDraw {
             GateDraw.halo(c, chest, 0.6 + 1.6 * ch, 0.5 * ch, WHITE);
         }
         // 2. The release, and each surge after it.
-        auraBlast(c, g, at, rel / 14.0, 1.0, 0);
-        if (pulse > 0 && off < 0) auraBlast(c, g, at, since / 12.0, 0.85, pulse);
+        auraBlast(c, g, at, rel / 22.0, 1.0, 0);   // (owner, r106: "aura nhanh quá chưa thấy") all of it slower
+        if (pulse > 0 && off < 0) auraBlast(c, g, at, since / 18.0, 0.85, pulse);
         if (on <= 0.01) return;
         if (c.glow()) {
             // (owner, 2026-12-07: "aura vẫn chưa ok"; refs aura-burst-3 / aura-powerup-4) not straight rays flying off like stars:
             // 3. A fountain of light: lines shooting up out of a ring at the feet and flaring outward as they climb, each one racing out
             // along its curve and spent, one after another from all round.
             for (int i = 0; i < 56; i++) {
-                double ph = (t * (0.06 + 0.04 * hash01(i, 1711)) + hash01(i, 1712)) % 1.0;
+                double ph = (t * (0.032 + 0.022 * hash01(i, 1711)) + hash01(i, 1712)) % 1.0;
                 double a = hash01(i, 1713) * TAU, el = 0.75 + 0.7 * hash01(i, 1714), L = (6.0 + 7.0 * hash01(i, 1715)) * (1.0 + 0.35 * surge);
                 Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a)), base = at.add(out.scale(0.5)).add(0, 0.1, 0);
                 int m = 8;
@@ -2044,17 +2046,17 @@ final class IceDomainDraw {
                 double near = smooth((Math.sqrt(c.eye.distanceToSqr(b0.add(0, 1.6, 0))) - 1.5) / 2.5);
                 strip(c, b0, b1, 0.05 + 0.05 * hash01(i, 1735), WHITE, 0.85 * on * fl * near, 0.0);
                 strip(c, b0, b1, 0.35 + 0.2 * hash01(i, 1737), SPEAR_AQUA, 0.3 * on * fl * near, 0.0);
-                double ph = (t * 0.09 + hash01(i, 1736)) % 1.0;
+                double ph = (t * 0.05 + hash01(i, 1736)) % 1.0;
                 strip(c, b0.add(0, H * ph, 0), b0.add(0, H * ph + 2.0, 0), 0.09, WHITE, 0.9 * on * near * (1.0 - ph), 0.0);
             }
             // 5. Ripples of light going out over the ground one after another.
             for (int k = 0; k < 3; k++) {
-                double ph = (t / 9.0 + k / 3.0) % 1.0;
+                double ph = (t / 15.0 + k / 3.0) % 1.0;
                 groundRing(c, g, at, 1.0 + R * 0.75 * easeOut(ph), 0.05 + 0.05 * (1.0 - ph), WHITE, 0.6 * push * (1.0 - ph));
             }
             // 7. Spray flung off the body, out and falling.
             for (int i = 0; i < 90; i++) {
-                double ph = (t * (0.04 + 0.03 * hash01(i, 1741)) + hash01(i, 1742)) % 1.0, a = hash01(i, 1743) * TAU;
+                double ph = (t * (0.024 + 0.018 * hash01(i, 1741)) + hash01(i, 1742)) % 1.0, a = hash01(i, 1743) * TAU;
                 double v = 5.0 + 7.0 * hash01(i, 1744), up = 2.0 + 4.0 * hash01(i, 1745);
                 Vec3 q = chest.add(Math.cos(a) * v * ph, up * ph - 4.0 * ph * ph, Math.sin(a) * v * ph);
                 GateDraw.sprite(c, q, 0.12 + 0.15 * hash01(i, 1746), push * (1.0 - ph) * smooth(ph / 0.1), i % 3 == 0 ? SPEAR_AQUA : WHITE, GateAtlas.STAR, i);
@@ -2072,25 +2074,25 @@ final class IceDomainDraw {
                     double x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r;
                     q[k] = new Vec3(x, groundY(g, x, z, gy) + 0.06, z);
                     qh[k] = (0.05 + 0.05 * surge) * (1.0 - 0.8 * f) + 0.01;
-                    qa[k] = life * flare * (1.0 - 0.5 * f);
+                    qa[k] = life * flare * (1.0 - 0.5 * f) * low;
                     qg[k] = 0.25 * (1.0 - 0.6 * f);
-                    qga[k] = 0.3 * life * flare * (1.0 - f);
+                    qga[k] = 0.3 * life * flare * (1.0 - f) * low;
                 }
                 lightLine(c, q, qh, WHITE, qa);
                 lightLine(c, q, qg, SPEAR_AQUA, qga);
             }
             // 9. The body wrapped in cold light, and a glow on the ground under it.
             double breathe = 1.0 + 0.12 * Math.sin(t * 0.5);
-            GateDraw.halo(c, chest, 1.6 * breathe, 0.55 * on, WHITE);
-            GateDraw.halo(c, at.add(0, 0.2, 0), 3.2 * breathe, 0.3 * on, SPEAR_AQUA);
-            if (FX != null) FX.sprite(chest, 3.5 * breathe, IceFx.GLOW, 271, SPEAR_LIGHT, 0.22 * on);
+            GateDraw.halo(c, chest, 1.6 * breathe, 0.55 * on * low, WHITE);
+            GateDraw.halo(c, at.add(0, 0.2, 0), 3.2 * breathe, 0.3 * on * low, SPEAR_AQUA);
+            if (FX != null) FX.sprite(chest, 3.5 * breathe, IceFx.GLOW, 271, SPEAR_LIGHT, 0.22 * on * low);
         }
         // 6. A whirl at the feet (ref 4): arcs of bright ice-water spinning round and out over the ground, tight and fast.
         for (int k = 0; k < 4; k++) {
             int m = 16;
             Vec3[] q = new Vec3[m + 1];
             double[] w = new double[m + 1], gw = new double[m + 1];
-            double rot = t * 0.28 + k * TAU / 4;
+            double rot = t * 0.15 + k * TAU / 4;
             for (int j = 0; j <= m; j++) {
                 double u = (double) j / m, a = rot + u * 2.4, r = 1.1 + 3.4 * u * (0.9 + 0.1 * Math.sin(t * 0.5 + k));
                 double x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r;
@@ -2099,8 +2101,8 @@ final class IceDomainDraw {
                 w[j] = (0.06 + 0.3 * Math.sin(Math.PI * u)) * near * (1.0 + 0.4 * surge) + 0.005;
                 gw[j] = w[j] * 2.4;
             }
-            if (c.body()) brushStroke(q, w, 1760 + k, SPEAR_LIGHT, 0.45 * on, false);
-            if (c.glow()) brushStroke(q, gw, 1765 + k, SPEAR_AQUA, 0.4 * on, true);
+            if (c.body()) brushStroke(q, w, 1760 + k, SPEAR_LIGHT, 0.45 * on * low, false);
+            if (c.glow()) brushStroke(q, gw, 1765 + k, SPEAR_AQUA, 0.4 * on * low, true);
         }
         if (c.body()) {
             // 10. Mist driven out over the ground, swelling as it goes.
@@ -2807,27 +2809,26 @@ final class IceDomainDraw {
                 GateDraw.sprite(c, q, 3.0 + pass * 0.22 + 0.03 * r, 0.32 * life * near, i % 3 == 0 ? FOG_WALL : ICE_MIST, GateAtlas.SMOKE, hash01(i, 743) * TAU + pass * 0.02);
             }
         }
-        // 6. Thin crimson ribbons waving across the arc, the one warm colour of the domain.
-        double rib = smooth((since - 3.0) / 10.0) * (1.0 - smooth((t - IceDomainSequence.SLASH_END + 35) / 35.0));
+        // 6. (owner, 2026-12-07 brief: "dải ruy-băng ánh sáng đỏ liền mạch") the one warm colour of the domain: two unbroken ribbons of
+        // crimson light swept across the view under the rift, following its slant, thick and thin as they wave, pointed at both ends.
+        double rib = smooth((since - 3.0) / 8.0) * (1.0 - smooth((t - IceDomainSequence.SLASH_END + 35) / 35.0));
         if (rib > 0.01) {
-            for (int r = 0; r < 3; r++) {
-                double R = 12.0 + 15.0 * r;
-                if (R > front) continue;
-                Vec3 prev = null;
-                double ph = r * 2.1 + since * 0.06;
-                int n = 48;
+            for (int r = 0; r < 2; r++) {
+                int n = 56;
+                Vec3[] p = new Vec3[n + 1];
+                double[] hw = new double[n + 1], al = new double[n + 1], gw = new double[n + 1], ga = new double[n + 1];
+                double ph = r * 2.3 + since * 0.05;
                 for (int k = 0; k <= n; k++) {
-                    double th = -(arc + (thEnd - arc) * k / n), RR = R + 2.5 * Math.sin(th * 3.0 + ph * 1.3);
-                    Vec3 p = o.add(fw.scale(Math.cos(th) * RR)).add(right.scale(Math.sin(th) * RR));
-                    p = new Vec3(p.x, o.y + 2.5 + 2.2 * r + 1.6 * Math.sin(th * 4.0 + ph) + 0.02 * since, p.z);
-                    if (prev != null) {
-                        double f0 = Math.sin(Math.PI * (k - 1) / n), f1 = Math.sin(Math.PI * k / n), wd = 0.07 + 0.002 * R;   // (owner, 2026-12-06: thinner)
-                        // one continuous strip facing the camera, drawn solid (body) so the bright ice cannot wash it out; a faint glow round it
-                        if (c.body()) strip(c, prev, p, wd, SLASH_CRIMSON, 0.95 * rib * f0, 0.95 * rib * f1);
-                        if (c.glow()) strip(c, prev, p, wd * 2.5, SLASH_CRIMSON, 0.12 * rib * f0, 0.12 * rib * f1);
-                    }
-                    prev = p;
+                    double f = 0.08 + 0.84 * k / n, env = Math.pow(Math.sin(Math.PI * k / n), 0.9);
+                    double drop = riftHalf(f, since, ck, t) + 2.5 + 2.2 * r + 1.4 * Math.sin(f * 8.0 + ph);
+                    p[k] = riftMid(o, fw, right, f, RIFT_R - 3.0 - 1.5 * r).add(0, -drop, 0);
+                    hw[k] = (0.16 + 0.12 * Math.sin(f * 11.0 + ph * 1.7) + 0.1) * env * (r == 0 ? 1.0 : 0.7) + 0.005;
+                    al[k] = 0.95 * rib;
+                    gw[k] = hw[k] * 4.0;
+                    ga[k] = 0.3 * rib * env;
                 }
+                if (c.body()) smoothRibbon(c, p, hw, SLASH_CRIMSON, al);
+                if (c.glow()) smoothRibbon(c, p, gw, 0xFF3D78, ga);
             }
         }
         // 7. The glitter storm settling over the arc.
@@ -2900,6 +2901,8 @@ final class IceDomainDraw {
 
     /** The rift: its radius out from the caster, where it starts and ends across the view (radians off the cut's middle; wide end first),
      *  the height of its middle over the cut's line at the wide end and at the point, and its half-height at the wide end. */
+    // (owner, r107: "sao vết chéo vậy, rút kiếm ngang mà") the draw is level, so the cut is level: no slant, only the sweeping bow
+    static final double RIFT_TILT = 0.0, RIFT_BOW = 4.0;
     static final double RIFT_R = 30.0, RIFT_FROM = Math.toRadians(105), RIFT_TO = Math.toRadians(-105), RIFT_UP0 = 7.0, RIFT_UP1 = 5.0, RIFT_H = 13.0;
     // (r90, owner: "thấy được cái đầu với cái đuôi" - both ends now well off the view; r91: set high to clear the ice blades, its ink bloomed
     // off the top of the view - back across the middle of it, the blades in front standing as its lower lip of ice, as in the ref)
@@ -2949,6 +2952,19 @@ final class IceDomainDraw {
                     for (int k = 0; k <= n; k++) dh[k] = half[k] * 1.05;
                     brushStroke(back, dh, 1400, 0x0B1222, 0.97, false);
                     riftSheet(mid, perp, lit, 900, RIFT_LIGHT, 0.97);
+                    // (owner brief: "vệt lóe đỏ sắc lẹm cắt qua vùng sáng trắng") a hairline of red across the light, steeper than the rift
+                    double fl = Math.exp(-sq((since - 7.0) / 1.6));
+                    if (fl > 0.02) {
+                        Vec3[] rp = new Vec3[n + 1];
+                        double[] rw = new double[n + 1], ra = new double[n + 1];
+                        for (int k = 0; k <= n; k++) {
+                            double f = (double) k / n;
+                            rp[k] = riftMid(o, fw, right, f, RIFT_R - 1.0).add(0, (0.45 - f) * 1.6 * lit[k] + 0.3 * lit[k], 0);
+                            rw[k] = (0.06 + 0.012 * lit[k]) * Math.sin(Math.PI * f);
+                            ra[k] = 0.95 * fl * smooth(lit[k] / 1.0);
+                        }
+                        smoothRibbon(c, rp, rw, 0xFF2448, ra);
+                    }
                 }
                 // the front of the light rushing along it toward the point
                 double ff = (since - 4.5) / 2.5;
@@ -2989,6 +3005,21 @@ final class IceDomainDraw {
                         double y = (hash01(i, 1274) * 2.0 - 1.0) * 0.35 * h;
                         strip(c, riftMid(o, fw, right, f0, RIFT_R - 0.7).add(0, y, 0), riftMid(o, fw, right, f1, RIFT_R - 0.7).add(0, y, 0),
                                 0.05 + 0.08 * hash01(i, 1275), WHITE, 0.0, 0.75 * smooth(h / 4.0));
+                    }
+                }
+                // (r107: the inside of the opening graded to the same blue as the scene, so only its middle line showed and the bloom was
+                // lost) the opening filled with light from its middle line out, white then cyan, strongest as it tears wide open
+                if (c.glow()) {
+                    double fill = 0.35 + 0.65 * riftBloom(since);
+                    for (int s = -1; s <= 1; s += 2) {
+                        for (int k = 0; k < n; k++) {
+                            if (lit[k] < 0.05 && lit[k + 1] < 0.05) continue;
+                            double a0 = fill * smooth(lit[k] / 1.5), a1 = fill * smooth(lit[k + 1] / 1.5);
+                            GateDraw.gradient(c, mid[k], mid[k + 1], mid[k + 1].add(0, s * 0.95 * lit[k + 1], 0), mid[k].add(0, s * 0.95 * lit[k], 0),
+                                    SPEAR_AQUA, 0.55 * a0, 0.55 * a1, 0, 0);
+                            GateDraw.gradient(c, mid[k], mid[k + 1], mid[k + 1].add(0, s * 0.4 * lit[k + 1], 0), mid[k].add(0, s * 0.4 * lit[k], 0),
+                                    WHITE, 0.8 * a0, 0.8 * a1, 0, 0);
+                        }
                     }
                 }
                 if (c.glow()) {
@@ -3053,7 +3084,9 @@ final class IceDomainDraw {
 
     /** The rift's middle line {@code f} (0 wide end .. 1 point) across, {@code R} out. */
     private static Vec3 riftMid(Vec3 o, Vec3 fw, Vec3 right, double f, double R) {
-        return arcAt(o, fw, right, RIFT_FROM, RIFT_TO, f, R, RIFT_UP0 + (RIFT_UP1 - RIFT_UP0) * f);
+        // (owner, 2026-12-07 brief: "bớt cảm giác tia sáng nằm ngang") slanted about 20 degrees and bowed into a sweeping arc
+        double th = -(RIFT_FROM + (RIFT_TO - RIFT_FROM) * f);
+        return arcAt(o, fw, right, RIFT_FROM, RIFT_TO, f, R, RIFT_UP0 + (RIFT_UP1 - RIFT_UP0) * f + RIFT_TILT * R * Math.sin(th) + RIFT_BOW * (Math.cos(th) - 0.5));
     }
 
     /** How far the rift stands open each way at {@code f}: a wedge, opening behind the cut, holding (breathing a little), zipped shut from
@@ -3069,7 +3102,13 @@ final class IceDomainDraw {
         // it trembles as the sword goes home, as if straining against being closed
         double strain = ck > -4.0 && ck < 0.0 ? smooth((ck + 4.0) / 4.0) : 0.0;
         double breathe = 1.0 + 0.03 * Math.sin(t * 0.45 + f * 7.0) + 0.07 * strain * Math.sin(t * 3.1 + f * 23.0);
-        return RIFT_H * Math.pow(1.0 - f, 0.85) * smooth(f / 0.05) * open * shut * breathe;
+        return RIFT_H * Math.pow(1.0 - f, 0.85) * smooth(f / 0.05) * open * shut * breathe * (1.0 + 0.9 * riftBloom(since) - 0.3 * smooth((since - 6.5) / 6.0));
+    }
+
+    /** (owner, 2026-12-07 brief: "nở toạc lúc đỉnh điểm") 0..1..0 round the height of the blow, as the light floods in: the rift tears
+     *  wide open, its dark lips forced apart, then narrows. */
+    private static double riftBloom(double since) {
+        return Math.exp(-sq((since - 6.5) / 2.0));
     }
 
     /** How far the light has come into the torn rift at {@code f}: it floods in after the tear, from the wide end to the point. */
@@ -3229,17 +3268,17 @@ final class IceDomainDraw {
                 brushStroke(p, gw, 932 + (upper ? 0 : 1), SPEAR_AQUA, 0.18, true);
             }
             // (r88: little nubs) long blades of it, two rows: long ones and short ones between; some of the upper ones bristle outward
-            int teeth = 40;   // (owner, 2026-12-07: "nhìn không đẹp lắm", then "loạn") fewer, cleaner
+            int teeth = 52;   // (owner brief, 2026-12-07: "gai băng vuốt nhọn ôm sát mép") swept along the cut, hugging the lips
             for (int i = 0; i < teeth; i++) {
                 double f = (i + 0.7 * hash01(i, 941 + s)) / teeth * 0.97, h = riftHalf(f, since, ck, t);
                 if (h < 0.4) continue;
                 boolean big = i % 2 == 0, out = false;
                 double len = (big ? 3.0 + 6.0 * hash01(i, 943 + s) : 1.2 + 2.0 * hash01(i, 945 + s)) * (0.35 + 0.65 * Math.pow(1.0 - f, 0.6))
-                        * (upper ? 1.0 : 0.7) * smooth(h / 3.0) * (out ? 0.6 : 1.0);
+                        * (upper ? 1.0 : 0.8) * smooth(h / 3.0) * (out ? 0.6 : 1.0) * (1.0 + 0.6 * riftBloom(since));
                 double dir = out ? -s : s;
                 Vec3 base = riftMid(o, fw, right, f, R).add(0, s * (h + 0.4), 0);
                 Vec3 ahead = riftMid(o, fw, right, Math.min(1.0, f + 0.02), R).subtract(riftMid(o, fw, right, f, R)).normalize();
-                Vec3 tip = base.add(ahead.scale(len * (0.6 + 0.35 * hash01(i, 947 + s)))).add(0, -dir * len * (0.45 + 0.35 * hash01(i, 949 + s)), 0);
+                Vec3 tip = base.add(ahead.scale(len * (1.0 + 0.35 * hash01(i, 947 + s)))).add(0, -dir * len * (0.2 + 0.2 * hash01(i, 949 + s)), 0);
                 double w = (0.2 + 0.35 * hash01(i, 951 + s)) * (0.5 + 0.5 * len / 4.0);
                 Vec3[] q = {base, base.add(tip).scale(0.5), tip};
                 double[] qw = {w, 0.55 * w, 0.015};
@@ -3340,6 +3379,14 @@ final class IceDomainDraw {
 
     /** The two edges of a camera-facing ribbon through {@code p}, {@code half} wide each side; each joint's side is shared by both its
      *  pieces, so a bending ribbon has no notches or gaps (owner, 2026-12-06: the cut's lines were pieced together with gaps). */
+    /** A smooth unbroken ribbon of one flat colour through {@code p}, {@code half} wide, facing the camera, in the current pass. */
+    static void smoothRibbon(GateDraw.Ctx c, Vec3[] p, double[] half, int color, double[] alpha) {
+        if (p.length < 2) return;
+        Vec3[][] e = ribbonEdges(c.eye, p, half);
+        for (int i = 0; i + 1 < p.length; i++)
+            GateDraw.gradient(c, e[0][i], e[0][i + 1], e[1][i + 1], e[1][i], color, alpha[i], alpha[i + 1], alpha[i + 1], alpha[i]);
+    }
+
     static Vec3[][] ribbonEdges(Vec3 eye, Vec3[] p, double[] half) {
         int n = p.length;
         Vec3[][] e = new Vec3[2][n];
@@ -3575,7 +3622,7 @@ final class IceDomainDraw {
         Vec3 fwd = d.target().subtract(d.from()).normalize(), h = divePoint(d, s);
         Frame fr = Frame.of(fwd);
         double W = SPEAR_W * (0.35 + 0.65 * form);
-        Vec3 nose = h.add(fwd.scale(5.0 * W)), tail = h.subtract(fwd.scale(7.0 * W));
+        Vec3 nose = h.add(fwd.scale(3.6 * W)), tail = h.subtract(fwd.scale(5.4 * W));   // (owner, r106: "nhọn quá") shorter, fuller
         // (r103: it went glassy as the camera came near its middle) it only clears right at the camera
         double bodyA = form * smooth((Math.sqrt(c.eye.distanceToSqr(h)) - 2.0) / 5.0);
         // the body in rings down its length, each piece its own colour (tail 0 .. point 1), widest a little behind the middle
@@ -3586,7 +3633,7 @@ final class IceDomainDraw {
             f[i] = (double) i / m;
             body[i] = tail.lerp(nose, f[i]);
             double x = f[i] < 0.5 ? f[i] / 0.5 : 1.0 - (f[i] - 0.5) / 0.5;   // 0 at the points, 1 at its widest
-            r[i] = W * Math.pow(clamp01(x), f[i] < 0.5 ? 0.45 : 0.6);
+            r[i] = W * Math.pow(clamp01(x), f[i] < 0.5 ? 0.28 : 0.34);
         }
         for (int i = 0; i < m; i++) {
             int col = spearColour(0.5 * (f[i] + f[i + 1]));
@@ -3609,7 +3656,7 @@ final class IceDomainDraw {
             glow[k] = hw[k] * 1.5;
         }
         // (r106: seen end-on from under the fall it folded into a pale square at the tail) the trail fades as the camera lines up with it
-        double vd = Math.abs(h.subtract(c.eye).normalize().dot(fwd)), tr = form * smooth((Math.sqrt(1.0 - vd * vd) - 0.2) / 0.35);
+        double vd = Math.abs(h.subtract(c.eye).normalize().dot(fwd)), tr = form * smooth((Math.sqrt(1.0 - vd * vd) - 0.45) / 0.35);
         if (c.body()) brushStroke(p, hw, 452, SPEAR_BODY, 0.55 * tr, false);
         if (!c.glow()) return;
         brushStroke(p, glow, 450, SPEAR_AQUA, 0.6 * tr, true);

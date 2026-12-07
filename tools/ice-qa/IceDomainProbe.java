@@ -187,7 +187,7 @@ public final class IceDomainProbe implements ClientModInitializer {
 
         if (stage != 2) return;
         int age = ticks - clickAt;
-        if (age > IceDomainSequence.CUTSCENE_TICKS + 260) {   // backstop; the run ends itself at domain tick 245
+        if (age > IceDomainSequence.CUTSCENE_TICKS + 290) {   // backstop; the run ends itself at domain tick 275
             finish(c);
             return;
         }
@@ -197,11 +197,11 @@ public final class IceDomainProbe implements ClientModInitializer {
         // The game runs at a quarter speed while it films, so every tick gets a frame of its own even on a busy machine (at 20 ticks a
         // second a frame rate under 20 left ticks sharing a frame: the video stuttered though the game did not; owner, 2026-12-06).
         boolean video = Files.exists(c.gameDirectory.toPath().getParent().resolve("video"));
-        if (video && (age == 0 || age == IceDomainSequence.CUTSCENE_TICKS + 200)) {
+        if (video && (age == 0 || age == IceDomainSequence.CUTSCENE_TICKS + 230)) {
             String rate = age == 0 ? "tick rate " + VIDEO_RATE : "tick rate 20";
             server.submit(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), rate)).join();
         }
-        if (video && age < IceDomainSequence.CUTSCENE_TICKS + 200) {
+        if (video && age < IceDomainSequence.CUTSCENE_TICKS + 230) {
             grab(c, String.format(Locale.ROOT, "v-%04d", age));
         }
         int fps = c.getFps();
@@ -275,7 +275,7 @@ public final class IceDomainProbe implements ClientModInitializer {
                 c.player.setXRot(40);
                 System.out.println("ICE_QA STEPS n=" + net.godwand.client.IceDomainCinematic.stepCount(c.player.getId()));
             }
-            if (domAge == 108) {
+            if (domAge == 138) {
                 c.player.setYRot(0);
                 c.player.setXRot(18);
             }
@@ -317,9 +317,10 @@ public final class IceDomainProbe implements ClientModInitializer {
             for (int k : new int[]{36, 46, 56, 63, 67, 70, 72, 76, 84}) {
                 if (domAge == k) grab(c, String.format(Locale.ROOT, "e-dive-%02d", k - 30));
             }
-            // The frost aura: right click held from domain tick 89 to 104, seen from behind the caster.
+            // The frost aura: right click held from domain tick 93 to 137 (owner, 2026-12-07: "aura nhanh quá chưa thấy": the release and a
+            // surge), seen from behind the caster.
             // The game slowed to a fifth through the aura so the stills land on their ticks (QA frame rates can be very low).
-            if (domAge == 87 || domAge == 109) {
+            if (domAge == 87 || domAge == 139) {
                 String rate = domAge == 87 ? "tick rate 4" : "tick rate " + (video ? VIDEO_RATE : 20);
                 server.submit(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), rate)).join();
             }
@@ -355,31 +356,31 @@ public final class IceDomainProbe implements ClientModInitializer {
             }
             if (domAge == 95) server.submit(() -> System.out.println("ICE_QA AURA serverUsing="
                     + server.getPlayerList().getPlayer(c.player.getUUID()).isUsingItem())).join();
-            if (domAge >= 94 && domAge <= 108) { c.player.setYRot(0f); c.player.setXRot(10f); }
+            if (domAge >= 94 && domAge <= 138) { c.player.setYRot(0f); c.player.setXRot(10f); }
             // A step mid-hold: the aura shot glides back to the player's own view.
             if (domAge == 104) c.player.setPos(c.player.getX() + 0.6, c.player.getY(), c.player.getZ());
-            for (int k : new int[]{96, 99, 103, 105, 107}) {
+            for (int k : new int[]{96, 99, 103, 105, 107, 118, 128, 136}) {
                 if (domAge == k) grab(c, String.format(Locale.ROOT, "f-aura-%02d", k - 93));
             }
-            if (domAge == 107) {
+            if (domAge == 137) {
                 net.minecraft.client.KeyMapping.set(c.options.keyUse.getDefaultKey(), false);
             }
-            if (domAge == 108) server.submit(() -> System.out.println("ICE_QA AURA released cooldownOk="
+            if (domAge == 138) server.submit(() -> System.out.println("ICE_QA AURA released cooldownOk="
                     + !IceDomainManager.beginAura(server.getPlayerList().getPlayer(c.player.getUUID())))).join();
-            if (domAge == 109) grab(c, "f-aura-off");
-            // The world slash: left click while the aura is held (domain tick 106), the cut run ahead through the zombies; stills through it.
+            if (domAge == 139) grab(c, "f-aura-off");
+            // The world slash: left click while the aura is held (domain tick 136), the cut run ahead through the zombies; stills through it.
             // Aimed away from the lily (yaw 180), out across the domain and past its edge, as a player clear of the tree would.
-            if (domAge == 106) server.submit(() -> {
+            if (domAge == 136) server.submit(() -> {
                 var p = server.getPlayerList().getPlayer(c.player.getUUID());
                 p.setYRot(180f); p.setYHeadRot(180f); p.setXRot(10f);   // the look follows the head
                 System.out.println("ICE_QA SLASH gt=" + p.level().getGameTime() + " look=" + p.getViewVector(1f) + " ok=" + IceDomainManager.onLeftClick(p));
             }).join();
-            if (domAge >= 106 && domAge <= 180) { c.player.setYRot(180f); c.player.setXRot(10f); c.player.setYHeadRot(180f); c.player.yBodyRot = 180f; c.player.yBodyRotO = 180f; }
-            for (int k : new int[]{108, 112, 116, 120, 123, 124, 125, 126, 128, 132, 136, 142, 146, 150, 152, 153, 156, 164}) {
+            if (domAge >= 136 && domAge <= 210) { c.player.setYRot(180f); c.player.setXRot(10f); c.player.setYHeadRot(180f); c.player.yBodyRot = 180f; c.player.yBodyRotO = 180f; }
+            for (int k : new int[]{138, 142, 146, 150, 153, 154, 155, 156, 158, 162, 166, 172, 176, 180, 182, 183, 186, 194}) {
                 if (domAge == k) {
-                    grab(c, String.format(Locale.ROOT, "g-slash-%02d", k - 106));
+                    grab(c, String.format(Locale.ROOT, "g-slash-%02d", k - 136));
                     var cam = c.gameRenderer.getMainCamera();
-                    System.out.println("ICE_QA SLASHCAM " + (k - 106) + " rel=" + cam.getPosition().subtract(c.player.position())
+                    System.out.println("ICE_QA SLASHCAM " + (k - 136) + " rel=" + cam.getPosition().subtract(c.player.position())
                             + " yaw=" + cam.getYRot() + " pitch=" + cam.getXRot() + " gt=" + c.level.getGameTime() + " body=" + c.player.yBodyRot);
                 }
             }
@@ -404,8 +405,8 @@ public final class IceDomainProbe implements ClientModInitializer {
                     System.out.printf(Locale.ROOT, "ICE_QA SHOT d-%03d fps=%d quads=%d%n", shot, fps, quads);
                 }
             }
-            // Test sneak + right-click cancel at domain tick 195 (after the slash)
-            if (!cancelledTested && domAge >= 195) {
+            // Test sneak + right-click cancel at domain tick 225 (after the slash)
+            if (!cancelledTested && domAge >= 225) {
                 cancelledTested = true;
                 server.submit(() -> {
                     var p = server.getPlayerList().getPlayer(c.player.getUUID());
@@ -415,7 +416,7 @@ public final class IceDomainProbe implements ClientModInitializer {
                     System.out.println("ICE_QA CANCEL ok=" + ok);
                 }).join();
             }
-            if (domAge >= 245) {
+            if (domAge >= 275) {
                 finish(c);
             }
         }
