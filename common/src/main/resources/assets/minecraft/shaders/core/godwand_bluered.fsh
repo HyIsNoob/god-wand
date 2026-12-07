@@ -781,27 +781,20 @@ void main() {
         float torn = 0.9 + 0.08 * noise(vec3(p.x * 60.0, q.y > 0.0 ? 1.0 : 0.0, s)) - 0.06 * noise(vec3(p.x * 200.0, 2.0, s));
         float inside = smoothstep(torn + 0.04, torn - 0.04, e);
         if (inside <= 0.002) discard;
-        // (r89: read as speed lines) fewer, broader strokes of paint, a little fine dry-brush in them
-        // (owner, 2026-12-06: "cái trắng bên trong ... đừng có đứng yên") the light pours along the tear toward its point, the strokes
-        // rushing with it and swaying, the fine dry-brush faster still
+        // (owner, 2026-12-07: "bên trong chưa đẹp, hơi kì với loạn") one clear build instead of patches of paint: a white-hot line down
+        // its middle, the light falling off from it through the tint into a deep blue under the lips, a thin rim of light at each lip;
+        // soft streaks and waves of glare still pour along it toward the point, kept inside the light so the edges stay clean
+        float core = exp(-sq(q.y / (0.1 + 0.08 * p.x)));
+        float glow = exp(-sq(q.y / 0.36));
+        vec3 deep = vec3(0.1, 0.15, 0.42);
+        col = mix(deep, tint, glow);
         float st1 = fbm3(vec3(p.x * 3.0 - tt * 0.35, q.y * 4.5 + 0.35 * sin(p.x * 6.0 + tt * 0.9), s + tt * 0.08));
-        float st2 = noise(vec3(p.x * 14.0 - tt * 2.2, q.y * 30.0, s + 3.0));
-        float streak = smoothstep(0.4, 0.8, st1 * 0.82 + st2 * 0.18);
-        // (r88: read as a flat white wall) the lilac kept: white only in a hot band low in the tear and toward its point, the streaks
-        // alternating paler and deeper paint
-        float hot = clamp(0.6 * exp(-sq((q.y + 0.45) / 0.3)) + 0.5 * smoothstep(0.55, 1.0, p.x), 0.0, 1.0);
-        vec3 lilac = mix(tint, tint * vec3(1.1, 0.72, 0.95) + vec3(0.18, 0.02, 0.1), smoothstep(0.0, 0.9, q.y));
-        lilac = mix(lilac * 0.82, mix(lilac, vec3(1.0), 0.45), streak);
-        col = mix(lilac, vec3(1.0), hot * 0.85);
-        // a few darker strokes of lilac dragged through it, as dry paint
-        float dry = smoothstep(0.62, 0.8, noise(vec3(p.x * 9.0 + 4.0 - tt * 0.8, q.y * 22.0, s + 6.0))) * (1.0 - hot);
-        col = mix(col, tint * 0.8, dry * 0.45);
-        // waves of glare running along it, one after another
-        float wave = exp(-sq((fract(p.x * 2.5 - tt * 0.5 + 0.15 * sin(q.y * 3.0)) - 0.5) / 0.1)) * (0.55 + 0.45 * st1);
-        col = mix(col, vec3(1.0), wave * 0.4);
-        // cool shade in under the icy lips, so the space reads as deep behind them
-        float shade = smoothstep(0.5, 0.95, e) * (1.0 - 0.6 * hot);
-        col = mix(col, vec3(0.42, 0.5, 0.78), shade * 0.45);
+        col = mix(col, mix(col, vec3(0.86, 0.92, 1.0), 0.55), smoothstep(0.5, 0.8, st1) * glow);
+        float wave = exp(-sq((fract(p.x * 2.5 - tt * 0.5 + 0.1 * sin(q.y * 3.0)) - 0.5) / 0.1));
+        col = mix(col, vec3(1.0), wave * 0.3 * glow);
+        col = mix(col, vec3(1.0), core * 0.95);
+        float rim = smoothstep(torn - 0.16, torn - 0.04, e);
+        col = mix(col, vec3(0.72, 0.86, 1.0), rim * 0.7);
         a = inside;
     } else if (effect == 20) {
         // ICE GLOW: a soft light with wisps of frost mist and a hot centre (added), instead of a flat round card.

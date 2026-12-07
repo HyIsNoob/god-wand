@@ -34,6 +34,8 @@ import java.util.*;
  */
 public final class IceDomainProbe implements ClientModInitializer {
     private static final int OX = 5000, OZ = 5000;
+    /** Where the moves are tried (owner, 2026-12-07: out away from the middle, so the lily and its clutter stay out of the shots). */
+    private static final int MX = OX + 72, MZ = OZ;
     private static final int[] CUTSCENE_SHOTS = {8, 24, 42, 50, 60, 75, 88, 105, 125, 135, 140, 145, 152, 160, 165, 175, 185, 195, 204, 207, 209, 211, 213, 214, 215, 216, 218, 228, 250, 262, 272, 286, 298, 310, 325, 345, 370, 395, 410, 435, 455, 475, 500, 525};
     // The lily nods toward yaw 0 + 0.6 rad (IceDomainDraw.nodDir): stand out on that side, above, to see its face.
     private static final double NX = -Math.sin(0.6), NZ = Math.cos(0.6);
@@ -263,7 +265,7 @@ public final class IceDomainProbe implements ClientModInitializer {
                     var p = server.getPlayerList().getPlayer(c.player.getUUID());
                     p.getAbilities().flying = false;
                     p.onUpdateAbilities();
-                    p.connection.teleport(OX + 0.5, ground, OZ + 0.5, 0f, 12f);
+                    p.connection.teleport(MX + 0.5, ground + 1, MZ + 0.5, 0f, 12f);
                 }).join();
                 c.player.setYRot(0f);
                 c.player.setXRot(12f);
@@ -293,13 +295,13 @@ public final class IceDomainProbe implements ClientModInitializer {
                     var p = server.getPlayerList().getPlayer(c.player.getUUID());
                     p.getAbilities().flying = true;
                     p.onUpdateAbilities();
-                    p.connection.teleport(OX + 0.5 + 62, ground + 22, OZ + 0.5 + 24, 90f, -14f);
+                    p.connection.teleport(MX + 0.5 + 62, ground + 22, MZ + 0.5 + 24, 90f, -14f);
                 }).join();
             }
             if (domAge >= 32 && domAge <= 86) {
                 // held there from the client too (r81: with the game slowed for the video the client fell back to the ground)
                 c.player.getAbilities().flying = true;
-                c.player.setPos(OX + 0.5 + 62, ground + 22, OZ + 0.5 + 24);
+                c.player.setPos(MX + 0.5 + 62, ground + 22, MZ + 0.5 + 24);
                 c.player.setYRot(90f); c.player.setXRot(-14f); c.player.setDeltaMovement(0, 0, 0);
                 if (domAge == 40) System.out.println("ICE_QA DIVEVIEW client=" + c.player.position() + " ground=" + ground + " server="
                         + server.getPlayerList().getPlayer(c.player.getUUID()).position());
@@ -309,7 +311,7 @@ public final class IceDomainProbe implements ClientModInitializer {
                     var p = server.getPlayerList().getPlayer(c.player.getUUID());
                     p.getAbilities().flying = false;
                     p.onUpdateAbilities();
-                    p.connection.teleport(OX + 0.5, ground + 1, OZ + 0.5 - 24, 0f, 12f);   // back from the dive's crater, for the aura
+                    p.connection.teleport(MX + 0.5, ground + 1, MZ + 0.5 - 24, 0f, 12f);   // back from the dive's crater, for the aura
                 }).join();
             }
             for (int k : new int[]{36, 46, 56, 63, 67, 70, 72, 76, 84}) {

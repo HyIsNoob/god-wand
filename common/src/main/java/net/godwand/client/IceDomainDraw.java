@@ -610,12 +610,18 @@ final class IceDomainDraw {
         double out = 1.0 - smooth((age - WAVE_END) / 24.0);
         if (w < 1.0 || out <= 0.0) return;
         int n = (int) Math.max(16, Math.min(520, TAU * w / 1.25));
+        // (owner, 2026-12-07: the rim's icicles whirled round, then stopped dead while the front ran on) the points used to be spaced by
+        // a count that grew with the front, so they slid round the ring until it stopped growing. Now each point keeps its own place and
+        // the whole rim whirls on purpose, at one pace while the front runs, slowing to rest as it fades.
+        double a0 = Math.max(0.0, age - WAVE_START), aE = WAVE_END - WAVE_START, past = Math.max(0.0, a0 - aE);
+        double swirl = -0.012 * (Math.min(a0, aE) + 12.0 * (1.0 - Math.exp(-past / 12.0)));
         // (owner, 2026-12-06: the lily's spread lay flat over the land, "không bám vào block") the frost bites block by block: each
         // block's own top lit and the step down its side, a bright band where it bites and a cold wash behind.
         blockRing(c, g, site, w - 4.0, w - 0.3, w + 1.4, CRYS_PALE, 0.2 * out, 200.0);
         blockRing(c, g, site, w - 10.0, w - 3.5, w - 0.5, CRYS_SKY, 0.08 * out, 120.0);
-        for (int i = 0; i < n; i++) {
-            double ang = (i + hash01(i, 31) * 0.5) * TAU / n;
+        for (int i = 0; i < 520; i++) {
+            if (hash01(i, 30) * 520 >= n) continue;   // more points join as the front grows, none moves
+            double ang = (i + hash01(i, 31) * 0.5) * TAU / 520 + swirl;
             double ca = Math.cos(ang), sa = Math.sin(ang);
             double x = site.x + ca * w, z = site.z + sa * w;
             double gy = groundY(g, x, z, site.y);
@@ -657,7 +663,8 @@ final class IceDomainDraw {
                 double h = (2.2 + 5.5 * hash01(i, 36 + s)) * rise * (s == 0 ? 1.0 : 0.7) * (0.5 + 0.5 * out);
                 double bx = site.x + ca * (w - back), bz = site.z + sa * (w - back);
                 Vec3 b = new Vec3(bx, groundY(g, bx, bz, gy) - 0.2, bz);
-                Vec3 dir = new Vec3(ca * (0.08 + 0.16 * hash01(i, 38)), 1.0, sa * (0.08 + 0.16 * hash01(i, 38))).normalize();
+                double lean = 0.08 + 0.16 * hash01(i, 38);   // swept a little along the whirl
+                Vec3 dir = new Vec3(ca * lean + sa * 0.18, 1.0, sa * lean - ca * 0.18).normalize();
                 spike(c, b, dir, h, 0.25 + 0.35 * hash01(i, 39), 0.92);
             }
         }
@@ -1912,82 +1919,139 @@ final class IceDomainDraw {
     /** Reach of the frost aura as drawn (the server's iceAuraRadius default). shortcut: not synced from the server config; send it with AURA if it is changed. */
     static final double AURA_REACH = 16.0;
 
-    /** The storm's funnel round the caster: its radius {@code y} blocks up, widening as it rises. */
-    static double funnelR(double y) {
-        return 1.3 + 0.28 * y;
+    /** A ring of light on the ground round {@code at}, radius {@code r}, following the blocks. */
+    private static void groundRing(GateDraw.Ctx c, Ground g, Vec3 at, double r, double half, int color, double alpha) {
+        if (alpha <= 0.01 || r <= 0.05) return;
+        int n = (int) Math.max(16, Math.min(64, r * 6));
+        Vec3[] p = new Vec3[n + 1];
+        double[] h = new double[n + 1], a = new double[n + 1];
+        for (int k = 0; k <= n; k++) {
+            double ang = k * TAU / n, x = at.x + Math.cos(ang) * r, z = at.z + Math.sin(ang) * r;
+            p[k] = new Vec3(x, groundY(g, x, z, at.y) + 0.08, z);
+            h[k] = half;
+            a[k] = alpha;
+        }
+        lightLine(c, p, h, color, a);
+    }
+
+    /** A burst of the aura, {@code b} (0..1) through: a flash at the body, a ring of light and a wall of brushed snow and mist rolling out
+     *  over the ground to the reach, shards of ice flung out. */
+    private static void auraBlast(GateDraw.Ctx c, Ground g, Vec3 at, double b, double big, int seed) {
+        if (b < 0 || b >= 1) return;
+        double R = AURA_REACH, rr = 1.0 + R * 1.05 * big * easeOut(b), k = 1.0 - b;
+        if (c.glow()) {
+            GateDraw.halo(c, at.add(0, 1.2, 0), (1.5 + 5.0 * b) * big, 0.7 * k * big, WHITE);
+            if (FX != null) FX.sprite(at.add(0, 1.2, 0), (3.0 + 9.0 * b) * big, IceFx.GLOW, 270, SPEAR_AQUA, 0.4 * k);
+            groundRing(c, g, at, rr, 0.12 + 0.2 * k, WHITE, 0.9 * k);
+            groundRing(c, g, at, rr * 0.92, 0.6 * k + 0.1, SPEAR_AQUA, 0.4 * k);
+        }
+        // (r103: the brushed band round it stood up like a wall of glass) the mist and the ring of light carry it instead
+        if (c.body()) {
+            for (int i = 0; i < 32; i++) {
+                double a = i * TAU / 32 + hash01(i + 20 * seed, 1671) * 0.3;
+                Vec3 q = at.add(Math.cos(a) * rr, 0.8 + 0.6 * hash01(i, 1672), Math.sin(a) * rr);
+                double near = smooth((Math.sqrt(c.eye.distanceToSqr(q)) - 3.0) / 4.0);
+                GateDraw.sprite(c, q, 2.0 + 3.5 * b, 0.32 * k * near, ICE_MIST, GateAtlas.SMOKE, a + b);
+            }
+        }
+        // shards of solid ice thrown out and up, tumbling
+        for (int i = 0; i < 14; i++) {
+            int sd = seed * 31 + i;
+            double a = hash01(sd, 1681) * TAU, el = 0.2 + 0.7 * hash01(sd, 1682), sp = 8.0 + 8.0 * hash01(sd, 1683), len = 0.5 + 0.9 * hash01(sd, 1684);
+            Vec3 q = at.add(Math.cos(a) * Math.cos(el) * sp * easeOut(b), 1.0 + Math.sin(el) * sp * b - 7.0 * b * b, Math.sin(a) * Math.cos(el) * sp * easeOut(b));
+            Vec3 sdir = new Vec3(Math.cos(a + 6.0 * b), Math.sin(i + 5.0 * b), Math.sin(a + 7.0 * b)).normalize();
+            double near = smooth((Math.sqrt(c.eye.distanceToSqr(q)) - 0.8) / 1.5);
+            crystalLimb(q.subtract(sdir.scale(len * 0.5)), q.add(sdir.scale(len * 0.5)), len * 0.22, 0, 5, 1690 + i, 0.95 * k * near, SPEAR_BODY, SPEAR_RIM);
+        }
     }
 
     /**
-     * The frost aura round a caster holding right click (owner, 2026-12-07: "bão băng xoáy" - the cold-fire power-up was not liked): an
-     * ice storm winding up round them. Bands of wind and snow brushed in a funnel that widens as it rises and climbs higher as the hold
-     * builds; snow lashing round it, mist carried up in the spiral; the ground cracking round their feet, a ring of it and cracks running
-     * out; crystals of ice growing up round them, torn off and flung out by each surge (AURA_PULSE, when IceDomainCinematic shakes the
-     * camera), a blast of snow thrown out over the ground. All of it gone in 10 ticks once let go ({@code off} >= 0).
+     * The frost aura round a caster holding right click (owner, 2026-12-07: not the storm of silk bands - "charge up kích hoạt", "chưởng
+     * lực xả lực ra liên tục, liên tục đẩy khí ra từ mọi hướng", refs owner-2026-12-07-aura-*): first the cold gathers, streaks of it
+     * drawn in to the body and a ring on the ground closing in (AURA_CHARGE ticks); then it bursts out, and from then on it never stops
+     * pouring out: rays of light shooting out of the body every way, gusts racing out over the ground, mist driven out, spray flung off,
+     * ripples of light going out over the ground one after another, pillars of light rising round the body, the ground cracked round the
+     * feet. Each surge (AURA_PULSE, when IceDomainCinematic shakes the camera and the server throws mobs back) bursts out again. All of it
+     * gone in 10 ticks once let go ({@code off} >= 0).
      */
     static void emitFrostAura(GateDraw.Ctx c, Vec3 caster, double held, double off, Ground g) {
-        double life = smooth(held / 6.0) * (off < 0 ? 1.0 : 1.0 - smooth(off / 10.0));
+        double life = off < 0 ? 1.0 : 1.0 - smooth(off / 10.0);
         if (life <= 0.01) return;
         double R = AURA_REACH, gy = groundY(g, caster.x, caster.z, caster.y);
-        Vec3 at = new Vec3(caster.x, gy, caster.z);
-        double t = held + Math.max(0.0, off);
+        Vec3 at = new Vec3(caster.x, gy, caster.z), chest = at.add(0, 1.1, 0);
+        double t = held + Math.max(0.0, off), CH = IceDomainSequence.AURA_CHARGE;
+        double rel = held - CH, on = (rel < 0 ? 0.0 : smooth(rel / 3.0)) * life;
         int pulse = (int) Math.floor(held / IceDomainSequence.AURA_PULSE);
         double since = held - pulse * (double) IceDomainSequence.AURA_PULSE;
-        double surge = Math.exp(-since / 8.0) * (off < 0 ? 1.0 : 0.0);
-        double spin = t * 0.32, H = (7.0 + 5.0 * smooth(held / 30.0)) * (1.0 + 0.25 * surge);
-        // 1. The funnel: bands of wind and snow winding up round the caster, the low turns faster; each band thins away where it passes
-        // the camera (in first person the eye stands inside the storm) rather than filling the view.
-        for (int s = 0; s < 7; s++) {
-            double ph0 = s * TAU / 7 + hash01(s, 1601), turns = 0.9 + 0.5 * hash01(s, 1602);
-            double y0 = 0.1 + 1.5 * hash01(s, 1603), y1 = H * (0.7 + 0.3 * hash01(s, 1604)), rk = 0.9 + 0.2 * hash01(s, 1605);
-            int n = 22;
-            Vec3[] p = new Vec3[n + 1];
-            double[] w = new double[n + 1], gw = new double[n + 1];
-            for (int k = 0; k <= n; k++) {
-                double f = (double) k / n, y = y0 + (y1 - y0) * f, a = ph0 + spin * (1.3 - 0.5 * f) + f * TAU * turns;
-                double r = funnelR(y) * rk * (1.0 + 0.15 * surge);
-                p[k] = at.add(Math.cos(a) * r, y, Math.sin(a) * r);
-                double near = smooth((Math.sqrt(c.eye.distanceToSqr(p[k])) - 1.2) / 2.5);
-                w[k] = ((0.16 + 0.42 * f) * (1.0 + 0.5 * surge) * Math.pow(Math.sin(Math.PI * f), 0.6) + 0.01) * near;
-                gw[k] = w[k] * 2.0;
+        double surge = pulse > 0 && off < 0 ? Math.exp(-since / 6.0) : 0.0, push = on * (1.0 + 0.6 * surge);
+        // 1. Gathering: streaks of cold drawn in to the body from every side, a ring on the ground closing in, the body brightening.
+        if (c.glow() && rel < 2 && off < 0) {
+            for (int i = 0; i < 70; i++) {
+                double d0 = 3.0 * hash01(i, 1701), u = clamp01((held - d0) / (CH - d0));
+                if (u <= 0 || u >= 1) continue;
+                double a = hash01(i, 1702) * TAU, el = -0.2 + 1.4 * hash01(i, 1703), r0 = 4.0 + 6.0 * hash01(i, 1704), d = r0 * (1.0 - u * u);
+                Vec3 dir = new Vec3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el));
+                Vec3 head = chest.add(dir.scale(d + 0.3)), tail = chest.add(dir.scale(d + 0.8 + 2.0 * u));
+                double near = smooth((Math.sqrt(c.eye.distanceToSqr(head)) - 0.8) / 1.5);
+                strip(c, tail, head, 0.03 + 0.03 * hash01(i, 1705), i % 3 == 0 ? SPEAR_AQUA : WHITE, 0.0, 0.9 * Math.sin(Math.PI * u) * near);
             }
-            if (c.body()) brushStroke(p, w, 1600 + s, s % 3 == 0 ? CRYS_PALE : WHITE, 0.5 * life, false);
-            if (c.glow()) brushStroke(p, gw, 1610 + s, ICE_CYAN, 0.28 * life, true);
+            double ch = smooth(held / CH);
+            groundRing(c, g, at, 0.8 + 6.0 * (1.0 - ch), 0.06 + 0.06 * ch, WHITE, 0.8 * ch);
+            groundRing(c, g, at, 0.8 + 6.5 * (1.0 - ch), 0.4, SPEAR_AQUA, 0.3 * ch);
+            GateDraw.halo(c, chest, 0.6 + 1.6 * ch, 0.5 * ch, WHITE);
         }
-        // mist carried up in the spiral
-        if (c.body()) {
-            for (int i = 0; i < 30; i++) {
-                double ph = (t * (0.018 + 0.01 * hash01(i, 1621)) + hash01(i, 1622)) % 1.0, y = ph * H;
-                double a = hash01(i, 1623) * TAU + spin * (1.3 - 0.5 * ph), r = funnelR(y) * (0.8 + 0.4 * hash01(i, 1624));
-                Vec3 q = at.add(Math.cos(a) * r, y, Math.sin(a) * r);
-                double near = smooth((Math.sqrt(c.eye.distanceToSqr(q)) - 2.0) / 3.0);
-                GateDraw.sprite(c, q, 1.4 + 0.25 * y, 0.16 * life * near * Math.sin(Math.PI * ph), ICE_MIST, GateAtlas.SMOKE, a + t * 0.05);
-            }
-        }
+        // 2. The release, and each surge after it.
+        auraBlast(c, g, at, rel / 14.0, 1.0, 0);
+        if (pulse > 0 && off < 0) auraBlast(c, g, at, since / 12.0, 0.85, pulse);
+        if (on <= 0.01) return;
         if (c.glow()) {
-            // 2. Snow lashing round in the storm: short streaks racing along the funnel.
-            for (int i = 0; i < 150; i++) {
-                double ph = (t * (0.02 + 0.015 * hash01(i, 1631)) + hash01(i, 1632)) % 1.0, y = 0.2 + ph * H;
-                double a = hash01(i, 1633) * TAU + spin * (1.6 - 0.6 * ph), r = funnelR(y) * (0.6 + 0.8 * hash01(i, 1634));
-                Vec3 p0 = at.add(Math.cos(a) * r, y, Math.sin(a) * r), p1 = at.add(Math.cos(a - 0.22) * r, y - 0.08, Math.sin(a - 0.22) * r);
-                double near = smooth((Math.sqrt(c.eye.distanceToSqr(p0)) - 1.0) / 2.0);
-                strip(c, p1, p0, 0.025 + 0.03 * hash01(i, 1635), i % 4 == 0 ? CRYS_PALE : WHITE, 0.0, 0.85 * life * near * Math.sin(Math.PI * ph));
+            // 3. Rays of light shooting out of the body every way, fast and then spent, bending up as they go.
+            for (int i = 0; i < 110; i++) {
+                double ph = (t * (0.07 + 0.05 * hash01(i, 1711)) + hash01(i, 1712)) % 1.0;
+                double a = hash01(i, 1713) * TAU, el = -0.15 + 1.5 * Math.pow(hash01(i, 1714), 0.8);
+                Vec3 dir = new Vec3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el));
+                double d = 0.7 + (5.0 + 6.0 * hash01(i, 1715)) * Math.pow(ph, 0.6) * (1.0 + 0.4 * surge), len = (0.8 + 2.2 * hash01(i, 1716)) * (1.0 - 0.6 * ph);
+                Vec3 head = chest.add(dir.scale(d)).add(0, 1.2 * ph * ph, 0), tail = chest.add(dir.scale(Math.max(0.5, d - len))).add(0, 1.2 * ph * ph * 0.7, 0);
+                double near = smooth((Math.sqrt(c.eye.distanceToSqr(head)) - 1.0) / 2.0);
+                double ra = push * near * Math.pow(1.0 - ph, 1.3) * smooth(ph / 0.08), rw = 0.025 + 0.045 * hash01(i, 1717);
+                strip(c, tail, head, rw, i % 4 == 1 ? SPEAR_LIGHT : WHITE, 0.0, ra);
+                strip(c, tail, head, rw * 4.0, SPEAR_AQUA, 0.0, 0.3 * ra);
             }
-            // 3. The ground cracking round the feet: a ring of it, and cracks running out from it, flaring on each surge.
-            double grow = easeOut(held / 10.0) * life, flare = 0.6 + 0.4 * surge;
-            int rn = 48;
-            Vec3[] ring = new Vec3[rn + 1];
-            double[] rh = new double[rn + 1], ra = new double[rn + 1], rg = new double[rn + 1], rga = new double[rn + 1];
-            for (int k = 0; k <= rn; k++) {
-                double a = k * TAU / rn, r = 3.2 * grow * (1.0 + 0.08 * (hash01(k % rn, 1641) - 0.5));
-                double x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r;
-                ring[k] = new Vec3(x, groundY(g, x, z, gy) + 0.06, z);
-                rh[k] = 0.04 + 0.05 * surge;
-                ra[k] = life * flare;
-                rg[k] = 0.3;
-                rga[k] = 0.35 * life * flare;
+            // 4. Gusts racing out low over the ground.
+            for (int i = 0; i < 44; i++) {
+                double ph = (t * (0.05 + 0.03 * hash01(i, 1721)) + hash01(i, 1722)) % 1.0, a = hash01(i, 1723) * TAU;
+                double r = 1.0 + R * 0.9 * Math.pow(ph, 0.7), len = 1.5 + 3.5 * hash01(i, 1724), y = 0.15 + 0.7 * hash01(i, 1725);
+                double x0 = at.x + Math.cos(a) * r, z0 = at.z + Math.sin(a) * r, x1 = at.x + Math.cos(a) * (r - len), z1 = at.z + Math.sin(a) * (r - len);
+                Vec3 head = new Vec3(x0, groundY(g, x0, z0, gy) + y, z0), tail = new Vec3(x1, groundY(g, x1, z1, gy) + y, z1);
+                double near = smooth((Math.sqrt(c.eye.distanceToSqr(head)) - 1.0) / 2.0);
+                strip(c, tail, head, 0.03 + 0.04 * hash01(i, 1726), i % 3 == 0 ? SPEAR_LIGHT : WHITE, 0.0, 0.8 * push * near * Math.sin(Math.PI * ph));
             }
-            lightLine(c, ring, rh, WHITE, ra);
-            lightLine(c, ring, rg, ICE_CYAN, rga);
+            // 5. Ripples of light going out over the ground one after another.
+            for (int k = 0; k < 3; k++) {
+                double ph = (t / 9.0 + k / 3.0) % 1.0;
+                groundRing(c, g, at, 1.0 + R * 0.75 * easeOut(ph), 0.05 + 0.05 * (1.0 - ph), WHITE, 0.6 * push * (1.0 - ph));
+            }
+            // 6. Pillars of light rising round the body, flickering, a bright pulse running up each.
+            for (int i = 0; i < 7; i++) {
+                double a = i * TAU / 7 + hash01(i, 1731), r = 0.5 + 0.7 * hash01(i, 1732), H = 4.0 + 6.0 * hash01(i, 1733);
+                double fl = 0.6 + 0.4 * Math.sin(t * (0.9 + 0.5 * hash01(i, 1734)) + i * 2.0);
+                Vec3 b0 = at.add(Math.cos(a) * r, 0.0, Math.sin(a) * r), b1 = b0.add(0, H * (0.85 + 0.15 * fl), 0);
+                double near = smooth((Math.sqrt(c.eye.distanceToSqr(b0.add(0, 1.6, 0))) - 1.5) / 2.5);
+                strip(c, b0, b1, 0.08 + 0.06 * hash01(i, 1735), i % 2 == 0 ? WHITE : SPEAR_LIGHT, 0.7 * on * fl * near, 0.0);
+                strip(c, b0, b1, 0.4, SPEAR_AQUA, 0.25 * on * fl * near, 0.0);
+                double ph = (t * 0.08 + hash01(i, 1736)) % 1.0;
+                strip(c, b0.add(0, H * ph, 0), b0.add(0, H * ph + 1.5, 0), 0.08, WHITE, 0.9 * on * near * (1.0 - ph), 0.0);
+            }
+            // 7. Spray flung off the body, out and falling.
+            for (int i = 0; i < 90; i++) {
+                double ph = (t * (0.04 + 0.03 * hash01(i, 1741)) + hash01(i, 1742)) % 1.0, a = hash01(i, 1743) * TAU;
+                double v = 5.0 + 7.0 * hash01(i, 1744), up = 2.0 + 4.0 * hash01(i, 1745);
+                Vec3 q = chest.add(Math.cos(a) * v * ph, up * ph - 4.0 * ph * ph, Math.sin(a) * v * ph);
+                GateDraw.sprite(c, q, 0.12 + 0.15 * hash01(i, 1746), push * (1.0 - ph) * smooth(ph / 0.1), i % 3 == 0 ? SPEAR_AQUA : WHITE, GateAtlas.STAR, i);
+            }
+            // 8. The ground cracked round the feet: a ring, cracks running out, flaring on each surge.
+            double grow = easeOut(rel / 8.0) * life, flare = 0.6 + 0.4 * surge;
+            groundRing(c, g, at, 3.2 * grow, 0.04 + 0.05 * surge, WHITE, life * flare);
             for (int i = 0; i < 14; i++) {
                 double a0 = (i + 0.4 * hash01(i, 1651)) * TAU / 14, L = (4.0 + 6.0 * hash01(i, 1652)) * grow;
                 int m = 7;
@@ -2003,81 +2067,29 @@ final class IceDomainDraw {
                     qga[k] = 0.3 * life * flare * (1.0 - f);
                 }
                 lightLine(c, q, qh, WHITE, qa);
-                lightLine(c, q, qg, ICE_CYAN, qga);
+                lightLine(c, q, qg, SPEAR_AQUA, qga);
             }
-            // 4. Each surge: a flash at the body and a blast of snow thrown out over the ground to the reach.
-            if (off < 0 && since < 12) {
-                double b = since / 12.0, big = pulse == 0 ? 1.0 : 0.8;
-                GateDraw.halo(c, at.add(0, 1.2, 0), (1.5 + 4.0 * b) * big, 0.55 * (1.0 - b) * big, WHITE);
-                if (FX != null) FX.sprite(at.add(0, 1.2, 0), (3.0 + 8.0 * b) * big, IceFx.GLOW, 270, LILY_SKY, 0.32 * (1.0 - b));
-            }
-            // Cold light at the feet, breathing; kept small (the caster stands in it and the camera is a few blocks off).
-            double breathe = 1.0 + 0.15 * Math.sin(t * 0.35);
-            GateDraw.halo(c, at.add(0, 0.3, 0), 1.0 * breathe, 0.45 * life, WHITE);
-            GateDraw.halo(c, at.add(0, 0.2, 0), 3.0 * breathe, 0.18 * life, LILY_SKY);
-            // Glitter carried up in the spiral.
-            for (int i = 0; i < 60; i++) {
-                double ph = (t * 0.03 + hash01(i, 411)) % 1.0, a = hash01(i, 412) * TAU + spin * 1.2, y = ph * H;
-                double rr = funnelR(y) * (0.5 + 0.7 * hash01(i, 413));
-                GateDraw.sprite(c, at.add(Math.cos(a) * rr, y, Math.sin(a) * rr), 0.2 + 0.2 * hash01(i, 414),
-                        Math.sin(Math.PI * ph) * Math.abs(Math.sin(t * 0.3 + i)) * life, i % 4 == 0 ? LILY_VIOLET : WHITE, GateAtlas.STAR, i);
-            }
-        }
-        // the blast of snow: a ring of brushed snow and puffs of mist rolling out
-        if (off < 0 && since < 12) {
-            double b = since / 12.0, big = pulse == 0 ? 1.0 : 0.8, rr = 1.0 + R * 1.05 * big * easeOut(b);
-            int n = 48;
-            Vec3[] p = new Vec3[n + 1];
-            double[] w = new double[n + 1], gw = new double[n + 1];
-            for (int k = 0; k <= n; k++) {
-                double a = k * TAU / n + pulse * 0.37, r = rr * (0.94 + 0.12 * hash01((k % n) + 13 * pulse, 451));
-                double x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r;
-                p[k] = new Vec3(x, groundY(g, x, z, gy) + 0.5 + 0.6 * (1.0 - b), z);
-                w[k] = (0.15 + 0.6 * (1.0 - b)) * smooth((Math.sqrt(c.eye.distanceToSqr(p[k])) - 1.5) / 3.0) + 0.01;
-                gw[k] = w[k] * 2.2;
-            }
-            if (c.body()) brushStroke(p, w, 1660 + pulse % 4, WHITE, 0.6 * (1.0 - b), false);
-            if (c.glow()) brushStroke(p, gw, 1665 + pulse % 4, ICE_CYAN, 0.35 * (1.0 - b), true);
-            if (c.body()) {
-                for (int i = 0; i < 20; i++) {
-                    double a = i * TAU / 20 + hash01(i + 20 * pulse, 1671) * 0.3;
-                    Vec3 q = at.add(Math.cos(a) * rr, 0.8 + 0.6 * hash01(i, 1672), Math.sin(a) * rr);
-                    double near = smooth((Math.sqrt(c.eye.distanceToSqr(q)) - 3.0) / 4.0);
-                    GateDraw.sprite(c, q, 2.0 + 3.0 * b, 0.3 * (1.0 - b) * near, ICE_MIST, GateAtlas.SMOKE, a + b);
-                }
-            }
-        }
-        // 5. Crystals of ice growing up round the feet, and the last ones torn off by this surge, tumbling out and up.
-        for (int cyc = 0; cyc < 2 && FX != null; cyc++) {
-            int pu = pulse - cyc;
-            if (pu < 0) continue;
-            for (int i = 0; i < 12; i++) {
-                int sd = pu * 31 + i;
-                double a = (i + 0.5 * hash01(sd, 1681)) * TAU / 12, r = 2.4 + 1.6 * hash01(sd, 1682), len = 0.8 + 1.6 * hash01(sd, 1683);
-                double x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r;
-                Vec3 base = new Vec3(x, groundY(g, x, z, gy) - 0.1, z), out = new Vec3(Math.cos(a), 0, Math.sin(a));
-                if (cyc == 0) {
-                    double gr = smooth((since - 4.0 - 6.0 * hash01(sd, 1684)) / 8.0) * (off < 0 ? 1.0 : 1.0 - smooth(off / 10.0));
-                    if (pulse == 0) gr = Math.max(gr, smooth((held - 2.0 - 4.0 * hash01(sd, 1684)) / 8.0) * (off < 0 ? 1.0 : 1.0 - smooth(off / 10.0)));
-                    if (gr > 0.02) crystalSpike(c.eye, base, out.scale(0.35).add(0, 1, 0).normalize(), len * 0.22, len * gr, 84 + i % 6, a, 0.5, 1.5);
-                } else {
-                    if (off >= 0) continue;
-                    double u = since / 14.0;
-                    if (u >= 1.0) continue;
-                    Vec3 p = base.add(out.scale(10.0 * easeOut(u))).add(0, 0.5 * len + 5.0 * u - 6.0 * u * u, 0);
-                    Vec3 sp = new Vec3(Math.cos(a + 6.0 * u), Math.sin(i + 5.0 * u), Math.sin(a + 7.0 * u)).normalize();
-                    double near = smooth((Math.sqrt(c.eye.distanceToSqr(p)) - 0.8) / 1.5);
-                    crystalLimb(p.subtract(sp.scale(len * 0.5)), p.add(sp.scale(len * 0.5)), len * 0.2, 0, 6, 1690 + i, 0.9 * (1.0 - u) * near, CRYS_SKY, WHITE);
-                }
-            }
+            // 9. The body wrapped in cold light, and a glow on the ground under it.
+            double breathe = 1.0 + 0.12 * Math.sin(t * 0.5);
+            GateDraw.halo(c, chest, 1.6 * breathe, 0.55 * on, WHITE);
+            GateDraw.halo(c, at.add(0, 0.2, 0), 3.2 * breathe, 0.3 * on, SPEAR_AQUA);
+            if (FX != null) FX.sprite(chest, 3.5 * breathe, IceFx.GLOW, 271, SPEAR_LIGHT, 0.22 * on);
         }
         if (c.body()) {
+            // 10. Mist driven out over the ground, swelling as it goes.
+            for (int i = 0; i < 26; i++) {
+                double ph = (t * (0.035 + 0.02 * hash01(i, 1751)) + hash01(i, 1752)) % 1.0, a = hash01(i, 1753) * TAU, r = 1.5 + R * 0.8 * Math.pow(ph, 0.8);
+                double x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r;
+                Vec3 q = new Vec3(x, groundY(g, x, z, gy) + 0.6 + 0.8 * ph, z);
+                double near = smooth((Math.sqrt(c.eye.distanceToSqr(q)) - 2.5) / 3.0);
+                GateDraw.sprite(c, q, 1.5 + 4.5 * ph, 0.2 * push * near * Math.sin(Math.PI * ph), ICE_MIST, GateAtlas.SMOKE, a + ph);
+            }
             // A veil of frost mist at the edge of its reach.
             for (int i = 0; i < 18; i++) {
                 double a = i * TAU / 18 + t * 0.01, rr = R * (0.92 + 0.08 * hash01(i, 421));
                 Vec3 q = at.add(Math.cos(a) * rr, 1.2 + hash01(i, 422), Math.sin(a) * rr);
                 double near = smooth((Math.sqrt(q.distanceToSqr(c.eye)) - 4.0) / 8.0);
-                GateDraw.sprite(c, q, 5.0 + 2.0 * hash01(i, 423), 0.16 * life * near, ICE_MIST, GateAtlas.SMOKE, a + t * 0.02);
+                GateDraw.sprite(c, q, 5.0 + 2.0 * hash01(i, 423), 0.16 * on * near, ICE_MIST, GateAtlas.SMOKE, a + t * 0.02);
             }
         }
     }
@@ -2193,9 +2205,9 @@ final class IceDomainDraw {
      */
     /** The slash's thin crimson ribbons: the one warm accent of the whole domain (design palette). */
     static final int SLASH_CRIMSON = 0xD0203E;
-    /** The dive's crystal (owner, 2026-12-06: "màu khác tí, đặc hơn cho dễ nhìn trong lãnh địa"): deep sapphire with an aqua rim, a solid
-     *  body under clear skin, so it reads dark against the pale domain. */
-    static final int DRAGON_CORE = 0x1F4C85, DRAGON_SKIN = 0x3A82C4, DRAGON_RIM = 0xA6ECF8;
+    /** The dive's spear of ice (owner, 2026-12-07: "đặc vào, đổi màu xanh hơn tí", refs owner-2026-12-07-spear-crystal-1/2): a solid
+     *  blue body, darker on its shaded faces, bright white along its edges and in glints on its faces, an aqua trail. */
+    static final int SPEAR_DEEP = 0x1A5496, SPEAR_BODY = 0x3F92D8, SPEAR_LIGHT = 0x9FDBF6, SPEAR_RIM = 0xE6F9FF, SPEAR_AQUA = 0x6FD3EE;
 
     /**
      * Where the sword is {@code t} ticks into a slash by a caster standing at {@code o} heading {@code fw}: {hilt (the right hand, at the
@@ -2855,6 +2867,8 @@ final class IceDomainDraw {
     // off the top of the view - back across the middle of it, the blades in front standing as its lower lip of ice, as in the ref)
     /** The light inside the rift: a pale lilac, streaked with white. */
     static final int RIFT_LIGHT = 0xA98CEB;
+    /** The rift's lips and teeth: ink, a shade lighter on some teeth. */
+    static final int RIFT_INK = 0x0F1830, RIFT_INK_LIT = 0x1D2C4E;
     /** How long before the click the sheathing starts drawing the rift closed, and when after it the rift bursts (the impact frames between). */
     static final double CLOSE_TICKS = 6.0, BURST_AT = 5.0;
     /** The cuts after the click (owner, 2026-12-06: plain white cuts slashed back and forth, no opening): how many, and when each is drawn
@@ -2910,7 +2924,7 @@ final class IceDomainDraw {
                 riftIcicles(c, o, fw, right, since, ck, t);
                 // sparks of light drifting in the space beyond, lilac and white
                 if (c.glow()) {
-                    for (int i = 0; i < 70; i++) {
+                    for (int i = 0; i < 24; i++) {   // (owner, 2026-12-07: "loạn") fewer specks
                         double f = 0.04 + 0.9 * hash01(i, 931), h = riftLight(f, since, ck, t);
                         if (h < 1.0) continue;
                         double y = ((hash01(i, 932) * 2.0 - 1.0) * 0.8 + 0.25 * Math.sin(t * 0.07 + i)) * h;
@@ -2919,7 +2933,7 @@ final class IceDomainDraw {
                         GateDraw.sprite(c, p, 0.15 + 0.35 * hash01(i, 935), 0.85 * tw * smooth(h / 3.0), i % 3 == 0 ? 0xF0B8E8 : WHITE, GateAtlas.STAR, i);
                     }
                     // motes of its light spilling out over the lips toward the viewer, one after another
-                    for (int i = 0; i < 110; i++) {
+                    for (int i = 0; i < 36; i++) {
                         double f = 0.03 + 0.94 * hash01(i, 1261), h = riftLight(f, since, ck, t);
                         if (h < 1.0) continue;
                         double u = (t * (0.04 + 0.03 * hash01(i, 1262)) + hash01(i, 1263)) % 1.0, side = hash01(i, 1264) < 0.5 ? -1.0 : 1.0;
@@ -2930,11 +2944,11 @@ final class IceDomainDraw {
                                 i % 4 == 0 ? 0xF0B8E8 : i % 4 == 1 ? RIFT_LIGHT : WHITE, GateAtlas.STAR, i);
                     }
                     // streaks of light racing along inside it toward the point
-                    for (int i = 0; i < 40; i++) {
-                        double f0 = (hash01(i, 1271) + t * (0.006 + 0.008 * hash01(i, 1272))) % 1.0, f1 = Math.min(1.0, f0 + 0.03 + 0.04 * hash01(i, 1273));
+                    for (int i = 0; i < 14; i++) {   // fewer and longer, kept near the hot middle
+                        double f0 = (hash01(i, 1271) + t * (0.006 + 0.008 * hash01(i, 1272))) % 1.0, f1 = Math.min(1.0, f0 + 0.06 + 0.06 * hash01(i, 1273));
                         double h = riftLight(f0, since, ck, t);
                         if (h < 1.5) continue;
-                        double y = (hash01(i, 1274) * 2.0 - 1.0) * 0.7 * h;
+                        double y = (hash01(i, 1274) * 2.0 - 1.0) * 0.35 * h;
                         strip(c, riftMid(o, fw, right, f0, RIFT_R - 0.7).add(0, y, 0), riftMid(o, fw, right, f1, RIFT_R - 0.7).add(0, y, 0),
                                 0.05 + 0.08 * hash01(i, 1275), WHITE, 0.0, 0.75 * smooth(h / 4.0));
                     }
@@ -2945,10 +2959,13 @@ final class IceDomainDraw {
                         double[] hw = new double[n + 1], al = new double[n + 1];
                         for (int k = 0; k <= n; k++) {
                             p[k] = mid[k].add(perp[k].scale(s * lit[k]));
-                            hw[k] = 0.05 + 0.01 * lit[k];
+                            hw[k] = 0.07 + 0.012 * lit[k];
                             al[k] = smooth(lit[k] / 0.5);
                         }
                         lightLine(c, p, hw, WHITE, al);
+                        double[] gw = new double[n + 1], ga = new double[n + 1];
+                        for (int k = 0; k <= n; k++) { gw[k] = 0.5 + 0.04 * lit[k]; ga[k] = 0.35 * al[k]; }
+                        lightLine(c, p, gw, SPEAR_AQUA, ga);
                     }
                 }
             }
@@ -3114,7 +3131,7 @@ final class IceDomainDraw {
             Vec3 top = riftMid(o, fw, right, f, R).add(0, h + 0.2, 0);
             double w = 0.06 + 0.1 * hash01(i, 1204);
             brushStroke(new Vec3[]{top, top.add(0, -0.5 * len, 0), top.add(0, -len, 0)}, new double[]{w, w * 0.6, 0.008}, 1210 + i % 16,
-                    i % 2 == 0 ? CRYS_PALE : ICE_CYAN, 0.9, false);
+                    i % 2 == 0 ? 0x4A78B4 : RIFT_INK_LIT, 0.9, false);
         }
     }
 
@@ -3166,18 +3183,19 @@ final class IceDomainDraw {
                 p[k] = riftMid(o, fw, right, f, R).add(0, s * (h + 0.35), 0);
                 hw[k] = (upper ? 0.6 + 1.8 * Math.pow(1.0 - f, 0.6) : 0.35 + 1.0 * Math.pow(1.0 - f, 0.6)) * smooth(h / 1.5) + 0.02;
             }
-            if (c.body()) brushStroke(p, hw, 930 + (upper ? 0 : 1), upper ? 0x22314F : ICE_EDGE, 0.95, false);
+            // (owner, 2026-12-07: "màu cái viền cũng chưa ổn, hơi kì với loạn") both lips alike: ink-dark, a cold glow behind
+            if (c.body()) brushStroke(p, hw, 930 + (upper ? 0 : 1), RIFT_INK, 0.95, false);
             if (c.glow()) {
                 double[] gw = new double[n + 1];
                 for (int k = 0; k <= n; k++) gw[k] = hw[k] * 2.2;
-                brushStroke(p, gw, 932 + (upper ? 0 : 1), ICE_CYAN, upper ? 0.15 : 0.35, true);
+                brushStroke(p, gw, 932 + (upper ? 0 : 1), SPEAR_AQUA, 0.18, true);
             }
             // (r88: little nubs) long blades of it, two rows: long ones and short ones between; some of the upper ones bristle outward
-            int teeth = 72;   // (owner, 2026-12-07: "nhìn không đẹp lắm") fewer, cleaner
+            int teeth = 40;   // (owner, 2026-12-07: "nhìn không đẹp lắm", then "loạn") fewer, cleaner
             for (int i = 0; i < teeth; i++) {
                 double f = (i + 0.7 * hash01(i, 941 + s)) / teeth * 0.97, h = riftHalf(f, since, ck, t);
                 if (h < 0.4) continue;
-                boolean big = i % 2 == 0, out = upper && hash01(i, 953) < 0.12;
+                boolean big = i % 2 == 0, out = false;
                 double len = (big ? 3.0 + 6.0 * hash01(i, 943 + s) : 1.2 + 2.0 * hash01(i, 945 + s)) * (0.35 + 0.65 * Math.pow(1.0 - f, 0.6))
                         * (upper ? 1.0 : 0.7) * smooth(h / 3.0) * (out ? 0.6 : 1.0);
                 double dir = out ? -s : s;
@@ -3187,17 +3205,13 @@ final class IceDomainDraw {
                 double w = (0.2 + 0.35 * hash01(i, 951 + s)) * (0.5 + 0.5 * len / 4.0);
                 Vec3[] q = {base, base.add(tip).scale(0.5), tip};
                 double[] qw = {w, 0.55 * w, 0.015};
-                int col = upper ? (i % 3 == 0 ? ICE_DEEP : 0x22314F) : (i % 3 == 0 ? ICE_EDGE : i % 3 == 1 ? CRYS_SKY : ICE_CYAN);
+                // ink-dark teeth on both lips, silhouettes against the light; the big ones with a pale blue rim on the side facing it
+                int col = i % 3 == 0 ? RIFT_INK_LIT : RIFT_INK;
                 if (c.body()) {
-                    // (r89: the pale lower teeth were lost against the glare) each lower tooth on a darker wash, as a range of ice against
-                    // the light; each upper one with a pale rim of light along its lit side
-                    if (!upper) brushStroke(new Vec3[]{base.add(0, -0.15, 0), q[1].add(0, -0.15, 0), tip.add(0, -0.1, 0)}, new double[]{w * 1.4, w * 0.8, 0.03},
-                            1010 + i % 20, ICE_DEEP, 0.9, false);
                     brushStroke(q, qw, 960 + i % 20, col, 0.95, false);
-                    if (upper && big) brushStroke(new Vec3[]{base.add(0, -0.5 * w, 0), q[1].add(0, -0.4 * w, 0), tip}, new double[]{w * 0.22, w * 0.15, 0.01},
-                            1030 + i % 20, CRYS_PALE, 0.9, false);
+                    if (big) brushStroke(new Vec3[]{base.add(0, -s * 0.5 * w, 0), q[1].add(0, -s * 0.4 * w, 0), tip}, new double[]{w * 0.2, w * 0.13, 0.01},
+                            1030 + i % 20, 0x4A78B4, 0.8, false);
                 }
-                if (c.glow() && !upper) brushStroke(q, new double[]{w * 2.0, w * 1.2, 0.05}, 990 + i % 20, ICE_CYAN, 0.3, true);
             }
         }
     }
@@ -3354,9 +3368,8 @@ final class IceDomainDraw {
         if (age < 0 || age > DIVE_END) return;
         double form = smooth(age / DIVE_FORM);
         double s = diveS(age);
-        // (owner, 2026-12-07: "con rồng xấu quá", a meteor or a crystal flying down instead) a great crystal falls point first out of the
-        // storm, a cluster of crystals swept back off it, a tail of cold light behind; it drives into the ground at the strike, stops dead
-        // a heartbeat, then bursts into its crystals, flung out every way.
+        // (owner, 2026-12-07: "con rồng xấu quá", then "giống kiểu Al Huma") a great spear of ice falls point first out of the storm, an
+        // aqua trail behind; it drives into the ground at the strike, stops dead a heartbeat, then bursts into its crystals.
         double pathLen = d.from().distanceTo(d.target());
         double driven = age < DIVE_HIT ? s : 1.0 + DIVE_PIERCE / Math.max(10.0, pathLen) * easeOut((age - DIVE_HIT) / PIERCE_TICKS);
         double after = age - DIVE_HIT - PIERCE_TICKS - 1.0;
@@ -3472,8 +3485,8 @@ final class IceDomainDraw {
             Vec3 p = at.add(out.scale(sp * easeOut(u))).add(0, -9.0 * u * u, 0);
             Vec3 spin = new Vec3(Math.cos(a + u * 5.0), Math.sin(u * 4.0 + i), Math.sin(a + u * 5.0)).normalize();
             double sz = r * (0.25 + 0.3 * hash01(h, 454)) * (1.0 - u * 0.6);
-            crystalLimb(p.subtract(spin.scale(sz * 0.5)), p.add(spin.scale(sz * 0.5)), sz * 0.3, 0, 4, 300 + h % 40, 0.9 * (1.0 - u * u), ICE_EDGE, LILY_SKY);
-            if (c.glow()) GateDraw.sprite(c, p, 0.4 + 0.3 * hash01(h, 455), (1.0 - u) * 0.9, i % 2 == 0 ? WHITE : LILY_SKY, GateAtlas.STAR, h);
+            crystalLimb(p.subtract(spin.scale(sz * 0.5)), p.add(spin.scale(sz * 0.5)), sz * 0.3, 0, 4, 300 + h % 40, 0.95 * (1.0 - u * u), SPEAR_BODY, SPEAR_RIM);
+            if (c.glow()) GateDraw.sprite(c, p, 0.4 + 0.3 * hash01(h, 455), (1.0 - u) * 0.9, i % 2 == 0 ? WHITE : SPEAR_AQUA, GateAtlas.STAR, h);
         }
         if (c.body() && u < 0.7) GateDraw.sprite(c, at.add(0, r * 0.5 * u, 0), r * (1.2 + 1.5 * u), 0.22 * (1.0 - u / 0.7), ICE_MIST, GateAtlas.SMOKE, k + u);
     }
@@ -3510,63 +3523,90 @@ final class IceDomainDraw {
         return smooth((Math.sqrt(c.eye.distanceToSqr(p)) - 3.0) / 10.0);
     }
 
-    /** The meteor's half-width (blocks). */
-    static final double METEOR_R = 24.0;   // (r98: it read small crossing the sky)
+    /** The spear's half-width (blocks); it is about twelve times as long. */
+    static final double SPEAR_W = 11.0;
 
     /**
-     * The crystal meteor at {@code s} along the dive (owner, 2026-12-07: in place of the dragon): a long six-sided crystal falling point
-     * first, a solid sapphire core under its clear skin; a cluster of crystals jutting from it, swept back by the fall and turning slowly
-     * round it; a white glare at its point, a tail of cold light behind it and shards of it shed into the tail.
+     * The spear of ice at {@code s} along the dive (owner, 2026-12-07: in place of the dragon, then "giống kiểu Al Huma", refs
+     * owner-2026-12-07-spear-crystal-1/2): one long six-faced crystal, pointed at both ends, falling point first; solid blue, its faces
+     * shaded, every edge a line of white light and long white glints on its faces; a glare at its point, an aqua trail of light and ice
+     * behind it and shards of it shed into the trail.
      */
     private static void meteor(GateDraw.Ctx c, IceDomainCinematic.Dive d, double s, double age, double form) {
         Vec3 fwd = d.target().subtract(d.from()).normalize(), h = divePoint(d, s);
         Frame fr = Frame.of(fwd);
-        double R = METEOR_R * (0.35 + 0.65 * form), spin = age * 0.05;
-        // the heart: point first
-        Vec3 nose = h.add(fwd.scale(2.2 * R)), tail = h.subtract(fwd.scale(1.7 * R));
-        Vec3[] body = {tail, h.subtract(fwd.scale(0.3 * R)), h.add(fwd.scale(0.6 * R)), nose};
-        double bodyA = form * clearOf(c, h);
-        double[] ba = {bodyA, bodyA, bodyA, bodyA};
-        solidTube(c, body, new double[]{0.0, 0.8 * R, 0.72 * R, 0.0}, ba, 6, DRAGON_CORE, DRAGON_SKIN);
-        crystalTube(body, new double[]{0.0, R, 0.9 * R, 0.0}, new double[]{0.9 * bodyA, 0.9 * bodyA, 0.9 * bodyA, 0.9 * bodyA}, 6, 400, DRAGON_SKIN, DRAGON_RIM);
-        // the cluster: crystals jutting from it all round, swept back, the bigger toward the back
-        for (int i = 0; i < 18; i++) {
-            double back = 0.15 + 0.85 * hash01(i, 1501), a = i * 2.39996 + spin * (0.7 + 0.6 * hash01(i, 1504));
-            Vec3 root = h.add(fwd.scale(R * (0.9 - 2.0 * back)));
-            Vec3 dir = fr.dir(a).subtract(fwd.scale(0.35 + 0.9 * hash01(i, 1505))).normalize();
-            double len = R * (0.6 + 0.9 * hash01(i, 1502)) * (0.55 + 0.45 * back), rad = R * (0.14 + 0.12 * hash01(i, 1503));
-            Vec3 base = root.add(dir.scale(0.45 * R)), tip = base.add(dir.scale(len));
-            double al = 0.9 * form * clearOf(c, tip);
-            Vec3[] q = {root, base.add(dir.scale(0.6 * len)), tip};
-            boolean pale = i % 3 == 0;
-            crystalTube(q, new double[]{0.7 * rad, rad, 0.0}, new double[]{al, al, al}, 6, 410 + i, pale ? ICE_CYAN : DRAGON_SKIN, pale ? WHITE : DRAGON_RIM);
-        }
-        // shards of it shed into the tail, tumbling
+        double W = SPEAR_W * (0.35 + 0.65 * form);
+        Vec3 nose = h.add(fwd.scale(5.0 * W)), tail = h.subtract(fwd.scale(7.0 * W));
+        Vec3[] body = {tail, h.subtract(fwd.scale(4.5 * W)), h.subtract(fwd.scale(1.0 * W)), h.add(fwd.scale(2.5 * W)), nose};
+        double[] r = {0.0, 0.85 * W, W, 0.9 * W, 0.0};
+        // (r103: it went glassy as the camera came near its middle) it only clears right at the camera
+        double bodyA = form * smooth((Math.sqrt(c.eye.distanceToSqr(h)) - 2.0) / 5.0);
+        double[] ba = {bodyA, bodyA, bodyA, bodyA, bodyA};
+        // the body: solid, then a thin glassy skin for the sheen
+        // (r102: it read pale, lost against the lily) bluer and more solid: the lit faces the body blue, the glassy skin faint
+        solidTube(c, body, r, ba, 6, 0x123E78, 0x2F7BC4);
+        double[] skin = new double[r.length], sa = new double[r.length];
+        for (int i = 0; i < r.length; i++) { skin[i] = r[i] * 1.03; sa[i] = 0.25 * bodyA; }
+        crystalTube(body, skin, sa, 6, 400, SPEAR_BODY, SPEAR_LIGHT);
+        // shards of it shed into the trail, tumbling
         for (int i = 0; i < 22; i++) {
             double u = (age * (0.04 + 0.03 * hash01(i, 1511)) + hash01(i, 1512)) % 1.0, a = hash01(i, 1513) * TAU;
-            Vec3 p = h.subtract(fwd.scale(R + 70.0 * u)).add(fr.dir(a).scale(R * (0.5 + 1.2 * u)));
+            Vec3 p = h.subtract(fwd.scale(7.0 * W + 70.0 * u)).add(fr.dir(a).scale(W * (0.3 + 1.4 * u)));
             Vec3 spinDir = fr.dir(a + 5.0 * u).add(fwd.scale(Math.sin(i + 4.0 * u))).normalize();
-            double sz = R * (0.08 + 0.1 * hash01(i, 1514)) * (1.0 - 0.6 * u);
-            crystalLimb(p.subtract(spinDir.scale(sz)), p.add(spinDir.scale(sz)), sz * 0.35, 0, 4, 440 + i, 0.9 * form * (1.0 - u) * clearOf(c, p), ICE_EDGE, LILY_SKY);
+            double sz = W * (0.15 + 0.2 * hash01(i, 1514)) * (1.0 - 0.6 * u);
+            crystalLimb(p.subtract(spinDir.scale(sz)), p.add(spinDir.scale(sz)), sz * 0.35, 0, 4, 440 + i, 0.95 * form * (1.0 - u) * clearOf(c, p), SPEAR_BODY, SPEAR_RIM);
         }
-        if (c.glow()) {
-            // the glare at its point, the light round it
-            GateDraw.halo(c, nose, 0.9 * R, 0.8 * form, WHITE);
-            GateDraw.halo(c, h, 2.4 * R, 0.3 * form, LILY_SKY);
-            if (FX != null) FX.sprite(h, 2.0 * R, IceFx.GLOW, 241, LILY_CORE, 0.4 * form);
-            // the tail: cold light streaming back from it, a white core in it, wavering
-            int n = 24;
-            Vec3[] p = new Vec3[n + 1];
-            double[] hw = new double[n + 1], core = new double[n + 1];
-            for (int k = 0; k <= n; k++) {
-                double f = (double) k / n, w = Math.sin(f * 9.0 - age * 0.6) * R * 0.15 * f;
-                p[k] = nose.subtract(fwd.scale(R + 150.0 * f)).add(fr.dir(1.0).scale(w));
-                hw[k] = R * 1.15 * Math.pow(1.0 - f, 0.7) + 0.2;
-                core[k] = hw[k] * 0.3;
+        // the trail's body: a stream of pale ice behind it (ref 2), solid enough to read against the sky
+        int n = 24;
+        Vec3[] p = new Vec3[n + 1];
+        double[] hw = new double[n + 1], core = new double[n + 1], glow = new double[n + 1];
+        for (int k = 0; k <= n; k++) {
+            double f = (double) k / n, w = Math.sin(f * 9.0 - age * 0.6) * W * 0.25 * f;
+            p[k] = tail.add(fwd.scale(2.0 * W)).subtract(fwd.scale(130.0 * f)).add(fr.dir(1.0).scale(w));
+            hw[k] = W * 0.8 * Math.pow(1.0 - f, 0.8) + 0.2;
+            core[k] = hw[k] * 0.3;
+            glow[k] = hw[k] * 1.5;
+        }
+        if (c.body()) brushStroke(p, hw, 452, SPEAR_LIGHT, 0.55 * form, false);
+        if (!c.glow()) return;
+        brushStroke(p, glow, 450, SPEAR_AQUA, 0.6 * form, true);
+        brushStroke(p, core, 451, WHITE, 0.85 * form, true);
+        // every edge a line of white light, thinning to the points
+        Vec3[][] ring = tubeRings(body, r, 6);
+        double edge = 0.05 * W;
+        for (int k = 0; k < 6; k++) {
+            Vec3[] e = new Vec3[body.length];
+            double[] eh = new double[body.length], ea = new double[body.length];
+            for (int i = 0; i < body.length; i++) {
+                e[i] = ring[i][k];
+                eh[i] = edge * (0.3 + 0.7 * r[i] / W);
+                ea[i] = 0.9 * bodyA;
             }
-            brushStroke(p, hw, 450, ICE_CYAN, 0.7 * form, true);
-            brushStroke(p, core, 451, WHITE, 0.9 * form, true);
+            lightLine(c, e, eh, SPEAR_RIM, ea);
         }
+        // long white glints on the faces (ref 1), each a narrow diamond along the face
+        for (int k = 0; k < 6; k++) {
+            for (int j = 0; j < 2; j++) {
+                int sd = k * 2 + j;
+                double f0 = 0.15 + 0.6 * hash01(sd, 1531), len = 0.12 + 0.12 * hash01(sd, 1532);
+                Vec3[] q = new Vec3[3];
+                double[] qh = new double[3], qa = new double[3];
+                for (int m = 0; m < 3; m++) {
+                    double f = f0 + len * m / 2.0, x = f * (body.length - 1);
+                    int i = Math.min(body.length - 2, (int) x);
+                    double t = x - i, side = 0.25 + 0.5 * hash01(sd, 1533);
+                    Vec3 a0 = ring[i][k].lerp(ring[i][k + 1], side), a1 = ring[i + 1][k].lerp(ring[i + 1][k + 1], side);
+                    Vec3 mid = body[i].lerp(body[i + 1], t);
+                    q[m] = mid.add(a0.lerp(a1, t).subtract(mid).scale(1.04));
+                    qh[m] = m == 1 ? W * (0.12 + 0.1 * hash01(sd, 1534)) : 0.05;
+                    qa[m] = 0.85 * bodyA;
+                }
+                lightLine(c, q, qh, WHITE, qa);
+            }
+        }
+        // the glare at its point, the cold light round it
+        GateDraw.halo(c, nose, 0.7 * W, 0.7 * form, WHITE);
+        GateDraw.halo(c, h, 3.0 * W, 0.12 * form, SPEAR_AQUA);
     }
 
     /**

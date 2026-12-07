@@ -44,6 +44,8 @@ public final class IceDomainSequence {
      */
     /** The frost aura surges every AURA_PULSE ticks held (owner, 2026-12-05: a power-up whose pressure thumps out, pushing all back). */
     public static final int AURA_PULSE = 24;
+    /** Ticks the aura gathers before it bursts out (client only: the gathering, the release and its shake). */
+    public static final int AURA_CHARGE = 10;
     public static final int SLASH_CUT = 20, SLASH_SWEEP = 3, SLASH_RUN = 10, SLASH_END = 130;
     /** The tick the sword clicks home in its sheath after the cut: the second blow. */
     public static final int SLASH_CLICK = 46;

@@ -710,7 +710,8 @@ public final class IceDomainCinematic {
         // The aura's pressure (owner, 2026-12-05): each surge thumps out over the ground and shakes whoever is near.
         for (Cast c : CASTS.values()) {
             long held = now - c.auraSince;
-            if (c.auraSince < 0 || c.auraEnd >= 0 || c.endedAt >= 0 || held <= 0 || held % IceDomainSequence.AURA_PULSE != 0) continue;
+            if (c.auraSince < 0 || c.auraEnd >= 0 || c.endedAt >= 0 || held <= 0) continue;
+            if (held != IceDomainSequence.AURA_CHARGE && held % IceDomainSequence.AURA_PULSE != 0) continue;   // the release, then each surge
             Entity e = world.getEntity(c.casterId);
             if (e == null) continue;
             ImpactDebrisRenderer.groundWave(e.position(), 12, 0xBFE8FF);
@@ -917,7 +918,7 @@ public final class IceDomainCinematic {
             // (owner, 2026-12-07: the meteor in place of the long dragon, whose body always crossed the frame) the camera looks up toward
             // the meteor falling out of the storm and follows it down onto the target
             Vec3 head = from.add(target.subtract(from).scale(Math.min(1.0, s))), low = target.lerp(o, 0.3).add(0, 2.0, 0);
-            double m = 0.55 + 0.45 * s * s;   // (r97: looking straight up put the meteor behind the lily's heart) half way up the drop
+            double m = 0.35 + 0.65 * s * s;   // (r102: the spear stayed above the frame) the look leans up to it early on   // (r97: looking straight up put the meteor behind the lily's heart) half way up the drop
             return lookAt(pos, head.scale(1.0 - m).add(low.scale(m)));
         }
         double k = t - hit, e = 1.0 - Math.exp(-k / 4.0);
