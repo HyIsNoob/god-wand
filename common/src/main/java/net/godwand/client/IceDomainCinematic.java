@@ -255,16 +255,14 @@ public final class IceDomainCinematic {
         Vec3 lh = new Vec3(g.look().x, 0, g.look().z);
         lh = lh.lengthSqr() < 1e-6 ? g.fw() : lh.normalize();
         Vec3 side = new Vec3(-lh.z, 0, lh.x), end = lh.scale(-0.6).add(side.scale(0.45));
-        double thE = Math.atan2(end.z, end.x);
-        java.util.function.DoubleFunction<Vec3> arc = k -> {
-            // (owner, 2026-12-07: "đoạn cuối tự dưng nó đứng yên" - after the run with the frost the pass seemed to stand still) a wider
-            // sweep round the lily, so it trucks on at the frost run's pace
-            double th = thE - 1.4 * (1.0 - k), rr = R * (0.45 + 0.25 * (1.0 - k));   // inside the frost front, which is still running out
-            return g.a().add(Math.cos(th) * rr, 4.8 - 1.8 * k, Math.sin(th) * rr);
-        };
+        double thE0 = Math.atan2(end.z, end.x);
+        // (owner, 2026-12-07: "lúc thu vô thì thu vô ngay cái cột, lần nào cũng vậy") the pass ends where the way in to the caster is open
+        double thE = thE0 + homeTurn(g, thE0, R, lh);
+        java.util.function.DoubleFunction<Vec3> arc = k -> homeArc(g, thE, R, k);
         Vec3 a0 = arc.apply(0.0), b0 = arc.apply(1.0);
         Vec3 va = arc.apply(0.01).subtract(a0).scale(100.0), vb = b0.subtract(arc.apply(0.99)).scale(100.0);
-        double sb = 0.6, u = Mth.clamp((t - SHOT_STARTS[8]) / (double) (CUTSCENE_TICKS - SHOT_STARTS[8]), 0.0, 1.0);
+        // (owner, 2026-12-07: "cho nó đi dài hơn 1 chút") the pass takes more of the time, the way in less
+        double sb = 0.68, u = Mth.clamp((t - SHOT_STARTS[8]) / (double) (CUTSCENE_TICKS - SHOT_STARTS[8]), 0.0, 1.0);
         double s = 0.3 * u + 0.7 * (1.0 - (1.0 - u) * (1.0 - u));   // fastest at the cut in, easing all the way home
         Vec3 pos;
         if (s < sb) {
@@ -276,6 +274,45 @@ public final class IceDomainCinematic {
         Vec3 lily = g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * 0.45, 0), home = g.eye().add(g.look().scale(10.0));
         double lk = ease((s - 0.66) / 0.34);
         return lookAt(pos, lily.scale(1.0 - lk).add(home.scale(lk)));
+    }
+
+    /** The pass round the lily, {@code k} (0..1) along it, ending at angle {@code thE}. */
+    private static Vec3 homeArc(Rig g, double thE, double R, double k) {
+        // (owner, 2026-12-07: "đoạn cuối tự dưng nó đứng yên" - after the run with the frost the pass seemed to stand still) a wider
+        // sweep round the lily, so it trucks on at the frost run's pace
+        double th = thE - 1.4 * (1.0 - k), rr = R * (0.45 + 0.25 * (1.0 - k));   // inside the frost front, which is still running out
+        return g.a().add(Math.cos(th) * rr, 4.8 - 1.8 * k, Math.sin(th) * rr);
+    }
+
+    /** Per cast, the turn added to the end of the pass so the way in to the caster misses the domain's pillars of ice (blocks). */
+    private static final Map<Long, Double> HOME_TURN = new HashMap<>();
+
+    /** Picked once, at the cut to the pass: of a few turns, the nearest to none whose end of the pass and way in are clear of blocks. */
+    private static double homeTurn(Rig g, double thE0, double R, Vec3 lh) {
+        long key = g.s().startedAt() * 31L + g.s().casterId();
+        Double have = HOME_TURN.get(key);
+        if (have != null) return have;
+        var mc = Minecraft.getInstance();
+        if (mc == null || mc.level == null || mc.player == null) return 0.0;   // no world (unit tests): the plain pass
+        double best = 0.0;
+        for (double off : new double[]{0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4}) {
+            double th = thE0 + off;
+            Vec3 b0 = homeArc(g, th, R, 1.0), p2 = g.eye().subtract(lh.scale(7.0)).add(0, 0.5, 0);
+            if (open(mc, homeArc(g, th, R, 0.75), b0) && open(mc, b0, p2) && open(mc, p2, g.eye())) { best = off; break; }
+        }
+        if (HOME_TURN.size() > 32) HOME_TURN.clear();
+        HOME_TURN.put(key, best);
+        return best;
+    }
+
+    /** No block between {@code a} and {@code b} (with a block's room round the line: two rays, a little apart). */
+    private static boolean open(Minecraft mc, Vec3 a, Vec3 b) {
+        for (double dy : new double[]{0.0, 1.2}) {
+            var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(a.add(0, dy, 0), b.add(0, dy, 0),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
+            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) return false;
+        }
+        return true;
     }
 
     private static Vec3 bezier(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, double k) {
