@@ -6,7 +6,7 @@ public final class IceDomainSequence {
 
     /** Cutscene shot starts (20 ticks/s): 0 the wand planted, 1 the snowflake drawn from above, 2 the stem shoots up, 3 the lily bursts open, 4 its power gathers in the heart and drops down the stem, 5 the spread seen high and far, 6 running with the frost looking back, 7 round the whole domain, 8 home to the eyes. */
     // (owner, 2026-12-06: the spread slower, the shot from above longer, the pass over the land a little longer before home)
-    public static final int[] SHOT_STARTS = {0, 40, 92, 140, 216, 242, 266, 300, 340, 452};
+    public static final int[] SHOT_STARTS = {0, 40, 92, 140, 216, 242, 266, 300, 360, 452};   // (owner, after r115: the spread a touch longer)
     // (owner, 2026-12-04) the flake shot 1 s shorter; (owner, 2026-12-06) the run with the frost cut before the rim shows, its time given to the pass
     public static final int CUTSCENE_TICKS = 532;
 
@@ -31,7 +31,7 @@ public final class IceDomainSequence {
     public static final int FLAKE_GROWN = 86;
 
     /** The dragon dive (left click inside your own domain): it forms in the sky, dives, strikes at DIVE_HIT and pours into the ice. */
-    public static final int DIVE_FORM = 12, DIVE_HIT = 40, DIVE_END = 92;   // (owner, 2026-12-05: a long dragon, a longer dive)
+    public static final int DIVE_FORM = 24, DIVE_HIT = 52, DIVE_END = 104;   // (owner, after r115: a formation before it falls)   // (owner, 2026-12-05: a long dragon, a longer dive)
     /** Blocks round the strike the dive hurts and freezes; how far the caster can aim it. */
     public static final double DIVE_RADIUS = 10.0, DIVE_REACH = 64.0;
 
