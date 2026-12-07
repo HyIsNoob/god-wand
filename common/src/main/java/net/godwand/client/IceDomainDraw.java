@@ -1073,7 +1073,8 @@ final class IceDomainDraw {
         // at the foot they splay out and sink into the ice as roots; at the top they draw together into the calyx. Light runs up them.
         // (owner, 2026-12-06, again: "thân cây nhìn hơi rối") calmer: one smooth clear core, three slim strands winding slowly round it
         // (under one turn), each strand one even glass from root to top instead of a new pattern every segment.
-        int segs = 24, sides = 7, strands = 4;
+        // (owner, 2026-12-07: "dây leo nhìn không đẹp, làm tự nhiên hơn") two slim tendrils climbing loosely, not a rope of four wound tight
+        int segs = 24, sides = 7, strands = 2;
         // (owner, 2026-12-06, third time: "thân trụ mọc lên, xong rồi có mấy cái dây leo mọc cao theo bám tròn vào") the core rises first, a
         // clear pillar shooting up out of the ice; the vines follow it up, coiling tight round it as they climb, the first leading
         double coreTop = easeOut(clamp01(grown / 0.5)), coreIn = smooth(grown / 0.06);
@@ -1106,7 +1107,7 @@ final class IceDomainDraw {
                     Vec3[] at = vineAt(site, nod, H, k, strands, f, cl, spin);
                     vp[j] = at[0];
                     double tipness = at[1].x, root = at[1].y;
-                    vr[j] = trunkR(H * f, H, 0) * (0.2 - 0.04 * root) * (1.0 - 0.75 * tipness);
+                    vr[j] = trunkR(H * f, H, 0) * (0.12 - 0.02 * root) * (1.0 - 0.8 * tipness) * (1.0 - 0.55 * f);   // tapering as they climb
                     va[j] = 0.55 * inside;
                 }
                 crystalTube(vp, vr, va, 8, 44 + k, k % 2 == 1 ? LILY_SKY : CRYS_PALE, CRYS_CORE);
@@ -1465,7 +1466,7 @@ final class IceDomainDraw {
         double R = trunkR(H * f, H, 0), root = Math.pow(1.0 - smooth(f / 0.12), 2);
         double tip = g >= 0.999 ? 0.0 : clamp01((f - (g - 0.1)) / 0.1);
         double curl = tip * tip;
-        double hand = k % 2 == 0 ? 1.0 : -1.0, turns = 2.2 + 0.3 * k + 0.2 * hash01(k, 911);
+        double hand = k % 2 == 0 ? 1.0 : -1.0, turns = 0.55 + 0.2 * k + 0.1 * hash01(k, 911);   // a lazy part-turn, as a climbing plant
         double turn = k * TAU / n + 0.6 * hash01(k, 913) + hand * (f * TAU * turns + spin + curl * 1.6);
         double off = R * (0.74 + 0.8 * root) * (1.0 - 0.3 * smooth((f - 0.86) / 0.14)) + R * 0.6 * curl;
         Vec3 p = stemAt(site, nod, H * f, H).add(Math.cos(turn) * off, -0.8 * root, Math.sin(turn) * off);

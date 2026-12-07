@@ -263,7 +263,8 @@ public final class IceDomainCinematic {
         Vec3 va = arc.apply(0.01).subtract(a0).scale(100.0), vb = b0.subtract(arc.apply(0.99)).scale(100.0);
         // (owner, 2026-12-07: "cho nó đi dài hơn 1 chút") the pass takes more of the time, the way in less
         double sb = 0.68, u = Mth.clamp((t - SHOT_STARTS[8]) / (double) (CUTSCENE_TICKS - SHOT_STARTS[8]), 0.0, 1.0);
-        double s = 0.3 * u + 0.7 * (1.0 - (1.0 - u) * (1.0 - u));   // fastest at the cut in, easing all the way home
+        // (owner, 2026-12-07: "lướt ngang nên elegant, từ từ hơn") a steadier glide, easing gently all the way home
+        double s = 0.55 * u + 0.45 * (1.0 - (1.0 - u) * (1.0 - u));
         Vec3 pos;
         if (s < sb) {
             pos = bezier(a0, a0.add(va.scale(1.0 / 3.0)), b0.subtract(vb.scale(1.0 / 3.0)), b0, s / sb);
@@ -280,7 +281,7 @@ public final class IceDomainCinematic {
     private static Vec3 homeArc(Rig g, double thE, double R, double k) {
         // (owner, 2026-12-07: "đoạn cuối tự dưng nó đứng yên" - after the run with the frost the pass seemed to stand still) a wider
         // sweep round the lily, so it trucks on at the frost run's pace
-        double th = thE - 1.4 * (1.0 - k), rr = R * (0.45 + 0.25 * (1.0 - k));   // inside the frost front, which is still running out
+        double th = thE - 0.95 * (1.0 - k), rr = R * (0.45 + 0.18 * (1.0 - k));   // (owner, 2026-12-07: slower) a shorter sweep, inside the frost front
         return g.a().add(Math.cos(th) * rr, 4.8 - 1.8 * k, Math.sin(th) * rr);
     }
 
@@ -767,15 +768,16 @@ public final class IceDomainCinematic {
                 if (age < 4) GodWandCinematicEngine.addTrauma(0.18f, 10);
             }
             if (lastAge < FLAKE_START && age >= FLAKE_START) GodWandCinematicEngine.addTrauma(0.4f, 10);   // the flake strikes (owner)
-            if (lastAge < WAVE_START && age >= WAVE_START) GodWandCinematicEngine.addTrauma(0.85f, 20);
+            if (lastAge < WAVE_START && age >= WAVE_START) GodWandCinematicEngine.addTrauma(1.0f, 24);
             if (lastAge < ENERGY_DOWN && age >= ENERGY_DOWN) GodWandCinematicEngine.addTrauma(0.5f, 14);
             // Phase one is elegant (owner, 2026-12-04): only a faint tremor as the stem grows.
             if (age >= COLUMN_START && age < STEM_UP && (int) age % 4 == 0)
                 GodWandCinematicEngine.addTrauma((float) (0.02 + 0.04 * (age - COLUMN_START) / (STEM_UP - COLUMN_START)), 6);
             // The spread hammers on (owner, 2026-12-04: faster, relentless): a jolt every other tick, the shock rings harder still.
-            if (age >= WAVE_START && age < WAVE_END && (int) age % 2 == 0) GodWandCinematicEngine.addTrauma(0.12f, 5);
-            for (double sh : IceDomainDraw.SHOCKS) if (sh > 0 && lastAge < WAVE_START + sh && age >= WAVE_START + sh) GodWandCinematicEngine.addTrauma(0.35f, 10);
-            if (lastAge < WAVE_END && age >= WAVE_END) GodWandCinematicEngine.addTrauma(0.3f, 12);
+            // (owner, 2026-12-07: "spread thêm tí shake để impact hơn") harder throughout
+            if (age >= WAVE_START && age < WAVE_END && (int) age % 2 == 0) GodWandCinematicEngine.addTrauma(0.2f, 6);
+            for (double sh : IceDomainDraw.SHOCKS) if (sh > 0 && lastAge < WAVE_START + sh && age >= WAVE_START + sh) GodWandCinematicEngine.addTrauma(0.6f, 12);
+            if (lastAge < WAVE_END && age >= WAVE_END) GodWandCinematicEngine.addTrauma(0.5f, 14);
             if (age >= WAVE_START && lastAge <= WAVE_END) {
                 Vec3 cam = client.gameRenderer.getMainCamera().getPosition();
                 for (var p : IceDomainSequence.spikes(Mth.floor(mine.castSite.x), Mth.floor(mine.castSite.z), mine.radiusBlocks)) {
