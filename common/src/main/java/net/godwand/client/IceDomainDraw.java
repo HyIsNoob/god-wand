@@ -38,15 +38,21 @@ final class IceDomainDraw {
     static final double COLUMN_HEIGHT = 64.0, CROWN_RADIUS = 56.0, FLAKE_RADIUS = 42.0;
 
     // (owner, 2026-12-04) the palette measured from docs/refs/ice-domain: steel slate blue, low saturation.
-    static final int WHITE = 0xFFFFFF, ICE_BRIGHT = 0xDCE9F7, ICE_CYAN = 0xA9C3E2, ICE_EDGE = 0x7B92B4, ICE_DEEP = 0x3B4A63, ICE_MIST = 0xC4D3E4;
+    // (owner, 2026-12-07: "hơi đơn màu", the white and pale blue layers all as bright as each other and running together) more depth:
+    // deep ice blue and indigo for the roots, the back layers and the dark; a fresh ice cyan for the lines of energy and the middle
+    // ground; mist and background no longer white, pure white kept for the hottest cores and the sharp cut edges.
+    // Restore point before this pass: git tag ice-palette-before.
+    static final int WHITE = 0xFFFFFF, ICE_BRIGHT = 0xBFEAFB, ICE_CYAN = 0x6CCFF0, ICE_EDGE = 0x4A74B0, ICE_DEEP = 0x1E3566, ICE_MIST = 0x8FA9CF;
+    /** The darkest root of a crystal, where it meets the ground. */
+    static final int ICE_ROOT = 0x14234A;
     /** The lily's gradient (ref MUST-lily-bloom): white-cyan heart, sky blue, cornflower, violet at the edges and tips. */
-    static final int LILY_CORE = 0xE8F1FA, LILY_SKY = 0x87A0BE, LILY_BLUE = 0x647996, LILY_VIOLET = 0x8F9DC0;   // (owner, 2026-12-06: "màu sắc hài hòa hơn") a lavender kept inside the slate blues
+    static final int LILY_CORE = 0xE8F1FA, LILY_SKY = 0x6B9AD6, LILY_BLUE = 0x3A5D9C, LILY_VIOLET = 0x8592D0;   // (owner, 2026-12-06: "màu sắc hài hòa hơn") a lavender kept inside the slate blues
     /** The petals' own gradient: crystal, pale and bright (owner, 2026-12-03: the lily read too deep; light blue, sparkling). */
     /** The crystal stem's extra shades (owner, 2026-12-06, refs stem-crystal-ref-*): turquoise and a deep sapphire among the pale blues. */
     static final int STEM_TURQ = 0x6CC6DE, STEM_DEEP = 0x3D68A8;
-    static final int CRYS_CORE = 0xF2F7FC, CRYS_PALE = 0xBACDE3, CRYS_SKY = 0x91A5C0, CRYS_TIP = 0xAEB4D0;
+    static final int CRYS_CORE = 0xF2F7FC, CRYS_PALE = 0xA6CBEE, CRYS_SKY = 0x5F88C6, CRYS_TIP = 0x8E9CDA;
     /** Fog is mid-tone blue-grey, not pale: stacked pale mist built up to a white disc (owner, 2026-12-04, ref: an ice cavern in blue haze). */
-    static final int FOG_LOW = 0x3D495A, FOG_WALL = 0x59687D, FOG_HAZE = 0x4C5A6C;
+    static final int FOG_LOW = 0x22325A, FOG_WALL = 0x34507E, FOG_HAZE = 0x2C4270;
     private static final double TAU = Math.PI * 2.0;
 
     static double clamp01(double x) { return Math.max(0.0, Math.min(1.0, x)); }
@@ -128,7 +134,7 @@ final class IceDomainDraw {
         Vec3 tip = base.add(dir.scale(len));
         Vec3[] ring = {base.add(u), base.add(v), base.subtract(u), base.subtract(v)};
         int[] lit = {ICE_BRIGHT, WHITE, ICE_CYAN, ICE_EDGE};
-        int[] dark = {ICE_EDGE, ICE_CYAN, ICE_DEEP, ICE_DEEP};
+        int[] dark = {ICE_DEEP, ICE_EDGE, ICE_ROOT, ICE_ROOT};   // (palette pass) deep at the root, so the lit points stand out
         for (int i = 0; i < 4; i++) {
             GateDraw.shaded(c, new Vec3[]{ring[i], ring[(i + 1) & 3], tip, tip}, new int[]{dark[i], dark[(i + 1) & 3], lit[i], lit[i]},
                     new double[]{alpha * 0.62, alpha * 0.62, alpha * 0.95, alpha * 0.95}, null, 0, 1, 0, 1);
@@ -818,7 +824,7 @@ final class IceDomainDraw {
     // ---------------------------------------------------------------- 3b. the storm deck: the sky closes over the domain
 
     /** What the deck takes out of the light behind it (shade layer): most of the warm light, less of the blue, so the sky goes cold and dark. */
-    static final int DECK_ABSORB = 0xFFE4C8, DECK_BODY = 0x303D4E;
+    static final int DECK_ABSORB = 0xFFE4C8, DECK_BODY = 0x1C2A4A;
 
     /**
      * A thick deck of storm cloud closing over the whole domain (as Sword Rain's sky does), turning slowly round the lily, dark against

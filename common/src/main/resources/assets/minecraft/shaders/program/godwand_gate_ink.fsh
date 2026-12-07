@@ -114,16 +114,19 @@ void main() {
         float l = dot(scene, vec3(0.2126, 0.7152, 0.0722));
         float mx = max(scene.r, max(scene.g, scene.b));
         float t = clamp(mix(l, mx, 0.45) * 1.05, 0.0, 1.0);   // the brightest channel counts too, or a blue light would sink to black
-        t = mix(t, t * t * (3.0 - 2.0 * t), 0.35);
-        vec3 ramp = mix(vec3(0.055, 0.078, 0.11), vec3(0.11, 0.149, 0.2), smoothstep(0.0, 0.12, t));
-        ramp = mix(ramp, vec3(0.188, 0.239, 0.306), smoothstep(0.08, 0.26, t));
-        ramp = mix(ramp, vec3(0.294, 0.365, 0.463), smoothstep(0.22, 0.42, t));
-        ramp = mix(ramp, vec3(0.392, 0.475, 0.588), smoothstep(0.38, 0.58, t));
-        ramp = mix(ramp, vec3(0.529, 0.627, 0.745), smoothstep(0.54, 0.74, t));
-        ramp = mix(ramp, vec3(0.686, 0.808, 0.914), smoothstep(0.7, 0.88, t));
-        ramp = mix(ramp, vec3(0.93, 0.96, 1.0), smoothstep(0.86, 1.0, t));
-        ramp = max(mix(vec3(dot(ramp, vec3(0.2126, 0.7152, 0.0722))), ramp, 1.3) * vec3(0.97, 1.0, 1.04), 0.0);   // (owner: "a touch bluer, not a copy")
-        vec3 s = mix(ramp, ramp * (0.8 + 0.4 * scene / max(mx, 0.02)), 0.25);
+        // (owner, 2026-12-07: "hơi đơn màu", layers of white and pale blue all as bright as each other, running together and burying the
+        // things that matter) more depth between near, middle and far: the darks a deep indigo and ice blue, the middle an azure going to
+        // a fresh ice cyan, white only at the very top (the hottest cores, the cut edges); more contrast, and more of each thing's own
+        // colour kept so the cyan lines and the deep roots part from each other. Restore point before this pass: git tag ice-palette-before.
+        t = mix(t, t * t * (3.0 - 2.0 * t), 0.55);
+        vec3 ramp = mix(vec3(0.02, 0.03, 0.08), vec3(0.04, 0.07, 0.17), smoothstep(0.0, 0.12, t));
+        ramp = mix(ramp, vec3(0.07, 0.14, 0.32), smoothstep(0.08, 0.26, t));
+        ramp = mix(ramp, vec3(0.13, 0.27, 0.52), smoothstep(0.22, 0.42, t));
+        ramp = mix(ramp, vec3(0.22, 0.45, 0.72), smoothstep(0.38, 0.58, t));
+        ramp = mix(ramp, vec3(0.38, 0.69, 0.9), smoothstep(0.54, 0.74, t));
+        ramp = mix(ramp, vec3(0.66, 0.89, 0.98), smoothstep(0.7, 0.9, t));
+        ramp = mix(ramp, vec3(0.96, 0.99, 1.0), smoothstep(0.93, 1.0, t));
+        vec3 s = mix(ramp, ramp * (0.75 + 0.5 * scene / max(mx, 0.02)), 0.4);
         // The world slash's crimson ribbons are the one warm accent (design palette): kept out of the grade.
         float crimson = smoothstep(0.08, 0.3, scene.r - max(scene.g, scene.b));
         scene = mix(scene, s, g * (1.0 - 0.9 * crimson));
