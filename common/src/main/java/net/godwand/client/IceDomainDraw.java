@@ -2820,8 +2820,9 @@ final class IceDomainDraw {
                 double ph = r * 2.3 + since * 0.05;
                 for (int k = 0; k <= n; k++) {
                     double f = 0.08 + 0.84 * k / n, env = Math.pow(Math.sin(Math.PI * k / n), 0.9);
-                    double drop = riftHalf(f, since, ck, t) + 2.5 + 2.2 * r + 1.4 * Math.sin(f * 8.0 + ph);
-                    p[k] = riftMid(o, fw, right, f, RIFT_R - 3.0 - 1.5 * r).add(0, -drop, 0);
+                    // (owner brief, r108: "kéo dải đỏ nhập vào quỹ đạo chém") weaving up and down through the cut, crossing it
+                    double sway = (0.8 * riftHalf(f, since, ck, t) + 1.2 + 0.8 * r) * Math.sin(f * 5.0 + ph + r * 2.6);
+                    p[k] = riftMid(o, fw, right, f, RIFT_R - 3.0 - 1.5 * r).add(0, sway, 0);
                     hw[k] = (0.16 + 0.12 * Math.sin(f * 11.0 + ph * 1.7) + 0.1) * env * (r == 0 ? 1.0 : 0.7) + 0.005;
                     al[k] = 0.95 * rib;
                     gw[k] = hw[k] * 4.0;
@@ -2903,7 +2904,7 @@ final class IceDomainDraw {
      *  the height of its middle over the cut's line at the wide end and at the point, and its half-height at the wide end. */
     // (owner, r107: "sao vết chéo vậy, rút kiếm ngang mà") the draw is level, so the cut is level: no slant, only the sweeping bow
     static final double RIFT_TILT = 0.0, RIFT_BOW = 4.0;
-    static final double RIFT_R = 30.0, RIFT_FROM = Math.toRadians(105), RIFT_TO = Math.toRadians(-105), RIFT_UP0 = 7.0, RIFT_UP1 = 5.0, RIFT_H = 13.0;
+    static final double RIFT_R = 30.0, RIFT_FROM = Math.toRadians(105), RIFT_TO = Math.toRadians(-105), RIFT_UP0 = 7.0, RIFT_UP1 = 5.0, RIFT_H = 15.0;
     // (r90, owner: "thấy được cái đầu với cái đuôi" - both ends now well off the view; r91: set high to clear the ice blades, its ink bloomed
     // off the top of the view - back across the middle of it, the blades in front standing as its lower lip of ice, as in the ref)
     /** The light inside the rift: a pale lilac, streaked with white. */
@@ -2948,12 +2949,18 @@ final class IceDomainDraw {
             if (most > 0.02) {
                 // the tear: a brushed dark of ink behind, the light opening inside it from its middle line
                 if (c.body()) {
-                    double[] dh = new double[n + 1];
-                    for (int k = 0; k <= n; k++) dh[k] = half[k] * 1.05;
-                    brushStroke(back, dh, 1400, 0x0B1222, 0.97, false);
-                    riftSheet(mid, perp, lit, 900, RIFT_LIGHT, 0.97);
+                    // (owner brief, r108: "fix lỗi giãn texture tạo thành các vệt sọc dọc") the dark of the tear is flat, no stretched texture;
+                    // its edge torn, the tears swept along the cut
+                    for (int s = -1; s <= 1; s += 2) {
+                        for (int k = 0; k < n; k++) {
+                            if (half[k] < 0.02 && half[k + 1] < 0.02) continue;
+                            double j0 = 1.05 + 0.18 * hash01(k + 40 * s, 1405), j1 = 1.05 + 0.18 * hash01(k + 1 + 40 * s, 1405);
+                            GateDraw.gradient(c, back[k], back[k + 1], back[k + 1].add(0, s * j1 * half[k + 1], 0), back[k].add(0, s * j0 * half[k], 0),
+                                    0x0A1226, 0.97, 0.97, 0.97, 0.97);
+                        }
+                    }
                     // (owner brief: "vệt lóe đỏ sắc lẹm cắt qua vùng sáng trắng") a hairline of red across the light, steeper than the rift
-                    double fl = Math.exp(-sq((since - 7.0) / 1.6));
+                    double fl = smooth(since / 0.8) * Math.exp(-Math.max(0.0, since - 1.0) / 2.5);   // at the snap
                     if (fl > 0.02) {
                         Vec3[] rp = new Vec3[n + 1];
                         double[] rw = new double[n + 1], ra = new double[n + 1];
@@ -2967,7 +2974,7 @@ final class IceDomainDraw {
                     }
                 }
                 // the front of the light rushing along it toward the point
-                double ff = (since - 4.5) / 2.5;
+                double ff = (since - 0.3) / 1.2;   // a glint racing along it as it snaps open
                 if (c.glow() && ff > 0.0 && ff < 1.05) {
                     double fh = riftSpan(Math.min(1.0, ff));
                     Vec3 at = riftMid(o, fw, right, Math.min(1.0, ff), RIFT_R - 0.6);
@@ -3010,7 +3017,7 @@ final class IceDomainDraw {
                 // (r107: the inside of the opening graded to the same blue as the scene, so only its middle line showed and the bloom was
                 // lost) the opening filled with light from its middle line out, white then cyan, strongest as it tears wide open
                 if (c.glow()) {
-                    double fill = 0.35 + 0.65 * riftBloom(since);
+                    double fill = 0.55 + 0.45 * Math.exp(-since / 4.0);   // brightest at the snap, then only fading
                     for (int s = -1; s <= 1; s += 2) {
                         for (int k = 0; k < n; k++) {
                             if (lit[k] < 0.05 && lit[k + 1] < 0.05) continue;
@@ -3022,20 +3029,11 @@ final class IceDomainDraw {
                         }
                     }
                 }
+                // (owner brief, r108: no smooth rims round it like a tube of energy) a white-hot core along its middle instead
                 if (c.glow()) {
-                    for (int s = -1; s <= 1; s += 2) {
-                        Vec3[] p = new Vec3[n + 1];
-                        double[] hw = new double[n + 1], al = new double[n + 1];
-                        for (int k = 0; k <= n; k++) {
-                            p[k] = mid[k].add(perp[k].scale(s * lit[k]));
-                            hw[k] = 0.07 + 0.012 * lit[k];
-                            al[k] = smooth(lit[k] / 0.5);
-                        }
-                        lightLine(c, p, hw, WHITE, al);
-                        double[] gw = new double[n + 1], ga = new double[n + 1];
-                        for (int k = 0; k <= n; k++) { gw[k] = 0.5 + 0.04 * lit[k]; ga[k] = 0.35 * al[k]; }
-                        lightLine(c, p, gw, SPEAR_AQUA, ga);
-                    }
+                    double[] cw = new double[n + 1], ca = new double[n + 1];
+                    for (int k = 0; k <= n; k++) { cw[k] = 0.06 + 0.035 * lit[k]; ca[k] = smooth(lit[k] / 0.6); }
+                    lightLine(c, mid, cw, WHITE, ca);
                 }
             }
             riftInk(c, o, fw, right, since, ck, t);
@@ -3094,26 +3092,18 @@ final class IceDomainDraw {
     private static double riftHalf(double f, double since, double ck, double t) {
         // (owner, 2026-12-07: "nó sẵn ở đó, vết nứt trắng đến sau vì nhát chém quá nhanh") the cut is too fast to see: the world is simply
         // torn open on the heels of the line, dark at first; the light comes after (riftLit)
-        double open = easeOut(clamp01((since - 0.2 - 1.5 * f) / 1.8));
+        // (owner brief, r108: "bỏ co giãn phập phồng", "instant snap & decay") open to its widest at once, then only narrowing to a hairline
+        double open = easeOut(clamp01((since - 0.2) / 1.3)) * Math.exp(-Math.max(0.0, since - 1.5) / 6.0);
         // (owner, 2026-12-06: "thu kiếm + nổ"; r93: it shut under the impact frames, unseen) the sword sliding home draws it closed: the
         // ends first, slowly, then faster and faster until it is shut on the click
         double pull = clamp01((ck + CLOSE_TICKS) / CLOSE_TICKS * (1.0 + 0.35 * Math.abs(2.0 * f - 1.0)));
         double shut = 1.0 - Math.pow(pull, 2.2);
-        // it trembles as the sword goes home, as if straining against being closed
-        double strain = ck > -4.0 && ck < 0.0 ? smooth((ck + 4.0) / 4.0) : 0.0;
-        double breathe = 1.0 + 0.03 * Math.sin(t * 0.45 + f * 7.0) + 0.07 * strain * Math.sin(t * 3.1 + f * 23.0);
-        return RIFT_H * Math.pow(1.0 - f, 0.85) * smooth(f / 0.05) * open * shut * breathe * (1.0 + 0.9 * riftBloom(since) - 0.3 * smooth((since - 6.5) / 6.0));
-    }
-
-    /** (owner, 2026-12-07 brief: "nở toạc lúc đỉnh điểm") 0..1..0 round the height of the blow, as the light floods in: the rift tears
-     *  wide open, its dark lips forced apart, then narrows. */
-    private static double riftBloom(double since) {
-        return Math.exp(-sq((since - 6.5) / 2.0));
+        return riftSpan(f) * open * shut;
     }
 
     /** How far the light has come into the torn rift at {@code f}: it floods in after the tear, from the wide end to the point. */
     private static double riftLit(double f, double since) {
-        return smooth((since - 2.5 - 2.5 * f) / 4.0);
+        return smooth((since - 0.3) / 1.2);   // at once, with the snap
     }
 
     /** How far the light stands open each way at {@code f}: inside the tear, growing out from its middle line as it floods in. */
@@ -3123,7 +3113,8 @@ final class IceDomainDraw {
 
     /** The rift's full half-height at {@code f} once open (no timing). */
     private static double riftSpan(double f) {
-        return RIFT_H * Math.pow(1.0 - f, 0.85) * smooth(f / 0.05);
+        // (owner brief, r108: "lưỡi liềm vuốt nhọn") a crescent: widest across the middle, drawn to needle points at both ends
+        return RIFT_H * Math.pow(Math.sin(Math.PI * f), 1.8);
     }
 
     /** The way along the rift at {@code f}, level. */
@@ -3262,11 +3253,6 @@ final class IceDomainDraw {
             }
             // (owner, 2026-12-07: "màu cái viền cũng chưa ổn, hơi kì với loạn") both lips alike: ink-dark, a cold glow behind
             if (c.body()) brushStroke(p, hw, 930 + (upper ? 0 : 1), RIFT_INK, 0.95, false);
-            if (c.glow()) {
-                double[] gw = new double[n + 1];
-                for (int k = 0; k <= n; k++) gw[k] = hw[k] * 2.2;
-                brushStroke(p, gw, 932 + (upper ? 0 : 1), SPEAR_AQUA, 0.18, true);
-            }
             // (r88: little nubs) long blades of it, two rows: long ones and short ones between; some of the upper ones bristle outward
             int teeth = 52;   // (owner brief, 2026-12-07: "gai băng vuốt nhọn ôm sát mép") swept along the cut, hugging the lips
             for (int i = 0; i < teeth; i++) {
@@ -3274,7 +3260,7 @@ final class IceDomainDraw {
                 if (h < 0.4) continue;
                 boolean big = i % 2 == 0, out = false;
                 double len = (big ? 3.0 + 6.0 * hash01(i, 943 + s) : 1.2 + 2.0 * hash01(i, 945 + s)) * (0.35 + 0.65 * Math.pow(1.0 - f, 0.6))
-                        * (upper ? 1.0 : 0.8) * smooth(h / 3.0) * (out ? 0.6 : 1.0) * (1.0 + 0.6 * riftBloom(since));
+                        * (upper ? 1.0 : 0.8) * smooth(h / 3.0) * (out ? 0.6 : 1.0);
                 double dir = out ? -s : s;
                 Vec3 base = riftMid(o, fw, right, f, R).add(0, s * (h + 0.4), 0);
                 Vec3 ahead = riftMid(o, fw, right, Math.min(1.0, f + 0.02), R).subtract(riftMid(o, fw, right, f, R)).normalize();
