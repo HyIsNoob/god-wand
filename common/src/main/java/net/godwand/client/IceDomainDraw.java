@@ -3093,7 +3093,9 @@ final class IceDomainDraw {
         // (owner, 2026-12-07: "nó sẵn ở đó, vết nứt trắng đến sau vì nhát chém quá nhanh") the cut is too fast to see: the world is simply
         // torn open on the heels of the line, dark at first; the light comes after (riftLit)
         // (owner brief, r108: "bỏ co giãn phập phồng", "instant snap & decay") open to its widest at once, then only narrowing to a hairline
-        double open = easeOut(clamp01((since - 0.2) / 1.3)) * Math.exp(-Math.max(0.0, since - 1.5) / 6.0);
+        // (owner, r109: "nó khép lại ngay không đẹp lắm"; restore tag ice-rift-r109) it no longer narrows: it holds open, settling a
+        // little, until the sword going home draws it shut
+        double open = easeOut(clamp01((since - 0.2) / 1.3)) * (0.88 + 0.12 * Math.exp(-Math.max(0.0, since - 1.5) / 4.0));
         // (owner, 2026-12-06: "thu kiếm + nổ"; r93: it shut under the impact frames, unseen) the sword sliding home draws it closed: the
         // ends first, slowly, then faster and faster until it is shut on the click
         double pull = clamp01((ck + CLOSE_TICKS) / CLOSE_TICKS * (1.0 + 0.35 * Math.abs(2.0 * f - 1.0)));
