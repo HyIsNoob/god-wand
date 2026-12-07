@@ -24,6 +24,8 @@ final class GateAtlas {
             SILK = new Region(0, 512, 256, 64), STAR = new Region(0, 576, 64, 64),
             /** A feather (quill at V 0, tip at V 1): what the gate's wings shed. */
             FEATHER = new Region(64, 576, 64, 64),
+            /** A small six-armed snowflake, each arm with two pairs of barbs (Ice Domain's motes). */
+            FLAKE = new Region(128, 576, 64, 64),
             /** Billowing smoke with fine detail (for large puffs), a long wisp of it (U along the wisp), and the rays of a shaft of light (U across the shaft, V along it). */
             SMOKE = new Region(0, 640, 256, 256), WISP = new Region(256, 640, 256, 128), RAYS = new Region(256, 768, 128, 256);
     /** Pixel-art tiles of the gate: 16x16 texels drawn 8 atlas pixels each and repeated 3x3, so any quad up to 32 texels wide samples one run
@@ -96,7 +98,7 @@ final class GateAtlas {
     static byte[] alpha() {
         if (cache != null) return cache;
         Canvas c = new Canvas();
-        swirl(c); runes(c); dash(c); rim(c); filigree(c); seal(c); glow(c); cloud(c); silk(c); star(c); smoke(c); wisp(c); rays(c); feather(c);
+        swirl(c); runes(c); dash(c); rim(c); filigree(c); seal(c); glow(c); cloud(c); silk(c); star(c); flake(c); smoke(c); wisp(c); rays(c); feather(c);
         for (int y = 0; y < FIBRE.h; y++) for (int x = 0; x < FIBRE.w; x++) c.a[(FIBRE.y + y) * SIZE + FIBRE.x + x] = FugaRenderer.flameAlpha(x, y) / 255f;
         for (int y = 0; y < SOLID.h; y++) for (int x = 0; x < SOLID.w; x++) c.a[(SOLID.y + y) * SIZE + SOLID.x + x] = 1;
         for (int y = 0; y < PIX_STONE.h; y++) for (int x = 0; x < PIX_STONE.w; x++) {
@@ -278,6 +280,25 @@ final class GateAtlas {
                 fibres = Math.max(fibres, Math.exp(-d * d));
             }
             c.a[(SILK.y + y) * SIZE + SILK.x + x] = (float) Math.min(1, edge * (.55 + .22 * crease + .28 * fibres));
+        }
+    }
+    /** A six-armed snowflake: thin arms with two pairs of barbs, a bright small core. */
+    private static void flake(Canvas c) {
+        for (int y = 0; y < FLAKE.h; y++) for (int x = 0; x < FLAKE.w; x++) {
+            double px = (x + .5) / FLAKE.w * 2 - 1, py = (y + .5) / FLAKE.h * 2 - 1, v = 0;
+            for (int k = 0; k < 6; k++) {
+                double a = k * Math.PI / 3, ca = Math.cos(a), sa = Math.sin(a);
+                double along = px * ca + py * sa, across = -px * sa + py * ca;
+                if (along > 0 && along < .9) v = Math.max(v, Math.exp(-across * across / .0012) * (1 - along / .95));
+                for (double b : new double[]{.4, .62}) {   // the barbs, swept out at 60 degrees from the arm
+                    for (int sgn = -1; sgn <= 1; sgn += 2) {
+                        double bx = along - b, by = across * sgn, l = bx * .5 + by * .866, w = -bx * .866 + by * .5;
+                        if (l > 0 && l < .22 - .1 * b) v = Math.max(v, .85 * Math.exp(-w * w / .0009) * (1 - l / .25));
+                    }
+                }
+            }
+            double core = Math.max(0, 1 - Math.hypot(px, py) * 7);
+            c.a[(FLAKE.y + y) * SIZE + FLAKE.x + x] = (float) Math.min(1, v + core);
         }
     }
     /** Four-point sparkle with a small round core. */

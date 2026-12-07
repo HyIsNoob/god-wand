@@ -176,17 +176,36 @@ void main() {
     vec2 px = 1.5 / OutSize;
     // Ink 9 and 10: Ice Domain's cut (owner, 2026-12-06, ref slash-progression-6): painted in red and black, what is lit a white cut through
     // it; the red laid on in broad strokes. 10 is the same with the red and black swapped round.
+    // (owner, 2026-12-07, after r117: the frames read as a glitch - every busy block edge inked, the red in wavy bands) clean: three flat
+    // tones from a softened picture, so only the big shapes survive - ink black, one red, a white cut - and only the strongest outlines
+    // Ink 11 and 12: the same clean flat way in black and white (Ice Domain's dive): what is lit white on ink (11), or turned over (12)
+    if (Ink > 10.5 && Ink < 12.5) {
+        vec2 q = 3.0 / OutSize;
+        float l = (lum(texCoord) * 2.0 + lum(texCoord + vec2(q.x, 0.0)) + lum(texCoord - vec2(q.x, 0.0))
+                 + lum(texCoord + vec2(0.0, q.y)) + lum(texCoord - vec2(0.0, q.y))) / 6.0;
+        vec2 r2 = 2.5 * q;
+        float e2 = length(vec2(lum(texCoord + vec2(r2.x, 0.0)) - lum(texCoord - vec2(r2.x, 0.0)),
+                               lum(texCoord + vec2(0.0, r2.y)) - lum(texCoord - vec2(0.0, r2.y))));
+        float t = smoothstep(0.3, 0.33, l);
+        t = mix(t, 1.0 - t, smoothstep(0.16, 0.24, e2) * 0.9);
+        if (Ink > 11.5) t = 1.0 - t;
+        fragColor = vec4(mix(vec3(0.02, 0.03, 0.06), vec3(0.97, 0.98, 1.0), t), 1.0);
+        return;
+    }
     if (Ink > 8.5 && Ink < 10.5) {
-        float l = dot(scene, vec3(0.2126, 0.7152, 0.0722));
-        float e2 = length(vec2(lum(texCoord + vec2(px.x, 0.0)) - lum(texCoord - vec2(px.x, 0.0)),
-                               lum(texCoord + vec2(0.0, px.y)) - lum(texCoord - vec2(0.0, px.y))));
-        float stroke = 0.5 + 0.5 * sin(texCoord.x * 9.0 + sin(texCoord.y * 23.0 + texCoord.x * 4.0) * 2.2);
-        vec3 red = mix(vec3(0.38, 0.0, 0.02), vec3(0.86, 0.02, 0.05), stroke);
-        vec3 black = vec3(0.03, 0.0, 0.01) + vec3(0.1, 0.0, 0.0) * stroke;
-        float mid = smoothstep(0.12, 0.2, l);
+        vec2 q = 3.0 / OutSize;
+        float l = (lum(texCoord) * 2.0 + lum(texCoord + vec2(q.x, 0.0)) + lum(texCoord - vec2(q.x, 0.0))
+                 + lum(texCoord + vec2(0.0, q.y)) + lum(texCoord - vec2(0.0, q.y))) / 6.0;
+        vec2 r2 = 2.5 * q;
+        float e2 = length(vec2(lum(texCoord + vec2(r2.x, 0.0)) - lum(texCoord - vec2(r2.x, 0.0)),
+                               lum(texCoord + vec2(0.0, r2.y)) - lum(texCoord - vec2(0.0, r2.y))));
+        float v = 1.0 - abs(texCoord.y - 0.5) * 2.0;
+        vec3 red = mix(vec3(0.55, 0.0, 0.04), vec3(0.88, 0.04, 0.08), v);
+        vec3 black = vec3(0.025, 0.01, 0.02);
+        float mid = smoothstep(0.17, 0.19, l), hi = smoothstep(0.6, 0.63, l);
         vec3 col = Ink > 9.5 ? mix(red, black, mid) : mix(black, red, mid);
-        col = mix(col, vec3(0.97, 0.95, 0.93), smoothstep(0.55, 0.7, l));
-        col *= 1.0 - smoothstep(0.03, 0.09, e2) * 0.85;
+        col = mix(col, vec3(0.98, 0.97, 0.95), hi);
+        col = mix(col, black, smoothstep(0.16, 0.24, e2) * (1.0 - hi) * (Ink > 9.5 ? 1.0 - mid : mid));
         fragColor = vec4(col, 1.0);
         return;
     }

@@ -680,6 +680,7 @@ public final class IceDomainCinematic {
             if (hit > lastDiveCheck && hit <= now) {
                 double dist = client.player.position().distanceTo(d.target());
                 if (dist < 90) GodWandCinematicEngine.addTrauma((float) (1.0 - dist / 90.0), 18);
+                if (d == diveMine) GodWandCinematicEngine.setFovPunch(0.86f, 3);   // (after r117) a punch in on the blow, eased back
                 ImpactDebrisRenderer.groundWave(d.target(), 40, 0xBFE8FF);   // the ground heaves and stones fly as it drives in
             }
             // (owner, 2026-12-06) a second blow as it drives in to its full depth and breaks
@@ -712,6 +713,7 @@ public final class IceDomainCinematic {
             // the click home: the second blow, the whole cut shaking
             if (t == IceDomainSequence.SLASH_CLICK) {
                 if (away < 170) GodWandCinematicEngine.addTrauma((float) (0.9 * (1.0 - away / 170.0)), 18);
+                if (sl == slashMine) GodWandCinematicEngine.setFovPunch(0.88f, 3);   // (after r117) a punch in on the click, eased back
                 ImpactDebrisRenderer.groundWave(sl.origin(), 30, 0xFFFFFF);
             }
             // the rift bursting after the impact frames
@@ -929,8 +931,9 @@ public final class IceDomainCinematic {
         double t = world.getGameTime() + delta - sl.startedAt();
         slashWeight = slashShotWeight(t);
         if (slashWeight <= 0.0) return null;
-        boolean draw = t < IceDomainSequence.SLASH_CUT;
-        AtomicCinematic.Pose shot = slashShot(sl.origin(), new Vec3(sl.fx(), 0, sl.fz()), t, 1.0, 1.0);
+        // (after r117) a hit-stop on the click: the shot holds still for two ticks under the impact frames, then drifts on
+        double ck = IceDomainSequence.SLASH_CLICK, held = t < ck ? t : t < ck + 2.0 ? ck : t - 2.0;
+        AtomicCinematic.Pose shot = slashShot(sl.origin(), new Vec3(sl.fx(), 0, sl.fz()), held, 1.0, 1.0);
         double w = ease(slashWeight);
         return new AtomicCinematic.Pose(vanilla.lerp(shot.position(), w),
                 Mth.rotLerp((float) w, vanillaYaw, shot.yaw()), Mth.lerp((float) w, vanillaPitch, shot.pitch()));
@@ -1038,13 +1041,13 @@ public final class IceDomainCinematic {
                 // (owner, 2026-12-06: the dive felt weak) two frames on the strike, and again as it drives in to its full depth
                 double k = d - IceDomainDraw.PIERCE_TICKS;
                 if (k >= 0) {
-                    if (k < 1) return new double[]{1, 0};
-                    if (k < 2) return new double[]{2, 0};
+                    if (k < 1) return new double[]{11, 0};   // (after r117) the clean flat black-and-white, not the inked outlines
+                    if (k < 2) return new double[]{12, 0};
                     double w = 0.5 * Math.exp(-(k - 2) / 3.0);
                     return w < 0.01 ? null : new double[]{0, w};
                 }
-                if (d < 1) return new double[]{2, 0};
-                if (d < 2) return new double[]{1, 0};
+                if (d < 1) return new double[]{12, 0};
+                if (d < 2) return new double[]{11, 0};
                 return new double[]{0, 0.6 * Math.exp(-(d - 2) / 2.0)};
             }
             // The slash's impact frame as the sword swings through: black on white for a tick, then white burning off.
