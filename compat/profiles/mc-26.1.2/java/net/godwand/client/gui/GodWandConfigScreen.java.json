@@ -14,8 +14,8 @@
       "after": "    }\n\n    @Override\n    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {\n        super.extractRenderState(context, mouseX, mouseY, delta);\n        context.centeredText(this.font, this.title, this.width / 2, 18, 0xFFFFFFFF);\n    }\n\n    @Override\n"
     },
     {
-      "before": "        GodWandConfig.CLIENT.validate();\n        GodWandConfig.saveClient();\n        if (this.minecraft != null) {\n            this.minecraft.setScreen(this.parent);\n        }\n    }\n}\n",
-      "after": "        GodWandConfig.CLIENT.validate();\n        GodWandConfig.saveClient();\n        if (this.minecraft != null) {\n            this.minecraft.setScreenAndShow(this.parent);\n        }\n    }\n}\n"
+      "before": "        GodWandConfig.CLIENT.validate();\n        GodWandConfig.saveClient();\n        GodWandConfig.saveServer();\n        if (this.minecraft != null) {\n            this.minecraft.setScreen(this.parent);\n        }\n    }\n}\n",
+      "after": "        GodWandConfig.CLIENT.validate();\n        GodWandConfig.saveClient();\n        GodWandConfig.saveServer();\n        if (this.minecraft != null) {\n            this.minecraft.setScreenAndShow(this.parent);\n        }\n    }\n}\n"
     }
   ]
 }

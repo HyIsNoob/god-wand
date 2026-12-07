@@ -128,8 +128,12 @@ public class GodWandConfigScreen extends Screen {
 
         y += 20 + rowGap;
         addRenderableWidget(CycleButton.onOffBuilder(GodWandConfig.CLIENT.dominionWingPerch)
-                .create(left, y, contentWidth, 20, Component.translatable("gui.godwand.config.dominion_wing_perch"),
+                .create(left, y, columnWidth, 20, Component.translatable("gui.godwand.config.dominion_wing_perch"),
                         (button, value) -> GodWandConfig.CLIENT.dominionWingPerch = value));
+        // a server setting: takes effect where this game hosts the world (singleplayer, LAN host)
+        addRenderableWidget(CycleButton.onOffBuilder(GodWandConfig.SERVER.iceMovesWithoutDomain)
+                .create(right, y, columnWidth, 20, Component.translatable("gui.godwand.config.ice_moves_without_domain"),
+                        (button, value) -> GodWandConfig.SERVER.iceMovesWithoutDomain = value));
 
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> {
             onClose();
@@ -147,6 +151,7 @@ public class GodWandConfigScreen extends Screen {
     public void onClose() {
         GodWandConfig.CLIENT.validate();
         GodWandConfig.saveClient();
+        GodWandConfig.saveServer();
         if (this.minecraft != null) {
             this.minecraft.setScreen(this.parent);
         }

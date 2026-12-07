@@ -59,6 +59,7 @@
   "gui.godwand.config.cutscenes": "过场动画",
   "gui.godwand.config.skill_hud": "技能准星提示",
   "gui.godwand.config.dominion_guide": "操作指南",
+  "gui.godwand.config.ice_moves_without_domain": "冰域外使用招式",
   "gui.godwand.config.dominion_wing_perch": "悬停石台栖息（关：全尺寸振翅）",
   "gui.godwand.config.bare_hand": "空手",
   "gui.godwand.config.red_recoil": "赫的后坐力",

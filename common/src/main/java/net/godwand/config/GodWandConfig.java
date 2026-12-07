@@ -196,7 +196,7 @@ public final class GodWandConfig {
         public int icePermanentClusters = 5;
         /** (owner, 2026-12-06) The dive, the slash and the aura without a domain up: left click, sneak + left click, held right click (sneak +
          *  right click then casts the domain). */
-        public boolean iceMovesWithoutDomain = false;
+        public boolean iceMovesWithoutDomain = true;   // (owner, 2026-12-07: on by default, on the config screen)
         /** The dragon dive inside your own domain (left click): its cooldown and damage. */
         public int iceDiveCooldownTicks = 80;
         public float iceDiveDamage = 24;
