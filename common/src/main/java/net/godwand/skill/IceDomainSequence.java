@@ -50,11 +50,22 @@ public final class IceDomainSequence {
     /** (owner, 2026-12-06: "nhát cắt thế giới, chém dài gây sát thương thế giới xa vào") the cut runs far out across the domain. */
     public static final double SLASH_LENGTH = 150.0, SLASH_ARC = Math.toRadians(75.0);
     /** How far below and above the caster's feet the flat cut strikes. */
-    public static final double SLASH_BELOW = 4.0, SLASH_ABOVE = 14.0;
+    public static final double SLASH_BELOW = 4.0, SLASH_ABOVE = 24.0;   // above: the top of the cut's cone at its far end (slashThickness)
 
     /** How high above the caster's feet the cut runs {@code r} blocks out: chest height, rising a little with distance (the band of light). */
     public static double slashHeight(double r) {
         return 1.2 + 0.08 * r;
+    }
+
+    /** (owner, 2026-12-07: "phá cái hình nón dày dần") how thick the cut is {@code r} blocks out, centred on slashCentre: thin at the
+     *  caster, thickening as it runs out - a cone carved through the world. */
+    public static double slashThickness(double r) {
+        return 2.0 + 0.08 * Math.min(r, SLASH_LENGTH);
+    }
+
+    /** The middle of the cut's cone {@code r} blocks out, above the caster's feet. */
+    public static double slashCentre(double r) {
+        return slashHeight(r) + 1.0;
     }
 
     /** How far (blocks) the cut has run {@code t} ticks after the slash began: nothing until the swing, then fast and easing. */

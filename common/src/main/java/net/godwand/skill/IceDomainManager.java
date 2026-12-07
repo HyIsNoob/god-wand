@@ -174,8 +174,10 @@ public final class IceDomainManager {
 
         long age(long now) { return Math.max(0L, now - started); }
         boolean inCutscene(long now) { return age(now) < IceDomainSequence.CUTSCENE_TICKS; }
-        /** The caster left the cutscene (Esc or Shift on their client) and walked off: no longer pinned, held or spared. */
+        /** The caster left the cutscene (Esc on their client) and walked off: no longer pinned, held or spared. */
         boolean released;
+        /** The caster has let go of sneak since the cast (the cast itself is sneak + right click): a new sneak in the cutscene ends it. */
+        boolean shiftArmed;
         long totalDuration() { return IceDomainSequence.CUTSCENE_TICKS + (long) domainTicks; }
     }
 
@@ -280,7 +282,11 @@ public final class IceDomainManager {
         Vec3 away = new Vec3(target.x - player.getX(), 0, target.z - player.getZ());
         away = away.lengthSqr() < 1e-4 ? new Vec3(look.x, 0, look.z) : away;
         away = away.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : away.normalize();
-        Vec3 from = target.subtract(away.scale(14)).add(0, IceDomainSequence.DECK_HEIGHT + 34, 0);
+        // (owner, 2026-12-07: a crystal meteor in place of the dragon) it comes in on a long slant out of the sky beyond the target, from the
+        // side away from the dive shot's camera (IceDomainCinematic.diveShot), so it crosses the frame rather than falling out of the
+        // sky right over the caster and the lily
+        Vec3 side = new Vec3(-away.z, 0, away.x);
+        Vec3 from = target.add(away.scale(40)).subtract(side.scale(80)).add(0, IceDomainSequence.DECK_HEIGHT + 14, 0);
         task.diveReadyAt = now + GodWandConfig.SERVER.iceDiveCooldownTicks;
         task.dives.add(new Dive(target, now + IceDomainSequence.DIVE_HIT));
         sender.send(task.world, target, new IceDomainPayload(IceDomainPayload.DIVE, player.getId(), now, target.x, target.y, target.z,
@@ -538,7 +544,15 @@ public final class IceDomainManager {
             }
             long age = task.age(now);
             if (age < IceDomainSequence.CUTSCENE_TICKS) {
-                // (owner, 2026-12-06) Esc or Shift leaves the cutscene on the client and the caster walks off: once they move, let go.
+                // (owner, 2026-12-07: Shift only left the cutscene, the domain kept going) a fresh Shift in the cutscene ends the domain. The
+                // cutscene locks the client's input, so the server sees the sneak once the client has dropped the cutscene on that press.
+                if (!task.caster.isShiftKeyDown()) task.shiftArmed = true;
+                else if (task.shiftArmed && age > 10) {
+                    it.remove();
+                    endTask(task, true);
+                    continue;
+                }
+                // Esc leaves the cutscene on the client and the caster walks off: once they move, let go.
                 if (!task.released && age > 10 && task.caster.position().distanceToSqr(task.castSite) > 0.04) task.released = true;
                 if (!task.released) pinCaster(task);
                 if (age >= IceDomainSequence.WAVE_START) {

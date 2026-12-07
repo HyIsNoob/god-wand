@@ -257,13 +257,15 @@ public final class IceDomainCinematic {
         Vec3 side = new Vec3(-lh.z, 0, lh.x), end = lh.scale(-0.6).add(side.scale(0.45));
         double thE = Math.atan2(end.z, end.x);
         java.util.function.DoubleFunction<Vec3> arc = k -> {
-            double th = thE - 0.8 * (1.0 - k), rr = R * (0.45 + 0.25 * (1.0 - k));   // inside the frost front, which is still running out
+            // (owner, 2026-12-07: "đoạn cuối tự dưng nó đứng yên" - after the run with the frost the pass seemed to stand still) a wider
+            // sweep round the lily, so it trucks on at the frost run's pace
+            double th = thE - 1.4 * (1.0 - k), rr = R * (0.45 + 0.25 * (1.0 - k));   // inside the frost front, which is still running out
             return g.a().add(Math.cos(th) * rr, 4.8 - 1.8 * k, Math.sin(th) * rr);
         };
         Vec3 a0 = arc.apply(0.0), b0 = arc.apply(1.0);
         Vec3 va = arc.apply(0.01).subtract(a0).scale(100.0), vb = b0.subtract(arc.apply(0.99)).scale(100.0);
         double sb = 0.6, u = Mth.clamp((t - SHOT_STARTS[8]) / (double) (CUTSCENE_TICKS - SHOT_STARTS[8]), 0.0, 1.0);
-        double s = 0.45 * u + 0.55 * (1.0 - (1.0 - u) * (1.0 - u));
+        double s = 0.3 * u + 0.7 * (1.0 - (1.0 - u) * (1.0 - u));   // fastest at the cut in, easing all the way home
         Vec3 pos;
         if (s < sb) {
             pos = bezier(a0, a0.add(va.scale(1.0 / 3.0)), b0.subtract(vb.scale(1.0 / 3.0)), b0, s / sb);
@@ -912,7 +914,11 @@ public final class IceDomainCinematic {
         if (t < hit) {
             double u = t / hit, s = IceDomainDraw.diveS(t);
             Vec3 pos = base.add(aim.scale(1.5 * u)).add(0, -0.4 * u, 0);
-            return lookAt(pos, target.lerp(o, 0.3).add(0, 12.0 * (1.0 - s) + 2.0, 0));
+            // (owner, 2026-12-07: the meteor in place of the long dragon, whose body always crossed the frame) the camera looks up at the
+            // meteor forming in the storm and follows it down onto the target
+            Vec3 head = from.add(target.subtract(from).scale(Math.min(1.0, s))), low = target.lerp(o, 0.3).add(0, 2.0, 0);
+            double m = 0.3 + 0.7 * s * s;
+            return lookAt(pos, head.scale(1.0 - m).add(low.scale(m)));
         }
         double k = t - hit, e = 1.0 - Math.exp(-k / 4.0);
         Vec3 pos = base.add(aim.scale(1.5)).add(0, -0.4, 0).subtract(aim.scale((6.0 * e + 0.08 * k) * reach)).add(0, 4.0 * e + 0.05 * k, 0);
