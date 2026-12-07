@@ -282,11 +282,8 @@ public final class IceDomainManager {
         Vec3 away = new Vec3(target.x - player.getX(), 0, target.z - player.getZ());
         away = away.lengthSqr() < 1e-4 ? new Vec3(look.x, 0, look.z) : away;
         away = away.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : away.normalize();
-        // (owner, 2026-12-07: a crystal meteor in place of the dragon) it comes in on a long slant out of the sky beyond the target, from the
-        // side away from the dive shot's camera (IceDomainCinematic.diveShot), so it crosses the frame rather than falling out of the
-        // sky right over the caster and the lily
-        Vec3 side = new Vec3(-away.z, 0, away.x);
-        Vec3 from = target.add(away.scale(40)).subtract(side.scale(80)).add(0, IceDomainSequence.DECK_HEIGHT + 14, 0);
+        // (owner, 2026-12-07: "từ trên rơi xuống như con rồng", not on a slant) it falls straight down out of the storm onto the target
+        Vec3 from = target.subtract(away.scale(14)).add(0, IceDomainSequence.DECK_HEIGHT + 34, 0);
         task.diveReadyAt = now + GodWandConfig.SERVER.iceDiveCooldownTicks;
         task.dives.add(new Dive(target, now + IceDomainSequence.DIVE_HIT));
         sender.send(task.world, target, new IceDomainPayload(IceDomainPayload.DIVE, player.getId(), now, target.x, target.y, target.z,

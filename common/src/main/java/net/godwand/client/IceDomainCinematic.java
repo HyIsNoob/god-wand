@@ -914,10 +914,10 @@ public final class IceDomainCinematic {
         if (t < hit) {
             double u = t / hit, s = IceDomainDraw.diveS(t);
             Vec3 pos = base.add(aim.scale(1.5 * u)).add(0, -0.4 * u, 0);
-            // (owner, 2026-12-07: the meteor in place of the long dragon, whose body always crossed the frame) the camera looks up at the
-            // meteor forming in the storm and follows it down onto the target
+            // (owner, 2026-12-07: the meteor in place of the long dragon, whose body always crossed the frame) the camera looks up toward
+            // the meteor falling out of the storm and follows it down onto the target
             Vec3 head = from.add(target.subtract(from).scale(Math.min(1.0, s))), low = target.lerp(o, 0.3).add(0, 2.0, 0);
-            double m = 0.3 + 0.7 * s * s;
+            double m = 0.55 + 0.45 * s * s;   // (r97: looking straight up put the meteor behind the lily's heart) half way up the drop
             return lookAt(pos, head.scale(1.0 - m).add(low.scale(m)));
         }
         double k = t - hit, e = 1.0 - Math.exp(-k / 4.0);
