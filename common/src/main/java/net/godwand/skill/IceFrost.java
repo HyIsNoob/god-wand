@@ -538,6 +538,22 @@ public final class IceFrost {
                 int x = cx + dx, z = cz + dz;
                 if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) continue;
                 double mid = o.y + IceDomainSequence.slashCentre(r), half = 0.5 * IceDomainSequence.slashThickness(r);
+                // (owner, 2026-12-07: "destruction của chiêu này phải nhiều nhiều") the ground under the arc torn up too: gouges in blobs
+                // (2x2 cells), deepest across the middle of the arc, up to six blocks (QA r111: 58% of the columns dug, 4 deep - not enough to read)
+                double n = IceDomainSequence.mixHash(x >> 1, z >> 1, 0, 97);
+                if (n < 0.75) {
+                    int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+                    int dep = (int) Math.round((2.0 + 4.0 * n / 0.75) * (0.45 + 0.55 * Math.cos(th / arc * Math.PI * 0.5)));
+                    for (int y = top; y > top - dep && y < mid - half; y--) {
+                        p.set(x, y, z);
+                        if (!level.isInWorldBounds(p) || SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
+                        BlockState cur = level.getBlockState(p);
+                        if (cur.isAir() || cur.hasBlockEntity() || cur.getDestroySpeed(level, p) < 0 || !cur.getFluidState().isEmpty()) continue;
+                        if (cut % 3 == 0 && dust < 40) { level.levelEvent(2001, p, Block.getId(cur)); dust++; }
+                        level.setBlock(p, air, FLAGS);
+                        cut++;
+                    }
+                }
                 for (int y = (int) Math.floor(mid - half), y1 = (int) Math.floor(mid + half); y <= y1; y++) {
                     p.set(x, y, z);
                     if (!level.isInWorldBounds(p) || SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
@@ -545,7 +561,7 @@ public final class IceFrost {
                     if (cur.isAir() || cur.hasBlockEntity() || cur.getDestroySpeed(level, p) < 0) continue;
                     if (!cur.getFluidState().isEmpty()) continue;
                     // every third cut block breaks with its dust and sound, up to a few dozen a tick; the rest simply go
-                    if (cut % 3 == 0 && dust < 28) { level.levelEvent(2001, p, Block.getId(cur)); dust++; }
+                    if (cut % 3 == 0 && dust < 40) { level.levelEvent(2001, p, Block.getId(cur)); dust++; }
                     level.setBlock(p, air, FLAGS);
                     cut++;
                 }

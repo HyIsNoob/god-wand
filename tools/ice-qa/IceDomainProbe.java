@@ -405,6 +405,20 @@ public final class IceDomainProbe implements ClientModInitializer {
                     System.out.printf(Locale.ROOT, "ICE_QA SHOT d-%03d fps=%d quads=%d%n", shot, fps, quads);
                 }
             }
+            // How much ground the slash tore up: columns ahead in its arc lower than the ground round the start.
+            if (domAge == 170) server.submit(() -> {
+                var p = server.getPlayerList().getPlayer(c.player.getUUID());
+                var lvl = p.serverLevel();
+                int dug = 0, seen = 0, deepest = 0, base = lvl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(p.getX()) + 2, (int) Math.floor(p.getZ()) + 2);
+                for (int r = 6; r <= 60; r += 2) for (int a = -6; a <= 6; a++) {
+                    double th = a * 0.2;
+                    int x = (int) Math.floor(p.getX() + Math.sin(th) * r), z = (int) Math.floor(p.getZ() - Math.cos(th) * r);
+                    int h = lvl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    seen++;
+                    if (h < base) { dug++; deepest = Math.max(deepest, base - h); }
+                }
+                System.out.println("ICE_QA SLASHDIG dug=" + dug + "/" + seen + " deepest=" + deepest + " base=" + base);
+            }).join();
             // Test sneak + right-click cancel at domain tick 225 (after the slash)
             if (!cancelledTested && domAge >= 225) {
                 cancelledTested = true;

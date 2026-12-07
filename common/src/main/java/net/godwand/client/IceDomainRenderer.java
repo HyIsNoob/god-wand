@@ -300,8 +300,8 @@ public final class IceDomainRenderer {
             double since = now - sl.startedAt() - IceDomainSequence.SLASH_CUT;
             if (since < 0 || since > IceDomainSequence.SLASH_RUN + 44) continue;
             Vec3 o = sl.origin(), fw = new Vec3(sl.fx(), 0, sl.fz()), right = new Vec3(-sl.fz(), 0, sl.fx());
-            for (int i = 0; i < 170; i++) {
-                double r = 5.0 + 85.0 * Math.sqrt(IceDomainDraw.hash01(i, 901));
+            for (int i = 0; i < 340; i++) {   // (owner, r110: more destruction) twice the chunks thrown up, further out
+                double r = 5.0 + 110.0 * Math.sqrt(IceDomainDraw.hash01(i, 901));
                 double p = since - IceDomainSequence.SLASH_RUN * IceDomainDraw.slashAt(r);
                 if (p < 0 || p > 40) continue;
                 double th = (IceDomainDraw.hash01(i, 902) * 2.0 - 1.0) * IceDomainSequence.SLASH_ARC, c = Math.cos(th), s = Math.sin(th);

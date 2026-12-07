@@ -2904,7 +2904,7 @@ final class IceDomainDraw {
      *  the height of its middle over the cut's line at the wide end and at the point, and its half-height at the wide end. */
     // (owner, r107: "sao vết chéo vậy, rút kiếm ngang mà") the draw is level, so the cut is level: no slant, only the sweeping bow
     static final double RIFT_TILT = 0.0, RIFT_BOW = 4.0;
-    static final double RIFT_R = 30.0, RIFT_FROM = Math.toRadians(105), RIFT_TO = Math.toRadians(-105), RIFT_UP0 = 7.0, RIFT_UP1 = 5.0, RIFT_H = 15.0;
+    static final double RIFT_R = 30.0, RIFT_FROM = Math.toRadians(105), RIFT_TO = Math.toRadians(-105), RIFT_UP0 = 7.0, RIFT_UP1 = 5.0, RIFT_H = 8.0;   // (owner, r110: the lips stood far out round too little light) close round the line
     // (r90, owner: "thấy được cái đầu với cái đuôi" - both ends now well off the view; r91: set high to clear the ice blades, its ink bloomed
     // off the top of the view - back across the middle of it, the blades in front standing as its lower lip of ice, as in the ref)
     /** The light inside the rift: a pale lilac, streaked with white. */
@@ -3022,17 +3022,18 @@ final class IceDomainDraw {
                         for (int k = 0; k < n; k++) {
                             if (lit[k] < 0.05 && lit[k + 1] < 0.05) continue;
                             double a0 = fill * smooth(lit[k] / 1.5), a1 = fill * smooth(lit[k + 1] / 1.5);
-                            GateDraw.gradient(c, mid[k], mid[k + 1], mid[k + 1].add(0, s * 0.95 * lit[k + 1], 0), mid[k].add(0, s * 0.95 * lit[k], 0),
-                                    SPEAR_AQUA, 0.55 * a0, 0.55 * a1, 0, 0);
-                            GateDraw.gradient(c, mid[k], mid[k + 1], mid[k + 1].add(0, s * 0.4 * lit[k + 1], 0), mid[k].add(0, s * 0.4 * lit[k], 0),
-                                    WHITE, 0.8 * a0, 0.8 * a1, 0, 0);
+                            // (owner, r110: "cái tâm hơi ít") the light fills the tear: white held most of the way out, cyan to the lips
+                            Vec3 m0 = mid[k], m1 = mid[k + 1], w0 = m0.add(0, s * 0.6 * lit[k], 0), w1 = m1.add(0, s * 0.6 * lit[k + 1], 0);
+                            GateDraw.gradient(c, m0, m1, m1.add(0, s * 1.05 * lit[k + 1], 0), m0.add(0, s * 1.05 * lit[k], 0), SPEAR_AQUA, 0.6 * a0, 0.6 * a1, 0.15 * a1, 0.15 * a0);
+                            GateDraw.gradient(c, m0, m1, w1, w0, WHITE, 0.85 * a0, 0.85 * a1, 0.75 * a1, 0.75 * a0);
+                            GateDraw.gradient(c, w0, w1, m1.add(0, s * 0.9 * lit[k + 1], 0), m0.add(0, s * 0.9 * lit[k], 0), WHITE, 0.75 * a0, 0.75 * a1, 0, 0);
                         }
                     }
                 }
                 // (owner brief, r108: no smooth rims round it like a tube of energy) a white-hot core along its middle instead
                 if (c.glow()) {
                     double[] cw = new double[n + 1], ca = new double[n + 1];
-                    for (int k = 0; k <= n; k++) { cw[k] = 0.06 + 0.035 * lit[k]; ca[k] = smooth(lit[k] / 0.6); }
+                    for (int k = 0; k <= n; k++) { cw[k] = 0.18 + 0.09 * lit[k]; ca[k] = smooth(lit[k] / 0.6); }
                     lightLine(c, mid, cw, WHITE, ca);
                 }
             }
@@ -3251,7 +3252,7 @@ final class IceDomainDraw {
             for (int k = 0; k <= n; k++) {
                 double f = (double) k / n, h = riftHalf(f, since, ck, t);
                 p[k] = riftMid(o, fw, right, f, R).add(0, s * (h + 0.35), 0);
-                hw[k] = (upper ? 0.6 + 1.8 * Math.pow(1.0 - f, 0.6) : 0.35 + 1.0 * Math.pow(1.0 - f, 0.6)) * smooth(h / 1.5) + 0.02;
+                hw[k] = (upper ? 0.35 + 0.9 * Math.sin(Math.PI * f) : 0.25 + 0.6 * Math.sin(Math.PI * f)) * smooth(h / 1.0) + 0.02;
             }
             // (owner, 2026-12-07: "màu cái viền cũng chưa ổn, hơi kì với loạn") both lips alike: ink-dark, a cold glow behind
             if (c.body()) brushStroke(p, hw, 930 + (upper ? 0 : 1), RIFT_INK, 0.95, false);
@@ -3261,7 +3262,7 @@ final class IceDomainDraw {
                 double f = (i + 0.7 * hash01(i, 941 + s)) / teeth * 0.97, h = riftHalf(f, since, ck, t);
                 if (h < 0.4) continue;
                 boolean big = i % 2 == 0, out = false;
-                double len = (big ? 3.0 + 6.0 * hash01(i, 943 + s) : 1.2 + 2.0 * hash01(i, 945 + s)) * (0.35 + 0.65 * Math.pow(1.0 - f, 0.6))
+                double len = 0.65 * (big ? 3.0 + 6.0 * hash01(i, 943 + s) : 1.2 + 2.0 * hash01(i, 945 + s)) * (0.35 + 0.65 * Math.sin(Math.PI * f))
                         * (upper ? 1.0 : 0.8) * smooth(h / 3.0) * (out ? 0.6 : 1.0);
                 double dir = out ? -s : s;
                 Vec3 base = riftMid(o, fw, right, f, R).add(0, s * (h + 0.4), 0);

@@ -62,7 +62,7 @@ public final class IceDomainSequence {
     /** (owner, 2026-12-07: "phá cái hình nón dày dần") how thick the cut is {@code r} blocks out, centred on slashCentre: thin at the
      *  caster, thickening as it runs out - a cone carved through the world. */
     public static double slashThickness(double r) {
-        return 2.0 + 0.08 * Math.min(r, SLASH_LENGTH);
+        return 3.0 + 0.11 * Math.min(r, SLASH_LENGTH);   // (owner, r110: "destruction phải nhiều nhiều") thicker
     }
 
     /** The middle of the cut's cone {@code r} blocks out, above the caster's feet. */
@@ -175,7 +175,7 @@ public final class IceDomainSequence {
         return s.length() + Math.max(0, top - footY) / Math.max(0.3, s.dirY());
     }
 
-    private static double mixHash(int x, int z, int i, int salt) {
+    static double mixHash(int x, int z, int i, int salt) {
         long v = x * 73856093L ^ z * 19349663L ^ i * 83492791L ^ salt * 2654435761L;
         v ^= v >>> 33; v *= 0xff51afd7ed558ccdL; v ^= v >>> 33; v *= 0xc4ceb9fe1a85ec53L; v ^= v >>> 33;
         return (v >>> 11) * 0x1.0p-53;
