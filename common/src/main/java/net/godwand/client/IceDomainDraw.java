@@ -2975,7 +2975,7 @@ final class IceDomainDraw {
     /** The rift: its radius out from the caster, where it starts and ends across the view (radians off the cut's middle; wide end first),
      *  the height of its middle over the cut's line at the wide end and at the point, and its half-height at the wide end. */
     // (owner, r107: "sao vết chéo vậy, rút kiếm ngang mà") the draw is level, so the cut is level: no slant, only the sweeping bow
-    static final double RIFT_TILT = 0.0, RIFT_BOW = 4.0;
+    static final double RIFT_TILT = 0.0, RIFT_BOW = 7.0;   // (r118 review: it read as a bar) bowed into a true crescent
     static final double RIFT_R = 30.0, RIFT_FROM = Math.toRadians(105), RIFT_TO = Math.toRadians(-105), RIFT_UP0 = 10.0, RIFT_UP1 = 8.0, RIFT_H = 8.0;   // (owner, r110: the lips stood far out round too little light) close round the line
     // (r90, owner: "thấy được cái đầu với cái đuôi" - both ends now well off the view; r91: set high to clear the ice blades, its ink bloomed
     // off the top of the view - back across the middle of it, the blades in front standing as its lower lip of ice, as in the ref)
@@ -3093,10 +3093,10 @@ final class IceDomainDraw {
                         for (int k = 0; k < n; k++) {
                             if (lit[k] < 0.05 && lit[k + 1] < 0.05) continue;
                             double a0 = fill * smooth(lit[k] / 1.5), a1 = fill * smooth(lit[k + 1] / 1.5);
-                            Vec3 m0 = mid[k], m1 = mid[k + 1], w0 = m0.add(0, s * 0.6 * lit[k], 0), w1 = m1.add(0, s * 0.6 * lit[k + 1], 0);
+                            Vec3 m0 = mid[k], m1 = mid[k + 1], w0 = m0.add(0, s * 0.45 * lit[k], 0), w1 = m1.add(0, s * 0.45 * lit[k + 1], 0);
                             // (owner, after r115: "cái ở giữa slash nó xấu") not a flat slab of white: white-hot only along its middle, easing
                             // through a lilac haze to a clear cyan at the rim, so the light has depth
-                            Vec3 h0 = m0.add(0, s * 0.35 * lit[k], 0), h1 = m1.add(0, s * 0.35 * lit[k + 1], 0);
+                            Vec3 h0 = m0.add(0, s * 0.22 * lit[k], 0), h1 = m1.add(0, s * 0.22 * lit[k + 1], 0);   // (r118 review) the white band ~40% narrower
                             Vec3 e0 = m0.add(0, s * lit[k], 0), e1 = m1.add(0, s * lit[k + 1], 0);
                             GateDraw.gradient(c, m0, m1, e1, e0, SPEAR_AQUA, 0.5 * a0, 0.5 * a1, 0.15 * a1, 0.15 * a0);
                             GateDraw.gradient(c, m0, m1, w1, w0, 0xB8AEF2, 0.0, 0.0, 0.3 * a1, 0.3 * a0);
@@ -3193,7 +3193,7 @@ final class IceDomainDraw {
     /** The rift's full half-height at {@code f} once open (no timing). */
     private static double riftSpan(double f) {
         // (owner brief, r108: "lưỡi liềm vuốt nhọn") a crescent: widest across the middle, drawn to needle points at both ends
-        return RIFT_H * Math.pow(Math.sin(Math.PI * f), 1.8);
+        return RIFT_H * Math.pow(Math.sin(Math.PI * f), 2.3);   // (r118 review) a fuller belly, finer needles
     }
 
     /** The way along the rift at {@code f}, level. */
@@ -3684,7 +3684,7 @@ final class IceDomainDraw {
         double W = SPEAR_W * (0.35 + 0.65 * form);
         Vec3 nose = h.add(fwd.scale(3.6 * W)), tail = h.subtract(fwd.scale(5.4 * W));   // (owner, r106: "nhọn quá") shorter, fuller
         // (owner, after r115: "nên có formation") it crystallises out of its sigil, the point pushing forward from the tail
-        nose = tail.lerp(nose, 0.08 + 0.92 * easeOut(clamp01((age - 5.0) / (DIVE_FORM - 7.0))));
+        nose = tail.lerp(nose, 0.08 + 0.92 * easeOut(clamp01((age - 4.0) / (DIVE_FORM - 11.0))));   // (r118 review) whole by ~17, held before it falls
         // (r103: it went glassy as the camera came near its middle) it only clears right at the camera
         double bodyA = form * smooth((Math.sqrt(c.eye.distanceToSqr(h)) - 2.0) / 5.0);
         // the body in rings down its length, each piece its own colour (tail 0 .. point 1), widest a little behind the middle
@@ -3754,24 +3754,27 @@ final class IceDomainDraw {
         int n = 72;
         for (int i = 0; i < n * draw; i++) {   // the outer ring sweeping round, a fine white ring just inside it
             double t0 = rot + i * TAU / n, t1 = rot + (i + 1) * TAU / n;
-            ribbon(c, at.apply(R, t0), at.apply(R, t1), 0.45, SPEAR_AQUA, 0.9 * life, 0.9 * life);
-            ribbon(c, at.apply(0.9 * R, t0), at.apply(0.9 * R, t1), 0.15, WHITE, 0.8 * life, 0.8 * life);
-            if (i % 3 == 0) ribbon(c, at.apply(0.9 * R, t0), at.apply(0.97 * R, t0), 0.12, WHITE, 0.7 * life, 0.7 * life);
+            // (r118 review: strokes all one hairline) a heavy outer band that swells and thins round the ring, a hairline just outside it
+            double wv = 0.55 + 0.35 * Math.sin(3.0 * t0 + 1.0) * Math.sin(5.0 * t0);
+            ribbon(c, at.apply(R, t0), at.apply(R, t1), wv, SPEAR_AQUA, 0.9 * life, 0.9 * life);
+            ribbon(c, at.apply(1.1 * R, t0), at.apply(1.1 * R, t1), 0.08, WHITE, 0.6 * life, 0.6 * life);
+            ribbon(c, at.apply(0.9 * R, t0), at.apply(0.9 * R, t1), 0.18, WHITE, 0.8 * life, 0.8 * life);
+            if (i % 3 == 0) ribbon(c, at.apply(0.9 * R, t0), at.apply(i % 9 == 0 ? 1.04 * R : 0.97 * R, t0), i % 9 == 0 ? 0.22 : 0.12, WHITE, 0.75 * life, 0.75 * life);
         }
         double inner = smooth((age - 3.0) / 6.0) * life;
         for (int i = 0; i < 48 * inner + 1 && inner > 0.01; i++) {   // the inner ring turning the other way
             double t0 = -1.6 * rot + i * TAU / 48, t1 = -1.6 * rot + (i + 1) * TAU / 48;
-            ribbon(c, at.apply(0.42 * R, t0), at.apply(0.42 * R, t1), 0.3, LILY_SKY, 0.85 * inner, 0.85 * inner);
+            ribbon(c, at.apply(0.42 * R, t0), at.apply(0.42 * R, t1), 0.4, LILY_SKY, 0.85 * inner, 0.85 * inner);
         }
         double star = smooth((age - 5.0) / 6.0) * life;
         if (star > 0.01) {
             for (int k = 0; k < 6; k++) {
                 double th = rot + k * TAU / 6;
                 // the six-pointed star: two triangles across the white ring
-                ribbon(c, at.apply(0.9 * R, th), at.apply(0.9 * R, th + 2.0 * TAU / 6), 0.2, WHITE, 0.6 * star, 0.6 * star);
+                ribbon(c, at.apply(0.9 * R, th), at.apply(0.9 * R, th + 2.0 * TAU / 6), 0.32, WHITE, 0.65 * star, 0.65 * star);
                 // a snowflake's spoke out from the inner ring, with its two barbs
                 Vec3 s0 = at.apply(0.42 * R, th + TAU / 12), s1 = at.apply(0.88 * R, th + TAU / 12), sm = at.apply(0.68 * R, th + TAU / 12);
-                ribbon(c, s0, s1, 0.22, SPEAR_AQUA, 0.85 * star, 0.85 * star);
+                ribbon(c, s0, s1, 0.42, SPEAR_AQUA, 0.9 * star, 0.9 * star);
                 ribbon(c, sm, at.apply(0.78 * R, th + TAU / 12 + 0.12), 0.14, WHITE, 0.7 * star, 0.7 * star);
                 ribbon(c, sm, at.apply(0.78 * R, th + TAU / 12 - 0.12), 0.14, WHITE, 0.7 * star, 0.7 * star);
             }

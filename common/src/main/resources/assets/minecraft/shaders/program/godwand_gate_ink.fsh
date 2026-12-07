@@ -108,6 +108,8 @@ void main() {
     float spot = Grade > 1.0 ? floor((Grade - 1.0) / 2.0) / 64.0 : 0.0;
     if (Grade > 1.0 && Ink < 0.5) {
         float g = Grade - 1.0 - 128.0 * spot;
+        float dim = max(g - 1.0, 0.0);   // above 1: the full grade, and the world sunk under a move (IceDomainRenderer.moveDim)
+        g = min(g, 0.85);
         // (owner, 2026-12-04: "the colours don't match the refs, take them from the images, make it all one") a gradient map onto the
         // palette measured from docs/refs/ice-domain (snowflake-carved-ice-ref, radiate-freeze-ref-*): desaturated steel slate, hue ~213,
         // from #0e141c through #1c2633, #303d4e, #4b5d76, #647996, #87a0be, #afcee9 to a blue-white; a little of the scene's own colour stays.
@@ -119,6 +121,7 @@ void main() {
         // a fresh ice cyan, white only at the very top (the hottest cores, the cut edges); more contrast, and more of each thing's own
         // colour kept so the cyan lines and the deep roots part from each other. Restore point before this pass: git tag ice-palette-before.
         t = mix(t, t * t * (3.0 - 2.0 * t), 0.55);
+        t = mix(t, t * t * (1.6 - 0.6 * t) * smoothstep(0.0, 0.9, t) + t * smoothstep(0.8, 1.0, t) * 0.15, dim);   // mids down hard, the core kept
         vec3 ramp = mix(vec3(0.02, 0.03, 0.08), vec3(0.04, 0.07, 0.17), smoothstep(0.0, 0.12, t));
         ramp = mix(ramp, vec3(0.07, 0.14, 0.32), smoothstep(0.08, 0.26, t));
         ramp = mix(ramp, vec3(0.13, 0.27, 0.52), smoothstep(0.22, 0.42, t));
@@ -131,7 +134,7 @@ void main() {
         float crimson = smoothstep(0.08, 0.3, scene.r - max(scene.g, scene.b));
         scene = mix(scene, s, g * (1.0 - 0.9 * crimson));
         vec2 v = texCoord - 0.5;
-        scene *= 1.0 - g * 0.4 * smoothstep(0.25, 0.75, dot(v, v) * 2.0);
+        scene *= 1.0 - (g * 0.4 + dim * 0.35) * smoothstep(0.25 - 0.15 * dim, 0.75, dot(v, v) * 2.0);
     } else if (Grade > 0.0 && Ink < 0.5) {  // skip under impact/censor ink frames so midnight vignette never crushes silhouettes or key colour
         float l = dot(scene, vec3(0.2126, 0.7152, 0.0722));
         vec3 cool = mix(vec3(l), scene, 0.45) * vec3(0.80, 0.94, 1.12) * 0.82;

@@ -365,7 +365,7 @@ public final class IceDomainCinematic {
         double ink = 0, white = 0;
         double d = age - CROWN_BURST;
         // A bright impact frame as the point of light hits the lens (owner, 2026-12-04): black on white, then white burning off onto the flower.
-        if (d >= 0 && d < 1) ink = 2;
+        if (d >= 0 && d < 1) ink = 11;   // (r118 review: the inked outlines were a second style) the clean flat black-and-white
         else if (d >= 1) white = 0.7 * Math.exp(-(d - 1) / 5.0);   // burning off slowly into the flower
         double p = age - 3;
         if (p >= 0) white = Math.max(white, 0.14 * Math.exp(-p / 2.0));
@@ -373,7 +373,7 @@ public final class IceDomainCinematic {
         if (e >= 0) white = Math.max(white, 0.2 * Math.exp(-e / 2.5));
         // The second impact: the light lands at the root and the frost goes out.
         double w = age - WAVE_START;
-        if (w >= 0 && w < 2) ink = w < 1 ? 2 : 1;
+        if (w >= 0 && w < 2) ink = 12;   // (r118 review: no strobe) one style held for both frames
         else if (w >= 2) white = Math.max(white, 0.4 * Math.exp(-(w - 2) / 2.5));
         return new double[]{ink, white < 0.01 ? 0 : white};
     }
@@ -904,7 +904,9 @@ public final class IceDomainCinematic {
             // The blade slid home: low, behind and to the sheath's side, the caster on a third of the frame, the cut stretching away past
             // them when it flashes at the click; drifting slowly on.
             double u = t - (IceDomainSequence.SLASH_CLICK - 8);
-            Vec3 pos = o.subtract(side.scale(2.6 * reach)).subtract(fw.scale(1.6 - 0.03 * u)).add(0, 1.15 + 0.01 * u, 0);
+            // (r118 review: it stood still at the end) after the click it pulls back and up, gathering speed into the hand-back
+            double v = Math.max(0.0, u - 8.0), pull = 0.02 * u + 0.012 * v * v;
+            Vec3 pos = o.subtract(side.scale((2.6 + 0.5 * pull) * reach)).subtract(fw.scale(1.6 + pull)).add(0, 1.15 + 0.01 * u + 0.4 * pull, 0);
             return lookAt(pos, o.add(fw.scale(4.0 + 0.05 * u)).add(0, 1.3, 0));
         }
         // Thrown back on the swing, low behind the caster, a small figure at the foot of the frame with the cut running out across it,
@@ -920,8 +922,8 @@ public final class IceDomainCinematic {
 
     /** How much of the slash shot shows {@code t} ticks in: in over 3 ticks, held, back to the player's view over the last 8. */
     static double slashShotWeight(double t) {
-        double end = IceDomainSequence.SLASH_CLICK + 14.0;
-        return Mth.clamp(Math.min(t / 3.0, (end - t) / 8.0), 0.0, 1.0);
+        double end = IceDomainSequence.SLASH_CLICK + 16.0;
+        return Mth.clamp(Math.min(t / 3.0, (end - t) / 12.0), 0.0, 1.0);
     }
 
     private static AtomicCinematic.Pose slashCamera(float delta, Vec3 vanilla, float vanillaYaw, float vanillaPitch) {
@@ -958,9 +960,20 @@ public final class IceDomainCinematic {
         // (r69: the dive comes down from the sky behind the caster, so a camera behind them sat inside the giant body) well out to the
         // side and back: the dragon is seen side-on, plunging the whole height of the frame onto the target
         Vec3 base = o.subtract(aim.scale((5.0 + 0.05 * dist) * reach)).add(side.scale((12.0 + 0.3 * dist) * reach)).add(0, 3.0 + 0.04 * dist, 0);
+        // (r118 review: no hold on the formed spear, a flat side-on fall) a slow push in on the sigil while it forms and holds, then the
+        // camera sinks low and swings to a three-quarter view as the spear falls past it
+        double form = IceDomainSequence.DIVE_FORM;
+        Vec3 formEnd = base.add(aim.scale(1.5)).add(0, 0.6, 0);
+        if (t < form) {
+            double u = t / form;
+            Vec3 pos = base.lerp(formEnd, u * (0.6 + 0.4 * u));
+            Vec3 head = from, low = target.lerp(o, 0.3).add(0, 2.0, 0);
+            return lookAt(pos, head.scale(0.65).add(low.scale(0.35)));
+        }
+        Vec3 fallEnd = formEnd.add(aim.scale(3.0 + 0.06 * dist)).subtract(side.scale(3.0 * reach)).add(0, -2.6, 0);
         if (t < hit) {
-            double u = t / hit, s = IceDomainDraw.diveS(t);
-            Vec3 pos = base.add(aim.scale(1.5 * u)).add(0, -0.4 * u, 0);
+            double u = (t - form) / (hit - form), s = IceDomainDraw.diveS(t);
+            Vec3 pos = formEnd.lerp(fallEnd, u * u * (3.0 - 2.0 * u) * 0.85 + 0.15 * u);
             // (owner, 2026-12-07: the meteor in place of the long dragon, whose body always crossed the frame) the camera looks up toward
             // the meteor falling out of the storm and follows it down onto the target
             Vec3 head = from.add(target.subtract(from).scale(Math.min(1.0, s))), low = target.lerp(o, 0.3).add(0, 2.0, 0);
@@ -968,14 +981,15 @@ public final class IceDomainCinematic {
             return lookAt(pos, head.scale(1.0 - m).add(low.scale(m)));
         }
         double k = t - hit, e = 1.0 - Math.exp(-k / 4.0);
-        Vec3 pos = base.add(aim.scale(1.5)).add(0, -0.4, 0).subtract(aim.scale((6.0 * e + 0.08 * k) * reach)).add(0, 4.0 * e + 0.05 * k, 0);
+        // (r118 review: the shot ended standing still) thrown back and up, and still travelling when it hands back to the player
+        Vec3 pos = fallEnd.subtract(aim.scale((6.0 * e + 0.25 * k) * reach)).add(0, 4.0 * e + 0.15 * k, 0);
         return lookAt(pos, target.add(0, 1.5 + 2.0 * e, 0));
     }
 
     /** How much of the dive shot shows {@code t} ticks in: in over 4 ticks, held, back to the player's view over the last 8. */
     static double diveShotWeight(double t) {
         double end = IceDomainSequence.DIVE_HIT + 26.0;
-        return Mth.clamp(Math.min(t / 4.0, (end - t) / 8.0), 0.0, 1.0);
+        return Mth.clamp(Math.min(t / 4.0, (end - t) / 12.0), 0.0, 1.0);
     }
 
     private static AtomicCinematic.Pose diveCamera(float delta, Vec3 vanilla, float vanillaYaw, float vanillaPitch) {
@@ -1041,13 +1055,11 @@ public final class IceDomainCinematic {
                 // (owner, 2026-12-06: the dive felt weak) two frames on the strike, and again as it drives in to its full depth
                 double k = d - IceDomainDraw.PIERCE_TICKS;
                 if (k >= 0) {
-                    if (k < 1) return new double[]{11, 0};   // (after r117) the clean flat black-and-white, not the inked outlines
-                    if (k < 2) return new double[]{12, 0};
+                    if (k < 2) return new double[]{11, 0};   // (r118 review: the alternation strobed) the drive-in held white for two frames
                     double w = 0.5 * Math.exp(-(k - 2) / 3.0);
                     return w < 0.01 ? null : new double[]{0, w};
                 }
-                if (d < 1) return new double[]{12, 0};
-                if (d < 2) return new double[]{11, 0};
+                if (d < 2) return new double[]{12, 0};   // the strike held black for two
                 return new double[]{0, 0.6 * Math.exp(-(d - 2) / 2.0)};
             }
             // The slash's impact frame as the sword swings through: black on white for a tick, then white burning off.
@@ -1058,12 +1070,12 @@ public final class IceDomainCinematic {
             // black, the reverse, red again; on the click, as the rift slams shut, five, the red ones first
             double k = d - (IceDomainSequence.SLASH_CLICK - IceDomainSequence.SLASH_CUT);
             if (k >= 0) {
-                double[] seq = {9, 2, 10, 1, 9};
+                double[] seq = {9, 9, 9, 11};   // (r118 review: one style held, not a strobe of four) the red held, then one white cut
                 if (k < seq.length) return new double[]{seq[(int) k], 0};
                 double w = 0.5 * Math.exp(-(k - seq.length) / 3.0);
                 return w < 0.01 ? null : new double[]{0, w};
             }
-            double[] seq = {2, 9, 1, 10};
+            double[] seq = {9, 9, 12};
             if (d < seq.length) return new double[]{seq[(int) d], 0};
             double w = 0.55 * Math.exp(-(d - seq.length) / 3.0);
             return w < 0.01 ? null : new double[]{0, w};

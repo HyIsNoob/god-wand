@@ -416,6 +416,20 @@ public final class IceDomainRenderer {
         return out;
     }
 
+    /** 0..1: how far the world is sunk under a falling spear or a running slash (in fast, out slow). */
+    static double moveDim(double now) {
+        double d = 0.0;
+        for (var v : IceDomainCinematic.dives()) {
+            double t = now - v.startedAt();
+            d = Math.max(d, IceDomainDraw.smooth(t / 10.0) * (1.0 - IceDomainDraw.smooth((t - IceDomainSequence.DIVE_HIT - 20.0) / 30.0)));
+        }
+        for (var s : IceDomainCinematic.slashes()) {
+            double t = now - s.startedAt();
+            d = Math.max(d, IceDomainDraw.smooth(t / 8.0) * (1.0 - IceDomainDraw.smooth((t - IceDomainSequence.SLASH_CLICK - 14.0) / 40.0)));
+        }
+        return d;
+    }
+
     private static void planBloom(PoseStack pose, Camera camera, List<IceDomainCinematic.CastState> casts, double now, float partial) {
         IceDomainCinematic.CastState nearest = null;
         double bestDist = Double.MAX_VALUE;
@@ -474,7 +488,11 @@ public final class IceDomainRenderer {
             hush = 0.5 * hush + 0.5 * fl;   // 0..0.5 the dark coming in, 0.5..1 the point's stroke and burst (see the ink pass)
         }
         // Grade > 1 selects the ice grade in the ink pass (deep navy shadows, saturated azure, cyan-white light, more contrast).
-        GatePostFx.grade = night > 0.01 ? (float) (1.0 + 0.85 * night + 2.0 * Math.round(hush * 64.0)) : 0f;   // + the closing-in, see the ink pass
+        // (r118 review: every value the same light cyan) while a spear falls or a slash runs the world sinks so only the move's core is white:
+        // a grade of 1 + dim rides in the grade's 0..2 slot (the ink pass reads above 1 as the full grade plus that much dim).
+        double dim = night > 0.5 ? moveDim(now) : 0.0;
+        double g = dim > 0.02 ? 1.0 + 0.99 * dim : 0.85 * night;
+        GatePostFx.grade = night > 0.01 ? (float) (1.0 + g + 2.0 * Math.round(hush * 64.0)) : 0f;   // + the closing-in, see the ink pass
         Vec3 rel = lightPos.subtract(camera.getPosition());
         Vector4f clip = new Vector4f((float) rel.x, (float) rel.y, (float) rel.z, 1f)
                 .mul(pose.last().pose()).mul(RenderSystem.getModelViewMatrix()).mul(RenderSystem.getProjectionMatrix());
