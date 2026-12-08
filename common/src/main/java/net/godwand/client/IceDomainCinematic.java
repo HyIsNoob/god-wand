@@ -515,13 +515,6 @@ public final class IceDomainCinematic {
     }
 
     /** Everyone {@link #lit} now. */
-    static java.util.Set<Integer> litIds() {
-        java.util.Set<Integer> out = new java.util.LinkedHashSet<>(CASTS.keySet());
-        for (Dive d : DIVES) out.add(d.casterId());
-        for (Slash s : SLASHES) out.add(s.casterId());
-        return out;
-    }
-
     /** Auras held without a domain, by caster (the moves without a domain, iceMovesWithoutDomain). */
     private static final java.util.Map<Integer, Cast> BARE = new java.util.HashMap<>();
 

@@ -2525,31 +2525,6 @@ final class IceDomainDraw {
         crystalLimb(hand.subtract(dir.scale(0.3)), hand.subtract(dir.scale(0.34)), 0.038, 0.03, 6, 99, al, CRYS_SKY, CRYS_PALE);
     }
 
-    /**
-     * (owner, 2026-12-08: "thêm kiểu con mắt sáng cho ngầu") the caster's eyes aglow while they cast: two cold points of light on the
-     * face, a short flare either side; not drawn from the caster's own eyes.
-     */
-    static void casterEyes(GateDraw.Ctx c, net.minecraft.world.entity.Entity e, float partial, double t) {
-        if (!c.glow()) return;
-        Vec3 fw = e.getViewVector(partial), up = new Vec3(0, 1, 0);
-        Vec3 side = fw.cross(up);
-        if (side.lengthSqr() < 1e-6) return;
-        side = side.normalize();
-        Vec3 hu = side.cross(fw).normalize();
-        // the head turns about the neck: the eyes sit a quarter block up the face, on its front, a pixel and a half either side
-        Vec3 neck = e.getPosition(partial).add(0, e.isCrouching() ? 1.2 : 1.5, 0);
-        Vec3 face = neck.add(hu.scale(0.22)).add(fw.scale(0.27));
-        if (face.distanceToSqr(c.eye) < 0.6 * 0.6) return;
-        double pulse = 0.85 + 0.15 * Math.sin(t * 0.35);
-        for (int s = -1; s <= 1; s += 2) {
-            Vec3 p = face.add(side.scale(0.094 * s));
-            GateDraw.halo(c, p, 0.22, 0.55 * pulse, ICE_CYAN);
-            GateDraw.sprite(c, p, 0.09, 0.95 * pulse, WHITE, GateAtlas.STAR, s);
-            Vec3[] fl = {p.add(side.scale(0.02 * s)), p.add(side.scale(0.16 * s)), p.add(side.scale(0.34 * s))};
-            lightLine(c, fl, new double[]{0.012, 0.008, 0.001}, ICE_CYAN, new double[]{0.8 * pulse, 0.5 * pulse, 0.0});
-        }
-    }
-
     /** The sheath: a slim crystal tube from {@code mouth} along {@code dir}, {@code len} long, a pale collar at the mouth, a white cap. */
     /** (owner, 2026-12-08) the katana and its sheath modelled in Blender (export/ice-katana): blade along +y from the guard, edge +z. */
     private static final IceMesh KATANA = IceMesh.load("katana.glb"), SAYA = IceMesh.load("sheath.glb");
@@ -3183,6 +3158,7 @@ final class IceDomainDraw {
                 }
                 riftTeeth(c, o, fw, right, since, ck, t);
                 riftLightSpill(c, o, fw, right, since, ck, t);
+                riftRays(c, o, fw, right, since, ck, t);
                 // 64 frozen-in-time multi-directional diamond-dust motes bursting out on the tear and hanging suspended
                 if (c.glow()) {
                     for (int i = 0; i < 64; i++) {
@@ -3440,6 +3416,76 @@ final class IceDomainDraw {
             } else if (c.glow()) {
                 mote(c, p, (0.45 + 0.75 * hash01(i, 1226)) * (1.0 - 0.35 * u), (1.0 - u) * 0.95,
                         kind == 0 ? RIFT_LIGHT : kind == 1 ? 0xF0B8E8 : WHITE, i, b);
+            }
+        }
+    }
+
+    /**
+     * (owner, 2026-12-08: "1 đường còn xung quanh thì đang tối ... thiếu hiệu ứng ánh sáng kiểu ray tia dày với particle phóng ra từ cái vết
+     * nứt") thick shafts of light fanning up and down out of the open rift, soft at both sides and fading to their tips, each flickering on
+     * its own; sparks streaming out of it with trails, one in eight a big one; a wash of light along it so the dark round it is lit.
+     * They come as the light floods in, flare on the burst and die with it.
+     */
+    private static void riftRays(GateDraw.Ctx c, Vec3 o, Vec3 fw, Vec3 right, double since, double ck, double t) {
+        if (!c.glow()) return;
+        double life = smooth((since - 0.3) / 1.6) * (1.0 - smooth((ck + 0.6) / 1.0));
+        double burst = ck > BURST_AT ? Math.exp(-(ck - BURST_AT) / 2.0) * smooth((ck - BURST_AT) / 0.4) : 0.0;
+        double on = Math.max(life, burst);
+        if (on < 0.01) return;
+        Vec3 up = new Vec3(0, 1, 0);
+        // the wash: wide soft light along the whole rift, lifting the dark round it
+        for (int k = 0; k <= 8; k++) {
+            double f = 0.06 + 0.88 * k / 8.0, h = riftLit(f, since);
+            double a = on * (0.08 + 0.12 * h) * (1.0 + 1.5 * burst);
+            Vec3 m = riftMid(o, fw, right, f, RIFT_R - 0.8);
+            GateDraw.halo(c, m, 14.0 + 4.0 * h, a, k % 2 == 0 ? ICE_CYAN : RIFT_LIGHT);
+        }
+        // the shafts
+        for (int i = 0; i < 26; i++) {
+            double f = 0.06 + 0.88 * hash01(i, 1401);
+            // (r135: gated on how wide the rift stood they never showed) they come with the light flooding in
+            double h = Math.max(riftLit(f, since), burst);
+            if (h < 0.05) continue;
+            double side = hash01(i, 1402) < 0.62 ? 1.0 : -1.0;
+            Vec3 along = riftAlong(o, fw, right, f, RIFT_R - 0.7);
+            Vec3 base = riftMid(o, fw, right, f, RIFT_R - 0.7).add(0, side * 0.6 * h, 0);
+            Vec3 in = new Vec3(o.x - base.x, 0, o.z - base.z).normalize();
+            double sway = 0.12 * Math.sin(t * 0.05 + i * 2.3);
+            Vec3 dir = up.scale(side).add(along.scale((hash01(i, 1403) - 0.5) * 1.1 + sway)).add(in.scale(0.25 + 0.35 * hash01(i, 1404))).normalize();
+            double len = (9.0 + 17.0 * hash01(i, 1405)) * (0.6 + 0.4 * h) * (1.0 + 0.5 * burst);
+            double wb = 0.5 + 1.1 * hash01(i, 1406), wt = wb * (1.8 + 1.2 * hash01(i, 1407));
+            double flick = 0.55 + 0.45 * Math.sin(t * (0.21 + 0.17 * hash01(i, 1408)) + i * 1.7);
+            double a = on * flick * h * (i % 6 == 0 ? 1.4 : 1.0);
+            Vec3[] sp = {base, base.add(dir.scale(len * 0.35)), base.add(dir.scale(len))};
+            int col = i % 3 == 0 ? RIFT_LIGHT : ICE_CYAN;
+            lightLine(c, sp, new double[]{wb, (wb + wt) * 0.5, wt}, col, new double[]{0.42 * a, 0.24 * a, 0.0});
+            lightLine(c, sp, new double[]{0.12 * wb, 0.08 * wb, 0.03}, WHITE, new double[]{0.7 * a, 0.3 * a, 0.0});
+        }
+        // the sparks: each on its own loop, flung out of the rift along a slight arc, trailing light
+        for (int i = 0; i < 110; i++) {
+            double f = 0.04 + 0.92 * hash01(i, 1421);
+            double h = Math.max(riftLit(f, since), burst);
+            if (h < 0.1) continue;
+            boolean hero = i % 8 == 0;
+            double period = hero ? 14.0 : 7.0 + 6.0 * hash01(i, 1422);
+            double u = ((since + hash01(i, 1423) * period) / period) % 1.0;
+            double side = hash01(i, 1424) < 0.6 ? 1.0 : -1.0;
+            Vec3 along = riftAlong(o, fw, right, f, RIFT_R - 0.9);
+            Vec3 base = riftMid(o, fw, right, f, RIFT_R - 0.9).add(0, side * 0.4 * h, 0);
+            Vec3 in = new Vec3(o.x - base.x, 0, o.z - base.z).normalize();
+            Vec3 dir = new Vec3(0, side * (0.5 + 0.8 * hash01(i, 1425)), 0).add(along.scale((hash01(i, 1426) - 0.5) * 1.6)).add(in.scale(0.3 + 0.9 * hash01(i, 1427))).normalize();
+            double reach = (hero ? 16.0 : 6.0 + 10.0 * hash01(i, 1428)) * (1.0 + 0.6 * burst);
+            double d = reach * easeOut(u), dPrev = reach * easeOut(Math.max(0.0, u - 0.07));
+            Vec3 fall = new Vec3(0, -1.2 * u * u, 0);
+            Vec3 p = base.add(dir.scale(d)).add(fall), q = base.add(dir.scale(dPrev)).add(0, -1.2 * Math.max(0.0, u - 0.07) * Math.max(0.0, u - 0.07), 0);
+            double a = on * Math.pow(1.0 - u, 1.5) * smooth(u / 0.08) * (hero ? 1.0 : 0.8);
+            if (a < 0.02) continue;
+            int col = i % 3 == 0 ? 0xE2B8FF : i % 3 == 1 ? 0x9FF0FF : WHITE;
+            double w = hero ? 0.09 : 0.035 + 0.03 * hash01(i, 1429);
+            lightLine(c, new Vec3[]{q, q.lerp(p, 0.6), p}, new double[]{0.0, w * 0.7, w}, col, new double[]{0.0, 0.6 * a, a});
+            if (hero) {
+                GateDraw.sprite(c, p, 0.6, 0.9 * a, WHITE, GateAtlas.STAR, i + t * 0.05);
+                GateDraw.halo(c, p, 1.4, 0.35 * a, ICE_CYAN);
             }
         }
     }

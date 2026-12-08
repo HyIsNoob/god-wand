@@ -146,7 +146,6 @@ public final class IceDomainRenderer {
             for (var dive : IceDomainCinematic.dives()) IceDomainDraw.emitDive(ctx, dive, now - dive.startedAt(), ground);
             for (var sl : IceDomainCinematic.slashes()) IceDomainDraw.emitSlash(ctx, sl, now - sl.startedAt(), ground);
             bareAuras(ctx, level, partial, now, ground);
-            for (int id : IceDomainCinematic.litIds()) { Entity le = level.getEntity(id); if (le != null) IceDomainDraw.casterEyes(ctx, le, partial, now); }
             rec.quads[rec.cur] = ctx.quads;
             totalQuads = rec.quads[0] + rec.quads[1];
         } else {
@@ -196,7 +195,6 @@ public final class IceDomainRenderer {
                 double[] aura = IceDomainCinematic.aura(c.casterId(), now);
                 if (aura != null && casterPos != null) IceDomainDraw.emitFrostAura(ctx, casterPos, aura[0], aura[1], ground);
                 if (i == 0) bareAuras(ctx, level, partial, now, ground);
-                if (i == 0) for (int id : IceDomainCinematic.litIds()) { Entity le = level.getEntity(id); if (le != null) IceDomainDraw.casterEyes(ctx, le, partial, now); }
                 totalQuads += rec.quads[0] + rec.quads[1];
             }
         }
