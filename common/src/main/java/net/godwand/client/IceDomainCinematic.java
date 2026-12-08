@@ -1075,7 +1075,7 @@ public final class IceDomainCinematic {
             if (k >= 0) {
                 double[] seq = {9, 9, 9, 11};   // (r118 review: one style held, not a strobe of four) the red held, then one white cut
                 if (k < seq.length) return new double[]{seq[(int) k], 0};
-                double w = 0.5 * Math.exp(-(k - seq.length) / 3.0);
+                double w = 0.25 * Math.exp(-(k - seq.length) / 3.0);   // (r121 review: a white-out after the click) the world shows through
                 return w < 0.01 ? null : new double[]{0, w};
             }
             double[] seq = {9, 9, 9};   // (r119 review: the black frame on the cut was busy) the red held through

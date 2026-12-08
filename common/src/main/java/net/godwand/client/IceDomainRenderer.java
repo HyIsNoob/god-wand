@@ -386,6 +386,10 @@ public final class IceDomainRenderer {
                 // (r120 review: the lifted chunks read as black missing-texture cubes under the domain's night) lit full, as ice catching the aura
                 int light = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
                 blocks.renderSingleBlock(state, pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+                // (r121 review: bare stone, nothing of the move on it) a crust of clear ice round each chunk
+                pose.translate(-0.06, -0.06, -0.06);
+                pose.scale(1.12f, 1.12f, 1.12f);
+                blocks.renderSingleBlock(net.minecraft.world.level.block.Blocks.ICE.defaultBlockState(), pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
                 pose.popPose();
                 any = true;
             }
