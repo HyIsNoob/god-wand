@@ -2633,12 +2633,18 @@ final class IceDomainDraw {
                 GateDraw.sprite(c, p, 0.18, Math.sin(Math.PI * gone) * 0.9, i % 3 == 0 ? CRYS_PALE : WHITE, GateAtlas.STAR, i);
             }
         }
+        // (r126 review: the wait did not build) a glint running down the blade, tip to hilt, as it slides home
+        double gl = (t - (click - 8.0)) / 8.0;
+        if (c.glow() && gl > 0 && gl < 1) {
+            Vec3 gp = hand.add(dir.scale(len * (1.0 - gl)));
+            GateDraw.sprite(c, gp, 0.55, 0.95 * Math.sin(Math.PI * gl), WHITE, GateAtlas.STAR, t);
+            GateDraw.halo(c, gp, 1.3, 0.4 * Math.sin(Math.PI * gl), ICE_CYAN);
+        }
         if (since < 0) { c.nearMin = nearMin; c.nearMax = nearMax; return; }
         double open = smooth((since + 1.2) / (IceDomainSequence.SLASH_SWEEP + 1.0)), thEnd = arc - 2.0 * arc * open;
         double y0 = o.y + 1.2;   // the band rises a little as it runs out (y0 + 0.08 R), clear over the ice it raises
         // 3. The burst as it swings through: a white flash and ice thrown up from the ground round the caster.
-        if (c.glow() && since < 2) GateDraw.halo(c, o.add(fw.scale(2.0)).add(0, 1.2, 0), 11.0, 0.5 * (1.0 - since / 2.0), SPEAR_AQUA);
-        double tear = t - click - RIFT_TEAR;   // the world tearing open along the line
+        double tear = t - cut - RIFT_TEAR;   // the world tearing open along the line
         if (FX != null && c.body() && tear >= 0 && tear < 26) {
             for (int i = 0; i < 26; i++) {
                 double a = (hash01(i, 651) - 0.5) * 2.0 * arc * 1.2, r0 = 1.2 + 3.0 * hash01(i, 652);
@@ -2677,7 +2683,7 @@ final class IceDomainDraw {
         // band as it passes, leaning along the sweep, a burst of cold breath at each foot; near the end they break into glitter.
         List<IceDomainSequence.Spike> sheets = IceDomainSequence.slashSheets(o.x, o.z, fw.x, fw.z);
         // (r121 review: the field stood still after the hand-back) they break soon after the click, not a minute later
-        double shatter = smooth((t - (IceDomainSequence.SLASH_CLICK + 24)) / 22.0);
+        double shatter = smooth((t - (IceDomainSequence.SLASH_CLICK + RIFT_BURST)) / 22.0);   // they break as the rift goes
         for (int i = 0; i < sheets.size(); i++) {
             var p = sheets.get(i);
             double up = tear - 2.0 - 6.0 * slashAt(p.dist());
@@ -2745,7 +2751,7 @@ final class IceDomainDraw {
         // across the whole arc in a single tick, hanging a beat, then the world tears along it
         if (c.glow() && since >= -0.5 && tear < 1.5) {
             // (iai) burning white as it is drawn, then a hairline hanging in the air, trembling, through the sheathing
-            double drawn = clamp01((since + 0.5) / 0.6), fade = (0.3 + 0.7 * Math.exp(-Math.max(0.0, since - 1.0) / 1.5) + 0.06 * Math.sin(t * 2.3)) * (1.0 - smooth(tear / 1.5));
+            double drawn = clamp01((since + 0.5) / 0.6), fade = (0.3 + 0.7 * Math.exp(-Math.max(0.0, since - 1.0) / 1.5) + 0.06 * Math.sin(t * 2.3) + 0.6 * smooth((t - click + 10.0) / 10.0)) * (1.0 - smooth(tear / 1.5));   // brightening toward the click
             int n = 48;
             Vec3[] p = new Vec3[n + 1];
             double[] cw = new double[n + 1], ca = new double[n + 1], gw = new double[n + 1], ga = new double[n + 1];
@@ -2762,7 +2768,7 @@ final class IceDomainDraw {
         }
         // 6. (owner, 2026-12-07 brief: "dải ruy-băng ánh sáng đỏ liền mạch") the one warm colour of the domain: two unbroken ribbons of
         // crimson light swept across the view under the rift, following its slant, thick and thin as they wave, pointed at both ends.
-        double rib = smooth((tear - 2.0) / 6.0) * (1.0 - smooth((t - IceDomainSequence.SLASH_END + 35) / 35.0));
+        double rib = smooth((tear - 2.0) / 6.0) * (1.0 - smooth((t - IceDomainSequence.SLASH_CLICK - RIFT_BURST) / 8.0)) * (1.0 - smooth((t - IceDomainSequence.SLASH_END + 35) / 35.0));
         if (rib > 0.01) {
             for (int r = 0; r < 2; r++) {
                 int n = 56;
@@ -2775,7 +2781,7 @@ final class IceDomainDraw {
                     double v = (double) k / n, f = 0.08 + 0.84 * v;
                     double env = Math.pow(Math.sin(Math.PI * Math.pow(v, 0.62)), 1.3) * (1.0 - 0.35 * v);
                     // (owner brief, r108: "kéo dải đỏ nhập vào quỹ đạo chém") weaving up and down through the cut, crossing it
-                    double sway = (0.8 * riftHalf(f, tear, ck - RIFT_SHIFT, t) + 1.2 + 0.8 * r) * Math.sin(f * 5.0 + ph + r * 2.6);
+                    double sway = (0.8 * riftHalf(f, tear, ck - RIFT_SHIFT, t) + 1.2 + 0.8 * r) * (1.0 + 0.25 * Math.max(0.0, tear - 6.0)) * Math.sin(f * 5.0 + ph + r * 2.6);
                     p[k] = riftMid(o, fw, right, f, RIFT_R - 3.0 - 1.5 * r).add(0, sway, 0);
                     hw[k] = (1.1 + 0.35 * Math.sin(f * 7.0 + ph * 1.7)) * env * (r == 0 ? 1.0 : 0.6) + 0.005;   // (r120 review: thin at 30 blocks) a broad brush
                     al[k] = 0.95 * rib;
@@ -2830,12 +2836,12 @@ final class IceDomainDraw {
             }
         }
         // the slit's light where the cut has passed through standing ground
-        if (ck < RIFT_TEAR) return;
+        if (since < RIFT_TEAR) return;
         double fade = 1.0 - smooth((ck - 25.0) / 20.0);
         for (double r = 4.0; r < front; r += 2.0) {
-            double passed = ck - RIFT_TEAR - 6.0 * slashAt(r);
+            double passed = since - RIFT_TEAR - 6.0 * slashAt(r);
             double heat = Math.exp(-Math.max(0.0, passed) / 5.0);
-            double flare = Math.exp(-Math.abs(ck - RIFT_TEAR - 3.0 * r / L) / 2.5);
+            double flare = ck < 0 ? 0.0 : Math.exp(-Math.abs(ck - RIFT_BURST - 3.0 * r / L) / 2.5);
             double a = Math.max(0.35, heat) * fade + 0.8 * flare;
             if (a < 0.02) continue;
             int color = heat + flare > 0.5 ? WHITE : ICE_CYAN;
@@ -2858,7 +2864,7 @@ final class IceDomainDraw {
      *  the height of its middle over the cut's line at the wide end and at the point, and its half-height at the wide end. */
     // (owner, r107: "sao vết chéo vậy, rút kiếm ngang mà") the draw is level, so the cut is level: no slant, only the sweeping bow
     static final double RIFT_TILT = 0.0, RIFT_BOW = 5.0;   // (owner, 2026-12-08: the arc stood apart from the cut) flatter, lower
-    static final double RIFT_R = 30.0, RIFT_FROM = Math.toRadians(105), RIFT_TO = Math.toRadians(-105), RIFT_UP0 = 7.0, RIFT_UP1 = 6.0, RIFT_H = 8.0;   // (owner, r110: the lips stood far out round too little light) close round the line
+    static final double RIFT_R = 30.0, RIFT_FROM = Math.toRadians(105), RIFT_TO = Math.toRadians(-105), RIFT_UP0 = 7.0, RIFT_UP1 = 6.0, RIFT_H = 5.0;   // (r126 review: a white band over a third of the view)   // (owner, r110: the lips stood far out round too little light) close round the line
     // (r90, owner: "thấy được cái đầu với cái đuôi" - both ends now well off the view; r91: set high to clear the ice blades, its ink bloomed
     // off the top of the view - back across the middle of it, the blades in front standing as its lower lip of ice, as in the ref)
     /** The light inside the rift: a pale lilac, streaked with white. */
@@ -2866,10 +2872,10 @@ final class IceDomainDraw {
     /** The rift's lips and teeth: ink, a shade lighter on some teeth. */
     static final int RIFT_INK = 0x0F1830, RIFT_INK_LIT = 0x1D2C4E;
     /** How long before the click the sheathing starts drawing the rift closed, and when after it the rift bursts (the impact frames between). */
-    static final double CLOSE_TICKS = 1.5, BURST_AT = 1.5;
-    /** (owner, 2026-12-08: iai) the rift's clock: it tears open RIFT_TEAR ticks after the click (the impact frames between), and its old
-     *  click (the snap shut, then the burst BURST_AT later) falls RIFT_SHIFT ticks after the real one. */
-    static final double RIFT_TEAR = 3.0, RIFT_SHIFT = 14.5, RIFT_BURST = RIFT_SHIFT + BURST_AT;
+    static final double CLOSE_TICKS = 1.5, BURST_AT = 1.5;   // (r126 review) shut from the tips in over four ticks, then the burst
+    /** (owner, 2026-12-08) the rift's clock: it is swept open RIFT_TEAR ticks after the cut (its impact frames between), held through the
+     *  sheathing, and on the click snapped shut under the impact frames (RIFT_SHIFT) and burst away (RIFT_BURST after the click). */
+    static final double RIFT_TEAR = 3.0, RIFT_SHIFT = 1.5, RIFT_BURST = RIFT_SHIFT + BURST_AT;
     /** The cuts after the click (owner, 2026-12-06: plain white cuts slashed back and forth, no opening): how many, and when each is drawn
      *  (ticks after SLASH_CLICK; IceDomainCinematic jolts the camera then). The last is the big one. */
     static final int AFTER_CUTS = 12;
@@ -2888,8 +2894,8 @@ final class IceDomainDraw {
     private static void slashRift(GateDraw.Ctx c, Vec3 o, Vec3 fw, Vec3 right, double t) {
         double click = t - IceDomainSequence.SLASH_CLICK;
         for (int i = 0; i < AFTER_CUTS; i++) afterCut(c, o, fw, right, click - afterCutStart(i), i);
-        // (iai) the rift's own clock: since = from the tear, ck = from its snap shut
-        double since = click - RIFT_TEAR, ck = click - RIFT_SHIFT;
+        // the rift's own clock: since = from the tear after the cut, ck = from its snap shut on the click
+        double since = t - IceDomainSequence.SLASH_CUT - RIFT_TEAR, ck = click - RIFT_SHIFT;
         if (since < 0) return;
         if (ck < 24) {   // through the burst
             int n = 64;
@@ -3005,7 +3011,8 @@ final class IceDomainDraw {
             // 1. the cut: a white line drawn across the view in a blink, burning a while, then lost in the glare
             double line = 1.0 - smooth((since - 3.0) / 6.0);
             if (c.glow() && line > 0.01) {
-                int m = n;
+                // (r126 review: the tear popped full width) lit from the middle out as it tears
+                int m = (int) Math.ceil(n * clamp01(since / 2.5));   // swept along with the opening
                 if (m >= 2) {
                     Vec3[] lp = new Vec3[m + 1];
                     System.arraycopy(mid, 0, lp, 0, m + 1);
@@ -3059,8 +3066,8 @@ final class IceDomainDraw {
         // (owner brief, r108: "bỏ co giãn phập phồng", "instant snap & decay") open to its widest at once, then only narrowing to a hairline
         // (owner, r109: "nó khép lại ngay không đẹp lắm"; restore tag ice-rift-r109) it no longer narrows: it holds open, settling a
         // little, until the sword going home draws it shut
-        // (owner, 2026-12-08: iai) torn from the middle out on the click, overshooting and settling back
-        double uo = clamp01((since - 1.4 * Math.abs(2.0 * f - 1.0)) / 1.8), bk = uo - 1.0;
+        // (owner, 2026-12-08: "tạt ngang mở cái vết chém") swept open sideways along the line, overshooting and settling back
+        double uo = clamp01((since - 2.5 * f) / 1.6), bk = uo - 1.0;
         double open = (1.0 + 2.70158 * bk * bk * bk + 1.70158 * bk * bk) * (0.88 + 0.12 * Math.exp(-Math.max(0.0, since - 1.5) / 4.0));
         // (owner, 2026-12-06: "thu kiếm + nổ"; r93: it shut under the impact frames, unseen) the sword sliding home draws it closed: the
         // ends first, slowly, then faster and faster until it is shut on the click
@@ -3205,7 +3212,7 @@ final class IceDomainDraw {
                 edge[k] = riftMid(o, fw, right, f, RIFT_R - 0.05).add(0, s * h, 0);
                 bw[k] = (upper ? 2.6 : 1.9) * Math.pow(Math.sin(Math.PI * f), 0.8) * smooth(h / 2.0);   // (r121 review: no dark against the white) a broader smooth rim
                 ew[k] = (0.05 + 0.07 * Math.sin(Math.PI * f)) * smooth(h / 1.0);
-                ea[k] = 0.9 * smooth(h / 1.5);
+                ea[k] = 0.35 * smooth(h / 1.5) * Math.pow(Math.sin(Math.PI * f), 1.5);   // (r126 review: read as two more lines)
             }
             if (c.body())
                 for (int k = 0; k < n; k++) {

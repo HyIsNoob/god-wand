@@ -716,8 +716,8 @@ public final class IceDomainCinematic {
                 if (sl == slashMine) GodWandCinematicEngine.setFovPunch(0.84f, 4);   // (after r117) a punch in on the click, eased back
                 ImpactDebrisRenderer.groundWave(sl.origin(), 30, 0xFFFFFF);
             }
-            // (iai) the world tearing open along the line after the impact frames: the big blow
-            if (t == IceDomainSequence.SLASH_CLICK + Math.round(IceDomainDraw.RIFT_TEAR)) {
+            // (owner, 2026-12-08) the world torn open along the line after the cut's impact frames: the big blow
+            if (t == IceDomainSequence.SLASH_CUT + Math.round(IceDomainDraw.RIFT_TEAR)) {
                 if (away < 170) GodWandCinematicEngine.addTrauma((float) (1.0 - away / 170.0), 20);
                 if (sl == slashMine) GodWandCinematicEngine.setFovPunch(0.86f, 3);
                 ImpactDebrisRenderer.groundWave(sl.origin(), 26, 0xE8F4FF);
@@ -735,7 +735,7 @@ public final class IceDomainCinematic {
             // ring running out to its far edge, stones flung up all along it
             for (int ring = 0; ring < SLASH_FAR.length; ring++) {
                 double R = SLASH_FAR[ring];
-                if (t != IceDomainSequence.SLASH_CLICK + Math.round(IceDomainDraw.RIFT_TEAR) + 1 + Math.round(3.0 * R / IceDomainSequence.SLASH_LENGTH * 4.0)) continue;
+                if (t != IceDomainSequence.SLASH_CLICK + Math.round(IceDomainDraw.RIFT_BURST) + 1 + Math.round(3.0 * R / IceDomainSequence.SLASH_LENGTH * 4.0)) continue;
                 int n = 3 + 2 * ring;
                 for (int i = 0; i < n; i++) {
                     double th = IceDomainSequence.SLASH_ARC * (2.0 * (i + 0.5) / n - 1.0);
@@ -906,34 +906,26 @@ public final class IceDomainCinematic {
             Vec3 pos = o.add(fw.scale((2.0 - 0.5 * u) * reach)).add(side.scale(0.35 * reach)).add(0, 0.7 + 0.1 * u, 0);
             return lookAt(pos, o.add(fw.scale(0.3)).add(0, 1.3 + 0.1 * u, 0));
         }
-        double ck = IceDomainSequence.SLASH_CLICK, hang = cut + 6.0;
-        if (t >= ck) {
-            // (owner, 2026-12-08: iai) the click: thrown back and up behind the caster as the world tears open along the line, the rift
-            // across the frame over them, pulling away faster and faster into the hand-back
-            double v = t - ck, pull = 0.25 * v + 0.006 * v * v;
-            Vec3 pos = o.subtract(fw.scale((5.5 + pull) * reach)).add(side.scale((1.6 + 0.04 * v) * reach)).add(0, 2.0 + 0.12 * pull, 0);
-            return lookAt(pos, o.add(fw.scale(26.0)).add(0, 5.5 + 0.03 * v, 0));
-        }
-        if (t >= hang) {
-            // (iai) the hang: close on the hip as the blade slides home, from the front and the sheath's side, creeping in
-            double u = (t - hang) / (ck - hang), e = u * (0.7 + 0.3 * u);
-            Vec3 pos = o.add(fw.scale((1.5 - 0.35 * e) * reach)).subtract(side.scale((1.0 - 0.2 * e) * reach)).add(0, 1.05 - 0.1 * e, 0);
-            return lookAt(pos, o.subtract(side.scale(0.25)).add(fw.scale(0.1)).add(0, 0.95, 0));
-        }
+        double ck = IceDomainSequence.SLASH_CLICK;
         // Thrown back on the swing, low behind the caster, a small figure at the foot of the frame with the cut running out across it,
         // easing into a drift that never stops.
-        double k = t - cut, e = 1.0 - Math.exp(-k / 4.0);
+        // (owner, 2026-12-08: "bắt đầu chậm chậm") it starts slow and gathers speed, no jump off the mark
+        double k = t - cut, ek = Mth.clamp(k / 16.0, 0.0, 1.0), e = ek * ek * (3.0 - 2.0 * ek);
+        k = k * ek;
         // (owner, 2026-12-06: the cut runs far now) pulled further back and up so it shows running out to the horizon
         // (owner, 2026-12-06: cut on the ground it was barely seen - a flat cut seen edge-on) thrown up and back so the arcs of the cut are
         // seen from above, running out over the land
         Vec3 pos = o.subtract(fw.scale((4.0 + 7.0 * e + 0.15 * k) * reach)).add(side.scale((1.2 + 0.8 * e) * reach))
                 .add(0, 1.6 + 7.5 * e + 0.08 * k, 0);
-        return lookAt(pos, o.add(fw.scale(22.0 + 26.0 * e)).add(0, 2.0, 0));
+        // (owner, 2026-12-08) held on this shot through the sheathing and the click; then it flies home to the caster's eyes
+        double hc = Mth.clamp((t - ck - 16.0) / 18.0, 0.0, 1.0), home = hc * hc * (3.0 - 2.0 * hc);
+        pos = pos.lerp(o.add(0, 1.62, 0), home);
+        return lookAt(pos, o.add(fw.scale(22.0 + 26.0 * e)).add(0, 2.0, 0).lerp(o.add(fw.scale(20.0)).add(0, 1.62, 0), home));
     }
 
     /** How much of the slash shot shows {@code t} ticks in: in over 3 ticks, held, back to the player's view over the last 8. */
     static double slashShotWeight(double t) {
-        double end = IceDomainSequence.SLASH_CLICK + 36.0;   // (iai) through the burst and the cuts after it
+        double end = IceDomainSequence.SLASH_CLICK + 40.0;   // (iai) through the burst and the cuts after it
         return Mth.clamp(Math.min(t / 3.0, (end - t) / 12.0), 0.0, 1.0);
     }
 
@@ -1087,14 +1079,17 @@ public final class IceDomainCinematic {
             // black, the reverse, red again; on the click, as the rift slams shut, five, the red ones first
             double k = d - (IceDomainSequence.SLASH_CLICK - IceDomainSequence.SLASH_CUT);
             if (k >= 0) {
-                double[] seq = {9, 9, 9, 11};   // (r118 review: one style held, not a strobe of four) the red held, then one white cut
-                if (k < seq.length) return new double[]{seq[(int) k], 0};
-                double w = 0.25 * Math.exp(-(k - seq.length) / 3.0);   // (r121 review: a white-out after the click) the world shows through
+                // (r126 review) the freeze under red twice, then one clean white frame, no edge-noise frame
+                if (k < 2) return new double[]{9, 0};
+                if (k < 3) return new double[]{0, 0.8};
+                double w = 0.25 * Math.exp(-(k - 3) / 3.0);   // (r121 review: a white-out after the click) the world shows through
                 return w < 0.01 ? null : new double[]{0, w};
             }
             // (owner, 2026-12-08: iai) the cut is one white frame and a flash, the red kept for the click
-            if (d < 1) return new double[]{11, 0};
-            double w = 0.35 * Math.exp(-(d - 1) / 2.0);
+            // (owner, 2026-12-08) the cut: a white frame, the red impact, then the rift opens
+            if (d < 1) return new double[]{0, 0.85};
+            if (d < 3) return new double[]{9, 0};
+            double w = 0.3 * Math.exp(-(d - 3) / 2.0);
             return w < 0.01 ? null : new double[]{0, w};
         }
         Cast c = localCastObj();
