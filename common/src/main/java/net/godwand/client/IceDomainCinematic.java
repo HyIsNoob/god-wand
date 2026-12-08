@@ -233,7 +233,7 @@ public final class IceDomainCinematic {
                 // (owner, 2026-12-06: too slow, too short) racing out just ahead of the front, low, looking across the lane and back at the
                 // frost coming, then panning on ahead as it overtakes and runs out to the edge
                 // (owner, 2026-12-06, again: "đi chậm hơn tí") a touch slower: it rides three quarters of the front's speed and pans less.
-                double R = g.s().radiusBlocks(), r = Math.min(0.75 * wave(g, t) + 12.0, R * 0.55) + 0.1 * (t - SHOT_STARTS[7]), phi = -0.6 + 1.0 * ease(u);
+                double R = g.s().radiusBlocks(), r = Math.min(0.75 * wave(g, t) + 12.0, R * 0.55) + 0.1 * (t - SHOT_STARTS[7]), phi = -0.9 + 1.9 * ease(u);   // (owner, 2026-12-08: "xoay nhanh hơn") turning nearly twice as far
                 Vec3 pos = g.a().add(d.scale(r)).add(side.scale(-6.0)).add(0, 5.0 + 3.0 * u, 0);
                 Vec3 view = side.scale(Math.cos(phi)).add(d.scale(Math.sin(phi)));
                 return lookAt(pos, pos.add(view.scale(30.0)).add(0, -7.0, 0));

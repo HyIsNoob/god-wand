@@ -521,7 +521,8 @@ final class IceDomainDraw {
             // The server grows the spike in real ice blocks (owner, 2026-12-04: in-game blocks, not a drawn crystal); drawn only where it has
             // none (terrain damage off).
             // (owner, 2026-12-04: a drawn crystal showed over a block spike up close) only with terrain damage off, when there are no blocks.
-            boolean drawn = !net.godwand.config.GodWandConfig.SERVER.terrain(net.godwand.config.GodWandConfig.SERVER.iceTerrainDamage);
+            // (owner, 2026-12-08) the server no longer grows them in blocks: always drawn
+            boolean drawn = true;
             if (drawn) crystalSpike(c.eye, foot.subtract(dir), dir, p.radius() + 0.2, (len + 1.0) * shoot, 80 + i % 8, i * 0.7);
             for (int k = 0; k < 2; k++) {
                 double u2 = clamp01((t - 1.5 - k) / 4.0), sh2 = 1.0 - Math.pow(1.0 - u2, 3);
@@ -2895,7 +2896,9 @@ final class IceDomainDraw {
             double along = Math.max(0.0, Math.min(ln, c.eye.subtract(b0).dot(d)));
             double nearB = smooth((Math.sqrt(c.eye.distanceToSqr(b0.add(d.scale(along)))) - p.radius() - 2.0) / 8.0);
             if (nearB > 0.01 && broke < 1.0) {
-                solidShard(c, b0, d, ln, (p.radius() + 0.15) * 0.62, nearB * (1.0 - broke), i);
+                // (owner, 2026-12-08: the spikes "đẹp" in the cutscene turned "đen ... như cái que" here) the same cut crystal as there
+                if (FX != null && c.body()) crystalSpike(c.eye, b0, d, (p.radius() + 0.15) * 0.62, ln * (1.0 - broke), 80 + i % 8, i * 0.7, 2.0, 8.0);
+                else solidShard(c, b0, d, ln, (p.radius() + 0.15) * 0.62, nearB * (1.0 - broke), i);
                 if (c.glow() && ln > 1.0) {
                     lightLine(c, new Vec3[]{b0.add(d.scale(ln * 0.3)), b0.add(d.scale(ln * 0.75)), b0.add(d.scale(ln))},
                             new double[]{0.03, 0.045, 0.012}, SPEAR_AQUA, new double[]{0.1 * nearB, 0.55 * nearB, 0.9 * nearB});
@@ -2911,7 +2914,9 @@ final class IceDomainDraw {
                     Vec3 at = foot.add(d.scale((p.length() + 1.0) * s0)).add(Math.cos(a) * sp * shatter, 3.0 * shatter - 9.0 * shatter * shatter, Math.sin(a) * sp * shatter);
                     Vec3 tum = new Vec3(Math.cos(a + shatter * 7.0), Math.sin(shatter * 5.0 + q), Math.sin(a + shatter * 7.0)).normalize();
                     double l = (p.length() + 1.0) * 0.3 * (1.0 - 0.5 * shatter);
-                    solidShard(c, at.subtract(tum.scale(l * 0.5)), tum, l, (p.radius() + 0.2) * 0.45, nearB * (1.0 - smooth((shatter - 0.6) / 0.4)), i * 3 + q);
+                    double keep = nearB * (1.0 - smooth((shatter - 0.6) / 0.4));
+                    if (FX != null && c.body() && keep > 0.05) crystalSpike(c.eye, at.subtract(tum.scale(l * 0.5)), tum, (p.radius() + 0.2) * 0.45, l * keep, 80 + (i * 3 + q) % 8, q);
+                    else solidShard(c, at.subtract(tum.scale(l * 0.5)), tum, l, (p.radius() + 0.2) * 0.45, keep, i * 3 + q);
                 }
             }
             if (shatter > 0.0 && shatter < 1.0 && c.glow()) {
@@ -3459,6 +3464,14 @@ final class IceDomainDraw {
             Vec3[] sp = {base, base.add(dir.scale(len * 0.4)), base.add(dir.scale(len))};
             lightLine(c, sp, new double[]{wb, (wb + wt) * 0.5, wt}, i % 4 == 0 ? LAV : PALE, new double[]{0.3 * a, 0.15 * a, 0.0});   // (r139: read thin from the wide shot) broader, fuller
             if (i % 3 == 0) lightLine(c, sp, new double[]{0.25 * wb, 0.2 * wb, 0.05}, WHITE, new double[]{0.4 * a, 0.14 * a, 0.0});
+            // (owner, 2026-12-08: "thiếu năng lượng ... tuôn trào ra từ vết nứt", the rift itself kept still) light pouring out along it:
+            // two pulses run out from the base to the tip, over and over
+            for (int q = 0; q < 2; q++) {
+                double pu = ((t * (0.09 + 0.05 * hash01(i, 1409)) + hash01(i * 2 + q, 1410)) % 1.0), p0 = Math.max(0.0, pu - 0.22);
+                Vec3 h0 = base.add(dir.scale(len * p0)), h1 = base.add(dir.scale(len * pu));
+                double w0 = wb + (wt - wb) * p0, w1 = wb + (wt - wb) * pu, pa = a * Math.pow(1.0 - pu, 1.2) * smooth(pu / 0.1);
+                lightLine(c, new Vec3[]{h0, h0.lerp(h1, 0.7), h1}, new double[]{0.3 * w0, 0.45 * w1, 0.2 * w1}, q == 0 ? WHITE : PALE, new double[]{0.0, 0.42 * pa, 0.0});
+            }
         }
         // 3. snow thick in the air through the light: fine flakes drifting down and out, one in nine a big soft out-of-focus one
         for (int i = 0; i < 240; i++) {
@@ -3466,8 +3479,12 @@ final class IceDomainDraw {
             double h = Math.max(riftLit(f, since), burst);
             if (h < 0.05) continue;
             boolean bokeh = i % 9 == 0;
-            double fall = 0.04 + 0.08 * hash01(i, 1442), range = 22.0;
-            double y = ((hash01(i, 1443) * range - t * fall) % range + range) % range - range * 0.5;   // -11..11 round the line, drifting down
+            double fall = 0.04 + 0.08 * hash01(i, 1442), range = 22.0, y;
+            if (i % 3 != 0) {
+                // poured out of the rift, up or down, fast at the lips and slowing as it spreads
+                double uo = ((since * (0.05 + 0.05 * hash01(i, 1447)) + hash01(i, 1443)) % 1.0);
+                y = (hash01(i, 1448) < 0.55 ? 1.0 : -1.0) * (range * 0.5 - 0.01) * easeOut(uo);
+            } else y = ((hash01(i, 1443) * range - t * fall) % range + range) % range - range * 0.5;   // the rest drifting down
             double edge = smooth((range * 0.5 - Math.abs(y)) / 3.0);
             Vec3 m = riftMid(o, fw, right, f, RIFT_R - 1.5 - 6.0 * hash01(i, 1444));
             Vec3 along = riftAlong(o, fw, right, f, RIFT_R);
@@ -3515,23 +3532,23 @@ final class IceDomainDraw {
             GateDraw.sprite(c, p, 0.6, a, 0xF6B4CC, GateAtlas.FEATHER, t * 0.05 + i);
         }
         // 7. sparks flung out of it, trailing light (fewer: the flood carries it now)
-        for (int i = 0; i < 60; i++) {
+        for (int i = 0; i < 130; i++) {
             double f = 0.04 + 0.92 * hash01(i, 1421);
             double h = Math.max(riftLit(f, since), burst);
             if (h < 0.1) continue;
-            double period = 8.0 + 7.0 * hash01(i, 1422);
+            double period = 5.0 + 5.0 * hash01(i, 1422);
             double u = ((since + hash01(i, 1423) * period) / period) % 1.0;
             double side = hash01(i, 1424) < 0.6 ? 1.0 : -1.0;
             Vec3 along = riftAlong(o, fw, right, f, RIFT_R - 0.9);
             Vec3 base = riftMid(o, fw, right, f, RIFT_R - 0.9);
             Vec3 in = new Vec3(o.x - base.x, 0, o.z - base.z).normalize();
             Vec3 dir = new Vec3(0, side * (0.5 + 0.8 * hash01(i, 1425)), 0).add(along.scale((hash01(i, 1426) - 0.5) * 1.6)).add(in.scale(0.3 + 0.9 * hash01(i, 1427))).normalize();
-            double reach = (6.0 + 10.0 * hash01(i, 1428)) * (1.0 + 0.6 * burst);
-            double d = reach * easeOut(u), dPrev = reach * easeOut(Math.max(0.0, u - 0.07));
-            Vec3 p = base.add(dir.scale(d)).add(0, -1.2 * u * u, 0), q = base.add(dir.scale(dPrev)).add(0, -1.2 * Math.max(0.0, u - 0.07) * Math.max(0.0, u - 0.07), 0);
-            double a = on * Math.pow(1.0 - u, 1.5) * smooth(u / 0.08) * 0.8;
+            double reach = (8.0 + 14.0 * hash01(i, 1428)) * (1.0 + 0.6 * burst);
+            double d = reach * easeOut(u), dPrev = reach * easeOut(Math.max(0.0, u - 0.12));   // longer trails
+            Vec3 p = base.add(dir.scale(d)).add(0, -1.2 * u * u, 0), q = base.add(dir.scale(dPrev)).add(0, -1.2 * Math.max(0.0, u - 0.12) * Math.max(0.0, u - 0.12), 0);
+            double a = on * h * Math.pow(1.0 - u, 1.5) * smooth(u / 0.08) * 0.9;
             if (a < 0.02) continue;
-            lightLine(c, new Vec3[]{q, q.lerp(p, 0.6), p}, new double[]{0.0, 0.03, 0.045}, i % 3 == 0 ? LAV : WHITE, new double[]{0.0, 0.6 * a, a});
+            lightLine(c, new Vec3[]{q, q.lerp(p, 0.6), p}, new double[]{0.0, 0.05, 0.08}, i % 3 == 0 ? LAV : WHITE, new double[]{0.0, 0.6 * a, a});
         }
     }
 
