@@ -167,6 +167,13 @@ void main() {
         fragColor = vec4(scene, 1.0);
         return;
     }
+    // Ink 13: Ice Domain's white frame (r127 review: the click's white frame never showed - a bloom is not a frame): flat white, the
+    // brightest lines (the cut) left as ink
+    if (Ink > 12.5 && Ink < 13.5) {
+        float l = lum(texCoord);
+        fragColor = vec4(vec3(0.97, 0.98, 1.0) * (1.0 - 0.9 * smoothstep(0.82, 0.97, l)), 1.0);
+        return;
+    }
     // Ink 7 and 8: Sword Rain's censor shot (2026-11-24) - the world was covered in a key magenta; that is the ground, all else the figure:
     // black figure on white (7), or white on black (8). Flat, no lines: a silhouette.
     if (Ink > 6.5 && Ink < 8.5) {

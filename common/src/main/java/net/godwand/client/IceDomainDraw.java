@@ -2768,7 +2768,7 @@ final class IceDomainDraw {
         }
         // 6. (owner, 2026-12-07 brief: "dải ruy-băng ánh sáng đỏ liền mạch") the one warm colour of the domain: two unbroken ribbons of
         // crimson light swept across the view under the rift, following its slant, thick and thin as they wave, pointed at both ends.
-        double rib = smooth((tear - 2.0) / 6.0) * (1.0 - smooth((t - IceDomainSequence.SLASH_CLICK - RIFT_BURST) / 8.0)) * (1.0 - smooth((t - IceDomainSequence.SLASH_END + 35) / 35.0));
+        double rib = smooth((tear - 2.0) / 6.0) * (1.0 - smooth((t - IceDomainSequence.SLASH_CLICK + 1.0) / 3.0)) * (1.0 - smooth((t - IceDomainSequence.SLASH_END + 35) / 35.0));
         if (rib > 0.01) {
             for (int r = 0; r < 2; r++) {
                 int n = 56;
@@ -3012,7 +3012,7 @@ final class IceDomainDraw {
             double line = 1.0 - smooth((since - 3.0) / 6.0);
             if (c.glow() && line > 0.01) {
                 // (r126 review: the tear popped full width) lit from the middle out as it tears
-                int m = (int) Math.ceil(n * clamp01(since / 2.5));   // swept along with the opening
+                int m = (int) Math.ceil(n * clamp01(since / 11.0));   // swept along with the opening
                 if (m >= 2) {
                     Vec3[] lp = new Vec3[m + 1];
                     System.arraycopy(mid, 0, lp, 0, m + 1);
@@ -3067,7 +3067,7 @@ final class IceDomainDraw {
         // (owner, r109: "nó khép lại ngay không đẹp lắm"; restore tag ice-rift-r109) it no longer narrows: it holds open, settling a
         // little, until the sword going home draws it shut
         // (owner, 2026-12-08: "tạt ngang mở cái vết chém") swept open sideways along the line, overshooting and settling back
-        double uo = clamp01((since - 2.5 * f) / 1.6), bk = uo - 1.0;
+        double uo = clamp01((since - 11.0 * f) / 3.0), bk = uo - 1.0;
         double open = (1.0 + 2.70158 * bk * bk * bk + 1.70158 * bk * bk) * (0.88 + 0.12 * Math.exp(-Math.max(0.0, since - 1.5) / 4.0));
         // (owner, 2026-12-06: "thu kiếm + nổ"; r93: it shut under the impact frames, unseen) the sword sliding home draws it closed: the
         // ends first, slowly, then faster and faster until it is shut on the click

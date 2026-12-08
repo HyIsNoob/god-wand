@@ -910,15 +910,17 @@ public final class IceDomainCinematic {
         // Thrown back on the swing, low behind the caster, a small figure at the foot of the frame with the cut running out across it,
         // easing into a drift that never stops.
         // (owner, 2026-12-08: "bắt đầu chậm chậm") it starts slow and gathers speed, no jump off the mark
-        double k = t - cut, ek = Mth.clamp(k / 16.0, 0.0, 1.0), e = ek * ek * (3.0 - 2.0 * ek);
-        k = k * ek;
+        // (r127 review: it still read fast then dying) nearly still while the shake carries the tear, at its fastest into the click,
+        // carrying on after it, slowing as it is taken home
+        double span = ck - cut, k = t - cut, e = k < span ? Math.pow(Math.max(0.0, k) / span, 2.5) : 1.0 + 2.5 / span * 8.0 * (1.0 - Math.exp(-(k - span) / 8.0));
+        k = 0.0;
         // (owner, 2026-12-06: the cut runs far now) pulled further back and up so it shows running out to the horizon
         // (owner, 2026-12-06: cut on the ground it was barely seen - a flat cut seen edge-on) thrown up and back so the arcs of the cut are
         // seen from above, running out over the land
         Vec3 pos = o.subtract(fw.scale((4.0 + 7.0 * e + 0.15 * k) * reach)).add(side.scale((1.2 + 0.8 * e) * reach))
                 .add(0, 1.6 + 7.5 * e + 0.08 * k, 0);
         // (owner, 2026-12-08) held on this shot through the sheathing and the click; then it flies home to the caster's eyes
-        double hc = Mth.clamp((t - ck - 16.0) / 18.0, 0.0, 1.0), home = hc * hc * (3.0 - 2.0 * hc);
+        double hc = Mth.clamp((t - ck - 13.0) / 18.0, 0.0, 1.0), home = hc * hc * (3.0 - 2.0 * hc);
         pos = pos.lerp(o.add(0, 1.62, 0), home);
         return lookAt(pos, o.add(fw.scale(22.0 + 26.0 * e)).add(0, 2.0, 0).lerp(o.add(fw.scale(20.0)).add(0, 1.62, 0), home));
     }
@@ -1081,13 +1083,13 @@ public final class IceDomainCinematic {
             if (k >= 0) {
                 // (r126 review) the freeze under red twice, then one clean white frame, no edge-noise frame
                 if (k < 2) return new double[]{9, 0};
-                if (k < 3) return new double[]{0, 0.8};
+                if (k < 3) return new double[]{13, 0};
                 double w = 0.25 * Math.exp(-(k - 3) / 3.0);   // (r121 review: a white-out after the click) the world shows through
                 return w < 0.01 ? null : new double[]{0, w};
             }
             // (owner, 2026-12-08: iai) the cut is one white frame and a flash, the red kept for the click
             // (owner, 2026-12-08) the cut: a white frame, the red impact, then the rift opens
-            if (d < 1) return new double[]{0, 0.85};
+            if (d < 1) return new double[]{13, 0};
             if (d < 3) return new double[]{9, 0};
             double w = 0.3 * Math.exp(-(d - 3) / 2.0);
             return w < 0.01 ? null : new double[]{0, w};
