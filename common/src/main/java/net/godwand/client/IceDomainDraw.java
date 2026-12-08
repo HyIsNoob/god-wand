@@ -3439,7 +3439,7 @@ final class IceDomainDraw {
         double on = Math.max(life, burst);
         if (on < 0.01) return;
         // 1. smoke rolling out of it, each puff on its own loop so it never stops
-        for (int i = 0; i < 90; i++) {
+        for (int i = 0; i < 170; i++) {
             double f = 0.04 + 0.92 * hash01(i, 1541), span = Math.sin(Math.PI * f);
             double h = Math.max(riftLit(f, since), burst);
             if (h < 0.05) continue;
@@ -3460,7 +3460,7 @@ final class IceDomainDraw {
         }
         if (!c.glow()) return;
         // 2. fine glittering motes poured out with the smoke, fast at the lips and slowing as they spread
-        for (int i = 0; i < 180; i++) {
+        for (int i = 0; i < 360; i++) {
             double f = 0.03 + 0.94 * hash01(i, 1561), h = Math.max(riftLit(f, since), burst);
             if (h < 0.05) continue;
             double period = 14.0 + 14.0 * hash01(i, 1562), u = ((since + hash01(i, 1563) * period) / period) % 1.0;
@@ -3477,7 +3477,7 @@ final class IceDomainDraw {
             else GateDraw.halo(c, p, 0.16 + 0.26 * Math.pow(hash01(i, 1570), 2.0), 0.9 * a, i % 3 == 0 ? CRYS_PALE : WHITE);
         }
         // 3. sparks flung out of it, trailing light
-        for (int i = 0; i < 70; i++) {
+        for (int i = 0; i < 130; i++) {
             double f = 0.04 + 0.92 * hash01(i, 1421);
             double h = Math.max(riftLit(f, since), burst);
             if (h < 0.1) continue;

@@ -393,17 +393,31 @@ public final class IceDomainRenderer {
         if (any) buffers.endBatch();
     }
 
+    private static final java.util.Map<Integer, Vec3> SHELL_LAST = new java.util.HashMap<>();
+
     private static List<IceDomainDraw.ShellBox> collectShells(net.minecraft.client.multiplayer.ClientLevel level, float partial, double now) {
         var visuals = IceDomainCinematic.frozenVisuals();
         if (visuals.isEmpty()) return List.of();
         List<IceDomainDraw.ShellBox> out = new ArrayList<>(visuals.size());
+        List<Integer> gone = null;
         for (var fv : visuals) {
             Entity e = level.getEntity(fv.entityId());
             if (e instanceof LivingEntity living && living.isAlive()) {
                 double progress = (now - fv.frozenAt()) / Math.max(1.0, fv.durationTicks());
-                out.add(new IceDomainDraw.ShellBox(living.getPosition(partial), living.getBbWidth(), living.getBbHeight(), progress, now - fv.frozenAt()));
+                Vec3 feet = living.getPosition(partial);
+                SHELL_LAST.put(fv.entityId(), feet.add(0, living.getBbHeight() * 0.5, 0));
+                out.add(new IceDomainDraw.ShellBox(feet, living.getBbWidth(), living.getBbHeight(), progress, now - fv.frozenAt()));
+            } else {
+                // (owner, 2026-12-08: "lỗi không liên tục ở slash") a frozen creature killed under the slash took its block of ice with it in
+                // one frame; the ice breaks where it stood instead.
+                Vec3 last = SHELL_LAST.remove(fv.entityId());
+                if (last == null) continue;   // never seen yet (not loaded here): leave it be
+                IceDomainCinematic.shatterAt(last, now);
+                if (gone == null) gone = new ArrayList<>();
+                gone.add(fv.entityId());
             }
         }
+        if (gone != null) for (int id : gone) IceDomainCinematic.forgetFrozen(id);
         return out;
     }
 

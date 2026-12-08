@@ -563,6 +563,11 @@ public final class IceDomainCinematic {
         return out;
     }
     static Collection<ShatterBurst> shatters() { return SHATTERS; }
+    static void shatterAt(Vec3 pos, double now) {
+        SHATTERS.addLast(new ShatterBurst(pos, (long) now));
+        while (SHATTERS.size() > 64) SHATTERS.removeFirst();
+    }
+    static void forgetFrozen(int id) { FROZEN.remove(id); }
 
     static boolean isLocalPlayerFrozen() {
         if (FROZEN.isEmpty()) return false;
