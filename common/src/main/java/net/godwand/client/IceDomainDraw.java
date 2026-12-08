@@ -2013,7 +2013,7 @@ final class IceDomainDraw {
             if (FX != null) FX.sprite(at.add(0, 1.2, 0), (3.0 + 9.0 * b) * big, IceFx.GLOW, 270, SPEAR_AQUA, 0.4 * k * low);
             // (r106: still a fat flat band of white on the ground) a hairline of white on a wider cyan glow
             // (r119 review: a hard flat ring) a softer front: a faint hairline riding a wide glow, with mist breaking along it
-            groundRing(c, g, at, rr, 0.02 + 0.03 * k, WHITE, 0.45 * k);
+            groundRing(c, g, at, rr, 0.02 + 0.03 * k, WHITE, 0.22 * k);   // (r123 review: still a hard rim) the hairline fainter still
             groundRing(c, g, at, rr * 0.97, 0.7 * k + 0.1, SPEAR_AQUA, 0.22 * k);
             groundRing(c, g, at, rr * 0.9, 1.4 * k + 0.2, SPEAR_AQUA, 0.08 * k);
         }
@@ -2083,7 +2083,7 @@ final class IceDomainDraw {
             // (owner, 2026-12-07: "aura vẫn chưa ok"; refs aura-burst-3 / aura-powerup-4) not straight rays flying off like stars:
             // 3. A fountain of light: lines shooting up out of a ring at the feet and flaring outward as they climb, each one racing out
             // along its curve and spent, one after another from all round.
-            for (int i = 0; i < 56; i++) {
+            for (int i = 0; i < 32; i++) {   // (r123 review: no swirl seen from the third-person camera) fewer, heavier, swirling harder
                 double ph = (t * (0.032 + 0.022 * hash01(i, 1711)) + hash01(i, 1712)) % 1.0;
                 double a = hash01(i, 1713) * TAU, el = 0.75 + 0.7 * hash01(i, 1714), L = (6.0 + 7.0 * hash01(i, 1715)) * (1.0 + 0.35 * surge);
                 Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a)), base = at.add(out.scale(0.5)).add(0, 0.1, 0);
@@ -2094,12 +2094,12 @@ final class IceDomainDraw {
                 for (int k = 0; k <= m; k++) {
                     double sk = s0 + (s1 - s0) * k / m, flare = L * sk * sk * 0.55;
                     // (r122 review: straight streaks from the third-person camera) each line swirls round as it climbs
-                    double sw = (i % 2 == 0 ? 1.0 : -1.0) * 1.1 * sk;
+                    double sw = (i % 2 == 0 ? 1.0 : -1.0) * 2.6 * sk;
                     Vec3 ok = new Vec3(Math.cos(a + sw), 0, Math.sin(a + sw));
                     q[k] = base.add(ok.scale(L * sk * Math.cos(el) + flare)).add(0, L * sk * Math.sin(el), 0);
                     double head = (double) k / m, fade = Math.pow(1.0 - ph, 1.2) * smooth(ph / 0.06);
                     double near = smooth((Math.sqrt(c.eye.distanceToSqr(q[k])) - 1.0) / 2.0);
-                    qh[k] = (0.03 + 0.04 * hash01(i, 1716)) * (0.3 + 0.7 * head);
+                    qh[k] = (0.06 + 0.07 * hash01(i, 1716)) * (0.3 + 0.7 * head);
                     qa[k] = push * fade * head * near;
                     gh[k] = qh[k] * 5.0;
                     ga[k] = 0.3 * qa[k];
@@ -2145,16 +2145,19 @@ final class IceDomainDraw {
                     double[] qh = new double[m + 1], qa = new double[m + 1], gh = new double[m + 1], ga = new double[m + 1];
                     double a0 = i * TAU / 7 + 0.4 * hash01(i, 1771) + t * 0.03, ph = (t * 0.045 + hash01(i, 1772)) % 1.0;
                     for (int k = 0; k <= m; k++) {
-                        double u = (double) k / m, aa = a0 + 1.6 * u, rr = 4.2 - 2.2 * u * u;
-                        q[k] = at.add(Math.cos(aa) * rr, 7.0 * u, Math.sin(aa) * rr);
-                        double run = Math.exp(-Math.pow((u - ph) / 0.1, 2.0));
-                        qh[k] = 0.045 * (1.0 - 0.9 * u) + 0.03 * run;   // fine lines, not bars
+                        // (r123 review: straight thin lines) lower and curling harder round, so the curl stays in the view; swelling in
+                        // the middle, a bright head running up each
+                        double u = (double) k / m, aa = a0 + 2.8 * u, rr = 4.2 - 1.4 * u;
+                        q[k] = at.add(Math.cos(aa) * rr, 4.5 * u, Math.sin(aa) * rr);
+                        double run = Math.exp(-Math.pow((u - ph) / 0.08, 2.0));
+                        qh[k] = 0.02 + 0.07 * Math.pow(Math.sin(Math.PI * u), 1.5) * (0.6 + 0.4 * hash01(i, 1773)) + 0.07 * run;
                         qa[k] = (0.55 * (1.0 - 0.5 * u) + 0.5 * run) * on * (1.0 - self) * smooth(u / 0.1);
                         gh[k] = 0.22 * (1.0 - 0.6 * u);
                         ga[k] = 0.16 * on * (1.0 - self) * (1.0 - u);
                     }
                     lightLine(c, q, qh, WHITE, qa);
                     lightLine(c, q, gh, SPEAR_AQUA, ga);
+                    GateDraw.sprite(c, q[(int) Math.round(ph * m)], 0.9, 0.9 * on * (1.0 - self) * Math.sin(Math.PI * ph), WHITE, GateAtlas.STAR, i + t * 0.05);
                 }
             }
             // 5. Ripples of light going out over the ground one after another.
@@ -2826,12 +2829,13 @@ final class IceDomainDraw {
         // The click home (SLASH_CLICK): the whole cut flashes - white lines across the arc at the cut's height, rippling out - and fades.
         double ckk = t - IceDomainSequence.SLASH_CLICK;
         if (c.glow() && ckk >= 0 && ckk < 18) {
-            for (int ring = 0; ring < 14; ring++) {
+            // (r123 review: the white band after the click) these arcs, stacked edge-on, were it: half as many, one line each, far fainter
+            for (int ring = 0; ring < 14; ring += 2) {
                 double R = 4.0 + 11.0 * ring, u = (ckk - 3.0 * R / IceDomainSequence.SLASH_LENGTH) / 15.0;
                 if (u < 0 || u > 1 || R > IceDomainSequence.SLASH_LENGTH) continue;
-                double al = (u < 0.08 ? u / 0.08 : 1.0 - smooth((u - 0.08) / 0.92)) * 0.95;
+                double al = (u < 0.08 ? u / 0.08 : 1.0 - smooth((u - 0.08) / 0.92)) * 0.45;
                 int n = 24;
-                for (double line : IceDomainSequence.SLASH_LINES) {
+                for (double line : new double[]{IceDomainSequence.SLASH_LINES[1]}) {
                     Vec3[] p = new Vec3[n + 1];
                     double[] core = new double[n + 1], halo = new double[n + 1], ac = new double[n + 1], ah = new double[n + 1];
                     for (int k = 0; k <= n; k++) {
@@ -2841,7 +2845,7 @@ final class IceDomainDraw {
                         core[k] = (0.09 + 0.01 * R) * (0.3 + 0.7 * f);
                         halo[k] = (0.5 + 0.03 * R) * (0.3 + 0.7 * f);
                         ac[k] = al * f;
-                        ah[k] = 0.3 * al * f;
+                        ah[k] = 0.12 * al * f;
                     }
                     lightLine(c, p, core, WHITE, ac);
                     lightLine(c, p, halo, ICE_CYAN, ah);
@@ -3869,7 +3873,7 @@ final class IceDomainDraw {
         if (go > 0.0) {
             for (int i = 0; i < 60; i++) {
                 // (r122 review: the motes too small to register) big and bright, flung well out with the launch
-                double th = rot + hash01(i, 3791) * TAU, rr = R * (0.4 + 0.6 * hash01(i, 3792)) * (1.0 + 3.0 * easeOut(go));
+                double th = rot + (i + 0.6 * hash01(i, 3791)) * TAU / 60, rr = R * (0.4 + 0.6 * hash01(i, 3792)) * (1.0 + 3.0 * easeOut(go));
                 double ma = Math.min(1.0, 1.6 * (1.0 - go));
                 mote(c, at.apply(rr, th), (2.2 + 3.5 * hash01(i, 3793)) * sc, ma, i % 3 == 0 ? SPEAR_AQUA : WHITE, i, age);
             }

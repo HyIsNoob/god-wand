@@ -973,7 +973,7 @@ public final class IceDomainCinematic {
             Vec3 head = from, low = target.lerp(o, 0.3).add(0, 2.0, 0);
             return lookAt(pos, head.scale(0.65).add(low.scale(0.35)));
         }
-        Vec3 fallEnd = base.add(aim.scale(1.5)).add(0, 0.6, 0).add(aim.scale(3.0 + 0.06 * dist)).subtract(side.scale(3.0 * reach)).add(0, -2.6, 0);
+        Vec3 fallEnd = base.add(aim.scale(1.5)).add(0, 0.6, 0).add(aim.scale(3.0 + 0.06 * dist)).subtract(side.scale(3.0 * reach)).add(0, -1.0, 0);   // (r123 review: the spikes in front covered the spear) not so low
         if (t < hit) {
             double u = (t - form) / (hit - form), s = IceDomainDraw.diveS(t);
             Vec3 pos = formEnd.lerp(fallEnd, u * u * (3.0 - 2.0 * u) * 0.85 + 0.15 * u);
