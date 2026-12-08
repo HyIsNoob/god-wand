@@ -2094,14 +2094,14 @@ final class IceDomainDraw {
                 for (int k = 0; k <= m; k++) {
                     double sk = s0 + (s1 - s0) * k / m, flare = L * sk * sk * 0.55;
                     // (r122 review: straight streaks from the third-person camera) each line swirls round as it climbs
-                    double sw = (i % 2 == 0 ? 1.0 : -1.0) * 2.6 * sk;
+                    double sw = (i % 2 == 0 ? 1.0 : -1.0) * 4.2 * sk;   // (r124 review: rods) a real curve over each line
                     Vec3 ok = new Vec3(Math.cos(a + sw), 0, Math.sin(a + sw));
                     q[k] = base.add(ok.scale(L * sk * Math.cos(el) + flare)).add(0, L * sk * Math.sin(el), 0);
                     double head = (double) k / m, fade = Math.pow(1.0 - ph, 1.2) * smooth(ph / 0.06);
                     double near = smooth((Math.sqrt(c.eye.distanceToSqr(q[k])) - 1.0) / 2.0);
-                    qh[k] = (0.06 + 0.07 * hash01(i, 1716)) * (0.3 + 0.7 * head);
+                    qh[k] = (0.035 + 0.04 * hash01(i, 1716)) * Math.sin(Math.PI * Math.min(1.0, 0.15 + 0.85 * head));   // tapered both ends
                     qa[k] = push * fade * head * near;
-                    gh[k] = qh[k] * 5.0;
+                    gh[k] = qh[k] * 4.0;
                     ga[k] = 0.3 * qa[k];
                 }
                 lightLine(c, q, qh, i % 3 == 0 ? SPEAR_LIGHT : WHITE, qa);
@@ -2150,23 +2150,28 @@ final class IceDomainDraw {
                         double u = (double) k / m, aa = a0 + 2.8 * u, rr = 4.2 - 1.4 * u;
                         q[k] = at.add(Math.cos(aa) * rr, 4.5 * u, Math.sin(aa) * rr);
                         double run = Math.exp(-Math.pow((u - ph) / 0.08, 2.0));
-                        qh[k] = 0.02 + 0.07 * Math.pow(Math.sin(Math.PI * u), 1.5) * (0.6 + 0.4 * hash01(i, 1773)) + 0.07 * run;
-                        qa[k] = (0.55 * (1.0 - 0.5 * u) + 0.5 * run) * on * (1.0 - self) * smooth(u / 0.1);
+                        // (r124 review: the swell made bands again) fine, barely swelling, fading where they come near the lens
+                        qh[k] = 0.02 + 0.02 * Math.sin(Math.PI * u) * (0.6 + 0.4 * hash01(i, 1773)) + 0.025 * run;
+                        double lens = smooth((Math.sqrt(c.eye.distanceToSqr(q[k])) - 3.0) / 2.0);
+                        qa[k] = (0.45 * (1.0 - 0.5 * u) + 0.5 * run) * on * (1.0 - self) * smooth(u / 0.1) * lens;
                         gh[k] = 0.22 * (1.0 - 0.6 * u);
-                        ga[k] = 0.16 * on * (1.0 - self) * (1.0 - u);
+                        ga[k] = 0.12 * on * (1.0 - self) * (1.0 - u) * lens;
                     }
                     lightLine(c, q, qh, WHITE, qa);
                     lightLine(c, q, gh, SPEAR_AQUA, ga);
-                    GateDraw.sprite(c, q[(int) Math.round(ph * m)], 0.9, 0.9 * on * (1.0 - self) * Math.sin(Math.PI * ph), WHITE, GateAtlas.STAR, i + t * 0.05);
+                    Vec3 hd = q[(int) Math.round(ph * m)];
+                    double ha = on * (1.0 - self) * Math.sin(Math.PI * ph);
+                    GateDraw.sprite(c, hd, 1.5, ha, WHITE, GateAtlas.STAR, i + t * 0.05);   // the brightest thing in the view
+                    GateDraw.halo(c, hd, 0.6, 0.7 * ha, ICE_CYAN);
                 }
             }
             // 5. Ripples of light going out over the ground one after another.
             for (int k = 0; k < 3; k++) {
                 double ph = (t / 15.0 + k / 3.0) % 1.0;
-                groundRing(c, g, at, 1.0 + R * 0.75 * easeOut(ph), 0.05 + 0.05 * (1.0 - ph), WHITE, 0.6 * push * (1.0 - ph) * (0.4 + 0.6 * low));
+                groundRing(c, g, at, 1.0 + R * 0.75 * easeOut(ph), 0.05 + 0.05 * (1.0 - ph), WHITE, 0.3 * push * (1.0 - ph) * (0.4 + 0.6 * low));
             }
             // 7. Spray flung off the body, out and falling.
-            for (int i = 0; i < 90; i++) {
+            for (int i = 0; i < 50; i++) {   // (owner, 2026-12-08: "aura hơi khó nhìn") less spray cluttering it
                 double ph = (t * (0.024 + 0.018 * hash01(i, 1741)) + hash01(i, 1742)) % 1.0, a = hash01(i, 1743) * TAU;
                 double v = 5.0 + 7.0 * hash01(i, 1744), up = 2.0 + 4.0 * hash01(i, 1745);
                 Vec3 q = chest.add(Math.cos(a) * v * ph, up * ph - 4.0 * ph * ph, Math.sin(a) * v * ph);
@@ -2174,7 +2179,7 @@ final class IceDomainDraw {
             }
             // 8. The ground cracked round the feet: a ring, cracks running out, flaring on each surge.
             double grow = easeOut(rel / 8.0) * life, flare = 0.6 + 0.4 * surge;
-            groundRing(c, g, at, 3.2 * grow, 0.03 + 0.04 * surge, WHITE, 0.55 * life * flare * low);   // (r122 review: a hard ring) softer, on a glow
+            groundRing(c, g, at, 3.2 * grow, 0.03 + 0.04 * surge, WHITE, 0.3 * life * flare * low);   // (r122 review: a hard ring) softer, on a glow
             groundRing(c, g, at, 3.2 * grow, 0.6, SPEAR_AQUA, 0.2 * life * flare * low);
             for (int i = 0; i < 14; i++) {
                 double a0 = (i + 0.4 * hash01(i, 1651)) * TAU / 14, L = (4.0 + 6.0 * hash01(i, 1652)) * grow;
@@ -2935,6 +2940,24 @@ final class IceDomainDraw {
                 double near = smooth((Math.sqrt(q.distanceToSqr(c.eye)) - 4.0) / 8.0);
                 GateDraw.sprite(c, q, 3.0 + pass * 0.22 + 0.03 * r, 0.32 * life * near, i % 3 == 0 ? FOG_WALL : ICE_MIST, GateAtlas.SMOKE, hash01(i, 743) * TAU + pass * 0.02);
             }
+        }
+        // (owner, 2026-12-08: "nhát chém vẫn sao sao, chưa đủ đã") the cut itself, before anything opens: one razor line of white drawn
+        // across the whole arc in a single tick, hanging a beat, then the world tears along it
+        if (c.glow() && since >= -0.5 && since < 4.0) {
+            double drawn = clamp01((since + 0.5) / 0.6), fade = 1.0 - smooth((since - 1.5) / 2.5);
+            int n = 48;
+            Vec3[] p = new Vec3[n + 1];
+            double[] cw = new double[n + 1], ca = new double[n + 1], gw = new double[n + 1], ga = new double[n + 1];
+            for (int k = 0; k <= n; k++) {
+                double f = drawn * k / n, env = Math.pow(Math.sin(Math.PI * Math.min(1.0, (double) k / n)), 0.5);
+                p[k] = riftMid(o, fw, right, f, RIFT_R);
+                cw[k] = 0.09 * env + 0.01;
+                ca[k] = fade * env;
+                gw[k] = 0.9 * env;
+                ga[k] = 0.45 * fade * env;
+            }
+            lightLine(c, p, cw, WHITE, ca);
+            lightLine(c, p, gw, ICE_CYAN, ga);
         }
         // 6. (owner, 2026-12-07 brief: "dải ruy-băng ánh sáng đỏ liền mạch") the one warm colour of the domain: two unbroken ribbons of
         // crimson light swept across the view under the rift, following its slant, thick and thin as they wave, pointed at both ends.

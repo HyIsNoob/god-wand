@@ -708,12 +708,13 @@ public final class IceDomainCinematic {
             double away = client.player.position().distanceTo(sl.origin());
             if (t == IceDomainSequence.SLASH_CUT) {
                 if (away < 40) GodWandCinematicEngine.addTrauma(0.7f, 14);
+                if (sl == slashMine) GodWandCinematicEngine.setFovPunch(0.9f, 2);   // (owner, 2026-12-08: "chưa đủ đã") a punch on the cut too
                 ImpactDebrisRenderer.groundWave(sl.origin(), 18, 0xE8F4FF);
             }
             // the click home: the second blow, the whole cut shaking
             if (t == IceDomainSequence.SLASH_CLICK) {
                 if (away < 170) GodWandCinematicEngine.addTrauma((float) (0.9 * (1.0 - away / 170.0)), 18);
-                if (sl == slashMine) GodWandCinematicEngine.setFovPunch(0.88f, 3);   // (after r117) a punch in on the click, eased back
+                if (sl == slashMine) GodWandCinematicEngine.setFovPunch(0.84f, 4);   // (after r117) a punch in on the click, eased back
                 ImpactDebrisRenderer.groundWave(sl.origin(), 30, 0xFFFFFF);
             }
             // the rift bursting after the impact frames
@@ -934,7 +935,10 @@ public final class IceDomainCinematic {
         slashWeight = slashShotWeight(t);
         if (slashWeight <= 0.0) return null;
         // (after r117) a hit-stop on the click: the shot holds still for two ticks under the impact frames, then drifts on
-        double ck = IceDomainSequence.SLASH_CLICK, held = t < ck ? t : t < ck + 2.0 ? ck : t - 2.0;
+        // (owner, 2026-12-08: "chưa đủ đã") a hit-stop on the cut as well: the shot freezes two ticks on each blow
+        double cu = IceDomainSequence.SLASH_CUT, ck = IceDomainSequence.SLASH_CLICK;
+        double h1 = t < cu ? t : t < cu + 2.0 ? cu : t - 2.0;
+        double held = h1 < ck ? h1 : h1 < ck + 3.0 ? ck : h1 - 3.0;
         AtomicCinematic.Pose shot = slashShot(sl.origin(), new Vec3(sl.fx(), 0, sl.fz()), held, 1.0, 1.0);
         double w = ease(slashWeight);
         // (r120 review: handing back, the camera slid through the caster's body) it arcs up over the head on the way home
@@ -973,7 +977,7 @@ public final class IceDomainCinematic {
             Vec3 head = from, low = target.lerp(o, 0.3).add(0, 2.0, 0);
             return lookAt(pos, head.scale(0.65).add(low.scale(0.35)));
         }
-        Vec3 fallEnd = base.add(aim.scale(1.5)).add(0, 0.6, 0).add(aim.scale(3.0 + 0.06 * dist)).subtract(side.scale(3.0 * reach)).add(0, -1.0, 0);   // (r123 review: the spikes in front covered the spear) not so low
+        Vec3 fallEnd = base.add(aim.scale(1.5)).add(0, 0.6, 0).add(aim.scale(3.0 + 0.06 * dist)).subtract(side.scale(9.0 * reach)).add(0, -1.0, 0);   // (r124 review) swung well aside, clear of the spikes in front   // (r123 review: the spikes in front covered the spear) not so low
         if (t < hit) {
             double u = (t - form) / (hit - form), s = IceDomainDraw.diveS(t);
             Vec3 pos = formEnd.lerp(fallEnd, u * u * (3.0 - 2.0 * u) * 0.85 + 0.15 * u);
