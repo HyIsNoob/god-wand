@@ -2093,7 +2093,10 @@ final class IceDomainDraw {
                 double s1 = easeOut(ph) * 1.0, s0 = Math.max(0.0, s1 - 0.45);
                 for (int k = 0; k <= m; k++) {
                     double sk = s0 + (s1 - s0) * k / m, flare = L * sk * sk * 0.55;
-                    q[k] = base.add(out.scale(L * sk * Math.cos(el) + flare)).add(0, L * sk * Math.sin(el), 0);
+                    // (r122 review: straight streaks from the third-person camera) each line swirls round as it climbs
+                    double sw = (i % 2 == 0 ? 1.0 : -1.0) * 1.1 * sk;
+                    Vec3 ok = new Vec3(Math.cos(a + sw), 0, Math.sin(a + sw));
+                    q[k] = base.add(ok.scale(L * sk * Math.cos(el) + flare)).add(0, L * sk * Math.sin(el), 0);
                     double head = (double) k / m, fade = Math.pow(1.0 - ph, 1.2) * smooth(ph / 0.06);
                     double near = smooth((Math.sqrt(c.eye.distanceToSqr(q[k])) - 1.0) / 2.0);
                     qh[k] = (0.03 + 0.04 * hash01(i, 1716)) * (0.3 + 0.7 * head);
@@ -2133,6 +2136,27 @@ final class IceDomainDraw {
                 lightLine(c, q, qh, WHITE, qa);
                 lightLine(c, q, gh, SPEAR_AQUA, ga);
             }
+            // (r122 review: from the caster's own eyes the aura barely showed) a ring of strands standing four blocks out round them,
+            // beyond the lens's fade, curling up and in over their head: from inside they rise at the edges of the view
+            if (self < 0.95) {
+                for (int i = 0; i < 7; i++) {
+                    int m = 12;
+                    Vec3[] q = new Vec3[m + 1];
+                    double[] qh = new double[m + 1], qa = new double[m + 1], gh = new double[m + 1], ga = new double[m + 1];
+                    double a0 = i * TAU / 7 + 0.4 * hash01(i, 1771) + t * 0.03, ph = (t * 0.045 + hash01(i, 1772)) % 1.0;
+                    for (int k = 0; k <= m; k++) {
+                        double u = (double) k / m, aa = a0 + 1.6 * u, rr = 4.2 - 2.2 * u * u;
+                        q[k] = at.add(Math.cos(aa) * rr, 7.0 * u, Math.sin(aa) * rr);
+                        double run = Math.exp(-Math.pow((u - ph) / 0.1, 2.0));
+                        qh[k] = 0.045 * (1.0 - 0.9 * u) + 0.03 * run;   // fine lines, not bars
+                        qa[k] = (0.55 * (1.0 - 0.5 * u) + 0.5 * run) * on * (1.0 - self) * smooth(u / 0.1);
+                        gh[k] = 0.22 * (1.0 - 0.6 * u);
+                        ga[k] = 0.16 * on * (1.0 - self) * (1.0 - u);
+                    }
+                    lightLine(c, q, qh, WHITE, qa);
+                    lightLine(c, q, gh, SPEAR_AQUA, ga);
+                }
+            }
             // 5. Ripples of light going out over the ground one after another.
             for (int k = 0; k < 3; k++) {
                 double ph = (t / 15.0 + k / 3.0) % 1.0;
@@ -2147,7 +2171,8 @@ final class IceDomainDraw {
             }
             // 8. The ground cracked round the feet: a ring, cracks running out, flaring on each surge.
             double grow = easeOut(rel / 8.0) * life, flare = 0.6 + 0.4 * surge;
-            groundRing(c, g, at, 3.2 * grow, 0.04 + 0.05 * surge, WHITE, life * flare * low);
+            groundRing(c, g, at, 3.2 * grow, 0.03 + 0.04 * surge, WHITE, 0.55 * life * flare * low);   // (r122 review: a hard ring) softer, on a glow
+            groundRing(c, g, at, 3.2 * grow, 0.6, SPEAR_AQUA, 0.2 * life * flare * low);
             for (int i = 0; i < 14; i++) {
                 double a0 = (i + 0.4 * hash01(i, 1651)) * TAU / 14, L = (4.0 + 6.0 * hash01(i, 1652)) * grow;
                 int m = 7;
@@ -2822,7 +2847,8 @@ final class IceDomainDraw {
                     lightLine(c, p, halo, ICE_CYAN, ah);
                 }
             }
-            if (ckk < 4) GateDraw.halo(c, o.add(fw.scale(20.0)).add(0, 3.0, 0), 40.0, 0.5 * (1.0 - ckk / 4.0), WHITE);
+            // (r122 review: after the click white filled the top half) a smaller flash the world shows through
+            if (ckk < 4) GateDraw.halo(c, o.add(fw.scale(20.0)).add(0, 3.0, 0), 16.0, 0.3 * (1.0 - ckk / 4.0), WHITE);
         }
         slashSeam(c, sl, t, g);
         slashRift(c, o, fw, right, t);
@@ -3412,10 +3438,11 @@ final class IceDomainDraw {
             if (c.glow()) {
                 lightLine(c, p, core, WHITE, ca);
                 double[] gw = new double[m + 1], ga = new double[m + 1];
-                for (int k = 0; k <= m; k++) { gw[k] = hw[k] * 2.6; ga[k] = 0.4 * life; }
+                for (int k = 0; k <= m; k++) { gw[k] = hw[k] * 2.6; ga[k] = (last ? 0.22 : 0.4) * life; }
                 lightLine(c, p, gw, ICE_CYAN, ga);
                 GateDraw.sprite(c, p[m], last ? 2.6 : 1.1, 0.95 * (1.0 - smooth((lt - 0.4) / 0.5)), WHITE, GateAtlas.STAR, i);
-                if (lt < 1.5) GateDraw.halo(c, ctr, last ? 24.0 : 0.3 * L, (last ? 0.5 : 0.18) * (1.0 - lt / 1.5), WHITE);
+                // (r122 review: a white-out over the top half after the click) the last cut's flash smaller and fainter
+                if (lt < 1.5) GateDraw.halo(c, ctr, last ? 11.0 : 0.3 * L, (last ? 0.28 : 0.18) * (1.0 - lt / 1.5), WHITE);
             }
         }
         // gone in glitter along where it was
@@ -3729,15 +3756,16 @@ final class IceDomainDraw {
         for (int i = 0; i < m; i++) {
             int col = spearColour(0.5 * (f[i] + f[i + 1]));
             solidTube(c, new Vec3[]{body[i], body[i + 1]}, new double[]{r[i], r[i + 1]}, new double[]{bodyA, bodyA}, 6,
-                    mix(col, 0x0A1430, 0.55), col);
+                    mix(col, 0x050A1C, 0.8), mix(col, WHITE, 0.15));   // (r122 review: a flat panel from below) deeper shadow faces
         }
         // bright lines down its ridges, every other one, so its cut faces read as a weapon's edges
         if (c.glow()) {
             Vec3[][] ridge = tubeRings(body, r, 6);
-            for (int k = 0; k < 6; k += 2) {
+            for (int k = 0; k < 6; k++) {   // (r122 review: one ridge showed from the low angle) all six, every other one brighter
                 Vec3[] q = new Vec3[m + 1];
                 double[] qw = new double[m + 1], qa = new double[m + 1];
-                for (int i = 0; i <= m; i++) { q[i] = ridge[i][k]; qw[i] = 0.05 * W * (0.4 + 0.6 * f[i]); qa[i] = 0.75 * bodyA * (0.35 + 0.65 * f[i]); }
+                double kb = k % 2 == 0 ? 1.0 : 0.5;
+                for (int i = 0; i <= m; i++) { q[i] = ridge[i][k]; qw[i] = 0.05 * W * (0.4 + 0.6 * f[i]) * kb; qa[i] = 0.75 * bodyA * (0.35 + 0.65 * f[i]) * kb; }
                 lightLine(c, q, qw, k == 0 ? WHITE : SPEAR_RIM, qa);
             }
         }
@@ -3840,8 +3868,10 @@ final class IceDomainDraw {
         // (r121 review: it simply vanished) as the spear goes it bursts: motes thrown out from the rings, spinning off and dying
         if (go > 0.0) {
             for (int i = 0; i < 60; i++) {
-                double th = rot + hash01(i, 3791) * TAU, rr = R * (0.4 + 0.6 * hash01(i, 3792)) * (1.0 + 1.6 * easeOut(go));
-                mote(c, at.apply(rr, th), (0.6 + 1.2 * hash01(i, 3793)) * sc, (1.0 - go) * (1.0 - go), i % 3 == 0 ? SPEAR_AQUA : WHITE, i, age);
+                // (r122 review: the motes too small to register) big and bright, flung well out with the launch
+                double th = rot + hash01(i, 3791) * TAU, rr = R * (0.4 + 0.6 * hash01(i, 3792)) * (1.0 + 3.0 * easeOut(go));
+                double ma = Math.min(1.0, 1.6 * (1.0 - go));
+                mote(c, at.apply(rr, th), (2.2 + 3.5 * hash01(i, 3793)) * sc, ma, i % 3 == 0 ? SPEAR_AQUA : WHITE, i, age);
             }
         }
         if (go > 0.0 && go < 0.6) GateDraw.halo(c, o, 1.2 * R, 0.8 * (1.0 - go / 0.6), WHITE);   // the flare as the spear goes

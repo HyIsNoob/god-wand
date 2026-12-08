@@ -389,7 +389,7 @@ public final class IceDomainRenderer {
                 // (r121 review: bare stone, nothing of the move on it) a crust of clear ice round each chunk
                 pose.translate(-0.06, -0.06, -0.06);
                 pose.scale(1.12f, 1.12f, 1.12f);
-                blocks.renderSingleBlock(net.minecraft.world.level.block.Blocks.ICE.defaultBlockState(), pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+                blocks.renderSingleBlock(net.minecraft.world.level.block.Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState(), pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
                 pose.popPose();
                 any = true;
             }
