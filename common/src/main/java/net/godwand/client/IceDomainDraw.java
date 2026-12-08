@@ -2585,8 +2585,8 @@ final class IceDomainDraw {
                 if (pi != null) {
                     // (owner, 2026-12-06: "kiểu cọ vẽ") the smear is a stroke of a broad brush: white paint, its light added over it
                     double x0 = 1.0 - f, x1 = 1.0 - (j - 1.0) / n;
-                    if (c.body()) FX.quad(false, in, pi, po, out, BRUSH_FX, 41, ICE_CYAN, ICE_CYAN, WHITE, WHITE, 0.85 * life, x0, x1, 0, 1);
-                    if (c.glow()) FX.quad(true, in, pi, po, out, BRUSH_FX, 41, ICE_EDGE, ICE_EDGE, ICE_CYAN, ICE_CYAN, 0.3 * life, x0, x1, 0, 1);
+                    if (c.body()) FX.quad(false, in, pi, po, out, BRUSH_FX, 41, ICE_CYAN, ICE_CYAN, WHITE, WHITE, 0.4 * life, x0, x1, 0, 1);   // (r128 review) under the thin cut, not over it
+                    if (c.glow()) FX.quad(true, in, pi, po, out, BRUSH_FX, 41, ICE_EDGE, ICE_EDGE, ICE_CYAN, ICE_CYAN, 0.15 * life, x0, x1, 0, 1);
                 }
                 pi = in; po = out;
             }
@@ -3012,7 +3012,7 @@ final class IceDomainDraw {
             double line = 1.0 - smooth((since - 3.0) / 6.0);
             if (c.glow() && line > 0.01) {
                 // (r126 review: the tear popped full width) lit from the middle out as it tears
-                int m = (int) Math.ceil(n * clamp01(since / 11.0));   // swept along with the opening
+                int m = (int) Math.ceil(n * clamp01(0.22 + 0.085 * since));   // swept along with the opening
                 if (m >= 2) {
                     Vec3[] lp = new Vec3[m + 1];
                     System.arraycopy(mid, 0, lp, 0, m + 1);
@@ -3067,7 +3067,7 @@ final class IceDomainDraw {
         // (owner, r109: "nó khép lại ngay không đẹp lắm"; restore tag ice-rift-r109) it no longer narrows: it holds open, settling a
         // little, until the sword going home draws it shut
         // (owner, 2026-12-08: "tạt ngang mở cái vết chém") swept open sideways along the line, overshooting and settling back
-        double uo = clamp01((since - 11.0 * f) / 3.0), bk = uo - 1.0;
+        double uo = clamp01((since - Math.max(0.0, f - 0.22) / 0.085) / 3.0), bk = uo - 1.0;   // (r128 review) from the view's edge, across it
         double open = (1.0 + 2.70158 * bk * bk * bk + 1.70158 * bk * bk) * (0.88 + 0.12 * Math.exp(-Math.max(0.0, since - 1.5) / 4.0));
         // (owner, 2026-12-06: "thu kiếm + nổ"; r93: it shut under the impact frames, unseen) the sword sliding home draws it closed: the
         // ends first, slowly, then faster and faster until it is shut on the click

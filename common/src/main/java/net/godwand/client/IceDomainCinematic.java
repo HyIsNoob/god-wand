@@ -718,7 +718,7 @@ public final class IceDomainCinematic {
             }
             // (owner, 2026-12-08) the world torn open along the line after the cut's impact frames: the big blow
             if (t == IceDomainSequence.SLASH_CUT + Math.round(IceDomainDraw.RIFT_TEAR)) {
-                if (away < 170) GodWandCinematicEngine.addTrauma((float) (1.0 - away / 170.0), 20);
+                if (away < 170) GodWandCinematicEngine.addTrauma((float) (0.8 * (1.0 - away / 170.0)), 9);   // (r128 review) dying soon, so the camera's own move reads
                 if (sl == slashMine) GodWandCinematicEngine.setFovPunch(0.86f, 3);
                 ImpactDebrisRenderer.groundWave(sl.origin(), 26, 0xE8F4FF);
             }
@@ -913,22 +913,21 @@ public final class IceDomainCinematic {
         // (r127 review: it still read fast then dying) nearly still while the shake carries the tear, at its fastest into the click,
         // carrying on after it, slowing as it is taken home
         double span = ck - cut, k = t - cut, e = k < span ? Math.pow(Math.max(0.0, k) / span, 2.5) : 1.0 + 2.5 / span * 8.0 * (1.0 - Math.exp(-(k - span) / 8.0));
-        k = 0.0;
         // (owner, 2026-12-06: the cut runs far now) pulled further back and up so it shows running out to the horizon
         // (owner, 2026-12-06: cut on the ground it was barely seen - a flat cut seen edge-on) thrown up and back so the arcs of the cut are
         // seen from above, running out over the land
-        Vec3 pos = o.subtract(fw.scale((4.0 + 7.0 * e + 0.15 * k) * reach)).add(side.scale((1.2 + 0.8 * e) * reach))
-                .add(0, 1.6 + 7.5 * e + 0.08 * k, 0);
+        // (r128 review: a drift, no build) swung wide across, so the speed shows in the spikes' parallax
+        Vec3 pos = o.subtract(fw.scale((4.0 + 5.0 * e) * reach)).add(side.scale((1.2 + 7.0 * e) * reach)).add(0, 1.6 + 6.0 * e, 0);
         // (owner, 2026-12-08) held on this shot through the sheathing and the click; then it flies home to the caster's eyes
-        double hc = Mth.clamp((t - ck - 13.0) / 18.0, 0.0, 1.0), home = hc * hc * (3.0 - 2.0 * hc);
+        double hc = Mth.clamp((t - ck - 9.0) / 18.0, 0.0, 1.0), home = hc * hc * (3.0 - 2.0 * hc);
         pos = pos.lerp(o.add(0, 1.62, 0), home);
         return lookAt(pos, o.add(fw.scale(22.0 + 26.0 * e)).add(0, 2.0, 0).lerp(o.add(fw.scale(20.0)).add(0, 1.62, 0), home));
     }
 
     /** How much of the slash shot shows {@code t} ticks in: in over 3 ticks, held, back to the player's view over the last 8. */
     static double slashShotWeight(double t) {
-        double end = IceDomainSequence.SLASH_CLICK + 40.0;   // (iai) through the burst and the cuts after it
-        return Mth.clamp(Math.min(t / 3.0, (end - t) / 12.0), 0.0, 1.0);
+        double end = IceDomainSequence.SLASH_CLICK + 40.0;   // through the burst and the cuts after it
+        return Mth.clamp(Math.min(t / 3.0, (end - t) / 16.0), 0.0, 1.0);   // (r128 review: it landed dead) eased home over sixteen
     }
 
     private static AtomicCinematic.Pose slashCamera(float delta, Vec3 vanilla, float vanillaYaw, float vanillaPitch) {
