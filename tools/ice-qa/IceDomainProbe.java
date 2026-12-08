@@ -197,11 +197,11 @@ public final class IceDomainProbe implements ClientModInitializer {
         // The game runs at a quarter speed while it films, so every tick gets a frame of its own even on a busy machine (at 20 ticks a
         // second a frame rate under 20 left ticks sharing a frame: the video stuttered though the game did not; owner, 2026-12-06).
         boolean video = Files.exists(c.gameDirectory.toPath().getParent().resolve("video"));
-        if (video && (age == 0 || age == IceDomainSequence.CUTSCENE_TICKS + 230)) {
+        if (video && (age == 0 || age == IceDomainSequence.CUTSCENE_TICKS + 255)) {
             String rate = age == 0 ? "tick rate " + VIDEO_RATE : "tick rate 20";
             server.submit(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), rate)).join();
         }
-        if (video && age < IceDomainSequence.CUTSCENE_TICKS + 230) {
+        if (video && age < IceDomainSequence.CUTSCENE_TICKS + 255) {
             grab(c, String.format(Locale.ROOT, "v-%04d", age));
         }
         int fps = c.getFps();
