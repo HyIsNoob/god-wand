@@ -2928,7 +2928,8 @@ final class IceDomainDraw {
                     Vec3 mp = foot.add(Math.cos(a) * rr, 0.8 + up * 0.12, Math.sin(a) * rr);
                     if (c.body()) GateDraw.sprite(c, mp, 2.6 + up * 0.22, 0.2 * k, ICE_MIST, GateAtlas.SMOKE, a);
                 }
-                if (up < 6 && c.glow()) GateDraw.halo(c, foot.add(d.scale(p.length() * 0.5)), 5.0, 0.3 * (1.0 - up / 6.0), CRYS_PALE);
+                // (owner, r136: "tự dưng ở dưới có mấy cái gì đó sáng, xong ... bụp ngay, mất ngay") a gentler glow at each foot, dying slowly
+                if (c.glow()) GateDraw.halo(c, foot.add(d.scale(p.length() * 0.5)), 4.0, 0.14 * smooth(up / 1.5) * (1.0 - smooth(up / 22.0)), CRYS_PALE);
             }
         }
         // Snow and dust thrown up from the ground under the band as it passes, billowing and rolling out, hanging after it.
@@ -3225,8 +3226,8 @@ final class IceDomainDraw {
                 slamLine(c, lp, 0.16 + 0.26 * hot, 1.2 + 2.0 * hot, line);
             }
             if (c.glow() && since > 0.0 && since < 5.0) {
-                if (since < 3.0) {
-                    double fh0 = 1.0 - since / 3.0;
+                if (since < 5.0) {
+                    double fh0 = 1.0 - smooth(since / 5.0);   // (r136: it went out in a blink) dying slowly
                     GateDraw.halo(c, mid[n / 2], 18.0 + 22.0 * easeOut(since / 3.0), 0.38 * fh0 * fh0, ICE_CYAN);
                     GateDraw.halo(c, mid[n / 2], 10.0 + 10.0 * easeOut(since / 3.0), 0.45 * fh0 * fh0, WHITE);
                 }

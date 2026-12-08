@@ -139,7 +139,6 @@ public final class IceDomainManager {
         boolean clustersPlaced;
         final List<IceDomainSequence.Spike> spikes;
         int spikesPlaced;
-        final java.util.List<GrowingSpike> spikesGrowing = new java.util.ArrayList<>();
         long diveReadyAt;
         /** The frost aura: held since auraSince (-1 when not), ready again at auraReadyAt; how many pulses each entity in it has taken. */
         long auraSince = -1L, auraReadyAt;
@@ -218,7 +217,7 @@ public final class IceDomainManager {
 
     /** True while a bare task still has something going: a move running, or a cooldown counting down. */
     private static boolean busy(Task t, long now) {
-        return t.auraSince >= 0 || !t.slashes.isEmpty() || !t.dives.isEmpty() || !t.spikesGrowing.isEmpty()
+        return t.auraSince >= 0 || !t.slashes.isEmpty() || !t.dives.isEmpty()
                 || now < t.diveReadyAt || now < t.slashReadyAt || now < t.auraReadyAt;
     }
     private static final FreezeBook BOOK = new FreezeBook();
@@ -559,13 +558,10 @@ public final class IceDomainManager {
                         var p = task.spikes.get(task.spikesPlaced);
                         if (age < IceDomainSequence.waveArrival(p.dist(), task.radiusBlocks)) break;
                         Vec3 foot = IceFrost.spikeFoot(world, task.castSite, p);
-                        if (foot != null) {
-                            task.spikesGrowing.add(new GrowingSpike(foot, p, age));
-                            impale(task, foot, p);
-                        }
+                        // (owner, 2026-12-08: the translucent cubes "nhìn kì cục") no block spikes: the drawn ones are the spikes
+                        if (foot != null) impale(task, foot, p);
                         task.spikesPlaced++;
                     }
-                    growSpikes(task, age);
                 }
                 if (age >= IceDomainSequence.WAVE_START && age <= IceDomainSequence.WAVE_END + 2) {
                     freezeByWave(task, age);
@@ -575,9 +571,6 @@ public final class IceDomainManager {
                 }
                 if (!task.clustersPlaced && age >= IceDomainSequence.CROWN_BURST) {
                     task.clustersPlaced = true;
-                    if (task.permanentClusters > 0) {
-                        frost.permanentClusters(world, BlockPos.containing(task.castSite), task.permanentClusters);
-                    }
                     sender.send(world, task.castSite, new CinematicFxPayload(CinematicFxPayload.EVENT_TRAUMA_SHAKE,
                             task.castSite.x, task.castSite.y, task.castSite.z, 0.25f, 24));
                 }
@@ -593,7 +586,6 @@ public final class IceDomainManager {
                 tickDomainAura(task, age);
                 tickAura(task, now);
                 task.slashes.removeIf(sl -> tickSlash(task, sl, now, age));
-                growSpikes(task, age);
                 for (var di = task.dives.iterator(); di.hasNext();) {
                     Dive dive = di.next();
                     if (now >= dive.hitAt()) {
@@ -617,7 +609,6 @@ public final class IceDomainManager {
             long age = task.age(now);
             tickAura(task, now);
             task.slashes.removeIf(sl -> tickSlash(task, sl, now, age));
-            growSpikes(task, age);
             for (var di = task.dives.iterator(); di.hasNext();) {
                 Dive dive = di.next();
                 if (now >= dive.hitAt()) { di.remove(); strike(task, dive); }
@@ -665,25 +656,6 @@ public final class IceDomainManager {
     }
 
     /** What stands at a spike's foot is struck and carried up onto it, held frozen high on its length. */
-    /** A spike of the spread whose blocks are still growing out (from {@code start}, cutscene ticks). */
-    record GrowingSpike(Vec3 foot, IceDomainSequence.Spike spike, long start) {}
-
-    /** The blocks of the spikes grow out over a few ticks with the thrust the client shows (IceDomainDraw.emitSpikes). */
-    private static void growSpikes(Task task, long age) {
-        for (var gi = task.spikesGrowing.iterator(); gi.hasNext();) {
-            GrowingSpike gs = gi.next();
-            double t = age - gs.start();
-            IceFrost.spike(task.world, gs.foot(), gs.spike(), thrust(t / 4.0), thrust((t - 1.5) / 4.0), thrust((t - 2.5) / 4.0));
-            if (t >= 7) gi.remove();
-        }
-    }
-
-    /** How far out a spike has thrust, 0..1, at {@code u} of its four ticks (ease-out). */
-    static double thrust(double u) {
-        u = Math.max(0.0, Math.min(1.0, u));
-        return 1.0 - Math.pow(1.0 - u, 3);
-    }
-
     private static void impale(Task task, Vec3 foot, IceDomainSequence.Spike p) {
         var source = task.world.damageSources().indirectMagic(task.caster, task.caster);
         float damage = GodWandConfig.SERVER.iceDiveDamage * GodWandConfig.SERVER.damageMultiplier;
