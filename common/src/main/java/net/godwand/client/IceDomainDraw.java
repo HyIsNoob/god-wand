@@ -3447,37 +3447,44 @@ final class IceDomainDraw {
             double f = 0.06 + 0.88 * k / 8.0, h = riftLit(f, since), span = Math.sin(Math.PI * f);
             GateDraw.halo(c, riftMid(o, fw, right, f, RIFT_R - 0.8), 10.0 + 6.0 * span, on * (0.06 + 0.08 * h * span) * (1.0 + burst), ICE_CYAN);
         }
-        // 1. the beams (r142: straight and parallel they read as posts): bursts fanned out of it, narrow at the rift and flaring wide,
-        // thrown toward the viewer; each bursts out, burns and fades, and another goes from somewhere else, over and over
-        for (int i = 0; i < 10; i++) {
-            double period = 9.0 + 7.0 * hash01(i, 1512), cyc = (since + hash01(i, 1513) * period) / period;
-            int gen = (int) Math.floor(cyc);
-            double u = cyc - gen;
-            int sd = i * 53 + gen * 7;
-            double f = 0.1 + 0.8 * hash01(sd, 1501), span = Math.sin(Math.PI * f);
-            double h = Math.max(riftLit(f, since), burst);
-            if (h < 0.05 || since < 0.6) continue;
-            double side = hash01(sd, 1502) < 0.7 ? 1.0 : -1.0;
+        // 1. the jets (owner, 2026-12-08: "phọt liên tục 1 hướng, đa hướng ... nó đẩy theo thay vì mất rồi hiện lại"): each pours out of the
+        // rift without a break along its own heading, fanned every way, narrow at the rift and flaring wide; what moves is the flow pushed
+        // along it - pulses and speed streaks racing out from the rift to the tip - while the jet itself only surges and sways a little
+        for (int i = 0; i < 11; i++) {
+            double f = 0.08 + 0.84 * (i + 0.6 * hash01(i, 1501)) / 11.0, span = Math.sin(Math.PI * f);
+            double delay = 0.4 + 2.0 * hash01(i, 1512), out = easeOut(clamp01((since - delay) / 2.2));
+            double h = Math.max(riftLit(f, since) * out, burst);
+            if (h < 0.03) continue;
+            double side = hash01(i, 1502) < 0.68 ? 1.0 : -1.0;
             Vec3 along = riftAlong(o, fw, right, f, RIFT_R - 0.6);
             Vec3 base = riftMid(o, fw, right, f, RIFT_R - 0.6);
             Vec3 in = new Vec3(o.x - base.x, 0, o.z - base.z).normalize();
-            Vec3 dir = up.scale(side * (0.45 + 0.4 * hash01(sd, 1503))).add(along.scale((hash01(sd, 1504) - 0.5) * 2.4)).add(in.scale(0.7 + 0.6 * hash01(sd, 1505))).normalize();
-            double out = easeOut(clamp01(u / 0.3)), fade = Math.pow(1.0 - smooth((u - 0.35) / 0.65), 1.3);
-            double len = (14.0 + 18.0 * hash01(sd, 1506)) * (0.55 + 0.45 * span) * out * (1.0 + 0.4 * burst);
-            double wb = 0.15 + 0.2 * hash01(sd, 1507), wt = (3.5 + 4.5 * hash01(sd, 1508)) * out;
-            double a = on * h * fade * smooth(u / 0.04);
-            if (a < 0.02 || len < 0.5) continue;
-            Vec3 base2 = base, mid = base.add(dir.scale(len * 0.5)), tip = base.add(dir.scale(len));
-            Vec3[] bp = {base2, mid, tip};
-            lightLine(c, bp, new double[]{wb * 4.0, wt * 0.9, wt * 1.5}, ICE_CYAN, new double[]{0.3 * a, 0.2 * a, 0.0});
-            lightLine(c, bp, new double[]{wb * 1.5, wt * 0.6, wt * 0.95}, WHITE, new double[]{0.85 * a, 0.6 * a, 0.0});
-            lightLine(c, bp, new double[]{wb * 0.6, wt * 0.25, wt * 0.35}, WHITE, new double[]{0.95 * a, 0.75 * a, 0.0});
+            double sway = 0.08 * Math.sin(t * 0.07 + i * 1.9);
+            Vec3 dir = up.scale(side * (0.45 + 0.45 * hash01(i, 1503))).add(along.scale((hash01(i, 1504) - 0.5) * 2.4 + sway)).add(in.scale(0.6 + 0.7 * hash01(i, 1505))).normalize();
+            double surge = 1.0 + 0.08 * Math.sin(t * 0.35 + i * 2.3) + 0.04 * Math.sin(t * 0.9 + i) + 0.4 * burst;
+            double len = (14.0 + 18.0 * hash01(i, 1506)) * (0.55 + 0.45 * span) * h * surge;
+            double wb = 0.15 + 0.2 * hash01(i, 1507), wt = (3.5 + 4.5 * hash01(i, 1508)) * (0.5 + 0.5 * h);
+            double a = on * h * (0.88 + 0.12 * Math.sin(t * 0.6 + i));
+            Vec3 mid = base.add(dir.scale(len * 0.5)), tip = base.add(dir.scale(len));
+            Vec3[] bp = {base, mid, tip};
+            lightLine(c, bp, new double[]{wb * 4.0, wt * 0.9, wt * 1.5}, ICE_CYAN, new double[]{0.28 * a, 0.18 * a, 0.0});
+            lightLine(c, bp, new double[]{wb * 1.5, wt * 0.6, wt * 0.95}, WHITE, new double[]{0.7 * a, 0.45 * a, 0.0});
+            lightLine(c, bp, new double[]{wb * 0.6, wt * 0.25, wt * 0.35}, WHITE, new double[]{0.9 * a, 0.6 * a, 0.0});
             Vec3 n = dir.cross(base.subtract(c.eye)).normalize();
-            for (int q = 0; q < 5; q++) {
-                double off = (hash01(sd * 5 + q, 1509) - 0.5) * 1.4, sp = (u * (1.6 + 0.8 * hash01(sd * 5 + q, 1510)) + hash01(sd * 5 + q, 1511)) % 1.0;
+            // pulses of brighter light pushed out along it, one after another
+            for (int q = 0; q < 3; q++) {
+                double pu = (t * (0.11 + 0.05 * hash01(i, 1514)) + q / 3.0 + hash01(i, 1515)) % 1.0, p0 = Math.max(0.0, pu - 0.2);
+                double w0 = wb + (wt - wb) * p0, w1 = wb + (wt - wb) * pu, pa = a * Math.pow(1.0 - pu, 1.1) * smooth(pu / 0.08);
+                Vec3 h0 = base.add(dir.scale(len * p0)), h1 = base.add(dir.scale(len * pu));
+                lightLine(c, new Vec3[]{h0, h0.lerp(h1, 0.7), h1}, new double[]{0.25 * w0, 0.55 * w1, 0.3 * w1}, WHITE, new double[]{0.0, 0.45 * pa, 0.0});
+            }
+            // speed streaks racing out along it
+            for (int q = 0; q < 6; q++) {
+                int sq = i * 6 + q;
+                double off = (hash01(sq, 1509) - 0.5) * 1.4, sp = (t * (0.18 + 0.12 * hash01(sq, 1510)) + hash01(sq, 1511)) % 1.0;
                 double s0 = Math.max(0.0, sp - 0.3), w0 = wb + (wt - wb) * s0 * 0.5, w1 = wb + (wt - wb) * sp * 0.5;
                 Vec3 p0 = base.add(dir.scale(len * s0)).add(n.scale(off * w0)), p1 = base.add(dir.scale(len * sp)).add(n.scale(off * w1));
-                lightLine(c, new Vec3[]{p0, p0.lerp(p1, 0.6), p1}, new double[]{0.0, 0.1, 0.04}, WHITE, new double[]{0.0, 0.8 * a * (1.0 - sp), 0.0});
+                lightLine(c, new Vec3[]{p0, p0.lerp(p1, 0.6), p1}, new double[]{0.0, 0.1, 0.04}, WHITE, new double[]{0.0, 0.8 * a * (1.0 - sp) * smooth(sp / 0.08), 0.0});
             }
         }
         // 2. the fringe: jagged spikes along both lips, crimson behind white, their lengths crackling (eased between steps, never a strobe)
