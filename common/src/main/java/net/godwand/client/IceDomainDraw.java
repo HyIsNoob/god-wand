@@ -2526,6 +2526,19 @@ final class IceDomainDraw {
     }
 
     /** The sheath: a slim crystal tube from {@code mouth} along {@code dir}, {@code len} long, a pale collar at the mouth, a white cap. */
+    /** (owner, 2026-12-08) the katana and its sheath modelled in Blender (export/ice-katana): blade along +y from the guard, edge +z. */
+    private static final IceMesh KATANA = IceMesh.load("katana.glb"), SAYA = IceMesh.load("sheath.glb");
+    private static final double KATANA_BLADE = 1.3, SAYA_LEN = 1.419;
+
+    /** The axes a mesh laid along {@code dir} takes: x, y = dir, z = the edge (the side leading a left-to-right swing, as sword() has it). */
+    private static Vec3[] meshAxes(Vec3 dir) {
+        Vec3 w = new Vec3(0, 1, 0).cross(dir);
+        if (w.lengthSqr() < 0.04) w = new Vec3(1, 0, 0).cross(dir);
+        w = w.normalize();
+        Vec3 n = dir.cross(w).normalize();
+        return new Vec3[]{n.scale(-1), dir, w.scale(-1)};
+    }
+
     private static void sheath(Vec3 mouth, Vec3 dir, double len, double alpha) {
         if (FX == null || alpha <= 0.01 || len < 0.05) return;
         Vec3 tip = mouth.add(dir.scale(len));
@@ -2616,10 +2629,17 @@ final class IceDomainDraw {
         double grow = easeOut(t / 6.0);
         if (solid > 0.01) {
             if (FX != null && c.body()) {
-                sheath(mouth, sheathDir, IceSlashPose.SHEATH_LEN * grow, solid);
                 double along = Math.max(-0.4, Math.min(len, c.eye.subtract(hand).dot(dir)));
                 double near = smooth((Math.sqrt(c.eye.distanceToSqr(hand.add(dir.scale(along)))) - 0.5) / 1.5);
-                sword(hand, dir, len, smooth((t - 3.0) / 3.0) * solid * near, glowUp);
+                if (SAYA != null) {
+                    Vec3[] ax = meshAxes(sheathDir);
+                    SAYA.draw(c, mouth, ax[0], ax[1], ax[2], IceSlashPose.SHEATH_LEN / SAYA_LEN, grow, solid);
+                } else sheath(mouth, sheathDir, IceSlashPose.SHEATH_LEN * grow, solid);
+                double sa = smooth((t - 3.0) / 3.0) * solid * near;
+                if (KATANA != null) {
+                    Vec3[] ax = meshAxes(dir);
+                    KATANA.draw(c, hand, ax[0], ax[1], ax[2], len / KATANA_BLADE, 1.0, sa);
+                } else sword(hand, dir, len, sa, glowUp);
             }
             // Soft icy-cyan rim aura behind the caster during the draw/koiguchi stance so the silhouette & katana read clearly.
             if (t < cut) {
