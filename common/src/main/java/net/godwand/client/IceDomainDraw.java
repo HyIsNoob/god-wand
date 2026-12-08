@@ -2525,6 +2525,31 @@ final class IceDomainDraw {
         crystalLimb(hand.subtract(dir.scale(0.3)), hand.subtract(dir.scale(0.34)), 0.038, 0.03, 6, 99, al, CRYS_SKY, CRYS_PALE);
     }
 
+    /**
+     * (owner, 2026-12-08: "thêm kiểu con mắt sáng cho ngầu") the caster's eyes aglow while they cast: two cold points of light on the
+     * face, a short flare either side; not drawn from the caster's own eyes.
+     */
+    static void casterEyes(GateDraw.Ctx c, net.minecraft.world.entity.Entity e, float partial, double t) {
+        if (!c.glow()) return;
+        Vec3 fw = e.getViewVector(partial), up = new Vec3(0, 1, 0);
+        Vec3 side = fw.cross(up);
+        if (side.lengthSqr() < 1e-6) return;
+        side = side.normalize();
+        Vec3 hu = side.cross(fw).normalize();
+        // the head turns about the neck: the eyes sit a quarter block up the face, on its front, a pixel and a half either side
+        Vec3 neck = e.getPosition(partial).add(0, e.isCrouching() ? 1.2 : 1.5, 0);
+        Vec3 face = neck.add(hu.scale(0.22)).add(fw.scale(0.27));
+        if (face.distanceToSqr(c.eye) < 0.6 * 0.6) return;
+        double pulse = 0.85 + 0.15 * Math.sin(t * 0.35);
+        for (int s = -1; s <= 1; s += 2) {
+            Vec3 p = face.add(side.scale(0.094 * s));
+            GateDraw.halo(c, p, 0.22, 0.55 * pulse, ICE_CYAN);
+            GateDraw.sprite(c, p, 0.09, 0.95 * pulse, WHITE, GateAtlas.STAR, s);
+            Vec3[] fl = {p.add(side.scale(0.02 * s)), p.add(side.scale(0.16 * s)), p.add(side.scale(0.34 * s))};
+            lightLine(c, fl, new double[]{0.012, 0.008, 0.001}, ICE_CYAN, new double[]{0.8 * pulse, 0.5 * pulse, 0.0});
+        }
+    }
+
     /** The sheath: a slim crystal tube from {@code mouth} along {@code dir}, {@code len} long, a pale collar at the mouth, a white cap. */
     /** (owner, 2026-12-08) the katana and its sheath modelled in Blender (export/ice-katana): blade along +y from the guard, edge +z. */
     private static final IceMesh KATANA = IceMesh.load("katana.glb"), SAYA = IceMesh.load("sheath.glb");
@@ -2667,8 +2692,10 @@ final class IceDomainDraw {
                 // a white-hot line down the blade's edge once it is out, brighter as it is swung
                 if (t >= start && t < click) {
                     Vec3 e0 = hand.add(dir.scale(0.08)), e1 = hand.add(dir.scale(len * 0.97));
-                    strip(c, e0, e1, 0.012 + 0.012 * glowUp, WHITE, 0.9 * solid, 0.7 * solid);
-                    strip(c, e0, e1, 0.08 + 0.06 * glowUp, ICE_CYAN, 0.3 * solid, 0.15 * solid);
+                    // (owner, 2026-12-08: the flat strips read as slabs of light) tapered lines, soft at both ends
+                    Vec3[] el = {e0, e0.lerp(e1, 0.5), e1};
+                    lightLine(c, el, new double[]{0.004, 0.012 + 0.01 * glowUp, 0.002}, WHITE, new double[]{0.3 * solid, 0.9 * solid, 0.5 * solid});
+                    lightLine(c, el, new double[]{0.01, 0.05 + 0.04 * glowUp, 0.005}, ICE_CYAN, new double[]{0.1 * solid, 0.3 * solid, 0.1 * solid});
                     GateDraw.halo(c, hand.add(dir.scale(len * 0.5)), 0.6 + 0.6 * glowUp, 0.25 * glowUp * solid, CRYS_PALE);
                 }
                 // the gleam at the mouth as the thumb frees the blade (koiguchi), with razor-sharp horizontal anamorphic flare
@@ -2725,9 +2752,16 @@ final class IceDomainDraw {
                 Vec3 out = b[0].add(b[1].scale(len * 1.35)), in = b[0].add(b[1].scale(len * 1.35 - thick));
                 if (pi != null) {
                     // (owner, 2026-12-06: "kiểu cọ vẽ") the smear is a stroke of a broad brush: white paint, its light added over it
-                    double x0 = 1.0 - f, x1 = 1.0 - (j - 1.0) / n;
-                    if (c.body()) FX.quad(false, in, pi, po, out, BRUSH_FX, 41, ICE_CYAN, ICE_CYAN, WHITE, WHITE, 0.4 * life, x0, x1, 0, 1);   // (r128 review) under the thin cut, not over it
-                    if (c.glow()) FX.quad(true, in, pi, po, out, BRUSH_FX, 41, ICE_EDGE, ICE_EDGE, ICE_CYAN, ICE_CYAN, 0.15 * life, x0, x1, 0, 1);
+                    // (owner, 2026-12-08: "ánh sáng như 1 mảng chữ nhật") light, not a slab: bright along its outer edge, gone by its inner
+                    // edge and down its tail
+                    double fp = (j - 1.0) / n, ao = 0.3 * life * Math.pow(1.0 - f, 1.6), ap = 0.3 * life * Math.pow(1.0 - fp, 1.6);
+                    if (c.glow()) {
+                        Vec3 mi = in.add(out).scale(0.5), mp = pi.add(po).scale(0.5);
+                        // (r132) brightest just inside the rim, fading to nothing at both edges, so no edge reads as a slab
+                        Vec3 ri = out.lerp(in, 0.15), rp = po.lerp(pi, 0.15);
+                        GateDraw.gradient(c, mi, mp, rp, ri, ICE_CYAN, 0.0, 0.0, ap, ao);
+                        GateDraw.gradient(c, ri, rp, po, out, ICE_CYAN, ao, ap, 0.0, 0.0);
+                    }
                 }
                 pi = in; po = out;
             }
@@ -3705,8 +3739,11 @@ final class IceDomainDraw {
     static void lightLine(GateDraw.Ctx c, Vec3[] p, double[] half, int color, double[] alpha) {
         if (p.length < 2) return;
         Vec3[][] e = ribbonEdges(c.eye, p, half);
-        for (int i = 0; i + 1 < p.length; i++)
-            GateDraw.gradient(c, e[1][i], e[0][i], e[0][i + 1], e[1][i + 1], color, alpha[i], alpha[i], alpha[i + 1], alpha[i + 1]);
+        // (owner, 2026-12-08: light "như 1 cái mảng chữ nhật") brightest along the spine, nothing at the edges: never a flat slab
+        for (int i = 0; i + 1 < p.length; i++) {
+            GateDraw.gradient(c, e[1][i], p[i], p[i + 1], e[1][i + 1], color, 0.0, alpha[i], alpha[i + 1], 0.0);
+            GateDraw.gradient(c, p[i], e[0][i], e[0][i + 1], p[i + 1], color, alpha[i], 0.0, 0.0, alpha[i + 1]);
+        }
     }
 
     /** A camera-facing piece of an ICE SWEEP band from {@code a} (local x0, its tail side) to {@code b} (x1), {@code half} wide. */

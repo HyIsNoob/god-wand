@@ -506,6 +506,22 @@ public final class IceDomainCinematic {
 
     static List<Slash> slashes() { return SLASHES; }
 
+    /** Whether {@code id} is casting Ice Domain now (in their domain, or diving or slashing): lit full, eyes aglow (owner, 2026-12-08). */
+    public static boolean lit(int id) {
+        if (CASTS.containsKey(id)) return true;
+        for (Dive d : DIVES) if (d.casterId() == id) return true;
+        for (Slash s : SLASHES) if (s.casterId() == id) return true;
+        return false;
+    }
+
+    /** Everyone {@link #lit} now. */
+    static java.util.Set<Integer> litIds() {
+        java.util.Set<Integer> out = new java.util.LinkedHashSet<>(CASTS.keySet());
+        for (Dive d : DIVES) out.add(d.casterId());
+        for (Slash s : SLASHES) out.add(s.casterId());
+        return out;
+    }
+
     /** Auras held without a domain, by caster (the moves without a domain, iceMovesWithoutDomain). */
     private static final java.util.Map<Integer, Cast> BARE = new java.util.HashMap<>();
 

@@ -18,6 +18,7 @@
     "BlockDominionFlightRenderMixin",
     "BlockDominionPoseMixin",
     "GatePoseMixin",
+    "IceCasterLightMixin",
     "CastPoseLastMixin",
     "AtomicFacingMixin",
     "AtomicGuiMixin",
