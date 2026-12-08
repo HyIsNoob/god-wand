@@ -132,6 +132,7 @@ public final class IceDomainRenderer {
         IceDomainDraw.FX = ICE_FX;
         if (casts.isEmpty()) {
             // Standalone frozen shells / shatter bursts remaining after domain ended
+            planMoveBloom(now, partial);
             GateDraw.Record rec = RECORDS.get(0);
             rec.clear();
             GateDraw.Ctx ctx = new GateDraw.Ctx();
@@ -356,19 +357,19 @@ public final class IceDomainRenderer {
             if (aura == null || e == null) continue;
             Vec3 at = e.getPosition(partial);
             double held = aura[0], off = aura[1];
-            for (int i = 0; i < 18; i++) {
-                double rise = IceDomainDraw.smooth((held - 14.0 * IceDomainDraw.hash01(i, 481)) / 18.0);
+            for (int i = 0; i < 8; i++) {
+                double rise = IceDomainDraw.smooth((held - 12.0 * IceDomainDraw.hash01(i, 481)) / 18.0);
                 if (rise <= 0.0) continue;
-                double a0 = IceDomainDraw.hash01(i, 482) * Math.PI * 2.0, r0 = 2.4 + 4.5 * IceDomainDraw.hash01(i, 483);
+                double a0 = IceDomainDraw.hash01(i, 482) * Math.PI * 2.0, r0 = 3.8 + 3.0 * IceDomainDraw.hash01(i, 483);
                 int bx = (int) Math.floor(at.x + Math.cos(a0) * r0), bz = (int) Math.floor(at.z + Math.sin(a0) * r0);
                 int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz) - 1;
                 if (Math.abs(top + 1 - at.y) > 4) continue;
                 var state = level.getBlockState(cursor.set(bx, top, bz));
                 if (state.isAir() || state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL)
                     state = net.minecraft.world.level.block.Blocks.PACKED_ICE.defaultBlockState();
-                double size = (0.28 + 0.42 * IceDomainDraw.hash01(i, 484)) * (0.4 + 0.6 * rise);
-                double a = a0 + held * 0.006 * (0.5 + IceDomainDraw.hash01(i, 485));
-                double y = top + 1 + rise * (0.8 + 3.6 * IceDomainDraw.hash01(i, 486)) + 0.18 * rise * Math.sin(held * 0.08 + i * 1.7);
+                double size = (0.18 + 0.10 * IceDomainDraw.hash01(i, 484)) * (0.4 + 0.6 * rise);
+                double a = a0 + held * 0.008 * (0.5 + IceDomainDraw.hash01(i, 485));
+                double y = top + 1 + rise * (0.8 + 3.2 * IceDomainDraw.hash01(i, 486)) + 0.18 * rise * Math.sin(held * 0.08 + i * 1.7);
                 Vec3 p = new Vec3(at.x + Math.cos(a) * r0, y, at.z + Math.sin(a) * r0);
                 if (off >= 0) {
                     Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
@@ -383,13 +384,8 @@ public final class IceDomainRenderer {
                 pose.mulPose(new org.joml.Quaternionf().rotateAxis((float) spin, (float) axis.x, (float) axis.y, (float) axis.z));
                 pose.scale((float) size, (float) size, (float) size);
                 pose.translate(-0.5, -0.5, -0.5);
-                // (r120 review: the lifted chunks read as black missing-texture cubes under the domain's night) lit full, as ice catching the aura
                 int light = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
                 blocks.renderSingleBlock(state, pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
-                // (r121 review: bare stone, nothing of the move on it) a crust of clear ice round each chunk
-                pose.translate(-0.06, -0.06, -0.06);
-                pose.scale(1.12f, 1.12f, 1.12f);
-                blocks.renderSingleBlock(net.minecraft.world.level.block.Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState(), pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
                 pose.popPose();
                 any = true;
             }
@@ -492,6 +488,11 @@ public final class IceDomainRenderer {
             lightPos = IceDomainDraw.budHeart(IceDomainDraw.stemAt(nearest.castSite(), nod, H, H), IceDomainDraw.flowerFrame(nod), age, 1.0, 1.0);
             hush = 0.5 * hush + 0.5 * fl;   // 0..0.5 the dark coming in, 0.5..1 the point's stroke and burst (see the ink pass)
         }
+        double[] moveFx = applyMovePostFx(now);
+        if (moveFx[0] > 0.0) {
+            warp = Math.max(warp, moveFx[0]);
+            warpRadius = Math.max(warpRadius, moveFx[1]);
+        }
         // Grade > 1 selects the ice grade in the ink pass (deep navy shadows, saturated azure, cyan-white light, more contrast).
         // (r118 review: every value the same light cyan) while a spear falls or a slash runs the world sinks so only the move's core is white:
         // a grade of 1 + dim rides in the grade's 0..2 slot (the ink pass reads above 1 as the full grade plus that much dim).
@@ -504,6 +505,11 @@ public final class IceDomainRenderer {
         boolean seen = clip.w > 0.001f;
         float cx = seen ? clip.x / clip.w * 0.5f + 0.5f : 0.5f;
         float cy = seen ? clip.y / clip.w * 0.5f + 0.5f : 0.5f;
+        if (moveFx[0] > 0.0) {
+            seen = true;
+            cx = 0.5f;
+            cy = 0.52f;
+        }
         // Softer once play resumes: the frozen field should stay readable.
         double play = age >= IceDomainSequence.CUTSCENE_TICKS ? 0.12 : 0.7;
         float strength = (float) (GodWandConfig.CLIENT.bloomStrength * (0.95 + 0.45 * burst) * night * play);
@@ -511,6 +517,61 @@ public final class IceDomainRenderer {
         float ink = hit == null ? 0f : (float) hit[0];
         if (hit != null) burst = Math.max(burst, hit[1] * 2.5);
         bloom = new float[]{strength, seen ? (float) burst : 0f, cx, cy, partial, seen ? (float) warp : 0f, (float) warpRadius, (float) (age / 20.0), ink};
+    }
+
+    /** Standalone post-FX driver when moves (Slash/Dive) run outside an active domain. */
+    private static void planMoveBloom(double now, float partial) {
+        double[] moveFx = applyMovePostFx(now);
+        double[] hit = IceDomainCinematic.impactNow(partial);
+        if (moveFx[0] <= 0.0 && hit == null && GatePostFx.aberration <= 0f && GatePostFx.blur <= 0f) return;
+        float ink = hit == null ? 0f : (float) hit[0];
+        float burst = hit == null ? 0f : (float) (hit[1] * 2.5);
+        bloom = new float[]{0f, burst, 0.5f, 0.52f, partial, (float) moveFx[0], (float) moveFx[1], (float) (now / 20.0), ink};
+    }
+
+    /** Drives chromatic aberration, motion smear, and click implosion warp for local Slash and Dive beats. Returns {warp, warpRadius}. */
+    private static double[] applyMovePostFx(double now) {
+        double warp = 0.0, warpRadius = 0.0;
+        var sl = IceDomainCinematic.localSlash();
+        if (sl != null) {
+            double t = now - sl.startedAt();
+            double sinceCut = t - IceDomainSequence.SLASH_CUT;
+            if (sinceCut >= 0.0 && sinceCut < 4.0) {
+                float decay = (float) (1.0 - sinceCut / 4.0);
+                GatePostFx.aberration = Math.max(GatePostFx.aberration, 0.014f * decay);
+                GatePostFx.blur = Math.max(GatePostFx.blur, 0.022f * decay);
+                GatePostFx.blurX = 1.0f;
+                GatePostFx.blurY = 0.1f;
+            }
+            double sinceTear = t - IceDomainSequence.SLASH_CUT - IceDomainDraw.RIFT_TEAR;
+            if (sinceTear >= 0.0 && sinceTear < 5.5) {
+                float decay = (float) (1.0 - sinceTear / 5.5);
+                GatePostFx.aberration = Math.max(GatePostFx.aberration, 0.026f * decay * decay);
+                if (sinceTear < 3.2) {
+                    float bDecay = (float) (1.0 - sinceTear / 3.2);
+                    GatePostFx.blur = Math.max(GatePostFx.blur, 0.030f * bDecay);
+                    GatePostFx.blurX = 1.0f;
+                    GatePostFx.blurY = 0.08f;
+                }
+            }
+            double sinceClick = t - IceDomainSequence.SLASH_CLICK;
+            if (sinceClick >= 0.0 && sinceClick < 7.0) {
+                float decay = (float) (1.0 - sinceClick / 7.0);
+                GatePostFx.aberration = Math.max(GatePostFx.aberration, 0.026f * decay);
+                GatePostFx.blur = Math.max(GatePostFx.blur, 0.024f * decay);
+                GatePostFx.blurX = 1.0f;
+                GatePostFx.blurY = 0.05f;
+            }
+        }
+        var d = IceDomainCinematic.localDive();
+        if (d != null) {
+            double sinceHit = now - d.startedAt() - IceDomainSequence.DIVE_HIT;
+            if (sinceHit >= 0.0 && sinceHit < 6.0) {
+                float decay = (float) (1.0 - sinceHit / 6.0);
+                GatePostFx.aberration = Math.max(GatePostFx.aberration, 0.016f * decay);
+            }
+        }
+        return new double[]{warp, warpRadius};
     }
 
     /** The pose for a record built relative to {@code builtEye}, seen from {@code eye}. */

@@ -605,38 +605,41 @@ void main() {
             if (!lit) {
                 // Light, clear ice: no dark rim (owner, 2026-12-03: the edges read too heavy); the edge goes frosted white instead. Facets stay subtle and the whole petal holds a soft inner light: crystal, not stained glass.
                 float dens = 0.24 + 0.16 * smoothstep(0.3, 1.0, e) + 0.08 * p.x + 0.04 * facet;
-                col = tint * (1.0 + 0.12 * facet) * mix(vec3(1.0), prism, 0.5);
+                col = tint * (1.0 + 0.18 * facet) * mix(vec3(1.0), prism, 0.5);
                 col = mix(col, vec3(1.0), 0.3 * base + 0.45 * smoothstep(0.6, 1.0, e));
                 a = clamp(dens, 0.0, 1.0) * keep;
             } else {
-                float v = mid * 0.7 * smoothstep(0.0, 0.18, p.x) + veins * 0.45 + rim * 0.45 + seam * 0.3 + flare * 0.15 * facet + glint * 1.8 + base * 0.25 + 0.28 * (1.0 - 0.4 * p.x);
-                col = mix(tint * prism, vec3(1.0), clamp(mid + glint + flare * 0.15 + seam * 0.4 + base * 0.5, 0.0, 1.0));
+                float v = mid * 0.7 * smoothstep(0.0, 0.18, p.x) + veins * 0.45 + rim * 0.45 + seam * 0.38 + flare * 0.15 * facet + glint * 1.8 + base * 0.25 + 0.28 * (1.0 - 0.4 * p.x);
+                col = mix(tint * prism, vec3(1.0), clamp(mid + glint + flare * 0.15 + seam * 0.42 + base * 0.5, 0.0, 1.0));
                 a = clamp(v, 0.0, 1.0) * keep;
             }
         } else {
-            // CRYSTAL face: x across the face, y up it (0 foot, 1 top). Deep at the foot, clear and pale high up, frosted inside, fracture
-            // planes catching the light, a bright line where faces meet, a slow glint sliding over the face.
-            vec2 g = vec2(p.x * 3.0, p.y * 5.0) + vec2(s * 0.7, s * 0.3);
+            // CRYSTAL face: sculpted sapphire-turquoise facets with refractive per-cell depth and restrained quad seams.
+            vec2 g = vec2(p.x * 3.2, p.y * 8.5) + vec2(s * 0.7, s * 0.3);
             vec2 gi = floor(g), gfr = fract(g);
             float d1 = 8.0, d2 = 8.0;
+            vec2 cellId = gi;
             for (int j = -1; j <= 1; j++) {
                 for (int i = -1; i <= 1; i++) {
                     vec2 o = vec2(float(i), float(j));
                     vec2 r = o + vec2(hash(vec3(gi + o, s)), hash(vec3(gi + o, s + 7.0))) - gfr;
                     float d = dot(r, r);
-                    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+                    if (d < d1) { d2 = d1; d1 = d; cellId = gi + o; } else if (d < d2) { d2 = d; }
                 }
             }
-            float crack = exp(-sq((sqrt(d2) - sqrt(d1)) / 0.035));
+            float facet = hash(vec3(cellId, s + 13.0));
+            vec3 prism = mix(vec3(0.68, 0.94, 1.24), vec3(1.08, 0.88, 1.26), facet);
+            float facetFlare = smoothstep(0.76, 0.98, 0.5 + 0.5 * sin(tt * 0.75 + facet * 38.0)) * facet;
+            float crack = exp(-sq((sqrt(d2) - sqrt(d1)) / 0.032));
             float cloud = fbm3(vec3(p.x * 2.5, p.y * 4.0 - tt * 0.08, s));
-            float edge = exp(-sq(min(p.x, 1.0 - p.x) / 0.035));
+            float edge = exp(-sq(min(p.x, 1.0 - p.x) / 0.022));
             float sweep = exp(-sq((p.x + p.y * 0.6 - fract(tt * 0.12 + s * 0.13) * 2.2 + 0.4) / 0.08));
             if (!lit) {
-                col = mix(tint * 0.72, mix(tint, vec3(1.0), 0.35), clamp(p.y * 0.7 + cloud * 0.4, 0.0, 1.0));
-                a = clamp(0.55 + 0.25 * cloud + 0.15 * p.y, 0.0, 1.0);
+                col = mix(tint * 0.50, mix(tint * prism, vec3(0.95, 0.99, 1.0), 0.30 * facet), clamp(0.24 + 0.44 * facet + 0.28 * p.y + 0.22 * cloud, 0.0, 1.0));
+                a = clamp(0.68 + 0.20 * cloud + 0.08 * facet, 0.0, 1.0);
             } else {
-                float v = crack * 0.55 * (0.4 + cloud) + edge * 0.7 + sweep * 0.6 + glint * 1.5;
-                col = mix(tint, vec3(1.0), clamp(edge + glint + sweep, 0.0, 1.0));
+                float v = crack * 0.50 * (0.45 + cloud) + edge * 0.22 + sweep * 0.45 + facetFlare * 0.45 + glint * 1.4;
+                col = mix(tint * prism, vec3(1.0), clamp(edge * 0.5 + glint + sweep * 0.7 + facetFlare * 0.6, 0.0, 1.0));
                 a = clamp(v, 0.0, 1.0);
             }
         }
@@ -772,29 +775,32 @@ void main() {
         a = clamp(v * keep * tail, 0.0, 1.0);
         if (a <= 0.003) discard;
     } else if (effect == 24) {
-        // ICE RIFT (owner, 2026-12-06, ref owner-2026-12-06-rift-wedge): the space seen through the world torn open, x along the tear (0..1),
-        // y across it (-1..1; the geometry makes the wedge). A glare of white and the tint (lilac), laid on in long brush streaks along the
-        // tear, whitest toward the lower lip and the point; its edge torn as a brush leaves it. Its icy lips are drawn over it.
+        // ICE RIFT: frozen-in-time glacial light fissure — deep frosted indigo cavity illuminated by
+        // still, radiating glacial light rays framing a razor-straight blinding white central cut.
         float s = floor(seed / 2.0);
         float tt = VfxTime + s * 1.37;
         float e = abs(q.y);
-        float torn = 0.9 + 0.08 * noise(vec3(p.x * 60.0, q.y > 0.0 ? 1.0 : 0.0, s)) - 0.06 * noise(vec3(p.x * 200.0, 2.0, s));
-        float inside = smoothstep(torn + 0.04, torn - 0.04, e);
+        float inside = smoothstep(0.99, 0.90, e);
         if (inside <= 0.002) discard;
-        // (owner, 2026-12-07: "bên trong chưa đẹp, hơi kì với loạn") one clear build instead of patches of paint: a white-hot line down
-        // its middle, the light falling off from it through the tint into a deep blue under the lips, a thin rim of light at each lip;
-        // soft streaks and waves of glare still pour along it toward the point, kept inside the light so the edges stay clean
-        float core = exp(-sq(q.y / (0.1 + 0.08 * p.x)));
-        float glow = exp(-sq(q.y / 0.36));
-        vec3 deep = vec3(0.1, 0.15, 0.42);
-        col = mix(deep, tint, glow);
-        float st1 = fbm3(vec3(p.x * 3.0 - tt * 0.35, q.y * 4.5 + 0.35 * sin(p.x * 6.0 + tt * 0.9), s + tt * 0.08));
-        col = mix(col, mix(col, vec3(0.86, 0.92, 1.0), 0.55), smoothstep(0.5, 0.8, st1) * glow);
-        float wave = exp(-sq((fract(p.x * 2.5 - tt * 0.5 + 0.1 * sin(q.y * 3.0)) - 0.5) / 0.1));
-        col = mix(col, vec3(1.0), wave * 0.3 * glow);
-        col = mix(col, vec3(1.0), core * 0.95);
-        float rim = smoothstep(torn - 0.16, torn - 0.04, e);
-        col = mix(col, vec3(0.72, 0.86, 1.0), rim * 0.7);
+        float env = smoothstep(0.0, 0.18, p.x) * smoothstep(1.0, 0.82, p.x);
+        float coreW = (0.048 + 0.022 * sin(3.14159265 * p.x)) * (0.35 + 0.65 * env);
+        float coreEdge = smoothstep(coreW + 0.036, coreW * 0.55, e);
+        float innerGlow = exp(-sq(e / (coreW * 2.4 + 0.045)));
+        float outerGlow = exp(-sq(e / 0.42));
+        // Still, frozen-in-time radial light rays emanating outward from the cut (zero scrolling, zero stars).
+        float rayA = safePow(0.5 + 0.5 * sin(p.x * 26.0 + s * 1.7), 6.0);
+        float rayB = safePow(0.5 + 0.5 * sin(p.x * 61.0 - 1.2 + s * 3.1), 8.0);
+        float rayC = safePow(0.5 + 0.5 * sin(p.x * 115.0 + 0.6), 10.0);
+        float shimmer = 0.90 + 0.10 * sin(tt * 0.65 + p.x * 9.0);
+        float rays = (rayA * 0.55 + rayB * 0.45 + rayC * 0.30) * shimmer * smoothstep(coreW, 0.88, e) * exp(-sq(e / 0.56)) * env;
+        vec3 baseIce = vec3(0.016, 0.048, 0.145);
+        vec3 lilac = vec3(0.72, 0.62, 1.0);
+        vec3 cyan = vec3(0.42, 0.90, 1.0);
+        vec3 lightTint = mix(cyan, lilac, smoothstep(0.18, 0.78, e));
+        col = baseIce;
+        col += lightTint * (innerGlow * 0.64 + outerGlow * 0.18 + rays * 0.52);
+        col = mix(col, vec3(1.0), clamp(coreEdge + innerGlow * 0.28, 0.0, 1.0));
+        col *= mix(1.0, 0.42, smoothstep(0.76, 0.96, e));
         a = inside;
     } else if (effect == 20) {
         // ICE GLOW: a soft light with wisps of frost mist and a hot centre (added), instead of a flat round card.

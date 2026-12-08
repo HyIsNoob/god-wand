@@ -627,7 +627,17 @@ public final class IceDomainCinematic {
     }
 
     public static double fov(double current, float delta) {
-        if (!active() || !GodWandConfig.CLIENT.cameraFov) return current;
+        if (!GodWandConfig.CLIENT.cameraFov) return current;
+        if (!active()) {
+            Minecraft client = Minecraft.getInstance();
+            Slash sl = slashMine;
+            if (sl != null && slashCam && world != null && client.player != null && !menuOpen(client)) {
+                double t = world.getGameTime() + delta - sl.startedAt();
+                double w = ease(slashShotWeight(t));
+                if (w > 0.001) return Mth.clamp(current * Mth.lerp(w, 1.0, slashLens(t)), 30.0, 120.0);
+            }
+            return current;
+        }
         Cast c = localCastObj();
         if (c == null) return current;
         return Mth.clamp(current * lens(castAge(c, delta)), 30.0, 120.0);
@@ -713,14 +723,14 @@ public final class IceDomainCinematic {
             // the click home: the second blow, the whole cut shaking
             if (t == IceDomainSequence.SLASH_CLICK) {
                 if (away < 170) GodWandCinematicEngine.addTrauma((float) (0.9 * (1.0 - away / 170.0)), 18);
-                if (sl == slashMine) GodWandCinematicEngine.setFovPunch(0.84f, 4);   // (after r117) a punch in on the click, eased back
+                if (sl == slashMine) GodWandCinematicEngine.setFovPunch(0.86f, 1);   // crisp 1-tick punch on the click
                 ImpactDebrisRenderer.groundWave(sl.origin(), 30, 0xFFFFFF);
             }
             // (owner, 2026-12-08) the world torn open along the line after the cut's impact frames: the big blow
             if (t == IceDomainSequence.SLASH_CUT + Math.round(IceDomainDraw.RIFT_TEAR)) {
-                if (away < 170) GodWandCinematicEngine.addTrauma((float) (0.8 * (1.0 - away / 170.0)), 9);   // (r128 review) dying soon, so the camera's own move reads
-                if (sl == slashMine) GodWandCinematicEngine.setFovPunch(0.86f, 3);
-                ImpactDebrisRenderer.groundWave(sl.origin(), 26, 0xE8F4FF);
+                if (away < 170) GodWandCinematicEngine.addTrauma((float) (1.0 * (1.0 - away / 170.0)), 10);
+                if (sl == slashMine) GodWandCinematicEngine.setFovPunch(0.84f, 1);
+                ImpactDebrisRenderer.groundWave(sl.origin(), 34, 0xE8F4FF);
             }
             // the rift bursting
             if (t == IceDomainSequence.SLASH_CLICK + Math.round(IceDomainDraw.RIFT_BURST) && away < 170)
@@ -886,43 +896,52 @@ public final class IceDomainCinematic {
     private static boolean slashCam;
     private static double slashWeight;
 
+    /** Dynamic FOV multiplier through the world slash's beats: balanced telephoto draw into panoramic horizon cut. */
+    static double slashLens(double t) {
+        double cut = IceDomainSequence.SLASH_CUT, ck = IceDomainSequence.SLASH_CLICK;
+        if (t < 10.0) return 1.0 - 0.12 * ease(t / 10.0);
+        if (t < cut) return 0.88 - 0.06 * ease((t - 10.0) / (cut - 10.0));
+        if (t < ck) return 1.12 + 0.08 * ease((t - cut) / (ck - cut));
+        if (t < ck + 12.0) return 1.20;
+        return 1.20 - 0.20 * ease((t - (ck + 12.0)) / 28.0);
+    }
+
     /**
      * The slash shot {@code t} ticks in, for a cut from {@code o} heading {@code fw} (unit, flat), from {@code sideSign} of the caster
-     * (+1 their right), its distances scaled by {@code reach} (owner, 2026-12-05, refs hslash-*).
+     * (+1 their right), its distances scaled by {@code reach}.
      */
     static AtomicCinematic.Pose slashShot(Vec3 o, Vec3 fw, double t, double sideSign, double reach) {
         Vec3 side = new Vec3(-fw.z, 0, fw.x).scale(sideSign);
         double cut = IceDomainSequence.SLASH_CUT;
-        if (t < 9) {
-            // (owner, 2026-12-06: a draw and a cut) the sheath forming across the hips, the hands closing on it: close, at hip height, from
-            // the front and to the side, pushing slowly in.
-            double u = t / 9.0;
-            Vec3 pos = o.add(fw.scale((2.3 - 0.4 * u) * reach)).add(side.scale((1.3 - 0.2 * u) * reach)).add(0, 0.85 + 0.15 * u, 0);
-            return lookAt(pos, o.add(fw.scale(0.3)).add(0, 0.95 + 0.25 * u, 0));
+        if (t < 10.0) {
+            // Smooth low orbiting sweep framing the ice katana sheath and whipping crimson silk.
+            double u = ease(t / 10.0);
+            Vec3 pos = o.add(fw.scale((2.35 - 0.55 * u) * reach)).add(side.scale((-0.95 + 1.85 * u) * reach)).add(0, 0.68 + 0.20 * u, 0);
+            return lookAt(pos, o.add(fw.scale(0.32)).add(0, 0.96 + 0.10 * u, 0));
         }
         if (t < cut) {
-            // Low in front, looking up past the hilt and the gleam at the sheath's mouth to the caster's face, pushing in, slowing.
-            double u = (t - 9.0) / (cut - 9.0);
-            Vec3 pos = o.add(fw.scale((2.0 - 0.5 * u) * reach)).add(side.scale(0.35 * reach)).add(0, 0.7 + 0.1 * u, 0);
-            return lookAt(pos, o.add(fw.scale(0.3)).add(0, 1.3 + 0.1 * u, 0));
+            // Seamless continuation from tick 10 pushing toward the hilt/koiguchi gleam and caster's face without cropping.
+            double u = ease((t - 10.0) / (cut - 10.0));
+            Vec3 pos = o.add(fw.scale((1.80 - 0.25 * u) * reach)).add(side.scale((0.90 - 0.28 * u) * reach)).add(0, 0.88 + 0.08 * u, 0);
+            return lookAt(pos, o.add(fw.scale(0.30)).add(0, 1.06 + 0.08 * u, 0));
         }
         double ck = IceDomainSequence.SLASH_CLICK;
-        // Thrown back on the swing, low behind the caster, a small figure at the foot of the frame with the cut running out across it,
-        // easing into a drift that never stops.
-        // (owner, 2026-12-08: "bắt đầu chậm chậm") it starts slow and gathers speed, no jump off the mark
-        // (r127 review: it still read fast then dying) nearly still while the shake carries the tear, at its fastest into the click,
-        // carrying on after it, slowing as it is taken home
-        double span = ck - cut, k = t - cut, e = k < span ? Math.pow(Math.max(0.0, k) / span, 2.5) : 1.0 + 2.5 / span * 8.0 * (1.0 - Math.exp(-(k - span) / 8.0));
-        // (owner, 2026-12-06: the cut runs far now) pulled further back and up so it shows running out to the horizon
-        // (owner, 2026-12-06: cut on the ground it was barely seen - a flat cut seen edge-on) thrown up and back so the arcs of the cut are
-        // seen from above, running out over the land
-        // (r128 review: a drift, no build) swung wide across, so the speed shows in the spikes' parallax
-        Vec3 pos = o.subtract(fw.scale((4.0 + 5.0 * e) * reach)).add(side.scale((1.2 + 7.0 * e) * reach)).add(0, 1.6 + 6.0 * e, 0);
-        // (owner, 2026-12-08) held on this shot through the sheathing and the click; then it flies home to the caster's eyes
-        double hc = Mth.clamp((t - ck - 9.0) / 18.0, 0.0, 1.0), home = hc * hc * (3.0 - 2.0 * hc);
+        // Continuous wide crane-orbit through the sheathing (no post-cut stall), kicking into click recoil.
+        double span = ck - cut, k = t - cut;
+        double u = Mth.clamp(k / span, 0.0, 1.0);
+        double e = k < span
+                ? 0.22 * (1.0 - Math.exp(-Math.max(0.0, k) / 2.2)) + 0.78 * (0.45 * u + 0.55 * u * u)
+                : 1.0 + 0.34 * (1.0 - Math.exp(-(k - span) / 4.0)) + 0.016 * (k - span);
+        Vec3 pos = o.subtract(fw.scale((3.6 + 5.2 * e) * reach)).add(side.scale((1.4 + 7.2 * e) * reach)).add(0, 1.15 + 3.8 * e, 0);
+        double hc = Mth.clamp((t - ck - 12.0) / 24.0, 0.0, 1.0), home = hc * hc * (3.0 - 2.0 * hc);
         pos = pos.lerp(o.add(0, 1.62, 0), home);
-        return lookAt(pos, o.add(fw.scale(22.0 + 26.0 * e)).add(0, 2.0, 0).lerp(o.add(fw.scale(20.0)).add(0, 1.62, 0), home));
+        Vec3 look = o.add(fw.scale(26.0 + 14.0 * e)).add(side.scale(-0.6 * e)).add(0, 3.6 + 0.9 * e, 0)
+                .lerp(o.add(fw.scale(22.0)).add(0, 1.62, 0), home);
+        return lookAt(pos, look);
     }
+
+    static Slash localSlash() { return slashMine; }
+    static Dive localDive() { return diveMine; }
 
     /** How much of the slash shot shows {@code t} ticks in: in over 3 ticks, held, back to the player's view over the last 8. */
     static double slashShotWeight(double t) {
@@ -937,12 +956,7 @@ public final class IceDomainCinematic {
         double t = world.getGameTime() + delta - sl.startedAt();
         slashWeight = slashShotWeight(t);
         if (slashWeight <= 0.0) return null;
-        // (after r117) a hit-stop on the click: the shot holds still for two ticks under the impact frames, then drifts on
-        // (owner, 2026-12-08: "chưa đủ đã") a hit-stop on the cut as well: the shot freezes two ticks on each blow
-        double cu = IceDomainSequence.SLASH_CUT, ck = IceDomainSequence.SLASH_CLICK;
-        // (iai) no stop on the silent cut; the click freezes the close-up for three ticks, then the tear
-        double held = t < ck ? t : t < ck + 3.0 ? ck - 0.001 : t - 3.0;
-        AtomicCinematic.Pose shot = slashShot(sl.origin(), new Vec3(sl.fx(), 0, sl.fz()), held, 1.0, 1.0);
+        AtomicCinematic.Pose shot = slashShot(sl.origin(), new Vec3(sl.fx(), 0, sl.fz()), t, 1.0, 1.0);
         double w = ease(slashWeight);
         // (r120 review: handing back, the camera slid through the caster's body) it arcs up over the head on the way home
         double lift = t > IceDomainSequence.SLASH_CLICK ? 1.6 * Math.sin(Math.PI * w) : 0.0;
@@ -1076,21 +1090,14 @@ public final class IceDomainCinematic {
             if (slashMine == null || world == null || GodWandConfig.CLIENT.iceMoveCameras == false) return null;
             double d = world.getGameTime() + partial - slashMine.startedAt() - IceDomainSequence.SLASH_CUT;
             if (d < 0) return null;
-            // (owner, 2026-12-06: a real impact frame; again: "dài hơi tí có thêm tí đỏ vô") on the cut four frames - black on white, red and
-            // black, the reverse, red again; on the click, as the rift slams shut, five, the red ones first
             double k = d - (IceDomainSequence.SLASH_CLICK - IceDomainSequence.SLASH_CUT);
             if (k >= 0) {
-                // (r126 review) the freeze under red twice, then one clean white frame, no edge-noise frame
-                if (k < 2) return new double[]{9, 0};
-                if (k < 3) return new double[]{13, 0};
-                double w = 0.25 * Math.exp(-(k - 3) / 3.0);   // (r121 review: a white-out after the click) the world shows through
+                if (k < 1.0) return new double[]{9, 0};
+                double w = 0.26 * Math.exp(-(k - 1.0) / 2.2);
                 return w < 0.01 ? null : new double[]{0, w};
             }
-            // (owner, 2026-12-08: iai) the cut is one white frame and a flash, the red kept for the click
-            // (owner, 2026-12-08) the cut: a white frame, the red impact, then the rift opens
-            if (d < 1) return new double[]{13, 0};
-            if (d < 3) return new double[]{9, 0};
-            double w = 0.3 * Math.exp(-(d - 3) / 2.0);
+            if (d < 1.0) return new double[]{9, 0};
+            double w = 0.28 * Math.exp(-(d - 1.0) / 1.8);
             return w < 0.01 ? null : new double[]{0, w};
         }
         Cast c = localCastObj();
@@ -1112,8 +1119,17 @@ public final class IceDomainCinematic {
             renderFrostVignette(g, w, h, (float) strength);
         }
 
-        // 2. Cutscene letterbox bars + skip hint
-        if (!active()) return;
+        // 2. Cutscene letterbox bars + skip hint (and subtle cinema bars during World Slash)
+        if (!active()) {
+            if (slashCam && slashWeight > 0.01) {
+                int barH = (int) Math.round(h * 0.072 * ease(slashWeight));
+                if (barH > 0) {
+                    g.fill(0, 0, w, barH, 0xFF000000);
+                    g.fill(0, h - barH, w, h, 0xFF000000);
+                }
+            }
+            return;
+        }
         Cast c = localCastObj();
         if (c == null) return;
         double age = castAge(c, partial);

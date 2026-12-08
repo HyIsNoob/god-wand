@@ -167,11 +167,19 @@ void main() {
         fragColor = vec4(scene, 1.0);
         return;
     }
-    // Ink 13: Ice Domain's white frame (r127 review: the click's white frame never showed - a bloom is not a frame): flat white, the
-    // brightest lines (the cut) left as ink
+    // Ink 13: Ice Domain's white frame: radiant sakuga flash white, razor cut & strong silhouettes as sharp ink, graphic corner speed-streaks.
     if (Ink > 12.5 && Ink < 13.5) {
-        float l = lum(texCoord);
-        fragColor = vec4(vec3(0.97, 0.98, 1.0) * (1.0 - 0.9 * smoothstep(0.82, 0.97, l)), 1.0);
+        vec2 q = 2.5 / OutSize;
+        float l = (lum(texCoord) * 2.0 + lum(texCoord + vec2(q.x, 0.0)) + lum(texCoord - vec2(q.x, 0.0))
+                 + lum(texCoord + vec2(0.0, q.y)) + lum(texCoord - vec2(0.0, q.y))) / 6.0;
+        float cutInk = smoothstep(0.75, 0.94, l);
+        vec2 aspect = vec2(OutSize.x / OutSize.y, 1.0);
+        vec2 d = (texCoord - vec2(0.5)) * aspect;
+        float r = length(d), ang = atan(d.y, d.x);
+        float streakN = fract(sin(floor(ang * 44.0) * 91.7 + floor(WarpTime * 12.0) * 13.3) * 43758.5453);
+        float streak = step(0.84, streakN) * smoothstep(0.45, 0.85, r);
+        float inkMask = clamp(max(cutInk * 0.92, streak * 0.85), 0.0, 1.0);
+        fragColor = vec4(mix(vec3(0.97, 0.98, 1.0), vec3(0.02, 0.03, 0.07), inkMask), 1.0);
         return;
     }
     // Ink 7 and 8: Sword Rain's censor shot (2026-11-24) - the world was covered in a key magenta; that is the ground, all else the figure:
@@ -210,11 +218,16 @@ void main() {
         float e2 = length(vec2(lum(texCoord + vec2(r2.x, 0.0)) - lum(texCoord - vec2(r2.x, 0.0)),
                                lum(texCoord + vec2(0.0, r2.y)) - lum(texCoord - vec2(0.0, r2.y))));
         float v = 1.0 - abs(texCoord.y - 0.5) * 2.0;
-        vec3 red = mix(vec3(0.55, 0.0, 0.04), vec3(0.88, 0.04, 0.08), v);
-        vec3 black = vec3(0.025, 0.01, 0.02);
-        float mid = smoothstep(0.17, 0.19, l), hi = smoothstep(0.6, 0.63, l);
+        vec3 red = mix(vec3(0.62, 0.01, 0.05), vec3(0.92, 0.05, 0.11), v);
+        vec3 black = vec3(0.02, 0.01, 0.025);
+        float mid = smoothstep(0.16, 0.18, l), hi = smoothstep(0.58, 0.61, l);
+        float crossFlare = exp(-abs(texCoord.y - 0.50) * 110.0) * smoothstep(0.0, 0.25, 1.0 - abs(texCoord.x - 0.5) * 1.4);
+        vec2 aspect = vec2(OutSize.x / OutSize.y, 1.0);
+        float radialR = length((texCoord - vec2(0.5)) * aspect);
+        float edgeFrame = smoothstep(0.75, 1.12, radialR);
         vec3 col = Ink > 9.5 ? mix(red, black, mid) : mix(black, red, mid);
-        col = mix(col, vec3(0.98, 0.97, 0.95), hi);
+        col = mix(col, black, edgeFrame * 0.55);
+        col = mix(col, vec3(0.98, 0.97, 0.95), clamp(max(hi, crossFlare * 0.85), 0.0, 1.0));
         col = mix(col, black, smoothstep(0.16, 0.24, e2) * (1.0 - hi) * (Ink > 9.5 ? 1.0 - mid : mid));
         fragColor = vec4(col, 1.0);
         return;
