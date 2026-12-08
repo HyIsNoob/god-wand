@@ -3423,71 +3423,115 @@ final class IceDomainDraw {
 
     /**
      * (owner, 2026-12-08: "1 đường còn xung quanh thì đang tối ... thiếu hiệu ứng ánh sáng kiểu ray tia dày với particle phóng ra từ cái vết
-     * nứt") thick shafts of light fanning up and down out of the open rift, soft at both sides and fading to their tips, each flickering on
-     * its own; sparks streaming out of it with trails, one in eight a big one; a wash of light along it so the dark round it is lit.
-     * They come as the light floods in, flare on the burst and die with it.
+     * nứt"; then "giống cảnh hiyuki", refs owner-2026-12-08-rift-light-flood-1/2) light floods out of the open rift as in the ref: a broad
+     * soft curtain of streaky light pouring up and down out of it, blown out where it is thickest; snow thick in the air through it, fine
+     * flakes and big soft out-of-focus ones; four-point glints twinkling; a few prismatic streaks; a few pale pink petals; sparks flung
+     * out. They come as the light floods in, flare on the burst and die with it, each fading slowly.
      */
     private static void riftRays(GateDraw.Ctx c, Vec3 o, Vec3 fw, Vec3 right, double since, double ck, double t) {
         if (!c.glow()) return;
-        double life = smooth((since - 0.3) / 1.6) * (1.0 - smooth((ck + 0.6) / 1.0));
-        double burst = ck > BURST_AT ? Math.exp(-(ck - BURST_AT) / 2.0) * smooth((ck - BURST_AT) / 0.4) : 0.0;
+        double life = smooth((since - 0.3) / 2.0) * (1.0 - smooth((ck + 0.6) / 1.4));
+        double burst = ck > BURST_AT ? Math.exp(-(ck - BURST_AT) / 3.0) * smooth((ck - BURST_AT) / 0.6) : 0.0;
         double on = Math.max(life, burst);
         if (on < 0.01) return;
+        final int PALE = 0xEDEBFF, LAV = 0xC9BFFF;
         Vec3 up = new Vec3(0, 1, 0);
-        // the wash: wide soft light along the whole rift, lifting the dark round it
-        for (int k = 0; k <= 8; k++) {
-            double f = 0.06 + 0.88 * k / 8.0, h = riftLit(f, since);
-            double a = on * (0.08 + 0.12 * h) * (1.0 + 1.5 * burst);
+        // 1. the flood: the rift's own glow, wide and soft, brightest at its middle
+        for (int k = 0; k <= 10; k++) {
+            double f = 0.05 + 0.9 * k / 10.0, h = riftLit(f, since), span = Math.sin(Math.PI * f);
             Vec3 m = riftMid(o, fw, right, f, RIFT_R - 0.8);
-            GateDraw.halo(c, m, 14.0 + 4.0 * h, a, k % 2 == 0 ? ICE_CYAN : RIFT_LIGHT);
+            GateDraw.halo(c, m, 12.0 + 8.0 * span, on * (0.07 + 0.11 * h * span) * (1.0 + 1.2 * burst), k % 3 == 0 ? LAV : PALE);
         }
-        // the shafts
-        for (int i = 0; i < 26; i++) {
-            double f = 0.06 + 0.88 * hash01(i, 1401);
-            // (r135: gated on how wide the rift stood they never showed) they come with the light flooding in
+        // 2. the curtain: streaks of light poured up and down out of it, broad and soft, each breathing slowly
+        for (int i = 0; i < 40; i++) {
+            double f = 0.05 + 0.9 * hash01(i, 1401), span = Math.sin(Math.PI * f);
             double h = Math.max(riftLit(f, since), burst);
             if (h < 0.05) continue;
-            double side = hash01(i, 1402) < 0.62 ? 1.0 : -1.0;
+            double side = hash01(i, 1402) < 0.55 ? 1.0 : -1.0;
             Vec3 along = riftAlong(o, fw, right, f, RIFT_R - 0.7);
-            Vec3 base = riftMid(o, fw, right, f, RIFT_R - 0.7).add(0, side * 0.6 * h, 0);
+            Vec3 base = riftMid(o, fw, right, f, RIFT_R - 0.7);
             Vec3 in = new Vec3(o.x - base.x, 0, o.z - base.z).normalize();
-            double sway = 0.12 * Math.sin(t * 0.05 + i * 2.3);
-            Vec3 dir = up.scale(side).add(along.scale((hash01(i, 1403) - 0.5) * 1.1 + sway)).add(in.scale(0.25 + 0.35 * hash01(i, 1404))).normalize();
-            double len = (9.0 + 17.0 * hash01(i, 1405)) * (0.6 + 0.4 * h) * (1.0 + 0.5 * burst);
-            double wb = 0.5 + 1.1 * hash01(i, 1406), wt = wb * (1.8 + 1.2 * hash01(i, 1407));
-            double flick = 0.55 + 0.45 * Math.sin(t * (0.21 + 0.17 * hash01(i, 1408)) + i * 1.7);
-            double a = on * flick * h * (i % 6 == 0 ? 1.4 : 1.0);
-            Vec3[] sp = {base, base.add(dir.scale(len * 0.35)), base.add(dir.scale(len))};
-            int col = i % 3 == 0 ? RIFT_LIGHT : ICE_CYAN;
-            lightLine(c, sp, new double[]{wb, (wb + wt) * 0.5, wt}, col, new double[]{0.42 * a, 0.24 * a, 0.0});
-            lightLine(c, sp, new double[]{0.12 * wb, 0.08 * wb, 0.03}, WHITE, new double[]{0.7 * a, 0.3 * a, 0.0});
+            Vec3 dir = up.scale(side).add(along.scale((hash01(i, 1403) - 0.5) * 0.5 + 0.06 * Math.sin(t * 0.03 + i))).add(in.scale(0.15 * hash01(i, 1404))).normalize();
+            double len = (9.0 + 16.0 * hash01(i, 1405)) * (0.5 + 0.5 * span) * (0.7 + 0.3 * h) * (1.0 + 0.4 * burst);
+            double wb = 2.0 + 3.0 * hash01(i, 1406), wt = wb * (1.6 + 1.4 * hash01(i, 1407));
+            double breathe = 0.7 + 0.3 * Math.sin(t * (0.06 + 0.05 * hash01(i, 1408)) + i * 1.7);
+            double a = on * breathe * h * (0.5 + 0.5 * span);
+            Vec3[] sp = {base, base.add(dir.scale(len * 0.4)), base.add(dir.scale(len))};
+            lightLine(c, sp, new double[]{wb, (wb + wt) * 0.5, wt}, i % 4 == 0 ? LAV : PALE, new double[]{0.3 * a, 0.15 * a, 0.0});   // (r139: read thin from the wide shot) broader, fuller
+            if (i % 3 == 0) lightLine(c, sp, new double[]{0.25 * wb, 0.2 * wb, 0.05}, WHITE, new double[]{0.4 * a, 0.14 * a, 0.0});
         }
-        // the sparks: each on its own loop, flung out of the rift along a slight arc, trailing light
-        for (int i = 0; i < 110; i++) {
+        // 3. snow thick in the air through the light: fine flakes drifting down and out, one in nine a big soft out-of-focus one
+        for (int i = 0; i < 240; i++) {
+            double f = 0.03 + 0.94 * hash01(i, 1441);
+            double h = Math.max(riftLit(f, since), burst);
+            if (h < 0.05) continue;
+            boolean bokeh = i % 9 == 0;
+            double fall = 0.04 + 0.08 * hash01(i, 1442), range = 22.0;
+            double y = ((hash01(i, 1443) * range - t * fall) % range + range) % range - range * 0.5;   // -11..11 round the line, drifting down
+            double edge = smooth((range * 0.5 - Math.abs(y)) / 3.0);
+            Vec3 m = riftMid(o, fw, right, f, RIFT_R - 1.5 - 6.0 * hash01(i, 1444));
+            Vec3 along = riftAlong(o, fw, right, f, RIFT_R);
+            Vec3 p = m.add(0, y * (0.6 + 0.4 * hash01(i, 1445)), 0).add(along.scale(0.6 * Math.sin(t * 0.04 + i)));
+            double near = 1.0 - Math.abs(y) / (range * 0.5);
+            double a = on * h * edge * (0.35 + 0.65 * near) * (0.6 + 0.4 * Math.sin(t * 0.2 + i * 2.1));
+            if (bokeh) GateDraw.halo(c, p, 1.2 + 1.0 * hash01(i, 1446), 0.2 * a, PALE);
+            else GateDraw.halo(c, p, 0.18 + 0.32 * Math.pow(hash01(i, 1446), 2.0), 0.95 * a, WHITE);   // (r139) big enough to read at the rift's distance
+        }
+        // 4. glints: four-point stars with long thin flares, twinkling slowly on and off along the lips and the ice below
+        for (int i = 0; i < 18; i++) {
+            double f = 0.08 + 0.84 * hash01(i, 1461), h = Math.max(riftLit(f, since), burst);
+            double tw = Math.pow(Math.max(0.0, Math.sin(t * (0.05 + 0.04 * hash01(i, 1462)) + i * 2.9)), 6.0);
+            double a = on * h * tw;
+            if (a < 0.02) continue;
+            Vec3 p = riftMid(o, fw, right, f, RIFT_R - 1.2).add(0, (hash01(i, 1463) - 0.65) * 8.0, 0);
+            Vec3 along = riftAlong(o, fw, right, f, RIFT_R), side = along.scale(1.6 + 1.4 * hash01(i, 1464));
+            GateDraw.sprite(c, p, 1.4, a, WHITE, GateAtlas.STAR, i);
+            GateDraw.halo(c, p, 1.6, 0.3 * a, PALE);
+            lightLine(c, new Vec3[]{p.subtract(side), p, p.add(side)}, new double[]{0.0, 0.05, 0.0}, WHITE, new double[]{0.0, 0.8 * a, 0.0});
+            lightLine(c, new Vec3[]{p.add(0, -0.9, 0), p, p.add(0, 0.9, 0)}, new double[]{0.0, 0.04, 0.0}, WHITE, new double[]{0.0, 0.6 * a, 0.0});
+        }
+        // 5. prismatic streaks: a few thin rainbows laid slantwise across the light
+        int[] prism = {0xFF7A9C, 0xFFE38A, 0x8CFFC4, 0x8FB4FF};
+        for (int i = 0; i < 4; i++) {
+            double f = 0.2 + 0.6 * hash01(i, 1481), h = Math.max(riftLit(f, since), burst);
+            double a = on * h * 0.13 * (0.6 + 0.4 * Math.sin(t * 0.04 + i * 2.0));
+            if (a < 0.01) continue;
+            Vec3 m = riftMid(o, fw, right, f, RIFT_R - 2.0), along = riftAlong(o, fw, right, f, RIFT_R);
+            Vec3 d = along.scale(0.55).add(0, hash01(i, 1482) < 0.5 ? 0.85 : -0.85, 0).normalize(), n = along.scale(-0.85).add(0, 0.55, 0).normalize();
+            double len = 7.0 + 6.0 * hash01(i, 1483);
+            for (int q = 0; q < prism.length; q++) {
+                Vec3 o2 = m.add(n.scale((q - 1.5) * 0.16));
+                lightLine(c, new Vec3[]{o2.subtract(d.scale(len * 0.5)), o2, o2.add(d.scale(len * 0.5))}, new double[]{0.0, 0.09, 0.0}, prism[q], new double[]{0.0, a, 0.0});
+            }
+        }
+        // 6. a few pale pink petals fluttering down through it
+        for (int i = 0; i < 16; i++) {
+            double f = 0.1 + 0.8 * hash01(i, 1491), h = Math.max(riftLit(f, since), burst);
+            double range = 18.0, y = ((hash01(i, 1492) * range - t * 0.05) % range + range) % range - range * 0.5;
+            double a = on * h * smooth((range * 0.5 - Math.abs(y)) / 3.0) * 0.6;
+            if (a < 0.02) continue;
+            Vec3 along = riftAlong(o, fw, right, f, RIFT_R);
+            Vec3 p = riftMid(o, fw, right, f, RIFT_R - 3.0 - 5.0 * hash01(i, 1493)).add(0, y, 0).add(along.scale(0.9 * Math.sin(t * 0.07 + i * 1.3)));
+            GateDraw.sprite(c, p, 0.6, a, 0xF6B4CC, GateAtlas.FEATHER, t * 0.05 + i);
+        }
+        // 7. sparks flung out of it, trailing light (fewer: the flood carries it now)
+        for (int i = 0; i < 60; i++) {
             double f = 0.04 + 0.92 * hash01(i, 1421);
             double h = Math.max(riftLit(f, since), burst);
             if (h < 0.1) continue;
-            boolean hero = i % 8 == 0;
-            double period = hero ? 14.0 : 7.0 + 6.0 * hash01(i, 1422);
+            double period = 8.0 + 7.0 * hash01(i, 1422);
             double u = ((since + hash01(i, 1423) * period) / period) % 1.0;
             double side = hash01(i, 1424) < 0.6 ? 1.0 : -1.0;
             Vec3 along = riftAlong(o, fw, right, f, RIFT_R - 0.9);
-            Vec3 base = riftMid(o, fw, right, f, RIFT_R - 0.9).add(0, side * 0.4 * h, 0);
+            Vec3 base = riftMid(o, fw, right, f, RIFT_R - 0.9);
             Vec3 in = new Vec3(o.x - base.x, 0, o.z - base.z).normalize();
             Vec3 dir = new Vec3(0, side * (0.5 + 0.8 * hash01(i, 1425)), 0).add(along.scale((hash01(i, 1426) - 0.5) * 1.6)).add(in.scale(0.3 + 0.9 * hash01(i, 1427))).normalize();
-            double reach = (hero ? 16.0 : 6.0 + 10.0 * hash01(i, 1428)) * (1.0 + 0.6 * burst);
+            double reach = (6.0 + 10.0 * hash01(i, 1428)) * (1.0 + 0.6 * burst);
             double d = reach * easeOut(u), dPrev = reach * easeOut(Math.max(0.0, u - 0.07));
-            Vec3 fall = new Vec3(0, -1.2 * u * u, 0);
-            Vec3 p = base.add(dir.scale(d)).add(fall), q = base.add(dir.scale(dPrev)).add(0, -1.2 * Math.max(0.0, u - 0.07) * Math.max(0.0, u - 0.07), 0);
-            double a = on * Math.pow(1.0 - u, 1.5) * smooth(u / 0.08) * (hero ? 1.0 : 0.8);
+            Vec3 p = base.add(dir.scale(d)).add(0, -1.2 * u * u, 0), q = base.add(dir.scale(dPrev)).add(0, -1.2 * Math.max(0.0, u - 0.07) * Math.max(0.0, u - 0.07), 0);
+            double a = on * Math.pow(1.0 - u, 1.5) * smooth(u / 0.08) * 0.8;
             if (a < 0.02) continue;
-            int col = i % 3 == 0 ? 0xE2B8FF : i % 3 == 1 ? 0x9FF0FF : WHITE;
-            double w = hero ? 0.09 : 0.035 + 0.03 * hash01(i, 1429);
-            lightLine(c, new Vec3[]{q, q.lerp(p, 0.6), p}, new double[]{0.0, w * 0.7, w}, col, new double[]{0.0, 0.6 * a, a});
-            if (hero) {
-                GateDraw.sprite(c, p, 0.6, 0.9 * a, WHITE, GateAtlas.STAR, i + t * 0.05);
-                GateDraw.halo(c, p, 1.4, 0.35 * a, ICE_CYAN);
-            }
+            lightLine(c, new Vec3[]{q, q.lerp(p, 0.6), p}, new double[]{0.0, 0.03, 0.045}, i % 3 == 0 ? LAV : WHITE, new double[]{0.0, 0.6 * a, a});
         }
     }
 

@@ -38,6 +38,9 @@ public final class IceSlashPose {
     static final double ARC_X = 0.05, ARC_R = 0.73, ARC_FROM = 36.0, ARC_TO = 110.0;
     /** The return: from ZANSHIN_END the blade is brought back round, and slid home over the last ticks before SLASH_CLICK. */
     static final double ZANSHIN_END = 34.0, SLIDE = 3.0;
+    /** (owner, 2026-12-08: "cái tay player cầm kiếm bị kì cục" - held out at shoulder height both arms read as a T) the hold after the
+     *  swing: the hand lowered to the hip, out to the right, the blade low and forward, the sheath kept at the left hip. */
+    static final Vec3 HOLD = new Vec3(0.55, 0.72, 0.32), HOLD_BLADE = heading(70.0, -0.6);
 
     /**
      * The rig {@code t} ticks in: right hand (grip, at the guard), blade direction (unit), left hand, sheath mouth, how solid the sword and
@@ -128,6 +131,12 @@ public final class IceSlashPose {
             target = t < click ? drawn.lerp(READY, s) : READY;
             blade = SHEATH;
             pull = 0.25 * (1.0 - s);
+        }
+        double low = IceDomainDraw.smooth((t - start - SWING_TICKS) / 7.0) * (1.0 - IceDomainDraw.smooth((t - (click - SLIDE - 6.0)) / 6.0));
+        if (low > 0) {
+            target = target.lerp(HOLD, low);
+            blade = blade.lerp(HOLD_BLADE, low).normalize();
+            pull *= 1.0 - 0.65 * low;
         }
         Vec3 hand = reach(shoulder(true), target);
         Vec3 mouth = READY_HAND.add(SHEATH.scale(0.05 + SAYA_PULL * pull));

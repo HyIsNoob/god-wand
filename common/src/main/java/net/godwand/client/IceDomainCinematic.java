@@ -666,6 +666,12 @@ public final class IceDomainCinematic {
         return best;
     }
 
+    /** How hard a dive shakes this client's view, 0..1: full for the caster's own, by distance (out to 140) for anyone else. */
+    private static double diveShake(Minecraft client, Dive d) {
+        double byDist = Math.max(0.0, 1.0 - client.player.position().distanceTo(d.target()) / 140.0);
+        return d.casterId() == client.player.getId() ? Math.max(0.9, byDist) : byDist;
+    }
+
     public static void tick(Minecraft client) {
         if (client.level != world || client.player == null) {
             if (world != null) reset();
@@ -697,26 +703,28 @@ public final class IceDomainCinematic {
         for (Dive d : DIVES) {
             long hit = d.startedAt() + IceDomainSequence.DIVE_HIT;
             if (hit > lastDiveCheck && hit <= now) {
-                double dist = client.player.position().distanceTo(d.target());
-                if (dist < 90) GodWandCinematicEngine.addTrauma((float) (1.0 - dist / 90.0), 18);
+                // (owner, 2026-12-08: "spear đâm xuống không thấy có tí shake nào") it lands up to DIVE_REACH away, where the old 90-block
+                // fall-off left almost nothing: the caster always feels their own blow; others by distance, out to 140
+                double k = diveShake(client, d);
+                if (k > 0) GodWandCinematicEngine.addTrauma((float) k, 22);
                 if (d == diveMine) GodWandCinematicEngine.setFovPunch(0.86f, 3);   // (after r117) a punch in on the blow, eased back
                 ImpactDebrisRenderer.groundWave(d.target(), 40, 0xBFE8FF);   // the ground heaves and stones fly as it drives in
             }
             // (owner, 2026-12-06) a second blow as it drives in to its full depth and breaks
             long deep = d.startedAt() + IceDomainSequence.DIVE_HIT + (long) IceDomainDraw.PIERCE_TICKS;
             if (deep > lastDiveCheck && deep <= now) {
-                double dist = client.player.position().distanceTo(d.target());
-                if (dist < 70) GodWandCinematicEngine.addTrauma((float) (0.75 * (1.0 - dist / 70.0)), 14);
+                double k = diveShake(client, d);
+                if (k > 0) GodWandCinematicEngine.addTrauma((float) (0.75 * k), 16);
                 ImpactDebrisRenderer.groundWave(d.target(), 30, 0xFFFFFF);
             }
-            double da = now - d.startedAt(), near = Math.max(0.0, 1.0 - client.player.position().distanceTo(d.target()) / 90.0);
+            double da = now - d.startedAt(), near = diveShake(client, d);
             // the rumble of the dive building to the strike (owner, 2026-12-05: shake), harder the nearer it comes
             if (near > 0 && da >= IceDomainSequence.DIVE_FORM && da < IceDomainSequence.DIVE_HIT && (long) da % 2 == 0) {
                 double u = (da - IceDomainSequence.DIVE_FORM) / (IceDomainSequence.DIVE_HIT - IceDomainSequence.DIVE_FORM);
                 GodWandCinematicEngine.addTrauma((float) ((0.06 + 0.4 * u * u) * near), 4);
             }
             if (near > 0 && da > IceDomainSequence.DIVE_HIT + 2 && da < IceDomainSequence.DIVE_HIT + 40 && (long) da % 3 == 0)
-                GodWandCinematicEngine.addTrauma((float) (0.3 * (1.0 - (da - IceDomainSequence.DIVE_HIT) / 40.0) * near), 6);
+                GodWandCinematicEngine.holdTrauma((float) (0.35 * (1.0 - (da - IceDomainSequence.DIVE_HIT) / 40.0) * near));   // a floor, so it never cuts the blow short
         }
         lastDiveCheck = now;
         DIVES.removeIf(d -> now - d.startedAt() > IceDomainSequence.DIVE_END + 5);
