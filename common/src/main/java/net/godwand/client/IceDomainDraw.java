@@ -2105,25 +2105,27 @@ final class IceDomainDraw {
                 lightLine(c, q, gh, SPEAR_AQUA, ga);
             }
             // 4. Beams of light standing up through and round the body (ref 4), flickering, a bright pulse running up each.
-            for (int i = 0; i < 10; i++) {
-                double a = i * TAU / 10 + hash01(i, 1731), r = 0.25 + 0.75 * hash01(i, 1732), H = 7.0 + 8.0 * hash01(i, 1733);
+            // (r120 review: the strands still read as straight streaks) fewer and much heavier, winding further; seen from the caster's own
+            // eyes they stand out round them, rising at the edges of the view
+            for (int i = 0; i < 6; i++) {
+                double a = i * TAU / 6 + hash01(i, 1731), r = 0.25 + 0.75 * hash01(i, 1732) + 2.0 * (1.0 - self), H = 7.0 + 8.0 * hash01(i, 1733);
                 double fl = 0.65 + 0.35 * Math.sin(t * (0.9 + 0.5 * hash01(i, 1734)) + i * 2.0);
                 Vec3 b0 = at.add(Math.cos(a) * r, 0.0, Math.sin(a) * r), b1 = b0.add(0, H * (0.85 + 0.15 * fl) * (1.0 + 0.2 * surge), 0);
-                double near = smooth((Math.sqrt(c.eye.distanceToSqr(b0.add(0, 1.6, 0))) - 1.5) / 2.5);
+                double near = Math.max(smooth((Math.sqrt(c.eye.distanceToSqr(b0.add(0, 1.6, 0))) - 1.5) / 2.5), 0.7 * (1.0 - self));
                 // (r119 review: stiff straight posts) each one a strand winding up round the body, opening as it climbs and thinning to
                 // a point, a bright pulse running up it
                 int m = 12;
                 Vec3[] q = new Vec3[m + 1];
                 double[] qh = new double[m + 1], qa = new double[m + 1], gh = new double[m + 1], ga = new double[m + 1];
-                double twist = (i % 2 == 0 ? 1.0 : -1.0) * (1.4 + 1.2 * hash01(i, 1738)), spin = t * 0.06 * (i % 2 == 0 ? 1.0 : -1.0);
+                double twist = (i % 2 == 0 ? 1.0 : -1.0) * (2.4 + 1.4 * hash01(i, 1738)), spin = t * 0.06 * (i % 2 == 0 ? 1.0 : -1.0);
                 double hTop = b1.y - b0.y, ph = (t * 0.05 + hash01(i, 1736)) % 1.0;
                 for (int k = 0; k <= m; k++) {
                     double u = (double) k / m, aa = a + spin + twist * u, rr = r * (1.0 + 2.2 * u * u);
                     q[k] = at.add(Math.cos(aa) * rr, hTop * u, Math.sin(aa) * rr);
                     double run = Math.exp(-Math.pow((u - ph) / 0.08, 2.0));
-                    qh[k] = (0.05 + 0.05 * hash01(i, 1735)) * (1.0 - 0.85 * u) + 0.05 * run;
+                    qh[k] = (0.14 + 0.1 * hash01(i, 1735)) * (1.0 - 0.85 * u) + 0.08 * run;
                     qa[k] = (0.75 * fl * (1.0 - 0.6 * u) + 0.6 * run * (1.0 - ph)) * on * near;
-                    gh[k] = (0.3 + 0.2 * hash01(i, 1737)) * (1.0 - 0.6 * u);
+                    gh[k] = (0.6 + 0.3 * hash01(i, 1737)) * (1.0 - 0.6 * u);
                     ga[k] = 0.28 * on * fl * near * (1.0 - u);
                 }
                 lightLine(c, q, qh, WHITE, qa);
@@ -2917,7 +2919,7 @@ final class IceDomainDraw {
                     // (owner brief, r108: "kéo dải đỏ nhập vào quỹ đạo chém") weaving up and down through the cut, crossing it
                     double sway = (0.8 * riftHalf(f, since, ck, t) + 1.2 + 0.8 * r) * Math.sin(f * 5.0 + ph + r * 2.6);
                     p[k] = riftMid(o, fw, right, f, RIFT_R - 3.0 - 1.5 * r).add(0, sway, 0);
-                    hw[k] = (0.45 + 0.15 * Math.sin(f * 7.0 + ph * 1.7)) * env * (r == 0 ? 1.0 : 0.6) + 0.005;
+                    hw[k] = (1.1 + 0.35 * Math.sin(f * 7.0 + ph * 1.7)) * env * (r == 0 ? 1.0 : 0.6) + 0.005;   // (r120 review: thin at 30 blocks) a broad brush
                     al[k] = 0.95 * rib;
                     gw[k] = hw[k] * 2.6;
                     ga[k] = 0.3 * rib * env;
@@ -3771,7 +3773,7 @@ final class IceDomainDraw {
         final Vec3 a2 = fwd.cross(a1).normalize();
         final Vec3 o = divePoint(d, 0.0).subtract(fwd.scale(5.4 * SPEAR_W + 3.0));
         double draw = easeOut(clamp01(age / 10.0)), go = clamp01((age - DIVE_FORM) / 10.0);
-        double life = 1.0 - smooth(go), R = 2.6 * SPEAR_W * (1.0 + 0.7 * easeOut(go)), rot = 0.035 * age;
+        double life = 1.0 - smooth(go), R = 4.6 * SPEAR_W * (1.0 + 0.5 * easeOut(go)), rot = 0.035 * age;
         java.util.function.BiFunction<Double, Double, Vec3> at = (rr, th) -> o.add(a1.scale(Math.cos(th) * rr)).add(a2.scale(Math.sin(th) * rr));
         int n = 72;
         for (int i = 0; i < n * draw; i++) {   // the outer ring sweeping round, a fine white ring just inside it

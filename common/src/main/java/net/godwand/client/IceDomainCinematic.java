@@ -937,7 +937,9 @@ public final class IceDomainCinematic {
         double ck = IceDomainSequence.SLASH_CLICK, held = t < ck ? t : t < ck + 2.0 ? ck : t - 2.0;
         AtomicCinematic.Pose shot = slashShot(sl.origin(), new Vec3(sl.fx(), 0, sl.fz()), held, 1.0, 1.0);
         double w = ease(slashWeight);
-        return new AtomicCinematic.Pose(vanilla.lerp(shot.position(), w),
+        // (r120 review: handing back, the camera slid through the caster's body) it arcs up over the head on the way home
+        double lift = t > IceDomainSequence.SLASH_CLICK ? 1.6 * Math.sin(Math.PI * w) : 0.0;
+        return new AtomicCinematic.Pose(vanilla.lerp(shot.position(), w).add(0, lift, 0),
                 Mth.rotLerp((float) w, vanillaYaw, shot.yaw()), Mth.lerp((float) w, vanillaPitch, shot.pitch()));
     }
 
@@ -963,14 +965,15 @@ public final class IceDomainCinematic {
         // (r118 review: no hold on the formed spear, a flat side-on fall) a slow push in on the sigil while it forms and holds, then the
         // camera sinks low and swings to a three-quarter view as the spear falls past it
         double form = IceDomainSequence.DIVE_FORM;
-        Vec3 formEnd = base.add(aim.scale(1.5)).add(0, 0.6, 0);
+        // (r120 review: the push-in did not register) a real dolly toward the sigil, a fifth of the way there
+        Vec3 formEnd = base.lerp(from, 0.2);
         if (t < form) {
             double u = t / form;
             Vec3 pos = base.lerp(formEnd, u * (0.6 + 0.4 * u));
             Vec3 head = from, low = target.lerp(o, 0.3).add(0, 2.0, 0);
             return lookAt(pos, head.scale(0.65).add(low.scale(0.35)));
         }
-        Vec3 fallEnd = formEnd.add(aim.scale(3.0 + 0.06 * dist)).subtract(side.scale(3.0 * reach)).add(0, -2.6, 0);
+        Vec3 fallEnd = base.add(aim.scale(1.5)).add(0, 0.6, 0).add(aim.scale(3.0 + 0.06 * dist)).subtract(side.scale(3.0 * reach)).add(0, -2.6, 0);
         if (t < hit) {
             double u = (t - form) / (hit - form), s = IceDomainDraw.diveS(t);
             Vec3 pos = formEnd.lerp(fallEnd, u * u * (3.0 - 2.0 * u) * 0.85 + 0.15 * u);

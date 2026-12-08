@@ -383,7 +383,8 @@ public final class IceDomainRenderer {
                 pose.mulPose(new org.joml.Quaternionf().rotateAxis((float) spin, (float) axis.x, (float) axis.y, (float) axis.z));
                 pose.scale((float) size, (float) size, (float) size);
                 pose.translate(-0.5, -0.5, -0.5);
-                int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, net.minecraft.core.BlockPos.containing(p));
+                // (r120 review: the lifted chunks read as black missing-texture cubes under the domain's night) lit full, as ice catching the aura
+                int light = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
                 blocks.renderSingleBlock(state, pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
                 pose.popPose();
                 any = true;
