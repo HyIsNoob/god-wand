@@ -3447,38 +3447,38 @@ final class IceDomainDraw {
             double f = 0.06 + 0.88 * k / 8.0, h = riftLit(f, since), span = Math.sin(Math.PI * f);
             GateDraw.halo(c, riftMid(o, fw, right, f, RIFT_R - 0.8), 10.0 + 6.0 * span, on * (0.06 + 0.08 * h * span) * (1.0 + burst), ICE_CYAN);
         }
-        // 1. the jets (owner, 2026-12-08: "phọt liên tục 1 hướng, đa hướng ... nó đẩy theo thay vì mất rồi hiện lại"): each pours out of the
-        // rift without a break along its own heading, fanned every way, narrow at the rift and flaring wide; what moves is the flow pushed
-        // along it - pulses and speed streaks racing out from the rift to the tip - while the jet itself only surges and sways a little
-        for (int i = 0; i < 11; i++) {
-            double f = 0.08 + 0.84 * (i + 0.6 * hash01(i, 1501)) / 11.0, span = Math.sin(Math.PI * f);
+        // 1. the jets (owner, 2026-12-08: "1 hướng thôi, xéo xéo lên, rồi kiểu mạnh yếu liên tục khác nhau", as in the refs): bands of light
+        // all pouring one way, slantwise up and across, side by side like the refs' shafts; each swells and ebbs on its own, never still,
+        // never gone; the flow pushed out along them
+        Vec3 alongMid = riftAlong(o, fw, right, 0.5, RIFT_R - 0.6), baseMid = riftMid(o, fw, right, 0.5, RIFT_R - 0.6);
+        Vec3 inMid = new Vec3(o.x - baseMid.x, 0, o.z - baseMid.z).normalize();
+        Vec3 heading = up.scale(0.78).add(alongMid.scale(0.55)).add(inMid.scale(0.3)).normalize();
+        for (int i = 0; i < 13; i++) {
+            double f = 0.06 + 0.88 * (i + 0.6 * hash01(i, 1501)) / 13.0, span = Math.sin(Math.PI * f);
             double delay = 0.4 + 2.0 * hash01(i, 1512), out = easeOut(clamp01((since - delay) / 2.2));
             double h = Math.max(riftLit(f, since) * out, burst);
             if (h < 0.03) continue;
-            double side = hash01(i, 1502) < 0.68 ? 1.0 : -1.0;
-            Vec3 along = riftAlong(o, fw, right, f, RIFT_R - 0.6);
             Vec3 base = riftMid(o, fw, right, f, RIFT_R - 0.6);
-            Vec3 in = new Vec3(o.x - base.x, 0, o.z - base.z).normalize();
-            double sway = 0.08 * Math.sin(t * 0.07 + i * 1.9);
-            Vec3 dir = up.scale(side * (0.45 + 0.45 * hash01(i, 1503))).add(along.scale((hash01(i, 1504) - 0.5) * 2.4 + sway)).add(in.scale(0.6 + 0.7 * hash01(i, 1505))).normalize();
-            double surge = 1.0 + 0.08 * Math.sin(t * 0.35 + i * 2.3) + 0.04 * Math.sin(t * 0.9 + i) + 0.4 * burst;
-            double len = (14.0 + 18.0 * hash01(i, 1506)) * (0.55 + 0.45 * span) * h * surge;
-            double wb = 0.15 + 0.2 * hash01(i, 1507), wt = (3.5 + 4.5 * hash01(i, 1508)) * (0.5 + 0.5 * h);
-            double a = on * h * (0.88 + 0.12 * Math.sin(t * 0.6 + i));
+            Vec3 dir = heading.add(alongMid.scale((hash01(i, 1504) - 0.5) * 0.12 + 0.03 * Math.sin(t * 0.05 + i))).normalize();
+            // strong and weak by turns, each on its own beat (three slow waves summed), 0.25..1
+            double ph1 = hash01(i, 1516) * TAU, ph2 = hash01(i, 1517) * TAU;
+            double beat = 0.5 + 0.25 * Math.sin(t * (0.13 + 0.05 * hash01(i, 1518)) + ph1) + 0.17 * Math.sin(t * 0.31 + ph2) + 0.08 * Math.sin(t * 0.71 + i);
+            double str = 0.25 + 0.75 * clamp01(beat) + 0.5 * burst;
+            double len = (14.0 + 16.0 * hash01(i, 1506)) * (0.5 + 0.5 * span) * h * (0.55 + 0.45 * str);
+            double wb = 0.3 + 0.4 * hash01(i, 1507), wt = (2.5 + 4.0 * hash01(i, 1508)) * (0.5 + 0.5 * str);
+            double a = on * h * (0.3 + 0.7 * str);
             Vec3 mid = base.add(dir.scale(len * 0.5)), tip = base.add(dir.scale(len));
             Vec3[] bp = {base, mid, tip};
-            lightLine(c, bp, new double[]{wb * 4.0, wt * 0.9, wt * 1.5}, ICE_CYAN, new double[]{0.28 * a, 0.18 * a, 0.0});
-            lightLine(c, bp, new double[]{wb * 1.5, wt * 0.6, wt * 0.95}, WHITE, new double[]{0.7 * a, 0.45 * a, 0.0});
-            lightLine(c, bp, new double[]{wb * 0.6, wt * 0.25, wt * 0.35}, WHITE, new double[]{0.9 * a, 0.6 * a, 0.0});
+            lightLine(c, bp, new double[]{wb * 3.5, wt * 0.9, wt * 1.3}, ICE_CYAN, new double[]{0.26 * a, 0.17 * a, 0.0});
+            lightLine(c, bp, new double[]{wb * 1.4, wt * 0.6, wt * 0.85}, WHITE, new double[]{0.65 * a, 0.42 * a, 0.0});
+            lightLine(c, bp, new double[]{wb * 0.6, wt * 0.25, wt * 0.3}, WHITE, new double[]{0.85 * a, 0.55 * a, 0.0});
             Vec3 n = dir.cross(base.subtract(c.eye)).normalize();
-            // pulses of brighter light pushed out along it, one after another
             for (int q = 0; q < 3; q++) {
                 double pu = (t * (0.11 + 0.05 * hash01(i, 1514)) + q / 3.0 + hash01(i, 1515)) % 1.0, p0 = Math.max(0.0, pu - 0.2);
                 double w0 = wb + (wt - wb) * p0, w1 = wb + (wt - wb) * pu, pa = a * Math.pow(1.0 - pu, 1.1) * smooth(pu / 0.08);
                 Vec3 h0 = base.add(dir.scale(len * p0)), h1 = base.add(dir.scale(len * pu));
                 lightLine(c, new Vec3[]{h0, h0.lerp(h1, 0.7), h1}, new double[]{0.25 * w0, 0.55 * w1, 0.3 * w1}, WHITE, new double[]{0.0, 0.45 * pa, 0.0});
             }
-            // speed streaks racing out along it
             for (int q = 0; q < 6; q++) {
                 int sq = i * 6 + q;
                 double off = (hash01(sq, 1509) - 0.5) * 1.4, sp = (t * (0.18 + 0.12 * hash01(sq, 1510)) + hash01(sq, 1511)) % 1.0;
