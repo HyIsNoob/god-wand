@@ -68,6 +68,8 @@
   "gui.godwand.config.terrain.ice": "冰域地形破坏",
   "gui.godwand.config.cd.ice": "冰域冷却",
   "gui.godwand.config.cd.ice_slash": "冰斩冷却",
+  "gui.godwand.config.cd.ice_dive": "冰枪冷却",
+  "gui.godwand.config.cd.ice_aura": "寒气冷却",
   "gui.godwand.config.dominion_wing_perch": "悬停石台栖息",
   "gui.godwand.config.bare_hand": "空手",
   "gui.godwand.config.red_recoil": "赫的后坐力",

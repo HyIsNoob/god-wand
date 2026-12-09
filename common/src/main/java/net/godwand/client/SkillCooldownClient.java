@@ -34,7 +34,7 @@ public final class SkillCooldownClient {
     public static int remaining(int mode) {observe(Minecraft.getInstance());return observer==null?0:timers.remaining(mode,clock);}
     /** What the wheel and HUD show: Blue/Red show whichever of their two timers runs longer. */
     public static int shown(int mode) {
-        if(mode==GodWandItem.MODE_ICE_DOMAIN){int[] cd=IceDomainCinematic.moveCooldowns();if(cd!=null)return Math.max(cd[0],Math.max(cd[1],cd[2]));}
+        if(mode==GodWandItem.MODE_ICE_DOMAIN){int[] cd=IceDomainCinematic.moveCooldowns();if(cd!=null)return Math.max(remaining(mode),Math.max(cd[0],Math.max(cd[1],cd[2])));}
         return mode==GodWandItem.MODE_BLUE_RED?Math.max(remaining(mode),remaining(SkillCooldownState.RED_SLOT)):remaining(mode);}
     public static float fraction(int mode) {
         int slot=mode==GodWandItem.MODE_BLUE_RED&&remaining(SkillCooldownState.RED_SLOT)>remaining(mode)?SkillCooldownState.RED_SLOT:mode;
@@ -43,15 +43,19 @@ public final class SkillCooldownClient {
     /** With the domain up, its three moves' timers side by side, only those cooling, each in its colour (owner, 2026-12-06: like Purple's). */
     private static Component iceMoves() {
         int[] cd=IceDomainCinematic.moveCooldowns();if(cd==null)return null;
-        String[] keys={"skill.godwand.ice_dive","skill.godwand.ice_slash","skill.godwand.ice_aura"};int[] colours={0x9FD8FF,0xE8F4FF,0xB8C8FF};
+        // (owner, 2026-12-09) the domain's own cooldown beside them, each timer its own
+        cd=new int[]{remaining(GodWandItem.MODE_ICE_DOMAIN),cd[0],cd[1],cd[2]};
+        String[] keys={"skill.godwand."+GodWandItem.MODE_ICE_DOMAIN,"skill.godwand.ice_dive","skill.godwand.ice_slash","skill.godwand.ice_aura"};int[] colours={0xE0C998,0x9FD8FF,0xE8F4FF,0xB8C8FF};
         net.minecraft.network.chat.MutableComponent line=Component.empty();boolean any=false;
-        for(int i=0;i<3;i++)if(cd[i]>0){int colour=colours[i];if(any)line.append("   ");line.append(text(keys[i],cd[i]).copy().withStyle(s->s.withColor(colour)));any=true;}
+        for(int i=0;i<4;i++)if(cd[i]>0){int colour=colours[i];if(any)line.append("   ");line.append(text(keys[i],cd[i]).copy().withStyle(s->s.withColor(colour)));any=true;}
         return any?line:null;
     }
     /** Gates right click; on Blue/Red right click is Red, on Block Dominion single/rapid fire has no cooldown. */
     public static boolean canUse(int mode) {
         if(mode==GodWandItem.MODE_BLUE_RED)return remaining(SkillCooldownState.RED_SLOT)==0;
         if(mode==GodWandItem.MODE_BLOCK_DOMINION)return true;
+        // Ice Domain: only sneak + right click casts the domain; plain right click is the aura, gated by its own timer on the server
+        if(mode==GodWandItem.MODE_ICE_DOMAIN&&IceDomainCinematic.ownDomainLive()){var p=Minecraft.getInstance().player;return p==null||!p.isShiftKeyDown()||remaining(mode)==0;}
         return remaining(mode)==0||mode==1&&recall;
     }
     public static void render(GuiGraphics graphics) {

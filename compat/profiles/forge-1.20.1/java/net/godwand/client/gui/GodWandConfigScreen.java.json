@@ -2,12 +2,12 @@
   "reason": "Explicit version/loader API adapter",
   "changes": [
     {
-      "before": "    @Override\n    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {\n        if (maxScroll > 0 && mouseY >= scrollTop && mouseY <= scrollBottom) {\n            scrollBy((int) Math.round(-scrollY * SCROLL_STEP));\n            return true;\n        }\n        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);\n    }\n",
-      "after": "    @Override\n    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {\n        if (maxScroll > 0 && mouseY >= scrollTop && mouseY <= scrollBottom) {\n            scrollBy((int) Math.round(-scrollY * SCROLL_STEP));\n            return true;\n        }\n        return super.mouseScrolled(mouseX, mouseY, scrollY);\n    }\n"
+      "before": "    }\n\n    @Override\n    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {\n        if (maxScroll > 0 && mouseY >= scrollTop && mouseY <= scrollBottom) {\n            scrollBy((int) Math.round(-scrollY * SCROLL_STEP));\n            return true;\n        }\n        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);\n    }\n\n    private void renderChrome(GuiGraphics context) {\n",
+      "after": "    }\n\n    @Override\n    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {\n        if (maxScroll > 0 && mouseY >= scrollTop && mouseY <= scrollBottom) {\n            scrollBy((int) Math.round(-scrollY * SCROLL_STEP));\n            return true;\n        }\n        return super.mouseScrolled(mouseX, mouseY, scrollY);\n    }\n\n    private void renderChrome(GuiGraphics context) {\n"
     },
     {
-      "before": "    @Override\n    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {\n        renderBackground(context, mouseX, mouseY, delta);\n        super.render(context, mouseX, mouseY, delta);\n        renderChrome(context);\n        renderScrollArea(context, mouseX, mouseY, delta);\n    }\n",
-      "after": "    @Override\n    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {\n        renderBackground(context);\n        super.render(context, mouseX, mouseY, delta);\n        renderChrome(context);\n        renderScrollArea(context, mouseX, mouseY, delta);\n    }\n"
+      "before": "\n    @Override\n    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {\n        renderBackground(context, mouseX, mouseY, delta);\n        super.render(context, mouseX, mouseY, delta);\n        renderChrome(context);\n        renderScrollArea(context, mouseX, mouseY, delta);\n",
+      "after": "\n    @Override\n    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {\n        renderBackground(context);\n        super.render(context, mouseX, mouseY, delta);\n        renderChrome(context);\n        renderScrollArea(context, mouseX, mouseY, delta);\n"
     }
   ]
 }

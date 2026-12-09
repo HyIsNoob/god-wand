@@ -29,6 +29,7 @@ public final class IceFrost {
     public static final int BUDGET_PER_TICK = 1500;
     public static final int WATER_FREEZE_DEPTH = 3;
     public static final int SNOW_LAYERS = 4;
+    static final int THAW_LAG = 8;
     private static final UUID DEFAULT_CASTER = new UUID(0L, 0L);
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
 
@@ -342,7 +343,8 @@ public final class IceFrost {
         long now = level.getGameTime();
         for (var jt = wf.jobs.iterator(); jt.hasNext() && avail > 0;) {
             ThawJob job = jt.next();
-            double front = IceDomainSequence.thawFront(now - job.start, job.radius);
+            // a few ticks behind the clients' ice sheet, so the ice draws back off a block before the block itself changes back
+            double front = IceDomainSequence.thawFront(Math.max(0, now - job.start - THAW_LAG), job.radius);
             while (job.next < job.order.length && avail > 0) {
                 long posLong = job.order[job.next];
                 if (ThawJob.dist(posLong, job.cx, job.cz) < front) break;

@@ -141,23 +141,25 @@ public final class IceDomainManager {
         boolean clustersPlaced;
         final List<IceDomainSequence.Spike> spikes;
         int spikesPlaced;
-        long diveReadyAt;
         /** The frost aura: held since auraSince (-1 when not), ready again at auraReadyAt; how many pulses each entity in it has taken. */
-        long auraSince = -1L, auraReadyAt;
+        long auraSince = -1L;
         final Map<Integer, Integer> auraHits = new HashMap<>();
         final List<Dive> dives = new ArrayList<>();
         /** The world slash: ready again at slashReadyAt; the cuts still running. */
-        long slashReadyAt;
         final List<Slash> slashes = new ArrayList<>();
         boolean cutsceneDoneNotified;
         /** A bare task for the moves without a domain (iceMovesWithoutDomain): no cutscene, no ground, no bounds; it lasts while a move
          *  runs or a cooldown is counting down. */
         final boolean free;
+        /** {dive, slash, aura} ready-again ticks, the player's own across their domain and the bare task (owner, 2026-12-09: the
+         *  domain's end reset them on the server while the HUD still counted). */
+        final long[] ready;
 
         Task(ServerPlayer player) { this(player, false); }
 
         Task(ServerPlayer player, boolean free) {
             this.free = free;
+            this.ready = READY.computeIfAbsent(player.getUUID(), k -> new long[3]);
             var cfg = GodWandConfig.SERVER;
             this.caster = player;
             this.world = player.serverLevel();
@@ -197,6 +199,7 @@ public final class IceDomainManager {
 
     private static final Map<UUID, Task> TASKS = new LinkedHashMap<>();
     private static final Map<UUID, Task> FREE = new LinkedHashMap<>();
+    private static final Map<UUID, long[]> READY = new java.util.HashMap<>();
 
     /**
      * The task a move is made in: the caster's own domain when it is up, past its cutscene and they stand in it; otherwise, with
@@ -220,7 +223,7 @@ public final class IceDomainManager {
     /** True while a bare task still has something going: a move running, or a cooldown counting down. */
     private static boolean busy(Task t, long now) {
         return t.auraSince >= 0 || !t.slashes.isEmpty() || !t.dives.isEmpty()
-                || now < t.diveReadyAt || now < t.slashReadyAt || now < t.auraReadyAt;
+                || now < t.ready[0] || now < t.ready[1] || now < t.ready[2];
     }
     private static final FreezeBook BOOK = new FreezeBook();
     /** Entities whose freeze expired while their chunk was unloaded: restore NoAI if they load again. */
@@ -271,8 +274,8 @@ public final class IceDomainManager {
         if (task == null) return false;
         long now = task.world.getGameTime();
         // The world slash: sneak + left click (owner, 2026-12-06: it should not need the aura), or left click while the aura is held.
-        if (task.auraSince >= 0 || player.isShiftKeyDown()) return inside(task, player.position()) && slash(task, player, now);
-        if (now < task.diveReadyAt) return false;
+        if (task.auraSince >= 0 || player.isShiftKeyDown() || player.isUsingItem()) return inside(task, player.position()) && slash(task, player, now);
+        if (now < task.ready[0]) return false;
         if (!inside(task, player.position())) return false;
         Vec3 eye = player.getEyePosition(), look = player.getViewVector(1f);
         var hit = task.world.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(look.scale(IceDomainSequence.DIVE_REACH)),
@@ -287,7 +290,7 @@ public final class IceDomainManager {
         away = away.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : away.normalize();
         // (owner, 2026-12-07: "từ trên rơi xuống như con rồng", not on a slant) it falls straight down out of the storm onto the target
         Vec3 from = target.subtract(away.scale(14)).add(0, IceDomainSequence.DECK_HEIGHT + 34, 0);
-        task.diveReadyAt = now + GodWandConfig.SERVER.iceDiveCooldownTicks;
+        task.ready[0] = now + GodWandConfig.SERVER.iceDiveCooldownTicks;
         task.dives.add(new Dive(target, now + IceDomainSequence.DIVE_HIT));
         sender.send(task.world, target, new IceDomainPayload(IceDomainPayload.DIVE, player.getId(), now, target.x, target.y, target.z,
                 new int[]{(int) Math.floor(from.x), (int) Math.floor(from.y), (int) Math.floor(from.z), GodWandConfig.SERVER.iceDiveCooldownTicks}));
@@ -299,14 +302,14 @@ public final class IceDomainManager {
      * flat at SLASH_CUT and the cut runs out across a wide arc ahead, striking what stands in it, jagged ice bursting up behind it.
      */
     private static boolean slash(Task task, ServerPlayer player, long now) {
-        if (now < task.slashReadyAt) return false;
+        if (now < task.ready[1]) return false;
         Vec3 look = player.getViewVector(1f);
         double fx = look.x, fz = look.z, n = Math.hypot(fx, fz);
         if (n < 1e-3) { double yaw = Math.toRadians(player.getYRot()); fx = -Math.sin(yaw); fz = Math.cos(yaw); n = 1.0; }
         fx /= n; fz /= n;
         stopAura(task);
-        task.slashReadyAt = now + GodWandConfig.SERVER.iceSlashCooldownTicks;
-        task.diveReadyAt = Math.max(task.diveReadyAt, now + IceDomainSequence.SLASH_CUT + IceDomainSequence.SLASH_RUN);
+        task.ready[1] = now + GodWandConfig.SERVER.iceSlashCooldownTicks;
+        task.ready[0] = Math.max(task.ready[0], now + IceDomainSequence.SLASH_CUT + IceDomainSequence.SLASH_RUN);
         Vec3 origin = player.position();
         task.slashes.add(new Slash(origin, fx, fz, now));
         sender.send(task.world, origin, new IceDomainPayload(IceDomainPayload.SLASH, player.getId(), now, origin.x, origin.y, origin.z,
@@ -383,7 +386,7 @@ public final class IceDomainManager {
         Task task = moveTask(player);
         if (task == null || task.auraSince >= 0) return false;
         long now = task.world.getGameTime();
-        if (now < task.auraReadyAt || !inside(task, player.position())) return false;
+        if (now < task.ready[2] || !inside(task, player.position())) return false;
         task.auraSince = now;
         broadcast(task, IceDomainPayload.AURA, player.position(), new int[]{1});
         return true;
@@ -401,7 +404,7 @@ public final class IceDomainManager {
         if (task.auraSince < 0) return;
         task.auraSince = -1L;
         task.auraHits.clear();
-        task.auraReadyAt = task.world.getGameTime() + GodWandConfig.SERVER.iceAuraCooldownTicks;
+        task.ready[2] = task.world.getGameTime() + GodWandConfig.SERVER.iceAuraCooldownTicks;
         broadcast(task, IceDomainPayload.AURA, task.caster.position(), new int[]{0, GodWandConfig.SERVER.iceAuraCooldownTicks});
     }
 
@@ -784,7 +787,10 @@ public final class IceDomainManager {
                 }
                 continue;
             }
-            if (!living.isAlive() || living.isRemoved()) {
+            // (owner, 2026-12-09: "chết thì cho cái lồng mất với con mob chết luôn") a creature that is dying leaves its ice and dies; the
+            // dragon is held at 1 health in its dying phase, which only runs with its AI back on
+            if (!living.isAlive() || living.isRemoved() || living instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon dragon
+                    && dragon.getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.DYING) {
                 BOOK.remove(id);
                 if (living instanceof Mob mob) mob.setNoAi(entry.prevNoAi);
                 thawedIds.add(living.getId());

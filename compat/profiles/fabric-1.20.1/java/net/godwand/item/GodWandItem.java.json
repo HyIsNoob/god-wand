@@ -1,5 +1,5 @@
 {
-  "reason": "Version/loader API adapter for fabric-1.20.1",
+  "reason": "Explicit version/loader API adapter",
   "changes": [
     {
       "before": "import net.godwand.skill.SupernovaManager;\nimport net.godwand.skill.AtomicManager;\nimport net.godwand.skill.AtomicSequence;\nimport net.minecraft.core.component.DataComponents;\nimport net.minecraft.core.particles.DustParticleOptions;\nimport net.minecraft.core.particles.ParticleTypes;\nimport net.minecraft.network.chat.Component;\n",

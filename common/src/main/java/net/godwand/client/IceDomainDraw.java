@@ -4069,7 +4069,7 @@ final class IceDomainDraw {
             int shadowBase = fMid < 0.45 ? mix(0x123A78, 0x2462B0, fMid / 0.45) : mix(0x2462B0, 0x46A8E4, (fMid - 0.45) / 0.55);
             int midTone = fMid < 0.55 ? mix(0x3282CA, 0x4EA4E0, fMid / 0.55) : mix(0x4EA4E0, 0x64C6F2, (fMid - 0.55) / 0.45);
             Vec3 centAxis = axis[i].add(axis[i + 1]).scale(0.5);
-            for (int k = 0; k < 6; k++) {
+            for (int k = 0; k + 1 < ring[i].length; k++) {
                 Vec3 a = ring[i][k], b = ring[i][k + 1], d = ring[i + 1][k + 1], e = ring[i + 1][k];
                 Vec3 e1 = (a.distanceToSqr(b) > 1e-8) ? b.subtract(a) : d.subtract(a);
                 Vec3 e2 = (a.distanceToSqr(e) > 1e-8) ? e.subtract(a) : d.subtract(a);
@@ -4387,16 +4387,18 @@ final class IceDomainDraw {
             hull[2][k] = f.add(cx * q, top, cz * q);
             hull[3][k] = f.add(cx * q * 0.62, top + hr * 0.22, cz * q * 0.62);
         }
-        for (int k = 0; k < fs && c.body(); k++) {
-            int k1 = (k + 1) % fs;
-            double lit = 0.5 + 0.5 * Math.cos((k + 0.5) * TAU / fs + 0.2 - 0.8);
-            int hi = lit > 0.55 ? WHITE : ICE_BRIGHT, lo = lit > 0.55 ? ICE_CYAN : ICE_EDGE;
-            double mid = 0.12 + 0.1 * lit;
-            GateDraw.shaded(c, new Vec3[]{hull[0][k], hull[0][k1], hull[1][k1], hull[1][k]}, new int[]{lo, lo, hi, hi}, new double[]{0.26, 0.26, mid, mid}, null, 0, 1, 0, 1);
-            GateDraw.shaded(c, new Vec3[]{hull[1][k], hull[1][k1], hull[2][k1], hull[2][k]}, new int[]{hi, hi, hi, hi}, new double[]{mid, mid, mid + 0.04, mid + 0.04}, null, 0, 1, 0, 1);
-            GateDraw.shaded(c, new Vec3[]{hull[2][k], hull[2][k1], hull[3][k1], hull[3][k]}, new int[]{hi, hi, WHITE, WHITE}, new double[]{mid + 0.04, mid + 0.04, 0.26, 0.26}, null, 0, 1, 0, 1);
-            GateDraw.shaded(c, new Vec3[]{hull[3][k], hull[3][k1], crest, crest}, new int[]{WHITE, WHITE, WHITE, WHITE}, new double[]{0.26, 0.26, 0.3, 0.3}, null, 0, 1, 0, 1);
+        // (owner, 2026-12-09: "làm giống kiểu cái spear ... texture và độ đặc") the hull in the spear's own crystal: dense, faceted, lit
+        Vec3[] axis = new Vec3[5];
+        Vec3[][] ring = new Vec3[5][fs + 1];
+        for (int i = 0; i < 4; i++) {
+            Vec3 sum = Vec3.ZERO;
+            for (int k = 0; k < fs; k++) sum = sum.add(hull[i][k]);
+            axis[i] = sum.scale(1.0 / fs);
+            for (int k = 0; k <= fs; k++) ring[i][k] = hull[i][k % fs];
         }
+        axis[4] = crest;
+        for (int k = 0; k <= fs; k++) ring[4][k] = crest;
+        emitSpearPrism(c, axis, ring, new double[]{0.0, 0.42, 0.78, 0.92, 1.0}, 0.7 * grow, 1.0, 600 + (seed & 63));
         // the dark band on the ground round it (body layer: it takes light away, so the white ring over it stands out)
         if (c.body()) {
             for (int k = 0; k < 20; k++) {
@@ -4411,11 +4413,11 @@ final class IceDomainDraw {
             // every edge of the hull a bright line: it reads as a block of ice with the creature held in it
             double line = 0.02 + 0.015 * Math.max(w, h * 0.5);
             for (int k = 0; k < fs; k++) {
-                GateDraw.streamer(c, hull[0][k], hull[1][k], line, WHITE, 0.7 * grow, 0);
-                GateDraw.streamer(c, hull[1][k], hull[2][k], line, WHITE, 0.7 * grow, 0);
-                GateDraw.streamer(c, hull[2][k], hull[3][k], line, WHITE, 0.7 * grow, 0);
-                GateDraw.streamer(c, hull[2][k], hull[2][(k + 1) % fs], line, WHITE, 0.5 * grow, 0);
-                GateDraw.streamer(c, hull[3][k], crest, line, WHITE, 0.6 * grow, 0);
+                GateDraw.streamer(c, hull[0][k], hull[1][k], line, WHITE, 0.35 * grow, 0);
+                GateDraw.streamer(c, hull[1][k], hull[2][k], line, WHITE, 0.35 * grow, 0);
+                GateDraw.streamer(c, hull[2][k], hull[3][k], line, WHITE, 0.3 * grow, 0);
+                GateDraw.streamer(c, hull[2][k], hull[2][(k + 1) % fs], line, WHITE, 0.25 * grow, 0);
+                GateDraw.streamer(c, hull[3][k], crest, line, WHITE, 0.25 * grow, 0);
             }
             // a white ring on the dark band, breathing
             double br = 0.75 + 0.25 * Math.sin(age * 0.15 + seed);

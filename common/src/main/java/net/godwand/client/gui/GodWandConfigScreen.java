@@ -724,6 +724,12 @@ public class GodWandConfigScreen extends Screen {
         addSecondsSlider(colRight, colWidth, "gui.godwand.config.cd.ice_slash",
                 serverDraft.iceSlashCooldownTicks, 60, v -> serverDraft.iceSlashCooldownTicks = v);
         addRowGap();
+
+        addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.ice_dive",
+                serverDraft.iceDiveCooldownTicks, 60, v -> serverDraft.iceDiveCooldownTicks = v);
+        addSecondsSlider(colRight, colWidth, "gui.godwand.config.cd.ice_aura",
+                serverDraft.iceAuraCooldownTicks, 60, v -> serverDraft.iceAuraCooldownTicks = v);
+        addRowGap();
     }
 
     private void buildAddonsTab() {
@@ -1027,6 +1033,8 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.swordCooldownTicks = def.swordCooldownTicks;
                     serverDraft.iceCooldownTicks = def.iceCooldownTicks;
                     serverDraft.iceSlashCooldownTicks = def.iceSlashCooldownTicks;
+                    serverDraft.iceDiveCooldownTicks = def.iceDiveCooldownTicks;
+                    serverDraft.iceAuraCooldownTicks = def.iceAuraCooldownTicks;
                 }
                 default -> {}
             }

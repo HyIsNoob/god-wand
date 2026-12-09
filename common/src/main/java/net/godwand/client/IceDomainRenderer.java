@@ -163,7 +163,8 @@ public final class IceDomainRenderer {
                     double da = IceDomainCinematic.steadyAge(d.startedAt(), (float) (now - Math.floor(now))) - IceDomainSequence.DIVE_HIT;
                     if (da >= 0 && da < 30) changing = true;
                 }
-                if (sheet.key != c.startedAt() || age - sheet.builtAge >= (changing ? 6 : 60)) {
+                // (owner, 2026-12-09: the world changed back before the domain drew in, popping) as it thaws the sheet follows every tick
+                if (sheet.key != c.startedAt() || age - sheet.builtAge >= (endAge >= 0 ? 1 : changing ? 6 : 60)) {
                     // the old one kept, to be drawn under the new as it comes in (ground cut away or frosted shows over ten ticks, not in one frame)
                     sheet.hasPrev = sheet.key == c.startedAt() && !changing;
                     GateDraw.Record old = sheet.prev;
@@ -639,6 +640,16 @@ public final class IceDomainRenderer {
                 if (!(s.isAir() || treeTop(s) || s.getBlock() instanceof net.minecraft.world.level.block.SnowLayerBlock || s.canBeReplaced())) break;
             }
             gy = y;
+        }
+        // (owner, 2026-12-09: lines drawn up to a block floating in the sky) a thin slab hanging over open air - a crater's rim, a canopy
+        // cut from its trunk - is not the ground: look under it
+        for (int pass = 0; pass < 3; pass++) {
+            int y = gy - 1, thick = 0, air = 0;
+            while (thick < 4 && !level.getBlockState(cursor.set(bx, y, bz)).isAir()) { y--; thick++; }
+            if (thick >= 4) break;
+            while (air < 64 && y > level.getMinBuildHeight() && level.getBlockState(cursor.set(bx, y, bz)).isAir()) { y--; air++; }
+            if (air < 4 || air >= 64 || y <= level.getMinBuildHeight()) break;
+            gy = y + 1;
         }
         // The frost's snow layers sit on top (or are counted by the heightmap): stand on the snow, not under or over it.
         for (int y = gy - 1; y <= gy; y++) {

@@ -68,6 +68,8 @@
   "gui.godwand.config.terrain.ice": "Ice Domain Terrain",
   "gui.godwand.config.cd.ice": "Ice Domain CD",
   "gui.godwand.config.cd.ice_slash": "Ice Slash CD",
+  "gui.godwand.config.cd.ice_dive": "Frost Lance CD",
+  "gui.godwand.config.cd.ice_aura": "Frost Aura CD",
   "gui.godwand.config.dominion_wing_perch": "Wing Hover Perch",
   "gui.godwand.config.bare_hand": "Bare Hand",
   "gui.godwand.config.red_recoil": "Red Recoil",

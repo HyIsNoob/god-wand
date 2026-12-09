@@ -195,7 +195,8 @@ public class GodWandItem extends Item {
                 // Inside your own domain right click is held for the frost aura; sneak + right click still ends the domain.
                 if (user instanceof ServerPlayer player) {
                     if (!player.isShiftKeyDown() && net.godwand.skill.IceDomainManager.hasDomain(player)) {
-                        if (!net.godwand.skill.IceDomainManager.beginAura(player)) return InteractionResultHolder.fail(stack);
+                        // (owner, 2026-12-09: the slash on its own) held even while the aura cools, so left click still slashes
+                        net.godwand.skill.IceDomainManager.beginAura(player);
                         user.startUsingItem(hand);
                         return InteractionResultHolder.consume(stack);
                     }
