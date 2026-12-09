@@ -345,6 +345,9 @@ public final class IceFrost {
             ThawJob job = jt.next();
             // a few ticks behind the clients' ice sheet, so the ice draws back off a block before the block itself changes back
             double front = IceDomainSequence.thawFront(Math.max(0, now - job.start - THAW_LAG), job.radius);
+            // (owner, 2026-12-09: the domain lagged most as it drew in) in steps of four blocks: a chunk section is remeshed by the
+            // client a few times as the front crosses it, not on every tick
+            front = Math.ceil(front / 4.0) * 4.0;
             while (job.next < job.order.length && avail > 0) {
                 long posLong = job.order[job.next];
                 if (ThawJob.dist(posLong, job.cx, job.cz) < front) break;
@@ -584,7 +587,7 @@ public final class IceFrost {
                         cut++;
                     }
                 }
-                for (int y = (int) Math.floor(mid - half), y1 = (int) Math.floor(mid + half); y <= y1; y++) {
+                for (int y = (int) Math.floor(mid - half), y1 = (int) Math.floor(Math.max(mid + half, o.y + IceDomainSequence.slashClearTop(r))); y <= y1; y++) {
                     p.set(x, y, z);
                     if (!level.isInWorldBounds(p) || SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
                     BlockState cur = level.getBlockState(p);

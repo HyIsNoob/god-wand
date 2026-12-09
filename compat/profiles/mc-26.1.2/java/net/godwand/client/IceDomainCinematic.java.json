@@ -6,8 +6,8 @@
       "after": "package net.godwand.client;\n\nimport com.mojang.blaze3d.systems.RenderSystem;\nimport com.mojang.blaze3d.vertex.DefaultVertexFormat;\nimport com.mojang.blaze3d.vertex.Tesselator;\nimport com.mojang.blaze3d.vertex.VertexFormat;\n"
     },
     {
-      "before": "import net.godwand.skill.IceDomainSequence;\nimport net.minecraft.client.DeltaTracker;\nimport net.minecraft.client.Minecraft;\nimport net.minecraft.client.gui.GuiGraphics;\nimport net.minecraft.client.multiplayer.ClientLevel;\nimport net.minecraft.client.renderer.GameRenderer;\nimport net.minecraft.network.chat.Component;\n",
-      "after": "import net.godwand.skill.IceDomainSequence;\nimport net.minecraft.client.DeltaTracker;\nimport net.minecraft.client.Minecraft;\nimport net.minecraft.client.gui.GuiGraphicsExtractor;\nimport net.minecraft.client.multiplayer.ClientLevel;\nimport net.minecraft.client.renderer.GameRenderer;\nimport net.minecraft.network.chat.Component;\n"
+      "before": "import net.godwand.skill.IceDomainSequence;\nimport net.godwand.skill.IceTimeDome;\nimport net.minecraft.client.DeltaTracker;\nimport net.minecraft.client.Minecraft;\nimport net.minecraft.client.gui.GuiGraphics;\nimport net.minecraft.client.multiplayer.ClientLevel;\nimport net.minecraft.client.renderer.GameRenderer;\nimport net.minecraft.network.chat.Component;\n",
+      "after": "import net.godwand.skill.IceDomainSequence;\nimport net.godwand.skill.IceTimeDome;\nimport net.minecraft.client.DeltaTracker;\nimport net.minecraft.client.Minecraft;\nimport net.minecraft.client.gui.GuiGraphicsExtractor;\nimport net.minecraft.client.multiplayer.ClientLevel;\nimport net.minecraft.client.renderer.GameRenderer;\nimport net.minecraft.network.chat.Component;\n"
     },
     {
       "before": "import net.minecraft.world.entity.Entity;\nimport net.minecraft.world.entity.LivingEntity;\nimport net.minecraft.world.phys.Vec3;\nimport org.lwjgl.glfw.GLFW;\n\nimport java.util.*;\n\n",

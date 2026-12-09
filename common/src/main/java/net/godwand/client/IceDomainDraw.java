@@ -104,6 +104,7 @@ final class IceDomainDraw {
         if (age >= WAVE_START) emitEtchings(ctx, state, age, front, ground);
         emitColumnAndCrown(ctx, site, age, front, state.yaw(), ground);
         emitSky(ctx, state, age, endAge);
+        emitDome(ctx, site, radius, age, endAge);
         if (age >= WAVE_START) emitVeins(ctx, state, age, front, ground);
         // (owner, 2026-12-04: pale panels and icicles popped in on the spikes up close and vanished further off) no near-camera glaze.
         if (age >= 30) emitGlitterFall(ctx, state, age, front);
@@ -112,6 +113,43 @@ final class IceDomainDraw {
         if (shells != null) for (ShellBox box : shells) emitShell(ctx, box, age);
         if (shatters != null) for (ShatterState sh : shatters) emitShatter(ctx, sh);
         syncQuads(ctx);
+    }
+
+    /**
+     * (owner, 2026-12-09: "phủ 1 cái lồng hình cầu kiểu cái tô úp ngược") the dome closing over the domain after the cutscene: a bowl of
+     * clear faceted ice rising from the rim to its crown over IceTimeDome.DOME_RISE, a bright line along its closing edge; from when it
+     * shuts, time under it runs at the config's pace. It thins away as the domain thaws.
+     */
+    static void emitDome(GateDraw.Ctx c, Vec3 site, double R, double age, double endAge) {
+        double rise = smooth((age - CUTSCENE_TICKS) / (double) net.godwand.skill.IceTimeDome.DOME_RISE);
+        double a = rise * (endAge < 0 ? 1.0 : 1.0 - smooth(endAge / (THAW_FRONT_TICKS * 0.5)));
+        if (a <= 0.01) return;
+        int lon = 36, lat = 9;
+        double top = rise * Math.PI * 0.5;
+        Vec3[][] p = new Vec3[lat + 1][lon + 1];
+        for (int i = 0; i <= lat; i++) {
+            double ph = top * i / lat;
+            for (int j = 0; j <= lon; j++) {
+                double th = j * TAU / lon + 0.13 * i;   // each row a little round from the last: facets, not a grid
+                p[i][j] = site.add(Math.cos(ph) * Math.cos(th) * R, Math.sin(ph) * R, Math.cos(ph) * Math.sin(th) * R);
+            }
+        }
+        if (FX != null && c.body()) {
+            for (int i = 0; i < lat; i++) for (int j = 0; j < lon; j++) {
+                int tone = (i + j) % 3 == 0 ? CRYS_PALE : CRYS_SKY;
+                double x0 = (double) j / lon, x1 = (double) (j + 1) / lon, y0 = (double) i / lat, y1 = (double) (i + 1) / lat;
+                facet(true, p[i][j], p[i][j + 1], p[i + 1][j + 1], p[i + 1][j], IceFx.CRYSTAL, 700 + j, tone, 0.16 * a, 0.45 * a, x0, x1, y0, y1);
+                facet(false, p[i][j], p[i][j + 1], p[i + 1][j + 1], p[i + 1][j], IceFx.CRYSTAL, 700 + j, tone, 0.16 * a, 0.45 * a, x0, x1, y0, y1);
+            }
+        }
+        if (c.glow()) {
+            for (int j = 0; j < lon; j += 3) for (int i = 0; i < lat; i++)
+                GateDraw.streamer(c, p[i][j], p[i + 1][j], 0.07, WHITE, 0.3 * a, 0);
+            // the closing edge, bright while it climbs
+            double edge = a * (1.0 - smooth((age - CUTSCENE_TICKS - net.godwand.skill.IceTimeDome.DOME_RISE) / 12.0));
+            for (int j = 0; j < lon && edge > 0.01; j++) GateDraw.streamer(c, p[lat][j], p[lat][j + 1], 0.35, WHITE, 0.9 * edge, 0);
+            for (int j = 0; j < lon; j++) GateDraw.streamer(c, p[0][j], p[0][j + 1], 0.2, ICE_CYAN, 0.5 * a, 0);
+        }
     }
 
     // ---------------------------------------------------------------- primitives
@@ -3032,7 +3070,7 @@ final class IceDomainDraw {
      *  the height of its middle over the cut's line at the wide end and at the point, and its half-height at the wide end. */
     // (owner, r107: "sao vết chéo vậy, rút kiếm ngang mà") the draw is level, so the cut is level: no slant, only the sweeping bow
     static final double RIFT_TILT = 0.055, RIFT_BOW = 5.6;
-    static final double RIFT_R = 28.0, RIFT_FROM = Math.toRadians(105), RIFT_TO = Math.toRadians(-105), RIFT_UP0 = 6.2, RIFT_UP1 = 5.4, RIFT_H = 5.4;
+    static final double RIFT_R = 28.0, RIFT_FROM = Math.toRadians(105), RIFT_TO = Math.toRadians(-105), RIFT_UP0 = 4.4, RIFT_UP1 = 3.6, RIFT_H = 5.4;
     // (r90, owner: "thấy được cái đầu với cái đuôi" - both ends now well off the view; r91: set high to clear the ice blades, its ink bloomed
     // off the top of the view - back across the middle of it, the blades in front standing as its lower lip of ice, as in the ref)
     /** The light inside the rift: a pale lilac, streaked with white. */

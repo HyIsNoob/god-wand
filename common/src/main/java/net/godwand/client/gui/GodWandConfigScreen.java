@@ -587,6 +587,10 @@ public class GodWandConfigScreen extends Screen {
         addFloatSlider(colRight, colWidth, "gui.godwand.config.ice_aura_damage",
                 serverDraft.iceAuraDamage, 0.0f, 50.0f, 0.5f, "", v -> serverDraft.iceAuraDamage = v);
         addRowGap();
+
+        addFloatSlider(colLeft, colWidth, "gui.godwand.config.ice_time_scale",
+                serverDraft.iceTimeScale, 0.0f, 1.0f, 0.05f, "x", v -> serverDraft.iceTimeScale = v);
+        addRowGap();
     }
 
     private void buildTerrainTab() {
@@ -994,6 +998,7 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.iceDiveDamage = def.iceDiveDamage;
                     serverDraft.iceSlashDamage = def.iceSlashDamage;
                     serverDraft.iceAuraDamage = def.iceAuraDamage;
+                    serverDraft.iceTimeScale = def.iceTimeScale;
                 }
                 case TERRAIN -> {
                     serverDraft.terrainDamage = def.terrainDamage;

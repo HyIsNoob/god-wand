@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.godwand.config.GodWandConfig;
 import net.godwand.network.IceDomainPayload;
 import net.godwand.skill.IceDomainSequence;
+import net.godwand.skill.IceTimeDome;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -501,6 +502,34 @@ public final class IceDomainCinematic {
     }
 
     static Collection<FrozenVisual> frozenVisuals() { return FROZEN.values(); }
+
+    /** The closed dome over {@code p} (its cast), or null: Ice Domain's held time on this client ({@link IceTimeDome}). */
+    private static Cast domeOver(Vec3 p) {
+        if (world == null || CASTS.isEmpty() || IceTimeDome.scale() >= 1.0) return null;
+        long now = world.getGameTime();
+        for (Cast c : CASTS.values()) {
+            if (c.endedAt >= 0 || now < IceTimeDome.closedAt(c.startedAt)) continue;
+            if (IceTimeDome.inside(c.castSite, c.radiusBlocks, p)) return c;
+        }
+        return null;
+    }
+
+    public static boolean timeHeld(Entity e) {
+        if (IceTimeDome.exempt(e)) return false;
+        Cast c = domeOver(e.position());
+        return c != null && !IceTimeDome.due(IceTimeDome.closedAt(c.startedAt), world.getGameTime(), IceTimeDome.scale());
+    }
+
+    public static boolean timeHeldAt(Vec3 p) {
+        Cast c = domeOver(p);
+        return c != null && !IceTimeDome.due(IceTimeDome.closedAt(c.startedAt), world.getGameTime(), IceTimeDome.scale());
+    }
+
+    public static float timePartial(Entity e, float partial) {
+        if (IceTimeDome.exempt(e)) return partial;
+        Cast c = domeOver(e.position());
+        return c == null ? partial : IceTimeDome.partial(IceTimeDome.closedAt(c.startedAt), world.getGameTime(), partial, IceTimeDome.scale());
+    }
 
     static List<Dive> dives() { return DIVES; }
 

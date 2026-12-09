@@ -65,6 +65,17 @@ public final class IceDomainSequence {
         return 3.0 + 0.11 * Math.min(r, SLASH_LENGTH);   // (owner, r110: "destruction phải nhiều nhiều") thicker
     }
 
+    /**
+     * (owner, 2026-12-09: "phải cao hơn để mà ít nhất là thấy được cái đường vết nứt", even cut close to a cliff) up to where the rift
+     * hangs (client RIFT_R, about 28 out) the cut also clears everything under the line from the caster's eye to the rift's top, so no
+     * wall or overhang left standing hides it: how high above the feet, {@code r} out; 0 past it.
+     */
+    public static double slashClearTop(double r) {
+        return r > SLASH_RIFT_R + 8 ? 0.0 : 1.6 + (SLASH_RIFT_TOP - 1.6) * Math.min(1.0, r / SLASH_RIFT_R);
+    }
+
+    public static final double SLASH_RIFT_R = 28.0, SLASH_RIFT_TOP = 16.0;
+
     /** The middle of the cut's cone {@code r} blocks out, above the caster's feet. */
     public static double slashCentre(double r) {
         return slashHeight(r) + 1.0;

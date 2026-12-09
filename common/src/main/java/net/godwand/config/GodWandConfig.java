@@ -195,6 +195,8 @@ public final class GodWandConfig {
         public int iceDomainTicks = 1200;
         public int iceFreezeTicks = 300;
         public int iceNearFreezeBlocks = 4;
+        /** Ice Domain: how fast time runs under its dome, 0 stopped .. 1 normal (owner, 2026-12-09). */
+        public float iceTimeScale = 0f;
         public int iceThawTicks = 60;
         public int iceWeakTicks = 200;
         public boolean iceTerrainDamage = true;
@@ -289,6 +291,7 @@ public final class GodWandConfig {
             iceDomainTicks=Mth.clamp(iceDomainTicks,100,7200);
             iceFreezeTicks=Mth.clamp(iceFreezeTicks,40,2400);
             iceNearFreezeBlocks=Mth.clamp(iceNearFreezeBlocks,0,16);
+            iceTimeScale=finiteClamp(iceTimeScale,0,1,0);
             iceThawTicks=Mth.clamp(iceThawTicks,10,600);
             iceWeakTicks=Mth.clamp(iceWeakTicks,0,2400);
             icePermanentClusters=Mth.clamp(icePermanentClusters,0,12);

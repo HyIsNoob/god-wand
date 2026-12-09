@@ -164,7 +164,7 @@ public final class IceDomainRenderer {
                     if (da >= 0 && da < 30) changing = true;
                 }
                 // (owner, 2026-12-09: the world changed back before the domain drew in, popping) as it thaws the sheet follows every tick
-                if (sheet.key != c.startedAt() || age - sheet.builtAge >= (endAge >= 0 ? 1 : changing ? 6 : 60)) {
+                if (sheet.key != c.startedAt() || age - sheet.builtAge >= (endAge >= 0 ? 3 : changing ? 6 : 60)) {
                     // the old one kept, to be drawn under the new as it comes in (ground cut away or frosted shows over ten ticks, not in one frame)
                     sheet.hasPrev = sheet.key == c.startedAt() && !changing;
                     GateDraw.Record old = sheet.prev;

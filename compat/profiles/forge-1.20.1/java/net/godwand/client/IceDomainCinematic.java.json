@@ -2,8 +2,8 @@
   "reason": "Explicit version/loader API adapter",
   "changes": [
     {
-      "before": "import net.godwand.config.GodWandConfig;\nimport net.godwand.network.IceDomainPayload;\nimport net.godwand.skill.IceDomainSequence;\nimport net.minecraft.client.DeltaTracker;\nimport net.minecraft.client.Minecraft;\nimport net.minecraft.client.gui.GuiGraphics;\nimport net.minecraft.client.multiplayer.ClientLevel;\n",
-      "after": "import net.godwand.config.GodWandConfig;\nimport net.godwand.network.IceDomainPayload;\nimport net.godwand.skill.IceDomainSequence;\nimport net.minecraft.client.Minecraft;\nimport net.minecraft.client.gui.GuiGraphics;\nimport net.minecraft.client.multiplayer.ClientLevel;\n"
+      "before": "import net.godwand.config.GodWandConfig;\nimport net.godwand.network.IceDomainPayload;\nimport net.godwand.skill.IceDomainSequence;\nimport net.godwand.skill.IceTimeDome;\nimport net.minecraft.client.DeltaTracker;\nimport net.minecraft.client.Minecraft;\nimport net.minecraft.client.gui.GuiGraphics;\nimport net.minecraft.client.multiplayer.ClientLevel;\n",
+      "after": "import net.godwand.config.GodWandConfig;\nimport net.godwand.network.IceDomainPayload;\nimport net.godwand.skill.IceDomainSequence;\nimport net.godwand.skill.IceTimeDome;\nimport net.minecraft.client.Minecraft;\nimport net.minecraft.client.gui.GuiGraphics;\nimport net.minecraft.client.multiplayer.ClientLevel;\n"
     },
     {
       "before": "    }\n\n    /** Draws cutscene scope bars, ESC skip hint, and frozen-player frost vignette + cracks. */\n    public static void render(GuiGraphics g, DeltaTracker tracker) {\n        Minecraft client = Minecraft.getInstance();\n        if (client.player == null || world == null) return;\n        float partial = tracker.getGameTimeDeltaPartialTick(false);\n        int w = g.guiWidth(), h = g.guiHeight();\n\n        // 1. Frozen-player frost vignette & crystalline cracks (never uses vanilla ticksFrozen)\n",

@@ -54,6 +54,7 @@ public final class IceDomainProbe implements ClientModInitializer {
     private int quadMax;
     private boolean moved, shatteredTested, cancelledTested;
     private UUID shatterZombie;
+    private UUID timeItem, timeArrow;
     private final List<UUID> targets = new ArrayList<>();
     private final Set<Integer> capturedCut = new HashSet<>();
     private final Set<Integer> capturedDom = new HashSet<>();
@@ -187,7 +188,7 @@ public final class IceDomainProbe implements ClientModInitializer {
 
         if (stage != 2) return;
         int age = ticks - clickAt;
-        if (age > IceDomainSequence.CUTSCENE_TICKS + 290) {   // backstop; the run ends itself at domain tick 275
+        if (age > IceDomainSequence.CUTSCENE_TICKS + 410) {   // backstop; the run ends itself at domain tick 275
             finish(c);
             return;
         }
@@ -384,6 +385,19 @@ public final class IceDomainProbe implements ClientModInitializer {
                             + " yaw=" + cam.getYRot() + " pitch=" + cam.getXRot() + " gt=" + c.level.getGameTime() + " body=" + c.player.yBodyRot);
                 }
             }
+            // Held time (owner, 2026-12-09): an item and an arrow thrown in under the closed dome should hang where they are.
+            if (domAge == 60 || domAge == 120) server.submit(() -> {
+                var p = server.getPlayerList().getPlayer(c.player.getUUID());
+                var lvl = p.serverLevel();
+                if (domAge == 60) {
+                    var item = new net.minecraft.world.entity.item.ItemEntity(lvl, MX + 0.5, ground + 6, MZ + 6.5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+                    lvl.addFreshEntity(item); timeItem = item.getUUID();
+                    var arrow = new net.minecraft.world.entity.projectile.Arrow(net.minecraft.world.entity.EntityType.ARROW, lvl);
+                    arrow.setPos(MX + 2.5, ground + 4, MZ + 6.5); arrow.setDeltaMovement(0.8, 0.3, 0); lvl.addFreshEntity(arrow); timeArrow = arrow.getUUID();
+                }
+                var i = lvl.getEntity(timeItem); var ar = lvl.getEntity(timeArrow);
+                System.out.println("ICE_QA TIME d=" + domAge + " scale=" + net.godwand.skill.IceTimeDome.scale() + " item=" + (i == null ? null : i.position()) + " arrow=" + (ar == null ? null : ar.position()));
+            }).join();
             // Test instant shatter on the first frozen zombie at domain tick 45
             if (!shatteredTested && domAge >= 45) {
                 shatteredTested = true;
@@ -430,7 +444,8 @@ public final class IceDomainProbe implements ClientModInitializer {
                     System.out.println("ICE_QA CANCEL ok=" + ok);
                 }).join();
             }
-            if (domAge >= 287) {
+            if (domAge >= 200 && domAge % 5 == 0) System.out.printf(Locale.ROOT, "ICE_QA FPS d=%d fps=%d quads=%d%n", domAge, fps, quads);
+            if (domAge >= 400) {
                 finish(c);
             }
         }

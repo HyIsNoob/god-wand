@@ -475,6 +475,21 @@ public final class IceDomainManager {
         return task != null && !invalid(task) && task.inCutscene(task.world.getGameTime()) && !task.released;
     }
 
+    /** Whether {@code e} sits out this tick under a closed dome's slowed time ({@link IceTimeDome}). */
+    public static boolean timeHeld(net.minecraft.world.entity.Entity e) {
+        if (TASKS.isEmpty() || IceTimeDome.exempt(e)) return false;
+        double s = IceTimeDome.scale();
+        if (s >= 1.0) return false;
+        long now = e.level().getGameTime();
+        for (Task task : TASKS.values()) {
+            if (task.world != e.level() || task.free) continue;
+            long closed = IceTimeDome.closedAt(task.started);
+            if (now < closed || !IceTimeDome.inside(task.castSite, task.radiusBlocks, e.position())) continue;
+            return !IceTimeDome.due(closed, now, s);
+        }
+        return false;
+    }
+
     public static boolean frozen(LivingEntity entity) {
         return entity != null && BOOK.contains(entity.getUUID());
     }
@@ -731,7 +746,8 @@ public final class IceDomainManager {
 
     /** Mobs inside the domain are slowed; mobs within {@code nearFreezeBlocks} of the caster freeze, inside or outside the domain. Players are left to the wave. */
     private static void tickDomainAura(Task task, long age) {
-        if (age % 4 != 0) return;
+        // (owner, 2026-12-09: the dome's held time instead of freezing what comes near) only with time left running normally
+        if (age % 4 != 0 || IceTimeDome.scale() < 1.0) return;
         Vec3 site = task.castSite;
         var domainBox = new AABB(site, site).inflate(task.radiusBlocks, 48, task.radiusBlocks);
         for (LivingEntity e : task.world.getEntitiesOfClass(LivingEntity.class, domainBox,

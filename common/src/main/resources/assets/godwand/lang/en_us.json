@@ -65,6 +65,7 @@
   "gui.godwand.config.ice_dive_damage": "Frost Lance Damage",
   "gui.godwand.config.ice_slash_damage": "Ice Slash Damage",
   "gui.godwand.config.ice_aura_damage": "Frost Aura Damage",
+  "gui.godwand.config.ice_time_scale": "Time in Ice Domain (0 = stop)",
   "gui.godwand.config.terrain.ice": "Ice Domain Terrain",
   "gui.godwand.config.cd.ice": "Ice Domain CD",
   "gui.godwand.config.cd.ice_slash": "Ice Slash CD",
