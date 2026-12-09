@@ -955,37 +955,19 @@ public final class IceDomainCinematic {
             Vec3 pos = o.add(fw.scale(f * reach)).add(side.scale(sd * reach)).add(0, y, 0);
             return lookAt(pos, o.add(fw.scale(bez(0.32, 0.30, 0.30, u))).add(0, bez(0.96, 1.06, 1.14, u), 0));
         }
-        double ck = IceDomainSequence.SLASH_CLICK, k = t - cut;
-        // (owner, 2026-12-09: "đạo diễn camera đoạn slash lại tí cho nó hay hơn", a trial; the steady crane-out is at tag ice-slash-r151)
-        // three beats: on the swing, thrown back fast from the caster's shoulder to reveal the rift tearing open across the field; then a
-        // slow creep back in to the caster's side as the blade goes home, the frame tightening; on the click, after the hit-stop, flung
-        // far back and up as the rift bursts, drifting on; then home.
-        Vec3 a0 = rel(o, fw, side, -2.6 * reach, 1.1 * reach, 1.35), a1 = rel(o, fw, side, -8.0 * reach, 6.5 * reach, 4.2);
-        Vec3 b1 = rel(o, fw, side, -3.4 * reach, 2.8 * reach, 1.7);
-        Vec3 pos, look;
-        double rev = 8.0, span = ck - cut;
-        if (k < rev) {
-            double u = 1.0 - Math.pow(1.0 - k / rev, 3.0);
-            pos = a0.lerp(a1, u);
-            look = o.add(fw.scale(20.0 + 6.0 * u)).add(0, 5.0 + 4.0 * u, 0);
-        } else if (k < span) {
-            double u = (k - rev) / (span - rev), e = u * u * (3.0 - 2.0 * u);
-            pos = a1.lerp(b1, 0.15 * u + 0.85 * e);
-            look = o.add(fw.scale(26.0 - 6.0 * e)).add(side.scale(-1.5 * e)).add(0, 9.0 - 2.5 * e, 0);
-        } else {
-            double kk = k - span, e = 1.0 - Math.exp(-kk / 3.0);
-            pos = b1.lerp(rel(o, fw, side, -13.0 * reach, 9.5 * reach, 6.5), e).add(fw.scale(-0.03 * kk)).add(0, 0.02 * kk, 0);
-            look = o.add(fw.scale(20.0 + 8.0 * e)).add(side.scale(-1.5 * (1.0 - e))).add(0, 6.5 + 2.0 * e, 0);
-        }
+        double ck = IceDomainSequence.SLASH_CLICK;
+        // Continuous wide crane-orbit through the sheathing (no post-cut stall), kicking into click recoil.
+        double span = ck - cut, k = t - cut;
+        double u = Mth.clamp(k / span, 0.0, 1.0);
+        double e = k < span
+                ? 0.22 * (1.0 - Math.exp(-Math.max(0.0, k) / 2.2)) + 0.78 * (0.45 * u + 0.55 * u * u)
+                : 1.0 + 0.34 * (1.0 - Math.exp(-(k - span) / 4.0)) + 0.016 * (k - span);
+        Vec3 pos = o.subtract(fw.scale((3.6 + 5.2 * e) * reach)).add(side.scale((1.4 + 7.2 * e) * reach)).add(0, 1.15 + 3.8 * e, 0);
         double hc = Mth.clamp((t - ck - 12.0) / 24.0, 0.0, 1.0), home = hc * hc * (3.0 - 2.0 * hc);
         pos = pos.lerp(o.add(0, 1.62, 0), home);
-        look = look.lerp(o.add(fw.scale(22.0)).add(0, 1.62, 0), home);
+        Vec3 look = o.add(fw.scale(26.0 + 14.0 * e)).add(side.scale(-0.6 * e)).add(0, 3.6 + 0.9 * e, 0)
+                .lerp(o.add(fw.scale(22.0)).add(0, 1.62, 0), home);
         return lookAt(pos, look);
-    }
-
-    /** {@code o} moved {@code f} along {@code fw}, {@code s} along {@code side} and {@code y} up. */
-    private static Vec3 rel(Vec3 o, Vec3 fw, Vec3 side, double f, double s, double y) {
-        return o.add(fw.scale(f)).add(side.scale(s)).add(0, y, 0);
     }
 
     /** A smooth curve from {@code a} to {@code c} passing through {@code b} half way. */
