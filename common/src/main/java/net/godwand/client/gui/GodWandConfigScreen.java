@@ -588,8 +588,16 @@ public class GodWandConfigScreen extends Screen {
                 serverDraft.iceAuraDamage, 0.0f, 50.0f, 0.5f, "", v -> serverDraft.iceAuraDamage = v);
         addRowGap();
 
-        addFloatSlider(colLeft, colWidth, "gui.godwand.config.ice_time_scale",
-                serverDraft.iceTimeScale, 0.0f, 1.0f, 0.05f, "x", v -> serverDraft.iceTimeScale = v);
+        {
+            float[] presets = net.godwand.skill.IceTimeDome.PRESETS;
+            String[] names = {"0x", "1/4x", "1/3x", "1/2x", "1x"};
+            int cur = 0;
+            for (int i = 0; i < presets.length; i++) if (presets[i] == net.godwand.skill.IceTimeDome.snap(serverDraft.iceTimeScale)) cur = i;
+            int last = presets.length - 1;
+            addSlider(colLeft, colWidth, buildY, (double) cur / last,
+                    n -> valueLabel("gui.godwand.config.ice_time_scale", names[(int) Math.round(n * last)]),
+                    n -> { serverDraft.iceTimeScale = presets[(int) Math.round(n * last)]; serverDirty = true; }, canEditServer());
+        }
         addRowGap();
     }
 

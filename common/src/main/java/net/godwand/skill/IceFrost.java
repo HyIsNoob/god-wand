@@ -565,7 +565,9 @@ public final class IceFrost {
         for (double[] col : cols) {
                 double r = col[0], th = col[1];
                 // shortcut: columns at exactly this radius already done this call are cut again next call (rare, a block or two deeper)
-                if (cut >= SLIT_BLOCKS || System.nanoTime() > deadline) return r;
+                // (owner, 2026-12-09: the cut came too slowly, the rift standing behind uncut ground) out to the rift, three times the budget
+                boolean near = r < IceDomainSequence.SLASH_RIFT_R + 4;
+                if (cut >= (near ? 3 * SLIT_BLOCKS : SLIT_BLOCKS) || System.nanoTime() > deadline + (near ? 2 * SLIT_NANOS : 0)) return r;
                 int dx = (int) col[2], dz = (int) col[3];
                 int x = cx + dx, z = cz + dz;
                 if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) continue;
@@ -587,7 +589,7 @@ public final class IceFrost {
                         cut++;
                     }
                 }
-                for (int y = (int) Math.floor(mid - half), y1 = (int) Math.floor(Math.max(mid + half, o.y + IceDomainSequence.slashClearTop(r))); y <= y1; y++) {
+                for (int y = (int) Math.floor(mid - half), y1 = (int) Math.floor(mid + half); y <= y1; y++) {
                     p.set(x, y, z);
                     if (!level.isInWorldBounds(p) || SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
                     BlockState cur = level.getBlockState(p);

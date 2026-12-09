@@ -242,8 +242,21 @@ public final class IceDomainCinematic {
             // 9-10. (owner, 2026-12-06: "camera đẩy về player smooth hơn không có bị dừng rồi mới tiến") one unbroken move: sideways and in
             // across the frozen land with the lily held in frame, then on in low over the ice to the caster's eyes; one curve, no stop where
             // the two shots meet.
-            new Cut("S8 round the frozen land", SHOT_STARTS[8], SHOT_STARTS[9], 1.1, 0, (g, u, t) -> homePath(g, t)),
-            new Cut("S9 low over the ice, home", SHOT_STARTS[9], CUTSCENE_TICKS, 1.1, 0, (g, u, t) -> homePath(g, t))
+            // (owner, 2026-12-09: "cam hạ màn kiểu xổ cái màn xuống") inside the domain, low, drifting round and back: looking up at the
+            // crown as the dome is let down from it, tilting down with its falling edge on the far side until it shuts on the ground.
+            new Cut("S8 the curtain let down", SHOT_STARTS[8], SHOT_STARTS[9], 1.05, 0, (g, u, t) -> {
+                double R = g.s().radiusBlocks();
+                Vec3 fw = new Vec3(g.fw().x, 0, g.fw().z);
+                fw = fw.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : fw.normalize();
+                double th = Math.atan2(fw.z, fw.x) + Math.PI + 0.35 * u;   // behind the caster, turning
+                Vec3 dir = new Vec3(Math.cos(th), 0, Math.sin(th));
+                Vec3 pos = g.a().add(dir.scale(R * (0.42 + 0.08 * u))).add(0, 3.0 + 2.5 * u, 0);
+                double drop = IceDomainDraw.curtainDrop(t), ph = 0.5 * Math.PI * (1.0 - 0.94 * drop);
+                Vec3 edge = g.a().add(dir.scale(-R * Math.cos(ph))).add(0, R * Math.sin(ph), 0);
+                return lookAt(pos, edge);
+            }),
+            new Cut("S9 round the frozen land", SHOT_STARTS[9], SHOT_STARTS[10], 1.1, 0, (g, u, t) -> homePath(g, t)),
+            new Cut("S10 low over the ice, home", SHOT_STARTS[10], CUTSCENE_TICKS, 1.1, 0, (g, u, t) -> homePath(g, t))
     );
 
     /**
@@ -263,7 +276,7 @@ public final class IceDomainCinematic {
         Vec3 a0 = arc.apply(0.0), b0 = arc.apply(1.0);
         Vec3 va = arc.apply(0.01).subtract(a0).scale(100.0), vb = b0.subtract(arc.apply(0.99)).scale(100.0);
         // (owner, 2026-12-07: "cho nó đi dài hơn 1 chút") the pass takes more of the time, the way in less
-        double sb = 0.68, u = Mth.clamp((t - SHOT_STARTS[8]) / (double) (CUTSCENE_TICKS - SHOT_STARTS[8]), 0.0, 1.0);
+        double sb = 0.68, u = Mth.clamp((t - SHOT_STARTS[9]) / (double) (CUTSCENE_TICKS - SHOT_STARTS[9]), 0.0, 1.0);
         // (owner, 2026-12-07: "lướt ngang nên elegant, từ từ hơn") a steadier glide, easing gently all the way home
         double s = 0.55 * u + 0.45 * (1.0 - (1.0 - u) * (1.0 - u));
         Vec3 pos;
@@ -523,6 +536,13 @@ public final class IceDomainCinematic {
     public static boolean timeHeldAt(Vec3 p) {
         Cast c = domeOver(p);
         return c != null && !IceTimeDome.due(IceTimeDome.closedAt(c.startedAt), world.getGameTime(), IceTimeDome.scale());
+    }
+
+    /** A thing this client moves itself (not a creature, whose moves come from the server) under a dome whose time is slowed but not stopped. */
+    public static boolean timeSlowed(Entity e) {
+        if (!e.level().isClientSide || e instanceof LivingEntity || IceTimeDome.exempt(e)) return false;
+        double s = IceTimeDome.scale();
+        return s > 0.0 && domeOver(e.position()) != null;
     }
 
     public static float timePartial(Entity e, float partial) {

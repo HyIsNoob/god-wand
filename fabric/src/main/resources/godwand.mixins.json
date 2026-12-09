@@ -21,6 +21,7 @@
     "GatePoseMixin",
     "IceCasterLightMixin",
     "IceTimeClientMixin",
+    "IceTimeLerpMixin",
     "IceTimeRenderMixin",
     "IceTimeParticleMixin",
     "IceParticleAccessor",

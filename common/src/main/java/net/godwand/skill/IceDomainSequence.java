@@ -6,9 +6,11 @@ public final class IceDomainSequence {
 
     /** Cutscene shot starts (20 ticks/s): 0 the wand planted, 1 the snowflake drawn from above, 2 the stem shoots up, 3 the lily bursts open, 4 its power gathers in the heart and drops down the stem, 5 the spread seen high and far, 6 running with the frost looking back, 7 round the whole domain, 8 home to the eyes. */
     // (owner, 2026-12-06: the spread slower, the shot from above longer, the pass over the land a little longer before home)
-    public static final int[] SHOT_STARTS = {0, 40, 92, 140, 216, 242, 266, 300, 360, 452};   // (owner, after r115: the spread a touch longer)
+    public static final int[] SHOT_STARTS = {0, 40, 92, 140, 216, 242, 266, 300, 360, 410, 502};   // (owner, 2026-12-09: the curtain shot 360 between the frost run and the pass)   // (owner, after r115: the spread a touch longer)
     // (owner, 2026-12-04) the flake shot 1 s shorter; (owner, 2026-12-06) the run with the frost cut before the rim shows, its time given to the pass
-    public static final int CUTSCENE_TICKS = 532;
+    public static final int CUTSCENE_TICKS = 582;
+    /** The dome let down over the domain like a curtain, crown to rim (shot 8); time under it is held from CURTAIN_END. */
+    public static final int CURTAIN_START = 360, CURTAIN_END = 405;
 
     /** Frost wave expansion window during the cutscene. */
     public static final int WAVE_START = 260;
@@ -25,7 +27,7 @@ public final class IceDomainSequence {
     /** The light gathered in the flower's heart starts down the stem; it reaches the root (and the frost goes out) at WAVE_START. */
     public static final int ENERGY_DOWN = 246;
     public static final int WORLD_WIDE = 360;
-    public static final int RETURN_START = 516;
+    public static final int RETURN_START = 566;
     /** The giant snowflake carves itself into the ground over this window (shot 2). */
     public static final int FLAKE_START = 46;
     public static final int FLAKE_GROWN = 86;
@@ -65,16 +67,8 @@ public final class IceDomainSequence {
         return 3.0 + 0.11 * Math.min(r, SLASH_LENGTH);   // (owner, r110: "destruction phải nhiều nhiều") thicker
     }
 
-    /**
-     * (owner, 2026-12-09: "phải cao hơn để mà ít nhất là thấy được cái đường vết nứt", even cut close to a cliff) up to where the rift
-     * hangs (client RIFT_R, about 28 out) the cut also clears everything under the line from the caster's eye to the rift's top, so no
-     * wall or overhang left standing hides it: how high above the feet, {@code r} out; 0 past it.
-     */
-    public static double slashClearTop(double r) {
-        return r > SLASH_RIFT_R + 8 ? 0.0 : 1.6 + (SLASH_RIFT_TOP - 1.6) * Math.min(1.0, r / SLASH_RIFT_R);
-    }
-
-    public static final double SLASH_RIFT_R = 28.0, SLASH_RIFT_TOP = 16.0;
+    /** How far out the client hangs the slash's rift (IceDomainDraw.RIFT_R). */
+    public static final double SLASH_RIFT_R = 28.0;
 
     /** The middle of the cut's cone {@code r} blocks out, above the caster's feet. */
     public static double slashCentre(double r) {

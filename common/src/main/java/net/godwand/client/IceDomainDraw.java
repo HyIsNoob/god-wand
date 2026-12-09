@@ -104,7 +104,7 @@ final class IceDomainDraw {
         if (age >= WAVE_START) emitEtchings(ctx, state, age, front, ground);
         emitColumnAndCrown(ctx, site, age, front, state.yaw(), ground);
         emitSky(ctx, state, age, endAge);
-        emitDome(ctx, site, radius, age, endAge);
+        emitDome(ctx, site, radius, age, endAge, ground);
         if (age >= WAVE_START) emitVeins(ctx, state, age, front, ground);
         // (owner, 2026-12-04: pale panels and icicles popped in on the spikes up close and vanished further off) no near-camera glaze.
         if (age >= 30) emitGlitterFall(ctx, state, age, front);
@@ -120,15 +120,24 @@ final class IceDomainDraw {
      * clear faceted ice rising from the rim to its crown over IceTimeDome.DOME_RISE, a bright line along its closing edge; from when it
      * shuts, time under it runs at the config's pace. It thins away as the domain thaws.
      */
-    static void emitDome(GateDraw.Ctx c, Vec3 site, double R, double age, double endAge) {
-        double rise = smooth((age - CUTSCENE_TICKS) / (double) net.godwand.skill.IceTimeDome.DOME_RISE);
-        double a = rise * (endAge < 0 ? 1.0 : 1.0 - smooth(endAge / (THAW_FRONT_TICKS * 0.5)));
+    /** How far the dome has been let down, 0 (not begun) .. 1 (shut on the ground). */
+    static double curtainDrop(double age) {
+        double u = Math.max(0.0, Math.min(1.0, (age - CURTAIN_START) / (double) (CURTAIN_END - CURTAIN_START)));
+        return u * u * (3.0 - 2.0 * u);
+    }
+
+    static void emitDome(GateDraw.Ctx c, Vec3 site, double R, double age, double endAge, Ground g) {
+        double drop = curtainDrop(age);
+        double a = Math.min(1.0, drop * 4.0) * (endAge < 0 ? 1.0 : 1.0 - smooth(endAge / (THAW_FRONT_TICKS * 0.5)));
         if (a <= 0.01) return;
+        // brighter while it comes down, so the curtain reads against the night; settling after it shuts
+        double fall = 1.0 - smooth((age - CURTAIN_END) / 30.0);
         int lon = 36, lat = 9;
-        double top = rise * Math.PI * 0.5;
+        // let down from the crown: row 0 is its falling edge, row lat the crown
+        double low = Math.PI * 0.5 * (1.0 - drop);
         Vec3[][] p = new Vec3[lat + 1][lon + 1];
         for (int i = 0; i <= lat; i++) {
-            double ph = top * i / lat;
+            double ph = low + (Math.PI * 0.5 - low) * i / lat;
             for (int j = 0; j <= lon; j++) {
                 double th = j * TAU / lon + 0.13 * i;   // each row a little round from the last: facets, not a grid
                 p[i][j] = site.add(Math.cos(ph) * Math.cos(th) * R, Math.sin(ph) * R, Math.cos(ph) * Math.sin(th) * R);
@@ -138,17 +147,43 @@ final class IceDomainDraw {
             for (int i = 0; i < lat; i++) for (int j = 0; j < lon; j++) {
                 int tone = (i + j) % 3 == 0 ? CRYS_PALE : CRYS_SKY;
                 double x0 = (double) j / lon, x1 = (double) (j + 1) / lon, y0 = (double) i / lat, y1 = (double) (i + 1) / lat;
-                facet(true, p[i][j], p[i][j + 1], p[i + 1][j + 1], p[i + 1][j], IceFx.CRYSTAL, 700 + j, tone, 0.16 * a, 0.45 * a, x0, x1, y0, y1);
-                facet(false, p[i][j], p[i][j + 1], p[i + 1][j + 1], p[i + 1][j], IceFx.CRYSTAL, 700 + j, tone, 0.16 * a, 0.45 * a, x0, x1, y0, y1);
+                // (owner, 2026-12-09: "lấp lánh 1 số mặt") a few faces catch the light now and then
+                double glint = Math.pow(Math.max(0.0, Math.sin(age * 0.06 + hash01(i * 41 + j, 701) * TAU)), 14);
+                double al = (0.16 + 0.2 * fall + 0.4 * glint) * a, gl = (0.45 + 0.5 * fall + 0.5 * glint) * a;
+                facet(true, p[i][j], p[i][j + 1], p[i + 1][j + 1], p[i + 1][j], IceFx.CRYSTAL, 700 + j, glint > 0.3 ? WHITE : tone, al, gl, x0, x1, y0, y1);
+                facet(false, p[i][j], p[i][j + 1], p[i + 1][j + 1], p[i + 1][j], IceFx.CRYSTAL, 700 + j, tone, al, gl, x0, x1, y0, y1);
+            }
+            // under the rim, where the ground falls away below the cast site, the wall carries straight down to it
+            for (int j = 0; j < lon && drop >= 0.999; j++) {
+                Vec3 r0 = p[0][j], r1 = p[0][j + 1];
+                double g0 = groundY(g, r0.x, r0.z, site.y), g1 = groundY(g, r1.x, r1.z, site.y);
+                if (g0 > site.y - 0.5 && g1 > site.y - 0.5) continue;
+                Vec3 d0 = new Vec3(r0.x, Math.min(site.y, g0) - 0.5, r0.z), d1 = new Vec3(r1.x, Math.min(site.y, g1) - 0.5, r1.z);
+                double x0 = (double) j / lon, x1 = (double) (j + 1) / lon;
+                facet(true, d0, d1, r1, r0, IceFx.CRYSTAL, 700 + j, CRYS_SKY, 0.16 * a, 0.45 * a, x0, x1, 0, 0.1);
+                facet(false, d0, d1, r1, r0, IceFx.CRYSTAL, 700 + j, CRYS_SKY, 0.16 * a, 0.45 * a, x0, x1, 0, 0.1);
             }
         }
         if (c.glow()) {
             for (int j = 0; j < lon; j += 3) for (int i = 0; i < lat; i++)
-                GateDraw.streamer(c, p[i][j], p[i + 1][j], 0.07, WHITE, 0.3 * a, 0);
-            // the closing edge, bright while it climbs
-            double edge = a * (1.0 - smooth((age - CUTSCENE_TICKS - net.godwand.skill.IceTimeDome.DOME_RISE) / 12.0));
-            for (int j = 0; j < lon && edge > 0.01; j++) GateDraw.streamer(c, p[lat][j], p[lat][j + 1], 0.35, WHITE, 0.9 * edge, 0);
+                GateDraw.streamer(c, p[i][j], p[i + 1][j], 0.07 + 0.12 * fall, WHITE, (0.3 + 0.5 * fall) * a, 0);
+            // the falling edge, bright while it comes down, flaring as it meets the ground
+            double edge = a * (1.0 - smooth((age - CURTAIN_END) / 14.0));
+            for (int j = 0; j < lon && edge > 0.01; j++) {
+                GateDraw.streamer(c, p[0][j], p[0][j + 1], 1.4, WHITE, 0.95 * edge, 0);
+                GateDraw.sprite(c, p[0][j], 2.2, edge, WHITE, GateAtlas.STAR, 900 + j);
+            }
             for (int j = 0; j < lon; j++) GateDraw.streamer(c, p[0][j], p[0][j + 1], 0.2, ICE_CYAN, 0.5 * a, 0);
+            // lines of light running up the seams to the crown, and stars twinkling on the facet corners
+            for (int j = 0; j < lon; j += 2) {
+                double u = (age * 0.012 + hash01(j, 702)) % 1.0, life = Math.sin(Math.PI * u);
+                int i = (int) Math.min(lat - 1, u * lat);
+                GateDraw.streamer(c, p[i][j], p[i + 1][j], 0.16, WHITE, 0.8 * life * a, 0);
+            }
+            for (int i = 1; i < lat; i++) for (int j = 0; j < lon; j++) {
+                double tw = Math.pow(Math.max(0.0, Math.sin(age * 0.11 + hash01(i * 53 + j, 703) * TAU)), 24);
+                if (tw > 0.05) GateDraw.sprite(c, p[i][j], 0.9, tw * a, WHITE, GateAtlas.STAR, i * lon + j);
+            }
         }
     }
 
