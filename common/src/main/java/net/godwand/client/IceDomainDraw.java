@@ -771,6 +771,9 @@ final class IceDomainDraw {
             double x = site.x + Math.cos(ang) * dist, z = site.z + Math.sin(ang) * dist;
             double dx = x - c.eye.x, dz = z - c.eye.z, de = Math.sqrt(dx * dx + dz * dz);
             if (de > FIELD_RANGE) continue;
+            // (owner, 2026-12-09: crystals "thay đổi object đột ngột") no detail switch and no hard edge as the camera moves: always six
+            // sides (beyond 48 blocks they turned into square blocks in one frame), and gone by fading over the last 32 blocks of range
+            double range = 1.0 - smooth((de - (FIELD_RANGE - 32.0)) / 32.0);
             double life = fieldLife(age, dist, R, front);
             if (life <= 0.0) {
                 if (front < dist && dist - front < 9.0) crumbleBurst(c, new Vec3(x, groundY(g, x, z, site.y), z), dist - front, i);
@@ -781,14 +784,14 @@ final class IceDomainDraw {
             // clears as the camera comes up to it instead of filling the view with slanted panes.
             boolean giant = hash01(i, seed + 2) < 0.03;
             boolean flower = !giant && hash01(i, seed + 3) < 0.08;
-            int sides = de < 48 ? 6 : 4;
+            int sides = 6;
             if (flower) {
-                iceFlower(c, base.add(0, 0.3, 0), (1.4 + 1.8 * hash01(i, seed + 4)) * life, i, age);
+                iceFlower(c, base.add(0, 0.3, 0), (1.4 + 1.8 * hash01(i, seed + 4)) * life * range, i, age);
             } else {
                 int spires = giant ? 3 : 2 + (int) (hash01(i, seed + 5) * 4);
                 double scale = giant ? 11.0 + 14.0 * hash01(i, seed + 6) : 1.6 + 3.6 * hash01(i, seed + 6);
                 double vy = Math.max(0.0, Math.max(base.y - c.eye.y, c.eye.y - base.y - scale));
-                double clear = smooth((Math.hypot(de, vy) - scale * 0.2 - 2.0) / (6.0 + scale * 0.5));
+                double clear = range * smooth((Math.hypot(de, vy) - scale * 0.2 - 2.0) / (6.0 + scale * 0.5));
                 if (clear <= 0.01) continue;
                 for (int k = 0; k < spires; k++) {
                     double la = hash01(i * 13 + k, seed + 7) * TAU, lean = k == 0 ? 0.03 : 0.08 + 0.14 * hash01(i * 13 + k, seed + 8);

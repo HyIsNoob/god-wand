@@ -32,11 +32,14 @@ public final class IceDomainRenderer {
 
     /** One cast's ice sheet: built from {@code eye} (high above, so nothing in it is faded or pulled), replayed shifted to the camera. */
     private static final class Sheet {
-        final GateDraw.Record rec = new GateDraw.Record();
-        Vec3 eye = Vec3.ZERO, cam = Vec3.ZERO;
-        double builtAge = -1e9;
+        GateDraw.Record rec = new GateDraw.Record(), prev = new GateDraw.Record();
+        Vec3 eye = Vec3.ZERO, cam = Vec3.ZERO, prevEye = Vec3.ZERO;
+        double builtAge = -1e9, fade = 1.0;
+        boolean hasPrev;
         long key = Long.MIN_VALUE;
     }
+    /** (owner, 2026-12-09: the floor "thay đổi object đột ngột") a rebuilt sheet comes in over this many ticks, drawn over the one before. */
+    private static final double SHEET_FADE = 10.0;
     private static final java.util.Map<Integer, Sheet> SHEETS = new java.util.HashMap<>();
     private static final List<Sheet> LIVE_SHEETS = new ArrayList<>();
     private static int lastQuadCount;
@@ -161,6 +164,12 @@ public final class IceDomainRenderer {
                     if (da >= 0 && da < 30) changing = true;
                 }
                 if (sheet.key != c.startedAt() || age - sheet.builtAge >= (changing ? 6 : 60)) {
+                    // the old one kept, to be drawn under the new as it comes in (ground cut away or frosted shows over ten ticks, not in one frame)
+                    sheet.hasPrev = sheet.key == c.startedAt() && !changing;
+                    GateDraw.Record old = sheet.prev;
+                    sheet.prev = sheet.rec;
+                    sheet.rec = old;
+                    sheet.prevEye = sheet.eye;
                     sheet.key = c.startedAt();
                     sheet.builtAge = age;
                     sheet.cam = eye;
@@ -178,6 +187,8 @@ public final class IceDomainRenderer {
                         GateDraw.farPlane = far;
                     }
                 }
+                sheet.fade = sheet.hasPrev ? Math.min(1.0, Math.max(0.0, (age - sheet.builtAge) / SHEET_FADE)) : 1.0;
+                if (sheet.fade >= 1.0) sheet.hasPrev = false;
                 LIVE_SHEETS.add(sheet);
                 totalQuads += sheet.rec.quads[0] + sheet.rec.quads[1];
                 GateDraw.Record rec = RECORDS.get(i);
@@ -214,9 +225,16 @@ public final class IceDomainRenderer {
             float sheetSeconds = (float) (now / 20.0 % 3600.0);
             if (!LIVE_SHEETS.isEmpty()) BlueRedShader.bind(sheetSeconds);
             for (Sheet s : LIVE_SHEETS) {
+                if (s.hasPrev) {
+                    BufferBuilder pb = begin();
+                    s.prev.replay(0, pb, shifted(pose, s.prevEye, eye));
+                    draw(pb);
+                    RenderSystem.setShaderColor(1f, 1f, 1f, (float) s.fade);
+                }
                 BufferBuilder b = begin();
                 s.rec.replay(0, b, shifted(pose, s.eye, eye));
                 draw(b);
+                RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
             }
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             for (int i = 0; i < sceneCount; i++) {
@@ -256,9 +274,19 @@ public final class IceDomainRenderer {
             GateAtlas.bindGlow();
             RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
             for (Sheet s : LIVE_SHEETS) {
+                // added light: the old fades out as the new fades in
+                float k = (float) s.fade;
+                if (s.hasPrev) {
+                    RenderSystem.setShaderColor(1f - k, 1f - k, 1f - k, 1f - k);
+                    BufferBuilder pb = begin();
+                    s.prev.replay(1, pb, shifted(pose, s.prevEye, eye));
+                    draw(pb);
+                }
+                RenderSystem.setShaderColor(k, k, k, k);
                 BufferBuilder b = begin();
                 s.rec.replay(1, b, shifted(pose, s.eye, eye));
                 draw(b);
+                RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
             }
             for (int i = 0; i < sceneCount; i++) {
                 BufferBuilder b = begin();
