@@ -491,6 +491,7 @@ final class IceDomainDraw {
 
     /** Each spike's ground (top there, foot): taken once, before the server's ice changes the heightmap there. */
     private static final Map<Long, double[]> SPIKE_GROUND = new HashMap<>();
+    private static final Map<Long, Double> SHEET_GROUND = new HashMap<>();
 
     /**
      * The spikes of the spread (owner, 2026-12-04: sharp points aimed outward, not stone columns): each thrusts out of the ground in a few
@@ -2160,36 +2161,23 @@ final class IceDomainDraw {
             }
         }
 
-        // 4. Silky high-resolution ground vortex (6 logarithmic spiral arcs, m = 32 segments, also active during charge).
+        // 4. The ground vortex (owner, 2026-12-09, last of the aura's lines of light): cold mist drawn in along six spiral arms low over the
+        // ground, motes riding it inward to the caster's feet.
         double vortexEnv = Math.max(on, chargeRamp * 0.9);
         if (vortexEnv > 0.01) {
             for (int k = 0; k < 6; k++) {
-                int m = 32;
-                Vec3[] q = new Vec3[m + 1];
-                double[] qc = new double[m + 1], qca = new double[m + 1], qg = new double[m + 1], qga = new double[m + 1];
                 double rot = t * 0.14 + k * TAU / 6.0;
-                for (int j = 0; j <= m; j++) {
-                    double u = (double) j / m;
+                for (int j = 0; j < 12; j++) {
+                    double u = 1.0 - ((j / 12.0 + t * (0.018 + 0.004 * k / 6.0) + hash01(k, 1661)) % 1.0);   // flowing in
                     double a = rot + 2.8 * Math.log(1.0 + 3.2 * u);
                     double r = 1.15 + 4.35 * Math.pow(u, 0.85) * (0.94 + 0.06 * Math.sin(t * 0.4 + k));
                     double x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r;
-                    q[j] = new Vec3(x, groundY(g, x, z, gy) + 0.11 + 0.22 * (1.0 - u), z);
-                    double near = smooth((Math.sqrt(c.eye.distanceToSqr(q[j])) - 1.5) / 2.5);
-                    double env = Math.sin(Math.PI * u);
-                    qc[j] = (0.03 + 0.03 * env) * (1.0 + 0.3 * surge);
-                    qca[j] = 0.65 * env * vortexEnv * low * near;
-                    qg[j] = (0.22 + 0.16 * env) * (1.0 + 0.35 * surge);
-                    qga[j] = 0.34 * env * vortexEnv * low * near;
-                }
-                if (c.glow()) {
-                    lightLine(c, q, qg, SPEAR_AQUA, qga);
-                    lightLine(c, q, qc, WHITE, qca);
-                }
-                if (FX != null && c.glow() && k % 2 == 0) {
-                    for (int j = 0; j < m; j++) {
-                        double u = (j + 0.5) / m;
-                        sweepStrip(c.eye, q[j], q[j + 1], 0.28 * Math.sin(Math.PI * u) + 0.04, (double) j / m, (double) (j + 1) / m, 140 + k, SPEAR_LIGHT, 0.32 * vortexEnv * low);
-                    }
+                    Vec3 q = new Vec3(x, groundY(g, x, z, gy) + 0.25 + 0.35 * (1.0 - u), z);
+                    double near = smooth((Math.sqrt(c.eye.distanceToSqr(q)) - 1.5) / 2.5);
+                    double env = Math.sin(Math.PI * u) * vortexEnv * low * near;
+                    if (env < 0.01) continue;
+                    if (c.body()) GateDraw.sprite(c, q, 0.9 + 1.5 * u, 0.2 * env * (1.0 + 0.3 * surge), ICE_MIST, GateAtlas.SMOKE, a + k);
+                    if (c.glow()) mote(c, q.add(0, 0.15, 0), 0.07 + 0.05 * u, 0.75 * env, j % 3 == 0 ? SPEAR_AQUA : WHITE, k * 12 + j, t);
                 }
             }
         }
@@ -2562,8 +2550,18 @@ final class IceDomainDraw {
      * ground it passes through (server) while jagged ice is thrust up behind it; the blade is flicked, brought back and slid home, and as it
      * clicks in (SLASH_CLICK) the whole cut flashes white and the world shakes; thin crimson ribbons wave over the arc and glitter settles.
      */
-    static void emitSlash(GateDraw.Ctx c, IceDomainCinematic.Slash sl, double t, Ground g) {
+    /** (owner, 2026-12-09) the ground a slash's effects stand on, kept per column as it was first seen: the slit dug under it never moves them. */
+    private static final Map<Long, Map<Long, Double>> SLASH_COLS = new HashMap<>();
+    private static Ground pinned(IceDomainCinematic.Slash sl, Ground g) {
+        if (g == null) return null;
+        if (SLASH_COLS.size() > 8) SLASH_COLS.clear();
+        Map<Long, Double> cols = SLASH_COLS.computeIfAbsent(sl.startedAt() * 131 + sl.casterId() * 7919L, k -> new HashMap<>());
+        return (x, z) -> cols.computeIfAbsent(((long) Math.floor(x) << 32) ^ ((long) Math.floor(z) & 0xFFFFFFFFL), k -> g.y(x, z));
+    }
+
+    static void emitSlash(GateDraw.Ctx c, IceDomainCinematic.Slash sl, double t, Ground ground) {
         if (t < 0 || t > IceDomainSequence.SLASH_END) return;
+        Ground g = pinned(sl, ground);
         Vec3 fw = new Vec3(sl.fx(), 0, sl.fz()), right = new Vec3(-sl.fz(), 0, sl.fx());
         Vec3 o = sl.origin(), body = slashBody(sl, t);
         double cut = IceDomainSequence.SLASH_CUT, since = t - cut, front = IceDomainSequence.slashFront(t), arc = IceDomainSequence.SLASH_ARC;
@@ -2835,20 +2833,29 @@ final class IceDomainDraw {
         // band as it passes, leaning along the sweep, a burst of cold breath at each foot; near the end they break into glitter.
         List<IceDomainSequence.Spike> sheets = IceDomainSequence.slashSheets(o.x, o.z, fw.x, fw.z);
         double shatter = smooth((t - (IceDomainSequence.SLASH_CLICK + RIFT_BURST)) / 22.0);
+        // (owner, 2026-12-09: "nhiều spike nó biến mất cái bụp") each blade stands on the ground as it was before the cut: the server digs the
+        // slit under them over the following ticks, and a blade re-read onto the new floor dropped into the trench in one frame
+        if (SHEET_GROUND.size() > 4000) SHEET_GROUND.clear();
+        long sheetKey = sl.startedAt() * 131 + sl.casterId() * 7919L;
+        for (int i = 0; i < sheets.size(); i++) {
+            var p = sheets.get(i);
+            if (!SHEET_GROUND.containsKey(sheetKey + i)) SHEET_GROUND.put(sheetKey + i, groundY(g, o.x + p.dx(), o.z + p.dz(), o.y));
+        }
         for (int i = 0; i < sheets.size(); i++) {
             var p = sheets.get(i);
             double up = tear - 0.4 - 3.2 * slashAt(p.dist());
             if (up < 0) break;
-            double x = o.x + p.dx(), z = o.z + p.dz(), gy = groundY(g, x, z, o.y);
+            double x = o.x + p.dx(), z = o.z + p.dz(), gy = SHEET_GROUND.get(sheetKey + i);
             Vec3 foot = new Vec3(x, gy, z), d = new Vec3(p.dirX() + 0.22 * (hash01(i, 2851) - 0.5), p.dirY() + 0.2 * hash01(i, 2852), p.dirZ() + 0.22 * (hash01(i, 2853) - 0.5)).normalize();
             double thrust = 1.0 - Math.pow(1.0 - clamp01(up / 2.2), 3) + 0.10 * Math.sin(Math.PI * clamp01(up / 2.2));
             double ln = (p.length() + 1.0) * thrust, broke = smooth(shatter / 0.15);
             Vec3 b0 = foot.subtract(d);
             double along = Math.max(0.0, Math.min(ln, c.eye.subtract(b0).dot(d)));
-            double nearB = smooth((Math.sqrt(c.eye.distanceToSqr(b0.add(d.scale(along)))) - p.radius() - 2.0) / 8.0);
+            // (r160: pinned to the ground, a blade beside the camera showed as a flat pale slab) cleared from six blocks out
+            double nearB = smooth((Math.sqrt(c.eye.distanceToSqr(b0.add(d.scale(along)))) - p.radius() - 6.0) / 8.0);
             if (nearB > 0.01 && broke < 1.0) {
                 // (owner, 2026-12-08: the spikes "đẹp" in the cutscene turned "đen ... như cái que" here) the same cut crystal as there
-                if (FX != null && c.body()) crystalSpike(c.eye, b0, d, (p.radius() + 0.15) * 0.62, ln * (1.0 - broke), 80 + i % 8, i * 0.7, 2.0, 8.0);
+                if (FX != null && c.body()) crystalSpike(c.eye, b0, d, (p.radius() + 0.15) * 0.62, ln * (1.0 - broke), 80 + i % 8, i * 0.7, 6.0, 8.0);
                 else solidShard(c, b0, d, ln, (p.radius() + 0.15) * 0.62, nearB * (1.0 - broke), i);
                 if (c.glow() && ln > 1.0) {
                     lightLine(c, new Vec3[]{b0.add(d.scale(ln * 0.3)), b0.add(d.scale(ln * 0.75)), b0.add(d.scale(ln))},
