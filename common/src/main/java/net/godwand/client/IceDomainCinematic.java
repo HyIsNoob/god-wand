@@ -1192,9 +1192,11 @@ public final class IceDomainCinematic {
             g.fill(0, 0, w, barH, 0xFF000000);
             g.fill(0, h - barH, w, h, 0xFF000000);
         }
-        if (age > 12 && age < CUTSCENE_TICKS - 20) {
-            g.drawCenteredString(client.font, Component.translatable("gui.godwand.atomic_skip"),
-                    w / 2, h - Math.max(barH, 12) + 2, 0xA0DCE9F7);
+        // (owner, 2026-12-09: like the other skills) the hint shows at the start, then goes after about three seconds
+        if (age > 12 && age < 72) {
+            int alpha = (int) Math.round(0xA0 * Math.min(1.0, (age - 12) / 6.0) * Math.min(1.0, (72 - age) / 12.0));
+            if (alpha > 4) g.drawCenteredString(client.font, Component.translatable("gui.godwand.atomic_skip"),
+                    w / 2, h - Math.max(barH, 12) + 2, alpha << 24 | 0xDCE9F7);
         }
     }
 

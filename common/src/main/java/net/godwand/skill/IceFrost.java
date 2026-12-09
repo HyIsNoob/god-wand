@@ -528,11 +528,21 @@ public final class IceFrost {
      * far out it got ({@code to} when the band is done), for the next tick to go on from there.
      */
     public static double slit(ServerLevel level, net.minecraft.world.phys.Vec3 o, double fx, double fz, double from, double to) {
+        return slit(level, o, fx, fz, from, to, null);
+    }
+
+    /**
+     * As above, telling {@code broke} where a block standing in the open was cut (a few a call, spread out), so the client can show it
+     * shattering there (owner, 2026-12-09: things cut by the slash "biến mất" between two frames).
+     */
+    public static double slit(ServerLevel level, net.minecraft.world.phys.Vec3 o, double fx, double fz, double from, double to,
+                              java.util.function.Consumer<BlockPos> broke) {
         if (level == null || !GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.iceTerrainDamage)) return to;
         double r0 = Math.max(3.0, from), arc = IceDomainSequence.SLASH_ARC;
         if (to <= r0) return to;
         long deadline = System.nanoTime() + SLIT_NANOS;
-        int ir = (int) Math.ceil(to) + 1, cx = (int) Math.floor(o.x), cz = (int) Math.floor(o.z), cut = 0, dust = 0;
+        int ir = (int) Math.ceil(to) + 1, cx = (int) Math.floor(o.x), cz = (int) Math.floor(o.z), cut = 0, dust = 0, bursts = 0;
+        BlockPos lastBurst = null;
         BlockState air = Blocks.AIR.defaultBlockState();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         // the band's columns, nearest first, so a call cut short leaves a clean edge to go on from
@@ -580,12 +590,24 @@ public final class IceFrost {
                     if (!cur.getFluidState().isEmpty()) continue;
                     // every third cut block breaks with its dust and sound, up to a few dozen a tick; the rest simply go
                     if (cut % 5 == 0 && dust < 12) { level.levelEvent(2001, p, Block.getId(cur)); dust++; }
+                    // a block that can be seen (open to the air on a side or above) shatters in ice where it stood, a few a call, apart
+                    if (broke != null && bursts < 8 && (lastBurst == null || lastBurst.distSqr(p) > 9.0) && exposed(level, p)) {
+                        lastBurst = p.immutable();
+                        broke.accept(lastBurst);
+                        bursts++;
+                    }
                     level.setBlock(p, air, FLAGS);
                     wakeFluids(level, p);
                     cut++;
                 }
         }
         return to;
+    }
+
+    private static boolean exposed(ServerLevel level, BlockPos p) {
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values())
+            if (d != net.minecraft.core.Direction.DOWN && level.getBlockState(p.relative(d)).isAir()) return true;
+        return false;
     }
 
     /** (checklist 1) a block the ice never takes: unbreakable ones, anything holding a block entity, and the dragon egg. */

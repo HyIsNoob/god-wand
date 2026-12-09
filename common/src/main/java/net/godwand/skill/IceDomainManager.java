@@ -342,7 +342,9 @@ public final class IceDomainManager {
                 return r >= from - 1 && r <= to + 1 && Math.abs(Math.atan2(rx * -sl.fz + rz * sl.fx, rx * sl.fx + rz * sl.fz)) <= IceDomainSequence.SLASH_ARC + 0.1;
             });
         }
-        if (sl.cutTo < sl.reached) sl.cutTo = IceFrost.slit(task.world, sl.origin, sl.fx, sl.fz, sl.cutTo, sl.reached);
+        if (sl.cutTo < sl.reached) sl.cutTo = IceFrost.slit(task.world, sl.origin, sl.fx, sl.fz, sl.cutTo, sl.reached,
+                bp -> sender.send(task.world, bp.getCenter(), new IceDomainPayload(IceDomainPayload.SHATTER, 0, task.world.getGameTime(),
+                        bp.getX() + 0.5, bp.getY() + 0.5, bp.getZ() + 0.5, new int[0])));
         double end = IceDomainSequence.SLASH_CUT + IceDomainSequence.SLASH_RUN + 2;
         return t > end && (sl.cutTo >= sl.reached || t > end + 200);
     }
