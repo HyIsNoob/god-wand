@@ -932,8 +932,8 @@ public final class IceDomainCinematic {
      * The slash shot {@code t} ticks in, for a cut from {@code o} heading {@code fw} (unit, flat), from {@code sideSign} of the caster
      * (+1 their right), its distances scaled by {@code reach}.
      */
-    /** (owner, 2026-12-09: "thêm 1 cái hit stop rồi chữ") the slash's hit-stop: on the click the shot all but stops for HIT_STOP ticks,
-     *  under a held impact frame and the mark slammed onto the screen, then runs on. */
+    /** (owner, 2026-12-09: "thêm 1 cái hit stop", the mark tried with it dropped: "bỏ chữ đi") the slash's hit-stop: on the click the shot
+     *  all but stops for HIT_STOP ticks under a held impact frame, then runs on. */
     static final double HIT_STOP = 4.0;
 
     /** The slash shot's own clock for {@code raw} ticks since the slash: stalled through the hit-stop. */
@@ -1163,7 +1163,6 @@ public final class IceDomainCinematic {
                     g.fill(0, 0, w, barH, 0xFF000000);
                     g.fill(0, h - barH, w, h, 0xFF000000);
                 }
-                if (slashMine != null) renderSlashMark(g, w, h, world.getGameTime() + partial - slashMine.startedAt() - IceDomainSequence.SLASH_CLICK);
             }
             return;
         }
@@ -1180,44 +1179,6 @@ public final class IceDomainCinematic {
                     w / 2, h - Math.max(barH, 12) + 2, 0xA0DCE9F7);
         }
     }
-
-    private static final net.minecraft.resources.ResourceLocation SLASH_MARK =
-            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("godwand", "textures/gui/ice_slash_mark.png");
-
-    /** The mark slammed onto the screen at the slash's click, {@code k} ticks after it: dark on the held impact frame, then lit, then cut
-     *  through - its halves sliding apart along the cut. */
-    private static void renderSlashMark(GuiGraphics g, int w, int h, double k) {
-        if (k < 0 || k > 26) return;
-        double slam = 1.0 + 0.45 * Math.exp(-k / 0.7);
-        double split = smooth((k - 15.0) / 9.0), alpha = 1.0 - split;
-        if (alpha < 0.01) return;
-        boolean ink = k < HIT_STOP;
-        float size = (float) (h * 0.46 * slam);
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
-        com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
-        float c = ink ? 0.0f : 1.0f;
-        var pose = g.pose();
-        pose.pushPose();
-        pose.translate(w * 0.5f, h * 0.47f, 0);
-        pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-7.0f));
-        pose.scale(size / 256f, size / 256f, 1f);
-        double slide = 70.0 * split * split + 12.0 * split;
-        for (int half = 0; half < 2; half++) {
-            double dir = half == 0 ? -1.0 : 1.0;
-            pose.pushPose();
-            pose.translate((float) (dir * slide), (float) (dir * 0.18 * slide), 0);
-            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(c, c, c, (float) (alpha * (half == 0 ? 1.0 : 1.0 - 0.3 * split)));
-            g.blit(SLASH_MARK, -128, half == 0 ? -128 : 0, 256, 128, 0f, half == 0 ? 0f : 256f, 512, 256, 512, 512);
-            pose.popPose();
-        }
-        pose.popPose();
-        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
-        com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
-        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
-    }
-
-    private static double smooth(double x) { x = Mth.clamp(x, 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
 
     private static void renderFrostVignette(GuiGraphics g, int w, int h, float strength) {
         int border = Math.max(18, (int) (Math.min(w, h) * 0.14f * strength));
