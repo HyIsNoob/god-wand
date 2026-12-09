@@ -2103,7 +2103,7 @@ final class IceDomainDraw {
                 Vec3 dir = new Vec3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el));
                 Vec3 head = chest.add(dir.scale(d + 0.3)), tail = chest.add(dir.scale(d + 0.8 + 1.8 * u));
                 double near = smooth((Math.sqrt(c.eye.distanceToSqr(head)) - 0.8) / 1.5);
-                strip(c, tail, head, 0.025 + 0.025 * hash01(i, 1705), i % 3 == 0 ? SPEAR_AQUA : WHITE, 0.0, 0.75 * Math.sin(Math.PI * u) * near);
+                mote(c, head, 0.08 + 0.06 * hash01(i, 1705), 0.8 * Math.sin(Math.PI * u) * near, i % 3 == 0 ? SPEAR_AQUA : WHITE, i, t);
             }
             double ch = smooth(held / CH);
             groundRing(c, g, at, 0.85 + 5.2 * (1.0 - ch), 0.04 + 0.04 * ch, WHITE, 0.55 * ch * low);
@@ -2118,38 +2118,31 @@ final class IceDomainDraw {
 
         // 3. Cohesive rising cryo-energy pillar wrapping the caster (hero third-person silhouette, also builds during charge).
         double pillarEnv = Math.max(on, chargeRamp * 0.85);
-        if (c.glow() && pillarEnv > 0.01) {
-            for (int i = 0; i < 8; i++) {
-                double a = i * TAU / 8.0 + hash01(i, 1731) * 0.35;
-                double r0 = 0.55 + 0.55 * hash01(i, 1732), H = (5.5 + 3.5 * hash01(i, 1733)) * (0.45 + 0.55 * pillarEnv);
-                double fl = 0.7 + 0.3 * Math.sin(t * (0.85 + 0.4 * hash01(i, 1734)) + i * 1.7);
-                int m = 16;
-                Vec3[] q = new Vec3[m + 1];
-                double[] qh = new double[m + 1], qa = new double[m + 1], gh = new double[m + 1], ga = new double[m + 1];
-                double twist = (i % 2 == 0 ? 1.0 : -1.0) * (0.9 + 0.6 * hash01(i, 1738)), spin = t * 0.045 * (i % 2 == 0 ? 1.0 : -1.0);
-                double hTop = H * (0.85 + 0.15 * fl) * (1.0 + 0.18 * surge);
-                double ph = (t * 0.065 + hash01(i, 1736)) % 1.0;
-                for (int k = 0; k <= m; k++) {
-                    double u = (double) k / m;
-                    double wave = 0.12 * Math.sin(u * 5.0 - t * 0.3 + i);
-                    double aa = a + spin + twist * u;
-                    double rr = (r0 + 0.25 * u * u + wave) * (0.85 + 0.25 * u);
-                    q[k] = at.add(Math.cos(aa) * rr, hTop * u, Math.sin(aa) * rr);
-                    double run = Math.exp(-Math.pow((u - ph) / 0.09, 2.0));
-                    double taper = Math.sin(Math.PI * Math.min(1.0, 0.08 + 0.92 * u)) * (1.0 - 0.65 * u);
-                    qh[k] = (0.032 + 0.023 * hash01(i, 1735)) * taper + 0.025 * run * (1.0 - u);
-                    double near = smooth((Math.sqrt(c.eye.distanceToSqr(q[k])) - 2.8) / 2.5);
-                    qa[k] = (0.72 * fl * (1.0 - 0.55 * u) + 0.65 * run) * pillarEnv * near * self;
-                    gh[k] = (0.16 + 0.12 * hash01(i, 1737)) * (1.0 - 0.5 * u);
-                    ga[k] = 0.28 * pillarEnv * fl * near * (1.0 - 0.8 * u) * self;
-                }
-                lightLine(c, q, qh, WHITE, qa);
-                lightLine(c, q, gh, SPEAR_AQUA, ga);
+        if (pillarEnv > 0.01) {
+            // (owner, 2026-12-09: the aura's "vệt sáng hay mấy cái đường dây nhìn không tự nhiên") no lines of light round the body any more:
+            // a column of cold mist rising and turning round the caster, lit from within at its foot, and motes spiralling up through it.
+            for (int i = 0; i < 36; i++) {
+                double ph = (t * (0.022 + 0.014 * hash01(i, 1731)) + hash01(i, 1732)) % 1.0;
+                double a = hash01(i, 1733) * TAU + t * 0.03 + 1.8 * ph, rr = 0.7 + 0.9 * hash01(i, 1734) + 0.8 * ph;
+                Vec3 q = at.add(Math.cos(a) * rr, 0.3 + (5.0 + 2.5 * hash01(i, 1735)) * ph * (1.0 + 0.2 * surge), Math.sin(a) * rr);
+                double near = smooth((Math.sqrt(c.eye.distanceToSqr(q)) - 2.5) / 2.5);
+                double env = smooth(ph / 0.15) * Math.pow(1.0 - ph, 1.3) * pillarEnv * near * self;
+                if (env < 0.01) continue;
+                double size = 1.2 + 2.6 * ph, roll = a + ph;
+                if (c.body()) GateDraw.sprite(c, q, size, 0.3 * env, ICE_MIST, GateAtlas.SMOKE, roll);
+                if (c.glow()) GateDraw.sprite(c, q, size * 1.05, 0.2 * env * (1.0 - smooth(ph / 0.6)), i % 3 == 0 ? WHITE : SPEAR_AQUA, GateAtlas.SMOKE, roll + 0.9);
+            }
+            if (c.glow()) for (int i = 0; i < 70; i++) {
+                double ph = (t * (0.03 + 0.03 * hash01(i, 1736)) + hash01(i, 1737)) % 1.0;
+                double a = hash01(i, 1738) * TAU + t * 0.05 * (i % 2 == 0 ? 1.0 : -1.0) + 2.6 * ph, rr = 0.5 + 1.4 * hash01(i, 1739) * (0.6 + 0.4 * ph);
+                Vec3 q = at.add(Math.cos(a) * rr, 0.2 + 7.0 * ph * (1.0 + 0.2 * surge), Math.sin(a) * rr);
+                double near = smooth((Math.sqrt(c.eye.distanceToSqr(q)) - 1.5) / 2.0);
+                mote(c, q, 0.07 + 0.08 * hash01(i, 1740), pillarEnv * near * self * smooth(ph / 0.1) * (1.0 - ph), i % 4 == 0 ? SPEAR_AQUA : WHITE, i, t);
             }
 
             // 4 curved translucent vertical frost-flame ribbons (IceFx.SWEEP) wrapping the caster in cold fire (third-person only).
             double flameVis = smooth((self - 0.35) / 0.35) * pillarEnv;
-            if (FX != null && flameVis > 0.01) {
+            if (FX != null && c.glow() && flameVis > 0.01) {
                 for (int i = 0; i < 4; i++) {
                     int m = 14;
                     double a0 = i * TAU / 4.0 + t * 0.07, H = 3.4 * (0.5 + 0.5 * pillarEnv);
@@ -2220,56 +2213,14 @@ final class IceDomainDraw {
 
         if (c.glow()) {
             // 6. Sweeping curved energy fountain on release & surges (ref aura-burst-3.webp).
-            for (int i = 0; i < 32; i++) {
+            // Motes flung out on curving arcs on the release and each surge (they were lines of light).
+            for (int i = 0; i < 64; i++) {
                 double ph = (t * (0.032 + 0.02 * hash01(i, 1711)) + hash01(i, 1712)) % 1.0;
-                double a0 = hash01(i, 1713) * TAU, L = (6.0 + 5.0 * hash01(i, 1715)) * (1.0 + 0.32 * surge);
-                Vec3 base = at.add(Math.cos(a0) * 0.55, 0.1, Math.sin(a0) * 0.55);
-                int m = 16;
-                Vec3[] q = new Vec3[m + 1];
-                double[] qh = new double[m + 1], qa = new double[m + 1], gh = new double[m + 1], ga = new double[m + 1];
-                double s1 = easeOut(ph), s0 = Math.max(0.0, s1 - 0.42);
-                double swSign = i % 2 == 0 ? 1.0 : -1.0;
-                for (int k = 0; k <= m; k++) {
-                    double sk = s0 + (s1 - s0) * k / m;
-                    double rad = 0.55 + L * (0.38 * sk + 0.62 * sk * sk);
-                    double rise = L * (0.42 * sk * sk + 0.35 * Math.pow(sk, 3.0));
-                    double sw = swSign * 1.15 * sk;
-                    q[k] = at.add(Math.cos(a0 + sw) * rad, 0.12 + rise, Math.sin(a0 + sw) * rad);
-                    double head = (double) k / m, fade = Math.pow(1.0 - ph, 1.15) * smooth(ph / 0.07);
-                    double near = smooth((Math.sqrt(c.eye.distanceToSqr(q[k])) - 1.5) / 2.2);
-                    qh[k] = (0.025 + 0.02 * hash01(i, 1716)) * Math.sin(Math.PI * Math.min(1.0, 0.15 + 0.85 * head));
-                    qa[k] = push * fade * head * near * (0.45 + 0.55 * self);
-                    gh[k] = (0.13 + 0.09 * hash01(i, 1717)) * Math.sin(Math.PI * Math.min(1.0, 0.15 + 0.85 * head));
-                    ga[k] = 0.28 * qa[k];
-                }
-                lightLine(c, q, gh, SPEAR_AQUA, ga);
-                lightLine(c, q, qh, i % 3 == 0 ? SPEAR_LIGHT : WHITE, qa);
-            }
-
-            // 7. Clean first-person peripheral cryo-wind strands (no oversized billboards or thick foreground bars).
-            if (self < 0.95) {
-                for (int i = 0; i < 8; i++) {
-                    int m = 14;
-                    Vec3[] q = new Vec3[m + 1];
-                    double[] qh = new double[m + 1], qa = new double[m + 1], gh = new double[m + 1], ga = new double[m + 1];
-                    double a0 = i * TAU / 8.0 + 0.35 * hash01(i, 1771) + t * 0.035, ph = (t * 0.05 + hash01(i, 1772)) % 1.0;
-                    for (int k = 0; k <= m; k++) {
-                        double u = (double) k / m, aa = a0 + 2.4 * u, rr = 5.8 - 1.5 * u;
-                        q[k] = at.add(Math.cos(aa) * rr, 4.2 * u, Math.sin(aa) * rr);
-                        double run = Math.exp(-Math.pow((u - ph) / 0.08, 2.0));
-                        qh[k] = 0.013 + 0.008 * Math.sin(Math.PI * u) + 0.010 * run;
-                        double lens = smooth((Math.sqrt(c.eye.distanceToSqr(q[k])) - 3.2) / 2.0);
-                        qa[k] = (0.26 * (1.0 - 0.5 * u) + 0.35 * run) * on * (1.0 - self) * smooth(u / 0.12) * lens;
-                        gh[k] = 0.10 * (1.0 - 0.6 * u);
-                        ga[k] = 0.08 * on * (1.0 - self) * (1.0 - u) * lens;
-                    }
-                    lightLine(c, q, qh, WHITE, qa);
-                    lightLine(c, q, gh, SPEAR_AQUA, ga);
-                    Vec3 hd = q[(int) Math.round(ph * m)];
-                    double lensHd = smooth((Math.sqrt(c.eye.distanceToSqr(hd)) - 3.2) / 2.0);
-                    double ha = on * (1.0 - self) * Math.sin(Math.PI * ph) * lensHd;
-                    GateDraw.sprite(c, hd, 0.18, ha, WHITE, GateAtlas.STAR, i + t * 0.05);
-                }
+                double a0 = hash01(i, 1713) * TAU, L = (6.0 + 5.0 * hash01(i, 1715)) * (1.0 + 0.32 * surge), sk = easeOut(ph);
+                double rad = 0.55 + L * (0.38 * sk + 0.62 * sk * sk), rise = L * (0.42 * sk * sk + 0.35 * Math.pow(sk, 3.0)), sw = (i % 2 == 0 ? 1.0 : -1.0) * 1.15 * sk;
+                Vec3 q = at.add(Math.cos(a0 + sw) * rad, 0.12 + rise, Math.sin(a0 + sw) * rad);
+                double near = smooth((Math.sqrt(c.eye.distanceToSqr(q)) - 1.5) / 2.2);
+                mote(c, q, 0.09 + 0.08 * hash01(i, 1716), push * Math.pow(1.0 - ph, 1.15) * smooth(ph / 0.07) * near * (0.45 + 0.55 * self), i % 3 == 0 ? SPEAR_LIGHT : WHITE, i, t);
             }
 
             // 8. Ripples of light going out over the ground one after another.

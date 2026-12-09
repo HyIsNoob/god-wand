@@ -549,7 +549,7 @@ public final class IceFrost {
                         if (!level.isInWorldBounds(p) || SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
                         BlockState cur = level.getBlockState(p);
                         if (cur.isAir() || cur.hasBlockEntity() || cur.getDestroySpeed(level, p) < 0 || !cur.getFluidState().isEmpty()) continue;
-                        if (cut % 3 == 0 && dust < 40) { level.levelEvent(2001, p, Block.getId(cur)); dust++; }
+                        if (cut % 5 == 0 && dust < 12) { level.levelEvent(2001, p, Block.getId(cur)); dust++; }
                         level.setBlock(p, air, FLAGS);
                         cut++;
                     }
@@ -561,7 +561,7 @@ public final class IceFrost {
                     if (cur.isAir() || cur.hasBlockEntity() || cur.getDestroySpeed(level, p) < 0) continue;
                     if (!cur.getFluidState().isEmpty()) continue;
                     // every third cut block breaks with its dust and sound, up to a few dozen a tick; the rest simply go
-                    if (cut % 3 == 0 && dust < 40) { level.levelEvent(2001, p, Block.getId(cur)); dust++; }
+                    if (cut % 5 == 0 && dust < 12) { level.levelEvent(2001, p, Block.getId(cur)); dust++; }
                     level.setBlock(p, air, FLAGS);
                     cut++;
                 }

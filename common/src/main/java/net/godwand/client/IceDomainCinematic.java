@@ -646,7 +646,7 @@ public final class IceDomainCinematic {
             Minecraft client = Minecraft.getInstance();
             Slash sl = slashMine;
             if (sl != null && slashCam && world != null && client.player != null && !menuOpen(client)) {
-                double t = world.getGameTime() + delta - sl.startedAt();
+                double t = slashCamT(world.getGameTime() + delta - sl.startedAt());
                 double w = ease(slashShotWeight(t));
                 if (w > 0.001) return Mth.clamp(current * Mth.lerp(w, 1.0, slashLens(t)), 30.0, 120.0);
             }
@@ -932,20 +932,28 @@ public final class IceDomainCinematic {
      * The slash shot {@code t} ticks in, for a cut from {@code o} heading {@code fw} (unit, flat), from {@code sideSign} of the caster
      * (+1 their right), its distances scaled by {@code reach}.
      */
+    /** (owner, 2026-12-09: "thêm 1 cái hit stop rồi chữ") the slash's hit-stop: on the click the shot all but stops for HIT_STOP ticks,
+     *  under a held impact frame and the mark slammed onto the screen, then runs on. */
+    static final double HIT_STOP = 4.0;
+
+    /** The slash shot's own clock for {@code raw} ticks since the slash: stalled through the hit-stop. */
+    static double slashCamT(double raw) {
+        double ck = IceDomainSequence.SLASH_CLICK;
+        if (raw < ck) return raw;
+        if (raw < ck + HIT_STOP) return ck + 0.06 * (raw - ck);
+        return raw - 0.94 * HIT_STOP;
+    }
+
     static AtomicCinematic.Pose slashShot(Vec3 o, Vec3 fw, double t, double sideSign, double reach) {
         Vec3 side = new Vec3(-fw.z, 0, fw.x).scale(sideSign);
         double cut = IceDomainSequence.SLASH_CUT;
-        if (t < 10.0) {
-            // Smooth low orbiting sweep framing the ice katana sheath and whipping crimson silk.
-            double u = ease(t / 10.0);
-            Vec3 pos = o.add(fw.scale((2.35 - 0.55 * u) * reach)).add(side.scale((-0.95 + 1.85 * u) * reach)).add(0, 0.68 + 0.20 * u, 0);
-            return lookAt(pos, o.add(fw.scale(0.32)).add(0, 0.96 + 0.10 * u, 0));
-        }
         if (t < cut) {
-            // Seamless continuation from tick 10 pushing toward the hilt/koiguchi gleam and caster's face without cropping.
-            double u = ease((t - 10.0) / (cut - 10.0));
-            Vec3 pos = o.add(fw.scale((1.80 - 0.25 * u) * reach)).add(side.scale((0.90 - 0.28 * u) * reach)).add(0, 0.88 + 0.08 * u, 0);
-            return lookAt(pos, o.add(fw.scale(0.30)).add(0, 1.06 + 0.08 * u, 0));
+            // (owner, 2026-12-09: the slash's camera "không mượt lắm") one move, not two eased legs that met at a dead stop at tick 10: a low
+            // orbit round the sheath, through the old tick-10 mark, pushing in to the hilt and face, still moving as it cuts to the swing.
+            double u0 = t / cut, u = 0.3 * u0 + 0.7 * ease(u0);
+            double f = bez(2.35, 1.80, 1.55, u), sd = bez(-0.95, 0.90, 0.62, u), y = bez(0.68, 0.88, 0.96, u);
+            Vec3 pos = o.add(fw.scale(f * reach)).add(side.scale(sd * reach)).add(0, y, 0);
+            return lookAt(pos, o.add(fw.scale(bez(0.32, 0.30, 0.30, u))).add(0, bez(0.96, 1.06, 1.14, u), 0));
         }
         double ck = IceDomainSequence.SLASH_CLICK;
         // Continuous wide crane-orbit through the sheathing (no post-cut stall), kicking into click recoil.
@@ -962,6 +970,12 @@ public final class IceDomainCinematic {
         return lookAt(pos, look);
     }
 
+    /** A smooth curve from {@code a} to {@code c} passing through {@code b} half way. */
+    private static double bez(double a, double b, double c, double u) {
+        double m = 2.0 * b - 0.5 * (a + c);
+        return (1 - u) * (1 - u) * a + 2 * u * (1 - u) * m + u * u * c;
+    }
+
     static Slash localSlash() { return slashMine; }
     static Dive localDive() { return diveMine; }
 
@@ -975,7 +989,7 @@ public final class IceDomainCinematic {
         Minecraft client = Minecraft.getInstance();
         Slash sl = slashMine;
         if (sl == null || !slashCam || world == null || client.player == null || menuOpen(client)) { slashWeight = 0; return null; }
-        double t = world.getGameTime() + delta - sl.startedAt();
+        double t = slashCamT(world.getGameTime() + delta - sl.startedAt());
         slashWeight = slashShotWeight(t);
         if (slashWeight <= 0.0) return null;
         AtomicCinematic.Pose shot = slashShot(sl.origin(), new Vec3(sl.fx(), 0, sl.fz()), t, 1.0, 1.0);
@@ -1114,8 +1128,8 @@ public final class IceDomainCinematic {
             if (d < 0) return null;
             double k = d - (IceDomainSequence.SLASH_CLICK - IceDomainSequence.SLASH_CUT);
             if (k >= 0) {
-                if (k < 1.0) return new double[]{9, 0};
-                double w = 0.26 * Math.exp(-(k - 1.0) / 2.2);
+                if (k < HIT_STOP) return new double[]{9, 0};
+                double w = 0.26 * Math.exp(-(k - HIT_STOP) / 2.2);
                 return w < 0.01 ? null : new double[]{0, w};
             }
             if (d < 1.0) return new double[]{9, 0};
@@ -1149,6 +1163,7 @@ public final class IceDomainCinematic {
                     g.fill(0, 0, w, barH, 0xFF000000);
                     g.fill(0, h - barH, w, h, 0xFF000000);
                 }
+                if (slashMine != null) renderSlashMark(g, w, h, world.getGameTime() + partial - slashMine.startedAt() - IceDomainSequence.SLASH_CLICK);
             }
             return;
         }
@@ -1165,6 +1180,44 @@ public final class IceDomainCinematic {
                     w / 2, h - Math.max(barH, 12) + 2, 0xA0DCE9F7);
         }
     }
+
+    private static final net.minecraft.resources.ResourceLocation SLASH_MARK =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("godwand", "textures/gui/ice_slash_mark.png");
+
+    /** The mark slammed onto the screen at the slash's click, {@code k} ticks after it: dark on the held impact frame, then lit, then cut
+     *  through - its halves sliding apart along the cut. */
+    private static void renderSlashMark(GuiGraphics g, int w, int h, double k) {
+        if (k < 0 || k > 26) return;
+        double slam = 1.0 + 0.45 * Math.exp(-k / 0.7);
+        double split = smooth((k - 15.0) / 9.0), alpha = 1.0 - split;
+        if (alpha < 0.01) return;
+        boolean ink = k < HIT_STOP;
+        float size = (float) (h * 0.46 * slam);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
+        float c = ink ? 0.0f : 1.0f;
+        var pose = g.pose();
+        pose.pushPose();
+        pose.translate(w * 0.5f, h * 0.47f, 0);
+        pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-7.0f));
+        pose.scale(size / 256f, size / 256f, 1f);
+        double slide = 70.0 * split * split + 12.0 * split;
+        for (int half = 0; half < 2; half++) {
+            double dir = half == 0 ? -1.0 : 1.0;
+            pose.pushPose();
+            pose.translate((float) (dir * slide), (float) (dir * 0.18 * slide), 0);
+            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(c, c, c, (float) (alpha * (half == 0 ? 1.0 : 1.0 - 0.3 * split)));
+            g.blit(SLASH_MARK, -128, half == 0 ? -128 : 0, 256, 128, 0f, half == 0 ? 0f : 256f, 512, 256, 512, 512);
+            pose.popPose();
+        }
+        pose.popPose();
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+    }
+
+    private static double smooth(double x) { x = Mth.clamp(x, 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
 
     private static void renderFrostVignette(GuiGraphics g, int w, int h, float strength) {
         int border = Math.max(18, (int) (Math.min(w, h) * 0.14f * strength));
