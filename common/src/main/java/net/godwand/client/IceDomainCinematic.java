@@ -804,9 +804,16 @@ public final class IceDomainCinematic {
         }
         SLASHES.removeIf(sl -> now - sl.startedAt() > IceDomainSequence.SLASH_END + 5);
         // The aura's pressure (owner, 2026-12-05): each surge thumps out over the ground and shakes whoever is near.
+        for (Cast c : BARE.values()) {   // an aura without a domain sounds the same
+            long held = now - c.auraSince;
+            Entity e = c.auraSince < 0 || c.auraEnd >= 0 || held <= 0 || CASTS.containsKey(c.casterId) ? null : world.getEntity(c.casterId);
+            if (e != null) IceAuraSounds.held(client, e, held);
+        }
         for (Cast c : CASTS.values()) {
             long held = now - c.auraSince;
             if (c.auraSince < 0 || c.auraEnd >= 0 || c.endedAt >= 0 || held <= 0) continue;
+            Entity ae = world.getEntity(c.casterId);
+            if (ae != null) IceAuraSounds.held(client, ae, held);
             if (held != IceDomainSequence.AURA_CHARGE && held % IceDomainSequence.AURA_PULSE != 0) continue;   // the release, then each surge
             Entity e = world.getEntity(c.casterId);
             if (e == null) continue;
@@ -1259,6 +1266,7 @@ public final class IceDomainCinematic {
         CLOCK_OFFSET.clear();
         clouds(Minecraft.getInstance(), false);
         CASTS.clear();
+        IceAuraSounds.reset();
         BARE.clear();
         FROZEN.clear();
         DIVES.clear();

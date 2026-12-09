@@ -20,7 +20,7 @@ def decode(path, c):
     af = []
     if c.get("rev"): af.append("areverse")
     sp = c.get("speed", 1.0)
-    if sp != 1.0: af += [f"asetrate={int(SR * sp)}", f"aresample={SR}"]
+    if sp != 1.0: af += [f"aresample={SR}", f"asetrate={int(SR * sp)}", f"aresample={SR}"]   # resample first: asetrate relabels the source rate
     if c.get("hp"): af.append(f"highpass=f={c['hp']}")
     if c.get("lp"): af.append(f"lowpass=f={c['lp']}")
     cmd = ["ffmpeg", "-v", "error"]
