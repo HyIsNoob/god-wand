@@ -3021,7 +3021,7 @@ final class IceDomainDraw {
     /** The rift: its radius out from the caster, where it starts and ends across the view (radians off the cut's middle; wide end first),
      *  the height of its middle over the cut's line at the wide end and at the point, and its half-height at the wide end. */
     // (owner, r107: "sao vết chéo vậy, rút kiếm ngang mà") the draw is level, so the cut is level: no slant, only the sweeping bow
-    static final double RIFT_TILT = 0.055, RIFT_BOW = 5.6;
+    static final double RIFT_TILT = 0.055, RIFT_BOW = 5.6, RIFT_ARCH = 11.0;
     static final double RIFT_R = 28.0, RIFT_FROM = Math.toRadians(105), RIFT_TO = Math.toRadians(-105), RIFT_UP0 = 6.2, RIFT_UP1 = 5.4, RIFT_H = 5.4;
     // (r90, owner: "thấy được cái đầu với cái đuôi" - both ends now well off the view; r91: set high to clear the ice blades, its ink bloomed
     // off the top of the view - back across the middle of it, the blades in front standing as its lower lip of ice, as in the ref)
@@ -3065,7 +3065,9 @@ final class IceDomainDraw {
                 double f = (double) k / n;
                 mid[k] = riftMid(o, fw, right, f, RIFT_R);
                 back[k] = riftMid(o, fw, right, f, RIFT_R + 0.5);
-                perp[k] = up;
+                // opened square to the line, not straight up, now its ends run steeply down
+                Vec3 al = riftAlong(o, fw, right, f, RIFT_R);
+                perp[k] = up.subtract(al.scale(al.y)).normalize();
                 half[k] = riftHalf(f, since, ck, t);
                 lit[k] = half[k] * riftLit(f, since);
                 most = Math.max(most, half[k]);
@@ -3231,7 +3233,10 @@ final class IceDomainDraw {
     private static Vec3 riftMid(Vec3 o, Vec3 fw, Vec3 right, double f, double R) {
         // (owner, 2026-12-07 brief: "bớt cảm giác tia sáng nằm ngang") slanted about 20 degrees and bowed into a sweeping arc
         double th = -(RIFT_FROM + (RIFT_TO - RIFT_FROM) * f);
-        return arcAt(o, fw, right, RIFT_FROM, RIFT_TO, f, R, RIFT_UP0 + (RIFT_UP1 - RIFT_UP0) * f + RIFT_TILT * R * Math.sin(th) + RIFT_BOW * (Math.cos(th) - 0.5));
+        // (owner, 2026-12-09: "đường cong lên ... kiểu đường cong bán nguyệt góc rộng", a trial; the flatter bow is at tag ice-slash-r151) arched
+        // up into a wide half-moon over the field: the ends low, the belly high in the middle
+        double x = 2.0 * f - 1.0, arch = RIFT_ARCH * Math.pow(Math.max(0.0, 1.0 - x * x), 0.6) - 5.0;
+        return arcAt(o, fw, right, RIFT_FROM, RIFT_TO, f, R, RIFT_UP0 + (RIFT_UP1 - RIFT_UP0) * f + RIFT_TILT * R * Math.sin(th) + arch);
     }
 
     /** How far the rift stands open each way at {@code f}: a wedge, opening behind the cut, holding (breathing a little), zipped shut from
