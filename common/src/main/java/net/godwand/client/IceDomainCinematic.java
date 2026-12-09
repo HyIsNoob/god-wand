@@ -585,7 +585,24 @@ public final class IceDomainCinematic {
     }
 
     private static double castAge(Cast c, float partial) {
-        return world == null || c == null ? -1.0 : (world.getGameTime() + partial) - c.startedAt;
+        return world == null || c == null ? -1.0 : steadyAge(c.startedAt, partial);
+    }
+
+    // (checklist 5, anti-rewind; owner, 2026-12-09: the slash camera "không mượt") the server's time packets after a slow tick pull
+    // getGameTime() back, and every shot driven off it jumped back with them. Each moment (keyed by when it started) gets a clock that
+    // runs on the client's own ticks and only ever moves forward.
+    private static long clientTicks;
+    private static final Map<Long, Double> CLOCK_OFFSET = new HashMap<>();
+
+    /** Ticks since {@code startedAt} (server time) at {@code partial}, never going back. */
+    static double steadyAge(long startedAt, float partial) {
+        if (world == null) return -1.0;
+        double local = clientTicks + partial, off = world.getGameTime() + partial - local;
+        Double prev = CLOCK_OFFSET.get(startedAt);
+        if (prev != null) off = Math.max(prev, off);
+        else if (CLOCK_OFFSET.size() > 64) CLOCK_OFFSET.clear();
+        CLOCK_OFFSET.put(startedAt, off);
+        return local + off - startedAt;
     }
 
     private static boolean menuOpen(Minecraft client) {
@@ -646,7 +663,7 @@ public final class IceDomainCinematic {
             Minecraft client = Minecraft.getInstance();
             Slash sl = slashMine;
             if (sl != null && slashCam && world != null && client.player != null && !menuOpen(client)) {
-                double t = slashCamT(world.getGameTime() + delta - sl.startedAt());
+                double t = slashCamT(steadyAge(sl.startedAt(), delta));
                 double w = ease(slashShotWeight(t));
                 if (w > 0.001) return Mth.clamp(current * Mth.lerp(w, 1.0, slashLens(t)), 30.0, 120.0);
             }
@@ -678,6 +695,7 @@ public final class IceDomainCinematic {
     }
 
     public static void tick(Minecraft client) {
+        clientTicks++;
         if (client.level != world || client.player == null) {
             if (world != null) reset();
             return;
@@ -989,7 +1007,7 @@ public final class IceDomainCinematic {
         Minecraft client = Minecraft.getInstance();
         Slash sl = slashMine;
         if (sl == null || !slashCam || world == null || client.player == null || menuOpen(client)) { slashWeight = 0; return null; }
-        double t = slashCamT(world.getGameTime() + delta - sl.startedAt());
+        double t = slashCamT(steadyAge(sl.startedAt(), delta));
         slashWeight = slashShotWeight(t);
         if (slashWeight <= 0.0) return null;
         AtomicCinematic.Pose shot = slashShot(sl.origin(), new Vec3(sl.fx(), 0, sl.fz()), t, 1.0, 1.0);
@@ -1056,7 +1074,7 @@ public final class IceDomainCinematic {
         Minecraft client = Minecraft.getInstance();
         Dive d = diveMine;
         if (d == null || world == null || client.player == null || menuOpen(client)) { diveWeight = 0; return null; }
-        double t = world.getGameTime() + delta - d.startedAt();
+        double t = steadyAge(d.startedAt(), delta);
         diveWeight = diveShotWeight(t);
         if (diveWeight <= 0.0) return null;
         AtomicCinematic.Pose shot = diveShot(diveOrigin, d.from(), d.target(), t, 1.0, 1.0);
@@ -1110,7 +1128,7 @@ public final class IceDomainCinematic {
         if (!active()) {
             // The dive's impact frame on the strike (the same beat as the slash's).
             if (diveMine != null && world != null && (slashMine == null || diveMine.startedAt() > slashMine.startedAt())) {
-                double d = world.getGameTime() + partial - diveMine.startedAt() - IceDomainSequence.DIVE_HIT;
+                double d = steadyAge(diveMine.startedAt(), partial) - IceDomainSequence.DIVE_HIT;
                 if (d < 0) return null;
                 // (owner, 2026-12-06: the dive felt weak) two frames on the strike, and again as it drives in to its full depth
                 double k = d - IceDomainDraw.PIERCE_TICKS;
@@ -1124,7 +1142,7 @@ public final class IceDomainCinematic {
             }
             // The slash's impact frame as the sword swings through: black on white for a tick, then white burning off.
             if (slashMine == null || world == null || GodWandConfig.CLIENT.iceMoveCameras == false) return null;
-            double d = world.getGameTime() + partial - slashMine.startedAt() - IceDomainSequence.SLASH_CUT;
+            double d = steadyAge(slashMine.startedAt(), partial) - IceDomainSequence.SLASH_CUT;
             if (d < 0) return null;
             double k = d - (IceDomainSequence.SLASH_CLICK - IceDomainSequence.SLASH_CUT);
             if (k >= 0) {
@@ -1236,6 +1254,7 @@ public final class IceDomainCinematic {
     }
 
     public static void reset() {
+        CLOCK_OFFSET.clear();
         clouds(Minecraft.getInstance(), false);
         CASTS.clear();
         BARE.clear();

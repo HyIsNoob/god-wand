@@ -170,7 +170,7 @@ public final class IceSlashPose {
         IceDomainCinematic.Slash sl = null;
         for (var s : IceDomainCinematic.slashes()) if (s.casterId() == e.getId() && (sl == null || s.startedAt() > sl.startedAt())) sl = s;
         if (sl == null) return;
-        double t = level.getGameTime() + partial - sl.startedAt();
+        double t = IceDomainCinematic.steadyAge(sl.startedAt(), partial);
         Rig rig = rig(t);
         float w = (float) rig.weight();
         if (w <= 1e-3) return;

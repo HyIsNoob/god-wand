@@ -143,8 +143,8 @@ public final class IceDomainRenderer {
             for (var s : shells) IceDomainDraw.emitShell(ctx, s, now);
             for (var sh : shatters) IceDomainDraw.emitShatter(ctx, sh);
             // the moves made without a domain (iceMovesWithoutDomain)
-            for (var dive : IceDomainCinematic.dives()) IceDomainDraw.emitDive(ctx, dive, now - dive.startedAt(), ground);
-            for (var sl : IceDomainCinematic.slashes()) IceDomainDraw.emitSlash(ctx, sl, now - sl.startedAt(), ground);
+            for (var dive : IceDomainCinematic.dives()) IceDomainDraw.emitDive(ctx, dive, IceDomainCinematic.steadyAge(dive.startedAt(), (float) (now - Math.floor(now))), ground);
+            for (var sl : IceDomainCinematic.slashes()) IceDomainDraw.emitSlash(ctx, sl, IceDomainCinematic.steadyAge(sl.startedAt(), (float) (now - Math.floor(now))), ground);
             bareAuras(ctx, level, partial, now, ground);
             rec.quads[rec.cur] = ctx.quads;
             totalQuads = rec.quads[0] + rec.quads[1];
@@ -152,12 +152,12 @@ public final class IceDomainRenderer {
             planBloom(pose, camera, casts, now, partial);
             for (int i = 0; i < casts.size(); i++) {
                 IceDomainCinematic.CastState c = casts.get(i);
-                double age = now - c.startedAt();
+                double age = IceDomainCinematic.steadyAge(c.startedAt(), (float) (now - Math.floor(now)));
                 double endAge = c.endedAt() < 0 ? -1.0 : now - c.endedAt();
                 Sheet sheet = SHEETS.computeIfAbsent(c.casterId(), k -> new Sheet());
                 boolean changing = (age >= IceDomainSequence.WAVE_START && age <= IceDomainSequence.WAVE_END + 8) || endAge >= 0;
                 for (var d : IceDomainCinematic.dives()) {
-                    double da = now - d.startedAt() - IceDomainSequence.DIVE_HIT;
+                    double da = IceDomainCinematic.steadyAge(d.startedAt(), (float) (now - Math.floor(now))) - IceDomainSequence.DIVE_HIT;
                     if (da >= 0 && da < 30) changing = true;
                 }
                 if (sheet.key != c.startedAt() || age - sheet.builtAge >= (changing ? 6 : 60)) {
@@ -190,8 +190,8 @@ public final class IceDomainRenderer {
                 Vec3 casterPos = casterEntity == null ? null : casterEntity.getPosition(partial);
                 IceDomainDraw.emitScene(ctx, c, age, endAge, i == 0 ? shells : List.of(), i == 0 ? shatters : List.of(), ground,
                         casterPos, IceDomainCinematic.steps(c.casterId(), now));
-                if (i == 0) for (var dive : IceDomainCinematic.dives()) IceDomainDraw.emitDive(ctx, dive, now - dive.startedAt(), ground);
-                if (i == 0) for (var sl : IceDomainCinematic.slashes()) IceDomainDraw.emitSlash(ctx, sl, now - sl.startedAt(), ground);
+                if (i == 0) for (var dive : IceDomainCinematic.dives()) IceDomainDraw.emitDive(ctx, dive, IceDomainCinematic.steadyAge(dive.startedAt(), (float) (now - Math.floor(now))), ground);
+                if (i == 0) for (var sl : IceDomainCinematic.slashes()) IceDomainDraw.emitSlash(ctx, sl, IceDomainCinematic.steadyAge(sl.startedAt(), (float) (now - Math.floor(now))), ground);
                 double[] aura = IceDomainCinematic.aura(c.casterId(), now);
                 if (aura != null && casterPos != null) IceDomainDraw.emitFrostAura(ctx, casterPos, aura[0], aura[1], ground);
                 if (i == 0) bareAuras(ctx, level, partial, now, ground);
@@ -298,7 +298,7 @@ public final class IceDomainRenderer {
         var cursor = new net.minecraft.core.BlockPos.MutableBlockPos();
         boolean any = false;
         for (IceDomainCinematic.Slash sl : slashes) {
-            double since = now - sl.startedAt() - IceDomainSequence.SLASH_CUT;
+            double since = IceDomainCinematic.steadyAge(sl.startedAt(), (float) (now - Math.floor(now))) - IceDomainSequence.SLASH_CUT;
             if (since < 0 || since > IceDomainSequence.SLASH_RUN + 44) continue;
             Vec3 o = sl.origin(), fw = new Vec3(sl.fx(), 0, sl.fz()), right = new Vec3(-sl.fz(), 0, sl.fx());
             for (int i = 0; i < 340; i++) {   // (owner, r110: more destruction) twice the chunks thrown up, further out
@@ -435,11 +435,11 @@ public final class IceDomainRenderer {
     static double moveDim(double now) {
         double d = 0.0;
         for (var v : IceDomainCinematic.dives()) {
-            double t = now - v.startedAt();
+            double t = IceDomainCinematic.steadyAge(v.startedAt(), (float) (now - Math.floor(now)));
             d = Math.max(d, IceDomainDraw.smooth(t / 10.0) * (1.0 - IceDomainDraw.smooth((t - IceDomainSequence.DIVE_HIT - 20.0) / 30.0)));
         }
         for (var s : IceDomainCinematic.slashes()) {
-            double t = now - s.startedAt();
+            double t = IceDomainCinematic.steadyAge(s.startedAt(), (float) (now - Math.floor(now)));
             d = Math.max(d, IceDomainDraw.smooth(t / 8.0) * (1.0 - IceDomainDraw.smooth((t - IceDomainSequence.SLASH_CLICK - 14.0) / 40.0)));
         }
         return d;
@@ -457,7 +457,7 @@ public final class IceDomainRenderer {
         }
         if (nearest == null || bestDist > 256.0 * 256.0) return;
 
-        double age = now - nearest.startedAt();
+        double age = IceDomainCinematic.steadyAge(nearest.startedAt(), (float) (now - Math.floor(now)));
         double endAge = nearest.endedAt() < 0 ? -1.0 : now - nearest.endedAt();
         double night = IceDomainSequence.nightDepth(age, endAge);
         if (night <= 0.01) return;
@@ -548,7 +548,7 @@ public final class IceDomainRenderer {
         double warp = 0.0, warpRadius = 0.0;
         var sl = IceDomainCinematic.localSlash();
         if (sl != null) {
-            double t = now - sl.startedAt();
+            double t = IceDomainCinematic.steadyAge(sl.startedAt(), (float) (now - Math.floor(now)));
             double sinceCut = t - IceDomainSequence.SLASH_CUT;
             if (sinceCut >= 0.0 && sinceCut < 4.0) {
                 float decay = (float) (1.0 - sinceCut / 4.0);
@@ -579,7 +579,7 @@ public final class IceDomainRenderer {
         }
         var d = IceDomainCinematic.localDive();
         if (d != null) {
-            double sinceHit = now - d.startedAt() - IceDomainSequence.DIVE_HIT;
+            double sinceHit = IceDomainCinematic.steadyAge(d.startedAt(), (float) (now - Math.floor(now))) - IceDomainSequence.DIVE_HIT;
             if (sinceHit >= 0.0 && sinceHit < 6.0) {
                 float decay = (float) (1.0 - sinceHit / 6.0);
                 GatePostFx.aberration = Math.max(GatePostFx.aberration, 0.016f * decay);
@@ -644,6 +644,7 @@ public final class IceDomainRenderer {
     }
 
     public static void reset() {
+        SHELL_LAST.clear();
         deferred = null;
         bloom = null;
         lastQuadCount = 0;

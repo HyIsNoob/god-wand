@@ -478,7 +478,7 @@ public final class IceFrost {
                 if (SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
                 BlockState cur = level.getBlockState(p);
                 BlockState want = (f < 0.3 && d < rad * 0.55) ? blueIce : (f > 0.7 || d > rad * 0.72) ? ice : packedIce;
-                if (cur == want || cur.hasBlockEntity() || cur.getDestroySpeed(level, p) < 0) continue;
+                if (cur == want || keep(level, p, cur)) continue;
                 level.setBlock(p, want, FLAGS);
             }
         }
@@ -501,15 +501,18 @@ public final class IceFrost {
                 if (dep < 1) continue;
                 int x = cx + dx, z = cz + dz;
                 if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) continue;
-                int top = Math.max(base + 2, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) + 1);
+                // (checklist 4) never past a dozen above the strike: under the Nether's roof the heightmap is the roof, and the bowl was
+                // cleared all the way up to it
+                int top = Math.min(base + 12, Math.max(base + 2, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) + 1));
                 int floor = base - dep;
                 for (int y = floor; y <= top; y++) {
                     BlockPos p = new BlockPos(x, y, z);
                     if (!level.isInWorldBounds(p) || SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
                     BlockState cur = level.getBlockState(p);
-                    if (cur.hasBlockEntity() || cur.getDestroySpeed(level, p) < 0) continue;
+                    // (checklist 1) water and lava kept where they lie: no dry hole punched in a lake
+                    if (keep(level, p, cur) || !cur.getFluidState().isEmpty()) continue;
                     BlockState want = y == floor ? (d < 0.5 ? blueIce : packedIce) : air;
-                    if (cur != want) level.setBlock(p, want, FLAGS);
+                    if (cur != want) { level.setBlock(p, want, FLAGS); if (want.isAir()) wakeFluids(level, p); }
                 }
             }
         }
@@ -520,21 +523,35 @@ public final class IceFrost {
      * is carved, {@link IceDomainSequence#slashThickness} high round {@link IceDomainSequence#slashCentre} - thin at the caster, thicker
      * as it runs out - through whatever stands in the ring from {@code from} to {@code to} blocks out across
      * the arc, so hills, trees and walls it passes through are sliced clean, the top left hanging over the gap. Some of the cut blocks
-     * break with their dust (capped per call). Terrain damage only. Returns how many blocks were cut.
+     * break with their dust (capped per call). Terrain damage only.
+     * (checklist 5; owner, 2026-12-09: the slash lags) at most SLIT_BLOCKS blocks or SLIT_NANOS a call, nearest columns first: returns how
+     * far out it got ({@code to} when the band is done), for the next tick to go on from there.
      */
-    public static int slit(ServerLevel level, net.minecraft.world.phys.Vec3 o, double fx, double fz, double from, double to) {
-        if (level == null || !GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.iceTerrainDamage)) return 0;
+    public static double slit(ServerLevel level, net.minecraft.world.phys.Vec3 o, double fx, double fz, double from, double to) {
+        if (level == null || !GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.iceTerrainDamage)) return to;
         double r0 = Math.max(3.0, from), arc = IceDomainSequence.SLASH_ARC;
-        if (to <= r0) return 0;
+        if (to <= r0) return to;
+        long deadline = System.nanoTime() + SLIT_NANOS;
         int ir = (int) Math.ceil(to) + 1, cx = (int) Math.floor(o.x), cz = (int) Math.floor(o.z), cut = 0, dust = 0;
         BlockState air = Blocks.AIR.defaultBlockState();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        // the band's columns, nearest first, so a call cut short leaves a clean edge to go on from
+        java.util.List<double[]> cols = new java.util.ArrayList<>();
         for (int dx = -ir; dx <= ir; dx++) {
             for (int dz = -ir; dz <= ir; dz++) {
                 double rx = cx + dx + 0.5 - o.x, rz = cz + dz + 0.5 - o.z, r = Math.hypot(rx, rz);
                 if (r < r0 || r >= to) continue;
                 double th = Math.atan2(rx * -fz + rz * fx, rx * fx + rz * fz);
                 if (Math.abs(th) > arc) continue;
+                cols.add(new double[]{r, th, dx, dz});
+            }
+        }
+        cols.sort((a, b) -> Double.compare(a[0], b[0]));
+        for (double[] col : cols) {
+                double r = col[0], th = col[1];
+                // shortcut: columns at exactly this radius already done this call are cut again next call (rare, a block or two deeper)
+                if (cut >= SLIT_BLOCKS || System.nanoTime() > deadline) return r;
+                int dx = (int) col[2], dz = (int) col[3];
                 int x = cx + dx, z = cz + dz;
                 if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) continue;
                 double mid = o.y + IceDomainSequence.slashCentre(r), half = 0.5 * IceDomainSequence.slashThickness(r);
@@ -548,9 +565,10 @@ public final class IceFrost {
                         p.set(x, y, z);
                         if (!level.isInWorldBounds(p) || SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
                         BlockState cur = level.getBlockState(p);
-                        if (cur.isAir() || cur.hasBlockEntity() || cur.getDestroySpeed(level, p) < 0 || !cur.getFluidState().isEmpty()) continue;
+                        if (cur.isAir() || keep(level, p, cur) || !cur.getFluidState().isEmpty()) continue;
                         if (cut % 5 == 0 && dust < 12) { level.levelEvent(2001, p, Block.getId(cur)); dust++; }
                         level.setBlock(p, air, FLAGS);
+                        wakeFluids(level, p);
                         cut++;
                     }
                 }
@@ -558,17 +576,35 @@ public final class IceFrost {
                     p.set(x, y, z);
                     if (!level.isInWorldBounds(p) || SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
                     BlockState cur = level.getBlockState(p);
-                    if (cur.isAir() || cur.hasBlockEntity() || cur.getDestroySpeed(level, p) < 0) continue;
+                    if (cur.isAir() || keep(level, p, cur)) continue;
                     if (!cur.getFluidState().isEmpty()) continue;
                     // every third cut block breaks with its dust and sound, up to a few dozen a tick; the rest simply go
                     if (cut % 5 == 0 && dust < 12) { level.levelEvent(2001, p, Block.getId(cur)); dust++; }
                     level.setBlock(p, air, FLAGS);
+                    wakeFluids(level, p);
                     cut++;
                 }
-            }
         }
-        return cut;
+        return to;
     }
+
+    /** (checklist 1) a block the ice never takes: unbreakable ones, anything holding a block entity, and the dragon egg. */
+    private static boolean keep(ServerLevel level, BlockPos p, BlockState cur) {
+        return cur.hasBlockEntity() || cur.getDestroySpeed(level, p) < 0 || cur.is(Blocks.DRAGON_EGG);
+    }
+
+    /** (checklist 1) a cut opened beside water or lava: the fluid told to flow in (the silent flags send no neighbour updates). */
+    private static void wakeFluids(ServerLevel level, BlockPos p) {
+        for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
+            if (dir == net.minecraft.core.Direction.DOWN) continue;
+            BlockPos n = p.relative(dir);
+            var fluid = level.getFluidState(n);
+            if (!fluid.isEmpty()) level.scheduleTick(n, fluid.getType(), fluid.getType().getTickDelay(level));
+        }
+    }
+
+    private static final int SLIT_BLOCKS = 5000;
+    private static final long SLIT_NANOS = 10_000_000L;
 
     private static void placeSpire(ServerLevel level, int bx, int by, int bz, int h, double baseRad, double taper, double leanX, double leanZ) {
         BlockState blueIce = Blocks.BLUE_ICE.defaultBlockState();
@@ -589,7 +625,7 @@ public final class IceFrost {
                         if (!level.isInWorldBounds(p) || level.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) == null) continue;
                         if (SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
                         BlockState cur = level.getBlockState(p);
-                        if (cur.hasBlockEntity() || cur.getDestroySpeed(level, p) < 0) continue;
+                        if (keep(level, p, cur)) continue;
                         BlockState pick = (frac < 0.35 && d < rad * 0.55) ? blueIce
                                 : (frac > 0.72 || d > rad * 0.72) ? ice : packedIce;
                         level.setBlock(p, pick, FLAGS);

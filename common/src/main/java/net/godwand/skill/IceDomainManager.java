@@ -28,6 +28,8 @@ public final class IceDomainManager {
     private IceDomainManager() {}
 
     interface Sender { void send(ServerLevel level, Vec3 pos, CustomPacketPayload payload); }
+    interface SelfSender { void send(ServerPlayer player, CustomPacketPayload payload); }
+    static SelfSender selfSender = (player, payload) -> Services.NETWORK.sendToPlayer(player, payload);
     static Sender sender = (level, pos, payload) -> Services.NETWORK.sendToNearby(level, pos, 256, payload);
 
     /** Seam to IceFrost; tests can stub this without a world. */
@@ -186,7 +188,7 @@ public final class IceDomainManager {
     /** A world slash running: where it starts, its heading, when it began and how far it has got. */
     private static final class Slash {
         final Vec3 origin; final double fx, fz; final long start;
-        double reached;
+        double reached, cutTo;   // cutTo: how far out the ground has been cut, behind reached when a tick ran out of budget
         final java.util.Set<Integer> struck = new java.util.HashSet<>();
         Slash(Vec3 origin, double fx, double fz, long start) {
             this.origin = origin; this.fx = fx; this.fz = fz; this.start = start;
@@ -276,7 +278,9 @@ public final class IceDomainManager {
         var hit = task.world.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(look.scale(IceDomainSequence.DIVE_REACH)),
                 net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, player));
         Vec3 aim = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? eye.add(look.scale(IceDomainSequence.DIVE_REACH)) : hit.getLocation();
-        int gy = task.world.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(aim.x), (int) Math.floor(aim.z));
+        // (checklist 4) the ground under the aim, not the top of the world: under the Nether's roof or in a cave the heightmap is the roof
+        boolean missed = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+        double gy = SwordRainSequence.localSurfaceY(task.world, (int) Math.floor(aim.x), (int) Math.floor(aim.z), missed ? Math.min(aim.y, player.getY()) : aim.y);
         Vec3 target = new Vec3(aim.x, Math.min(aim.y, gy), aim.z);
         Vec3 away = new Vec3(target.x - player.getX(), 0, target.z - player.getZ());
         away = away.lengthSqr() < 1e-4 ? new Vec3(look.x, 0, look.z) : away;
@@ -333,9 +337,14 @@ public final class IceDomainManager {
                 if (e.isAlive() && !e.isRemoved() && freezeEntity(e, task)) newlyFrozen.add(e.getId());
             }
             broadcastFrozen(task, newlyFrozen);
-            IceFrost.slit(task.world, sl.origin, sl.fx, sl.fz, from, to);
+            hitOthers(task, box, source, damage, e -> {
+                double rx = e.getX() - sl.origin.x, rz = e.getZ() - sl.origin.z, r = Math.hypot(rx, rz);
+                return r >= from - 1 && r <= to + 1 && Math.abs(Math.atan2(rx * -sl.fz + rz * sl.fx, rx * sl.fx + rz * sl.fz)) <= IceDomainSequence.SLASH_ARC + 0.1;
+            });
         }
-        return t > IceDomainSequence.SLASH_CUT + IceDomainSequence.SLASH_RUN + 2;
+        if (sl.cutTo < sl.reached) sl.cutTo = IceFrost.slit(task.world, sl.origin, sl.fx, sl.fz, sl.cutTo, sl.reached);
+        double end = IceDomainSequence.SLASH_CUT + IceDomainSequence.SLASH_RUN + 2;
+        return t > end && (sl.cutTo >= sl.reached || t > end + 200);
     }
 
     private static void strike(Task task, Dive dive) {
@@ -351,6 +360,7 @@ public final class IceDomainManager {
             if (e.isAlive() && !e.isRemoved() && freezeEntity(e, task)) newlyFrozen.add(e.getId());
         }
         broadcastFrozen(task, newlyFrozen);
+        hitOthers(task, new AABB(dive.target(), dive.target()).inflate(r, r * 0.8, r), source, damage, e -> e.position().distanceTo(dive.target()) <= r + e.getBbWidth());
         // (owner, 2026-12-04) A real crater, about ten blocks deep, ice at its floor; only with terrain damage on.
         IceFrost.crater(task.world, dive.target(), r * 1.5, 14);   // (owner, 2026-12-06: more destruction)
         sender.send(task.world, dive.target(), new CinematicFxPayload(CinematicFxPayload.EVENT_TRAUMA_SHAKE,
@@ -424,6 +434,27 @@ public final class IceDomainManager {
             if (task.auraHits.merge(e.getId(), 1, Integer::sum) >= 3 && freezeEntity(e, task)) newlyFrozen.add(e.getId());
         }
         broadcastFrozen(task, newlyFrozen);
+        hitOthers(task, p.getBoundingBox().inflate(r, r * 0.6, r), source, damage, e -> Math.hypot(e.getX() - p.getX(), e.getZ() - p.getZ()) <= r);
+    }
+
+    /** (checklist 2) what is not a living creature but should still take the blow: end crystals, and the parts of bosses from other mods. */
+    private static void hitOthers(Task task, AABB box, net.minecraft.world.damagesource.DamageSource source, float damage,
+                                  java.util.function.Predicate<net.minecraft.world.entity.Entity> where) {
+        for (var crystal : task.world.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class, box, where::test))
+            SpellDamage.hurt(crystal, source, damage);
+        SpellDamage.hurtExtras(task.world, box, source, e -> where.test(e) ? damage : 0.0);
+    }
+
+    /**
+     * A move from the caster's client while the cutscene holds them (checklist 4, escape hatch; owner, 2026-12-06: "esc để thoát cutscene
+     * và di chuyển bình thường"): a step away from the cast site means they left it with Esc - let them go. The server's own copy of their
+     * position never moved while it was pinned, so this is the only place the step can be seen.
+     */
+    public static void noteStep(ServerPlayer player, double x, double z) {
+        Task task = player == null ? null : TASKS.get(player.getUUID());
+        if (task == null || task.released || task.world != player.serverLevel()) return;
+        long age = task.age(task.world.getGameTime());
+        if (age > 10 && task.inCutscene(task.world.getGameTime()) && Math.hypot(x - task.castSite.x, z - task.castSite.z) > 0.2) task.released = true;
     }
 
     public static boolean movementLocked(ServerPlayer player) {
@@ -548,7 +579,8 @@ public final class IceDomainManager {
                     endTask(task, true);
                     continue;
                 }
-                // Esc leaves the cutscene on the client and the caster walks off: once they move, let go.
+                // Esc leaves the cutscene on the client and the caster walks off: noteStep lets go on their first step (or anything else that
+                // moved them, a push or a fall).
                 if (!task.released && age > 10 && task.caster.position().distanceToSqr(task.castSite) > 0.04) task.released = true;
                 if (!task.released) pinCaster(task);
                 if (age >= IceDomainSequence.WAVE_START) {
@@ -836,6 +868,13 @@ public final class IceDomainManager {
         BOOK.onDomainEnd(task.caster.getUUID(), task.thawTicks);
         frost.thawAll(task.world, task.caster.getUUID(), BlockPos.containing(task.castSite), task.radiusBlocks);
         broadcast(task, cancelled ? IceDomainPayload.CANCEL : IceDomainPayload.END, task.castSite, new int[0]);
+        // (checklist 6) and to the caster themself, wherever they are: dead and respawned far off or in another dimension, the broadcast
+        // round the site misses them
+        // and their client would keep the domain's night and clouds to its end
+        // (a second copy near the site is harmless: the client ends a cast once)
+        if (!task.caster.hasDisconnected() && task.caster.connection != null)
+            selfSender.send(task.caster, new IceDomainPayload(cancelled ? IceDomainPayload.CANCEL : IceDomainPayload.END, task.caster.getId(),
+                    task.started, task.castSite.x, task.castSite.y, task.castSite.z, new int[0]));
         if (!task.caster.hasDisconnected()) {
             SkillCooldowns.start(task.caster, GodWandItem.MODE_ICE_DOMAIN,
                     GodWandConfig.skillCooldownTicks(GodWandItem.MODE_ICE_DOMAIN, 1));
