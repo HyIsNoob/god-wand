@@ -137,4 +137,25 @@ class SupernovaTerrainTest {
             assertFalse(task.blastColumns.finished(), "Huge radius crater should span multiple ticks instead of stalling one tick");
         } finally { GodWandConfig.SERVER = previous; }
     }
+
+    @Test void creativePlayersAndTotemHoldersAreNotForceKilledByCoreOrBlast() {
+        var creative = mock(net.minecraft.world.entity.player.Player.class);
+        when(creative.isCreative()).thenReturn(true);
+        var spectator = mock(net.minecraft.world.entity.player.Player.class);
+        when(spectator.isSpectator()).thenReturn(true);
+        var survival = mock(net.minecraft.world.entity.player.Player.class);
+        when(survival.getMaxHealth()).thenReturn(20f);
+        var zombie = mock(net.minecraft.world.entity.monster.Zombie.class);
+        when(zombie.getMaxHealth()).thenReturn(20f);
+        var boss = mock(net.minecraft.world.entity.monster.Zombie.class);
+        when(boss.getMaxHealth()).thenReturn(300f);
+
+        assertTrue(SupernovaManager.shouldSkipPlayer(creative));
+        assertTrue(SupernovaManager.shouldSkipPlayer(spectator));
+        assertFalse(SupernovaManager.shouldSkipPlayer(survival));
+        assertFalse(SupernovaManager.canInstantKillCoreTarget(survival, 50f),
+                "Players must take standard explosion damage so Totems & Block Dominion work");
+        assertTrue(SupernovaManager.canInstantKillCoreTarget(zombie, 50f));
+        assertFalse(SupernovaManager.canInstantKillCoreTarget(boss, 50f));
+    }
 }

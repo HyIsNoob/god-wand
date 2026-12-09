@@ -15,7 +15,7 @@ public final class BlueRedInput {
 
     /** Main hand holds the wand set to Blue/Red; the attack mixin swallows left click only then. */
     public static boolean eligible(Player player) {
-        return player != null && !player.isSpectator() && player.getMainHandItem().getItem() instanceof GodWandItem
+        return player != null && player.isAlive() && !player.isSpectator() && player.getMainHandItem().getItem() instanceof GodWandItem
                 && GodWandItem.getSkillMode(player.getMainHandItem()) == GodWandItem.MODE_BLUE_RED;
     }
 
@@ -26,7 +26,7 @@ public final class BlueRedInput {
     }
 
     public static void tick(Minecraft client) {
-        if (client.player == null || client.getConnection() == null) { held = false; return; }
+        if (client.player == null || !client.player.isAlive() || client.getConnection() == null) { held = false; attackHeld = false; return; }
         Boolean change = edge(held, client.options.keyAttack.isDown() || attackHeld, eligible(client.player), client.screen != null, client.isWindowActive());
         if (change == null) return;
         held = change;

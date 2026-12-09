@@ -108,6 +108,12 @@ public final class BlueRedManager {
         return null;
     }
 
+    private static void sendToOwnerIfOnline(ServerPlayer owner, BlueRedPayload payload) {
+        if (Services.NETWORK != null && owner != null && owner.connection != null && !owner.hasDisconnected()) {
+            Services.NETWORK.sendToPlayer(owner, payload);
+        }
+    }
+
     private static BlueRedPayload event(int kind, ServerPlayer who, Vec3 at, Vec3 dir) {
         return new BlueRedPayload(kind, who.getId(), -1, 0, at.x, at.y, at.z, dir.x, dir.y, dir.z, 0);
     }
@@ -156,7 +162,9 @@ public final class BlueRedManager {
         Red red = chargingRedOf(player);
         if (red == null) return;
         REDS.remove(red);
-        send(red.level, player.getEyePosition(), event(BlueRedPayload.RED_CANCEL, player, player.getEyePosition(), Vec3.ZERO));
+        var payload = event(BlueRedPayload.RED_CANCEL, player, player.getEyePosition(), Vec3.ZERO);
+        send(red.level, player.getEyePosition(), payload);
+        sendToOwnerIfOnline(player, payload);
     }
 
     /** One tick of Red's flight; returns terrain inspections used. */
@@ -193,15 +201,16 @@ public final class BlueRedManager {
         }
         float damage = (float) (cfg.redDamage * cfg.damageMultiplier * red.power);
         for (Entity e : finder.find(red.level, new AABB(from, to).inflate(BlueRedRules.RED_HIT_RADIUS + 1))) {
-            if (!(e instanceof LivingEntity) || SpellDamage.isCaster(e, red.shooter) || e.isSpectator() || !SpellDamage.affects(e, red.shooter)) continue;
+            LivingEntity resolved = SpellDamage.resolveLivingTarget(e);
+            if (resolved == null || SpellDamage.isCaster(resolved, red.shooter) || resolved.isSpectator() || !SpellDamage.affects(resolved, red.shooter)) continue;
             Vec3 middle = e.position().add(0, e.getBbHeight() / 2, 0);
-            if (BlueRedRules.distanceToSegment(middle, from, to) <= BlueRedRules.RED_HIT_RADIUS + e.getBbWidth() / 2 && red.struck.add(e.getUUID())) {
-                hurter.hurt(e, red.shooter, damage);
+            if (BlueRedRules.distanceToSegment(middle, from, to) <= BlueRedRules.RED_HIT_RADIUS + e.getBbWidth() / 2 && red.struck.add(resolved.getUUID())) {
+                hurter.hurt(resolved, red.shooter, damage);
                 // Owner, 2026-11-18: the target is visibly blown away along the shot. Owner, 2026-11-20: after a hit-stop: it hangs where it was
                 // struck for a few ticks, then flies.
-                e.setDeltaMovement(Vec3.ZERO);
-                e.hurtMarked = true;
-                HIT_STOPS.add(new HitStop(e, e.position(), red.dir.scale(1.8).add(0, 0.45, 0), BlueRedRules.HIT_STOP_TICKS));
+                resolved.setDeltaMovement(Vec3.ZERO);
+                resolved.hurtMarked = true;
+                HIT_STOPS.add(new HitStop(resolved, resolved.position(), red.dir.scale(1.8).add(0, 0.45, 0), BlueRedRules.HIT_STOP_TICKS));
                 // The blast shows where it struck, in the same tick as the knockback.
                 send(red.level, middle, event(BlueRedPayload.RED_HIT, red.shooter, middle, red.dir));
             }
@@ -334,7 +343,9 @@ public final class BlueRedManager {
     private static void endShot(Shot s, Vec3 at, boolean calledOff) {
         SHOTS.remove(s);
         if (!s.fired && s.blueUsed) SkillCooldowns.start(s.owner, GodWandItem.MODE_BLUE_RED, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_BLUE_RED, 1));
-        send(s.level, at, new BlueRedPayload(BlueRedPayload.SHOT_END, s.owner.getId(), -1, 0, at.x, at.y, at.z, 0, 0, 0, calledOff ? 1 : 0));
+        var payload = new BlueRedPayload(BlueRedPayload.SHOT_END, s.owner.getId(), -1, 0, at.x, at.y, at.z, 0, 0, 0, calledOff ? 1 : 0);
+        send(s.level, at, payload);
+        if (calledOff) sendToOwnerIfOnline(s.owner, payload);
     }
 
     /** One tick of the shot: gathering (called off if its caster can no longer hold it), or flying: it erases a tunnel and hurts and throws
@@ -356,12 +367,14 @@ public final class BlueRedManager {
         float damage = (float) (cfg.purpleDamage * cfg.damageMultiplier * BlueRedRules.shotDamageScale(s.power) * Math.max(0, cfg.smallPurpleStrength));
         double reach = radius + 1.4;
         for (Entity e : finder.find(s.level, new AABB(from, to).inflate(reach + 1))) {
-            if (SpellDamage.isCaster(e, s.owner) || e.isSpectator() || e instanceof Display || !SpellDamage.affects(e, s.owner)) continue;
+            LivingEntity resolved = SpellDamage.resolveLivingTarget(e);
+            Entity victim = resolved != null ? resolved : e;
+            if (SpellDamage.isCaster(victim, s.owner) || victim.isSpectator() || e instanceof Display || !SpellDamage.affects(victim, s.owner)) continue;
             Vec3 middle = e.position().add(0, e.getBbHeight() / 2, 0);
-            if (BlueRedRules.distanceToSegment(middle, from, to) > reach + e.getBbWidth() / 2 || !s.struck.add(e.getUUID())) continue;
-            if (e instanceof LivingEntity || e instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal) hurter.hurt(e, s.owner, damage);
-            e.setDeltaMovement(e.getDeltaMovement().add(s.dir.scale(2.2 + 1.4 * s.power)).add(0, .55, 0));
-            e.hurtMarked = true;
+            if (BlueRedRules.distanceToSegment(middle, from, to) > reach + e.getBbWidth() / 2 || !s.struck.add(victim.getUUID())) continue;
+            if (victim instanceof LivingEntity || victim instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal) hurter.hurt(victim, s.owner, damage);
+            victim.setDeltaMovement(victim.getDeltaMovement().add(s.dir.scale(2.2 + 1.4 * s.power)).add(0, .55, 0));
+            victim.hurtMarked = true;
         }
         int used = 0;
         int shotBudget = Math.min(5500, Math.max(budget, 4500));
@@ -552,7 +565,9 @@ public final class BlueRedManager {
     static void remove(Blue blue) {
         BLUES.remove(blue);
         BlueEater.retireAll(blue.eaten);
-        send(blue.level, blue.pos, new BlueRedPayload(BlueRedPayload.BLUE_GONE, blue.owner.getId(), -1, 0, blue.pos.x, blue.pos.y, blue.pos.z, 0, 0, 0, 0));
+        var payload = new BlueRedPayload(BlueRedPayload.BLUE_GONE, blue.owner.getId(), -1, 0, blue.pos.x, blue.pos.y, blue.pos.z, 0, 0, 0, 0);
+        send(blue.level, blue.pos, payload);
+        sendToOwnerIfOnline(blue.owner, payload);
         if (!blue.owner.hasDisconnected())
             SkillCooldowns.start(blue.owner, GodWandItem.MODE_BLUE_RED, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_BLUE_RED, 1));
     }
@@ -603,6 +618,15 @@ public final class BlueRedManager {
         for (Purple p : purples(level)) budget -= tickPurple(p, budget, deadline);
         for (SmallPurple s : new ArrayList<>(SMALLS)) if (s.level == level) budget -= tickSmall(s, budget, deadline);
         for (Shot s : new ArrayList<>(SHOTS)) if (s.level == level) budget -= tickShot(s, budget, deadline);
+        for (Red red : new ArrayList<>(REDS)) {
+            if (!red.fired && red.level == level && (!red.shooter.isAlive() || red.shooter.hasDisconnected()
+                    || red.shooter.level() != level || !holdsBlueRed(red.shooter))) {
+                REDS.remove(red);
+                var payload = event(BlueRedPayload.RED_CANCEL, red.shooter, red.shooter.getEyePosition(), Vec3.ZERO);
+                send(red.level, red.shooter.getEyePosition(), payload);
+                sendToOwnerIfOnline(red.shooter, payload);
+            }
+        }
     }
 
     private static void pullAndHurt(Blue blue, boolean strike) {

@@ -121,6 +121,7 @@ public final class BlockDominionManager {
         long lastSurgeTick = -1000;
         long lastCageTick = -1000;
         long lastPillarTick = -1000;
+        long lastParryFxTick = -100;
         long safeFallUntil = -1;
         Vec3 flightVel = Vec3.ZERO;
         ActivePillar activePillar;
@@ -482,19 +483,14 @@ public final class BlockDominionManager {
         }
         if (st.reserve.isEmpty()) st.conjuredReserve = false;
 
-        double blockFrac = Mth.clamp(reserveBefore / (double) BlockDominionRules.DEFAULT_CAPACITY, 0.25, 1.15);
         double radius = switch (t) {
             case 3 -> Mth.lerp(charge, 16.5, BlockDominionRules.METEOR_STRIKE_MAX_RADIUS);
             case 2 -> Mth.lerp(charge, 11.2, 13.8);
             default -> Mth.lerp(charge, BlockDominionRules.METEOR_STRIKE_MIN_RADIUS, 8.2);
         };
         var cfg = GodWandConfig.SERVER;
-        float rawDmg = switch (t) {
-            case 3 -> (float) (Mth.lerp(charge, 95.0f, 138.0f) * (0.75 + 0.25 * blockFrac));
-            case 2 -> (float) (Mth.lerp(charge, 42.0f, 58.0f) * (0.80 + 0.20 * blockFrac));
-            default -> (float) (Mth.lerp(charge, 18.0f, 26.0f) * (0.85 + 0.15 * blockFrac));
-        };
-        float baseDmg = rawDmg * (cfg.blockDominionDamage / 45.0f) * cfg.damageMultiplier;
+        float baseDmg = BlockDominionRules.meteorStrikeBaseDamage(
+                t, charge, reserveBefore, cfg.blockDominionDamage, cfg.damageMultiplier);
         int igniteSecs = t == 3 ? 6 : (t == 2 ? 4 : 3);
 
         UUID previousSelf = SELF_DAMAGE_CASTER.get();
@@ -503,13 +499,13 @@ public final class BlockDominionManager {
             AABB aoe = new AABB(impactPos, impactPos).inflate(radius, 4.5 + t * 1.5, radius);
             SpellDamage.hurtExtras(world, aoe, world.damageSources().fallingBlock(player),
                     e -> {
-                        double d = e.position().distanceTo(impactPos);
+                        double d = SpellDamage.distanceToBox(e, impactPos);
                         return d <= radius ? 2.0 * Math.max(baseDmg * 0.35, (1.0 - d / radius) * baseDmg) : 0.0;
                     });
-            for (LivingEntity entity : world.getEntitiesOfClass(LivingEntity.class, aoe,
-                    e -> e.isAlive() && !SpellDamage.isCaster(e, player))) {
-                double dist = entity.position().distanceTo(impactPos);
-                if (dist <= radius && SpellDamage.affects(entity, player)) {
+            for (LivingEntity entity : SpellDamage.collectLivingTargets(world, aoe,
+                    e -> e.isAlive() && !SpellDamage.isCaster(e, player) && SpellDamage.affects(e, player))) {
+                double dist = SpellDamage.distanceToBox(entity, impactPos);
+                if (dist <= radius) {
                     double falloff = Math.max(t == 3 ? 0.45 : 0.35, 1.0 - dist / radius);
                     float dmg = (float) (baseDmg * falloff) * (entity instanceof Mob ? 1.5f : 1.0f);
                     SpellDamage.hurt(entity, world.damageSources().fallingBlock(player), dmg);
@@ -527,15 +523,13 @@ public final class BlockDominionManager {
             else SELF_DAMAGE_CASTER.set(previousSelf);
         }
 
-        // Tier-scaled volcanic crater + real-terrain rim aftershock (strictly gated by terrain-damage config!)
+        // Tier-scaled volcanic crater + rim block scatter (no seismic ground-heave blocks so landing never traps/noclips)
         double craterR = t == 3 ? (8.4 + charge * 1.0) : (t == 2 ? (4.8 + charge * 0.8) : 2.9);
         if (canModifyTerrain()) {
             carveVolcanicCrater(world, impactPos, craterR, t, player);
             if (!wasConjured && !spentBlocks.isEmpty()) {
                 scatterMeteorWingBlocks(world, impactPos, craterR, t, spentBlocks);
             }
-            double rimStart = Math.max(2.0, craterR - 0.3);
-            startSeismicWave(st, world, impactPos, rimStart, rimStart + 5.2 + t * 1.4, 0.95, 1.15 + t * 0.28, 220 + t * 40);
         } else if (!spentBlocks.isEmpty()) {
             int bursts = Math.min(spentBlocks.size(), t >= 3 ? 16 : (t == 2 ? 10 : 5));
             for (int b = 0; b < bursts; b++) {
@@ -1983,6 +1977,26 @@ public final class BlockDominionManager {
             if (source.getDirectEntity() instanceof Projectile incoming && !(incoming instanceof DominionBlockProjectileEntity)) {
                 incoming.discard();
             }
+            if (inPostParry && st != null && !st.reserve.isEmpty() && now - st.lastParryFxTick >= 3) {
+                st.lastParryFxTick = now;
+                Vec3 center = player.position().add(0, 1.15, 0);
+                Vec3 threatDir = player.getViewVector(1.0f).normalize();
+                if (source.getSourcePosition() != null) {
+                    Vec3 delta = source.getSourcePosition().subtract(center);
+                    if (delta.lengthSqr() > 1e-4) threatDir = delta.normalize();
+                } else if (source.getEntity() != null) {
+                    Vec3 delta = source.getEntity().position().add(0, source.getEntity().getBbHeight() * 0.5, 0).subtract(center);
+                    if (delta.lengthSqr() > 1e-4) threatDir = delta.normalize();
+                }
+                Vec3 parryPoint = center.add(threatDir.scale(1.35));
+                BlockState shieldBlock = st.reserve.get(st.reserve.size() - 1);
+                world.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, shieldBlock),
+                        parryPoint.x, parryPoint.y, parryPoint.z, 10, 0.30, 0.30, 0.30, 0.16);
+                world.sendParticles(ParticleTypes.CRIT, parryPoint.x, parryPoint.y, parryPoint.z, 6, 0.25, 0.25, 0.25, 0.14);
+                world.playSound(null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.55f, 1.25f);
+                sync(player, st, BlockDominionRules.EVENT_PARRY, threatDir.x, threatDir.y, threatDir.z, Block.getId(shieldBlock));
+            }
             return true;
         }
 
@@ -2314,9 +2328,9 @@ public final class BlockDominionManager {
                     player.hurtMarked = true;
                     Vec3 landPos = player.position();
                     AABB shockBox = new AABB(landPos, landPos).inflate(5.8, 2.5, 5.8);
-                    for (LivingEntity nearby : world.getEntitiesOfClass(LivingEntity.class, shockBox,
+                    for (LivingEntity nearby : SpellDamage.collectLivingTargets(world, shockBox,
                             e -> e.isAlive() && !SpellDamage.isCaster(e, player) && SpellDamage.affects(e, player))) {
-                        double d = nearby.position().distanceTo(landPos);
+                        double d = SpellDamage.distanceToBox(nearby, landPos);
                         if (d <= 5.8) {
                             double falloff = Math.max(0.30, 1.0 - d / 5.8);
                             Vec3 out = nearby.position().subtract(landPos);
@@ -2334,10 +2348,6 @@ public final class BlockDominionManager {
                             CinematicFxPayload.EVENT_FOV_PUNCH, landPos.x, landPos.y, landPos.z, 1.09f, 8));
                     world.playSound(null, landPos.x, landPos.y, landPos.z,
                             SoundEvents.DEEPSLATE_BREAK, SoundSource.PLAYERS, 1.15f, 0.65f);
-                    // Real-terrain rolling seismic aftershock wave (strictly gated by terrain-damage config!)
-                    if (canModifyTerrain()) {
-                        startSeismicWave(st, world, landPos, 1.55, 8.2, 0.85, 1.0, 240);
-                    }
                     if (BlockDominionRules.shouldStartLandingCooldown(GodWandConfig.SERVER.blockDominionLandingCooldown, false, true)) {
                         startWingCooldown(player);
                     }

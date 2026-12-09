@@ -60,16 +60,20 @@ public final class BlueRedHud {
     }
 
     private static String[][] guideRows(int blueState) {
-        String nukeDesc = net.minecraft.network.chat.Component.translatable(
-                blueState == 1 ? "hud.godwand.purple.nuke_ready" : "hud.godwand.purple.nuke_desc").getString();
+        boolean ready = blueState == 1;
+        String nukeKey = (ready ? "\u00A7e\u00A7l" : "\u00A7d\u00A7l")
+                + net.minecraft.network.chat.Component.translatable("hud.godwand.purple.nuke_key").getString();
+        String nukeDesc = (ready ? "\u00A7e\u00A7l" : "\u00A7f")
+                + net.minecraft.network.chat.Component.translatable(
+                        ready ? "hud.godwand.purple.nuke_ready" : "hud.godwand.purple.nuke_desc").getString();
         return new String[][]{
-                {net.minecraft.network.chat.Component.translatable("hud.godwand.purple.blue_key").getString(),
+                {"\u00A7b" + net.minecraft.network.chat.Component.translatable("hud.godwand.purple.blue_key").getString(),
                         net.minecraft.network.chat.Component.translatable("hud.godwand.purple.blue_desc").getString()},
-                {net.minecraft.network.chat.Component.translatable("hud.godwand.purple.red_key").getString(),
+                {"\u00A7c" + net.minecraft.network.chat.Component.translatable("hud.godwand.purple.red_key").getString(),
                         net.minecraft.network.chat.Component.translatable("hud.godwand.purple.red_desc").getString()},
-                {net.minecraft.network.chat.Component.translatable("hud.godwand.purple.shot_key").getString(),
+                {"\u00A7d" + net.minecraft.network.chat.Component.translatable("hud.godwand.purple.shot_key").getString(),
                         net.minecraft.network.chat.Component.translatable("hud.godwand.purple.shot_desc").getString()},
-                {net.minecraft.network.chat.Component.translatable("hud.godwand.purple.nuke_key").getString(), nukeDesc}
+                {nukeKey, nukeDesc}
         };
     }
 

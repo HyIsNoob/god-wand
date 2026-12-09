@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.8.5]
+
+### Improved
+
+- **Meteor Dive & Block Wings Landing:** Significantly increased **Meteor Dive** impact damage across all tiers and removed the surrounding ground-block lifting wave on Meteor Dive and Hero Landing so players no longer noclip or get trapped on touchdown.
+- **Hollow Nuke & Block Dominion Guides:** Rewrote and highlighted the bottom-left **Hollow Nuke** guide (with a bright **BLUE READY!** cue) and simplified **Block Dominion**'s ground controls guide.
+- **Modded Boss & Entity Compatibility:** Expanded **Silent Gate**, **Sword Rain**, and AoE skills to reliably target and damage third-party modded mobs, bosses, and multipart entities (including wide hitboxes and brief boss i-frames).
+- **Supernova Carving & PvP Fair Play:** Sped up budgeted crater excavation while keeping TPS smooth, and made **Sword Rain** rain continuously onto PvP opponents so **Block Dominion** shields visibly deflect blades in epic clashes.
+
+### Fixed
+
+- **Block Dominion HUD Bleed:** Fixed Block Dominion's bottom-left controls guide staying on screen after switching to another skill.
+- **Sword Rain Water Holes:** Fixed **Sword Rain** craters leaving dry air holes inside water; water is now preserved and flows naturally into carved craters.
+- **Hollow Purple Respawn Desync:** Fixed the **Hollow Purple** sphere remaining stuck in front of a killed player's camera after dying mid-charge.
+- **Supernova Creative & Totem Bypass:** Fixed **Supernova**'s black hole and detonation bypassing Creative Mode and Totems of Undying.
+
 ## [1.8.4]
 
 ### New & Improved

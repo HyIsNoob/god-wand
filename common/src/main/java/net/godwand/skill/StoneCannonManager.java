@@ -265,18 +265,19 @@ public class StoneCannonManager {
         var pressure = new net.godwand.network.CannonPressurePayload(hitPos, direction, level, surfaceNormal);
         Services.NETWORK.sendToNearby(sw, hitPos, 96.0, pressure);
         excavateImpact(projectile, hitPos, hitPos.add(direction.scale(3.0 + level * 1.5)));
-        if (hit instanceof net.minecraft.world.phys.EntityHitResult entityHit && entityHit.getEntity() instanceof LivingEntity victim
-                && victim != projectile.getOwner() && projectile.markHit(victim)) {
-            SpellDamage.hurt(victim,sw.damageSources().fallingBlock(projectile.getOwner()), calculateDirectDamage(level) * (float) net.godwand.config.GodWandConfig.skillDamageMultiplier(4,level)
-                    * (victim instanceof net.minecraft.world.entity.Mob ? 2.0f : 1.0f));
+        LivingEntity directVictim = hit instanceof net.minecraft.world.phys.EntityHitResult entityHit
+                ? SpellDamage.resolveLivingTarget(entityHit.getEntity()) : null;
+        if (directVictim != null && directVictim != projectile.getOwner() && projectile.markHit(directVictim)) {
+            SpellDamage.hurt(directVictim,sw.damageSources().fallingBlock(projectile.getOwner()), calculateDirectDamage(level) * (float) net.godwand.config.GodWandConfig.skillDamageMultiplier(4,level)
+                    * (directVictim instanceof net.minecraft.world.entity.Mob ? 2.0f : 1.0f));
         }
         double blastRadius = calculateCraterRadius(level) * 1.25;
         AABB aoeBox = new AABB(hitPos.x - blastRadius, hitPos.y - blastRadius, hitPos.z - blastRadius,
                 hitPos.x + blastRadius, hitPos.y + blastRadius, hitPos.z + blastRadius);
-        SpellDamage.hurtExtras(sw,aoeBox,sw.damageSources().fallingBlock(projectile.getOwner()),e -> e.position().distanceTo(hitPos)<=blastRadius ? 2*Math.max(30.0,(1-e.position().distanceTo(hitPos)/blastRadius)*(calculateDirectDamage(level)*.75)+30)*net.godwand.config.GodWandConfig.skillDamageMultiplier(4,level):0);
+        SpellDamage.hurtExtras(sw,aoeBox,sw.damageSources().fallingBlock(projectile.getOwner()),e -> SpellDamage.distanceToBox(e,hitPos)<=blastRadius ? 2*Math.max(30.0,(1-SpellDamage.distanceToBox(e,hitPos)/blastRadius)*(calculateDirectDamage(level)*.75)+30)*net.godwand.config.GodWandConfig.skillDamageMultiplier(4,level):0);
 
-        for (LivingEntity e : sw.getEntitiesOfClass(LivingEntity.class, aoeBox, ent -> ent != projectile.getOwner() && ent.isAlive())) {
-            double dist = e.position().distanceTo(hitPos);
+        for (LivingEntity e : SpellDamage.collectLivingTargets(sw, aoeBox, ent -> ent != projectile.getOwner() && ent.isAlive())) {
+            double dist = SpellDamage.distanceToBox(e, hitPos);
             if (dist <= blastRadius && SpellDamage.affects(e, projectile.getOwner()) && projectile.markHit(e)) {
                 float splashDmg = (float) Math.max(30.0, (1.0 - (dist / blastRadius)) * (calculateDirectDamage(level) * 0.75) + 30.0);
                 SpellDamage.hurt(e,sw.damageSources().fallingBlock(projectile.getOwner()), (e instanceof net.minecraft.world.entity.Mob ? 2.0f : 1.0f) * (splashDmg * (float) net.godwand.config.GodWandConfig.skillDamageMultiplier(4,level)));

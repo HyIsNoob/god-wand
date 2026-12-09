@@ -608,6 +608,27 @@ public final class BlockDominionRules {
     }
 
     /**
+     * Raw Meteor Dive impact damage (before distance falloff and the 1.5x Mob multiplier).
+     * Tuned so diving from altitude and sacrificing 25%-100% of orbiting blocks decisively beats RMB rapid-fire.
+     */
+    public static float meteorStrikeBaseDamage(int tier, float charge, int reserveBefore,
+                                               float configuredBlockDamage, float damageMultiplier) {
+        if (tier <= 0 || configuredBlockDamage <= 0.0f || damageMultiplier <= 0.0f) return 0.0f;
+        float c = Mth.clamp(charge, 0.0f, 1.0f);
+        float blockFrac = Mth.clamp((reserveBefore - MIN_FLIGHT_BLOCKS) / (float) (DEFAULT_CAPACITY - MIN_FLIGHT_BLOCKS), 0.0f, 1.0f);
+        float scale = (configuredBlockDamage / 45.0f) * damageMultiplier;
+        float raw;
+        if (tier >= 3) {
+            raw = Mth.lerp(c, 340.0f, 480.0f) * (0.78f + 0.28f * blockFrac);
+        } else if (tier == 2) {
+            raw = Mth.lerp(c, 165.0f, 235.0f) * (0.78f + 0.28f * blockFrac);
+        } else {
+            raw = Mth.lerp(c, 70.0f, 105.0f) * (0.82f + 0.24f * blockFrac);
+        }
+        return raw * scale;
+    }
+
+    /**
      * Pure per-tick vertical velocity controller for Air-Step Block Stairs (ascending AND descending).
      * Backward-compatible 3-arg overload delegates to the full ascending/descending controller.
      */

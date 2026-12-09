@@ -155,6 +155,10 @@ public final class BlockDominionHud {
         }
     }
 
+    static boolean shouldShowGuide(boolean holdingDominion, boolean flying, boolean hasPillar, boolean holdingBlueRed) {
+        return !holdingBlueRed && (holdingDominion || flying || hasPillar);
+    }
+
     /**
      * Simple Minecraft-style controls guide in the bottom-left corner for Block Dominion.
      * Gated independently by {@link GodWandConfig.Client#dominionGuide} (separate from {@code skillHud}).
@@ -170,11 +174,11 @@ public final class BlockDominionHud {
                 || SwordRainCinematic.active() || SwordRainCinematic.quietHud()) {
             return;
         }
-        if (BlueRedHand.holds(mc.player)) return;
+        boolean holdingBlueRed = BlueRedHand.holds(mc.player);
         boolean holding = BlockDominionInput.eligible(mc.player);
-        if (!holding && !active) return;
-
         boolean hasPillar = BlockDominionRenderer.hasLocalPillar();
+        if (!shouldShowGuide(holding, flying, hasPillar, holdingBlueRed)) return;
+
         boolean pillarRising = BlockDominionRenderer.isLocalPillarRising();
         String[][] rows = flying
                 ? new String[][]{
@@ -192,14 +196,17 @@ public final class BlockDominionHud {
                         {"RMB / Hold", "Fire / Volley"},
                         {"Shift + LMB", active ? "Off" : "On"}
                 }
+                : !active
+                ? new String[][]{
+                        {"Shift + LMB", "Activate"},
+                        {"LMB Block", "Lift"}
+                }
                 : new String[][]{
-                        {"Shift + LMB", active ? "Off" : "On"},
-                        {"LMB Block", "Lift"},
-                        {"LMB Air", "Surge"},
-                        {"LMB Mob", "Cage (8)"},
+                        {"LMB", "Block:Lift / Air:Surge / Mob:Cage"},
                         {"RMB / Hold", "Fire / Volley"},
                         {"2x Space", "Wings (6+)"},
-                        {"2x Shift", "Pillar (4+)"}
+                        {"2x Shift", "Pillar (4+)"},
+                        {"Shift + LMB", "Off"}
                 };
 
         drawGuideBox(g, mc, rows);

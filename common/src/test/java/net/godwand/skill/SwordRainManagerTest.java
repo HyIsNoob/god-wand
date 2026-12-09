@@ -151,6 +151,72 @@ class SwordRainManagerTest {
         }
     }
 
+    @Test void digPreservesWaterAndSchedulesFluidReflowAroundCraters() throws Exception {
+        var world = mock(ServerLevel.class);
+        when(world.isInWorldBounds(any())).thenReturn(true);
+        when(world.hasChunkAt(any())).thenReturn(true);
+
+        var water = net.minecraft.world.level.block.Blocks.WATER.defaultBlockState();
+        var waterlogged = net.minecraft.world.level.block.Blocks.OAK_STAIRS.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, true);
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+
+        var field = SwordRainManager.class.getDeclaredField("DIG");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var digMap = (java.util.Map<ServerLevel, it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet>) field.get(null);
+        var set = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet();
+        var waterPos = new BlockPos(0, 64, 0);
+        var loggedPos = new BlockPos(1, 64, 0);
+        var stonePos = new BlockPos(2, 64, 0);
+        set.add(waterPos.asLong());
+        set.add(loggedPos.asLong());
+        set.add(stonePos.asLong());
+        digMap.put(world, set);
+
+        try {
+            when(world.getBlockState(waterPos)).thenReturn(water);
+            when(world.getBlockState(loggedPos)).thenReturn(waterlogged);
+            when(world.getBlockState(stonePos)).thenReturn(stone);
+            var aboveStone = stonePos.above();
+            var waterFluid = net.minecraft.world.level.material.Fluids.WATER.defaultFluidState();
+            when(world.getFluidState(aboveStone)).thenReturn(waterFluid);
+
+            SwordRainManager.dig(world, Long.MAX_VALUE);
+
+            verify(world, never()).setBlock(eq(waterPos), any(), anyInt());
+            verify(world).setBlock(eq(loggedPos), eq(water), anyInt());
+            verify(world).setBlock(eq(stonePos), eq(net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()), anyInt());
+            verify(world).scheduleTick(eq(aboveStone), eq(waterFluid.getType()), eq(1));
+        } finally {
+            SwordRainManager.clearAllTasks();
+        }
+    }
+
+    @Test void pvpPlayersTakeRainAndCappedFinisherInsteadOfScriptedInstantKill() {
+        var pvpTarget = mock(net.minecraft.world.entity.player.Player.class);
+        var weakMob = mock(net.minecraft.world.entity.monster.Zombie.class);
+        doReturn(net.minecraft.world.entity.EntityType.ZOMBIE).when(weakMob).getType();
+        when(weakMob.getMaxHealth()).thenReturn(20f);
+        var boss = mock(net.minecraft.world.entity.monster.WitherSkeleton.class);
+        doReturn(net.minecraft.world.entity.EntityType.WITHER_SKELETON).when(boss).getType();
+        when(boss.getMaxHealth()).thenReturn(300f);
+
+        assertFalse(SwordRainManager.spareFeaturedFromRain(pvpTarget),
+                "PvP targets must not be spared from Sword Rain volleys");
+        assertTrue(SwordRainManager.spareFeaturedFromRain(weakMob));
+        assertFalse(SwordRainManager.executeAtCensorBeat(pvpTarget),
+                "PvP players must never suffer scripted 9,999 censor instant-kill");
+        assertTrue(SwordRainManager.executeAtCensorBeat(weakMob));
+        assertFalse(SwordRainManager.executeAtCensorBeat(boss));
+
+        assertEquals(SwordRainManager.PVP_SWORD_DAMAGE_CAP, SwordRainManager.swordDamageFor(pvpTarget, 80f));
+        assertEquals(80f, SwordRainManager.swordDamageFor(weakMob, 80f));
+        assertEquals(SwordRainManager.PVP_FINISHER_DAMAGE_CAP, SwordRainManager.finisherDamageFor(pvpTarget, 9999f, false));
+        assertEquals(SwordRainManager.PVP_FLANK_DAMAGE_CAP, SwordRainManager.finisherDamageFor(pvpTarget, 4999f, true));
+        assertEquals(9999f, SwordRainManager.finisherDamageFor(weakMob, 9999f, false));
+    }
+
     @Test void silentGateEntityCraterRespectsTerrainDamageAndFullRadius() {
         var cfg = GodWandConfig.SERVER;
         boolean prevTerrain = cfg.terrainDamage, prevGate = cfg.gateTerrainDamage;

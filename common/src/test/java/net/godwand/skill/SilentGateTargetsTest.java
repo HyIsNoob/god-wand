@@ -32,6 +32,13 @@ class SilentGateTargetsTest {
         assertFalse(SilentGateTargets.eligible(live(Player.class), caster, "hostile"));
         var spectator = live(Monster.class); when(spectator.isSpectator()).thenReturn(true);
         assertFalse(SilentGateTargets.eligible(spectator, caster, "hostile"));
+        var moddedBoss = live(net.minecraft.world.entity.Mob.class);
+        assertTrue(SilentGateTargets.eligible(moddedBoss, caster, "hostile"),
+                "modded bosses extending Mob/PathfinderMob instead of Enemy must be eligible");
+        var bossDragon = live(net.minecraft.world.entity.animal.Animal.class);
+        when(bossDragon.getMaxHealth()).thenReturn(400f);
+        assertTrue(SilentGateTargets.eligible(bossDragon, caster, "hostile"),
+                "untamed boss beasts (>=50 HP) must be eligible even if extending Animal");
     }
 
     @Test void allModeSparesCasterOwnPetsDeadAndSpectators() {

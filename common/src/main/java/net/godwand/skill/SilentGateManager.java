@@ -228,7 +228,7 @@ public final class SilentGateManager {
         if (barrageAge < 0) return;
         if (barrageAge % 10 == 0) {
             var box = new AABB(task.anchor, task.anchor).inflate(cfg.gateTargetRadius);
-            task.candidates = task.world.getEntitiesOfClass(LivingEntity.class, box,
+            task.candidates = SpellDamage.collectLivingTargets(task.world, box,
                     e -> SilentGateTargets.eligible(e, task.caster, cfg.gateTargetMode));
         }
         boolean fresh = false;
@@ -319,6 +319,8 @@ public final class SilentGateManager {
     private static void strike(Task task, LivingEntity target, float damage) {
         if (!target.isAlive()) return;
         SpellDamage.hurt(target, task.world.damageSources().indirectMagic(task.caster, task.caster), damage);
+        SpellDamage.hurtExtras(task.world, target.getBoundingBox().inflate(1.5),
+                task.world.damageSources().indirectMagic(task.caster, task.caster), e -> damage);
         Vec3 ground = groundBelow(task.world, task.caster, target.position().add(0, 1, 0));
         if (ground != null && ground.y < target.getY() - 8) ground = null;
         if (ground != null) crater(task, ground);
