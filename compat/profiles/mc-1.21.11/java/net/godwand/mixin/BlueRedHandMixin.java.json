@@ -6,6 +6,10 @@
       "after": "import net.minecraft.client.renderer.SubmitNodeCollector;"
     },
     {
+      "before": "    @Shadow\n    private void renderPlayerArm(PoseStack pose, MultiBufferSource buffer, int light, float equipped, float swing, HumanoidArm arm) {}",
+      "after": "    @Shadow\n    private void renderPlayerArm(PoseStack pose, SubmitNodeCollector buffer, int light, float equipped, float swing, HumanoidArm arm) {}"
+    },
+    {
       "before": "                                      float equipped, PoseStack pose, MultiBufferSource buffer, int light, CallbackInfo ci) {",
       "after": "                                      float equipped, PoseStack pose, SubmitNodeCollector buffer, int light, CallbackInfo ci) {"
     }

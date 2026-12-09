@@ -375,6 +375,31 @@ class GodWandModelTest {
         assertTrue(idleGlow.vertices.isEmpty());
     }
 
+    @Test void alastorWandRendersSolidAndEmissivePassesCleanlyAndHasNoAutoDefaultSkill() {
+        assertEquals(net.godwand.config.WandSkin.ALASTOR_WAND, net.godwand.config.WandSkin.fromId("alastor_wand"));
+        var clientCfg = new net.godwand.config.GodWandConfig.Client();
+        for (int mode = 0; mode < net.godwand.config.GodWandConfig.SKILL_IDS.length; mode++) {
+            assertNotEquals(net.godwand.config.WandSkin.ALASTOR_WAND, clientCfg.getActiveSkin(mode));
+        }
+
+        var alastor = new net.godwand.client.model.AlastorWandModel(
+                net.godwand.client.model.AlastorWandModel.getTexturedModelData().bakeRoot());
+        Mesh solid = new Mesh(), glow = new Mesh();
+        Mesh[] active = {null};
+        solid.validate = () -> assertSame(solid, active[0]);
+        glow.validate = () -> assertSame(glow, active[0]);
+
+        alastor.setupProceduralAnimations(40f, 1.0f, 0);
+        alastor.renderWand(new PoseStack(), () -> { active[0] = solid; return solid; }, () -> { active[0] = glow; return glow; }, 0, 0, -1);
+        assertFalse(solid.vertices.isEmpty());
+        assertFalse(glow.vertices.isEmpty());
+
+        Mesh idleGlow = new Mesh();
+        alastor.setupProceduralAnimations(0f, 0.0f, 0);
+        alastor.renderWand(new PoseStack(), Mesh::new, () -> idleGlow, 0, 0, -1);
+        assertTrue(idleGlow.vertices.isEmpty());
+    }
+
     private static class Mesh implements VertexConsumer {
         final List<float[]> vertices = new ArrayList<>();
         float[] current;

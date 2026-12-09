@@ -1,10 +1,42 @@
 # Changelog
 
+## [1.8.5]
+
+### Improved
+
+- **Meteor Dive & Block Wings Landing:** Significantly increased **Meteor Dive** impact damage across all tiers and removed the surrounding ground-block lifting wave on Meteor Dive and Hero Landing so players no longer noclip or get trapped on touchdown.
+- **Hollow Nuke & Block Dominion Guides:** Rewrote and highlighted the bottom-left **Hollow Nuke** guide (with a bright **BLUE READY!** cue) and simplified **Block Dominion**'s ground controls guide.
+- **Modded Boss & Entity Compatibility:** Expanded **Silent Gate**, **Sword Rain**, and AoE skills to reliably target and damage third-party modded mobs, bosses, and multipart entities (including wide hitboxes and brief boss i-frames).
+- **Supernova Carving & PvP Fair Play:** Sped up budgeted crater excavation while keeping TPS smooth, and made **Sword Rain** rain continuously onto PvP opponents so **Block Dominion** shields visibly deflect blades in epic clashes.
+
+### Fixed
+
+- **Block Dominion HUD Bleed:** Fixed Block Dominion's bottom-left controls guide staying on screen after switching to another skill.
+- **Sword Rain Water Holes:** Fixed **Sword Rain** craters leaving dry air holes inside water; water is now preserved and flows naturally into carved craters.
+- **Hollow Purple Respawn Desync:** Fixed the **Hollow Purple** sphere remaining stuck in front of a killed player's camera after dying mid-charge.
+- **Supernova Creative & Totem Bypass:** Fixed **Supernova**'s black hole and detonation bypassing Creative Mode and Totems of Undying.
+
+## [1.8.4]
+
+### New & Improved
+
+- **Alastor Wand Skin:** Added the new **Alastor Wand** model in the **K** settings menu.
+- **Revamped In-Game Config Menu:** Expanded **K** into 4 tabs (**Client**, **Server**, **Terrain**, **Skills**) with Mod Menu / Forge / NeoForge / Create integration, live sync, and addon settings support.
+- **Hollow Purple Overhaul:** Added partial-charge firing, ready cues, stronger beam & dark-vortex VFX, auto third-person support, and a two-handed clasped animation.
+- **Block Wings Options & Meteor Dive:** Added **Wings Auto-Defense** and **Cutscene Wings** toggles in **K**, crater rim block scatter on **Meteor Dive**, and slightly faster steep-dive speed.
+
+### Fixed
+
+- **Block Wings & Cutscenes:** Fixed black screens from camera-blocking blocks, underwater boost flipping, and early cutscene escape locking Block Wings or leaving old poses active.
+- **Meteor Dive:** Fixed dive tier and plunge animation lingering after releasing keys or slowing down.
+- **Hollow Purple:** Fixed depth rendering over players/terrain, `0s` cooldown and recast visuals, first-person body overlap with YSM/First-Person Model, and third-person arm rotation with Shoulder Surfing.
+- **Singularity:** Fixed visual-only blocks rendering pitch-black or clipping when terrain damage is off.
+
 ## [1.8.3]
 
 ### New & Improved
 
-- **Companion Sword Rain & Silent Gate Parity:** Companions using God Wand (such as Touhou Little Maid when terrain damage is enabled in addon settings) now unleash full player-scale **Sword Rain** destruction — rain craters, the main **開天** crater + 160-block fissure + ground scorching, and both flank blades with damage and craters — using the server's time-budgeted carving queue.
+- **Companion Sword Rain & Silent Gate Parity:** Companions using God Wand (such as [God Wand: Touhou Little Maid Compat](https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat) when terrain damage is enabled in addon settings) now unleash full player-scale **Sword Rain** destruction — rain craters, the main **開天** crater + 160-block fissure + ground scorching, and both flank blades with damage and craters — using the server's time-budgeted carving queue.
 - **Full Silent Gate Companion Barrages:** Companion casts of **Silent Gate** now match the configured barrage duration and full crater radius via the budgeted crater queue.
 
 ### Fixed

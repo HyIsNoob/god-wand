@@ -77,4 +77,22 @@ class BlueRedRulesTest {
         assertEquals(RedMeetsBlue.PURPLE, meet(BlueState.READY));
         assertEquals(RedMeetsBlue.PURPLE, meet(BlueState.ANCHORED));
     }
+
+    @Test void hollowPurpleShotScalingCurves() {
+        assertEquals(0, shotPower(0), 1e-9);
+        assertEquals(0, shotPower(SHOT_MERGE - 1), 1e-9);
+        assertEquals(0.4, shotPower(SHOT_MERGE), 1e-9);
+        double mid = shotPower((SHOT_MERGE + SHOT_FORM) / 2);
+        assertTrue(mid > 0.65 && mid < 0.75, "mid hold power: " + mid);
+        assertEquals(1.0, shotPower(SHOT_FORM), 1e-9);
+        assertEquals(1.0, shotPower(SHOT_FORM + 40), 1e-9);
+
+        assertTrue(shotRadius(0.4) < shotRadius(1.0));
+        assertEquals(SHOT_RADIUS, shotRadius(1.0), 1e-9);
+        assertTrue(shotRange(0.4) < shotRange(1.0));
+        assertEquals(SHOT_RANGE, shotRange(1.0), 1e-9);
+        assertTrue(shotCarveRadius(0.4) <= shotCarveRadius(1.0));
+        assertEquals(SHOT_CARVE, shotCarveRadius(1.0));
+        assertTrue(shotDamageScale(0.4) < shotDamageScale(1.0));
+    }
 }

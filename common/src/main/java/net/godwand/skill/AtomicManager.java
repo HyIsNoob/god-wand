@@ -140,9 +140,9 @@ public final class AtomicManager {
                 float radius=AtomicSequence.shockRadius(age);
                 var area=new AABB(task.center.x-radius,task.center.y-14,task.center.z-radius,
                         task.center.x+radius,task.center.y+AtomicSequence.BEAM_HEIGHT,task.center.z+radius);
-                for(LivingEntity entity:world.getEntitiesOfClass(LivingEntity.class,area,
+                for(LivingEntity entity:SpellDamage.collectLivingTargets(world,area,
                         e -> AtomicSequence.beamRadius(age)>0 && !SpellDamage.isCaster(e,task.caster) && e.isAlive() && !(e instanceof Player p && (p.isCreative()||p.isSpectator())))) {
-                    double distance=Math.hypot(entity.getX()-task.center.x,entity.getZ()-task.center.z);
+                    double distance=SpellDamage.horizontalDistanceToBox(entity,task.center.x,task.center.z);
                     float hit=damage(distance);
                     if(distance>AtomicSequence.beamRadius(age) || hit<=0 || task.struck.contains(entity.getUUID()))continue;
                     if(!SpellDamage.hurt(entity,world.damageSources().indirectMagic(task.caster,task.caster),hit))continue;
@@ -169,9 +169,10 @@ public final class AtomicManager {
                             break;
                         }
                     }
-                    for(LivingEntity entity:world.getEntitiesOfClass(Mob.class,groundFront,LivingEntity::isAlive)) {
+                    for(LivingEntity entity:SpellDamage.collectLivingTargets(world,groundFront,
+                            e -> !SpellDamage.isCaster(e,task.caster) && e.isAlive() && !(e instanceof Player p && (p.isCreative()||p.isSpectator())))) {
                         if(age-task.pressureHits.getOrDefault(entity.getUUID(),-100L)<10)continue;
-                        double distance=Math.hypot(entity.getX()-task.center.x,entity.getZ()-task.center.z);
+                        double distance=SpellDamage.horizontalDistanceToBox(entity,task.center.x,task.center.z);
                         for(int wave=0;wave<4;wave++)if(AtomicSequence.pressureCrosses(age,wave,distance)) {
                             task.pressureHits.put(entity.getUUID(),age);
                             if(SpellDamage.hurt(entity,world.damageSources().indirectMagic(task.caster,task.caster),GodWandConfig.SERVER.atomicShockwaveDamage * GodWandConfig.SERVER.damageMultiplier)) {

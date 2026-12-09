@@ -1,0 +1,9 @@
+{
+  "reason": "Minecraft 1.21.11 singleplayer owner and command permission API",
+  "changes": [
+    {
+      "before": "        if (server != null && server.isSingleplayerOwner(player.getGameProfile())) return true;\n        return player.hasPermissions(4);\n",
+      "after": "        if (server != null && server.isSingleplayerOwner(player.nameAndId())) return true;\n        return net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.Commands.LEVEL_OWNERS)\n                .test(player.createCommandSourceStack());\n"
+    }
+  ]
+}

@@ -117,7 +117,7 @@ public final class GodWandClientApi {
      * so shoulders/arms do not clip into a God Wand cutscene or shoulder-blended camera.
      */
     public static boolean shouldHideFirstPersonBody() {
-        return isCutsceneActive();
+        return isCutsceneActive() || net.godwand.client.BlueRedHand.isLocalFirstPersonClaspActive();
     }
 
     /** True when God Wand is hiding the local first-person held hand/item. */
@@ -182,6 +182,13 @@ public final class GodWandClientApi {
         Minecraft mc = Minecraft.getInstance();
         boolean isLocal = mc != null && mc.player != null && mc.player.getId() == id;
 
+        // 0. Active Block Dominion flight / volley takes over once the player has regained control after a cutscene
+        if (net.godwand.client.BlockDominionPose.shouldOverrideCutscenePose(id)) {
+            CastPose pose = BlockDominionRenderer.isEntityVolleyCharging(id)
+                    ? CastPose.BLOCK_DOMINION_VOLLEY : CastPose.BLOCK_DOMINION_FLYING;
+            return new EntityCastState(GodWandSkill.BLOCK_DOMINION, pose, 1, 0f, true, false);
+        }
+
         // 1. Channeled / staged cinematic skills (highest priority)
         AtomicRenderer.Frame atomic = AtomicRenderer.frameFor(id, partialTick);
         if (atomic != null) {
@@ -212,7 +219,8 @@ public final class GodWandClientApi {
 
         // 2. Blue / Red / Hollow Purple state
         if (BlueRedRenderer.isChargingShot(id)) {
-            return new EntityCastState(GodWandSkill.PURPLE, CastPose.PURPLE_SHOT, 2, 0f, true, isLocal && PurpleCinematic.active());
+            return new EntityCastState(GodWandSkill.PURPLE, CastPose.PURPLE_SHOT, 2,
+                    (float) Math.max(0.0, BlueRedRenderer.shotChargeAge(id, partialTick)), true, isLocal && PurpleCinematic.active());
         }
         if (BlueRedRenderer.isChargingRed(id)) {
             return new EntityCastState(GodWandSkill.PURPLE, CastPose.RED_CHARGE, 1, 0f, true, isLocal && PurpleCinematic.active());

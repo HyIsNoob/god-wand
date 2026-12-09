@@ -98,6 +98,7 @@ public final class PlayerSkillPersistence {
     /** Restores saved Spatial Path & Block Dominion state when a player rejoins the world. */
     public static void restoreOnJoin(ServerPlayer player) {
         if (player == null) return;
+        net.godwand.config.GodWandConfigSync.sendToPlayer(player);
         SAVED_DURING_STOP.remove(player.getUUID());
         MinecraftServer server = player.level().getServer();
         if (server == null) return;

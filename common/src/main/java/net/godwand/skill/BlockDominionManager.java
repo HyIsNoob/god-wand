@@ -121,6 +121,7 @@ public final class BlockDominionManager {
         long lastSurgeTick = -1000;
         long lastCageTick = -1000;
         long lastPillarTick = -1000;
+        long lastParryFxTick = -100;
         long safeFallUntil = -1;
         Vec3 flightVel = Vec3.ZERO;
         ActivePillar activePillar;
@@ -202,6 +203,7 @@ public final class BlockDominionManager {
     }
 
     private static final Map<UUID, PlayerState> STATES = new ConcurrentHashMap<>();
+    private static final Map<UUID, Boolean> AUTO_DEFENSE_PREF = new ConcurrentHashMap<>();
     private static final Map<Projectile, Boolean> DEFLECTED_PROJECTILES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     private static final ThreadLocal<UUID> SELF_DAMAGE_CASTER = new ThreadLocal<>();
     private static final ThreadLocal<UUID> SHIELD_BREAK_BYPASS = new ThreadLocal<>();
@@ -251,6 +253,33 @@ public final class BlockDominionManager {
 
     public static boolean isActive(Player player) {
         return getMode(player) != BlockDominionRules.Mode.OFF;
+    }
+
+    /** True when Block Dominion Auto-Defense is enabled in player preferences (used while Block Wings flight is active). */
+    public static boolean isAutoDefenseEnabled(Player player) {
+        if (player == null) return true;
+        return AUTO_DEFENSE_PREF.getOrDefault(player.getUUID(), Boolean.TRUE);
+    }
+
+    /** True when auto-defense should actively defend {@code player}: always on foot, or while flying if enabled. */
+    static boolean isAutoDefenseActive(Player player, PlayerState st) {
+        return BlockDominionRules.isAutoDefenseActive(st != null && st.wingFlying, isAutoDefenseEnabled(player));
+    }
+
+    /** Updates the player's Block Dominion Auto-Defense preference and immediately syncs formation state. */
+    public static void setAutoDefense(ServerPlayer player, boolean enabled) {
+        if (player == null) return;
+        AUTO_DEFENSE_PREF.put(player.getUUID(), enabled);
+        PlayerState st = STATES.get(player.getUUID());
+        if (st != null && st.mode != BlockDominionRules.Mode.OFF) {
+            if (!enabled && st.wingFlying && st.formation.isShield()) {
+                st.formation = st.wingBoosting
+                        ? BlockDominionBrain.FormationKind.WINGS_BOOST
+                        : BlockDominionBrain.FormationKind.WINGS_HOVER;
+                st.threatSecondary = Vec3.ZERO;
+            }
+            sync(player, st, BlockDominionRules.EVENT_SYNC, player.getX(), player.getY() + 1.2, player.getZ(), 0);
+        }
     }
 
     public static int reserveCount(Player player) {
@@ -303,11 +332,14 @@ public final class BlockDominionManager {
 
     private static volatile int clientPerchedPillarEntityId = -1;
     private static volatile int clientElytraSuppressedEntityId = -1;
+    private static volatile int clientWingFlyingEntityId = -1;
 
     public static void setClientPerchedOnPillar(int entityId) { clientPerchedPillarEntityId = entityId; }
     public static boolean isClientPerchedOnPillar(int entityId) { return entityId >= 0 && clientPerchedPillarEntityId == entityId; }
     public static void setClientElytraSuppressed(int entityId) { clientElytraSuppressedEntityId = entityId; }
     public static boolean isClientElytraSuppressed(int entityId) { return entityId >= 0 && clientElytraSuppressedEntityId == entityId; }
+    public static void setClientWingFlying(int entityId) { clientWingFlyingEntityId = entityId; }
+    public static boolean isClientWingFlying(int entityId) { return entityId >= 0 && clientWingFlyingEntityId == entityId; }
 
     public static boolean isSovereignPerchActive(Player player) {
         if (player == null) return false;
@@ -397,6 +429,7 @@ public final class BlockDominionManager {
             }
             player.setNoGravity(true);
             if (player.isFallFlying()) player.stopFallFlying();
+            if (player.isSwimming()) player.setSwimming(false);
             player.fallDistance = 0.0f;
             player.setDeltaMovement(st.flightVel);
             player.hurtMarked = true;
@@ -442,24 +475,22 @@ public final class BlockDominionManager {
         // Consume orbiting blocks scaled by Meteor Tier (Tier I ~25%, Tier II ~55%, Tier III CATACLYSM = 100% ALL blocks!)
         int reserveBefore = st.reserve.size();
         int blockCost = BlockDominionRules.meteorBlockCost(t, reserveBefore);
+        boolean wasConjured = st.conjuredReserve;
         BlockState primaryMat = st.reserve.isEmpty() ? Blocks.DEEPSLATE.defaultBlockState() : st.reserve.get(st.reserve.size() - 1);
+        List<BlockState> spentBlocks = new ArrayList<>(blockCost);
         for (int c = 0; c < blockCost && !st.reserve.isEmpty(); c++) {
-            st.reserve.remove(st.reserve.size() - 1);
+            spentBlocks.add(st.reserve.remove(st.reserve.size() - 1));
         }
+        if (st.reserve.isEmpty()) st.conjuredReserve = false;
 
-        double blockFrac = Mth.clamp(reserveBefore / (double) BlockDominionRules.DEFAULT_CAPACITY, 0.25, 1.15);
         double radius = switch (t) {
             case 3 -> Mth.lerp(charge, 16.5, BlockDominionRules.METEOR_STRIKE_MAX_RADIUS);
             case 2 -> Mth.lerp(charge, 11.2, 13.8);
             default -> Mth.lerp(charge, BlockDominionRules.METEOR_STRIKE_MIN_RADIUS, 8.2);
         };
         var cfg = GodWandConfig.SERVER;
-        float rawDmg = switch (t) {
-            case 3 -> (float) (Mth.lerp(charge, 95.0f, 138.0f) * (0.75 + 0.25 * blockFrac));
-            case 2 -> (float) (Mth.lerp(charge, 42.0f, 58.0f) * (0.80 + 0.20 * blockFrac));
-            default -> (float) (Mth.lerp(charge, 18.0f, 26.0f) * (0.85 + 0.15 * blockFrac));
-        };
-        float baseDmg = rawDmg * (cfg.blockDominionDamage / 45.0f) * cfg.damageMultiplier;
+        float baseDmg = BlockDominionRules.meteorStrikeBaseDamage(
+                t, charge, reserveBefore, cfg.blockDominionDamage, cfg.damageMultiplier);
         int igniteSecs = t == 3 ? 6 : (t == 2 ? 4 : 3);
 
         UUID previousSelf = SELF_DAMAGE_CASTER.get();
@@ -468,13 +499,13 @@ public final class BlockDominionManager {
             AABB aoe = new AABB(impactPos, impactPos).inflate(radius, 4.5 + t * 1.5, radius);
             SpellDamage.hurtExtras(world, aoe, world.damageSources().fallingBlock(player),
                     e -> {
-                        double d = e.position().distanceTo(impactPos);
+                        double d = SpellDamage.distanceToBox(e, impactPos);
                         return d <= radius ? 2.0 * Math.max(baseDmg * 0.35, (1.0 - d / radius) * baseDmg) : 0.0;
                     });
-            for (LivingEntity entity : world.getEntitiesOfClass(LivingEntity.class, aoe,
-                    e -> e.isAlive() && !SpellDamage.isCaster(e, player))) {
-                double dist = entity.position().distanceTo(impactPos);
-                if (dist <= radius && SpellDamage.affects(entity, player)) {
+            for (LivingEntity entity : SpellDamage.collectLivingTargets(world, aoe,
+                    e -> e.isAlive() && !SpellDamage.isCaster(e, player) && SpellDamage.affects(e, player))) {
+                double dist = SpellDamage.distanceToBox(entity, impactPos);
+                if (dist <= radius) {
                     double falloff = Math.max(t == 3 ? 0.45 : 0.35, 1.0 - dist / radius);
                     float dmg = (float) (baseDmg * falloff) * (entity instanceof Mob ? 1.5f : 1.0f);
                     SpellDamage.hurt(entity, world.damageSources().fallingBlock(player), dmg);
@@ -492,12 +523,22 @@ public final class BlockDominionManager {
             else SELF_DAMAGE_CASTER.set(previousSelf);
         }
 
-        // Tier-scaled volcanic crater + real-terrain rim aftershock (strictly gated by terrain-damage config!)
+        // Tier-scaled volcanic crater + rim block scatter (no seismic ground-heave blocks so landing never traps/noclips)
         double craterR = t == 3 ? (8.4 + charge * 1.0) : (t == 2 ? (4.8 + charge * 0.8) : 2.9);
         if (canModifyTerrain()) {
             carveVolcanicCrater(world, impactPos, craterR, t, player);
-            double rimStart = Math.max(2.0, craterR - 0.3);
-            startSeismicWave(st, world, impactPos, rimStart, rimStart + 5.2 + t * 1.4, 0.95, 1.15 + t * 0.28, 220 + t * 40);
+            if (!wasConjured && !spentBlocks.isEmpty()) {
+                scatterMeteorWingBlocks(world, impactPos, craterR, t, spentBlocks);
+            }
+        } else if (!spentBlocks.isEmpty()) {
+            int bursts = Math.min(spentBlocks.size(), t >= 3 ? 16 : (t == 2 ? 10 : 5));
+            for (int b = 0; b < bursts; b++) {
+                double ang = (Math.PI * 2.0 * b) / bursts;
+                double dist = craterR + 1.2 + (b % 3) * 0.9;
+                world.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, spentBlocks.get(b)),
+                        impactPos.x + Math.cos(ang) * dist, impactPos.y + 0.5, impactPos.z + Math.sin(ang) * dist,
+                        6, 0.25, 0.2, 0.25, 0.14);
+            }
         }
 
         BlockState groundState = world.getBlockState(player.blockPosition().below());
@@ -589,6 +630,85 @@ public final class BlockDominionManager {
             }
         }
         if (removedDisplacement) DisplacementPersistentState.getServerState(world).setDirty();
+    }
+
+    /**
+     * Scatters a subset of spent wing/reserve blocks onto exposed solid ground around the Meteor Dive crater rim.
+     * Strictly gated by {@link #canModifyTerrain()}, protects BlockEntities and {@link Blocks#DRAGON_EGG},
+     * and never force-loads unloaded chunks.
+     */
+    static int scatterMeteorWingBlocks(ServerLevel world, Vec3 impactPos, double craterR, int tier, List<BlockState> spentBlocks) {
+        if (!canModifyTerrain() || world == null || impactPos == null || spentBlocks == null || spentBlocks.isEmpty()) {
+            return 0;
+        }
+        int targetCount = BlockDominionRules.meteorScatterCount(tier, spentBlocks.size());
+        if (targetCount <= 0) return 0;
+
+        Random rng = new Random(world.getGameTime() * 31L + BlockPos.containing(impactPos).asLong());
+        double minRim = Math.max(1.5, craterR - 0.5);
+        double maxRim = craterR + 3.6 + tier * 1.0;
+        double baseAngle = rng.nextDouble() * Math.PI * 2.0;
+        int attempts = targetCount * 3;
+        int placed = 0;
+        int blockCursor = 0;
+        List<BlockPos> placedPositions = new ArrayList<>(targetCount);
+
+        for (int a = 0; a < attempts && placed < targetCount && blockCursor < spentBlocks.size(); a++) {
+            double angle = baseAngle + (Math.PI * 2.0 * a) / attempts + (rng.nextDouble() - 0.5) * 0.35;
+            double dist = Mth.lerp(rng.nextDouble(), minRim, maxRim);
+            int tx = Mth.floor(impactPos.x + Math.cos(angle) * dist);
+            int tz = Mth.floor(impactPos.z + Math.sin(angle) * dist);
+            if (!world.getChunkSource().hasChunk(tx >> 4, tz >> 4)) continue;
+
+            int groundY = findLocalSurfaceY(world, tx, tz, Mth.floor(impactPos.y), 6, 9);
+            if (groundY == Integer.MIN_VALUE) continue;
+
+            BlockPos placePos = new BlockPos(tx, groundY + 1, tz);
+            if (!world.isInWorldBounds(placePos) || !world.hasChunkAt(placePos)) continue;
+            if (SpatialDisplacementManager.isPositionDisplaced(world.dimension(), placePos)
+                    || SpatialDisplacementManager.isPositionDisplaced(world.dimension(), placePos.below())) {
+                continue;
+            }
+            boolean tooClose = false;
+            for (BlockPos prev : placedPositions) {
+                if (prev.distSqr(placePos) < 2.25) {
+                    tooClose = true;
+                    break;
+                }
+            }
+            if (tooClose) continue;
+
+            BlockState atPlace = world.getBlockState(placePos);
+            boolean replaceable = atPlace.isAir() || (atPlace.canBeReplaced() && atPlace.getFluidState().isEmpty());
+            if (!replaceable || atPlace.hasBlockEntity() || world.getBlockEntity(placePos) != null || atPlace.is(Blocks.DRAGON_EGG)) {
+                continue;
+            }
+
+            BlockState mat = null;
+            while (blockCursor < spentBlocks.size()) {
+                BlockState candidate = spentBlocks.get(blockCursor++);
+                if (candidate != null && !candidate.isAir() && candidate.getFluidState().isEmpty()
+                        && !candidate.hasBlockEntity() && !candidate.is(Blocks.DRAGON_EGG)) {
+                    mat = candidate;
+                    break;
+                }
+            }
+            if (mat == null) break;
+
+            if (world.setBlock(placePos, mat, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) {
+                placedPositions.add(placePos);
+                placed++;
+                world.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mat),
+                        placePos.getX() + 0.5, placePos.getY() + 0.45, placePos.getZ() + 0.5,
+                        6, 0.28, 0.22, 0.28, 0.10);
+                if (tier >= 2) {
+                    world.sendParticles(ParticleTypes.FLAME,
+                            placePos.getX() + 0.5, placePos.getY() + 0.65, placePos.getZ() + 0.5,
+                            3, 0.20, 0.15, 0.20, 0.03);
+                }
+            }
+        }
+        return placed;
     }
 
     /** Queues a rolling real-terrain aftershock wave that temporarily lifts actual ground & trees into the air. */
@@ -773,15 +893,57 @@ public final class BlockDominionManager {
         return off.getItem() instanceof GodWandItem && GodWandItem.getSkillMode(off) == GodWandItem.MODE_BLOCK_DOMINION;
     }
 
-    private static boolean inCutscene(ServerPlayer player) {
+    static boolean inCutscene(ServerPlayer player) {
+        return AtomicManager.movementLocked(player)
+                || FugaManager.movementLocked(player)
+                || SilentGateManager.movementLocked(player)
+                || SwordRainManager.movementLocked(player)
+                || BlueRedManager.movementLocked(player);
+    }
+
+    static boolean isSkillInvulnerable(ServerPlayer player) {
         return AtomicManager.invulnerable(player)
                 || FugaManager.invulnerable(player)
                 || SilentGateManager.invulnerable(player)
+                || SwordRainManager.invulnerable(player)
                 || BlueRedManager.invulnerable(player);
+    }
+
+    private static void handleReleaseCutscene(ServerPlayer player) {
+        if (!player.isAlive() || player.isSpectator()) return;
+        BlueRedManager.releaseCutscene(player);
+        PlayerState st = STATES.get(player.getUUID());
+        if (st == null) return;
+        boolean newHidden = inCutscene(player);
+        if (st.hiddenInCutscene && !newHidden) {
+            st.hiddenInCutscene = false;
+            if (st.resumeFlightAfterCutscene) {
+                st.resumeFlightAfterCutscene = false;
+                int resumedTicks = st.pausedWingFlightTicks;
+                st.pausedWingFlightTicks = 0;
+                if (st.mode == BlockDominionRules.Mode.MANUAL
+                        && st.reserve.size() >= BlockDominionRules.MIN_FLIGHT_BLOCKS
+                        && !player.onGround()) {
+                    if (setWingFlight(player, true)) {
+                        st.wingFlightTicks = resumedTicks;
+                    }
+                    st.safeFallUntil = Math.max(st.safeFallUntil, st.lastHeartbeatTick + 25);
+                }
+            }
+            sync(player, st, BlockDominionRules.EVENT_SYNC, player.getX(), player.getY() + 1.25, player.getZ(), 0);
+        }
     }
 
     /** Handles client input packets (Shift+LMB cycle mode, LMB pickup, double-tap Space wing flight, 3D flight controls). */
     public static void handleInput(ServerPlayer player, BlockDominionInputPayload payload) {
+        if (player != null && payload.action() == BlockDominionInputPayload.ACTION_SET_AUTO_DEFENSE) {
+            setAutoDefense(player, payload.autoDefenseEnabled());
+            return;
+        }
+        if (player != null && payload.action() == BlockDominionInputPayload.ACTION_RELEASE_CUTSCENE) {
+            handleReleaseCutscene(player);
+            return;
+        }
         if (player == null || !player.isAlive() || player.isSpectator()) return;
         if (GodWandConfig.SERVER.skillDisabled(GodWandItem.MODE_BLOCK_DOMINION)) return;
         ServerLevel world = player.serverLevel();
@@ -1781,7 +1943,7 @@ public final class BlockDominionManager {
                 || (source.is(DamageTypeTags.IS_FALL) && player.hasEffect(MobEffects.SLOW_FALLING))
                 || (source.is(DamageTypeTags.IS_FREEZING) && !player.canFreeze());
         boolean alreadyInvuln = player.isCreative() || player.isSpectator() || player.getAbilities().invulnerable
-                || inCutscene(player) || effectImmune;
+                || isSkillInvulnerable(player) || effectImmune;
         boolean ownDamage = isSelfDamage(player)
                 || (source.getDirectEntity() instanceof DominionBlockProjectileEntity proj && SpellDamage.isCaster(proj.getOwner(), player));
 
@@ -1804,7 +1966,8 @@ public final class BlockDominionManager {
                 bypasses,
                 alreadyInvuln,
                 ownDamage,
-                inPostParry
+                inPostParry,
+                isAutoDefenseActive(player, st)
         );
 
         if (decision == BlockDominionRules.AbsorbResult.NONE) return false;
@@ -1813,6 +1976,26 @@ public final class BlockDominionManager {
             // Shatter spam projectiles during i-frames so Vanilla AbstractArrow never bounces them back onto the player!
             if (source.getDirectEntity() instanceof Projectile incoming && !(incoming instanceof DominionBlockProjectileEntity)) {
                 incoming.discard();
+            }
+            if (inPostParry && st != null && !st.reserve.isEmpty() && now - st.lastParryFxTick >= 3) {
+                st.lastParryFxTick = now;
+                Vec3 center = player.position().add(0, 1.15, 0);
+                Vec3 threatDir = player.getViewVector(1.0f).normalize();
+                if (source.getSourcePosition() != null) {
+                    Vec3 delta = source.getSourcePosition().subtract(center);
+                    if (delta.lengthSqr() > 1e-4) threatDir = delta.normalize();
+                } else if (source.getEntity() != null) {
+                    Vec3 delta = source.getEntity().position().add(0, source.getEntity().getBbHeight() * 0.5, 0).subtract(center);
+                    if (delta.lengthSqr() > 1e-4) threatDir = delta.normalize();
+                }
+                Vec3 parryPoint = center.add(threatDir.scale(1.35));
+                BlockState shieldBlock = st.reserve.get(st.reserve.size() - 1);
+                world.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, shieldBlock),
+                        parryPoint.x, parryPoint.y, parryPoint.z, 10, 0.30, 0.30, 0.30, 0.16);
+                world.sendParticles(ParticleTypes.CRIT, parryPoint.x, parryPoint.y, parryPoint.z, 6, 0.25, 0.25, 0.25, 0.14);
+                world.playSound(null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.55f, 1.25f);
+                sync(player, st, BlockDominionRules.EVENT_PARRY, threatDir.x, threatDir.y, threatDir.z, Block.getId(shieldBlock));
             }
             return true;
         }
@@ -2110,6 +2293,8 @@ public final class BlockDominionManager {
                 st.resumeFlightAfterCutscene = true;
                 st.pausedWingFlightTicks = st.wingFlightTicks;
                 stopWingFlightInternal(player, st, false);
+                st.formation = BlockDominionBrain.FormationKind.WINGS_HOVER;
+                st.sovereignPerchActive = false;
                 st.safeFallUntil = now + 40;
                 mobilityEvent = BlockDominionRules.EVENT_FLIGHT_END;
                 mobilityChanged = true;
@@ -2143,9 +2328,9 @@ public final class BlockDominionManager {
                     player.hurtMarked = true;
                     Vec3 landPos = player.position();
                     AABB shockBox = new AABB(landPos, landPos).inflate(5.8, 2.5, 5.8);
-                    for (LivingEntity nearby : world.getEntitiesOfClass(LivingEntity.class, shockBox,
+                    for (LivingEntity nearby : SpellDamage.collectLivingTargets(world, shockBox,
                             e -> e.isAlive() && !SpellDamage.isCaster(e, player) && SpellDamage.affects(e, player))) {
-                        double d = nearby.position().distanceTo(landPos);
+                        double d = SpellDamage.distanceToBox(nearby, landPos);
                         if (d <= 5.8) {
                             double falloff = Math.max(0.30, 1.0 - d / 5.8);
                             Vec3 out = nearby.position().subtract(landPos);
@@ -2163,10 +2348,6 @@ public final class BlockDominionManager {
                             CinematicFxPayload.EVENT_FOV_PUNCH, landPos.x, landPos.y, landPos.z, 1.09f, 8));
                     world.playSound(null, landPos.x, landPos.y, landPos.z,
                             SoundEvents.DEEPSLATE_BREAK, SoundSource.PLAYERS, 1.15f, 0.65f);
-                    // Real-terrain rolling seismic aftershock wave (strictly gated by terrain-damage config!)
-                    if (canModifyTerrain()) {
-                        startSeismicWave(st, world, landPos, 1.55, 8.2, 0.85, 1.0, 240);
-                    }
                     if (BlockDominionRules.shouldStartLandingCooldown(GodWandConfig.SERVER.blockDominionLandingCooldown, false, true)) {
                         startWingCooldown(player);
                     }
@@ -2188,6 +2369,7 @@ public final class BlockDominionManager {
                 }
                 player.setNoGravity(true);
                 if (player.isFallFlying()) player.stopFallFlying();
+                if (player.isSwimming()) player.setSwimming(false);
                 player.fallDistance = 0.0f;
                 boolean wasBoosting = st.wingBoosting;
                 int prevMeteorTier = st.meteorDiveTier;
@@ -2215,17 +2397,16 @@ public final class BlockDominionManager {
                 // Multi-Tier Meteor Dive Escalation (Tier I -> Tier II Inferno Comet -> Tier III CATACLYSM!)
                 boolean divingNow = !st.volleyCharging
                         && BlockDominionRules.isSteepMeteorDive(player.getViewVector(1.0f), st.flightVel, st.wingGlideMode);
-                if (divingNow) {
+                st.meteorDiveTicks = BlockDominionRules.stepMeteorDiveTicks(st.meteorDiveTicks, divingNow, st.flightVel);
+                if (divingNow && st.meteorDiveTicks > 0) {
                     if (Double.isNaN(st.meteorDiveStartY) || player.getY() > st.meteorDiveStartY) {
                         st.meteorDiveStartY = player.getY();
                     }
-                    st.meteorDiveTicks = Math.min(120, st.meteorDiveTicks + 1);
-                } else {
-                    st.meteorDiveTicks = Math.max(0, st.meteorDiveTicks - 2);
-                    if (st.meteorDiveTicks == 0) st.meteorDiveStartY = Double.NaN;
+                } else if (st.meteorDiveTicks == 0) {
+                    st.meteorDiveStartY = Double.NaN;
                 }
                 double dropBlocks = Double.isNaN(st.meteorDiveStartY) ? 0.0 : Math.max(0.0, st.meteorDiveStartY - player.getY());
-                int nextTier = BlockDominionRules.meteorDiveTier(st.meteorDiveTicks, dropBlocks, blockCount);
+                int nextTier = BlockDominionRules.meteorDiveTier(st.meteorDiveTicks, dropBlocks, blockCount, -st.flightVel.y);
                 st.meteorDiveTier = nextTier;
                 st.meteorDiveActive = nextTier >= 1;
                 if (nextTier != prevMeteorTier) {
@@ -2392,8 +2573,10 @@ public final class BlockDominionManager {
             ((net.godwand.mixin.ServerGamePacketListenerAccessor) player.connection).godwand$setAboveGroundTickCount(0);
         }
 
+        boolean autoDefense = isAutoDefenseActive(player, st);
+
         // Kinetic Deflect: when a shield formation is raised, proactively catch & reflect (or shatter) incoming hostile projectiles!
-        if (st.mode == BlockDominionRules.Mode.MANUAL && st.formation.isShield()
+        if (autoDefense && st.mode == BlockDominionRules.Mode.MANUAL && st.formation.isShield()
                 && !st.hiddenInCutscene && !st.reserve.isEmpty()) {
             if (tryProactiveKineticDeflect(world, player, st, now)) {
                 stateChanged = true;
@@ -2404,7 +2587,7 @@ public final class BlockDominionManager {
         boolean brainChanged = false;
         if (st.mode == BlockDominionRules.Mode.MANUAL && !st.hiddenInCutscene
                 && ((now + player.getId()) % 2 == 0 || stateChanged || mobilityChanged)) {
-            List<BlockDominionBrain.ThreatSample> threats = st.reserve.isEmpty() || st.volleyCharging
+            List<BlockDominionBrain.ThreatSample> threats = (!autoDefense || st.reserve.isEmpty() || st.volleyCharging)
                     ? List.of() : scanThreats(world, player);
             BlockDominionBrain.BrainPlan plan = BlockDominionBrain.plan(
                     threats, st.reserve.size(), st.stowed, st.volleyCharging,
@@ -2758,6 +2941,7 @@ public final class BlockDominionManager {
     /** Clears runtime Block Dominion state on disconnect WITHOUT dropping saved reserve blocks onto the ground. */
     public static void onDisconnectPreservingState(ServerPlayer player) {
         if (player == null) return;
+        AUTO_DEFENSE_PREF.remove(player.getUUID());
         PlayerState st = STATES.remove(player.getUUID());
         if (st == null) return;
         cancelVolleyInternal(player, st, false);
@@ -2824,6 +3008,7 @@ public final class BlockDominionManager {
 
     public static void clearAll() {
         STATES.clear();
+        AUTO_DEFENSE_PREF.clear();
         DEFLECTED_PROJECTILES.clear();
         SELF_DAMAGE_CASTER.remove();
         SHIELD_BREAK_BYPASS.remove();
@@ -3015,7 +3200,8 @@ public final class BlockDominionManager {
                 | (st.sovereignPerchActive ? BlockDominionRules.FLAG_PERCH : 0)
                 | (st.meteorDiveActive ? BlockDominionRules.FLAG_METEOR_DIVE : 0)
                 | (st.meteorDiveTier >= 2 ? BlockDominionRules.FLAG_METEOR_TIER2 : 0)
-                | (st.meteorDiveTier >= 3 ? BlockDominionRules.FLAG_METEOR_TIER3 : 0);
+                | (st.meteorDiveTier >= 3 ? BlockDominionRules.FLAG_METEOR_TIER3 : 0)
+                | (!isAutoDefenseEnabled(player) ? BlockDominionRules.FLAG_AUTO_DEFENSE_OFF : 0);
         int[] ids = new int[st.reserve.size()];
         for (int i = 0; i < ids.length; i++) ids[i] = Block.getId(st.reserve.get(i));
         BlockDominionBrain.FormationKind form = st.volleyCharging && !st.stowed

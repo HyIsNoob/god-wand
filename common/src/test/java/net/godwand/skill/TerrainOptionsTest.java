@@ -7,6 +7,12 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TerrainOptionsTest {
+    @org.junit.jupiter.api.BeforeAll
+    static void bootstrap() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
+
     @Test void liftingAndDestructionAreIndependentAndCapturedForEachCast() throws Exception {
         var previous=GodWandConfig.SERVER;
         try {
@@ -132,6 +138,24 @@ class TerrainOptionsTest {
                 String recipe = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
                 assertTrue(recipe.contains("minecraft:dragon_egg"), "God Wand crafting recipe must include Dragon Egg");
             }
+        } finally {
+            GodWandConfig.SERVER = previous;
+        }
+    }
+
+    @Test void meteorWingScatterRespectsTerrainGuardsWithoutTouchingBlocks() {
+        var previous = GodWandConfig.SERVER;
+        try {
+            GodWandConfig.SERVER = new GodWandConfig.Server();
+            var spent = java.util.List.of(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+
+            GodWandConfig.SERVER.terrainDamage = false;
+            GodWandConfig.SERVER.blockDominionTerrainDamage = true;
+            assertEquals(0, BlockDominionManager.scatterMeteorWingBlocks(null, Vec3.ZERO, 4.0, 2, spent));
+
+            GodWandConfig.SERVER.terrainDamage = true;
+            GodWandConfig.SERVER.blockDominionTerrainDamage = false;
+            assertEquals(0, BlockDominionManager.scatterMeteorWingBlocks(null, Vec3.ZERO, 4.0, 3, spent));
         } finally {
             GodWandConfig.SERVER = previous;
         }

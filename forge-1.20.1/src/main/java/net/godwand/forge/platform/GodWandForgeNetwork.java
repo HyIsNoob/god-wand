@@ -204,6 +204,21 @@ public final class GodWandForgeNetwork {
                     if(player!=null)ctx.get().enqueueWork(() -> net.godwand.skill.SwordRainManager.cancelFromClient(player,payload.startedAt()));
                     ctx.get().setPacketHandled(true);
                 }).add();
+        CHANNEL.messageBuilder(net.godwand.network.ServerConfigSyncPayload.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(net.godwand.network.ServerConfigSyncPayload::write)
+                .decoder(net.godwand.network.ServerConfigSyncPayload::read)
+                .consumerMainThread((payload, ctx) -> {
+                    handleServerConfigSync(payload);
+                    ctx.get().setPacketHandled(true);
+                }).add();
+        CHANNEL.messageBuilder(net.godwand.network.ServerConfigUpdatePayload.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(net.godwand.network.ServerConfigUpdatePayload::write)
+                .decoder(net.godwand.network.ServerConfigUpdatePayload::read)
+                .consumerMainThread((payload, ctx) -> {
+                    var player = ctx.get().getSender();
+                    if (player != null) ctx.get().enqueueWork(() -> net.godwand.config.GodWandConfigSync.handleClientUpdate(player, payload));
+                    ctx.get().setPacketHandled(true);
+                }).add();
     }
 
     public static void sendToPlayer(ServerPlayer player, GodWandPacket packet) {
@@ -228,6 +243,8 @@ public final class GodWandForgeNetwork {
     private static void handleBlueRed(net.godwand.network.BlueRedPayload payload) { net.godwand.client.BlueRedRenderer.receive(payload); }
     @OnlyIn(Dist.CLIENT)
     private static void handleBlockDominion(net.godwand.network.BlockDominionStatePayload payload) { net.godwand.client.BlockDominionRenderer.receive(payload); }
+    @OnlyIn(Dist.CLIENT)
+    private static void handleServerConfigSync(net.godwand.network.ServerConfigSyncPayload payload) { net.godwand.client.ClientServerConfig.receive(payload); }
     private static void handleSkillCooldown(net.godwand.network.SkillCooldownPayload payload) {net.godwand.client.SkillCooldownClient.receive(payload);}
 
     @OnlyIn(Dist.CLIENT)

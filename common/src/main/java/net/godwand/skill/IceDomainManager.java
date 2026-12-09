@@ -325,7 +325,7 @@ public final class IceDomainManager {
             List<Integer> newlyFrozen = new ArrayList<>();
             AABB box = new AABB(sl.origin, sl.origin).inflate(to + 2, 0, to + 2)
                     .expandTowards(0, IceDomainSequence.SLASH_ABOVE, 0).expandTowards(0, -IceDomainSequence.SLASH_BELOW, 0);
-            for (LivingEntity e : task.world.getEntitiesOfClass(LivingEntity.class, box,
+            for (LivingEntity e : SpellDamage.collectLivingTargets(task.world, box,
                     e -> eligible(e, task.caster) && !sl.struck.contains(e.getId()))) {
                 double rx = e.getX() - sl.origin.x, rz = e.getZ() - sl.origin.z, r = Math.hypot(rx, rz), pad = e.getBbWidth() * 0.5;
                 if (r < from - 1 - pad || r > to + 1 + pad) continue;
@@ -354,9 +354,9 @@ public final class IceDomainManager {
         float damage = GodWandConfig.SERVER.iceDiveDamage * GodWandConfig.SERVER.damageMultiplier;
         double r = IceDomainSequence.DIVE_RADIUS;
         List<Integer> newlyFrozen = new ArrayList<>();
-        for (LivingEntity e : task.world.getEntitiesOfClass(LivingEntity.class, new AABB(dive.target(), dive.target()).inflate(r, r * 0.8, r),
+        for (LivingEntity e : SpellDamage.collectLivingTargets(task.world, new AABB(dive.target(), dive.target()).inflate(r, r * 0.8, r),
                 e -> eligible(e, task.caster))) {
-            if (e.position().distanceTo(dive.target()) > r + e.getBbWidth()) continue;
+            if (SpellDamage.distanceToBox(e, dive.target()) > r) continue;   // (1.8.5) from the edge of its box: wide bosses
             // A creature already frozen shatters at the blow (onHurt); the rest are struck, then frozen where they stand.
             SpellDamage.hurt(e, source, damage);
             if (e.isAlive() && !e.isRemoved() && freezeEntity(e, task)) newlyFrozen.add(e.getId());
@@ -422,7 +422,7 @@ public final class IceDomainManager {
         var source = task.world.damageSources().indirectMagic(p, p);
         float damage = cfg.iceAuraDamage * cfg.damageMultiplier;
         List<Integer> newlyFrozen = new ArrayList<>();
-        for (LivingEntity e : task.world.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r, r * 0.6, r),
+        for (LivingEntity e : SpellDamage.collectLivingTargets(task.world, p.getBoundingBox().inflate(r, r * 0.6, r),
                 e -> !frozen(e) && eligible(e, p))) {
             Vec3 out = new Vec3(e.getX() - p.getX(), 0, e.getZ() - p.getZ());
             double d = out.length();
@@ -696,9 +696,9 @@ public final class IceDomainManager {
         Vec3 dir = new Vec3(p.dirX(), p.dirY(), p.dirZ());
         List<Integer> newlyFrozen = new ArrayList<>();
         int n = 0;
-        for (LivingEntity e : task.world.getEntitiesOfClass(LivingEntity.class, new AABB(foot, foot).inflate(3.5, 4.0, 3.5),
+        for (LivingEntity e : SpellDamage.collectLivingTargets(task.world, new AABB(foot, foot).inflate(3.5, 4.0, 3.5),
                 e -> eligible(e, task.caster) && !frozen(e))) {
-            if (Math.hypot(e.getX() - foot.x, e.getZ() - foot.z) > 3.0 + e.getBbWidth() * 0.5) continue;
+            if (SpellDamage.horizontalDistanceToBox(e, foot.x, foot.z) > 3.0) continue;
             SpellDamage.hurt(e, source, damage);
             if (!e.isAlive() || e.isRemoved()) continue;
             Vec3 at = foot.add(dir.scale(p.length() * (0.6 + 0.08 * n++))).subtract(0, e.getBbHeight() * 0.5, 0);

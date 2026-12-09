@@ -149,7 +149,8 @@ public class ShockwaveSlicer {
 
             if (isDisplay) {
                 BlockState sampledState = world.getBlockState(pos);
-                if (task.visualOnly && (sampledState.isAir() || !sampledState.getFluidState().isEmpty())) continue;
+                if (task.visualOnly && (sampledState.isAir() || !sampledState.getFluidState().isEmpty()
+                        || sampledState.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL)) continue;
 
                 float hashVal = (float) SpatialMath.hash01(pos);
                 float hashVal2 = (float) SpatialMath.hash01(pos.above());
@@ -186,7 +187,8 @@ public class ShockwaveSlicer {
 
                 if (task.visualOnly) {
                     // Terrain damage OFF: clone surrounding terrain as visual-only BlockDisplays with zero world block edits!
-                    BlockDisplay visual = SpatialDisplacementManager.spawnVisualDisplay(world, pos, sampledState);
+                    BlockDisplay visual = SpatialDisplacementManager.spawnVisualDisplay(world, pos, sampledState, BlockPos.containing(orbCenter));
+                    visual.setTransformation(SpatialMath.createPivotTransform(Vec3.ZERO, rot, 0.01f));
                     task.visualDisplays.put(pos, visual);
                 } else {
                     SpatialDisplacementManager.displaceBlock(
@@ -380,6 +382,7 @@ public class ShockwaveSlicer {
         }
 
         // 3. Interpolate siêu tốc (4 ticks) kéo toàn bộ khối hiển thị về ô gốc (0,0,0)
+        float endScale = task.visualOnly ? 0.05f : 1.0f;
         for (BlockPos pos : task.displayedPositions) {
             BlockDisplay display = resolveDisplay(task, pos);
             if (display == null) continue;
@@ -387,7 +390,7 @@ public class ShockwaveSlicer {
             display.setTransformationInterpolationDelay(0);
             display.setTransformationInterpolationDuration(4);
             updateBeam(task, pos, Vec3.ZERO, 4);
-            display.setTransformation(SpatialMath.createPivotTransform(Vec3.ZERO, new Quaternionf(), 1.0f));
+            display.setTransformation(SpatialMath.createPivotTransform(Vec3.ZERO, new Quaternionf(), endScale));
         }
 
         // 4. Gửi hiệu ứng rung chấn Trauma Shake & FOV Punch
@@ -561,7 +564,10 @@ public class ShockwaveSlicer {
             if (display == null) continue;
             Vec3 offset = task.lastOffsetMap.getOrDefault(pos, Vec3.ZERO).scale(1 - t);
             Quaternionf rotation = new Quaternionf(task.lastRotationMap.getOrDefault(pos, new Quaternionf())).slerp(new Quaternionf(), t);
-            float scale = Mth.lerp(t, task.blockScaleMap.getOrDefault(pos, 1f), 1f);
+            float baseScale = task.blockScaleMap.getOrDefault(pos, 1f);
+            float scale = task.visualOnly
+                    ? (t > 0.78f ? Mth.lerp((t - 0.78f) / 0.22f, 1.0f, 0.05f) : Mth.lerp(t / 0.78f, baseScale, 1.0f))
+                    : Mth.lerp(t, baseScale, 1f);
             display.setTransformationInterpolationDelay(0);
             display.setTransformationInterpolationDuration(1);
             display.setTransformation(SpatialMath.createPivotTransform(offset, rotation, scale));
@@ -655,8 +661,11 @@ public class ShockwaveSlicer {
 
     private static void updateBlockPositions(SingularityTask task, double progress, int duration) {
         int previousBeamCount = task.beams.size();
+        int beamStride = Math.max(1, (task.displayedPositions.size() + 143) / 144);
+        int index = 0;
 
         for (BlockPos pos : task.displayedPositions) {
+            int currentIndex = index++;
             BlockDisplay display = resolveDisplay(task, pos);
             if (display == null) continue;
 
@@ -667,9 +676,7 @@ public class ShockwaveSlicer {
             Vec3 curOffset = fullExp.scale(progress);
             Quaternionf currentRot = rot;
 
-            int index = task.displayedPositions.indexOf(pos);
-            int beamStride = Math.max(1, (task.displayedPositions.size() + 143) / 144);
-            if (index % beamStride == 0) {
+            if (currentIndex % beamStride == 0) {
                 BlockDisplay beam = task.beams.get(pos);
                 if (beam == null) {
                     beam = new BlockDisplay(net.minecraft.world.entity.EntityType.BLOCK_DISPLAY, task.world);

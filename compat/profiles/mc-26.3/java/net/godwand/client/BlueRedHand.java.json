@@ -1,0 +1,13 @@
+{
+  "reason": "Minecraft 26.3 API adapter",
+  "changes": [
+    {
+      "before": "        if (m.clasp() > 1e-3) {\n            pose.mulPose(com.mojang.math.Axis.YP.rotation((float) (side * 0.20 * m.claspTight() * m.clasp())));\n            pose.mulPose(com.mojang.math.Axis.ZP.rotation((float) (side * 0.14 * m.claspTight() * m.clasp())));\n        }",
+      "after": "        if (m.clasp() > 1e-3) {\n            pose.rotate(com.mojang.math.Axis.YP.rotation((float) (side * 0.20 * m.claspTight() * m.clasp())));\n            pose.rotate(com.mojang.math.Axis.ZP.rotation((float) (side * 0.14 * m.claspTight() * m.clasp())));\n        }"
+    },
+    {
+      "before": "        pose.translate(tx, ty, tz);\n        pose.mulPose(com.mojang.math.Axis.YP.rotation((float) (offSide * 0.20 * t * c)));\n        pose.mulPose(com.mojang.math.Axis.ZP.rotation((float) (offSide * 0.14 * t * c)));",
+      "after": "        pose.translate(tx, ty, tz);\n        pose.rotate(com.mojang.math.Axis.YP.rotation((float) (offSide * 0.20 * t * c)));\n        pose.rotate(com.mojang.math.Axis.ZP.rotation((float) (offSide * 0.14 * t * c)));"
+    }
+  ]
+}

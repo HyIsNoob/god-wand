@@ -2,8 +2,8 @@
   "reason": "Minecraft 1.21.11 API adapter",
   "changes": [
     {
-      "before": "import net.minecraft.world.Clearable;\nimport net.minecraft.world.entity.Display.BlockDisplay;\nimport net.minecraft.world.entity.EntityType;\nimport net.minecraft.world.entity.player.Player;\nimport net.minecraft.world.level.Level;\nimport net.minecraft.world.level.block.BedBlock;\n",
-      "after": "import net.minecraft.world.Clearable;\nimport net.minecraft.world.entity.Display.BlockDisplay;\nimport net.minecraft.world.entity.EntityType;\nimport net.minecraft.world.entity.EntityType;\nimport net.minecraft.world.entity.player.Player;\nimport net.minecraft.world.level.Level;\nimport net.minecraft.world.level.block.BedBlock;\n"
+      "before": "import net.minecraft.world.Clearable;\nimport net.minecraft.world.entity.Display.BlockDisplay;\nimport net.minecraft.world.entity.EntityType;\nimport net.minecraft.world.entity.player.Player;\nimport net.minecraft.world.level.Level;\nimport net.minecraft.world.level.LightLayer;\nimport net.minecraft.world.level.block.BedBlock;\n",
+      "after": "import net.minecraft.world.Clearable;\nimport net.minecraft.world.entity.Display.BlockDisplay;\nimport net.minecraft.world.entity.EntityType;\nimport net.minecraft.world.entity.player.Player;\nimport net.minecraft.world.level.Level;\nimport net.minecraft.world.level.LightLayer;\nimport net.minecraft.world.level.block.BedBlock;\n"
     },
     {
       "before": "            return;\n        }\n        if (be != null) {\n            Clearable.tryClear(be);\n            for (ServerPlayer player : world.players()) {\n                if (!player.containerMenu.stillValid(player)) player.closeContainer();\n            }\n",

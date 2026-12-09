@@ -289,7 +289,7 @@ public class RatioCollapseManager {
                             ? fallbackPalette[i % fallbackPalette.length]
                             : sampledStates.get(i % sampledStates.size());
                 }
-                BlockDisplay visual = SpatialDisplacementManager.spawnVisualDisplay(world, pos, state);
+                BlockDisplay visual = SpatialDisplacementManager.spawnVisualDisplay(world, pos, state, BlockPos.containing(task.meteorCore));
                 task.visualDisplays.put(pos, visual);
             }
 

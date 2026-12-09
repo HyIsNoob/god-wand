@@ -4,7 +4,8 @@ import net.godwand.client.gui.GodWandConfigScreen;
 import net.godwand.config.GodWandConfig;
 import net.godwand.config.WandSkin;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.input.InputWithModifiers;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -22,14 +23,13 @@ class ConfigScreenSkinTest {
             clients.when(Minecraft::getInstance).thenReturn(client);
             var screen=new GodWandConfigScreen(null);
             screen.init(400,300);
-            CycleButton<?> skins=screen.children().stream().filter(c->c instanceof CycleButton<?> b&&b.getValue() instanceof WandSkin)
-                    .map(c->(CycleButton<?>)c).findFirst().orElseThrow();
+            Button skins=screen.children().stream()
+                    .filter(c->c instanceof Button b && (b.getMessage().toString().contains("gui.godwand.config.wand_skin") || b.getMessage().getString().contains("Wand Model")))
+                    .map(c->(Button)c).findFirst().orElseThrow();
             var seen=new java.util.HashSet<WandSkin>();
-            var cycle=CycleButton.class.getDeclaredMethod("cycleValue",int.class);
-            cycle.setAccessible(true);
+            var input=mock(InputWithModifiers.class);
             for(int i=0;i<WandSkin.values().length;i++) {
-                try { cycle.invoke(skins,1); }
-                catch(java.lang.reflect.InvocationTargetException e) { fail("cycling skins: "+e.getCause(),e.getCause()); }
+                skins.onPress(input);
                 seen.add(GodWandConfig.CLIENT.wandSkin);
             }
             assertEquals(WandSkin.values().length,seen.size());

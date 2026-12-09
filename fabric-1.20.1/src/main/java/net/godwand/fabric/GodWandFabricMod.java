@@ -95,6 +95,10 @@ public class GodWandFabricMod implements ModInitializer {
             var payload=net.godwand.network.BlockDominionInputPayload.read(buf);
             server.execute(() -> net.godwand.skill.BlockDominionManager.handleInput(player,payload));
         });
+        ServerPlayNetworking.registerGlobalReceiver(net.godwand.network.ServerConfigUpdatePayload.ID, (server,player,handler,buf,responseSender) -> {
+            var payload=net.godwand.network.ServerConfigUpdatePayload.read(buf);
+            server.execute(() -> net.godwand.config.GodWandConfigSync.handleClientUpdate(player,payload));
+        });
         ServerPlayNetworking.registerGlobalReceiver(net.godwand.network.SilentGateCancelPayload.ID, (server,player,handler,buf,responseSender) -> {
             var payload=net.godwand.network.SilentGateCancelPayload.read(buf);
             server.execute(() -> net.godwand.skill.SilentGateManager.cancelFromClient(player,payload.startedAt()));

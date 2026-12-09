@@ -65,6 +65,7 @@ public final class BlueRedManager {
         /** When the crater was dug and the land stained (ages), -1 until then. */
         public int dugAt = -1, stainedAt = -1;
         final List<BlueEater.Eaten> lifted = new ArrayList<>();
+        final Set<UUID> released = new HashSet<>();
         Purple(ServerLevel level, Vec3 center, ServerPlayer owner, ServerPlayer shooter) { this.level = level; this.center = center; this.owner = owner; this.shooter = shooter; }
         public int age() { return age; }
         public Vec3 center() { return center; }
@@ -105,6 +106,12 @@ public final class BlueRedManager {
     private static Red chargingRedOf(ServerPlayer player) {
         for (Red r : REDS) if (!r.fired && SpellDamage.isCaster(r.shooter, player)) return r;
         return null;
+    }
+
+    private static void sendToOwnerIfOnline(ServerPlayer owner, BlueRedPayload payload) {
+        if (Services.NETWORK != null && owner != null && owner.connection != null && !owner.hasDisconnected()) {
+            Services.NETWORK.sendToPlayer(owner, payload);
+        }
     }
 
     private static BlueRedPayload event(int kind, ServerPlayer who, Vec3 at, Vec3 dir) {
@@ -155,7 +162,9 @@ public final class BlueRedManager {
         Red red = chargingRedOf(player);
         if (red == null) return;
         REDS.remove(red);
-        send(red.level, player.getEyePosition(), event(BlueRedPayload.RED_CANCEL, player, player.getEyePosition(), Vec3.ZERO));
+        var payload = event(BlueRedPayload.RED_CANCEL, player, player.getEyePosition(), Vec3.ZERO);
+        send(red.level, player.getEyePosition(), payload);
+        sendToOwnerIfOnline(player, payload);
     }
 
     /** One tick of Red's flight; returns terrain inspections used. */
@@ -192,15 +201,16 @@ public final class BlueRedManager {
         }
         float damage = (float) (cfg.redDamage * cfg.damageMultiplier * red.power);
         for (Entity e : finder.find(red.level, new AABB(from, to).inflate(BlueRedRules.RED_HIT_RADIUS + 1))) {
-            if (!(e instanceof LivingEntity) || SpellDamage.isCaster(e, red.shooter) || e.isSpectator() || !SpellDamage.affects(e, red.shooter)) continue;
+            LivingEntity resolved = SpellDamage.resolveLivingTarget(e);
+            if (resolved == null || SpellDamage.isCaster(resolved, red.shooter) || resolved.isSpectator() || !SpellDamage.affects(resolved, red.shooter)) continue;
             Vec3 middle = e.position().add(0, e.getBbHeight() / 2, 0);
-            if (BlueRedRules.distanceToSegment(middle, from, to) <= BlueRedRules.RED_HIT_RADIUS + e.getBbWidth() / 2 && red.struck.add(e.getUUID())) {
-                hurter.hurt(e, red.shooter, damage);
+            if (BlueRedRules.distanceToSegment(middle, from, to) <= BlueRedRules.RED_HIT_RADIUS + e.getBbWidth() / 2 && red.struck.add(resolved.getUUID())) {
+                hurter.hurt(resolved, red.shooter, damage);
                 // Owner, 2026-11-18: the target is visibly blown away along the shot. Owner, 2026-11-20: after a hit-stop: it hangs where it was
                 // struck for a few ticks, then flies.
-                e.setDeltaMovement(Vec3.ZERO);
-                e.hurtMarked = true;
-                HIT_STOPS.add(new HitStop(e, e.position(), red.dir.scale(1.8).add(0, 0.45, 0), BlueRedRules.HIT_STOP_TICKS));
+                resolved.setDeltaMovement(Vec3.ZERO);
+                resolved.hurtMarked = true;
+                HIT_STOPS.add(new HitStop(resolved, resolved.position(), red.dir.scale(1.8).add(0, 0.45, 0), BlueRedRules.HIT_STOP_TICKS));
                 // The blast shows where it struck, in the same tick as the knockback.
                 send(red.level, middle, event(BlueRedPayload.RED_HIT, red.shooter, middle, red.dir));
             }
@@ -282,7 +292,7 @@ public final class BlueRedManager {
 
     /** The Purple shot (owner, 2026-11-20): gathering in front of its caster until let go, then flying. */
     private static final class Shot {
-        final ServerPlayer owner; final ServerLevel level; int age; boolean fired, blueUsed; Vec3 pos, dir; double flown;
+        final ServerPlayer owner; final ServerLevel level; int age; boolean fired, blueUsed; Vec3 pos, dir; double flown, power = 1.0;
         final java.util.Set<java.util.UUID> struck = new java.util.HashSet<>();
         Shot(ServerPlayer owner, ServerLevel level) { this.owner = owner; this.level = level; }
     }
@@ -310,18 +320,22 @@ public final class BlueRedManager {
         return true;
     }
 
-    /** Let go: fired once formed; before that it is called off with no cooldown. */
+    /** Let go: fired once past SHOT_MERGE (scaled by hold time up to full at SHOT_FORM); before SHOT_MERGE it is called off cleanly. */
     static void releaseShot(ServerPlayer player) {
         Shot s = shotOf(player);
         if (s == null) return;
         Vec3 eye = player.getEyePosition();
-        if (s.age < BlueRedRules.SHOT_FORM) { endShot(s, eye, true); return; }
+        double power = BlueRedRules.shotPower(s.age);
+        if (power <= 0) { endShot(s, eye, true); return; }
+        s.power = power;
         s.fired = true;
         s.dir = player.getLookAngle().normalize();
         s.pos = eye.add(s.dir.scale(BlueRedRules.SHOT_AHEAD));
         GodWandAdvancements.award(player, "purple");
-        send(s.level, s.pos, new BlueRedPayload(BlueRedPayload.SHOT_FIRE, player.getId(), -1, 0, s.pos.x, s.pos.y, s.pos.z, s.dir.x, s.dir.y, s.dir.z, 0));
-        int lock = GodWandConfig.cooldownTicks(GodWandConfig.SERVER.purpleCooldownTicks) / 4;
+        int powerPct = Math.max(1, (int) Math.round(power * 100.0));
+        send(s.level, s.pos, new BlueRedPayload(BlueRedPayload.SHOT_FIRE, player.getId(), -1, 0, s.pos.x, s.pos.y, s.pos.z, s.dir.x, s.dir.y, s.dir.z, powerPct));
+        int fullLock = GodWandConfig.cooldownTicks(GodWandConfig.SERVER.purpleCooldownTicks) / 4;
+        int lock = fullLock <= 0 ? 0 : Math.max(10, (int) Math.round(fullLock * (0.45 + 0.55 * power)));
         SkillCooldowns.start(player, GodWandItem.MODE_BLUE_RED, lock);
         SkillCooldowns.start(player, SkillCooldownState.RED_SLOT, lock);
     }
@@ -329,7 +343,9 @@ public final class BlueRedManager {
     private static void endShot(Shot s, Vec3 at, boolean calledOff) {
         SHOTS.remove(s);
         if (!s.fired && s.blueUsed) SkillCooldowns.start(s.owner, GodWandItem.MODE_BLUE_RED, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_BLUE_RED, 1));
-        send(s.level, at, new BlueRedPayload(BlueRedPayload.SHOT_END, s.owner.getId(), -1, 0, at.x, at.y, at.z, 0, 0, 0, calledOff ? 1 : 0));
+        var payload = new BlueRedPayload(BlueRedPayload.SHOT_END, s.owner.getId(), -1, 0, at.x, at.y, at.z, 0, 0, 0, calledOff ? 1 : 0);
+        send(s.level, at, payload);
+        if (calledOff) sendToOwnerIfOnline(s.owner, payload);
     }
 
     /** One tick of the shot: gathering (called off if its caster can no longer hold it), or flying: it erases a tunnel and hurts and throws
@@ -338,28 +354,55 @@ public final class BlueRedManager {
         var cfg = GodWandConfig.SERVER;
         if (!s.fired) {
             s.age++;
-            if (!s.owner.isAlive() || s.owner.hasDisconnected() || s.owner.serverLevel() != s.level || !holdsBlueRed(s.owner)) endShot(s, s.owner.getEyePosition(), true);
+            if (!s.owner.isAlive() || s.owner.hasDisconnected() || s.owner.serverLevel() != s.level || !holdsBlueRed(s.owner)) {
+                if (s.age >= BlueRedRules.SHOT_MERGE) s.blueUsed = true;
+                endShot(s, s.owner.getEyePosition(), true);
+            }
             return 0;
         }
+        double radius = BlueRedRules.shotRadius(s.power), maxRange = BlueRedRules.shotRange(s.power);
+        int carveR = BlueRedRules.shotCarveRadius(s.power);
         Vec3 from = s.pos, to = from.add(s.dir.scale(BlueRedRules.SHOT_SPEED));
         if (s.level.getChunkSource().getChunkNow(Mth.floor(to.x) >> 4, Mth.floor(to.z) >> 4) == null) { endShot(s, from, false); return 0; }
-        float damage = (float) (cfg.purpleDamage * cfg.damageMultiplier * .2 * Math.max(0, cfg.smallPurpleStrength));
-        double reach = BlueRedRules.SHOT_RADIUS + 1;
+        float damage = (float) (cfg.purpleDamage * cfg.damageMultiplier * BlueRedRules.shotDamageScale(s.power) * Math.max(0, cfg.smallPurpleStrength));
+        double reach = radius + 1.4;
         for (Entity e : finder.find(s.level, new AABB(from, to).inflate(reach + 1))) {
-            if (SpellDamage.isCaster(e, s.owner) || e.isSpectator() || e instanceof Display || !SpellDamage.affects(e, s.owner)) continue;
+            LivingEntity resolved = SpellDamage.resolveLivingTarget(e);
+            Entity victim = resolved != null ? resolved : e;
+            if (SpellDamage.isCaster(victim, s.owner) || victim.isSpectator() || e instanceof Display || !SpellDamage.affects(victim, s.owner)) continue;
             Vec3 middle = e.position().add(0, e.getBbHeight() / 2, 0);
-            if (BlueRedRules.distanceToSegment(middle, from, to) > reach + e.getBbWidth() / 2 || !s.struck.add(e.getUUID())) continue;
-            if (e instanceof LivingEntity) hurter.hurt(e, s.owner, damage);
-            e.setDeltaMovement(e.getDeltaMovement().add(s.dir.scale(2.2)).add(0, .5, 0));
-            e.hurtMarked = true;
+            if (BlueRedRules.distanceToSegment(middle, from, to) > reach + e.getBbWidth() / 2 || !s.struck.add(victim.getUUID())) continue;
+            if (victim instanceof LivingEntity || victim instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal) hurter.hurt(victim, s.owner, damage);
+            victim.setDeltaMovement(victim.getDeltaMovement().add(s.dir.scale(2.2 + 1.4 * s.power)).add(0, .55, 0));
+            victim.hurtMarked = true;
         }
         int used = 0;
-        for (double step = 0; step <= BlueRedRules.SHOT_SPEED; step += .8)
-            used += BlueEater.carve(s.level, from.add(s.dir.scale(step)), BlueRedRules.SHOT_CARVE, Math.max(budget - used, 6000), Math.max(deadline, System.nanoTime() + 6_000_000L),
-                    Integer.MAX_VALUE, null, cfg.terrain(cfg.purpleTerrainDamage));
+        int shotBudget = Math.min(5500, Math.max(budget, 4500));
+        long shotDeadline = Math.min(deadline + 4_000_000L, System.nanoTime() + 10_000_000L);
+        if (cfg.terrain(cfg.purpleTerrainDamage)) {
+            for (double step = 0; step <= BlueRedRules.SHOT_SPEED && used < shotBudget && System.nanoTime() < shotDeadline; step += .9)
+                used += BlueEater.carve(s.level, from.add(s.dir.scale(step)), carveR, shotBudget - used, shotDeadline,
+                        Integer.MAX_VALUE, null, true);
+        }
         s.pos = to;
         s.flown += BlueRedRules.SHOT_SPEED;
-        if (s.flown >= BlueRedRules.SHOT_RANGE) endShot(s, to, false);
+        if (s.flown >= maxRange) {
+            double endReach = radius * 2.2;
+            for (Entity e : finder.find(s.level, new AABB(to, to).inflate(endReach + 1))) {
+                if (SpellDamage.isCaster(e, s.owner) || e.isSpectator() || e instanceof Display || !SpellDamage.affects(e, s.owner)) continue;
+                if (!s.struck.add(e.getUUID())) continue;
+                if (e instanceof LivingEntity || e instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal) hurter.hurt(e, s.owner, damage * 0.65f);
+                Vec3 out = e.position().subtract(to);
+                Vec3 dirOut = out.lengthSqr() > 1e-4 ? out.normalize() : s.dir;
+                e.setDeltaMovement(e.getDeltaMovement().add(dirOut.scale(1.6 * s.power)).add(0, .6, 0));
+                e.hurtMarked = true;
+            }
+            if (cfg.terrain(cfg.purpleTerrainDamage) && used < shotBudget && System.nanoTime() < shotDeadline) {
+                used += BlueEater.carve(s.level, to, carveR + 1, shotBudget - used, shotDeadline,
+                        Integer.MAX_VALUE, null, true);
+            }
+            endShot(s, to, false);
+        }
         return used;
     }
 
@@ -391,16 +434,37 @@ public final class BlueRedManager {
         for (Purple p : PURPLES) if (p.age < BlueRedRules.PURPLE_CINEMATIC && p.participant(player)) return true;
         return false;
     }
-    /** Purple's two players cannot be hurt or move while their cutscene plays. */
+    /** Purple's two players cannot be hurt or move while their cutscene plays (unless they skipped the cutscene early). */
     public static boolean invulnerable(ServerPlayer player) { return inCinematic(player); }
-    public static boolean movementLocked(ServerPlayer player) { return inCinematic(player); }
+    public static boolean movementLocked(ServerPlayer player) {
+        if (player == null) return false;
+        for (Purple p : PURPLES) {
+            if (p.age < BlueRedRules.PURPLE_CINEMATIC && p.participant(player) && !p.released.contains(player.getUUID())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Unlocks movement & Block Wings for a participant who skipped Purple's cutscene early; the blast continues in the world. */
+    public static boolean releaseCutscene(ServerPlayer player) {
+        if (player == null) return false;
+        boolean unlocked = false;
+        for (Purple p : PURPLES) {
+            if (p.age < BlueRedRules.PURPLE_CINEMATIC && p.participant(player) && p.released.add(player.getUUID())) {
+                unlocked = true;
+            }
+        }
+        if (unlocked) player.fallDistance = 0;
+        return unlocked;
+    }
 
     private static int tickPurple(Purple p, int budget, long deadline) {
         var cfg = GodWandConfig.SERVER;
         p.age++;
         if (p.age < BlueRedRules.PURPLE_CINEMATIC) {
-            if (p.owner.isFallFlying()) p.owner.stopFallFlying();
-            if (p.shooter != p.owner && p.shooter.isFallFlying()) p.shooter.stopFallFlying();
+            if (!p.released.contains(p.owner.getUUID()) && p.owner.isFallFlying()) p.owner.stopFallFlying();
+            if (p.shooter != p.owner && !p.released.contains(p.shooter.getUUID()) && p.shooter.isFallFlying()) p.shooter.stopFallFlying();
         }
         if (p.age == BlueRedRules.PURPLE_DETONATE) detonate(p);
         int used = 0;
@@ -507,7 +571,9 @@ public final class BlueRedManager {
     static void remove(Blue blue) {
         BLUES.remove(blue);
         BlueEater.retireAll(blue.eaten);
-        send(blue.level, blue.pos, new BlueRedPayload(BlueRedPayload.BLUE_GONE, blue.owner.getId(), -1, 0, blue.pos.x, blue.pos.y, blue.pos.z, 0, 0, 0, 0));
+        var payload = new BlueRedPayload(BlueRedPayload.BLUE_GONE, blue.owner.getId(), -1, 0, blue.pos.x, blue.pos.y, blue.pos.z, 0, 0, 0, 0);
+        send(blue.level, blue.pos, payload);
+        sendToOwnerIfOnline(blue.owner, payload);
         if (!blue.owner.hasDisconnected())
             SkillCooldowns.start(blue.owner, GodWandItem.MODE_BLUE_RED, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_BLUE_RED, 1));
     }
@@ -558,6 +624,15 @@ public final class BlueRedManager {
         for (Purple p : purples(level)) budget -= tickPurple(p, budget, deadline);
         for (SmallPurple s : new ArrayList<>(SMALLS)) if (s.level == level) budget -= tickSmall(s, budget, deadline);
         for (Shot s : new ArrayList<>(SHOTS)) if (s.level == level) budget -= tickShot(s, budget, deadline);
+        for (Red red : new ArrayList<>(REDS)) {
+            if (!red.fired && red.level == level && (!red.shooter.isAlive() || red.shooter.hasDisconnected()
+                    || red.shooter.level() != level || !holdsBlueRed(red.shooter))) {
+                REDS.remove(red);
+                var payload = event(BlueRedPayload.RED_CANCEL, red.shooter, red.shooter.getEyePosition(), Vec3.ZERO);
+                send(red.level, red.shooter.getEyePosition(), payload);
+                sendToOwnerIfOnline(red.shooter, payload);
+            }
+        }
     }
 
     private static void pullAndHurt(Blue blue, boolean strike) {

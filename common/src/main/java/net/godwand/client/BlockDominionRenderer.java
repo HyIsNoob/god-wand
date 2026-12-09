@@ -480,6 +480,13 @@ public final class BlockDominionRenderer {
         return f != null && f.stowed;
     }
 
+    public static boolean isLocalHiddenInCutscene() {
+        var me = Minecraft.getInstance().player;
+        if (me == null) return false;
+        ClientFormation f = FORMATIONS.get(me.getId());
+        return f != null && f.hiddenInCutscene;
+    }
+
     public static boolean isLocalVolleyCharging() {
         ClientFormation f = localFormation();
         return f != null && f.volleyCharging;
@@ -942,7 +949,9 @@ public final class BlockDominionRenderer {
             case BlockDominionRules.EVENT_FLIGHT_END -> {
                 f.leftWingTrail.clear();
                 f.rightWingTrail.clear();
-                BlockDominionSounds.play(ownerPos, BlockDominionSounds.UNFOLD, 0.45f, 0.82f);
+                if (!f.hiddenInCutscene) {
+                    BlockDominionSounds.play(ownerPos, BlockDominionSounds.UNFOLD, 0.45f, 0.82f);
+                }
             }
             case BlockDominionRules.EVENT_FLIGHT_BOOST -> {
                 Vec3 aim = owner != null ? owner.getViewVector(1.0f) : new Vec3(0, 0, 1);
@@ -1460,6 +1469,10 @@ public final class BlockDominionRenderer {
                     targetScale = f.formation == BlockDominionBrain.FormationKind.LIQUID_STRIDE
                             ? new Vec3(0.96, 0.42, 0.96)
                             : new Vec3(0.90, 0.36, 0.90);
+                } else if (f.hiddenInCutscene && f.formation.isWings()) {
+                    cachedWingPose = BlockDominionBrain.wingPose(i, count, now, yawFwd, false, 0f, 0f, 0f);
+                    target = chest.add(cachedWingPose.offset());
+                    targetScale = cachedWingPose.scale();
                 } else if (perch) {
                     cachedWingPose = BlockDominionBrain.sovereignPerchPose(i, count, now, yawFwd);
                     target = chest.add(cachedWingPose.offset());
@@ -1585,9 +1598,9 @@ public final class BlockDominionRenderer {
                         && morphAge >= 0 && morphAge < vb.morphDelay + vb.morphDuration) {
                     vb.pickupOrigin = null;
                     vb.surgeTech = false;
+                    vb.morphOrigin = vb.morphOrigin.add(ownerDelta);
                     if (morphAge < vb.morphDelay) {
-                        vb.morphOrigin = vb.morphOrigin.add(ownerDelta.scale(0.85));
-                        vb.pos = vb.pos.add(ownerDelta.scale(0.85));
+                        vb.pos = vb.pos.add(ownerDelta);
                     } else {
                         long localMorph = morphAge - vb.morphDelay;
                         double u = Mth.clamp((localMorph + 1.0) / Math.max(1.0, vb.morphDuration), 0.0, 1.0);
@@ -1599,6 +1612,13 @@ public final class BlockDominionRenderer {
                         Vec3 radial = startPos.subtract(chest);
                         Vec3 pushDir = radial.lengthSqr() > 0.04 ? radial.normalize() : new Vec3(0, 1, 0);
                         Vec3 mid = startPos.lerp(target, 0.48).add(pushDir.scale(vb.morphArcLift)).add(0, vb.morphArcLift * 0.28, 0);
+                        Vec3 headPos = chest.add(0, 0.37, 0);
+                        Vec3 fromHead = mid.subtract(headPos);
+                        double headDistSq = fromHead.lengthSqr();
+                        if (headDistSq < 1.30 * 1.30) {
+                            Vec3 out = headDistSq > 1e-4 ? fromHead.normalize() : pushDir;
+                            mid = headPos.add(out.scale(1.30));
+                        }
                         Vec3 a = startPos.lerp(mid, ease);
                         Vec3 b = mid.lerp(target, ease);
                         Vec3 nextPos = a.lerp(b, ease);
@@ -1635,12 +1655,13 @@ public final class BlockDominionRenderer {
                         // Critically-damped smooth exponential follow (silky glide, ZERO bouncy spring overshoot!)
                         double carry = isAheadStep ? 0.90
                                 : isAnchoredStep ? 0.0
-                                : (f.formation.isShield() || f.formation == BlockDominionBrain.FormationKind.RAILGUN_RING ? 0.90 : 0.76);
+                                : f.formation.isShield() ? (f.flying ? 1.0 : 0.94)
+                                : f.formation == BlockDominionBrain.FormationKind.RAILGUN_RING ? 0.90 : 0.76;
                         vb.pos = vb.pos.add(ownerDelta.scale(carry));
 
                         double follow = isAheadStep ? 0.68
                                 : isAnchoredStep ? 0.48
-                                : f.formation.isShield() ? 0.44
+                                : f.formation.isShield() ? (f.flying ? 0.54 : 0.44)
                                 : f.formation == BlockDominionBrain.FormationKind.RAILGUN_RING ? 0.46
                                 : f.volleyCharging ? 0.30
                                 : f.stowed ? 0.34 : 0.24;
@@ -2043,7 +2064,7 @@ public final class BlockDominionRenderer {
         Vec3 camPos = camera.getPosition();
         double time = world.getGameTime() + tickDelta;
         boolean localCutscene = AtomicCinematic.active() || FugaCinematic.active()
-                || SilentGateCinematic.active() || PurpleCinematic.active();
+                || SilentGateCinematic.active() || SwordRainCinematic.active() || PurpleCinematic.active();
         BlockRenderDispatcher blockRenderer = client.getBlockRenderer();
         MultiBufferSource bufferSource = consumers != null ? consumers : client.renderBuffers().bufferSource();
 
@@ -2053,7 +2074,11 @@ public final class BlockDominionRenderer {
             if (owner == null || owner.distanceToSqr(camPos) > 96.0 * 96.0) continue;
             ClientFormation f = entry.getValue();
             boolean isLocal = client.player != null && owner.getId() == client.player.getId();
-            if (f.hiddenInCutscene || (isLocal && localCutscene)) continue;
+            boolean inCutsceneVisual = f.hiddenInCutscene || (isLocal && localCutscene);
+            if (!shouldShowInCutscene(f.hiddenInCutscene, isLocal && localCutscene, f.mode, f.formation,
+                    GodWandConfig.CLIENT.dominionCutsceneWings)) {
+                continue;
+            }
             boolean firstPerson = isLocal && !camera.isDetached();
             Vec3 interpPos = owner.getPosition(tickDelta);
             Vec3 chest = interpPos.add(0, 1.25, 0);
@@ -2062,16 +2087,16 @@ public final class BlockDominionRenderer {
                 int count = f.blocks.size();
                 Vec3 camLook = new Vec3(camera.getLookVector().x(), camera.getLookVector().y(), camera.getLookVector().z());
                 boolean isWings = f.formation.isWings();
-                boolean perch = useSovereignPerch(f);
-                boolean activeBeats = useActiveHoverBeats(f);
+                boolean perch = !inCutsceneVisual && useSovereignPerch(f);
+                boolean activeBeats = !inCutsceneVisual && useActiveHoverBeats(f);
                 Vec3 liveYawFwd = isWings ? liveBodyYawForward(owner, tickDelta) : Vec3.ZERO;
                 float perchScale = isWings ? (1.0f - BlockDominionPose.perchWeight(owner.getId(), tickDelta)) : 1.0f;
-                float livePitch = isWings ? BlockDominionPose.bodyPitchDegrees(owner.getId(), tickDelta) * perchScale : 0f;
-                float liveRoll = isWings ? BlockDominionPose.bodyRollDegrees(owner.getId(), tickDelta) * perchScale : 0f;
-                float liveAero = (isWings && !activeBeats) ? BlockDominionPose.glideWeight(owner.getId(), tickDelta) * perchScale : 0f;
-                float liveFold = isWings ? Mth.lerp(tickDelta, f.prevMeteorFold, f.meteorFold) : 0f;
+                float livePitch = (isWings && !inCutsceneVisual) ? BlockDominionPose.bodyPitchDegrees(owner.getId(), tickDelta) * perchScale : 0f;
+                float liveRoll = (isWings && !inCutsceneVisual) ? BlockDominionPose.bodyRollDegrees(owner.getId(), tickDelta) * perchScale : 0f;
+                float liveAero = (isWings && !inCutsceneVisual && !activeBeats) ? BlockDominionPose.glideWeight(owner.getId(), tickDelta) * perchScale : 0f;
+                float liveFold = (isWings && !inCutsceneVisual) ? Mth.lerp(tickDelta, f.prevMeteorFold, f.meteorFold) : 0f;
                 double activeBobY = activeBeats ? BlockDominionBrain.activeBeatBodyBob(time) * BlockDominionPose.hoverWeight(owner.getId(), tickDelta) : 0.0;
-                Vec3 liveWingAnchor = interpPos.add(0, Mth.lerp(liveAero, 1.25, 0.95) + activeBobY, 0);
+                Vec3 liveWingAnchor = inCutsceneVisual ? chest : interpPos.add(0, Mth.lerp(liveAero, 1.25, 0.95) + activeBobY, 0);
 
                 for (int i = 0; i < count; i++) {
                     VisualBlock vb = f.blocks.get(i);
@@ -2083,7 +2108,10 @@ public final class BlockDominionRenderer {
                     if (isWings && vb.pickupOrigin == null && vb.morphOrigin == null) {
                         // Frame-exact body-locked wing pose so wings NEVER detach or lag behind sharp turns / Mach dives!
                         BlockDominionBrain.WingPose wp;
-                        if (perch) {
+                        if (inCutsceneVisual) {
+                            wp = BlockDominionBrain.wingPose(i, count, time, liveYawFwd, false, 0f, 0f, 0f);
+                            renderWorld = liveWingAnchor.add(wp.offset());
+                        } else if (perch) {
                             wp = BlockDominionBrain.sovereignPerchPose(i, count, time, liveYawFwd);
                             renderWorld = chest.add(wp.offset());
                         } else if (activeBeats) {
@@ -2108,7 +2136,7 @@ public final class BlockDominionRenderer {
                         renderWorld = vb.prevPos.lerp(vb.pos, tickDelta);
                         renderRot = new Quaternionf(vb.prevRot).slerp(vb.rot, tickDelta);
                     }
-                    if (firstPerson && isObstructingFirstPerson(renderWorld, camPos, camLook, f.formation, i)) continue;
+                    if (isCameraClipped(renderWorld, sc, camPos, firstPerson, f.formation)) continue;
 
                     MultiBufferSource blockDst = bufferSource;
                     if (firstPerson) {
@@ -2142,6 +2170,11 @@ public final class BlockDominionRenderer {
             if (scale <= 0.05f) continue;
             Vec3 chest = owner.getPosition(tickDelta).add(0, 1.15, 0);
             Vec3 pos = chest.add(burst.direction.scale(1.22 + t * 0.48));
+            boolean parryFirstPerson = client.player != null && owner.getId() == client.player.getId() && !camera.isDetached();
+            if (isCameraClipped(pos, new Vec3(scale, scale, scale), camPos, parryFirstPerson, BlockDominionBrain.FormationKind.SHIELD_SINGLE)) {
+                continue;
+            }
+            MultiBufferSource parryDst = parryFirstPerson ? TranslucentBlockBuffer.wrap(bufferSource, 0.36f) : bufferSource;
             int light = sampleLight(pos, owner);
             matrices.pushPose();
             matrices.translate(pos.x - camPos.x, pos.y - camPos.y, pos.z - camPos.z);
@@ -2149,7 +2182,7 @@ public final class BlockDominionRenderer {
             matrices.mulPose(Axis.ZP.rotationDegrees(age * 16f));
             matrices.scale(scale, scale, scale);
             matrices.translate(-0.5, -0.5, -0.5);
-            blockRenderer.renderSingleBlock(burst.state, matrices, bufferSource, light, OverlayTexture.NO_OVERLAY);
+            blockRenderer.renderSingleBlock(burst.state, matrices, parryDst, light, OverlayTexture.NO_OVERLAY);
             matrices.popPose();
         }
 
@@ -2459,7 +2492,7 @@ public final class BlockDominionRenderer {
         }
         double time = world.getGameTime() + tickDelta;
         boolean localCutscene = AtomicCinematic.active() || FugaCinematic.active()
-                || SilentGateCinematic.active() || PurpleCinematic.active();
+                || SilentGateCinematic.active() || SwordRainCinematic.active() || PurpleCinematic.active();
         try {
             renderVolumetricPass(matrices, camera, time, tickDelta, client, localCutscene, true);
             renderVolumetricPass(matrices, camera, time, tickDelta, client, localCutscene, false);
@@ -2474,26 +2507,48 @@ public final class BlockDominionRenderer {
         return LevelRenderer.getLightColor(world, lightPos);
     }
 
+    /** True when a formation should be drawn during world/VFX passes (keeps active Block Wings visible in cutscenes if enabled). */
+    static boolean shouldShowInCutscene(boolean hiddenInCutscene, boolean isLocalCutscene,
+                                        BlockDominionRules.Mode mode, BlockDominionBrain.FormationKind formation,
+                                        boolean allowCutsceneWings) {
+        if (!hiddenInCutscene && !isLocalCutscene) return true;
+        return allowCutsceneWings && mode == BlockDominionRules.Mode.MANUAL && formation != null && formation.isWings();
+    }
+
     /**
-     * Never hides blocks in front of the player (owner preference: render all orbiting/shield/railgun/volley blocks normally!).
-     * Only skips blocks literally clipping inside the camera eyeball near-plane.
+     * Scale-aware camera-clipping guard for both first-person and third-person cameras so shifting,
+     * shield, or parry blocks never clip across the camera lens and black out the screen.
      */
-    private static boolean isObstructingFirstPerson(Vec3 pos, Vec3 camPos, Vec3 camLook,
-                                                    BlockDominionBrain.FormationKind form, int index) {
-        double distSq = pos.distanceToSqr(camPos);
-        if (form.isWings()) {
-            return distSq < 0.85 * 0.85;
+    static boolean isCameraClipped(Vec3 blockPos, Vec3 blockScale, Vec3 camPos,
+                                   boolean firstPerson, BlockDominionBrain.FormationKind form) {
+        double sx = blockScale == null ? 0.75 : Math.abs(blockScale.x);
+        double sy = blockScale == null ? 0.75 : Math.abs(blockScale.y);
+        double sz = blockScale == null ? 0.75 : Math.abs(blockScale.z);
+        double halfRadius = 0.5 * Math.sqrt(sx * sx + sy * sy + sz * sz);
+        double minClear;
+        if (firstPerson) {
+            minClear = (form != null && form.isWings())
+                    ? Math.max(0.92, halfRadius + 0.34)
+                    : Math.max(0.88, halfRadius + 0.30);
+        } else {
+            minClear = Math.max(0.68, halfRadius + 0.22);
         }
-        return distSq < 0.42 * 0.42;
+        return blockPos.distanceToSqr(camPos) < minClear * minClear;
     }
 
     /** First-person opacity for controlled blocks: shields turn clearly see-through while non-shield formations stay gently translucent. */
     private static float firstPersonBlockAlpha(Vec3 pos, Vec3 camPos, Vec3 camLook, BlockDominionBrain.FormationKind form) {
-        if (form.isShield()) {
-            return 0.34f;
-        }
         Vec3 rel = pos.subtract(camPos);
         double distSq = rel.lengthSqr();
+        if (form.isShield()) {
+            if (distSq > 1e-4) {
+                double dot = rel.normalize().dot(camLook);
+                if (dot > 0.72 && distSq < 2.8 * 2.8) {
+                    return 0.22f;
+                }
+            }
+            return 0.34f;
+        }
         if (distSq > 1e-4) {
             double dot = rel.normalize().dot(camLook);
             if (dot > 0.68 && distSq < 3.2 * 3.2) {
@@ -2726,7 +2781,11 @@ public final class BlockDominionRenderer {
                 Entity owner = world.getEntity(entry.getKey());
                 if (owner == null || owner.distanceToSqr(camPos) > 96.0 * 96.0) continue;
                 boolean isLocal = client.player != null && owner.getId() == client.player.getId();
-                if (f.hiddenInCutscene || (isLocal && localCutscene)) continue;
+                boolean inCutsceneVisual = f.hiddenInCutscene || (isLocal && localCutscene);
+                if (!shouldShowInCutscene(f.hiddenInCutscene, isLocal && localCutscene, f.mode, f.formation,
+                        GodWandConfig.CLIENT.dominionCutsceneWings)) {
+                    continue;
+                }
                 boolean firstPerson = isLocal && !camera.isDetached();
                 Vec3 chest = owner.getPosition(tickDelta).add(0, 1.25, 0).subtract(camPos);
                 Vec3 look = owner.getViewVector(tickDelta);
@@ -2773,7 +2832,7 @@ public final class BlockDominionRenderer {
                     } else if (f.formation == BlockDominionBrain.FormationKind.RAIN_UMBRELLA) {
                         emitUmbrellaVfx(buffer, mat, f, chest, time, bodyPass);
                         emitted = true;
-                    } else if (f.formation.isWings() && !useSovereignPerch(f)) {
+                    } else if (f.formation.isWings() && !useSovereignPerch(f) && !inCutsceneVisual) {
                         emitWingsVfx(buffer, mat, f, owner, chest, look, forward, camRight, camUp, time, tickDelta, camPos, firstPerson, bodyPass);
                         emitted = true;
                     }

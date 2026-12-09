@@ -102,8 +102,11 @@ public class GodWandNeoForgeMod {
         return tab;
     });
 
-    public GodWandNeoForgeMod(IEventBus modBus) {
+    public GodWandNeoForgeMod(IEventBus modBus, net.neoforged.fml.ModContainer container) {
         GodWandConfig.loadServer(FMLPaths.CONFIGDIR.get());
+        if (FMLLoader.getCurrent().getDist().isClient()) {
+            GodWandNeoForgeClientMod.init(container);
+        }
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> GodWandConfig.loadServer(FMLPaths.CONFIGDIR.get()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent event) -> net.godwand.command.GodWandCommands.register(event.getDispatcher()));
 
@@ -170,6 +173,10 @@ public class GodWandNeoForgeMod {
                             (payload,context) -> context.enqueueWork(() -> {
                                 if(context.player() instanceof ServerPlayer player)net.godwand.skill.BlockDominionManager.handleInput(player,payload);
                             }));
+        registrar.playToServer(net.godwand.network.ServerConfigUpdatePayload.ID, net.godwand.network.ServerConfigUpdatePayload.CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player) net.godwand.config.GodWandConfigSync.handleClientUpdate(player, payload);
+                }));
 
         registrar.playToServer(
                 SelectSkillPayload.ID,
@@ -201,6 +208,7 @@ public class GodWandNeoForgeMod {
             registrar.playToClient(net.godwand.network.SwordRainPayload.ID, net.godwand.network.SwordRainPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.BlueRedPayload.ID, net.godwand.network.BlueRedPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.BlockDominionStatePayload.ID, net.godwand.network.BlockDominionStatePayload.CODEC, (payload, context) -> {});
+            registrar.playToClient(net.godwand.network.ServerConfigSyncPayload.ID, net.godwand.network.ServerConfigSyncPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.SkillCooldownPayload.ID, net.godwand.network.SkillCooldownPayload.CODEC, (payload, context) -> {});
         }
     }

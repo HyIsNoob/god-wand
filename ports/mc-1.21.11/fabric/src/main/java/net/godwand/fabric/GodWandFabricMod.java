@@ -93,6 +93,7 @@ public class GodWandFabricMod implements ModInitializer {
         PayloadTypeRegistry.playS2C().register(net.godwand.network.SwordRainPayload.ID, net.godwand.network.SwordRainPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(net.godwand.network.BlueRedPayload.ID, net.godwand.network.BlueRedPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(net.godwand.network.BlockDominionStatePayload.ID, net.godwand.network.BlockDominionStatePayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(net.godwand.network.ServerConfigSyncPayload.ID, net.godwand.network.ServerConfigSyncPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(net.godwand.network.SkillCooldownPayload.ID, net.godwand.network.SkillCooldownPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(SpatialAuraPayload.ID, SpatialAuraPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(CannonPressurePayload.ID, CannonPressurePayload.CODEC);
@@ -105,10 +106,13 @@ public class GodWandFabricMod implements ModInitializer {
         PayloadTypeRegistry.playC2S().register(net.godwand.network.SwordRainCancelPayload.ID, net.godwand.network.SwordRainCancelPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(net.godwand.network.BlueInputPayload.ID, net.godwand.network.BlueInputPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(net.godwand.network.BlockDominionInputPayload.ID, net.godwand.network.BlockDominionInputPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(net.godwand.network.ServerConfigUpdatePayload.ID, net.godwand.network.ServerConfigUpdatePayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(net.godwand.network.BlueInputPayload.ID, (payload, context) ->
                 context.server().execute(() -> net.godwand.skill.BlueRedManager.input(context.player(), payload.held())));
         ServerPlayNetworking.registerGlobalReceiver(net.godwand.network.BlockDominionInputPayload.ID, (payload, context) ->
                 context.server().execute(() -> net.godwand.skill.BlockDominionManager.handleInput(context.player(), payload)));
+        ServerPlayNetworking.registerGlobalReceiver(net.godwand.network.ServerConfigUpdatePayload.ID, (payload, context) ->
+                context.server().execute(() -> net.godwand.config.GodWandConfigSync.handleClientUpdate(context.player(), payload)));
         ServerPlayNetworking.registerGlobalReceiver(net.godwand.network.AtomicSkipPayload.ID, (payload, context) ->
                 context.server().execute(() -> net.godwand.skill.AtomicManager.releaseMovement(context.player(),payload.startedAt())));
         ServerPlayNetworking.registerGlobalReceiver(net.godwand.network.SilentGateCancelPayload.ID, (payload, context) ->

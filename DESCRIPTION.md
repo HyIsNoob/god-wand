@@ -62,9 +62,9 @@ Open a giant magic sky circle and winged gate, then right-click (or wait) to rai
 
 Control up to 48 orbiting blocks (Safe Mode summons temporary blocks when terrain damage is off; works on keyboard/mouse and controllers).
 
-*   **Gather & Shield (`Shift + LMB`):** Lift targeted blocks, pull up to 24 from terrain (`LMB` air), or trap mobs in a **Monolith Cage** (`LMB` mob). Orbiting blocks auto-shield hits and reflect arrows.
+*   **Gather & Shield (`Shift + LMB`):** Lift targeted blocks, pull up to 24 from terrain (`LMB` air), or trap mobs in a **Monolith Cage** (`LMB` mob). Orbiting blocks can auto-shield hits and reflect arrows (toggle **Wings Auto-Defense** in **K**).
 *   **Sky Pillar (`2x Shift`):** Raise a temporary pillar up to 48 blocks high (`2x Shift` to stop/recall, `Space` to vault, `2x Space` to launch Wings).
-*   **Block Wings & Meteor Dive (`2x Space`):** Fly, toggle Hover/Glide (`Shift + Space`), boost (`Ctrl`/`Space`), enable strong Active Wingbeats in **K**, slash mobs mid-flight, rain volleys (`Shift + RMB`), or dive straight down for a **Cataclysm** slam.
+*   **Block Wings & Meteor Dive (`2x Space`):** Fly, toggle Hover/Glide (`Shift + Space`), boost (`Ctrl`/`Space`), enable strong Active Wingbeats in **K**, slash mobs mid-flight, rain volleys (`Shift + RMB`), or dive straight down for a **Cataclysm** slam that scatters spent wing blocks around the crater rim.
 *   **Block Shots (`RMB`):** Fire single blocks or hold for a rapid volley.
 
 ### 11\. Sword Rain _(100K Downloads Milestone!)_

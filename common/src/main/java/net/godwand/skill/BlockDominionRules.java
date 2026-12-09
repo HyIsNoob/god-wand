@@ -61,6 +61,7 @@ public final class BlockDominionRules {
     public static final int FLAG_METEOR_DIVE = 4096;
     public static final int FLAG_METEOR_TIER2 = 8192;
     public static final int FLAG_METEOR_TIER3 = 16384;
+    public static final int FLAG_AUTO_DEFENSE_OFF = 32768;
 
     public static final int EVENT_SYNC = 0;
     public static final int EVENT_PICKUP = 1;
@@ -93,8 +94,12 @@ public final class BlockDominionRules {
     public static final int PILLAR_COOLDOWN_TICKS = 14;
 
     public static final int METEOR_DIVE_TRIGGER_TICKS = 14;
+    public static final int METEOR_DIVE_MAX_TICKS = 44;
     public static final double METEOR_DIVE_MIN_LOOK_Y = -0.74;
     public static final double METEOR_DIVE_MIN_VY = -0.90;
+    public static final double METEOR_DIVE_CANCEL_VY = -0.78;
+    public static final double METEOR_DIVE_TIER2_MIN_SPEED = 1.25;
+    public static final double METEOR_DIVE_TIER3_MIN_SPEED = 1.70;
     public static final double METEOR_STRIKE_MIN_RADIUS = 6.5;
     public static final double METEOR_STRIKE_MAX_RADIUS = 18.5;
 
@@ -118,12 +123,14 @@ public final class BlockDominionRules {
     public static final int MIN_STAIR_BLOCKS = 4;
     public static final double FLIGHT_CRUISE_SPEED = 0.94;
     public static final double FLIGHT_BOOST_SPEED = 2.35;
+    public static final double FLIGHT_DIVE_CRUISE_SPEED = 1.45;
+    public static final double FLIGHT_DIVE_MAX_SPEED = 2.75;
     public static final double FLIGHT_ACCEL = 0.135;
     public static final double FLIGHT_BOOST_ACCEL = 0.255;
     public static final double FLIGHT_DRAG = 0.82;
     public static final double GLIDE_MIN_SPEED = 0.48;
     public static final double GLIDE_MAX_SPEED = 2.58;
-    public static final double GLIDE_DIVE_MAX_SPEED = 2.85;
+    public static final double GLIDE_DIVE_MAX_SPEED = 3.10;
     public static final double GLIDE_BOOST_ACCEL = 0.23;
     public static final double WING_SLASH_MIN_SPEED = 0.85;
     public static final int WING_SLASH_HIT_COOLDOWN_TICKS = 10;
@@ -275,14 +282,32 @@ public final class BlockDominionRules {
         return base * (isMob ? 1.5f : 0.75f);
     }
 
+    /**
+     * True when Block Dominion auto-defense (reactive shield formation, projectile deflect, passive parry) should run:
+     * always active when on foot / outside Block Wings flight, and gated by {@code wingAutoDefensePref} while flying.
+     */
+    public static boolean isAutoDefenseActive(boolean wingFlying, boolean wingAutoDefensePref) {
+        return !wingFlying || wingAutoDefensePref;
+    }
+
     /** Determines how incoming damage should be handled by Block Dominion defense. */
     public static AbsorbResult decideAbsorb(Mode mode, int storedCount, boolean hasAutoCandidate,
                                             boolean bypassesInvulnerability, boolean alreadyInvulnerable,
                                             boolean ownDominionDamage, boolean inPostParryInvuln) {
+        return decideAbsorb(mode, storedCount, hasAutoCandidate, bypassesInvulnerability,
+                alreadyInvulnerable, ownDominionDamage, inPostParryInvuln, true);
+    }
+
+    /** Determines how incoming damage should be handled by Block Dominion defense, honoring {@code autoDefenseEnabled}. */
+    public static AbsorbResult decideAbsorb(Mode mode, int storedCount, boolean hasAutoCandidate,
+                                            boolean bypassesInvulnerability, boolean alreadyInvulnerable,
+                                            boolean ownDominionDamage, boolean inPostParryInvuln,
+                                            boolean autoDefenseEnabled) {
         if (bypassesInvulnerability || alreadyInvulnerable) return AbsorbResult.NONE;
         if (ownDominionDamage) return AbsorbResult.FREE_INVULN;
         if (mode == Mode.OFF) return AbsorbResult.NONE;
         if (inPostParryInvuln) return AbsorbResult.FREE_INVULN;
+        if (!autoDefenseEnabled) return AbsorbResult.NONE;
         if (mode == Mode.MANUAL) {
             return storedCount > 0 ? AbsorbResult.CONSUME_RESERVE : AbsorbResult.NONE;
         }
@@ -412,8 +437,15 @@ public final class BlockDominionRules {
         if (wish.lengthSqr() > 1e-5) {
             double scale = wingSpeedScale(blockCount);
             Vec3 wishDir = wish.normalize();
-            double maxSpeed = (boost ? FLIGHT_BOOST_SPEED : FLIGHT_CRUISE_SPEED) * scale;
-            double accel = (boost ? FLIGHT_BOOST_ACCEL : FLIGHT_ACCEL) * (0.80 + 0.20 * scale);
+            double diveFrac = Mth.clamp((-wishDir.y - 0.55) / 0.30, 0.0, 1.0);
+            double baseMax = boost
+                    ? Mth.lerp(diveFrac, FLIGHT_BOOST_SPEED, FLIGHT_DIVE_MAX_SPEED)
+                    : Mth.lerp(diveFrac, FLIGHT_CRUISE_SPEED, FLIGHT_DIVE_CRUISE_SPEED);
+            double maxSpeed = baseMax * scale;
+            double baseAccel = boost
+                    ? Mth.lerp(diveFrac, FLIGHT_BOOST_ACCEL, FLIGHT_BOOST_ACCEL * 1.12)
+                    : Mth.lerp(diveFrac, FLIGHT_ACCEL, FLIGHT_ACCEL * 1.14);
+            double accel = baseAccel * (0.80 + 0.20 * scale);
             Vec3 targetVel = wishDir.scale(maxSpeed);
             Vec3 diff = targetVel.subtract(cur);
             double diffLen = diff.length();
@@ -472,7 +504,7 @@ public final class BlockDominionRules {
         double baseSpeed = Math.max(minSpeed, curSpeed);
 
         // Energy exchange: steep diving accelerates like a falling comet; climbing trades speed for altitude
-        double pitchEnergy = look.y < -0.55 ? (-look.y * 0.125) : (-look.y * 0.088);
+        double pitchEnergy = look.y < -0.55 ? (-look.y * 0.138) : (-look.y * 0.088);
         double speed = baseSpeed + pitchEnergy;
         if (boost) {
             speed += GLIDE_BOOST_ACCEL * (0.80 + 0.20 * scale);
@@ -480,7 +512,8 @@ public final class BlockDominionRules {
             // Gentle aerodynamic drag above cruise glide speed
             speed *= 0.985;
         }
-        double maxSpeed = (look.y < -0.55 ? GLIDE_DIVE_MAX_SPEED : GLIDE_MAX_SPEED) * scale;
+        double diveFrac = Mth.clamp((-look.y - 0.55) / 0.30, 0.0, 1.0);
+        double maxSpeed = Mth.lerp(diveFrac, GLIDE_MAX_SPEED, GLIDE_DIVE_MAX_SPEED) * scale;
         speed = Mth.clamp(speed, minSpeed, maxSpeed);
 
         // Blend velocity direction smoothly toward 3D look vector + damped horizontal banking from A/D during steep dives
@@ -537,6 +570,23 @@ public final class BlockDominionRules {
         return 1;
     }
 
+    /** Advances or clears Meteor Dive charge ticks; immediately resets once downward speed brakes above METEOR_DIVE_CANCEL_VY. */
+    public static int stepMeteorDiveTicks(int currentTicks, boolean divingNow, Vec3 vel) {
+        if (vel == null || !Double.isFinite(vel.y) || vel.y > METEOR_DIVE_CANCEL_VY) return 0;
+        int cur = Math.max(0, currentTicks);
+        if (divingNow) return Math.min(METEOR_DIVE_MAX_TICKS, cur + 1);
+        return Math.max(0, cur - 4);
+    }
+
+    /** Velocity-gated Meteor Dive tier so decelerating/braking immediately steps down Tier 3 -> 2 -> 1 -> 0. */
+    public static int meteorDiveTier(int diveTicks, double dropBlocks, int blockCount, double downwardSpeed) {
+        int base = meteorDiveTier(diveTicks, dropBlocks, blockCount);
+        if (base <= 0 || !Double.isFinite(downwardSpeed) || downwardSpeed < -METEOR_DIVE_CANCEL_VY) return 0;
+        if (downwardSpeed < METEOR_DIVE_TIER2_MIN_SPEED) return Math.min(base, 1);
+        if (downwardSpeed < METEOR_DIVE_TIER3_MIN_SPEED) return Math.min(base, 2);
+        return base;
+    }
+
     /**
      * Number of orbiting reserve blocks consumed on Meteor Strike detonation:
      * Tier 1 consumes ~25% (min 6), Tier 2 consumes ~55% (min 14), Tier 3 CATACLYSM sacrifices ALL blocks (100%)!
@@ -546,6 +596,36 @@ public final class BlockDominionRules {
         if (tier >= 3) return currentReserve;
         if (tier == 2) return Math.min(currentReserve, Math.max(14, Math.round(currentReserve * 0.55f)));
         return Math.min(currentReserve, Math.max(6, Math.round(currentReserve * 0.25f)));
+    }
+
+    /**
+     * Number of wing/reserve blocks to scatter visibly around a Meteor Dive crater rim.
+     */
+    public static int meteorScatterCount(int tier, int spentBlocks) {
+        if (tier <= 0 || spentBlocks <= 0) return 0;
+        int cap = tier >= 3 ? 16 : (tier == 2 ? 10 : 5);
+        return Math.min(spentBlocks, cap);
+    }
+
+    /**
+     * Raw Meteor Dive impact damage (before distance falloff and the 1.5x Mob multiplier).
+     * Tuned so diving from altitude and sacrificing 25%-100% of orbiting blocks decisively beats RMB rapid-fire.
+     */
+    public static float meteorStrikeBaseDamage(int tier, float charge, int reserveBefore,
+                                               float configuredBlockDamage, float damageMultiplier) {
+        if (tier <= 0 || configuredBlockDamage <= 0.0f || damageMultiplier <= 0.0f) return 0.0f;
+        float c = Mth.clamp(charge, 0.0f, 1.0f);
+        float blockFrac = Mth.clamp((reserveBefore - MIN_FLIGHT_BLOCKS) / (float) (DEFAULT_CAPACITY - MIN_FLIGHT_BLOCKS), 0.0f, 1.0f);
+        float scale = (configuredBlockDamage / 45.0f) * damageMultiplier;
+        float raw;
+        if (tier >= 3) {
+            raw = Mth.lerp(c, 340.0f, 480.0f) * (0.78f + 0.28f * blockFrac);
+        } else if (tier == 2) {
+            raw = Mth.lerp(c, 165.0f, 235.0f) * (0.78f + 0.28f * blockFrac);
+        } else {
+            raw = Mth.lerp(c, 70.0f, 105.0f) * (0.82f + 0.24f * blockFrac);
+        }
+        return raw * scale;
     }
 
     /**

@@ -40,7 +40,13 @@ public final class BlueRedRenderer {
     /** A small Purple (owner, 2026-11-20): where, when, how strong (0.4..0.8). */
     record Small(Vec3 pos, double at, double power) {}
     /** A Purple shot (owner, 2026-11-20): when it began gathering, when and where it was fired, when and where it ended (-1 until then). */
-    static final class ShotView { final double start; double fired = -1, ended = -1; Vec3 origin, dir, end; ShotView(double start) { this.start = start; } }
+    static final class ShotView {
+        final int ownerId;
+        final double start;
+        double fired = -1, ended = -1, power = 1.0;
+        Vec3 origin, dir, end;
+        ShotView(int ownerId, double start) { this.ownerId = ownerId; this.start = start; }
+    }
     static final class Flight { final int owner; final Vec3 origin, dir; final double at; double power = 1; Vec3 end; double endAt = -1;
         Flight(int owner, Vec3 origin, Vec3 dir, double at) { this.owner = owner; this.origin = origin; this.dir = dir; this.at = at; } }
 
@@ -56,6 +62,55 @@ public final class BlueRedRenderer {
     private static final List<Burst> FIZZLES = new ArrayList<>();
     private static final List<Small> SMALLS = new ArrayList<>();
     private static final Map<Integer, ShotView> SHOTS = new HashMap<>();
+    private static int nextShotKey = 0;
+    private static int lastLocalPlayerIdentity = 0;
+
+    static boolean shouldPruneChargingShot(ShotView v, double now, boolean ownerPresent, boolean ownerAlive,
+                                           boolean ownerIsLocal, boolean localHoldsBlueRed) {
+        if (v == null || v.fired >= 0) return false;
+        if (now - v.start > 1200) return true;
+        if (ownerPresent && !ownerAlive) return true;
+        if (ownerIsLocal && now - v.start >= 2 && !localHoldsBlueRed) return true;
+        if (!ownerPresent && now - v.start > 20) return true;
+        return false;
+    }
+
+    static ShotView trackShotStart(int ownerId, double now) {
+        ShotView v = new ShotView(ownerId, now);
+        SHOTS.put(ownerId, v);
+        return v;
+    }
+
+    static ShotView trackShotFire(int ownerId, double now, Vec3 origin, Vec3 dir, double power) {
+        ShotView v = SHOTS.remove(ownerId);
+        if (v == null) v = new ShotView(ownerId, now - BlueRedRules.SHOT_FORM);
+        v.fired = now;
+        v.origin = origin;
+        v.dir = dir;
+        v.power = power;
+        SHOTS.put(--nextShotKey, v);
+        return v;
+    }
+
+    /** Returns true if a charging shot was cancelled and removed. */
+    static boolean trackShotEnd(int ownerId, double now, Vec3 at, boolean calledOff) {
+        if (calledOff) {
+            return SHOTS.remove(ownerId) != null;
+        }
+        ShotView oldestFlying = null;
+        for (ShotView v : SHOTS.values()) {
+            if (v.ownerId == ownerId && v.fired >= 0 && v.ended < 0) {
+                if (oldestFlying == null || v.fired < oldestFlying.fired) oldestFlying = v;
+            }
+        }
+        if (oldestFlying != null) {
+            oldestFlying.ended = now;
+            oldestFlying.end = at;
+        }
+        return false;
+    }
+
+    static void clearShotsForTest() { SHOTS.clear(); nextShotKey = 0; clock = 0; }
     /** Purples whose aftermath (falling rocks, crater sparks) is still playing: it outlives the cutscene (owner, 2026-11-20). */
     private static final List<Purple> AFTERMATHS = new ArrayList<>();
     private static double barsTan = Math.tan(Math.toRadians(35));
@@ -156,28 +211,31 @@ public final class BlueRedRenderer {
             case BlueRedPayload.SHOT_START -> {
                 // Its Blue and Red are taken into it.
                 BLUES.remove(p.ownerId()); CHARGES.remove(p.ownerId());
-                SHOTS.put(p.ownerId(), new ShotView(clock));
+                trackShotStart(p.ownerId(), clock);
                 BlueRedSounds.cast(p.ownerId(), BlueRedSounds.SHOT_FORMATION, BlueRedSounds.SHOT_FORMATION_STEREO, BlueRedSounds.SHOT_LOOP);
             }
             case BlueRedPayload.SHOT_FIRE -> {
-                ShotView v = SHOTS.computeIfAbsent(p.ownerId(), k -> new ShotView(clock - BlueRedRules.SHOT_FORM));
-                v.fired = clock; v.origin = at; v.dir = new Vec3(p.dx(), p.dy(), p.dz());
+                double power = p.state() > 0 ? p.state() / 100.0 : 1.0;
+                ShotView v = trackShotFire(p.ownerId(), clock, at, new Vec3(p.dx(), p.dy(), p.dz()), power);
+                double maxRange = BlueRedRules.shotRange(v.power);
                 // The owner's track ends in the blast timed to the sphere's end of range (owner, 2026-11-21), so it rides the sphere.
                 Vec3[] last = {at};
                 BlueRedSounds.fireFollowing(p.ownerId(), () -> {
                     if (v.origin != null) last[0] = v.ended >= 0 && v.end != null ? v.end
-                            : v.origin.add(v.dir.scale(Math.min((clock - v.fired) * BlueRedRules.SHOT_SPEED, BlueRedRules.SHOT_RANGE)));
+                            : v.origin.add(v.dir.scale(Math.min((clock - v.fired) * BlueRedRules.SHOT_SPEED, maxRange)));
                     return last[0];
                 }, BlueRedSounds.SHOT_FIRE, 3f);
                 var me = Minecraft.getInstance().player;
-                if (me != null && me.getId() == p.ownerId()) { GodWandCinematicEngine.addTrauma(.8f, 16); GodWandCinematicEngine.setFovPunch(1.1f, 4); }
-                else if (me != null) GodWandCinematicEngine.addTrauma((float) Math.max(0, .5 * (1 - me.position().distanceTo(at) / 48)), 10);
+                if (me != null && me.getId() == p.ownerId()) {
+                    GodWandCinematicEngine.addTrauma((float) (.55 + .45 * v.power), 18);
+                    GodWandCinematicEngine.setFovPunch((float) (1.07 + .06 * v.power), 5);
+                } else if (me != null) {
+                    GodWandCinematicEngine.addTrauma((float) Math.max(0, .55 * (1 - me.position().distanceTo(at) / 48)), 10);
+                }
             }
             case BlueRedPayload.SHOT_END -> {
-                ShotView v = SHOTS.get(p.ownerId());
-                if (v != null) {
-                    if (p.state() == 1 || v.fired < 0) { SHOTS.remove(p.ownerId()); BlueRedSounds.end(p.ownerId()); }
-                    else { v.ended = clock; v.end = at; }
+                if (trackShotEnd(p.ownerId(), clock, at, p.state() == 1)) {
+                    BlueRedSounds.end(p.ownerId());
                 }
             }
             case BlueRedPayload.PURPLE_SMALL -> {
@@ -208,6 +266,17 @@ public final class BlueRedRenderer {
     /** For the caster's hand: ticks since this player's Blue appeared (-1 if none), since their Red began charging (-1), since their last shot (-1). */
     static double blueAge(int id, float partial) { BlueView b = BLUES.get(id); return b == null || b.goneAt >= 0 ? -1 : clock + partial - b.born; }
     static double redChargeAge(int id, float partial) { Double s = CHARGES.get(id); return s == null ? -1 : clock + partial - s; }
+    public static double shotChargeAge(int id, float partial) { ShotView s = SHOTS.get(id); return s == null || s.fired >= 0 || s.ended >= 0 ? -1 : clock + partial - s.start; }
+    static double sinceHollowPurple(int id, float partial) {
+        double best = -1;
+        for (ShotView s : SHOTS.values()) {
+            if (s.ownerId == id && s.fired >= 0) {
+                double age = clock + partial - s.fired;
+                if (best < 0 || age < best) best = age;
+            }
+        }
+        return best;
+    }
     static double sinceShot(int id, float partial) {
         double best = -1;
         for (Flight f : FLIGHTS) if (f.owner == id) { double s = clock + partial - f.at; if (best < 0 || s < best) best = s; }
@@ -259,6 +328,14 @@ public final class BlueRedRenderer {
         clock++;
         BlueRedHand.tickCamera();
         trackPulled(client);
+        var localPlayer = client.player;
+        int localIdHash = localPlayer == null ? 0 : System.identityHashCode(localPlayer);
+        if (lastLocalPlayerIdentity != 0 && localIdHash != lastLocalPlayerIdentity && localPlayer != null) {
+            int pid = localPlayer.getId();
+            if (SHOTS.remove(pid) != null) BlueRedSounds.end(pid);
+            if (CHARGES.remove(pid) != null) BlueRedSounds.end(pid);
+        }
+        lastLocalPlayerIdentity = localIdHash;
         BURSTS.removeIf(b -> clock - b.at() > 20);
         FIZZLES.removeIf(b -> clock - b.at() > 14);
         IMPACTS.removeIf(b -> clock - b.at() > 6);
@@ -357,13 +434,66 @@ public final class BlueRedRenderer {
         PURPLES.removeIf(p -> clock - p.at() > BlueRedRules.PURPLE_CINEMATIC + 10);
         AFTERMATHS.removeIf(p -> clock - p.at() > BlueRedRules.PURPLE_DETONATE + BlueRedDraw.AFTERMATH_TICKS);
         SMALLS.removeIf(s -> clock - s.at() > BlueRedRules.SMALL_END);
-        SHOTS.values().removeIf(v -> v.ended >= 0 && clock - v.ended > 14 || v.fired < 0 && clock - v.start > 1200);
-        for (var e : SHOTS.entrySet()) {
-            ShotView v = e.getValue();
-            if (v.fired >= 0) continue;
-            double age = clock - v.start;
-            var me = client.player;
-            if (me != null && me.getId() == e.getKey()) GodWandCinematicEngine.holdTrauma((float) (.08 + .25 * Math.min(1, age / BlueRedRules.SHOT_FORM)));
+        var localHoldsBlueRed = localPlayer != null && BlueRedHand.holds(localPlayer);
+        for (var it = SHOTS.entrySet().iterator(); it.hasNext();) {
+            ShotView v = it.next().getValue();
+            if (v.ended >= 0 && clock - v.ended > 20) {
+                it.remove();
+                continue;
+            }
+            if (v.fired < 0) {
+                var ownerEntity = client.level.getEntity(v.ownerId);
+                boolean ownerPresent = ownerEntity != null;
+                boolean ownerAlive = ownerPresent && ownerEntity.isAlive();
+                boolean ownerIsLocal = localPlayer != null && v.ownerId == localPlayer.getId();
+                if (shouldPruneChargingShot(v, clock, ownerPresent, ownerAlive, ownerIsLocal, localHoldsBlueRed)) {
+                    it.remove();
+                    BlueRedSounds.end(v.ownerId);
+                }
+            }
+        }
+        for (var it = CHARGES.entrySet().iterator(); it.hasNext();) {
+            int ownerId = it.next().getKey();
+            var ownerEntity = client.level.getEntity(ownerId);
+            if (ownerEntity != null && !ownerEntity.isAlive()) {
+                it.remove();
+                BlueRedSounds.end(ownerId);
+            }
+        }
+        for (ShotView v : SHOTS.values()) {
+            if (v.fired < 0) {
+                double age = clock - v.start;
+                var me = client.player;
+                if (me != null && me.getId() == v.ownerId) {
+                    GodWandCinematicEngine.holdTrauma((float) (age >= BlueRedRules.SHOT_FORM ? .40 : .10 + .26 * Math.min(1, age / BlueRedRules.SHOT_FORM)));
+                    if (age == BlueRedRules.SHOT_MERGE) {
+                        GodWandCinematicEngine.addTrauma(.32f, 6);
+                        GodWandCinematicEngine.setFovPunch(.97f, 3);
+                    } else if (age == BlueRedRules.SHOT_FORM) {
+                        GodWandCinematicEngine.addTrauma(.58f, 11);
+                        GodWandCinematicEngine.setFovPunch(1.07f, 4);
+                    }
+                }
+                if (age == BlueRedRules.SHOT_FORM && client.level != null) {
+                    var owner = client.level.getEntity(v.ownerId);
+                    if (owner != null) {
+                        Vec3 orbAt = owner.getEyePosition().add(owner.getLookAngle().scale(BlueRedRules.SHOT_AHEAD));
+                        sound(orbAt, SoundEvents.BEACON_ACTIVATE, .95f, 1.45f);
+                        sound(orbAt, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f, 1.55f);
+                        for (int i = 0; i < 24; i++) {
+                            Vec3 d = randomDir();
+                            spray(ParticleTypes.REVERSE_PORTAL, orbAt.add(d.scale(3.4)), d.scale(-.32));
+                        }
+                    }
+                }
+            } else if (v.ended < 0 && v.origin != null && v.dir != null) {
+                Vec3 head = v.origin.add(v.dir.scale(Math.min((clock - v.fired) * BlueRedRules.SHOT_SPEED, BlueRedRules.shotRange(v.power))));
+                for (int i = 0; i < 6; i++) {
+                    Vec3 d = randomDir();
+                    spray(i % 2 == 0 ? ParticleTypes.REVERSE_PORTAL : ParticleTypes.ELECTRIC_SPARK,
+                            head.add(d.scale(2.8)), d.scale(-.24).add(v.dir.scale(.35)));
+                }
+            }
         }
         for (Small s : SMALLS) {
             double age = clock - s.at();
@@ -381,7 +511,7 @@ public final class BlueRedRenderer {
         }
     }
 
-    public static void reset() { BlueRedSounds.reset(); SHOTS.clear(); SMALLS.clear(); PULLED.clear(); AFTERMATHS.clear(); BLUES.clear(); CHARGES.clear(); FLIGHTS.clear(); BURSTS.clear(); FIZZLES.clear(); PURPLES.clear(); IMPACTS.clear(); deferred = null; overlay = null; bloom = null; clock = 0; }
+    public static void reset() { BlueRedSounds.reset(); SHOTS.clear(); nextShotKey = 0; lastLocalPlayerIdentity = 0; SMALLS.clear(); PULLED.clear(); AFTERMATHS.clear(); BLUES.clear(); CHARGES.clear(); FLIGHTS.clear(); BURSTS.clear(); FIZZLES.clear(); PURPLES.clear(); IMPACTS.clear(); deferred = null; overlay = null; bloom = null; clock = 0; }
 
     private static void detonated(Vec3 at) {
         var me = Minecraft.getInstance().player;
@@ -544,6 +674,10 @@ public final class BlueRedRenderer {
             if (light != null || !CHARGES.isEmpty() || !BURSTS.isEmpty() || !SMALLS.isEmpty() || !SHOTS.isEmpty()) strength = .45;
         }
         if (strength <= 0) return;
+        if (light == null && !SHOTS.isEmpty()) {
+            light = activeShotPos(now, partial);
+            strength = .58;
+        }
         float sx = .5f, sy = .5f;
         if (light != null) {
             Vec3 src = light.subtract(camera.getPosition());
@@ -580,14 +714,27 @@ public final class BlueRedRenderer {
             if (t >= 0 && t < 4) ink = t % 2 == 0 ? 3 : 4;
         }
         // The Purple shot: violet ink as Blue and Red meet, and again as it is fired.
-        if (GodWandConfig.CLIENT.impactFrames && viewer != null) for (var e : SHOTS.entrySet()) {
-            ShotView v = e.getValue();
-            var owner = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(e.getKey());
+        if (GodWandConfig.CLIENT.impactFrames && viewer != null) for (ShotView v : SHOTS.values()) {
+            var owner = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(v.ownerId);
             if (owner == null || viewer.position().distanceTo(owner.position()) > 64) continue;
             int merge = (int) Math.floor(now - v.start - BlueRedRules.SHOT_MERGE), fire = v.fired < 0 ? -9 : (int) Math.floor(now - v.fired);
             if (merge == 0 || fire == 0) ink = 3; else if (merge == 1 || fire == 1) ink = 4;
         }
         bloom = new float[]{(float) (GodWandConfig.CLIENT.bloomStrength * strength), (float) burst, sx, sy, partial, (float) warp, (float) Math.min(.9, warpSize), ink};
+    }
+
+    private static Vec3 activeShotPos(double now, float partial) {
+        var lvl = Minecraft.getInstance().level;
+        for (ShotView sv : SHOTS.values()) {
+            if (sv.fired < 0 && lvl != null) {
+                var owner = lvl.getEntity(sv.ownerId);
+                if (owner != null) return owner.getEyePosition(partial).add(owner.getViewVector(partial).scale(BlueRedRules.SHOT_AHEAD));
+            } else if (sv.origin != null && sv.dir != null) {
+                return sv.ended >= 0 && sv.end != null ? sv.end
+                        : sv.origin.add(sv.dir.scale(Math.min((now - sv.fired) * BlueRedRules.SHOT_SPEED, BlueRedRules.shotRange(sv.power))));
+            }
+        }
+        return null;
     }
 
     public static void render(PoseStack pose, Camera camera, float partial) {
@@ -758,17 +905,16 @@ public final class BlueRedRenderer {
             BlueRedDraw.groundAt = null;
             c.fade = 1;
         }
-        for (var e : SHOTS.entrySet()) {
-            ShotView sv = e.getValue();
+        for (ShotView sv : SHOTS.values()) {
             if (sv.fired < 0) {
-                var owner = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(e.getKey());
+                var owner = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(sv.ownerId);
                 if (owner == null) continue;
                 Vec3 view = owner.getViewVector(partial);
                 BlueRedDraw.purpleShotCharge(c, owner.getEyePosition(partial).add(view.scale(BlueRedRules.SHOT_AHEAD)), view, look, now - sv.start);
             } else {
                 double t = now - sv.fired;
-                Vec3 head = sv.ended >= 0 && sv.end != null ? sv.end : sv.origin.add(sv.dir.scale(Math.min(t * BlueRedRules.SHOT_SPEED, BlueRedRules.SHOT_RANGE)));
-                BlueRedDraw.purpleShotFlight(c, sv.origin, sv.dir, head, t, sv.ended < 0 ? -1 : now - sv.ended);
+                Vec3 head = sv.ended >= 0 && sv.end != null ? sv.end : sv.origin.add(sv.dir.scale(Math.min(t * BlueRedRules.SHOT_SPEED, BlueRedRules.shotRange(sv.power))));
+                BlueRedDraw.purpleShotFlight(c, sv.origin, sv.dir, head, t, sv.ended < 0 ? -1 : now - sv.ended, sv.power);
             }
         }
         for (Small s : SMALLS) {

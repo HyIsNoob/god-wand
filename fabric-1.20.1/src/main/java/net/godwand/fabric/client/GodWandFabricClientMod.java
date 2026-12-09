@@ -149,6 +149,10 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             var payload = net.godwand.network.BlockDominionStatePayload.read(buf);
             client.execute(() -> net.godwand.client.BlockDominionRenderer.receive(payload));
         });
+        ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.ServerConfigSyncPayload.ID, (client, handler, buf, responseSender) -> {
+            var payload = net.godwand.network.ServerConfigSyncPayload.read(buf);
+            client.execute(() -> net.godwand.client.ClientServerConfig.receive(payload));
+        });
         ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.SilentGatePayload.ID, (client, handler, buf, responseSender) -> {
             var payload = net.godwand.network.SilentGatePayload.read(buf);
             client.execute(() -> net.godwand.client.SilentGateRenderer.receive(payload));
@@ -201,14 +205,13 @@ public class GodWandFabricClientMod implements ClientModInitializer {
 
         WorldRenderEvents.LAST.register(context -> {
             float tickDelta = context.tickDelta();
-            net.godwand.client.AtomicPostFx.capture(context.matrixStack().last().pose(), context.projectionMatrix(), tickDelta);
-            GodWandPostFxManager.onWorldRender(context.matrixStack().last().pose(), context.projectionMatrix(), tickDelta);
-            GodWandPostFxManager.renderAfterWorld();
-            // After the clouds (as on 1.21.1): drawn earlier, the clouds behind painted over the orbs, which write no depth.
             if (!net.godwand.client.BlueRedRenderer.shaderPackDeferred()) {
                 net.godwand.client.BlueRedRenderer.render(context.matrixStack(), context.camera(), tickDelta);
                 net.godwand.client.BlueRedRenderer.renderOverlay();
             }
+            net.godwand.client.AtomicPostFx.capture(context.matrixStack().last().pose(), context.projectionMatrix(), tickDelta);
+            GodWandPostFxManager.onWorldRender(context.matrixStack().last().pose(), context.projectionMatrix(), tickDelta);
+            GodWandPostFxManager.renderAfterWorld();
         });
 
         HudRenderCallback.EVENT.register(CustomImpactFrameOverlay::render);
@@ -255,6 +258,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.BlockDominionInput.reset();
+            net.godwand.client.ClientServerConfig.reset();
             net.godwand.client.BlockDominionRenderer.reset();
             net.godwand.client.PurpleCinematic.reset();
             DrillWindRenderer.reset();
@@ -281,6 +285,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.BlockDominionInput.reset();
+            net.godwand.client.ClientServerConfig.reset();
             net.godwand.client.BlockDominionRenderer.reset();
             net.godwand.client.PurpleCinematic.reset();
             StoneCannonWindSound.reset();
