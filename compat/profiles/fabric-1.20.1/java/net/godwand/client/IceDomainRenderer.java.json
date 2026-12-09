@@ -1,0 +1,17 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "        if (d != null) {\n            Minecraft.getInstance().getMainRenderTarget().bindWrite(false);\n            var stack = RenderSystem.getModelViewStack();\n            stack.pushMatrix();\n            stack.set(d.modelView());\n            RenderSystem.applyModelViewMatrix();\n            RenderSystem.backupProjectionMatrix();\n            RenderSystem.setProjectionMatrix(d.projection(), VertexSorting.DISTANCE_TO_ORIGIN);\n",
+      "after": "        if (d != null) {\n            Minecraft.getInstance().getMainRenderTarget().bindWrite(false);\n            var stack = RenderSystem.getModelViewStack();\n            stack.pushPose();\n            stack.last().pose().set(d.modelView());\n            RenderSystem.applyModelViewMatrix();\n            RenderSystem.backupProjectionMatrix();\n            RenderSystem.setProjectionMatrix(d.projection(), VertexSorting.DISTANCE_TO_ORIGIN);\n"
+    },
+    {
+      "before": "                render(pose, d.camera(), d.partial());\n            } finally {\n                RenderSystem.restoreProjectionMatrix();\n                stack.popMatrix();\n                RenderSystem.applyModelViewMatrix();\n            }\n        }\n",
+      "after": "                render(pose, d.camera(), d.partial());\n            } finally {\n                RenderSystem.restoreProjectionMatrix();\n                stack.popPose();\n                RenderSystem.applyModelViewMatrix();\n            }\n        }\n"
+    },
+    {
+      "before": "    }\n\n    private static BufferBuilder begin() {\n        return Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);\n    }\n\n    private static void draw(BufferBuilder buffer) {\n        var mesh = buffer.build();\n        if (mesh != null) BufferUploader.drawWithShader(mesh);\n    }\n\n    public static void reset() {\n",
+      "after": "    }\n\n    private static BufferBuilder begin() {\n        return RenderHelper.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);\n    }\n\n    private static void draw(BufferBuilder buffer) {\n        RenderHelper.draw(buffer);\n    }\n\n    public static void reset() {\n"
+    }
+  ]
+}

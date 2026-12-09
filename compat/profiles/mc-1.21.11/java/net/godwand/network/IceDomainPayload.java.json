@@ -1,0 +1,13 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "import net.minecraft.network.RegistryFriendlyByteBuf;\nimport net.minecraft.network.codec.StreamCodec;\nimport net.minecraft.network.protocol.common.custom.CustomPacketPayload;\nimport net.minecraft.resources.ResourceLocation;\n\n/**\n * Ice Domain lifecycle and entity-freeze events sent to the caster and nearby viewers.\n",
+      "after": "import net.minecraft.network.RegistryFriendlyByteBuf;\nimport net.minecraft.network.codec.StreamCodec;\nimport net.minecraft.network.protocol.common.custom.CustomPacketPayload;\nimport net.minecraft.resources.Identifier;\n\n/**\n * Ice Domain lifecycle and entity-freeze events sent to the caster and nearby viewers.\n"
+    },
+    {
+      "before": "        }\n    }\n\n    public static final Type<IceDomainPayload> ID = new Type<>(ResourceLocation.fromNamespaceAndPath(\"godwand\", \"ice_domain\"));\n\n    public static final StreamCodec<RegistryFriendlyByteBuf, IceDomainPayload> CODEC = new StreamCodec<>() {\n        @Override\n",
+      "after": "        }\n    }\n\n    public static final Type<IceDomainPayload> ID = new Type<>(Identifier.fromNamespaceAndPath(\"godwand\", \"ice_domain\"));\n\n    public static final StreamCodec<RegistryFriendlyByteBuf, IceDomainPayload> CODEC = new StreamCodec<>() {\n        @Override\n"
+    }
+  ]
+}

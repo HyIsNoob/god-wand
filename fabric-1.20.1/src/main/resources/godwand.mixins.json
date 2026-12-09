@@ -21,6 +21,7 @@
     "SoundSystemMixin",
     "PostEffectProcessorAccessor",
     "AtomicCameraMixin",
+    "IceCasterLightMixin",
     "AtomicFacingMixin",
     "AtomicGuiMixin",
     "AtomicInputMixin",

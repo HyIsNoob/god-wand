@@ -18,8 +18,8 @@
       "after": "    public static boolean movementLocked(ServerPlayer player) {\n        Task task = TASKS.get(player.getUUID());\n        return task != null && shouldLockMovement(task.phase, task.releasedCaster)\n                && player.isAlive() && !player.isSpectator() && task.world == player.level();\n    }\n\n    public static boolean invulnerable(ServerPlayer player) {\n"
     },
     {
-      "before": "    private static void releaseCaster(Task task) {\n        task.releasedCaster = true;\n        var p = task.caster;\n        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.serverLevel() == task.world) {\n",
-      "after": "    private static void releaseCaster(Task task) {\n        task.releasedCaster = true;\n        var p = task.caster;\n        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.level() == task.world) {\n"
+      "before": "    private static void releaseCaster(Task task) {\n        task.releasedCaster = true;\n        var p = task.caster;\n        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.serverLevel() == task.world) {\n            p.fallDistance = 0;\n            if (p.getY() > task.anchor.y + 1.5) {\n                p.setDeltaMovement(Vec3.ZERO);\n",
+      "after": "    private static void releaseCaster(Task task) {\n        task.releasedCaster = true;\n        var p = task.caster;\n        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.level() == task.world) {\n            p.fallDistance = 0;\n            if (p.getY() > task.anchor.y + 1.5) {\n                p.setDeltaMovement(Vec3.ZERO);\n"
     },
     {
       "before": "\n    private static boolean invalid(Task task) {\n        return !task.caster.isAlive() || task.caster.hasDisconnected() || task.caster.isSpectator()\n                || task.caster.serverLevel() != task.world\n                || (task.phase == Phase.BUILD || task.phase == Phase.WAIT) && !holding(task.caster);\n    }\n\n",
@@ -36,6 +36,10 @@
     {
       "before": "        SpellDamage.hurt(e, source, amount);\n        if (!e.isAlive()) return;\n        e.setDeltaMovement(before.add(nudge));\n        e.hurtMarked = true;\n    }\n    /** A blow's hop for whoever survives it near the blade: thrown a little up and out, more the nearer, never far. */\n    private static Vec3 hop(LivingEntity e, Vec3 at, double d, double r) {\n",
       "after": "        SpellDamage.hurt(e, source, amount);\n        if (!e.isAlive()) return;\n        e.setDeltaMovement(before.add(nudge));\n        e.syncVelocity = true;\n    }\n    /** A blow's hop for whoever survives it near the blade: thrown a little up and out, more the nearer, never far. */\n    private static Vec3 hop(LivingEntity e, Vec3 at, double d, double r) {\n"
+    },
+    {
+      "before": "                    if (e.isAlive()) {\n                        if (hit) {\n                            e.setDeltaMovement(before.add(hop(e, p, d, r)));\n                            e.hurtMarked = true;\n                        } else if (boss(e)) {\n                            queueImpactRetry(task, e, amt);\n                        }\n",
+      "after": "                    if (e.isAlive()) {\n                        if (hit) {\n                            e.setDeltaMovement(before.add(hop(e, p, d, r)));\n                            e.syncVelocity = true;\n                        } else if (boss(e)) {\n                            queueImpactRetry(task, e, amt);\n                        }\n"
     }
   ]
 }

@@ -204,6 +204,14 @@ public final class GodWandForgeNetwork {
                     if(player!=null)ctx.get().enqueueWork(() -> net.godwand.skill.SwordRainManager.cancelFromClient(player,payload.startedAt()));
                     ctx.get().setPacketHandled(true);
                 }).add();
+        // Ice Domain: its lifecycle, freezes, shatters, the lance, aura and slash to the clients near the caster.
+        CHANNEL.messageBuilder(net.godwand.network.IceDomainPayload.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(net.godwand.network.IceDomainPayload::write)
+                .decoder(net.godwand.network.IceDomainPayload::read)
+                .consumerMainThread((payload, ctx) -> {
+                    handleIceDomain(payload);
+                    ctx.get().setPacketHandled(true);
+                }).add();
         CHANNEL.messageBuilder(net.godwand.network.ServerConfigSyncPayload.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(net.godwand.network.ServerConfigSyncPayload::write)
                 .decoder(net.godwand.network.ServerConfigSyncPayload::read)
@@ -239,6 +247,7 @@ public final class GodWandForgeNetwork {
     private static void handleSilentGate(net.godwand.network.SilentGatePayload payload) { net.godwand.client.SilentGateRenderer.receive(payload); }
     @OnlyIn(Dist.CLIENT)
     private static void handleSwordRain(net.godwand.network.SwordRainPayload payload) { net.godwand.client.SwordRainRenderer.receive(payload); }
+    private static void handleIceDomain(net.godwand.network.IceDomainPayload payload) { net.godwand.client.IceDomainCinematic.onPayload(payload); }
     @OnlyIn(Dist.CLIENT)
     private static void handleBlueRed(net.godwand.network.BlueRedPayload payload) { net.godwand.client.BlueRedRenderer.receive(payload); }
     @OnlyIn(Dist.CLIENT)

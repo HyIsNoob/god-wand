@@ -151,6 +151,7 @@ public class GodWandForgeMod {
             net.godwand.skill.AtomicManager.tick(level);
             net.godwand.skill.SilentGateManager.tick(level);
             net.godwand.skill.SwordRainManager.tick(level);
+            net.godwand.skill.IceDomainManager.tick(level);
             net.godwand.skill.FugaManager.tick(level);
             net.godwand.skill.BlueRedManager.tick(level);
             SpatialBridge.tickWorld(level);
@@ -219,6 +220,7 @@ public class GodWandForgeMod {
             SpatialPathWalker.deactivate(serverPlayer);
             net.godwand.skill.SkillCooldowns.reset(serverPlayer);
             net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
+            net.godwand.skill.IceDomainManager.onLeave(serverPlayer);
             net.godwand.skill.BlockDominionManager.onDisconnectPreservingState(serverPlayer);
         }
     }
@@ -228,6 +230,7 @@ public class GodWandForgeMod {
     public void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
+            net.godwand.skill.IceDomainManager.onLeave(serverPlayer);
             net.godwand.skill.BlockDominionManager.onDimensionChange(serverPlayer);
             SpatialPathWalker.onPortalRespawn(serverPlayer);
         }
@@ -238,6 +241,7 @@ public class GodWandForgeMod {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             net.godwand.skill.PlayerSkillPersistence.clearSaved(serverPlayer);
             net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
+            net.godwand.skill.IceDomainManager.onLeave(serverPlayer);
             net.godwand.skill.BlockDominionManager.onLeave(serverPlayer, true);
             SpatialPathWalker.deactivate(serverPlayer);
             net.godwand.skill.SkillCooldowns.reset(serverPlayer);
@@ -249,6 +253,7 @@ public class GodWandForgeMod {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             if (event.isEndConquered()) {
                 net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
+                net.godwand.skill.IceDomainManager.onLeave(serverPlayer);
                 net.godwand.skill.BlockDominionManager.onDimensionChange(serverPlayer);
                 SpatialPathWalker.onPortalRespawn(serverPlayer);
             } else {
@@ -268,11 +273,13 @@ public class GodWandForgeMod {
         net.godwand.skill.FugaManager.clearAllTasks();
         net.godwand.skill.SilentGateManager.clearAllTasks();
         net.godwand.skill.SwordRainManager.clearAllTasks();
+        net.godwand.skill.IceDomainManager.clearAllTasks();
         net.godwand.skill.BlueRedManager.clearAll();
         net.godwand.skill.BlockDominionManager.clearAll();
         for (ServerLevel level : event.getServer().getAllLevels()) {
             SpatialBridge.clearVisuals(level);
             SpatialDisplacementManager.emergencyRestoreAll(level);
+            net.godwand.skill.IceFrost.restoreJournal(level);
         }
     }
 
@@ -281,6 +288,7 @@ public class GodWandForgeMod {
         SpatialDisplacementManager.clearRuntimeState();
         SpatialBridge.resetRuntime();
         SpatialPathWalker.resetRuntime();
+        net.godwand.skill.IceFrost.clearRuntime();
         net.godwand.skill.PlayerSkillPersistence.clearRuntime();
     }
 
@@ -289,6 +297,7 @@ public class GodWandForgeMod {
         if (event.getLevel() instanceof ServerLevel level) {
             DisplacementPersistentState state = DisplacementPersistentState.getServerState(level);
             state.restoreAndCleanup(level);
+            net.godwand.skill.IceFrost.restoreJournal(level);
         }
     }
 }

@@ -1,0 +1,13 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "import net.minecraft.core.BlockPos;\nimport net.minecraft.util.Mth;\nimport net.minecraft.network.chat.Component;\nimport net.minecraft.network.protocol.common.custom.CustomPacketPayload;\nimport net.minecraft.server.level.ServerLevel;\nimport net.minecraft.server.level.ServerPlayer;\nimport net.minecraft.world.InteractionHand;\n",
+      "after": "import net.minecraft.core.BlockPos;\nimport net.minecraft.util.Mth;\nimport net.minecraft.network.chat.Component;\nimport net.godwand.network.GodWandPacket;\nimport net.minecraft.server.level.ServerLevel;\nimport net.minecraft.server.level.ServerPlayer;\nimport net.minecraft.world.InteractionHand;\n"
+    },
+    {
+      "before": "public final class IceDomainManager {\n    private IceDomainManager() {}\n\n    interface Sender { void send(ServerLevel level, Vec3 pos, CustomPacketPayload payload); }\n    interface SelfSender { void send(ServerPlayer player, CustomPacketPayload payload); }\n    static SelfSender selfSender = (player, payload) -> Services.NETWORK.sendToPlayer(player, payload);\n    static Sender sender = (level, pos, payload) -> Services.NETWORK.sendToNearby(level, pos, 256, payload);\n\n",
+      "after": "public final class IceDomainManager {\n    private IceDomainManager() {}\n\n    interface Sender { void send(ServerLevel level, Vec3 pos, GodWandPacket payload); }\n    interface SelfSender { void send(ServerPlayer player, GodWandPacket payload); }\n    static SelfSender selfSender = (player, payload) -> Services.NETWORK.sendToPlayer(player, payload);\n    static Sender sender = (level, pos, payload) -> Services.NETWORK.sendToNearby(level, pos, 256, payload);\n\n"
+    }
+  ]
+}

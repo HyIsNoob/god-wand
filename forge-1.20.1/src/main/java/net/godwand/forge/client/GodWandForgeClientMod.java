@@ -85,6 +85,7 @@ public class GodWandForgeClientMod {
             event.registerAboveAll("fuga_cinematic", (gui, graphics, partialTick, width, height) -> net.godwand.client.FugaCinematic.render(graphics, partialTick));
             event.registerAboveAll("silent_gate_cinematic", (gui, graphics, partialTick, width, height) -> net.godwand.client.SilentGateCinematic.render(graphics, partialTick));
             event.registerAboveAll("sword_rain_cinematic", (gui, graphics, partialTick, width, height) -> net.godwand.client.SwordRainCinematic.render(graphics, partialTick));
+            event.registerAboveAll("ice_domain_cinematic", (gui, graphics, partialTick, width, height) -> net.godwand.client.IceDomainCinematic.render(graphics, partialTick));
             event.registerAboveAll("blue_red_hud", (gui, graphics, partialTick, width, height) -> net.godwand.client.BlueRedHud.render(graphics, partialTick));
             event.registerAboveAll("block_dominion_hud", (gui, graphics, partialTick, width, height) -> net.godwand.client.BlockDominionRenderer.renderHud(graphics));
             event.registerAbove(VanillaGuiOverlay.VIGNETTE.id(), "impact_frame",
@@ -126,6 +127,7 @@ public class GodWandForgeClientMod {
                 if (!net.godwand.client.FugaRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.FugaRenderer.render(matrices, camera, tickDelta);
                 if (!net.godwand.client.SilentGateRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SilentGateRenderer.render(matrices, camera, tickDelta);
                 if (!net.godwand.client.SwordRainRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SwordRainRenderer.render(matrices, camera, tickDelta);
+                if (!net.godwand.client.IceDomainRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.IceDomainRenderer.render(matrices, camera, tickDelta);
                 if (!net.godwand.client.BlockDominionRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.BlockDominionRenderer.renderVolumetric(matrices, camera, tickDelta);
                 net.godwand.client.BlueRedRenderer.deferForShaderPack(
                         matrices,
@@ -165,6 +167,7 @@ public class GodWandForgeClientMod {
             net.godwand.client.FugaCinematic.tick(client);
             net.godwand.client.SilentGateCinematic.tick(client);
             net.godwand.client.SwordRainCinematic.tick(client);
+            net.godwand.client.IceDomainCinematic.tick(client);
             net.godwand.client.BlueRedInput.tick(client);
             net.godwand.client.BlueRedRenderer.tick(client);
             net.godwand.client.BlockDominionInput.tick(client);
@@ -187,9 +190,11 @@ public class GodWandForgeClientMod {
             net.godwand.client.FugaRenderer.reset();
             net.godwand.client.SilentGateRenderer.reset();
             net.godwand.client.SwordRainRenderer.reset();
+            net.godwand.client.IceDomainRenderer.reset();
             net.godwand.client.FugaCinematic.reset();
             net.godwand.client.SilentGateCinematic.reset();
             net.godwand.client.SwordRainCinematic.reset();
+            net.godwand.client.IceDomainCinematic.reset();
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.BlockDominionInput.reset();

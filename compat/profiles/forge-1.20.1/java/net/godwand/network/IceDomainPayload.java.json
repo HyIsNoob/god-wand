@@ -1,0 +1,25 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "package net.godwand.network;\n\nimport net.minecraft.network.RegistryFriendlyByteBuf;\nimport net.minecraft.network.codec.StreamCodec;\nimport net.minecraft.network.protocol.common.custom.CustomPacketPayload;\nimport net.minecraft.resources.ResourceLocation;\n\n/**\n",
+      "after": "package net.godwand.network;\n\nimport net.minecraft.network.FriendlyByteBuf;\nimport net.minecraft.resources.ResourceLocation;\n\n/**\n"
+    },
+    {
+      "before": " * THAW (entity IDs released), END, CANCEL.\n */\npublic record IceDomainPayload(int phase, int casterId, long startedAt, double x, double y, double z, int[] entityIds)\n        implements CustomPacketPayload {\n    public static final int START = 0;\n    public static final int FREEZE = 1;\n    public static final int SHATTER = 2;\n",
+      "after": " * THAW (entity IDs released), END, CANCEL.\n */\npublic record IceDomainPayload(int phase, int casterId, long startedAt, double x, double y, double z, int[] entityIds)\n        implements GodWandPacket {\n    public static final int START = 0;\n    public static final int FREEZE = 1;\n    public static final int SHATTER = 2;\n"
+    },
+    {
+      "before": "        }\n    }\n\n    public static final Type<IceDomainPayload> ID = new Type<>(ResourceLocation.fromNamespaceAndPath(\"godwand\", \"ice_domain\"));\n\n    public static final StreamCodec<RegistryFriendlyByteBuf, IceDomainPayload> CODEC = new StreamCodec<>() {\n        @Override\n        public IceDomainPayload decode(RegistryFriendlyByteBuf buf) {\n            int phase = buf.readVarInt();\n            int casterId = buf.readVarInt();\n            long startedAt = buf.readLong();\n",
+      "after": "        }\n    }\n\n    public static final ResourceLocation ID = new ResourceLocation(\"godwand\", \"ice_domain\");\n\n    public ResourceLocation getId() { return ID; }\n\n    public static IceDomainPayload read(FriendlyByteBuf buf) {\n            int phase = buf.readVarInt();\n            int casterId = buf.readVarInt();\n            long startedAt = buf.readLong();\n"
+    },
+    {
+      "before": "            return new IceDomainPayload(phase, casterId, startedAt, x, y, z, ids);\n        }\n\n        @Override\n        public void encode(RegistryFriendlyByteBuf buf, IceDomainPayload v) {\n            buf.writeVarInt(v.phase);\n            buf.writeVarInt(v.casterId);\n            buf.writeLong(v.startedAt);\n",
+      "after": "            return new IceDomainPayload(phase, casterId, startedAt, x, y, z, ids);\n        }\n\n    public void write(FriendlyByteBuf buf) { IceDomainPayload v = this;\n            buf.writeVarInt(v.phase);\n            buf.writeVarInt(v.casterId);\n            buf.writeLong(v.startedAt);\n"
+    },
+    {
+      "before": "                buf.writeVarInt(id);\n            }\n        }\n    };\n\n    @Override\n    public Type<? extends CustomPacketPayload> type() {\n        return ID;\n    }\n}\n",
+      "after": "                buf.writeVarInt(id);\n            }\n        }\n}\n"
+    }
+  ]
+}

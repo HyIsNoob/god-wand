@@ -91,6 +91,7 @@ public class GodWandFabricMod implements ModInitializer {
         PayloadTypeRegistry.clientboundPlay().register(net.godwand.network.FugaFxPayload.ID, net.godwand.network.FugaFxPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(net.godwand.network.SilentGatePayload.ID, net.godwand.network.SilentGatePayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(net.godwand.network.SwordRainPayload.ID, net.godwand.network.SwordRainPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(net.godwand.network.IceDomainPayload.ID, net.godwand.network.IceDomainPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(net.godwand.network.BlueRedPayload.ID, net.godwand.network.BlueRedPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(net.godwand.network.BlockDominionStatePayload.ID, net.godwand.network.BlockDominionStatePayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(net.godwand.network.ServerConfigSyncPayload.ID, net.godwand.network.ServerConfigSyncPayload.CODEC);
@@ -189,6 +190,7 @@ public class GodWandFabricMod implements ModInitializer {
             AtomicManager.tick(level);
             net.godwand.skill.SilentGateManager.tick(level);
             net.godwand.skill.SwordRainManager.tick(level);
+            net.godwand.skill.IceDomainManager.tick(level);
             net.godwand.skill.BlueRedManager.tick(level);
             net.godwand.skill.FugaManager.tick(level);
             SpatialBridge.tickWorld(level);
@@ -201,6 +203,7 @@ public class GodWandFabricMod implements ModInitializer {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             net.godwand.skill.PlayerSkillPersistence.saveOnDisconnect(handler.player);
             net.godwand.skill.BlueRedManager.onLeave(handler.player);
+            net.godwand.skill.IceDomainManager.onLeave(handler.player);
             net.godwand.skill.BlockDominionManager.onDisconnectPreservingState(handler.player);
             SpatialPathWalker.deactivate(handler.player);
             net.godwand.skill.SkillCooldowns.reset(handler.player);
@@ -208,6 +211,7 @@ public class GodWandFabricMod implements ModInitializer {
 
         net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> {
             net.godwand.skill.BlueRedManager.onLeave(player);
+            net.godwand.skill.IceDomainManager.onLeave(player);
             net.godwand.skill.BlockDominionManager.onDimensionChange(player);
             SpatialPathWalker.onPortalRespawn(player);
         });
@@ -216,6 +220,7 @@ public class GodWandFabricMod implements ModInitializer {
             if (entity instanceof ServerPlayer player) {
                 net.godwand.skill.PlayerSkillPersistence.clearSaved(player);
                 net.godwand.skill.BlueRedManager.onLeave(player);
+                net.godwand.skill.IceDomainManager.onLeave(player);
                 net.godwand.skill.BlockDominionManager.onLeave(player, true);
                 SpatialPathWalker.deactivate(player);
                 net.godwand.skill.SkillCooldowns.reset(player);
@@ -225,6 +230,7 @@ public class GodWandFabricMod implements ModInitializer {
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             if (alive) {
                 net.godwand.skill.BlueRedManager.onLeave(newPlayer);
+                net.godwand.skill.IceDomainManager.onLeave(newPlayer);
                 net.godwand.skill.BlockDominionManager.onDimensionChange(newPlayer);
                 SpatialPathWalker.onPortalRespawn(newPlayer);
             } else {
@@ -242,11 +248,13 @@ public class GodWandFabricMod implements ModInitializer {
             net.godwand.skill.FugaManager.clearAllTasks();
             net.godwand.skill.SilentGateManager.clearAllTasks();
             net.godwand.skill.SwordRainManager.clearAllTasks();
+            net.godwand.skill.IceDomainManager.clearAllTasks();
             net.godwand.skill.BlueRedManager.clearAll();
             net.godwand.skill.BlockDominionManager.clearAll();
             for (ServerLevel level : server.getAllLevels()) {
                 SpatialBridge.clearVisuals(level);
                 SpatialDisplacementManager.emergencyRestoreAll(level);
+                net.godwand.skill.IceFrost.restoreJournal(level);
             }
         });
 
@@ -254,12 +262,14 @@ public class GodWandFabricMod implements ModInitializer {
             SpatialDisplacementManager.clearRuntimeState();
             SpatialBridge.resetRuntime();
             SpatialPathWalker.resetRuntime();
+            net.godwand.skill.IceFrost.clearRuntime();
             net.godwand.skill.PlayerSkillPersistence.clearRuntime();
         });
 
         ServerLevelEvents.LOAD.register((server, level) -> {
             DisplacementPersistentState state = DisplacementPersistentState.getServerState(level);
             state.restoreAndCleanup(level);
+            net.godwand.skill.IceFrost.restoreJournal(level);
         });
 
         GodWandMod.LOGGER.info("God Wand Fabric initialized.");

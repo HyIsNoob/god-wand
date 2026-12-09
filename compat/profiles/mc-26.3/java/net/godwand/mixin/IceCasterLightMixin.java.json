@@ -1,0 +1,9 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "        if (!net.godwand.client.IceDomainCinematic.lit(entity.getId())) return;\n        // (owner, same day: \"sáng quá rồi, tối lại tí\") lifted to a lantern's light, not full: the skin reads, the night still shades it\n        int l = cir.getReturnValueI();\n        cir.setReturnValue(net.minecraft.client.renderer.LightTexture.pack(Math.max(net.minecraft.client.renderer.LightTexture.block(l), 12), net.minecraft.client.renderer.LightTexture.sky(l)));\n    }\n}\n",
+      "after": "        if (!net.godwand.client.IceDomainCinematic.lit(entity.getId())) return;\n        // (owner, same day: \"sáng quá rồi, tối lại tí\") lifted to a lantern's light, not full: the skin reads, the night still shades it\n        int l = cir.getReturnValueI();\n        cir.setReturnValue(net.minecraft.util.LightCoordsUtil.pack(Math.max(net.minecraft.util.LightCoordsUtil.block(l), 12), net.minecraft.util.LightCoordsUtil.sky(l)));\n    }\n}\n"
+    }
+  ]
+}

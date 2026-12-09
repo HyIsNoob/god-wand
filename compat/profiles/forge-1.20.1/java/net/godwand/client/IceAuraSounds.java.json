@@ -1,0 +1,9 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "    }\n\n    private static SoundEvent event(String name) {\n        return SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(\"godwand\", name));\n    }\n\n    private static void play(Minecraft client, String name, Entity at) {\n",
+      "after": "    }\n\n    private static SoundEvent event(String name) {\n        return SoundEvent.createVariableRangeEvent(new ResourceLocation(\"godwand\", name));\n    }\n\n    private static void play(Minecraft client, String name, Entity at) {\n"
+    }
+  ]
+}
