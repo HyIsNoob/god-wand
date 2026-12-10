@@ -589,7 +589,7 @@ public class GodWandConfigScreen extends Screen {
         addRowGap();
 
         addFloatSlider(colLeft, colWidth, "gui.godwand.config.ice_time_scale",
-                serverDraft.iceTimeScale, 0.0f, 1.0f, 0.05f, "x", v -> serverDraft.iceTimeScale = v);
+                serverDraft.iceTimeScale, 0.0f, 1.0f, 0.1f, "x", v -> serverDraft.iceTimeScale = v);
         addRowGap();
     }
 

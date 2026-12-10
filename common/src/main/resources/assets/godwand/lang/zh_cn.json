@@ -65,7 +65,7 @@
   "gui.godwand.config.ice_dive_damage": "冰枪伤害",
   "gui.godwand.config.ice_slash_damage": "冰斩伤害",
   "gui.godwand.config.ice_aura_damage": "冰霜灵气伤害",
-  "gui.godwand.config.ice_time_scale": "冰域内时间流速 (0 = 静止)",
+  "gui.godwand.config.ice_time_scale": "冰域时间流速",
   "gui.godwand.config.terrain.ice": "冰域地形破坏",
   "gui.godwand.config.cd.ice": "冰域冷却",
   "gui.godwand.config.cd.ice_slash": "冰斩冷却",

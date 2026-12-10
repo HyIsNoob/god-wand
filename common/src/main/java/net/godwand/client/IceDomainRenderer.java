@@ -111,6 +111,49 @@ public final class IceDomainRenderer {
     private static final java.util.Map<Integer, FieldCache> FIELDS = new java.util.HashMap<>();
     private static final List<FieldCache> LIVE_FIELDS = new ArrayList<>();
 
+    /**
+     * (owner, 2026-12-10: "tối ưu") a kept build's layers on the card: uploaded once after each rebuild and drawn from there, instead
+     * of the tens of thousands of quads of the sheet and the fields being pushed vertex by vertex into a fresh buffer every frame.
+     */
+    private static final class Gpu {
+        final VertexBuffer[] vb = new VertexBuffer[3];
+        final boolean[] stale = {true, true, true}, empty = new boolean[3];
+    }
+    private static final java.util.Map<GateDraw.Record, Gpu> GPU = new java.util.IdentityHashMap<>();
+
+    /** The build in {@code rec} has changed: upload it again before it is next drawn. */
+    private static void gpuStale(GateDraw.Record rec) {
+        Gpu g = GPU.get(rec);
+        if (g != null) java.util.Arrays.fill(g.stale, true);
+    }
+
+    /** One layer of a kept build, from its copy on the card, drawn with the bound shader as if replayed through {@code m}. */
+    private static void gpuDraw(GateDraw.Record rec, int layer, Matrix4f m) {
+        Gpu g = GPU.computeIfAbsent(rec, k -> new Gpu());
+        if (g.stale[layer]) {
+            g.stale[layer] = false;
+            BufferBuilder b = begin();
+            rec.replay(layer, b, new Matrix4f());
+            MeshData mesh = b.build();
+            g.empty[layer] = mesh == null;
+            if (mesh != null) {
+                if (g.vb[layer] == null) g.vb[layer] = new VertexBuffer(VertexBuffer.Usage.STATIC);
+                g.vb[layer].bind();
+                g.vb[layer].upload(mesh);
+                VertexBuffer.unbind();
+            }
+        }
+        if (g.empty[layer] || g.vb[layer] == null || RenderSystem.getShader() == null) return;
+        g.vb[layer].bind();
+        g.vb[layer].drawWithShader(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+        VertexBuffer.unbind();
+    }
+
+    private static void gpuFree() {
+        for (Gpu g : GPU.values()) for (VertexBuffer v : g.vb) if (v != null) v.close();
+        GPU.clear();
+    }
+
     public static void render(PoseStack pose, Camera camera, float partial) {
         long t0 = System.nanoTime();
         try { render0(pose, camera, partial); } finally { profAll += System.nanoTime() - t0; profFrames++; }
@@ -203,6 +246,7 @@ public final class IceDomainRenderer {
                     sheet.cam = eye;
                     sheet.eye = eye.add(0, 600, 0);
                     sheet.rec.clear();
+                    gpuStale(sheet.rec);
                     GateDraw.Ctx sc = new GateDraw.Ctx();
                     sc.eye = sheet.eye;
                     sc.rec = sheet.rec;
@@ -233,6 +277,7 @@ public final class IceDomainRenderer {
                     FieldCache fc = FIELDS.computeIfAbsent(c.casterId(), k -> new FieldCache());
                     if (fc.key != c.startedAt() || fc.eye == null || fc.eye.distanceToSqr(eye) > 2.5 * 2.5 || age - fc.builtAge > 40) {
                         fc.rec.clear();
+                        gpuStale(fc.rec);
                         GateDraw.Ctx fctx = new GateDraw.Ctx();
                         fctx.eye = eye;
                         fctx.rec = fc.rec;
@@ -282,23 +327,19 @@ public final class IceDomainRenderer {
             if (!LIVE_SHEETS.isEmpty()) BlueRedShader.bind(sheetSeconds);
             for (Sheet s : LIVE_SHEETS) {
                 if (s.hasPrev) {
-                    BufferBuilder pb = begin();
-                    s.prev.replay(0, pb, shifted(pose, s.prevEye, eye));
-                    draw(pb);
+                    gpuDraw(s.prev, 0, shifted(pose, s.prevEye, eye));
                     RenderSystem.setShaderColor(1f, 1f, 1f, (float) s.fade);
                 }
-                BufferBuilder b = begin();
-                s.rec.replay(0, b, shifted(pose, s.eye, eye));
-                draw(b);
+                gpuDraw(s.rec, 0, shifted(pose, s.eye, eye));
                 RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
             }
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             for (int i = 0; i < sceneCount; i++) {
                 BufferBuilder b = begin();
                 RECORDS.get(i).replay(0, b, pose.last().pose());
-                if (i == 0) for (FieldCache f : LIVE_FIELDS) f.rec.replay(0, b, shifted(pose, f.eye, eye));
                 draw(b);
             }
+            for (FieldCache f : LIVE_FIELDS) gpuDraw(f.rec, 0, shifted(pose, f.eye, eye));
             // The ice material (glass petals, crystal stem): the VFX shader builds its look per pixel.
             float seconds = (float) (now / 20.0 % 3600.0);
             if (ICE_FX.rec.quads[0] > 0) {
@@ -324,9 +365,9 @@ public final class IceDomainRenderer {
             for (int i = 0; i < sceneCount; i++) {
                 BufferBuilder b = begin();
                 RECORDS.get(i).replay(2, b, pose.last().pose());
-                if (i == 0) for (FieldCache f : LIVE_FIELDS) f.rec.replay(2, b, shifted(pose, f.eye, eye));
                 draw(b);
             }
+            for (FieldCache f : LIVE_FIELDS) gpuDraw(f.rec, 2, shifted(pose, f.eye, eye));
             // Layer 1: additive cyan-white glow, snowflake core, light shafts, and starlight sparkles
             GateDraw.premultiplied = true;
             GateAtlas.bindGlow();
@@ -336,22 +377,18 @@ public final class IceDomainRenderer {
                 float k = (float) s.fade;
                 if (s.hasPrev) {
                     RenderSystem.setShaderColor(1f - k, 1f - k, 1f - k, 1f - k);
-                    BufferBuilder pb = begin();
-                    s.prev.replay(1, pb, shifted(pose, s.prevEye, eye));
-                    draw(pb);
+                    gpuDraw(s.prev, 1, shifted(pose, s.prevEye, eye));
                 }
                 RenderSystem.setShaderColor(k, k, k, k);
-                BufferBuilder b = begin();
-                s.rec.replay(1, b, shifted(pose, s.eye, eye));
-                draw(b);
+                gpuDraw(s.rec, 1, shifted(pose, s.eye, eye));
                 RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
             }
             for (int i = 0; i < sceneCount; i++) {
                 BufferBuilder b = begin();
                 RECORDS.get(i).replay(1, b, pose.last().pose());
-                if (i == 0) for (FieldCache f : LIVE_FIELDS) f.rec.replay(1, b, shifted(pose, f.eye, eye));
                 draw(b);
             }
+            for (FieldCache f : LIVE_FIELDS) gpuDraw(f.rec, 1, shifted(pose, f.eye, eye));
             if (ICE_FX.rec.quads[1] > 0) {
                 // Its light, added (the shader gives straight alpha: source alpha, one).
                 BlueRedShader.bind(seconds);
@@ -750,6 +787,7 @@ public final class IceDomainRenderer {
         LIVE_SHEETS.clear();
         LIVE_FIELDS.clear();
         FIELDS.clear();
+        gpuFree();
         GROUND.clear();
     }
 }

@@ -13,6 +13,7 @@
     "ServerGamePacketListenerAccessor",
     "IceTimeServerMixin",
     "IceTimeMoveMixin",
+    "IceTimeTurnMixin",
     "IceNightSunMixin",
     "IceTimeProjectileMixin",
     "IceTimeArrowMixin"
