@@ -637,7 +637,7 @@ public final class IceFrost {
     }
 
     private static final int SLIT_BLOCKS = 5000;
-    private static final double SLASH_CLEAR_UP = 8.0;
+    private static final double SLASH_CLEAR_UP = 12.0;   // (owner, 2026-12-10: 12 high, not 8)
     private static final long SLIT_NANOS = 10_000_000L;
 
     private static void placeSpire(ServerLevel level, int bx, int by, int bz, int h, double baseRad, double taper, double leanX, double leanZ) {

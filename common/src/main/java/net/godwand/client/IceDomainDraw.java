@@ -2202,6 +2202,8 @@ final class IceDomainDraw {
         double life = off < 0 ? 1.0 : 1.0 - smooth(off / 10.0);
         if (life <= 0.01) return;
         double R = AURA_REACH, gy = groundY(g, caster.x, caster.z, caster.y);
+        // (owner, 2026-12-10: cast up high it showed on the ground below) off the ground the aura is where the caster is
+        if (gy < caster.y - 1.5) { g = null; gy = caster.y; }
         Vec3 at = new Vec3(caster.x, gy, caster.z), chest = at.add(0, 1.1, 0);
         double t = held + Math.max(0.0, off), CH = IceDomainSequence.AURA_CHARGE;
         double rel = held - CH, on = (rel < 0 ? 0.0 : smooth(rel / 3.0)) * life;

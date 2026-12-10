@@ -490,6 +490,14 @@ public final class IceDomainManager {
         return false;
     }
 
+    /** Under a live domain's night (shown to clients out to 256 blocks; the server's clock is not turned): the sun does not burn. */
+    public static boolean underNight(net.minecraft.world.entity.Entity e) {
+        for (Task task : TASKS.values()) {
+            if (task.world == e.level() && !task.free && task.castSite.distanceToSqr(e.position()) < 256.0 * 256.0) return true;
+        }
+        return false;
+    }
+
     /** The speed of time where {@code e} is on the server: the dome's once it has shut over it, else 1. */
     public static double timeFactor(net.minecraft.world.entity.Entity e) {
         if (TASKS.isEmpty()) return 1.0;

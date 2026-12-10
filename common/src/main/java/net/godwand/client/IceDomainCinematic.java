@@ -1340,6 +1340,8 @@ public final class IceDomainCinematic {
         SLASHES.clear();
         SHATTERS.clear();
         world = null;
+        // (owner, 2026-12-10: "đổi world thì nó ghi 2400s") the ready times are game times of the world left behind
+        diveReadyAt = slashReadyAt = auraReadyAt = 0L;
         localCast = beatCast = Long.MIN_VALUE;
         skipped = false;
         lastAge = 0;
