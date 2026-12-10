@@ -228,33 +228,30 @@ public final class IceDomainCinematic {
                 return lookAt(pos, g.a().add(dir.scale(-18.0 - 20.0 * u)));
             }),
             // 8. Cut down to run with the frost: the camera ahead of the wave front, backwards, looking back at it, spikes thrusting up both sides.
-            new Cut("S7 running with the frost", SHOT_STARTS[7], SHOT_STARTS[8], 1.1, 0, (g, u, t) -> {
+            new Cut("S7 running with the frost", SHOT_STARTS[7], SHOT_STARTS[9], 1.1, 0, (g, uAll, t) -> {
+                double u = Mth.clamp((t - SHOT_STARTS[7]) / (double) (SHOT_STARTS[8] - SHOT_STARTS[7]), 0.0, 1.0);
                 double lane = IceDomainSequence.laneAngle(Mth.floor(g.a().x), Mth.floor(g.a().z));
                 Vec3 d = new Vec3(Math.cos(lane), 0, Math.sin(lane)), side = new Vec3(-d.z, 0, d.x);
                 // (owner, 2026-12-06: too slow, too short) racing out just ahead of the front, low, looking across the lane and back at the
                 // frost coming, then panning on ahead as it overtakes and runs out to the edge
                 // (owner, 2026-12-06, again: "đi chậm hơn tí") a touch slower: it rides three quarters of the front's speed and pans less.
                 double R = g.s().radiusBlocks(), r = Math.min(0.75 * wave(g, t) + 12.0, R * 0.55) + 0.1 * (t - SHOT_STARTS[7]), phi = -0.9 + 1.9 * ease(u);   // (owner, 2026-12-08: "xoay nhanh hơn") turning nearly twice as far
-                Vec3 pos = g.a().add(d.scale(r)).add(side.scale(-6.0)).add(0, 5.0 + 3.0 * u, 0);
+                // (owner, 2026-12-10: one shot, not a cut to its own) running on as the dome is built, it looks up with the growing edge
+                // and turns round to the crown, then the flash cuts to the pass
+                double on = Math.max(0.0, t - SHOT_STARTS[8]);
+                Vec3 pos = g.a().add(d.scale(r + 0.12 * on)).add(side.scale(-6.0)).add(0, 5.0 + 3.0 * u + 0.06 * on, 0);
                 Vec3 view = side.scale(Math.cos(phi)).add(d.scale(Math.sin(phi)));
-                return lookAt(pos, pos.add(view.scale(30.0)).add(0, -7.0, 0));
+                Vec3 out = pos.add(view.scale(30.0)).add(0, -7.0, 0);
+                double w = ease((t - SHOT_STARTS[8] + 4.0) / 16.0);
+                if (w <= 0.0) return lookAt(pos, out);
+                double ph = 0.5 * Math.PI * (0.06 + 0.88 * IceDomainDraw.curtainDrop(t - 4.0));   // the look trails the edge a little
+                Vec3 hv = new Vec3(view.x, 0, view.z).normalize();
+                Vec3 edge = g.a().add(hv.scale(R * Math.cos(ph))).add(0, R * Math.sin(ph), 0);
+                return lookAt(pos, out.lerp(edge, w));
             }),
             // 9-10. (owner, 2026-12-06: "camera đẩy về player smooth hơn không có bị dừng rồi mới tiến") one unbroken move: sideways and in
             // across the frozen land with the lily held in frame, then on in low over the ice to the caster's eyes; one curve, no stop where
             // the two shots meet.
-            // (owner, 2026-12-10: "camera ngước ra xong ngước lên") inside the domain, low, drifting round and back: looking out at the far
-            // wall as its panes rise out of the ground, then tilting up with the growing edge to the crown as it shuts.
-            new Cut("S8 the dome built", SHOT_STARTS[8], SHOT_STARTS[9], 1.05, 0, (g, u, t) -> {
-                double R = g.s().radiusBlocks();
-                Vec3 fw = new Vec3(g.fw().x, 0, g.fw().z);
-                fw = fw.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : fw.normalize();
-                double th = Math.atan2(fw.z, fw.x) + Math.PI + 0.35 * u;   // behind the caster, turning
-                Vec3 dir = new Vec3(Math.cos(th), 0, Math.sin(th));
-                Vec3 pos = g.a().add(dir.scale(R * (0.42 + 0.08 * u))).add(0, 3.0 + 2.5 * u, 0);
-                double ph = 0.5 * Math.PI * (0.04 + 0.9 * IceDomainDraw.curtainDrop(t - 4.0));   // the look trails the edge a little
-                Vec3 edge = g.a().add(dir.scale(-R * Math.cos(ph))).add(0, R * Math.sin(ph), 0);
-                return lookAt(pos, edge);
-            }),
             new Cut("S9 round the frozen land", SHOT_STARTS[9], SHOT_STARTS[10], 1.1, 0, (g, u, t) -> homePath(g, t)),
             new Cut("S10 low over the ice, home", SHOT_STARTS[10], CUTSCENE_TICKS, 1.1, 0, (g, u, t) -> homePath(g, t))
     );
