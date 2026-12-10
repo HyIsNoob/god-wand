@@ -595,26 +595,25 @@ void main() {
             // PETAL: x base (0) to tip (1), y across. Clear glass in the middle, denser and paler toward its frosted, slightly broken edges,
             // light welling up from the base and flowing slowly out along it, a midrib and side veins sweeping toward the tip.
             float e = abs(q.y);
-            float edgeN = fbm2(vec3(p.x * 9.0, q.y * 2.0, s * 0.37));
+            float edgeN = fbmP2(vec2(p.x * 0.45, q.y * 0.1), 20.0, s + 3.0);
             float keep = 1.0 - smoothstep(0.86, 1.0, e + (edgeN - 0.5) * 0.18);
             if (keep <= 0.001) discard;
-            float flow = fbm3(vec3(p.x * 3.0 - tt * 0.25, q.y * 2.2, s * 0.11));
-            float wob = (noise(vec3(p.x * 6.0, s, 1.0)) - 0.5) * 0.06;
+            float wob = (eNoise(vec2(p.x * 6.0, s)) - 0.5) * 0.06;
             float mid = exp(-sq((q.y + wob) / 0.045)) * smoothstep(0.98, 0.6, p.x);
             float sv = abs(fract(p.x * 7.0 - e * 1.6) - 0.5);
             float veins = exp(-sq(sv / 0.05)) * smoothstep(0.05, 0.4, e) * smoothstep(1.0, 0.7, e) * smoothstep(1.0, 0.75, p.x) * 0.55;
             float rim = exp(-sq((e - 0.9) / 0.06)) * keep;
             float base = exp(-p.x * 4.0);
-            // Cut crystal, not glass: the petal is a mosaic of flat facets (voronoi cells), each catching the light at its own angle
-            // (its own brightness and a slight shift of hue), with bright fracture lines where facets meet.
+            // Cut crystal, not glass: 2x2 jittered Voronoi mosaic of flat facets.
             vec2 fg = vec2(p.x * 9.0, q.y * 3.2) + vec2(s * 1.3, s * 0.7);
-            vec2 fi = floor(fg), ff = fract(fg);
+            vec2 fg2 = fg - 0.5;
+            vec2 fi = floor(fg2), ff = fract(fg2) + 0.5;
             float f1 = 8.0, f2 = 8.0;
             vec2 cellId = fi;
-            for (int j = -1; j <= 1; j++) {
-                for (int i = -1; i <= 1; i++) {
+            for (int j = 0; j <= 1; j++) {
+                for (int i = 0; i <= 1; i++) {
                     vec2 o = vec2(float(i), float(j));
-                    vec2 r = o + vec2(hash(vec3(fi + o, s)), hash(vec3(fi + o, s + 5.0))) - ff;
+                    vec2 r = o + (0.15 + 0.70 * vec2(hash(vec3(fi + o, s)), hash(vec3(fi + o, s + 5.0)))) - ff;
                     float d = dot(r, r);
                     if (d < f1) { f2 = f1; f1 = d; cellId = fi + o; } else if (d < f2) { f2 = d; }
                 }

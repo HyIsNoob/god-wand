@@ -1,0 +1,50 @@
+{
+  "targets": {
+    "gate_screen": {}
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:program/godwand_gate_ink",
+      "inputs": [
+        {
+          "sampler_name": "Diffuse",
+          "target": "minecraft:main",
+          "bilinear": true
+        }
+      ],
+      "output": "gate_screen",
+      "uniforms": {
+        "GodWandConfig": [
+          { "name": "Ink", "type": "float", "value": 0.0 },
+          { "name": "Bar", "type": "float", "value": 0.0 },
+          { "name": "CenterX", "type": "float", "value": 0.5 },
+          { "name": "CenterY", "type": "float", "value": 0.5 },
+          { "name": "Warp", "type": "float", "value": 0.0 },
+          { "name": "WarpRadius", "type": "float", "value": 0.1 },
+          { "name": "WarpTime", "type": "float", "value": 0.0 },
+          { "name": "Blur", "type": "float", "value": 0.0 },
+          { "name": "BlurX", "type": "float", "value": 1.0 },
+          { "name": "BlurY", "type": "float", "value": 0.0 },
+          { "name": "Aberration", "type": "float", "value": 0.0 },
+          { "name": "Glitch", "type": "float", "value": 0.0 },
+          { "name": "Shatter", "type": "float", "value": 0.0 },
+          { "name": "Grade", "type": "float", "value": 0.0 }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:program/godwand_copy",
+      "inputs": [
+        {
+          "sampler_name": "Diffuse",
+          "target": "gate_screen",
+          "bilinear": false
+        }
+      ],
+      "output": "minecraft:main",
+      "uniforms": {}
+    }
+  ]
+}

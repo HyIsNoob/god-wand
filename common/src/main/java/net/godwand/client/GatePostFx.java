@@ -50,7 +50,8 @@ final class GatePostFx {
         if (!ready()) { blur = 0; aberration = 0; glitch = 0; shatter = 0; grade = 0; return; }
         boolean shaders = AtomicPostFx.shaderPackActive();
         boolean screenFx = ink >= 0.5f || warp > 0f || blur > 0f || aberration > 0f || glitch > 0f || shatter > 0f || grade > 0f;
-        if (shaders) {
+        boolean screenOnly = shaders || (strength <= 0.001f && burst <= 0.001f);
+        if (screenOnly) {
             if (!screenFx) { blur = 0; aberration = 0; glitch = 0; shatter = 0; grade = 0; return; }
             strength = 0f;
             burst = 0f;
@@ -59,7 +60,7 @@ final class GatePostFx {
         if (w <= 0 || h <= 0) return;
         try {
             PostChain active;
-            if (shaders) {
+            if (screenOnly) {
                 if (screenChain == null) screenChain = new PostChain(client.getTextureManager(), client.getResourceManager(), client.getMainRenderTarget(),
                         ResourceLocation.withDefaultNamespace("shaders/post/godwand_gate_screen.json"));
                 if (w != screenW || h != screenH) {

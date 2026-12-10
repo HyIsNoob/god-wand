@@ -25,13 +25,15 @@ import java.util.Set;
 
 /** Owns each cinematic's native framegraph chain and its dynamic std140 uniforms. */
 public final class GodWandPostChain implements AutoCloseable {
+    private record UniformSpec(String name, byte type, float[] defaults) {}
     private final Identifier id;
     private final CrossFrameResourcePool pool = new CrossFrameResourcePool(2);
     private final Projection projection = new Projection();
     private final ProjectionMatrixBuffer projectionBuffer = new ProjectionMatrixBuffer("God Wand post projection");
     private final Map<String, float[]> values = new HashMap<>();
+    private final Matrix4f scratchMat = new Matrix4f();
     private PostChain chain;
-    private JsonObject definition;
+    private UniformSpec[][] passUniforms;
     private int width, height, downsample;
 
     public GodWandPostChain(String name) { id = Identifier.withDefaultNamespace(name); }
@@ -45,6 +47,7 @@ public final class GodWandPostChain implements AutoCloseable {
         if (chain != null) { chain.close(); chain = null; }
         pool.clear();
         var client = Minecraft.getInstance();
+        JsonObject definition;
         try (var reader = client.getResourceManager().openAsReader(id.withPath("post_effect/" + id.getPath() + ".json"))) {
             definition = JsonParser.parseReader(reader).getAsJsonObject();
         }
@@ -65,13 +68,35 @@ public final class GodWandPostChain implements AutoCloseable {
         projection.setupOrtho(0.1f, 1000, w, h, false);
         chain = PostChain.load(config, client.getTextureManager(), Set.of(PostChain.MAIN_TARGET_ID), id, projection, projectionBuffer);
         // Vanilla's config buffers are immutable; dynamic cinematic data needs transfer writes.
-        for (var pass : ((PostEffectProcessorAccessor) chain).getPasses()) {
+        var passes = ((PostEffectProcessorAccessor) chain).getPasses();
+        var definitions = definition.getAsJsonArray("passes");
+        passUniforms = new UniformSpec[passes.size()][];
+        for (int i = 0; i < passes.size(); i++) {
+            var pass = passes.get(i);
             var uniforms = ((PostPassUniformsAccessor) pass).godwand$uniforms();
             var old = uniforms.get("GodWandConfig");
             if (old != null) {
                 var dynamic = RenderSystem.getDevice().createBuffer(() -> "God Wand dynamic post uniforms", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, old.size());
                 uniforms.put("GodWandConfig", dynamic);
                 old.close();
+                var arr = definitions.get(i).getAsJsonObject().getAsJsonObject("uniforms").getAsJsonArray("GodWandConfig");
+                UniformSpec[] specs = new UniformSpec[arr.size()];
+                for (int j = 0; j < arr.size(); j++) {
+                    var uniform = arr.get(j).getAsJsonObject();
+                    String name = uniform.get("name").getAsString();
+                    var value = uniform.get("value");
+                    float[] defs = new float[value.isJsonArray() ? value.getAsJsonArray().size() : 1];
+                    for (int n = 0; n < defs.length; n++) defs[n] = value.isJsonArray() ? value.getAsJsonArray().get(n).getAsFloat() : value.getAsFloat();
+                    byte type = switch (uniform.get("type").getAsString()) {
+                        case "float" -> 0;
+                        case "vec2" -> 1;
+                        case "vec3" -> 2;
+                        case "matrix4x4" -> 3;
+                        default -> throw new IllegalArgumentException("Unsupported post uniform " + name);
+                    };
+                    specs[j] = new UniformSpec(name, type, defs);
+                }
+                passUniforms[i] = specs;
             }
         }
         width = w; height = h; downsample = divisor;
@@ -79,28 +104,21 @@ public final class GodWandPostChain implements AutoCloseable {
 
     public void process() {
         var passes = ((PostEffectProcessorAccessor) chain).getPasses();
-        var definitions = definition.getAsJsonArray("passes");
         var encoder = RenderSystem.getDevice().createCommandEncoder();
         try (var stack = MemoryStack.stackPush()) {
             for (int i = 0; i < passes.size(); i++) {
+                UniformSpec[] specs = passUniforms[i];
+                if (specs == null) continue;
                 var buffer = ((PostPassUniformsAccessor) passes.get(i)).godwand$uniforms().get("GodWandConfig");
                 if (buffer == null) continue;
                 var builder = Std140Builder.onStack(stack, (int) buffer.size());
-                for (var element : definitions.get(i).getAsJsonObject().getAsJsonObject("uniforms").getAsJsonArray("GodWandConfig")) {
-                    var uniform = element.getAsJsonObject();
-                    String name = uniform.get("name").getAsString();
-                    float[] data = values.get(name);
-                    if (data == null) {
-                        var value = uniform.get("value");
-                        data = new float[value.isJsonArray() ? value.getAsJsonArray().size() : 1];
-                        for (int n = 0; n < data.length; n++) data[n] = value.isJsonArray() ? value.getAsJsonArray().get(n).getAsFloat() : value.getAsFloat();
-                    }
-                    switch (uniform.get("type").getAsString()) {
-                        case "float" -> builder.putFloat(data[0]);
-                        case "vec2" -> builder.putVec2(data[0], data[1]);
-                        case "vec3" -> builder.putVec3(data[0], data[1], data[2]);
-                        case "matrix4x4" -> builder.putMat4f(new Matrix4f().set(data));
-                        default -> throw new IllegalArgumentException("Unsupported post uniform " + name);
+                for (UniformSpec spec : specs) {
+                    float[] data = values.getOrDefault(spec.name, spec.defaults);
+                    switch (spec.type) {
+                        case 0 -> builder.putFloat(data[0]);
+                        case 1 -> builder.putVec2(data[0], data[1]);
+                        case 2 -> builder.putVec3(data[0], data[1], data[2]);
+                        case 3 -> builder.putMat4f(scratchMat.set(data));
                     }
                 }
                 encoder.writeToBuffer(buffer.slice(), builder.get());

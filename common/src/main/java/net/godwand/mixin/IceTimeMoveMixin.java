@@ -43,10 +43,16 @@ public abstract class IceTimeMoveMixin {
         Entity self = (Entity) (Object) this;
         double g = getGravity();
         if (g == 0.0) return;
-        double f = IceTimeDome.factor(self);
-        if (f >= 1.0) return;
+        double raw = IceTimeDome.factor(self);
+        if (raw <= 0.0 || raw >= 1.0) return;
+        double f = self instanceof Projectile ? Math.max(0.02, raw) : raw;
         double k = self instanceof Projectile ? f * f : f;
         setDeltaMovement(getDeltaMovement().add(0.0, -g * k, 0.0));
         ci.cancel();
+    }
+
+    @Inject(method = "lerpMotion", at = @At("TAIL"))
+    private void godwand$iceTimeClientMotion(double x, double y, double z, CallbackInfo ci) {
+        if ((Object) this instanceof IceTimeDome.Paced p) p.godwand$syncApplied();
     }
 }

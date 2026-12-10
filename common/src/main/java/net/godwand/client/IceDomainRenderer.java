@@ -111,6 +111,16 @@ public final class IceDomainRenderer {
     private static final java.util.Map<Integer, FieldCache> FIELDS = new java.util.HashMap<>();
     private static final List<FieldCache> LIVE_FIELDS = new ArrayList<>();
 
+    /** Cached static crystal faces (spikes, lily stem/petals, dome panes) rebuilt only on cast change, 6-block camera move, or 120 ticks. */
+    private static final class CrystalCache {
+        final IceFx fx = new IceFx();
+        Vec3 eye;
+        long key = Long.MIN_VALUE;
+        double builtAge;
+    }
+    private static final java.util.Map<Integer, CrystalCache> CRYSTALS = new java.util.HashMap<>();
+    private static final List<CrystalCache> LIVE_CRYSTALS = new ArrayList<>();
+
     /**
      * (owner, 2026-12-10: "tối ưu") a kept build's layers on the card: uploaded once after each rebuild and drawn from there, instead
      * of the tens of thousands of quads of the sheet and the fields being pushed vertex by vertex into a fresh buffer every frame.
@@ -204,6 +214,7 @@ public final class IceDomainRenderer {
         int totalQuads = 0;
         LIVE_SHEETS.clear();
         LIVE_FIELDS.clear();
+        LIVE_CRYSTALS.clear();
         // the view's corner half-angle, with room for the cutscene's lenses and the FOV effects
         double vf = Math.toRadians(client.options.fov().get() * 1.25) * 0.5, aspect = client.getWindow().getWidth() / (double) Math.max(1, client.getWindow().getHeight());
         IceDomainDraw.LOOK = new Vec3(camera.getLookVector());
@@ -281,6 +292,7 @@ public final class IceDomainRenderer {
                 // Attach shared entity shells & shatters once on the first cast pass
                 long tc = System.nanoTime();
                 IceDomainDraw.skipFields = false;
+                IceDomainDraw.skipStaticFx = false;
                 if (endAge < 0 && age >= IceDomainSequence.WAVE_END + 24) {
                     FieldCache fc = FIELDS.computeIfAbsent(c.casterId(), k -> new FieldCache());
                     if (fc.key != c.startedAt() || fc.eye == null || fc.eye.distanceToSqr(eye) > 8.0 * 8.0 || age - fc.builtAge > 200) {
@@ -303,6 +315,30 @@ public final class IceDomainRenderer {
                     totalQuads += fc.rec.quads[0] + fc.rec.quads[1];
                     IceDomainDraw.skipFields = true;
                 }
+                if (endAge < 0 && age >= IceDomainSequence.CUTSCENE_TICKS) {
+                    CrystalCache cc = CRYSTALS.computeIfAbsent(c.casterId(), k -> new CrystalCache());
+                    if (cc.key != c.startedAt() || cc.eye == null || cc.eye.distanceToSqr(eye) > 6.0 * 6.0 || age - cc.builtAge > 120) {
+                        cc.fx.begin(eye);
+                        gpuStale(cc.fx.rec);
+                        GateDraw.Ctx cctx = new GateDraw.Ctx();
+                        cctx.eye = eye;
+                        cctx.layer = 0;
+                        cctx.nearMin = 0.6;
+                        cctx.nearMax = 2.5;
+                        Vec3 look = IceDomainDraw.LOOK;
+                        IceDomainDraw.LOOK = null;
+                        IceDomainDraw.FX = cc.fx;
+                        IceDomainDraw.emitStaticCrystals(cctx, c, age, c.radiusBlocks(), ground);
+                        IceDomainDraw.FX = ICE_FX;
+                        IceDomainDraw.LOOK = look;
+                        cc.eye = eye;
+                        cc.key = c.startedAt();
+                        cc.builtAge = age;
+                    }
+                    LIVE_CRYSTALS.add(cc);
+                    totalQuads += cc.fx.quads();
+                    IceDomainDraw.skipStaticFx = true;
+                }
                 Entity casterEntity = level.getEntity(c.casterId());
                 Vec3 casterPos = casterEntity == null ? null : casterEntity.getPosition(partial);
                 IceDomainDraw.emitScene(ctx, c, age, endAge, i == 0 ? shells : List.of(), i == 0 ? shatters : List.of(), ground,
@@ -313,6 +349,7 @@ public final class IceDomainRenderer {
                 if (aura != null && casterPos != null) IceDomainDraw.emitFrostAura(ctx, casterPos, aura[0], aura[1], ground);
                 if (i == 0) bareAuras(ctx, level, partial, now, ground);
                 IceDomainDraw.skipFields = false;
+                IceDomainDraw.skipStaticFx = false;
                 profScene += System.nanoTime() - tc;
                 totalQuads += rec.quads[0] + rec.quads[1];
             }
@@ -350,19 +387,25 @@ public final class IceDomainRenderer {
             for (FieldCache f : LIVE_FIELDS) gpuDraw(f.rec, 0, shifted(pose, f.eye, eye));
             // The ice material (glass petals, crystal stem): the VFX shader builds its look per pixel.
             float seconds = (float) (now / 20.0 % 3600.0);
-            if (ICE_FX.rec.quads[0] > 0) {
+            if (ICE_FX.rec.quads[0] > 0 || !LIVE_CRYSTALS.isEmpty()) {
                 BlueRedShader.bind(seconds);
-                BufferBuilder b = begin();
-                ICE_FX.rec.replay(0, b, pose.last().pose());
-                draw(b);
+                for (CrystalCache cc : LIVE_CRYSTALS) gpuDraw(cc.fx.rec, 0, shifted(pose, cc.eye, eye));
+                if (ICE_FX.rec.quads[0] > 0) {
+                    BufferBuilder b = begin();
+                    ICE_FX.rec.replay(0, b, pose.last().pose());
+                    draw(b);
+                }
                 // Then once more into depth only: the vanilla clouds, drawn after, would otherwise cut dark blocks through the glass. Depth
                 // written while drawing colour made the petal's rows hide each other (it read as scales).
                 RenderSystem.colorMask(false, false, false, false);
                 RenderSystem.depthMask(true);
                 RenderSystem.setShaderColor(0f, 0f, 0f, 1f);
-                b = begin();
-                ICE_FX.rec.replay(0, b, pose.last().pose());
-                draw(b);
+                for (CrystalCache cc : LIVE_CRYSTALS) gpuDraw(cc.fx.rec, 0, shifted(pose, cc.eye, eye));
+                if (ICE_FX.rec.quads[0] > 0) {
+                    BufferBuilder b = begin();
+                    ICE_FX.rec.replay(0, b, pose.last().pose());
+                    draw(b);
+                }
                 RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
                 RenderSystem.depthMask(false);
                 RenderSystem.colorMask(true, true, true, true);
@@ -399,13 +442,16 @@ public final class IceDomainRenderer {
                 draw(b);
             }
             for (FieldCache f : LIVE_FIELDS) gpuDraw(f.rec, 1, shifted(pose, f.eye, eye));
-            if (ICE_FX.rec.quads[1] > 0) {
+            if (ICE_FX.rec.quads[1] > 0 || !LIVE_CRYSTALS.isEmpty()) {
                 // Its light, added (the shader gives straight alpha: source alpha, one).
                 BlueRedShader.bind(seconds);
                 RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-                BufferBuilder b = begin();
-                ICE_FX.rec.replay(1, b, pose.last().pose());
-                draw(b);
+                for (CrystalCache cc : LIVE_CRYSTALS) gpuDraw(cc.fx.rec, 1, shifted(pose, cc.eye, eye));
+                if (ICE_FX.rec.quads[1] > 0) {
+                    BufferBuilder b = begin();
+                    ICE_FX.rec.replay(1, b, pose.last().pose());
+                    draw(b);
+                }
                 RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
             }
         } finally {
@@ -659,8 +705,9 @@ public final class IceDomainRenderer {
             cx = 0.5f;
             cy = 0.52f;
         }
-        // Softer once play resumes: the frozen field should stay readable.
-        double play = age >= IceDomainSequence.CUTSCENE_TICKS ? 0.12 : 0.7;
+        // Softer once play resumes: ramp bloom to 0 over 30 ticks so play mode takes the lightweight screen-grade path unless bursting.
+        double play = age < IceDomainSequence.CUTSCENE_TICKS ? 0.7
+                : 0.7 * (1.0 - IceDomainDraw.smooth((age - IceDomainSequence.CUTSCENE_TICKS) / 30.0));
         float strength = (float) (GodWandConfig.CLIENT.bloomStrength * (0.95 + 0.45 * burst) * night * play);
         double[] hit = IceDomainCinematic.impactNow(partial);
         float ink = hit == null ? 0f : (float) hit[0];
@@ -797,6 +844,8 @@ public final class IceDomainRenderer {
         LIVE_SHEETS.clear();
         LIVE_FIELDS.clear();
         FIELDS.clear();
+        LIVE_CRYSTALS.clear();
+        CRYSTALS.clear();
         gpuFree();
         GROUND.clear();
     }

@@ -154,6 +154,21 @@ public final class GodWandGeometry {
         PENDING.clear();
         ARENA.clear();
         deferredView = null;
+        if (staging != null && staging.capacity() > 8 * 1024 * 1024) {
+            org.lwjgl.system.MemoryUtil.memFree(staging);
+            staging = null;
+        }
+    }
+
+    private static java.nio.ByteBuffer staging;
+    private static java.nio.ByteBuffer acquireStaging(int bytes) {
+        if (staging == null || staging.capacity() < bytes) {
+            if (staging != null) org.lwjgl.system.MemoryUtil.memFree(staging);
+            staging = org.lwjgl.system.MemoryUtil.memAlloc(Math.max(bytes, 256 * 1024));
+        }
+        staging.clear();
+        staging.limit(bytes);
+        return staging;
     }
 
     private static Matrix4f deferredView;
@@ -176,7 +191,7 @@ public final class GodWandGeometry {
         int n = PENDING.size();
         int byteCount = 0;
         for (Draw draw : PENDING) if (draw.mesh != null) byteCount += draw.mesh.vertexBuffer().remaining();
-        java.nio.ByteBuffer upload = byteCount > 0 ? org.lwjgl.system.MemoryUtil.memAlloc(byteCount) : null;
+        java.nio.ByteBuffer upload = byteCount > 0 ? acquireStaging(byteCount) : null;
         GpuBuffer vertices = null;
         try {
             // Resolve/upload all lazy textures and write dynamic uniforms before opening a RenderPearl encoder/pass.
@@ -235,7 +250,6 @@ public final class GodWandGeometry {
                 GpuBuffer submitted = vertices;
                 RenderSystem.queueFencedTask(submitted::close);
             }
-            if (upload != null) org.lwjgl.system.MemoryUtil.memFree(upload);
             reset();
         }
     }

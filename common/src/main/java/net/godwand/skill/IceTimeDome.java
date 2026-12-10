@@ -35,6 +35,9 @@ public final class IceTimeDome {
 
         /** Its own speed back for the moment it hits something (an arrow's damage is its speed). */
         void godwand$restore();
+
+        /** Syncs the applied factor when the client receives server-scaled spawn or motion packets. */
+        void godwand$syncApplied();
     }
 
     /** The game time a dome cast at {@code startedAt} closes. */

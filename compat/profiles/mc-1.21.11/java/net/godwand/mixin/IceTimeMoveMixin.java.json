@@ -1,0 +1,9 @@
+{
+  "reason": "Entity.lerpMotion takes Vec3 in 1.21.11+",
+  "changes": [
+    {
+      "before": "    @Inject(method = \"lerpMotion\", at = @At(\"TAIL\"))\n    private void godwand$iceTimeClientMotion(double x, double y, double z, CallbackInfo ci) {\n",
+      "after": "    @Inject(method = \"lerpMotion\", at = @At(\"TAIL\"))\n    private void godwand$iceTimeClientMotion(Vec3 v, CallbackInfo ci) {\n"
+    }
+  ]
+}
