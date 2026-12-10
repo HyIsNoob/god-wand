@@ -60,11 +60,39 @@ final class IceAuraSounds {
      */
     static void cast(Minecraft client, String name, int casterId, long startedAt, Vec3 at, float reach) {
         if (client.level == null || client.level.getGameTime() - startedAt > 10) return;
-        SoundEvent e = event(name);
-        if (client.player != null && client.player.getId() == casterId)
-            client.getSoundManager().play(new SimpleSoundInstance(e.getLocation(), SoundSource.PLAYERS, 1f, 1f, RandomSource.create(), false, 0,
-                    net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE, 0, 0, 0, true));
-        else client.getSoundManager().play(new SimpleSoundInstance(e, SoundSource.PLAYERS, reach, 1f, RandomSource.create(), at.x, at.y + 1.0, at.z));
+        boolean own = client.player != null && client.player.getId() == casterId;
+        Cue cue = new Cue(event(name), own, own ? 1f : reach, at);
+        client.getSoundManager().play(cue);
+        if (name.equals("ice_domain_cast")) {
+            Cue old = DOMAINS.put(casterId, cue);
+            if (old != null) old.cut = true;
+        }
+    }
+
+    /** (owner, 2026-12-10: "dừng tiếng khi hủy") the domain's sound fades out over a few ticks when the domain is ended early. */
+    static void domainEnded(int casterId) {
+        Cue cue = DOMAINS.remove(casterId);
+        if (cue != null) cue.cut = true;
+    }
+
+    private static final Map<Integer, Cue> DOMAINS = new HashMap<>();
+
+    /** A cast's sound, played through to its end unless cut (then faded out in five ticks). */
+    private static final class Cue extends AbstractTickableSoundInstance {
+        boolean cut;
+
+        Cue(SoundEvent e, boolean own, float volume, Vec3 at) {
+            super(e, SoundSource.PLAYERS, RandomSource.create());
+            this.volume = volume; delay = 0;
+            if (own) { relative = true; attenuation = Attenuation.NONE; x = 0; y = 0; z = 0; }
+            else { x = at.x; y = at.y + 1.0; z = at.z; }
+        }
+
+        @Override
+        public void tick() {
+            if (cut) volume = Math.min(volume, 1f) - 1f / 5f;
+            if (volume <= 0f) { volume = 0f; stop(); }
+        }
     }
 
     static void reset() {
@@ -72,6 +100,8 @@ final class IceAuraSounds {
         HUMS.clear();
         for (Charge c : CHARGES.values()) c.cut = true;
         CHARGES.clear();
+        for (Cue c : DOMAINS.values()) c.cut = true;
+        DOMAINS.clear();
     }
 
     private static SoundEvent event(String name) {

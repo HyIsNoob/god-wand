@@ -505,6 +505,7 @@ public final class IceDomainCinematic {
                 }
             }
             case IceDomainPayload.END, IceDomainPayload.CANCEL -> {
+                IceAuraSounds.domainEnded(p.casterId());
                 Cast c = CASTS.get(p.casterId());
                 if (c != null && c.startedAt == p.startedAt() && c.endedAt < 0) {
                     c.endedAt = now;
