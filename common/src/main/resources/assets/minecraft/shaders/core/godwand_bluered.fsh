@@ -84,6 +84,24 @@ float fbmP(vec2 p, float per, float s) {
     return v * 1.0666667;
 }
 
+float fbmP2(vec2 p, float per, float s) {
+    vec2 x = p * per;
+    float v = 0.5 * noiseP(x, per, s);
+    x *= 2.0; per *= 2.0;
+    v += 0.25 * noiseP(x, per, s);
+    return v * 1.3333333;
+}
+
+float fbmP3(vec2 p, float per, float s) {
+    float v = 0.0, a = 0.5;
+    vec2 x = p * per;
+    for (int i = 0; i < 3; i++) {
+        v += a * noiseP(x, per, s);
+        x *= 2.0; per *= 2.0; a *= 0.5;
+    }
+    return v * 1.1428571;
+}
+
 // Distances to the nearest and second nearest cell point of an n x n tileable voronoi.
 vec2 vorP(vec2 p, float n, float s) {
     vec2 g = p * n, gi = floor(g), gf = fract(g);
@@ -559,6 +577,10 @@ void main() {
         col = mix(tint * 0.12, mix(tint, vec3(1.0), 0.4), lit * 0.8);
         a = inside;
     } else if (effect == 18 || effect == 19) {
+        if (ColorModulator.r < 0.001 && ColorModulator.g < 0.001 && ColorModulator.b < 0.001 && ColorModulator.a > 0.5) {
+            fragColor = vec4(1.0);
+            return;
+        }
         // ICE (Ice Domain). seed even: the body, alpha blended; seed odd: its light, added. floor(seed / 2) picks the pattern, so a body and
         // its light line up. Tint = the colour at this point (the lily gradient); the shader adds the glass, the veins, the fractures, the glints.
         bool lit = mod(seed, 2.0) > 0.5;
@@ -616,13 +638,15 @@ void main() {
         } else {
             // CRYSTAL face: sculpted sapphire-turquoise facets with refractive per-cell depth and restrained quad seams.
             vec2 g = vec2(p.x * 3.2, p.y * 8.5) + vec2(s * 0.7, s * 0.3);
-            vec2 gi = floor(g), gfr = fract(g);
+            vec2 g2 = g - 0.5;
+            vec2 gi = floor(g2), gfr = fract(g2) + 0.5;
             float d1 = 8.0, d2 = 8.0;
             vec2 cellId = gi;
-            for (int j = -1; j <= 1; j++) {
-                for (int i = -1; i <= 1; i++) {
+            for (int j = 0; j <= 1; j++) {
+                for (int i = 0; i <= 1; i++) {
                     vec2 o = vec2(float(i), float(j));
-                    vec2 r = o + vec2(hash(vec3(gi + o, s)), hash(vec3(gi + o, s + 7.0))) - gfr;
+                    vec2 jit = 0.15 + 0.70 * vec2(hash(vec3(gi + o, s)), hash(vec3(gi + o, s + 7.0)));
+                    vec2 r = o + jit - gfr;
                     float d = dot(r, r);
                     if (d < d1) { d2 = d1; d1 = d; cellId = gi + o; } else if (d < d2) { d2 = d; }
                 }
@@ -631,7 +655,8 @@ void main() {
             vec3 prism = mix(vec3(0.68, 0.94, 1.24), vec3(1.08, 0.88, 1.26), facet);
             float facetFlare = smoothstep(0.76, 0.98, 0.5 + 0.5 * sin(tt * 0.75 + facet * 38.0)) * facet;
             float crack = exp(-sq((sqrt(d2) - sqrt(d1)) / 0.032));
-            float cloud = fbm3(vec3(p.x * 2.5, p.y * 4.0 - tt * 0.08, s));
+            float cloud = 0.67 * eNoise(vec2(p.x * 2.5, p.y * 4.0 - tt * 0.08) + vec2(s * 3.1, s * 1.7))
+                        + 0.33 * eNoise(vec2(p.x * 5.1, p.y * 8.2 - tt * 0.16) + vec2(s * 7.3, s * 4.9));
             float edge = exp(-sq(min(p.x, 1.0 - p.x) / 0.022));
             float sweep = exp(-sq((p.x + p.y * 0.6 - fract(tt * 0.12 + s * 0.13) * 2.2 + 0.4) / 0.08));
             if (!lit) {
@@ -644,28 +669,27 @@ void main() {
             }
         }
     } else if (effect == 21) {
-        // ICE FLOOR (Ice Domain). p = the position in a 64-block tile of the world; EVERY layer tiles (owner, 2026-12-06: square seams
-        // every 16 blocks - the lake layer did not tile - and a pattern repeating like a picture), so the ice runs on unbroken. Calm, wide
-        // clear ice: a soft cloudy depth in broad patches, a few long wavering fractures (a sharp line at the surface, its echo deeper),
-        // milky frost drifting along some of them, fine crazing only in the frost, bubbles and a rare glint. Tint = the ice colour here.
-        vec2 warp = vec2(fbmP(p, 6.0, 11.0), fbmP(p, 6.0, 12.0)) - 0.5;
+        // ICE FLOOR (Ice Domain). p = the position in a 64-block tile of the world; EVERY layer tiles, so the ice runs on unbroken.
+        float fw = length(fwidth(p));
+        vec2 warp = vec2(fbmP2(p, 6.0, 11.0), fbmP2(p, 6.0, 12.0)) - 0.5;
         vec2 pw = fract(p + warp * 0.035);
-        float dpt = fbmP(p, 5.0, 1.0);
-        float drift = fbmP(p, 14.0, 4.0);
+        float dpt = fbmP3(p, 6.0, 1.0);
+        float drift = fbmP2(p, 14.0, 4.0);
         vec2 c1 = vorP(pw, 9.0, 2.0);
-        vec2 c2 = vorP(fract(pw + vec2(0.004, 0.006)), 9.0, 2.0);
-        vec2 c3 = vorP(pw, 40.0, 7.0);
         float wob = noiseP(p * 160.0, 160.0, 5.0);
-        float crack = exp(-sq((c1.y - c1.x) / (0.012 + 0.02 * wob))) * smoothstep(0.25, 0.55, fbmP(p, 4.0, 13.0));
-        float deep = exp(-sq((c2.y - c2.x) / 0.06));
-        float fine = exp(-sq((c3.y - c3.x) / 0.025)) * smoothstep(0.55, 0.8, drift);
-        vec2 bg = p * 384.0, bc = floor(bg), bf = fract(bg) - 0.5;
-        float bh = hashP(bc, 384.0, 9.0);
-        float bubble = step(0.95, bh) * smoothstep(0.22, 0.08, length(bf));
-        float glint = step(0.992, bh) * exp(-dot(bf, bf) * 30.0) * (0.5 + 0.5 * sin(VfxTime * (2.0 + 5.0 * bh) + bh * 50.0));
+        float crack = exp(-sq((c1.y - c1.x) / (0.012 + 0.02 * wob))) * smoothstep(0.25, 0.55, dpt);
+        float deep = exp(-sq((c1.y - c1.x) / 0.075));
+        float fine = (drift > 0.55 && fw * 40.0 < 0.6)
+                ? exp(-sq(abs(noiseP(pw * 40.0, 40.0, 7.0) - 0.5) / 0.045)) * smoothstep(0.55, 0.8, drift) : 0.0;
+        float bubble = 0.0, glint = 0.0;
+        if (fw * 384.0 < 1.5) {
+            vec2 bg = p * 384.0, bc = floor(bg), bf = fract(bg) - 0.5;
+            float bh = hashP(bc, 384.0, 9.0);
+            bubble = step(0.95, bh) * smoothstep(0.22, 0.08, length(bf));
+            glint = step(0.992, bh) * exp(-dot(bf, bf) * 30.0) * (0.5 + 0.5 * sin(VfxTime * (2.0 + 5.0 * bh) + bh * 50.0));
+        }
         float sheen = safePow(0.5 + 0.5 * sin(6.2831853 * 3.0 * (p.x + p.y) - VfxTime * 0.35), 12.0);
-        float n = fbmP(p, 7.0, 21.0);
-        col = mix(vec3(0.17, 0.22, 0.31), vec3(0.33, 0.42, 0.54), smoothstep(0.25, 0.8, n));
+        col = mix(vec3(0.17, 0.22, 0.31), vec3(0.33, 0.42, 0.54), smoothstep(0.25, 0.8, dpt));
         col = mix(col, tint * 0.75, 0.3) * (0.88 + 0.24 * dpt);
         col = mix(col, tint * 0.8 + vec3(0.03, 0.06, 0.1), deep * 0.25);
         float milk = clamp(crack * 0.5 + fine * 0.12 + smoothstep(0.7, 0.92, drift) * 0.12, 0.0, 1.0);

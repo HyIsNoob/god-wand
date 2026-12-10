@@ -93,15 +93,20 @@ final class IceDomainDraw {
         fieldPart = 0;
         syncQuads(c);
     }
-    static double VIEW_COS = -1.0;
+    static double VIEW_COS = -1.0, VIEW_SIN = 0.0;
 
     /** Whether a thing round {@code p}, {@code r} across, can be in view: what is behind the camera is neither built nor drawn. */
     static boolean seen(GateDraw.Ctx c, Vec3 p, double r) {
         if (LOOK == null) return true;
-        double vx = p.x - c.eye.x, vy = p.y - c.eye.y, vz = p.z - c.eye.z, d = Math.sqrt(vx * vx + vy * vy + vz * vz);
-        if (d <= r + 2.0) return true;
-        double cos = (vx * LOOK.x + vy * LOOK.y + vz * LOOK.z) / d, slack = Math.asin(Math.min(1.0, r / d));
-        return Math.acos(Math.max(-1.0, Math.min(1.0, cos))) < Math.acos(VIEW_COS) + slack;
+        double vx = p.x - c.eye.x, vy = p.y - c.eye.y, vz = p.z - c.eye.z;
+        double d2 = vx * vx + vy * vy + vz * vz;
+        double near = r + 2.0;
+        if (d2 <= near * near) return true;
+        double d = Math.sqrt(d2);
+        double dot = vx * LOOK.x + vy * LOOK.y + vz * LOOK.z;
+        if (dot >= d * VIEW_COS) return true;
+        double cosB = Math.sqrt(Math.max(0.0, d2 - r * r));
+        return dot > VIEW_COS * cosB - VIEW_SIN * r;
     }
 
     static void emitScene(GateDraw.Ctx ctx, IceDomainCinematic.CastState state, double age, double endAge,
@@ -192,6 +197,7 @@ final class IceDomainDraw {
                 if (k <= 0.01) continue;
                 // a pane comes up from below into its place, fading in
                 Vec3 up = new Vec3(0, -(1.0 - k) * 0.12 * R, 0);
+                if (!seen(c, p[i][j].add(p[i + 1][j + 1]).scale(0.5).add(up), R * 0.22)) continue;
                 int tone = (i + j) % 3 == 0 ? CRYS_PALE : CRYS_SKY;
                 double x0 = (double) j / lon, x1 = (double) (j + 1) / lon, y0 = (double) i / lat, y1 = (double) (i + 1) / lat;
                 // (owner, 2026-12-09: "lấp lánh 1 số mặt") a few faces catch the light now and then, and each flares as it locks in
@@ -224,7 +230,7 @@ final class IceDomainDraw {
             for (int j = 0; j < lon && edge > 0.01 && build < 1.0; j++) GateDraw.streamer(c, p[row][j], p[row][j + 1], 1.2, WHITE, 0.9 * edge, 0);
             for (int i = 0; i < lat; i++) for (int j = 0; j < lon; j++) {
                 double k = in[i][j];
-                if (k > 0.05 && k < 0.95) GateDraw.sprite(c, p[i + 1][j], 2.0, 4.0 * k * (1.0 - k) * a, WHITE, GateAtlas.STAR, 900 + i * lon + j);
+                if (k > 0.05 && k < 0.95 && seen(c, p[i + 1][j], 2.5)) GateDraw.sprite(c, p[i + 1][j], 2.0, 4.0 * k * (1.0 - k) * a, WHITE, GateAtlas.STAR, 900 + i * lon + j);
             }
             for (int j = 0; j < lon; j++) GateDraw.streamer(c, p[0][j], p[0][j + 1], 0.2, ICE_CYAN, 0.5 * a * in[0][j], 0);
             // (owner, 2026-12-10: "ở trên kiểu có hiệu ứng lan ngược lại xuống dưới") once shut, a ring of light runs back down from the
@@ -250,7 +256,7 @@ final class IceDomainDraw {
             }
             for (int i = 1; i < lat && done > 0.01; i++) for (int j = 0; j < lon; j++) {
                 double tw = Math.pow(Math.max(0.0, Math.sin(age * 0.11 + hash01(i * 53 + j, 703) * TAU)), 24);
-                if (tw > 0.05) GateDraw.sprite(c, p[i][j], 0.9, tw * done, WHITE, GateAtlas.STAR, i * lon + j);
+                if (tw > 0.05 && seen(c, p[i][j], 1.5)) GateDraw.sprite(c, p[i][j], 0.9, tw * done, WHITE, GateAtlas.STAR, i * lon + j);
             }
         }
     }
@@ -654,20 +660,18 @@ final class IceDomainDraw {
             }
             double t = age - IceDomainSequence.waveArrival(p.dist(), s.radiusBlocks());
             if (t < 0 || p.dist() > front) continue;
-            if (new Vec3(x, gy[0], z).distanceToSqr(c.eye) > 220 * 220) continue;
+            double distSqr = new Vec3(x, gy[0], z).distanceToSqr(c.eye);
+            if (distSqr > 180 * 180) continue;
             Vec3 dir = new Vec3(p.dirX(), p.dirY(), p.dirZ()), side = new Vec3(-dir.z, 0, dir.x).normalize();
             double len = IceDomainSequence.spikeLength(p, (int) gy[0], (int) gy[1]);
             if (!seen(c, new Vec3(x, gy[1], z).add(dir.scale(len * 0.5)), len * 0.6 + p.radius() + 3.0)) continue;
             // Thrust out in four ticks with a small overshoot.
             double u = clamp01(t / 4.0), shoot = 1.0 - Math.pow(1.0 - u, 3) + 0.06 * Math.sin(Math.PI * u);
             Vec3 foot = new Vec3(x, gy[1], z);
-            // The server grows the spike in real ice blocks (owner, 2026-12-04: in-game blocks, not a drawn crystal); drawn only where it has
-            // none (terrain damage off).
-            // (owner, 2026-12-04: a drawn crystal showed over a block spike up close) only with terrain damage off, when there are no blocks.
             // (owner, 2026-12-08) the server no longer grows them in blocks: always drawn
             boolean drawn = true;
             if (drawn) crystalSpike(c.eye, foot.subtract(dir), dir, p.radius() + 0.2, (len + 1.0) * shoot, 80 + i % 8, i * 0.7);
-            for (int k = 0; k < 2; k++) {
+            for (int k = 0; k < 2 && distSqr <= 110 * 110; k++) {
                 double u2 = clamp01((t - 1.5 - k) / 4.0), sh2 = 1.0 - Math.pow(1.0 - u2, 3);
                 Vec3 d2 = dir.add(side.scale(k == 0 ? 0.42 : -0.38)).add(0, -0.12, 0).normalize();
                 Vec3 f2 = new Vec3(x, gy[0], z).add(side.scale((k == 0 ? 1 : -1) * p.radius() * 0.9)).subtract(d2);
@@ -737,14 +741,15 @@ final class IceDomainDraw {
             for (int i = 0; i <= sides; i++) ring[j][i] = cj.add(f.dir(roll + (i + 0.5 * j) * TAU / sides).scale(rad[j]));
         }
         Vec3 tip = base.add(dir.scale(len));
+        Vec3 farCenter = base.distanceToSqr(eye) > 70.0 * 70.0 ? base.add(dir.scale(len * 0.4)) : null;
         for (int i = 0; i < sides; i++) {
             int tone = i % 2 == 0 ? CRYS_PALE : CRYS_SKY;
             double x0 = (double) i / sides, x1 = (double) (i + 1) / sides;
             for (int j = 0; j < 2; j++) {
-                facet(true, ring[j][i], ring[j][i + 1], ring[j + 1][i + 1], ring[j + 1][i], IceFx.CRYSTAL, pattern, tone, al, gl, x0, x1, at[j], at[j + 1]);
-                facet(false, ring[j][i], ring[j][i + 1], ring[j + 1][i + 1], ring[j + 1][i], IceFx.CRYSTAL, pattern, tone, al, gl, x0, x1, at[j], at[j + 1]);
+                facet(true, ring[j][i], ring[j][i + 1], ring[j + 1][i + 1], ring[j + 1][i], IceFx.CRYSTAL, pattern, tone, al, gl, x0, x1, at[j], at[j + 1], farCenter);
+                facet(false, ring[j][i], ring[j][i + 1], ring[j + 1][i + 1], ring[j + 1][i], IceFx.CRYSTAL, pattern, tone, al, gl, x0, x1, at[j], at[j + 1], farCenter);
             }
-            facet(true, ring[2][i], ring[2][i + 1], tip, tip, IceFx.CRYSTAL, pattern, CRYS_CORE, al, gt, x0, x1, 0.62, 1.0);
+            facet(true, ring[2][i], ring[2][i + 1], tip, tip, IceFx.CRYSTAL, pattern, CRYS_CORE, al, gt, x0, x1, 0.62, 1.0, farCenter);
         }
     }
 
@@ -767,11 +772,13 @@ final class IceDomainDraw {
                 if (life <= 0.01) continue;
                 double gy = groundY(g, x, z, site.y);
                 for (int h = 0; h < 3; h++) {
+                    if (alphas[h] * life < 0.012) continue;
                     double drift = age * 0.008 + hash01(ix + h * 7, iz) * TAU;
                     Vec3 mp = new Vec3(x + Math.cos(drift) * 3.0, gy + heights[h] + Math.sin(drift * 1.3), z + Math.sin(drift) * 3.0);
-                    double near = smooth((Math.sqrt(mp.distanceToSqr(c.eye)) - 10.0) / 25.0);
-                    if (near <= 0.01) continue;
                     double size = 26.0 + 14.0 * hash01(ix * 5 + h, iz) + heights[h] * 0.6;
+                    double d2 = mp.distanceToSqr(c.eye);
+                    if (d2 <= 100.0 || !seen(c, mp, size)) continue;
+                    double near = smooth((Math.sqrt(d2) - 10.0) / 25.0);
                     if (c.body()) GateDraw.sprite(c, mp, size, alphas[h] * life * near, FOG_HAZE, GateAtlas.SMOKE, drift * 0.5 + h);
                     if (c.glow()) GateDraw.sprite(c, mp, size * 0.8, 0.012 * life * near, CRYS_SKY, GateAtlas.CLOUD, drift + h);
                 }
@@ -789,7 +796,7 @@ final class IceDomainDraw {
             double ang = hash01(i, seed + 601) * TAU, dist = 10.0 + (R - 12.0) * Math.sqrt(hash01(i, seed + 602));
             if (dist > front) continue;
             double x = site.x + Math.cos(ang) * dist, z = site.z + Math.sin(ang) * dist;
-            if (Math.hypot(x - c.eye.x, z - c.eye.z) > 120) continue;
+            if (Math.hypot(x - c.eye.x, z - c.eye.z) > 120 || !seen(c, new Vec3(x, site.y, z), 5.0)) continue;
             double life = smooth((age - IceDomainSequence.waveArrival(dist, R) - 4.0) / 16.0);
             if (life <= 0.01) continue;
             double r = 1.5 + 2.5 * hash01(i, seed + 603), roll = hash01(i, seed + 604) * TAU, k = 0.3 * life * (0.75 + 0.25 * Math.sin(age * 0.05 + i));
@@ -1014,7 +1021,7 @@ final class IceDomainDraw {
                 double a = a0 + 0.22 * Math.sin(r * 0.07 + v * 1.3) + 0.08 * Math.sin(r * 0.23 + v);
                 double x = site.x + Math.cos(a) * r, z = site.z + Math.sin(a) * r;
                 Vec3 p = new Vec3(x, groundY(g, x, z, site.y) + 0.12, z);
-                if (prev != null && p.distanceToSqr(c.eye) < 160 * 160) {
+                if (prev != null && p.distanceToSqr(c.eye) < 160 * 160 && seen(c, p, 4.0)) {
                     double hot = Math.max(0.0, 1.0 - Math.abs(r - pulseR) / 7.0);
                     double base = 0.18 * (1.0 - 0.4 * r / R);
                     ribbon(c, prev, p, 0.26 + 0.3 * hot, hot > 0.15 ? WHITE : (v % 2 == 0 ? ICE_CYAN : LILY_VIOLET), base + 0.5 * hot, base + 0.5 * hot);
@@ -1066,7 +1073,7 @@ final class IceDomainDraw {
                 vis = smooth(b / 6.0);
                 size *= 0.3 + 0.7 * e;
             }
-            if (vis <= 0.01 || p.distanceToSqr(c.eye) > 260 * 260) continue;
+            if (vis <= 0.01 || p.distanceToSqr(c.eye) > 260 * 260 || !seen(c, p, size * 1.8)) continue;
             double cloudStir = vis;
             double near = 1.0 - rr / R;
             for (int k = 0; k < 3; k++) {
@@ -1085,8 +1092,9 @@ final class IceDomainDraw {
         for (int i = 0; i < 90; i++) {
             double rr = R * (0.9 + 1.7 * Math.sqrt(hash01(i, 441))), ang = hash01(i, 442) * TAU + age * 0.0008;
             Vec3 p = ctr.add(Math.cos(ang) * rr, 6.0 + 16.0 * hash01(i, 443) + rr * 0.06, Math.sin(ang) * rr);
-            if (p.distanceToSqr(c.eye) > 300 * 300) continue;
-            double size = 34.0 + 34.0 * hash01(i, 444), roll = hash01(i, 445) * TAU, k = on * (0.4 + 0.6 * stir(age));
+            double size = 34.0 + 34.0 * hash01(i, 444);
+            if (p.distanceToSqr(c.eye) > 300 * 300 || !seen(c, p, size * 1.2)) continue;
+            double roll = hash01(i, 445) * TAU, k = on * (0.4 + 0.6 * stir(age));
             if (c.shade()) GateDraw.sprite(c, p, size * 1.1, 0.42 * k, DECK_ABSORB, GateAtlas.SMOKE, roll);
             if (c.glow()) {
                 GateDraw.sprite(c, p, size, 0.06 * k, DECK_BODY, GateAtlas.SMOKE, roll);
@@ -1173,7 +1181,8 @@ final class IceDomainDraw {
         // Strong for the wide shots, thin once play resumes so the field stays readable.
         double k = age < CUTSCENE_TICKS ? 0.04 + 0.02 * smooth((age - WORLD_WIDE) / 20.0) : 0.02;
         double kb = age < CUTSCENE_TICKS ? 0.18 + 0.1 * smooth((age - WORLD_WIDE) / 20.0) : 0.06;
-        double step = 11.0;
+        double step = age < CUTSCENE_TICKS ? 11.0 : 15.0;
+        double maxDe = age < CUTSCENE_TICKS ? 200.0 : 115.0;
         int cells = (int) Math.ceil(R / step);
         for (int ix = -cells; ix <= cells; ix++) {
             for (int iz = -cells; iz <= cells; iz++) {
@@ -1184,14 +1193,15 @@ final class IceDomainDraw {
                 double life = smooth((age - IceDomainSequence.waveArrival(dist, R) - 2.0) / 18.0);
                 if (life <= 0) continue;
                 double de = Math.hypot(x - c.eye.x, z - c.eye.z);
-                if (de > 200) continue;
+                if (de > maxDe) continue;
                 double drift = age * 0.015 + hash01(ix, iz) * 9;
                 double y = groundY(g, x, z, site.y) + 1.8 + 1.8 * hash01(iz, ix + 3) + Math.sin(drift) * 0.5;
                 double size = 6.5 + 5.0 * hash01(ix + 5, iz);
+                Vec3 mp = new Vec3(x + Math.cos(drift) * 1.5, y, z + Math.sin(drift) * 1.5);
+                if (!seen(c, mp, size * 1.4)) continue;
                 // Fade mist out as the camera nears it so it never fills the screen.
                 double near = smooth((de - 6.0) / 14.0);
                 int tint = ((ix + iz) & 3) == 0 ? LILY_VIOLET : ((ix ^ iz) & 1) == 0 ? LILY_SKY : ICE_CYAN;
-                Vec3 mp = new Vec3(x + Math.cos(drift) * 1.5, y, z + Math.sin(drift) * 1.5);
                 if (c.body()) GateDraw.sprite(c, mp.add(0, 0.8, 0), size * 1.3, kb * life * near, FOG_LOW, GateAtlas.SMOKE, drift * 0.7);
                 if (c.glow()) GateDraw.sprite(c, mp, size, k * life * near, tint, GateAtlas.CLOUD, drift);
             }
@@ -1738,13 +1748,24 @@ final class IceDomainDraw {
      */
     static void facet(boolean upper, Vec3 p00, Vec3 p10, Vec3 p11, Vec3 p01, int effect, int pattern, int tone, double alpha, double glow,
                       double x0, double x1, double y0, double y1) {
+        facet(upper, p00, p10, p11, p01, effect, pattern, tone, alpha, glow, x0, x1, y0, y1, null);
+    }
+
+    static void facet(boolean upper, Vec3 p00, Vec3 p10, Vec3 p11, Vec3 p01, int effect, int pattern, int tone, double alpha, double glow,
+                      double x0, double x1, double y0, double y1, Vec3 cullFromCenter) {
         if (FX == null) return;
         Vec3 a = p00, b = upper ? p10 : p11, d = upper ? p11 : p01;
         Vec3 n = b.subtract(a).cross(d.subtract(a));
         if (n.lengthSqr() < 1e-10) return;
         n = n.normalize();
-        Vec3 v = FX.eye().subtract(a.add(b).add(d).scale(1.0 / 3.0));
+        Vec3 mid = a.add(b).add(d).scale(1.0 / 3.0);
+        Vec3 v = FX.eye().subtract(mid);
         v = v.lengthSqr() < 1e-8 ? new Vec3(0, 1, 0) : v.normalize();
+        if (cullFromCenter != null) {
+            Vec3 out = mid.subtract(cullFromCenter);
+            if (n.dot(out) < 0) n = n.scale(-1);
+            if (n.dot(v) <= 0.0) return;
+        }
         double ndv = n.dot(v);
         if (ndv < 0) { n = n.scale(-1); ndv = -ndv; }
         double lam = Math.abs(n.dot(KEY_LIGHT));
@@ -1947,14 +1968,24 @@ final class IceDomainDraw {
                     if (lives[k] < 1.0 || Double.isNaN(ys[k]) || ys[k] != ys[0]) whole = false;
                 }
                 if (whole) {
-                    iceTop(c, bx, bz, 4, ys[0] + 0.035, 1.0);
+                    iceTop(c, bx, bz, 4, ys[0] + 0.055, 1.0);
                 } else {
                     for (int k = 0; k < 16; k++)
-                        if (lives[k] > 0 && !Double.isNaN(ys[k])) iceTop(c, bx + (k & 3), bz + (k >> 2), 1, ys[k] + 0.035, lives[k]);
+                        if (lives[k] > 0 && !Double.isNaN(ys[k])) iceTop(c, bx + (k & 3), bz + (k >> 2), 1, ys[k] + 0.055, lives[k]);
                 }
                 // walls of ice down every step (only where the ground drops), so no white snow edge shows
-                if (c.body()) for (int k = 0; k < 16; k++)
-                    if (lives[k] > 0 && !Double.isNaN(ys[k])) iceWalls(c, g, bx + (k & 3), bz + (k >> 2), ys[k] + 0.035, lives[k]);
+                if (c.body()) {
+                    if (whole) {
+                        for (int k = 0; k < 16; k++) {
+                            int kx = k & 3, kz = k >> 2;
+                            if (kx == 0 || kx == 3 || kz == 0 || kz == 3)
+                                iceWalls(c, g, bx + kx, bz + kz, ys[0] + 0.055, 1.0, kx == 3, kx == 0, kz == 3, kz == 0);
+                        }
+                    } else {
+                        for (int k = 0; k < 16; k++)
+                            if (lives[k] > 0 && !Double.isNaN(ys[k])) iceWalls(c, g, bx + (k & 3), bz + (k >> 2), ys[k] + 0.055, lives[k]);
+                    }
+                }
             }
         }
         // Frost ferns grown across the ice, sparse and the same everywhere (ref 02).
@@ -2005,14 +2036,22 @@ final class IceDomainDraw {
     }
 
     private static void iceWalls(GateDraw.Ctx c, Ground g, int tx, int tz, double y, double life) {
+        iceWalls(c, g, tx, tz, y, life, true, true, true, true);
+    }
+
+    private static void iceWalls(GateDraw.Ctx c, Ground g, int tx, int tz, double y, double life,
+                                 boolean east, boolean west, boolean south, boolean north) {
         int[][] nb = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        for (int[] o : nb) {
+        boolean[] en = {east, west, south, north};
+        for (int idx = 0; idx < 4; idx++) {
+            if (!en[idx]) continue;
+            int[] o = nb[idx];
             double ny = groundY(g, tx + 0.5 + o[0], tz + 0.5 + o[1], Double.NaN);
             if (Double.isNaN(ny) || ny > y - 0.3) continue;
             double lo = Math.max(ny, y - 6.0);
             Vec3 p0, p1;
-            if (o[0] != 0) { p0 = new Vec3(o[0] > 0 ? tx + 1.01 : tx - 0.01, 0, tz); p1 = new Vec3(p0.x, 0, tz + 1); }
-            else { p0 = new Vec3(tx, 0, o[1] > 0 ? tz + 1.01 : tz - 0.01); p1 = new Vec3(tx + 1, 0, p0.z); }
+            if (o[0] != 0) { p0 = new Vec3(o[0] > 0 ? tx + 1.025 : tx - 0.025, 0, tz); p1 = new Vec3(p0.x, 0, tz + 1); }
+            else { p0 = new Vec3(tx, 0, o[1] > 0 ? tz + 1.025 : tz - 0.025); p1 = new Vec3(tx + 1, 0, p0.z); }
             GateDraw.shaded(c, new Vec3[]{p0.add(0, y, 0), p1.add(0, y, 0), p1.add(0, lo, 0), p0.add(0, lo, 0)},
                     new int[]{ICE_CYAN, ICE_CYAN, ICE_DEEP, ICE_DEEP}, new double[]{0.9 * life, 0.9 * life, 0.8 * life, 0.8 * life},
                     IceFx.uv(IceFx.CRYSTAL, 3, 0, 1, 1, 0));
@@ -2102,8 +2141,9 @@ final class IceDomainDraw {
             double x = wrap(hash01(i, 403) * box + sway, c.eye.x, box);
             double z = wrap(hash01(i, 404) * box + Math.cos(age * 0.025 + i * 0.7) * 1.0, c.eye.z, box);
             if (Math.hypot(x - site.x, z - site.z) > R) continue;
-            double near = 1.0 - clamp01(Math.sqrt(sq(x - c.eye.x) + sq(z - c.eye.z)) / (box * 0.5));
             Vec3 p = new Vec3(x, y, z);
+            if (!seen(c, p, 0.5)) continue;
+            double near = 1.0 - clamp01(Math.sqrt(sq(x - c.eye.x) + sq(z - c.eye.z)) / (box * 0.5));
             GateDraw.sprite(c, p, 0.09 + 0.14 * hash01(i, 406), (0.35 + 0.4 * near) * k, i % 5 == 0 ? ICE_BRIGHT : WHITE, GateAtlas.GLOW, 0);
             if (i % 6 == 0) {
                 double tw = Math.abs(Math.sin(age * (0.12 + 0.2 * hash01(i, 135)) + i));
@@ -2116,8 +2156,10 @@ final class IceDomainDraw {
             double z = wrap(hash01(i, 412) * 70.0 + Math.cos(age * 0.005 + i * 1.3) * 3.0, c.eye.z, 70.0);
             double y = site.y + 1.0 + 22.0 * hash01(i, 413) + Math.sin(age * 0.015 + i * 2.1) * 1.5;
             if (Math.hypot(x - site.x, z - site.z) > R) continue;
+            Vec3 p = new Vec3(x, y, z);
+            if (!seen(c, p, 0.8)) continue;
             double br = 0.5 + 0.5 * Math.sin(age * (0.04 + 0.05 * hash01(i, 414)) + i * 3.7);
-            GateDraw.sprite(c, new Vec3(x, y, z), 0.3 + 0.45 * hash01(i, 415), (0.15 + 0.45 * br) * k, i % 3 == 0 ? CRYS_SKY : i % 3 == 1 ? ICE_CYAN : CRYS_PALE, GateAtlas.GLOW, 0);
+            GateDraw.sprite(c, p, 0.3 + 0.45 * hash01(i, 415), (0.15 + 0.45 * br) * k, i % 3 == 0 ? CRYS_SKY : i % 3 == 1 ? ICE_CYAN : CRYS_PALE, GateAtlas.GLOW, 0);
         }
     }
 

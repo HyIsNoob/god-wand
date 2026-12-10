@@ -45,9 +45,9 @@ class GodWandGeometryTest {
             verify(device,never()).createCommandEncoder();
             GodWandGeometry.flushDeferred();
             GodWandGeometry.flushDeferred();
-            // Blaze3D: base vertex, first index, index count, instance count; each draw uses its own buffer.
+            // Blaze3D: base vertex, first index, index count, instance count; batched in one render pass.
             verify(pass,times(2)).drawIndexed(0,0,6,1);
-            verify(pass,times(2)).close();
+            verify(pass).close();
             render.verify(() -> RenderSystem.queueFencedTask(any()),times(2));
         } finally {
             GodWandGeometry.reset();GodWandGeometry.colored();GodWandGeometry.depthMask(true);

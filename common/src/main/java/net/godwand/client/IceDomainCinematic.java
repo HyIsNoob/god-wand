@@ -57,6 +57,7 @@ public final class IceDomainCinematic {
         int domainTicks = 1200;
         int freezeTicks = 300;
         long endedAt = -1L;
+        boolean maybeOwnable;
         /** The frost aura: held since auraSince, let go at auraEnd (-1 while held or never). */
         long auraSince = -1L, auraEnd = -1L;
         /** The caster's frost footprints: x, y, z, tick. */
@@ -428,6 +429,7 @@ public final class IceDomainCinematic {
                 Entity caster = world.getEntity(p.casterId());
                 float yaw = caster != null ? caster.getYRot() : 0f;
                 Cast c = new Cast(p.casterId(), p.startedAt(), new Vec3(p.x(), p.y(), p.z()), yaw);
+                c.maybeOwnable = !(caster instanceof net.minecraft.world.entity.player.Player);
                 if (p.entityIds().length >= 3) {
                     c.radiusBlocks = Math.max(16, p.entityIds()[0]);
                     c.domainTicks = Math.max(100, p.entityIds()[1]);
@@ -552,7 +554,7 @@ public final class IceDomainCinematic {
         long now = world.getGameTime();
         for (Cast c : CASTS.values()) {
             if (c.endedAt >= 0 || now < IceTimeDome.closedAt(c.startedAt)) continue;
-            if (target != null && world.getEntity(c.casterId) instanceof net.minecraft.world.entity.OwnableEntity own
+            if (c.maybeOwnable && target != null && world.getEntity(c.casterId) instanceof net.minecraft.world.entity.OwnableEntity own
                     && own.getOwner() == target) continue;
             if (IceTimeDome.inside(c.castSite, c.radiusBlocks, p)) return c;
         }

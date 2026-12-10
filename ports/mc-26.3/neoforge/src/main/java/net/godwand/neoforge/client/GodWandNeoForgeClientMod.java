@@ -172,6 +172,7 @@ public class GodWandNeoForgeClientMod {
     public static class GameBusEvents {
         @SubscribeEvent
         public static void onRenderLevelStage(RenderLevelStageEvent.AfterLevel event) {
+            net.godwand.client.GatePostFx.captureView(event.getModelViewMatrix());
             PoseStack matrices=event.getPoseStack();
             Camera camera=Minecraft.getInstance().gameRenderer.mainCamera();
             float tickDelta=event.getLevelRenderState().worldPartialTicks;

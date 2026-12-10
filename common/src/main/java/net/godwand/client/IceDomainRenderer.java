@@ -144,9 +144,16 @@ public final class IceDomainRenderer {
             }
         }
         if (g.empty[layer] || g.vb[layer] == null || RenderSystem.getShader() == null) return;
-        g.vb[layer].bind();
-        g.vb[layer].drawWithShader(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
-        VertexBuffer.unbind();
+        RenderSystem.polygonOffset(-2.0f, -6.0f);
+        RenderSystem.enablePolygonOffset();
+        try {
+            g.vb[layer].bind();
+            g.vb[layer].drawWithShader(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(m), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+            VertexBuffer.unbind();
+        } finally {
+            RenderSystem.disablePolygonOffset();
+            RenderSystem.polygonOffset(0.0f, 0.0f);
+        }
     }
 
     private static void gpuFree() {
@@ -176,7 +183,7 @@ public final class IceDomainRenderer {
         List<IceDomainDraw.ShatterState> shatters = collectShatters(now);
         var cursor = new net.minecraft.core.BlockPos.MutableBlockPos();
         // Ground heights are read tens of thousands of times a frame: kept for half a second (the frost moves no faster than that matters).
-        long groundStamp = level.getGameTime() / 10;
+        long groundStamp = level.getGameTime() / 100;
         if (groundStamp != groundTick || GROUND.size() > 250_000) {
             GROUND.clear();
             groundTick = groundStamp;
@@ -201,6 +208,7 @@ public final class IceDomainRenderer {
         double vf = Math.toRadians(client.options.fov().get() * 1.25) * 0.5, aspect = client.getWindow().getWidth() / (double) Math.max(1, client.getWindow().getHeight());
         IceDomainDraw.LOOK = new Vec3(camera.getLookVector());
         IceDomainDraw.VIEW_COS = Math.cos(Math.min(Math.PI * 0.5, Math.atan(Math.tan(vf) * Math.sqrt(1.0 + aspect * aspect))));
+        IceDomainDraw.VIEW_SIN = Math.sqrt(Math.max(0.0, 1.0 - IceDomainDraw.VIEW_COS * IceDomainDraw.VIEW_COS));
         ICE_FX.begin(eye);
         IceDomainDraw.FX = ICE_FX;
         if (casts.isEmpty()) {
@@ -234,7 +242,7 @@ public final class IceDomainRenderer {
                     if (da >= 0 && da < 30) changing = true;
                 }
                 // (owner, 2026-12-09: the world changed back before the domain drew in, popping) as it thaws the sheet follows every tick
-                if (sheet.key != c.startedAt() || age - sheet.builtAge >= (endAge >= 0 ? 3 : changing ? 6 : 60)) {
+                if (sheet.key != c.startedAt() || age - sheet.builtAge >= (endAge >= 0 ? 3 : changing ? 6 : 240)) {
                     // the old one kept, to be drawn under the new as it comes in (ground cut away or frosted shows over ten ticks, not in one frame)
                     sheet.hasPrev = sheet.key == c.startedAt() && !changing;
                     GateDraw.Record old = sheet.prev;
@@ -275,7 +283,7 @@ public final class IceDomainRenderer {
                 IceDomainDraw.skipFields = false;
                 if (endAge < 0 && age >= IceDomainSequence.WAVE_END + 24) {
                     FieldCache fc = FIELDS.computeIfAbsent(c.casterId(), k -> new FieldCache());
-                    if (fc.key != c.startedAt() || fc.eye == null || fc.eye.distanceToSqr(eye) > 2.5 * 2.5 || age - fc.builtAge > 40) {
+                    if (fc.key != c.startedAt() || fc.eye == null || fc.eye.distanceToSqr(eye) > 8.0 * 8.0 || age - fc.builtAge > 200) {
                         fc.rec.clear();
                         gpuStale(fc.rec);
                         GateDraw.Ctx fctx = new GateDraw.Ctx();
@@ -351,9 +359,11 @@ public final class IceDomainRenderer {
                 // written while drawing colour made the petal's rows hide each other (it read as scales).
                 RenderSystem.colorMask(false, false, false, false);
                 RenderSystem.depthMask(true);
+                RenderSystem.setShaderColor(0f, 0f, 0f, 1f);
                 b = begin();
                 ICE_FX.rec.replay(0, b, pose.last().pose());
                 draw(b);
+                RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
                 RenderSystem.depthMask(false);
                 RenderSystem.colorMask(true, true, true, true);
                 RenderSystem.setShader(GameRenderer::getPositionTexColorShader);

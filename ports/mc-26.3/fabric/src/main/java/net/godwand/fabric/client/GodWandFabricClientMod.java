@@ -138,6 +138,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
 
         // Uploads and GPU fences require the terrain render pass to be closed.
         LevelRenderEvents.END_MAIN.register(context -> {
+            net.godwand.client.GatePostFx.captureView(context.levelState().cameraRenderState.viewRotationMatrix);
             PoseStack matrices = context.poseStack();
             Camera camera = context.gameRenderer().mainCamera();
             float tickDelta = context.levelState().worldPartialTicks;
