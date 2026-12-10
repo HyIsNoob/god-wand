@@ -8,8 +8,8 @@ class IceDomainSequenceTest {
 
     @Test
     void shotsMapCutsceneAgesAcrossNineBeats() {
-        assertEquals(10, IceDomainSequence.SHOT_STARTS.length);
-        assertEquals(532, IceDomainSequence.CUTSCENE_TICKS);
+        assertEquals(11, IceDomainSequence.SHOT_STARTS.length);
+        assertEquals(490, IceDomainSequence.CUTSCENE_TICKS);
         assertEquals(0, IceDomainSequence.shot(-5));
         assertEquals(0, IceDomainSequence.shot(39.9));
         assertEquals(1, IceDomainSequence.shot(IceDomainSequence.FLAKE_START));
@@ -23,9 +23,9 @@ class IceDomainSequenceTest {
         assertEquals(7, IceDomainSequence.shot(310));
         assertEquals(8, IceDomainSequence.shot(IceDomainSequence.WAVE_END));   // (owner, 2026-12-06) the run along the spread is cut before the rim shows
         assertEquals(8, IceDomainSequence.shot(380));
-        assertEquals(8, IceDomainSequence.shot(410));
-        assertEquals(9, IceDomainSequence.shot(460));
-        assertEquals(9, IceDomainSequence.shot(600));
+        assertEquals(9, IceDomainSequence.shot(410));
+        assertEquals(10, IceDomainSequence.shot(460));
+        assertEquals(10, IceDomainSequence.shot(600));
         // The power gathers after the bloom and lands at the root as the frost goes out.
         assertTrue(IceDomainSequence.CROWN_BURST < IceDomainSequence.ENERGY_DOWN && IceDomainSequence.ENERGY_DOWN < IceDomainSequence.WAVE_START);
         // The bud is up before it drains the world, and drains it before it blooms.
