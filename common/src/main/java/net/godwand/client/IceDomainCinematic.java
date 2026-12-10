@@ -560,6 +560,28 @@ public final class IceDomainCinematic {
         return domeOver(e.position()) != null ? IceTimeDome.scale() : 1.0;
     }
 
+    /** The rain's own clock (owner, 2026-12-10: "bên trong mưa có chậm lại không? time stop thì bên trong không dính mưa cũng ổn"):
+     *  vanilla's ticks outside a dome; under one it runs at the dome's speed (held still at 0, and then not drawn at all). */
+    private static double rainTicks, rainSpeed = 1.0;
+    private static int rainVanilla = Integer.MIN_VALUE;
+
+    /** Once per frame, as the rain is drawn: the clock to scroll it by, given vanilla's tick count. */
+    public static double rainClock(int vanillaTicks, float partial, Vec3 camera) {
+        if (rainVanilla == Integer.MIN_VALUE) rainTicks = vanillaTicks;
+        if (vanillaTicks != rainVanilla) {
+            int d = vanillaTicks - rainVanilla;
+            rainTicks += d > 0 && d < 40 ? d * rainSpeed : 0.0;
+            rainVanilla = vanillaTicks;
+            rainSpeed = world == null ? 1.0 : domeOver(camera) != null ? IceTimeDome.scale() : 1.0;
+        }
+        return rainTicks + partial * rainSpeed;
+    }
+
+    /** No rain under a dome whose time is stopped. */
+    public static boolean rainHeld(Vec3 camera) {
+        return world != null && IceTimeDome.scale() <= 0.0 && domeOver(camera) != null;
+    }
+
     public static float timePartial(Entity e, float partial) {
         if (IceTimeDome.exempt(e)) return partial;
         Cast c = domeOver(e.position());

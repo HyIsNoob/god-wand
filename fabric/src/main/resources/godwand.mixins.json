@@ -26,6 +26,7 @@
     "IceCasterLightMixin",
     "IceTimeClientMixin",
     "IceTimeRenderMixin",
+    "IceTimeRainMixin",
     "IceTimeParticleMixin",
     "IceParticleAccessor",
     "CastPoseLastMixin",

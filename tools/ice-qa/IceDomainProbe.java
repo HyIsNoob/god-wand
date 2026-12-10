@@ -404,6 +404,14 @@ public final class IceDomainProbe implements ClientModInitializer {
                 if (ar != null) System.out.printf(java.util.Locale.ROOT, "ICE_QA EDGE d=%d f=%.2f dist=%.1f R=%.0f y=%.1f v=%.2f%n", domAge, net.godwand.skill.IceTimeDome.factor(ar),
                         Math.sqrt(Math.pow(ar.getX() - edgeSite.x, 2) + Math.pow(Math.max(0, ar.getY() - edgeSite.y), 2) + Math.pow(ar.getZ() - edgeSite.z, 2)), R, ar.getY() - edgeSite.y, ar.getDeltaMovement().length());
             }).join();
+            if (domAge == 30) server.submit(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "weather rain")).join();
+            if (domAge >= 30 && domAge <= 200 && domAge % 20 == 10) {
+                var sl = server.overworld();
+                float srv = server.submit(() -> sl.getRainLevel(1f)).join();
+                boolean rs = server.submit(() -> sl.isRaining()).join();
+                float cli = c.level == null ? -1f : c.level.getRainLevel(1f);
+                System.out.printf(java.util.Locale.ROOT, "ICE_QA RAIN d=%d srvRaining=%b srv=%.2f cli=%.2f gt=%d%n", domAge, rs, srv, cli, sl.getGameTime());
+            }
             if (domAge == 60 || domAge == 120) server.submit(() -> {
                 var p = server.getPlayerList().getPlayer(c.player.getUUID());
                 var lvl = p.serverLevel();
