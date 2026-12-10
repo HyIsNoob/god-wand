@@ -97,6 +97,20 @@ public final class IceDomainRenderer {
     /** Where a frame's time goes (nanoseconds, summed; read by the QA probe): ground sheet rebuilds, the scene, the GL draws, the rest. */
     public static long profSheet, profScene, profDraw, profAll, profFrames;
 
+    /**
+     * (owner, 2026-12-10: "lưu sẵn hình khối") the frost fields once the wave has set them: built once and replayed, shifted to the moving
+     * eye, and built again only when the camera has gone a couple of blocks (their fade near the camera and at range follows it) or every
+     * two seconds. Thousands of crystal faces were built anew every frame.
+     */
+    private static final class FieldCache {
+        final GateDraw.Record rec = new GateDraw.Record();
+        Vec3 eye;
+        long key = Long.MIN_VALUE;
+        double builtAge;
+    }
+    private static final java.util.Map<Integer, FieldCache> FIELDS = new java.util.HashMap<>();
+    private static final List<FieldCache> LIVE_FIELDS = new ArrayList<>();
+
     public static void render(PoseStack pose, Camera camera, float partial) {
         long t0 = System.nanoTime();
         try { render0(pose, camera, partial); } finally { profAll += System.nanoTime() - t0; profFrames++; }
@@ -139,6 +153,7 @@ public final class IceDomainRenderer {
 
         int totalQuads = 0;
         LIVE_SHEETS.clear();
+        LIVE_FIELDS.clear();
         // the view's corner half-angle, with room for the cutscene's lenses and the FOV effects
         double vf = Math.toRadians(client.options.fov().get() * 1.25) * 0.5, aspect = client.getWindow().getWidth() / (double) Math.max(1, client.getWindow().getHeight());
         IceDomainDraw.LOOK = new Vec3(camera.getLookVector());
@@ -213,6 +228,28 @@ public final class IceDomainRenderer {
                 ctx.rec = rec;
                 // Attach shared entity shells & shatters once on the first cast pass
                 long tc = System.nanoTime();
+                IceDomainDraw.skipFields = false;
+                if (endAge < 0 && age >= IceDomainSequence.WAVE_END + 24) {
+                    FieldCache fc = FIELDS.computeIfAbsent(c.casterId(), k -> new FieldCache());
+                    if (fc.key != c.startedAt() || fc.eye == null || fc.eye.distanceToSqr(eye) > 2.5 * 2.5 || age - fc.builtAge > 40) {
+                        fc.rec.clear();
+                        GateDraw.Ctx fctx = new GateDraw.Ctx();
+                        fctx.eye = eye;
+                        fctx.rec = fc.rec;
+                        fctx.nearMin = 0.6;
+                        fctx.nearMax = 2.5;
+                        Vec3 look = IceDomainDraw.LOOK;
+                        IceDomainDraw.LOOK = null;   // kept while the camera turns: all round
+                        IceDomainDraw.emitFieldsAlone(fctx, c, age, c.radiusBlocks(), ground);
+                        IceDomainDraw.LOOK = look;
+                        fc.eye = eye;
+                        fc.key = c.startedAt();
+                        fc.builtAge = age;
+                    }
+                    LIVE_FIELDS.add(fc);
+                    totalQuads += fc.rec.quads[0] + fc.rec.quads[1];
+                    IceDomainDraw.skipFields = true;
+                }
                 Entity casterEntity = level.getEntity(c.casterId());
                 Vec3 casterPos = casterEntity == null ? null : casterEntity.getPosition(partial);
                 IceDomainDraw.emitScene(ctx, c, age, endAge, i == 0 ? shells : List.of(), i == 0 ? shatters : List.of(), ground,
@@ -222,6 +259,7 @@ public final class IceDomainRenderer {
                 double[] aura = IceDomainCinematic.aura(c.casterId(), now);
                 if (aura != null && casterPos != null) IceDomainDraw.emitFrostAura(ctx, casterPos, aura[0], aura[1], ground);
                 if (i == 0) bareAuras(ctx, level, partial, now, ground);
+                IceDomainDraw.skipFields = false;
                 profScene += System.nanoTime() - tc;
                 totalQuads += rec.quads[0] + rec.quads[1];
             }
@@ -258,6 +296,7 @@ public final class IceDomainRenderer {
             for (int i = 0; i < sceneCount; i++) {
                 BufferBuilder b = begin();
                 RECORDS.get(i).replay(0, b, pose.last().pose());
+                if (i == 0) for (FieldCache f : LIVE_FIELDS) f.rec.replay(0, b, shifted(pose, f.eye, eye));
                 draw(b);
             }
             // The ice material (glass petals, crystal stem): the VFX shader builds its look per pixel.
@@ -285,6 +324,7 @@ public final class IceDomainRenderer {
             for (int i = 0; i < sceneCount; i++) {
                 BufferBuilder b = begin();
                 RECORDS.get(i).replay(2, b, pose.last().pose());
+                if (i == 0) for (FieldCache f : LIVE_FIELDS) f.rec.replay(2, b, shifted(pose, f.eye, eye));
                 draw(b);
             }
             // Layer 1: additive cyan-white glow, snowflake core, light shafts, and starlight sparkles
@@ -309,6 +349,7 @@ public final class IceDomainRenderer {
             for (int i = 0; i < sceneCount; i++) {
                 BufferBuilder b = begin();
                 RECORDS.get(i).replay(1, b, pose.last().pose());
+                if (i == 0) for (FieldCache f : LIVE_FIELDS) f.rec.replay(1, b, shifted(pose, f.eye, eye));
                 draw(b);
             }
             if (ICE_FX.rec.quads[1] > 0) {
@@ -707,6 +748,8 @@ public final class IceDomainRenderer {
         lastQuadCount = 0;
         SHEETS.clear();
         LIVE_SHEETS.clear();
+        LIVE_FIELDS.clear();
+        FIELDS.clear();
         GROUND.clear();
     }
 }

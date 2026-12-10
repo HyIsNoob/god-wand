@@ -81,6 +81,18 @@ final class IceDomainDraw {
 
     /** (owner, 2026-12-10: "hơi lag lag nhẹ") the camera's look and the half-angle of its view's corners, set each frame; null: draw all. */
     static Vec3 LOOK;
+    /** The frost fields come from a kept build this frame (see IceDomainRenderer's FieldCache), not built in the scene. */
+    static boolean skipFields;
+    /** Which of the frost fields emitFields builds: 0 all, 1 all but the flowers (the kept build), 2 the flowers alone. */
+    private static int fieldPart;
+
+    /** The frost fields alone, into a build of their own that is kept and replayed. */
+    static void emitFieldsAlone(GateDraw.Ctx c, IceDomainCinematic.CastState s, double age, double front, Ground g) {
+        fieldPart = 1;
+        emitFields(c, s, age, front, g);
+        fieldPart = 0;
+        syncQuads(c);
+    }
     static double VIEW_COS = -1.0;
 
     /** Whether a thing round {@code p}, {@code r} across, can be in view: what is behind the camera is neither built nor drawn. */
@@ -106,10 +118,12 @@ final class IceDomainDraw {
 
         emitSnowflake(ctx, site, age, front, ground);
         if (age >= WAVE_START - 2) {
-        emitWaveFront(ctx, site, state.radiusBlocks(), age, ground);
-        emitShocks(ctx, site, state.radiusBlocks(), age, ground);
-        emitFields(ctx, state, age, front, ground);
-        emitMist(ctx, state, age, front, ground);
+            emitWaveFront(ctx, site, state.radiusBlocks(), age, ground);
+            emitShocks(ctx, site, state.radiusBlocks(), age, ground);
+            fieldPart = skipFields ? 2 : 0;   // with a kept build, only the flowers (their glints pulse) are built here
+            emitFields(ctx, state, age, front, ground);
+            fieldPart = 0;
+            emitMist(ctx, state, age, front, ground);
         }
         emitWhirl(ctx, state, age, endAge, front);
         if (age >= WAVE_START - 2) emitSpikes(ctx, state, age, front, ground);
@@ -913,6 +927,7 @@ final class IceDomainDraw {
             // clears as the camera comes up to it instead of filling the view with slanted panes.
             boolean giant = hash01(i, seed + 2) < 0.03;
             boolean flower = !giant && hash01(i, seed + 3) < 0.08;
+            if (fieldPart == 1 && flower || fieldPart == 2 && !flower) continue;
             int sides = 6;
             if (flower) {
                 iceFlower(c, base.add(0, 0.3, 0), (1.4 + 1.8 * hash01(i, seed + 4)) * life * range, i, age);
@@ -933,7 +948,7 @@ final class IceDomainDraw {
             }
         }
         // The rim of the domain: a low wall of light and shards marking where the cold ends.
-        if (age > WAVE_END - 4) {
+        if (age > WAVE_END - 4 && fieldPart != 2) {
             double rimK = smooth((age - WAVE_END + 4) / 16.0) * (front >= R - 1 ? 1.0 : 0.0);
             int n = (int) Math.min(420, TAU * R / 2.0);
             for (int i = 0; i < n && rimK > 0; i++) {
