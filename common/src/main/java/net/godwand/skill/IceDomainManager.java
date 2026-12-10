@@ -490,6 +490,19 @@ public final class IceDomainManager {
         return false;
     }
 
+    /** The speed of time where {@code e} is on the server: the dome's once it has shut over it, else 1. */
+    public static double timeFactor(net.minecraft.world.entity.Entity e) {
+        if (TASKS.isEmpty()) return 1.0;
+        double s = IceTimeDome.scale();
+        if (s >= 1.0) return 1.0;
+        long now = e.level().getGameTime();
+        for (Task task : TASKS.values()) {
+            if (task.world != e.level() || task.free || now < IceTimeDome.closedAt(task.started)) continue;
+            if (IceTimeDome.inside(task.castSite, task.radiusBlocks, e.position())) return s;
+        }
+        return 1.0;
+    }
+
     public static boolean frozen(LivingEntity entity) {
         return entity != null && BOOK.contains(entity.getUUID());
     }

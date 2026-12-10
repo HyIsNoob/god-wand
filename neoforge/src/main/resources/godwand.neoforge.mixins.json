@@ -11,7 +11,10 @@
     "DisplayLifecycleMixin",
     "ExperienceOrbAccessor",
     "ServerGamePacketListenerAccessor",
-    "IceTimeServerMixin"
+    "IceTimeServerMixin",
+    "IceTimeMoveMixin",
+    "IceTimeProjectileMixin",
+    "IceTimeArrowMixin"
   ],
   "client": [
     "AtomicCameraMixin",
@@ -21,7 +24,6 @@
     "GatePoseMixin",
     "IceCasterLightMixin",
     "IceTimeClientMixin",
-    "IceTimeLerpMixin",
     "IceTimeRenderMixin",
     "IceTimeParticleMixin",
     "IceParticleAccessor",

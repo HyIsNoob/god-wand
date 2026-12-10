@@ -14,23 +14,27 @@ import net.minecraft.world.phys.Vec3;
 public final class IceTimeDome {
     private IceTimeDome() {}
 
-    /** The speeds the slider steps through (owner, 2026-12-09: "theo mốc kiểu timestop, normal, 0.33"): stop, 1/4, 1/3, 1/2, normal. */
-    public static final float[] PRESETS = {0f, 0.25f, 1f / 3f, 0.5f, 1f};
-
-    public static float snap(float v) {
-        float best = PRESETS[0];
-        for (float p : PRESETS) if (Math.abs(p - v) < Math.abs(best - v)) best = p;
-        return best;
-    }
-
-    /** How fast time runs under the dome: 0 stopped .. 1 normal (config, Server tab), snapped to a preset. */
+    /** How fast time runs under the dome: 0 stopped .. 1 normal (config, Server tab). */
     public static double scale() {
-        return snap(GodWandConfig.SERVER.iceTimeScale);
+        return Math.max(0.0, Math.min(1.0, GodWandConfig.SERVER.iceTimeScale));
     }
 
-    /** Game ticks per held thing's tick: 1 normal, 0 stopped, else 2..4 - a whole number, so every held thing moves on the same beat. */
-    private static int period(double s) {
-        return s >= 0.99 ? 1 : s <= 0.01 ? 0 : (int) Math.round(1.0 / s);
+    /**
+     * (owner, 2026-12-10: slowed time stuttered, "không mượt như sandeviscraft") slowed time is the Sandevistan way: everything still
+     * ticks, but moves {@code factor} as far each tick (and projectiles fly at {@code factor} of their speed); only a full stop skips ticks.
+     * 1 outside a dome, for players, or with time running normally.
+     */
+    public static double factor(Entity e) {
+        if (exempt(e)) return 1.0;
+        return e.level().isClientSide ? net.godwand.client.IceDomainCinematic.timeFactor(e) : IceDomainManager.timeFactor(e);
+    }
+
+    /** A projectile's own record of the speed it flew at before slowed time took it, and the factor applied (mixin side). */
+    public interface Paced {
+        void godwand$pace();
+
+        /** Its own speed back for the moment it hits something (an arrow's damage is its speed). */
+        void godwand$restore();
     }
 
     /** The game time a dome cast at {@code startedAt} closes. */
@@ -38,9 +42,10 @@ public final class IceTimeDome {
         return startedAt + IceDomainSequence.CURTAIN_END;
     }
 
-    /** Players, and whatever carries one, keep their own time. */
+    /** Players, and whatever carries one, keep their own time; so does a creature dying (owner, 2026-12-10: it lay there till the stop ended). */
     public static boolean exempt(Entity e) {
-        return e instanceof Player || e.hasPassenger(p -> p instanceof Player);
+        return e instanceof Player || e.hasPassenger(p -> p instanceof Player)
+                || e instanceof net.minecraft.world.entity.LivingEntity l && l.isDeadOrDying();
     }
 
     /** Under the dome as drawn: the bowl above the cast site's level, and straight down from its rim below it (its skirt to the ground). */
@@ -49,17 +54,13 @@ public final class IceTimeDome {
         return dx * dx + dy * dy + dz * dz < radius * radius;
     }
 
-    /** Whether something under a dome closed at {@code closed} moves on game tick {@code now} at speed {@code s}. */
+    /** Whether something under a dome closed at {@code closed} is held still on game tick {@code now}: only when time is stopped. */
     public static boolean due(long closed, long now, double s) {
-        int n = period(s);
-        return n == 1 || n > 1 && Math.floorMod(now - closed, n) == 0;
+        return s > 0.0;
     }
 
-    /** How far along its last tick something held is drawn at {@code now + partial}: 0 at the tick it moved, 1 just before the next. */
+    /** At a full stop a held thing is drawn where it stands. */
     public static float partial(long closed, long now, float partial, double s) {
-        int n = period(s);
-        if (n == 1) return partial;
-        if (n == 0) return 1f;
-        return (Math.floorMod(now - closed, n) + partial) / n;
+        return s > 0.0 ? partial : 1f;
     }
 }

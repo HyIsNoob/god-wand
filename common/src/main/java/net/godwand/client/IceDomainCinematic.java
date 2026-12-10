@@ -242,16 +242,16 @@ public final class IceDomainCinematic {
             // 9-10. (owner, 2026-12-06: "camera đẩy về player smooth hơn không có bị dừng rồi mới tiến") one unbroken move: sideways and in
             // across the frozen land with the lily held in frame, then on in low over the ice to the caster's eyes; one curve, no stop where
             // the two shots meet.
-            // (owner, 2026-12-09: "cam hạ màn kiểu xổ cái màn xuống") inside the domain, low, drifting round and back: looking up at the
-            // crown as the dome is let down from it, tilting down with its falling edge on the far side until it shuts on the ground.
-            new Cut("S8 the curtain let down", SHOT_STARTS[8], SHOT_STARTS[9], 1.05, 0, (g, u, t) -> {
+            // (owner, 2026-12-10: "camera ngước ra xong ngước lên") inside the domain, low, drifting round and back: looking out at the far
+            // wall as its panes rise out of the ground, then tilting up with the growing edge to the crown as it shuts.
+            new Cut("S8 the dome built", SHOT_STARTS[8], SHOT_STARTS[9], 1.05, 0, (g, u, t) -> {
                 double R = g.s().radiusBlocks();
                 Vec3 fw = new Vec3(g.fw().x, 0, g.fw().z);
                 fw = fw.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : fw.normalize();
                 double th = Math.atan2(fw.z, fw.x) + Math.PI + 0.35 * u;   // behind the caster, turning
                 Vec3 dir = new Vec3(Math.cos(th), 0, Math.sin(th));
                 Vec3 pos = g.a().add(dir.scale(R * (0.42 + 0.08 * u))).add(0, 3.0 + 2.5 * u, 0);
-                double drop = IceDomainDraw.curtainDrop(t), ph = 0.5 * Math.PI * (1.0 - 0.94 * drop);
+                double ph = 0.5 * Math.PI * (0.04 + 0.9 * IceDomainDraw.curtainDrop(t - 4.0));   // the look trails the edge a little
                 Vec3 edge = g.a().add(dir.scale(-R * Math.cos(ph))).add(0, R * Math.sin(ph), 0);
                 return lookAt(pos, edge);
             }),
@@ -386,6 +386,10 @@ public final class IceDomainCinematic {
         double e = age - ENERGY_DOWN;
         if (e >= 0) white = Math.max(white, 0.2 * Math.exp(-e / 2.5));
         // The second impact: the light lands at the root and the frost goes out.
+        // (owner, 2026-12-10: "flash sang cảnh camera lướt ngang") the dome shut, a white flash carries the cut to the pass
+        double f = age - SHOT_STARTS[9];
+        if (f >= -4 && f < 0) white = Math.max(white, 0.85 * ((f + 4) / 4.0) * ((f + 4) / 4.0));
+        else if (f >= 0) white = Math.max(white, 0.85 * Math.exp(-f / 4.0));
         double w = age - WAVE_START;
         if (w >= 0 && w < 2) ink = 12;   // (r118 review: no strobe) one style held for both frames
         else if (w >= 2) white = Math.max(white, 0.4 * Math.exp(-(w - 2) / 2.5));
@@ -463,6 +467,9 @@ public final class IceDomainCinematic {
                 while (SLASHES.size() > 8) SLASHES.remove(0);
                 if (client.player != null && p.casterId() == client.player.getId()) {
                     slashMine = SLASHES.get(SLASHES.size() - 1);
+                    // back to where the cut was made (the run carried on while the packet came) and stopped there
+                    if (client.player.position().distanceToSqr(o) < 36.0) client.player.setPos(o);
+                    client.player.setDeltaMovement(Vec3.ZERO);
                     slashCam = GodWandConfig.CLIENT.iceMoveCameras;
                     auraCam = false; auraWeight = 0;   // the sword takes over from the aura
                 }
@@ -538,11 +545,9 @@ public final class IceDomainCinematic {
         return c != null && !IceTimeDome.due(IceTimeDome.closedAt(c.startedAt), world.getGameTime(), IceTimeDome.scale());
     }
 
-    /** A thing this client moves itself (not a creature, whose moves come from the server) under a dome whose time is slowed but not stopped. */
-    public static boolean timeSlowed(Entity e) {
-        if (!e.level().isClientSide || e instanceof LivingEntity || IceTimeDome.exempt(e)) return false;
-        double s = IceTimeDome.scale();
-        return s > 0.0 && domeOver(e.position()) != null;
+    /** The speed of time where {@code e} is on this client: the dome's once it has shut over it, else 1. */
+    public static double timeFactor(Entity e) {
+        return domeOver(e.position()) != null ? IceTimeDome.scale() : 1.0;
     }
 
     public static float timePartial(Entity e, float partial) {
@@ -681,6 +686,9 @@ public final class IceDomainCinematic {
 
     /** True while the local player cannot move (caster during cutscene, or any frozen player). */
     public static boolean movementLocked() {
+        // (owner, 2026-12-10: slashing on the run, the shot stayed where the cut began while the caster ran on) held where they cut until
+        // the slash shot hands back
+        if (slashMine != null && slashWeight > 0.0) return true;
         if (CASTS.isEmpty() && FROZEN.isEmpty()) return false;
         Minecraft client = Minecraft.getInstance();
         if (client == null || client.player == null || !client.player.isAlive() || client.player.isSpectator()) return false;

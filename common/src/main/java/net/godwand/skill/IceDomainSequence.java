@@ -52,7 +52,8 @@ public final class IceDomainSequence {
     /** The tick the sword clicks home in its sheath after the cut: the second blow. */
     public static final int SLASH_CLICK = 46;
     /** (owner, 2026-12-06: "nhát cắt thế giới, chém dài gây sát thương thế giới xa vào") the cut runs far out across the domain. */
-    public static final double SLASH_LENGTH = 150.0, SLASH_ARC = Math.toRadians(75.0);
+    public static final double SLASH_LENGTH = 100.0,   // (owner, 2026-12-10: the line stops sooner)
+            SLASH_ARC = Math.toRadians(75.0);
     /** How far below and above the caster's feet the flat cut strikes. */
     public static final double SLASH_BELOW = 4.0, SLASH_ABOVE = 24.0;   // above: the top of the cut's cone at its far end (slashThickness)
 

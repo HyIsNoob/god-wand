@@ -589,7 +589,11 @@ public final class IceFrost {
                         cut++;
                     }
                 }
-                for (int y = (int) Math.floor(mid - half), y1 = (int) Math.floor(mid + half); y <= y1; y++) {
+                int yLo = (int) Math.floor(mid - half), y1 = (int) Math.floor(mid + half);
+                // (owner, 2026-12-10: "gần player thì phải nát hết cao hơn player đứng tầm 8 block") out to the rift the half-moon shatters
+                // everything from the feet to 8 above, so the rift stands in the open even cut against a wall; the line runs on beyond
+                if (near) { yLo = Math.min(yLo, (int) Math.floor(o.y)); y1 = Math.max(y1, (int) Math.floor(o.y + SLASH_CLEAR_UP)); }
+                for (int y = yLo; y <= y1; y++) {
                     p.set(x, y, z);
                     if (!level.isInWorldBounds(p) || SpatialDisplacementManager.isPositionDisplaced(level.dimension(), p)) continue;
                     BlockState cur = level.getBlockState(p);
@@ -633,6 +637,7 @@ public final class IceFrost {
     }
 
     private static final int SLIT_BLOCKS = 5000;
+    private static final double SLASH_CLEAR_UP = 8.0;
     private static final long SLIT_NANOS = 10_000_000L;
 
     private static void placeSpire(ServerLevel level, int bx, int by, int bz, int h, double baseRad, double taper, double leanX, double leanZ) {

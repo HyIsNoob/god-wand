@@ -54,7 +54,8 @@ public final class IceDomainProbe implements ClientModInitializer {
     private int quadMax;
     private boolean moved, shatteredTested, cancelledTested;
     private UUID shatterZombie;
-    private UUID timeItem, timeArrow;
+    private UUID timeItem, timeArrow, edgeArrow;
+    private net.minecraft.world.phys.Vec3 edgeSite;
     private final List<UUID> targets = new ArrayList<>();
     private final Set<Integer> capturedCut = new HashSet<>();
     private final Set<Integer> capturedDom = new HashSet<>();
@@ -386,6 +387,23 @@ public final class IceDomainProbe implements ClientModInitializer {
                 }
             }
             // Held time (owner, 2026-12-09): an item and an arrow thrown in under the closed dome should hang where they are.
+            // (owner, 2026-12-10: arrows and mobs pushed in from outside stopped short of the dome) one shot in from outside, its distance
+            // from the cast site logged as it comes; it must keep flying until it is inside (dist < R).
+            // (only with a small domain: the far edge of a wide one is past the simulation distance, where nothing ticks)
+            if (domAge >= 20 && domAge <= 56 && domAge % 4 == 0 && net.godwand.config.GodWandConfig.SERVER.iceDomainRadiusBlocks <= 96) server.submit(() -> {
+                var p = server.getPlayerList().getPlayer(c.player.getUUID());
+                var lvl = p.serverLevel();
+                double R = net.godwand.config.GodWandConfig.SERVER.iceDomainRadiusBlocks;
+                if (domAge == 20) {
+                    edgeSite = new net.minecraft.world.phys.Vec3(OX + 0.5, ground, OZ + 0.5);   // the cast site (the caster is elsewhere by now)
+                    var arrow = new net.minecraft.world.entity.projectile.Arrow(net.minecraft.world.entity.EntityType.ARROW, lvl);
+                    arrow.setPos(edgeSite.x + R + 12, edgeSite.y + 3, edgeSite.z + 3); arrow.setDeltaMovement(-1.2, 0.12, 0); arrow.setNoGravity(true);
+                    lvl.addFreshEntity(arrow); edgeArrow = arrow.getUUID();
+                }
+                var ar = lvl.getEntity(edgeArrow);
+                if (ar != null) System.out.printf(java.util.Locale.ROOT, "ICE_QA EDGE d=%d f=%.2f dist=%.1f R=%.0f y=%.1f v=%.2f%n", domAge, net.godwand.skill.IceTimeDome.factor(ar),
+                        Math.sqrt(Math.pow(ar.getX() - edgeSite.x, 2) + Math.pow(Math.max(0, ar.getY() - edgeSite.y), 2) + Math.pow(ar.getZ() - edgeSite.z, 2)), R, ar.getY() - edgeSite.y, ar.getDeltaMovement().length());
+            }).join();
             if (domAge == 60 || domAge == 120) server.submit(() -> {
                 var p = server.getPlayerList().getPlayer(c.player.getUUID());
                 var lvl = p.serverLevel();

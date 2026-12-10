@@ -6,9 +6,12 @@ players runs on slowed time. A config slider sets the speed: 0 is a full time st
 ## How it works
 
 - `skill/IceTimeDome` holds the shared rules:
-  - The dome is let down from the crown during cutscene shot 8 ("S8 the curtain let down", `CURTAIN_START`..`CURTAIN_END`), and time is
-    held from `startedAt + CURTAIN_END`.
-  - The speed snaps to the presets stop, 1/4, 1/3, 1/2 and normal, so a held thing moves every 2, 3 or 4 ticks on one shared beat.
+  - The dome is built from the ground up during cutscene shot 8 ("S8 the dome built", `CURTAIN_START`..`CURTAIN_END`), and time is
+    held from `startedAt + CURTAIN_END`. A white flash carries the cut into the pass (shot 9).
+  - Slowed time (0 < speed < 1) works the Sandevistan way: everything still ticks. `IceTimeMoveMixin` scales `Entity.move` and gravity, and
+    `IceTimeProjectileMixin` scales a projectile's speed on entering and gives it back on leaving. `IceTimeArrowMixin` restores the speed
+    on hit, for damage. Only a full stop skips ticks.
+  - Dying creatures are exempt, so they die instead of hanging there.
   - The region is the bowl above the cast site's height plus the column straight down from its rim, and a skirt wall is drawn there.
   - `due(closed, now, s)` says whether a held thing moves on a given tick. `partial(...)` says how far along its last tick it is drawn.
   - The server and every client count the same game ticks, so they agree without sending packets.
@@ -18,8 +21,6 @@ players runs on slowed time. A config slider sets the speed: 0 is a full time st
   - `IceTimeClientMixin` (`ClientLevel.tickNonPassenger`) skips the same ticks.
   - `IceTimeRenderMixin` (`LevelRenderer.renderEntity`) swaps in the slowed partial tick, so slow motion stays smooth.
   - `IceTimeParticleMixin` and `IceParticleAccessor` hold particles in place.
-- `IceTimeLerpMixin` (`Entity`/`AbstractArrow.lerpTo`) ignores server positions for things the client moves itself (projectiles, items)
-  while time is slowed. Without it, the server's position, a tick out of step, snapped arrows back.
 - **Exempt:** players, and any entity that carries a player.
 - **Old proximity freeze:** `tickDomainAura` (the slowness effect and the freeze near the caster) now runs only when the scale is 1.
 - **Visual:** `IceDomainDraw.emitDome` draws a faceted hemisphere let down from the crown (`curtainDrop`), with a bright falling edge,
@@ -29,6 +30,7 @@ players runs on slowed time. A config slider sets the speed: 0 is a full time st
 
 - **Rain** inside the dome still falls. Vanilla weather is drawn per column from the level's tick count, so it needs a weather-render
   mixin, or our own frozen streaks drawn with the vanilla rain kept out of the dome.
+- **Mob AI** runs at full speed in slowed time (attacks, turning). Sandevistan's MobEntityMixin and LookControlMixin slow those.
 - **Block entities** (furnaces, hoppers), fluids, and random ticks are not held.
 - **Ports:** the mixins are registered only in the 1.21.1 Fabric and NeoForge jsons. On 1.21.11 and 26.x, the renderer moved to render
   states and `ParticleEngine` changed, so each port needs its own hooks before the mixins are added to its json.
