@@ -434,6 +434,7 @@ public final class IceDomainCinematic {
                     c.freezeTicks = Math.max(40, p.entityIds()[2]);
                 }
                 CASTS.put(p.casterId(), c);
+                IceAuraSounds.cast(client, "ice_domain_cast", p.casterId(), p.startedAt(), c.castSite, 6f);
             }
             case IceDomainPayload.FREEZE -> {
                 Cast c = CASTS.get(p.casterId());
@@ -459,6 +460,7 @@ public final class IceDomainCinematic {
                 Vec3 target = new Vec3(p.x(), p.y(), p.z());
                 Vec3 from = f.length >= 3 ? new Vec3(f[0] + 0.5, f[1], f[2] + 0.5) : target.add(0, 60, 0);
                 DIVES.add(new Dive(p.casterId(), p.startedAt(), from, target));
+                IceAuraSounds.cast(client, "ice_spear", p.casterId(), p.startedAt(), from, 4f);
                 if (client.player != null && p.casterId() == client.player.getId() && f.length >= 4) diveReadyAt = now + f[3];
                 while (DIVES.size() > 16) DIVES.remove(0);
                 if (client.player != null && p.casterId() == client.player.getId() && GodWandConfig.CLIENT.iceMoveCameras) {
@@ -473,6 +475,7 @@ public final class IceDomainCinematic {
                 double fx = f[0] / 10000.0, fz = f[1] / 10000.0;
                 Vec3 o = new Vec3(p.x(), p.y(), p.z());
                 SLASHES.add(new Slash(p.casterId(), p.startedAt(), o, fx, fz));
+                IceAuraSounds.cast(client, "ice_slash", p.casterId(), p.startedAt(), o, 4f);
                 if (client.player != null && p.casterId() == client.player.getId() && f.length >= 3) slashReadyAt = now + f[2];
                 while (SLASHES.size() > 8) SLASHES.remove(0);
                 if (client.player != null && p.casterId() == client.player.getId()) {

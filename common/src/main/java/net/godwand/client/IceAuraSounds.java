@@ -9,6 +9,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -50,6 +51,20 @@ final class IceAuraSounds {
             client.getSoundManager().play(h);
         }
         h.seen = caster.level().getGameTime();
+    }
+
+    /**
+     * (owner, 2026-12-10: the owner's own sounds for the domain, the lance and the slash, "chạy từ lúc bấm đến hết") each played once from
+     * the moment it is cast: for its caster heard as their own (their camera flies far off in the cutscene), for others from where it was cast.
+     * Not when only learned of later (joining while it runs).
+     */
+    static void cast(Minecraft client, String name, int casterId, long startedAt, Vec3 at, float reach) {
+        if (client.level == null || client.level.getGameTime() - startedAt > 10) return;
+        SoundEvent e = event(name);
+        if (client.player != null && client.player.getId() == casterId)
+            client.getSoundManager().play(new SimpleSoundInstance(e.getLocation(), SoundSource.PLAYERS, 1f, 1f, RandomSource.create(), false, 0,
+                    net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE, 0, 0, 0, true));
+        else client.getSoundManager().play(new SimpleSoundInstance(e, SoundSource.PLAYERS, reach, 1f, RandomSource.create(), at.x, at.y + 1.0, at.z));
     }
 
     static void reset() {

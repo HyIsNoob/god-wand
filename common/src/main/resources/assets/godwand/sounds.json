@@ -1,4 +1,13 @@
 {
+  "ice_domain_cast": {
+    "sounds": [{"name":"godwand:ice_domain_cast","stream":true}]
+  },
+  "ice_spear": {
+    "sounds": [{"name":"godwand:ice_spear","stream":false}]
+  },
+  "ice_slash": {
+    "sounds": [{"name":"godwand:ice_slash","stream":false}]
+  },
   "ice_aura_charge": {
     "sounds": [{"name":"godwand:ice_aura_charge","stream":false}]
   },
