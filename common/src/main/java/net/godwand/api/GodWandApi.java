@@ -20,7 +20,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public final class GodWandApi {
     /** Monotonically increasing API revision for addon compatibility checks. */
-    public static final int API_VERSION = 2;
+    public static final int API_VERSION = 3;
 
     @FunctionalInterface
     public interface DamageFilter {
@@ -140,9 +140,15 @@ public final class GodWandApi {
         return started;
     }
 
-    /** True if {@code caster} currently has an active channeled/staged entity cast in progress (Atomic, Fuga, Silent Gate, Sword Rain, Purple). */
+    /** True if {@code caster} currently has an active channeled/staged entity cast in progress (Atomic, Fuga, Silent Gate, Sword Rain, Purple, or Ice Domain sub-moves). */
     public static boolean isEntityCasting(LivingEntity caster) {
         return caster != null && EntitySkillRunner.isCasting(caster.getUUID());
+    }
+
+    /** True if {@code caster} currently has a live Ice Domain dome up (player cast or companion {@link #castAsEntity}). */
+    public static boolean hasActiveIceDomain(LivingEntity caster) {
+        return caster != null && (net.godwand.skill.IceDomainManager.casting(caster.getUUID())
+                || EntitySkillRunner.hasActiveIceDomain(caster.getUUID()));
     }
 
     /** Cancels any active channeled/staged entity cast started via {@link #castAsEntity} for {@code caster}. */

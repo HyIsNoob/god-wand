@@ -22,7 +22,7 @@ public abstract class AtomicGuiMixin {
                 || net.godwand.client.FugaCinematic.active()
                 || net.godwand.client.SilentGateCinematic.active()
                 || net.godwand.client.SwordRainCinematic.active()
-                || net.godwand.client.IceDomainCinematic.active()
+                || net.godwand.client.IceDomainCinematic.hidesHand()
                 || net.godwand.client.PurpleCinematic.active()) {
             net.godwand.client.CustomImpactFrameOverlay.render(graphics, timer);
             AtomicCinematic.render(graphics, timer);

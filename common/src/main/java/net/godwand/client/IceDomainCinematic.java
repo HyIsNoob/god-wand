@@ -539,10 +539,21 @@ public final class IceDomainCinematic {
 
     /** The closed dome over {@code p} (its cast), or null: Ice Domain's held time on this client ({@link IceTimeDome}). */
     private static Cast domeOver(Vec3 p) {
+        return domeOver(null, p);
+    }
+
+    /** Companion casters' owners stay unaffected by their follower's dome on the client as on the server. */
+    private static Cast domeOver(Entity target) {
+        return target == null ? null : domeOver(target, target.position());
+    }
+
+    private static Cast domeOver(Entity target, Vec3 p) {
         if (world == null || CASTS.isEmpty() || IceTimeDome.scale() >= 1.0) return null;
         long now = world.getGameTime();
         for (Cast c : CASTS.values()) {
             if (c.endedAt >= 0 || now < IceTimeDome.closedAt(c.startedAt)) continue;
+            if (target != null && world.getEntity(c.casterId) instanceof net.minecraft.world.entity.OwnableEntity own
+                    && own.getOwner() == target) continue;
             if (IceTimeDome.inside(c.castSite, c.radiusBlocks, p)) return c;
         }
         return null;
@@ -550,12 +561,12 @@ public final class IceDomainCinematic {
 
     /** Whether {@code e} is held in a dome's slowed or stopped time on this client (drawn shivering and tinted ice blue). */
     public static boolean chilled(Entity e) {
-        return !IceTimeDome.exempt(e) && domeOver(e.position()) != null;
+        return !IceTimeDome.exempt(e) && domeOver(e) != null;
     }
 
     public static boolean timeHeld(Entity e) {
         if (IceTimeDome.exempt(e)) return false;
-        Cast c = domeOver(e.position());
+        Cast c = domeOver(e);
         return c != null && !IceTimeDome.due(IceTimeDome.closedAt(c.startedAt), world.getGameTime(), IceTimeDome.scale());
     }
 
@@ -566,7 +577,7 @@ public final class IceDomainCinematic {
 
     /** The speed of time where {@code e} is on this client: the dome's once it has shut over it, else 1. */
     public static double timeFactor(Entity e) {
-        return domeOver(e.position()) != null ? IceTimeDome.scale() : 1.0;
+        return domeOver(e) != null ? IceTimeDome.scale() : 1.0;
     }
 
     /** The rain's own clock (owner, 2026-12-10: "bên trong mưa có chậm lại không? time stop thì bên trong không dính mưa cũng ổn"):
@@ -593,8 +604,73 @@ public final class IceDomainCinematic {
 
     public static float timePartial(Entity e, float partial) {
         if (IceTimeDome.exempt(e)) return partial;
-        Cast c = domeOver(e.position());
+        Cast c = domeOver(e);
         return c == null ? partial : IceTimeDome.partial(IceTimeDome.closedAt(c.startedAt), world.getGameTime(), partial, IceTimeDome.scale());
+    }
+
+    /** Client animation/pose state for {@link net.godwand.api.client.GodWandClientApi}. */
+    public static net.godwand.api.client.GodWandClientApi.EntityCastState entityCastState(int entityId, float partialTick, boolean isLocal) {
+        if (world == null) return null;
+        Slash latestSlash = null;
+        for (Slash s : SLASHES) {
+            if (s.casterId() == entityId && (latestSlash == null || s.startedAt() > latestSlash.startedAt())) latestSlash = s;
+        }
+        if (latestSlash != null) {
+            double age = steadyAge(latestSlash.startedAt(), partialTick);
+            if (age >= 0.0 && age < SLASH_END) {
+                int phase = age < SLASH_CUT ? 0 : (age < SLASH_CLICK ? 1 : 2);
+                return new net.godwand.api.client.GodWandClientApi.EntityCastState(
+                        net.godwand.api.GodWandSkill.ICE_DOMAIN,
+                        net.godwand.api.client.GodWandClientApi.CastPose.ICE_DOMAIN_SLASH,
+                        phase, (float) age, true, isLocal && slashCam && slashWeight > 0.01);
+            }
+        }
+        Dive latestDive = null;
+        for (Dive d : DIVES) {
+            if (d.casterId() == entityId && (latestDive == null || d.startedAt() > latestDive.startedAt())) latestDive = d;
+        }
+        if (latestDive != null) {
+            double age = steadyAge(latestDive.startedAt(), partialTick);
+            if (age >= 0.0 && age < DIVE_END) {
+                int phase = age < DIVE_FORM ? 0 : (age < DIVE_HIT ? 1 : 2);
+                return new net.godwand.api.client.GodWandClientApi.EntityCastState(
+                        net.godwand.api.GodWandSkill.ICE_DOMAIN,
+                        net.godwand.api.client.GodWandClientApi.CastPose.ICE_DOMAIN_DIVE,
+                        phase, (float) age, true, isLocal && diveMine != null && diveWeight > 0.01);
+            }
+        }
+        Cast c = CASTS.get(entityId);
+        Cast auraCast = (c != null && c.endedAt < 0 && c.auraSince >= 0 && c.auraEnd < 0) ? c : BARE.get(entityId);
+        if (auraCast != null && auraCast.auraSince >= 0 && auraCast.auraEnd < 0) {
+            double age = Math.max(0.0, steadyAge(auraCast.auraSince, partialTick));
+            int phase = age < AURA_CHARGE ? 0 : 1;
+            return new net.godwand.api.client.GodWandClientApi.EntityCastState(
+                    net.godwand.api.GodWandSkill.ICE_DOMAIN,
+                    net.godwand.api.client.GodWandClientApi.CastPose.ICE_DOMAIN_AURA,
+                    phase, (float) age, true, isLocal && auraCam && auraWeight > 0.01);
+        }
+        if (c != null && c.endedAt < 0) {
+            double age = castAge(c, partialTick);
+            if (age >= 0.0 && age < CUTSCENE_TICKS) {
+                return new net.godwand.api.client.GodWandClientApi.EntityCastState(
+                        net.godwand.api.GodWandSkill.ICE_DOMAIN,
+                        net.godwand.api.client.GodWandClientApi.CastPose.ICE_DOMAIN_CAST,
+                        IceDomainSequence.shot(age), (float) age, true, isLocal && active());
+            }
+        }
+        return null;
+    }
+
+    /** True while {@code entityId} is drawing/sheathing the temporary Ice Slash katana so addons can hide held wands. */
+    public static boolean isHoldingIceSword(int entityId) {
+        if (world == null) return false;
+        Slash latest = null;
+        for (Slash s : SLASHES) {
+            if (s.casterId() == entityId && (latest == null || s.startedAt() > latest.startedAt())) latest = s;
+        }
+        if (latest == null) return false;
+        double age = steadyAge(latest.startedAt(), 0f);
+        return age >= 0.0 && age < SLASH_END && IceSlashPose.rig(age).solid() > 0.2;
     }
 
     static List<Dive> dives() { return DIVES; }

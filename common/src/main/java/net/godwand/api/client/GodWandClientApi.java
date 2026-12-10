@@ -8,6 +8,7 @@ import net.godwand.client.BlockDominionRenderer;
 import net.godwand.client.BlueRedRenderer;
 import net.godwand.client.FugaCinematic;
 import net.godwand.client.FugaRenderer;
+import net.godwand.client.IceDomainCinematic;
 import net.godwand.client.PurpleCinematic;
 import net.godwand.client.SilentGateCinematic;
 import net.godwand.client.SilentGateRenderer;
@@ -49,7 +50,11 @@ public final class GodWandClientApi {
         PURPLE_SHOT,
         BLOCK_DOMINION_IDLE,
         BLOCK_DOMINION_VOLLEY,
-        BLOCK_DOMINION_FLYING
+        BLOCK_DOMINION_FLYING,
+        ICE_DOMAIN_CAST,
+        ICE_DOMAIN_DIVE,
+        ICE_DOMAIN_AURA,
+        ICE_DOMAIN_SLASH
     }
 
     /** Immutable snapshot of an entity's current God Wand cast & animation state. */
@@ -87,12 +92,13 @@ public final class GodWandClientApi {
                 || FugaCinematic.active()
                 || SilentGateCinematic.active()
                 || SwordRainCinematic.active()
+                || IceDomainCinematic.active()
                 || PurpleCinematic.active();
     }
 
     /** Alias for {@link #isCutsceneActive()}; third-person/shoulder camera mods should yield control while true. */
     public static boolean isCameraHijacked() {
-        return isCutsceneActive();
+        return isCutsceneActive() || IceDomainCinematic.hidesHand();
     }
 
     /** True when the local player's movement input is locked by an active God Wand cast/cutscene. */
@@ -101,6 +107,7 @@ public final class GodWandClientApi {
                 || FugaCinematic.movementLocked()
                 || SilentGateCinematic.movementLocked()
                 || SwordRainCinematic.movementLocked()
+                || IceDomainCinematic.movementLocked()
                 || PurpleCinematic.movementLocked();
     }
 
@@ -109,6 +116,7 @@ public final class GodWandClientApi {
         return FugaCinematic.rotationLocked()
                 || SilentGateCinematic.rotationLocked()
                 || SwordRainCinematic.rotationLocked()
+                || IceDomainCinematic.rotationLocked()
                 || PurpleCinematic.active();
     }
 
@@ -117,14 +125,20 @@ public final class GodWandClientApi {
      * so shoulders/arms do not clip into a God Wand cutscene or shoulder-blended camera.
      */
     public static boolean shouldHideFirstPersonBody() {
-        return isCutsceneActive() || net.godwand.client.BlueRedHand.isLocalFirstPersonClaspActive();
+        return isCutsceneActive() || IceDomainCinematic.hidesHand() || net.godwand.client.BlueRedHand.isLocalFirstPersonClaspActive();
     }
 
     /** True when God Wand is hiding the local first-person held hand/item. */
     public static boolean shouldHideFirstPersonHand() {
         return isCutsceneActive()
+                || IceDomainCinematic.hidesHand()
                 || FugaRenderer.localFrame(0) != null
                 || AtomicRenderer.localFrame(0) != null;
+    }
+
+    /** True when third-person held item rendering should be hidden on {@code entity} (e.g. holding the temporary Ice Slash katana). */
+    public static boolean shouldHideHeldItem(LivingEntity entity) {
+        return entity != null && IceDomainCinematic.isHoldingIceSword(entity.getId());
     }
 
     /**
@@ -152,6 +166,7 @@ public final class GodWandClientApi {
         if (pose == null) pose = FugaCinematic.camera(partialTick, pos, yaw, pitch);
         if (pose == null) pose = SilentGateCinematic.camera(partialTick, pos, yaw, pitch);
         if (pose == null) pose = SwordRainCinematic.camera(partialTick, pos, yaw, pitch);
+        if (pose == null) pose = IceDomainCinematic.camera(partialTick, pos, yaw, pitch);
         if (pose == null) pose = PurpleCinematic.camera(partialTick, pos, yaw, pitch);
         return pose == null ? null : new CameraPose(pose.position(), pose.yaw(), pose.pitch());
     }
@@ -216,6 +231,9 @@ public final class GodWandClientApi {
                     ? CastPose.SWORD_RAIN_BUILD : CastPose.SWORD_RAIN_COMMAND;
             return new EntityCastState(GodWandSkill.SWORD_RAIN, pose, sword.phase(), (float) sword.age(), true, isLocal && SwordRainCinematic.active());
         }
+
+        EntityCastState ice = IceDomainCinematic.entityCastState(id, partialTick, isLocal);
+        if (ice != null) return ice;
 
         // 2. Blue / Red / Hollow Purple state
         if (BlueRedRenderer.isChargingShot(id)) {

@@ -52,7 +52,7 @@ public final class IceTimeDome {
     }
 
     private static boolean caster(Entity e) {
-        if (!(e instanceof Player)) return false;
+        if (e == null) return false;
         return e.level().isClientSide ? net.godwand.client.IceDomainCinematic.lit(e.getId()) : IceDomainManager.casting(e.getUUID());
     }
 

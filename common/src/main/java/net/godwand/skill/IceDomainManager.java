@@ -479,11 +479,11 @@ public final class IceDomainManager {
     /** Whether {@code id} has a domain up (its caster keeps their own time in it). */
     public static boolean casting(UUID id) {
         for (Task task : TASKS.values()) if (task.caster.getUUID().equals(id)) return true;
-        return false;
+        return EntitySkillRunner.hasActiveIceDomain(id);
     }
 
     public static boolean timeHeld(net.minecraft.world.entity.Entity e) {
-        if (TASKS.isEmpty() || IceTimeDome.exempt(e)) return false;
+        if (IceTimeDome.exempt(e)) return false;
         double s = IceTimeDome.scale();
         if (s >= 1.0) return false;
         long now = e.level().getGameTime();
@@ -493,7 +493,7 @@ public final class IceDomainManager {
             if (now < closed || !IceTimeDome.inside(task.castSite, task.radiusBlocks, e.position())) continue;
             return !IceTimeDome.due(closed, now, s);
         }
-        return false;
+        return EntitySkillRunner.iceTimeHeld(e);
     }
 
     /** Under a live domain's night (shown to clients out to 256 blocks; the server's clock is not turned): the sun does not burn. */
@@ -501,12 +501,11 @@ public final class IceDomainManager {
         for (Task task : TASKS.values()) {
             if (task.world == e.level() && !task.free && task.castSite.distanceToSqr(e.position()) < 256.0 * 256.0) return true;
         }
-        return false;
+        return EntitySkillRunner.hasIceDomainNear(e);
     }
 
     /** The speed of time where {@code e} is on the server: the dome's once it has shut over it, else 1. */
     public static double timeFactor(net.minecraft.world.entity.Entity e) {
-        if (TASKS.isEmpty()) return 1.0;
         double s = IceTimeDome.scale();
         if (s >= 1.0) return 1.0;
         long now = e.level().getGameTime();
@@ -514,7 +513,7 @@ public final class IceDomainManager {
             if (task.world != e.level() || task.free || now < IceTimeDome.closedAt(task.started)) continue;
             if (IceTimeDome.inside(task.castSite, task.radiusBlocks, e.position())) return s;
         }
-        return 1.0;
+        return EntitySkillRunner.iceTimeFactor(e);
     }
 
     public static boolean frozen(LivingEntity entity) {
@@ -817,6 +816,40 @@ public final class IceDomainManager {
             }
         }
         return !already;
+    }
+
+    static boolean freezeAsEntity(ServerLevel world, LivingEntity target, LivingEntity caster, int freezeTicks, int weakTicks) {
+        if (target == null || !target.isAlive() || target.isRemoved()) return false;
+        if (SpellDamage.isCaster(target, caster)) return false;
+        if (target instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
+        if (!SpellDamage.affects(target, caster)) return false;
+        boolean already = BOOK.contains(target.getUUID());
+        boolean prevNoAi = target instanceof Mob mob && mob.isNoAi();
+        FreezeBook.Entry entry = BOOK.freeze(target.getUUID(), caster.getUUID(), target instanceof Player, prevNoAi, freezeTicks);
+        entry.world = world;
+        entry.networkId = target.getId();
+        entry.weakTicks = weakTicks;
+        if (!already) {
+            entry.anchorPos = target.position();
+            target.setDeltaMovement(Vec3.ZERO);
+            target.fallDistance = 0;
+            if (target instanceof Mob mob) mob.setNoAi(true);
+        }
+        return !already;
+    }
+
+    static void releaseEntityDomain(UUID casterId, int thawTicks) {
+        BOOK.onDomainEnd(casterId, thawTicks);
+    }
+
+    static void sendFrozenBatch(ServerLevel world, int casterId, long started, Vec3 pos, List<Integer> ids) {
+        if (ids.isEmpty()) return;
+        int max = IceDomainPayload.MAX_IDS;
+        for (int from = 0; from < ids.size(); from += max) {
+            int to = Math.min(ids.size(), from + max);
+            sender.send(world, pos, new IceDomainPayload(IceDomainPayload.FREEZE, casterId, started,
+                    pos.x, pos.y, pos.z, ids.subList(from, to).stream().mapToInt(Integer::intValue).toArray()));
+        }
     }
 
     private static void tickFrozenEntities(ServerLevel world, long now) {
