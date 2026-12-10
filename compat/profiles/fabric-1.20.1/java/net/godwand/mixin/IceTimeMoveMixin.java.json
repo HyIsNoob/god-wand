@@ -1,0 +1,13 @@
+{
+  "reason": "1.20.1 Entity lacks getGravity() and applyGravity()",
+  "changes": [
+    {
+      "before": "import org.spongepowered.asm.mixin.Mixin;\nimport org.spongepowered.asm.mixin.Shadow;\nimport org.spongepowered.asm.mixin.injection.At;\nimport org.spongepowered.asm.mixin.injection.Inject;\nimport org.spongepowered.asm.mixin.injection.ModifyVariable;\nimport org.spongepowered.asm.mixin.injection.callback.CallbackInfo;\n\n/** Ice Domain's slowed time (after Sandevistan's EntityMixin): under the dome a thing moves {@code factor} as far each tick, and falls slower. */\n@Mixin(Entity.class)\npublic abstract class IceTimeMoveMixin {\n    @Shadow public abstract double getGravity();\n    @Shadow public abstract Vec3 getDeltaMovement();\n    @Shadow public abstract void setDeltaMovement(Vec3 v);\n",
+      "after": "import org.spongepowered.asm.mixin.Mixin;\nimport org.spongepowered.asm.mixin.injection.At;\nimport org.spongepowered.asm.mixin.injection.ModifyVariable;\n\n/** Ice Domain's slowed time (after Sandevistan's EntityMixin): under the dome a thing moves {@code factor} as far each tick. */\n@Mixin(Entity.class)\npublic abstract class IceTimeMoveMixin {\n"
+    },
+    {
+      "before": "    @Inject(method = \"applyGravity\", at = @At(\"HEAD\"), cancellable = true)\n    private void godwand$iceTimeGravity(CallbackInfo ci) {\n        Entity self = (Entity) (Object) this;\n        double g = getGravity();\n        if (g == 0.0) return;\n        double f = IceTimeDome.factor(self);\n        if (f >= 1.0) return;\n        double k = self instanceof Projectile ? f * f : f;\n        setDeltaMovement(getDeltaMovement().add(0.0, -g * k, 0.0));\n        ci.cancel();\n    }\n}",
+      "after": "}"
+    }
+  ]
+}

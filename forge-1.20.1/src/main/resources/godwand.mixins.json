@@ -14,7 +14,13 @@
     "AtomicMovementMixin",
     "DisplayLifecycleMixin",
     "ExperienceOrbAccessor",
-    "ServerGamePacketListenerAccessor"
+    "ServerGamePacketListenerAccessor",
+    "IceTimeServerMixin",
+    "IceTimeMoveMixin",
+    "IceTimeTurnMixin",
+    "IceNightSunMixin",
+    "IceTimeProjectileMixin",
+    "IceTimeArrowMixin"
   ],
   "client": [
     "GameRendererMixin",
@@ -23,6 +29,12 @@
     "PostEffectProcessorAccessor",
     "AtomicCameraMixin",
     "IceCasterLightMixin",
+    "IceTimeChillMixin",
+    "IceTimeClientMixin",
+    "IceTimeRenderMixin",
+    "IceTimeRainMixin",
+    "IceTimeParticleMixin",
+    "IceParticleAccessor",
     "AtomicFacingMixin",
     "AtomicGuiMixin",
     "AtomicInputMixin",
