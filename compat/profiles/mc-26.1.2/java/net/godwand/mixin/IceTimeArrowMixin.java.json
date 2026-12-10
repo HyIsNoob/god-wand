@@ -1,0 +1,9 @@
+{
+  "reason": "AbstractArrow moved to projectile.arrow in 1.21.11+",
+  "changes": [
+    {
+      "before": "import net.minecraft.world.entity.projectile.AbstractArrow;",
+      "after": "import net.minecraft.world.entity.projectile.arrow.AbstractArrow;"
+    }
+  ]
+}

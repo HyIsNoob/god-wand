@@ -1,0 +1,9 @@
+{
+  "reason": "Level.isClientSide() is a method in 1.21.11+",
+  "changes": [
+    {
+      "before": "        if (e.level().isClientSide || e instanceof net.minecraft.world.entity.player.Player) return;",
+      "after": "        if (e.level().isClientSide() || e instanceof net.minecraft.world.entity.player.Player) return;"
+    }
+  ]
+}

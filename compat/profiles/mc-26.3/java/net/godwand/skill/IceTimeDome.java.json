@@ -1,0 +1,13 @@
+{
+  "reason": "Level.isClientSide() is a method in 1.21.11+",
+  "changes": [
+    {
+      "before": "        return e.level().isClientSide ? net.godwand.client.IceDomainCinematic.timeFactor(e) : IceDomainManager.timeFactor(e);\n",
+      "after": "        return e.level().isClientSide() ? net.godwand.client.IceDomainCinematic.timeFactor(e) : IceDomainManager.timeFactor(e);\n"
+    },
+    {
+      "before": "        return e.level().isClientSide ? net.godwand.client.IceDomainCinematic.lit(e.getId()) : IceDomainManager.casting(e.getUUID());\n",
+      "after": "        return e.level().isClientSide() ? net.godwand.client.IceDomainCinematic.lit(e.getId()) : IceDomainManager.casting(e.getUUID());\n"
+    }
+  ]
+}

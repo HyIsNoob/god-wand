@@ -1,0 +1,13 @@
+{
+  "reason": "26.3+ moved tickParticle from ParticleEngine to ParticleGroup",
+  "changes": [
+    {
+      "before": "import net.minecraft.client.particle.ParticleEngine;",
+      "after": "import net.minecraft.client.particle.ParticleGroup;"
+    },
+    {
+      "before": "@Mixin(ParticleEngine.class)",
+      "after": "@Mixin(ParticleGroup.class)"
+    }
+  ]
+}
