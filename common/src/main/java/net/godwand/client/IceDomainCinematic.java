@@ -245,20 +245,15 @@ public final class IceDomainCinematic {
             // (owner, 2026-12-10: "camera ngước ra xong ngước lên") inside the domain, low, drifting round and back: looking out at the far
             // wall as its panes rise out of the ground, then tilting up with the growing edge to the crown as it shuts. (owner, 2026-12-10:
             // r49's was the easier to watch; then "spread -> sáng -> đóng lồng -> đi ngang seamless") cut to on a white flash, gliding on into the pass.
-            new Cut("S8 the dome built", SHOT_STARTS[8], SHOT_STARTS[9], 1.05, 0, (g, u, t) -> {
-                double R = g.s().radiusBlocks();
-                Vec3 pos = homePath(g, t).position();   // where the pass will start, drifting toward it
-                Vec3 dir = new Vec3(pos.x - g.a().x, 0, pos.z - g.a().z).normalize();
-                double ph = 0.5 * Math.PI * (0.04 + 0.9 * IceDomainDraw.curtainDrop(t - 4.0));   // the look trails the edge a little
-                Vec3 edge = g.a().add(dir.scale(-R * Math.cos(ph))).add(0, R * Math.sin(ph), 0);
-                return lookAt(pos, edge);
-            }),
-            new Cut("S9 round the frozen land", SHOT_STARTS[9], SHOT_STARTS[10], 1.1, 24, (g, u, t) -> homePath(g, t)),
+            // (owner, 2026-12-10: "đi ngang liên tục từ từ, ngước lên theo đóng lồng rồi từ từ nhìn ngang rồi di chuyển tiếp rồi về player")
+            // one unbroken move from the flash: trucking slowly round from near the rim, looking up with the dome as it is built, then
+            // easing the look down to the lily as it carries on, and in home.
+            new Cut("S8 the dome built, round the frozen land", SHOT_STARTS[8], SHOT_STARTS[10], 1.1, 0, (g, u, t) -> homePath(g, t)),
             new Cut("S10 low over the ice, home", SHOT_STARTS[10], CUTSCENE_TICKS, 1.1, 0, (g, u, t) -> homePath(g, t))
     );
 
     /**
-     * Shots 9 and 10 as one move. The pass: an arc round the lily from near the rim, drawing in toward the caster as it trucks (owner,
+     * Shots 8 and 10 as one move. The pass: an arc round the lily from near the rim, drawing in toward the caster as it trucks (owner,
      * 2026-12-06: longer, and in a little faster); then on in over the ice and into the caster's eyes. Two cubic curves joined with the same
      * velocity, run on one speed curve that keeps moving from the cut in and only slows as it arrives.
      */
@@ -273,16 +268,11 @@ public final class IceDomainCinematic {
         java.util.function.DoubleFunction<Vec3> arc = k -> homeArc(g, thE, R, k);
         Vec3 a0 = arc.apply(0.0), b0 = arc.apply(1.0);
         Vec3 va = arc.apply(0.01).subtract(a0).scale(100.0), vb = b0.subtract(arc.apply(0.99)).scale(100.0);
-        if (t < SHOT_STARTS[9]) {
-            // (owner, 2026-12-10: "giữ vị trí đó, mà cuối xuống đi ngang") the dome's shot is filmed from where the pass begins, already
-            // drifting along it, so the pass only has to look down and carry on: the pass's opening velocity run back in time
-            double sp = 1.45 / (0.68 * (CUTSCENE_TICKS - SHOT_STARTS[9]));
-            return lookAt(a0.add(va.scale(sp * (t - SHOT_STARTS[9]))), a0);
-        }
         // (owner, 2026-12-07: "cho nó đi dài hơn 1 chút") the pass takes more of the time, the way in less
-        double sb = 0.68, u = Mth.clamp((t - SHOT_STARTS[9]) / (double) (CUTSCENE_TICKS - SHOT_STARTS[9]), 0.0, 1.0);
-        // (owner, 2026-12-07: "lướt ngang nên elegant, từ từ hơn") a steadier glide, easing gently all the way home
-        double s = 0.55 * u + 0.45 * (1.0 - (1.0 - u) * (1.0 - u));
+        double sb = 0.68, u = Mth.clamp((t - SHOT_STARTS[8]) / (double) (CUTSCENE_TICKS - SHOT_STARTS[8]), 0.0, 1.0);
+        // (owner, 2026-12-07: "lướt ngang nên elegant, từ từ hơn"; 2026-12-10: "tốc độ di chuyển ngang chậm thôi") slow from the start,
+        // never stopping, quickening a little through the middle and easing home
+        double s = 0.4 * u + 0.6 * u * u * (3.0 - 2.0 * u);
         Vec3 pos;
         if (s < sb) {
             pos = bezier(a0, a0.add(va.scale(1.0 / 3.0)), b0.subtract(vb.scale(1.0 / 3.0)), b0, s / sb);
@@ -292,7 +282,16 @@ public final class IceDomainCinematic {
         }
         Vec3 lily = g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * 0.45, 0), home = g.eye().add(g.look().scale(10.0));
         double lk = ease((s - 0.66) / 0.34);
-        return lookAt(pos, lily.scale(1.0 - lk).add(home.scale(lk)));
+        Vec3 target = lily.scale(1.0 - lk).add(home.scale(lk));
+        // while the dome is built the look rises with its growing edge on the far side, then settles back down onto the lily
+        double dw = 1.0 - ease((t - CURTAIN_END - 2.0) / 26.0);
+        if (dw > 0.0) {
+            Vec3 dir = new Vec3(pos.x - g.a().x, 0, pos.z - g.a().z).normalize();
+            double ph = 0.5 * Math.PI * (0.04 + 0.9 * IceDomainDraw.curtainDrop(t - 4.0));   // the look trails the edge a little
+            Vec3 edge = g.a().add(dir.scale(-R * Math.cos(ph))).add(0, R * Math.sin(ph), 0);
+            target = target.lerp(edge, dw);
+        }
+        return lookAt(pos, target);
     }
 
     /** The pass round the lily, {@code k} (0..1) along it, ending at angle {@code thE}. */
