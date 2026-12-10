@@ -471,7 +471,22 @@ public final class IceDomainProbe implements ClientModInitializer {
                 }).join();
             }
             if (domAge >= 200 && domAge % 5 == 0) System.out.printf(Locale.ROOT, "ICE_QA FPS d=%d fps=%d quads=%d%n", domAge, fps, quads);
-            if (domAge >= 400) {
+            if (domAge == 405) server.submit(() -> {
+                var sl = server.overworld();
+                int R = (int) net.godwand.config.GodWandConfig.SERVER.iceDomainRadiusBlocks, left = 0, cols = 0;
+                for (int dx = -R; dx <= R; dx++) for (int dz = -R; dz <= R; dz++) {
+                    int x = OX + dx, z = OZ + dz;
+                    if (sl.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) continue;
+                    cols++;
+                    int top = sl.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+                    for (int y = top - 4; y <= top; y++) {
+                        var s = sl.getBlockState(new net.minecraft.core.BlockPos(x, y, z));
+                        if (s.is(net.minecraft.world.level.block.Blocks.SNOW) || s.is(net.minecraft.world.level.block.Blocks.ICE)) { if (left++ < 6) System.out.println("ICE_QA THAWLEFT " + s + " d=" + (int) Math.hypot(dx, dz) + " y=" + y + " top=" + top); }
+                    }
+                }
+                System.out.println("ICE_QA THAW left=" + left + " cols=" + cols);
+            }).join();
+            if (domAge >= 480) {
                 finish(c);
             }
         }

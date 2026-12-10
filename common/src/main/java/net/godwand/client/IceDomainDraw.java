@@ -2958,7 +2958,13 @@ final class IceDomainDraw {
         long sheetKey = sl.startedAt() * 131 + sl.casterId() * 7919L;
         for (int i = 0; i < sheets.size(); i++) {
             var p = sheets.get(i);
-            if (!SHEET_GROUND.containsKey(sheetKey + i)) SHEET_GROUND.put(sheetKey + i, groundY(g, o.x + p.dx(), o.z + p.dz(), o.y));
+            if (!SHEET_GROUND.containsKey(sheetKey + i)) {
+                // (owner, 2026-12-10: spikes "lơ lửng trên trời") ground read above the cut (a tree's crown, a ledge) is cut away under
+                // them: a blade stands no higher than the floor the cut leaves
+                double r = p.dist(), floor = r < IceDomainSequence.SLASH_RIFT_R + 4 ? o.y
+                        : o.y + IceDomainSequence.slashCentre(r) - 0.5 * IceDomainSequence.slashThickness(r);
+                SHEET_GROUND.put(sheetKey + i, Math.min(groundY(g, o.x + p.dx(), o.z + p.dz(), o.y), Math.max(floor, o.y - IceDomainSequence.SLASH_BELOW)));
+            }
         }
         for (int i = 0; i < sheets.size(); i++) {
             var p = sheets.get(i);

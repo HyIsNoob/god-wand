@@ -157,8 +157,12 @@ public final class IceFrost {
         final int cx, cz;
         final double radius;
         final long start;
-        final long[] order;
+        long[] order;
         int next;
+        /** Positions whose chunk was not loaded as the front passed: tried again every {@link #RETRY} ticks. */
+        final java.util.ArrayList<Long> later = new java.util.ArrayList<>();
+        long retryAt;
+        static final int RETRY = 100;
 
         ThawJob(int cx, int cz, double radius, long start, Collection<Long> positions) {
             this.cx = cx; this.cz = cz; this.radius = radius; this.start = start;
@@ -355,12 +359,12 @@ public final class IceFrost {
                 job.next++;
                 if (!wf.thawQueue.containsKey(posLong)) continue; // re-frosted by another domain since
                 if (!level.isInWorldBounds(pos)) { wf.thawQueue.remove(posLong); persistent.remove(posLong); continue; }
-                // shortcut: frost in a chunk unloaded while thawing stays until restoreJournal (next world load/stop); upgrade if players report leftover snow.
-                if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) continue;
+                // (owner, 2026-12-10: ice left after the domain went) a chunk not loaded as the front passed: tried again later
+                if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) { job.later.add(posLong); continue; }
                 BlockState orig = wf.thawQueue.remove(posLong);
                 persistent.remove(posLong);
                 BlockState cur = level.getBlockState(pos);
-                if (cur.is(Blocks.SNOW) || cur.is(Blocks.ICE)) {
+                if (thawable(cur, orig)) {
                     level.setBlock(pos, orig, FLAGS);
                     if ((posLong & 31L) == 0L) {
                         level.sendParticles(iceParticle, pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5,
@@ -369,9 +373,26 @@ public final class IceFrost {
                     avail--;
                 }
             }
-            if (job.next >= job.order.length) jt.remove();
+            if (job.next >= job.order.length) {
+                if (job.later.isEmpty()) jt.remove();
+                else if (now >= job.retryAt) {
+                    job.order = job.later.stream().mapToLong(Long::longValue).toArray();
+                    job.later.clear();
+                    job.next = 0;
+                    job.retryAt = now + ThawJob.RETRY;
+                }
+            }
         }
         budgetLeft = avail;
+    }
+
+    /**
+     * Whether a frosted block still holds the frost and goes back: snow or ice, or (owner, 2026-12-10: a wedge of the sea "vẫn là băng"
+     * after the domain) frozen water the slash cut open, which the sea then ran into as flowing water or left as air.
+     */
+    static boolean thawable(BlockState cur, BlockState orig) {
+        if (cur.is(Blocks.SNOW) || cur.is(Blocks.ICE)) return true;
+        return orig.is(Blocks.WATER) && (cur.isAir() || cur.is(Blocks.WATER) && !cur.getFluidState().isSource());
     }
 
     /** Restores every journaled frost block immediately (world load crash-recovery and server shutdown). */
@@ -392,7 +413,7 @@ public final class IceFrost {
             BlockPos pos = BlockPos.of(e.getKey());
             if (!level.isInWorldBounds(pos)) continue;
             BlockState cur = level.getBlockState(pos);
-            if (cur.is(Blocks.SNOW) || cur.is(Blocks.ICE)) {
+            if (thawable(cur, e.getValue())) {
                 level.setBlock(pos, e.getValue(), FLAGS);
                 restored++;
             }
