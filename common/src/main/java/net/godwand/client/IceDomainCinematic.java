@@ -244,8 +244,8 @@ public final class IceDomainCinematic {
             // the two shots meet.
             // (owner, 2026-12-10: "camera ngước ra xong ngước lên") inside the domain, low, drifting round and back: looking out at the far
             // wall as its panes rise out of the ground, then tilting up with the growing edge to the crown as it shuts. (owner, 2026-12-10:
-            // r49's was the easier to watch) not cut to: the frost run glides on into it.
-            new Cut("S8 the dome built", SHOT_STARTS[8], SHOT_STARTS[9], 1.05, 14, (g, u, t) -> {
+            // r49's was the easier to watch; then "spread -> sáng -> đóng lồng -> đi ngang seamless") cut to on a white flash, gliding on into the pass.
+            new Cut("S8 the dome built", SHOT_STARTS[8], SHOT_STARTS[9], 1.05, 0, (g, u, t) -> {
                 double R = g.s().radiusBlocks();
                 Vec3 fw = new Vec3(g.fw().x, 0, g.fw().z);
                 fw = fw.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : fw.normalize();
@@ -256,7 +256,7 @@ public final class IceDomainCinematic {
                 Vec3 edge = g.a().add(dir.scale(-R * Math.cos(ph))).add(0, R * Math.sin(ph), 0);
                 return lookAt(pos, edge);
             }),
-            new Cut("S9 round the frozen land", SHOT_STARTS[9], SHOT_STARTS[10], 1.1, 0, (g, u, t) -> homePath(g, t)),
+            new Cut("S9 round the frozen land", SHOT_STARTS[9], SHOT_STARTS[10], 1.1, 24, (g, u, t) -> homePath(g, t)),
             new Cut("S10 low over the ice, home", SHOT_STARTS[10], CUTSCENE_TICKS, 1.1, 0, (g, u, t) -> homePath(g, t))
     );
 
@@ -387,8 +387,8 @@ public final class IceDomainCinematic {
         double e = age - ENERGY_DOWN;
         if (e >= 0) white = Math.max(white, 0.2 * Math.exp(-e / 2.5));
         // The second impact: the light lands at the root and the frost goes out.
-        // (owner, 2026-12-10: "flash sang cảnh camera lướt ngang") the dome shut, a white flash carries the cut to the pass
-        double f = age - SHOT_STARTS[9];
+        // (owner, 2026-12-10: "spread -> sáng -> chuyển cảnh sang đóng lồng") a white flash carries the cut from the frost run to the dome
+        double f = age - SHOT_STARTS[8];
         if (f >= -4 && f < 0) white = Math.max(white, 0.85 * ((f + 4) / 4.0) * ((f + 4) / 4.0));
         else if (f >= 0) white = Math.max(white, 0.85 * Math.exp(-f / 4.0));
         double w = age - WAVE_START;
