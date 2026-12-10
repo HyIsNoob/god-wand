@@ -128,14 +128,16 @@ final class IceDomainDraw {
     }
 
     /** Ticks the light takes to run back down the shut dome, crown to ground. */
-    static final int DOME_BACK = 70;
+    static final int DOME_BACK = 36;   // (owner, 2026-12-10: "sớm hơn, rõ ràng hơn sáng hơn, nhanh hơn")
+    /** When the light starts back down: as the last panes lock in at the crown. */
+    static final int BACK_START = CURTAIN_END - 6;
 
     /** How brightly the dome's row at height {@code h} (0 rim .. 1 crown) is lit by the light running back down it. */
     private static double back(double age, double h) {
-        double bv = (age - CURTAIN_END) / (double) DOME_BACK;
+        double bv = (age - BACK_START) / (double) DOME_BACK;
         if (bv <= 0.0 || bv >= 1.0) return 0.0;
-        double d = (h - (1.0 - smooth(bv))) / 0.09;
-        return Math.exp(-d * d) * Math.sin(Math.PI * bv) * 1.2;
+        double d = (h - (1.0 - smooth(bv))) / 0.13;
+        return Math.exp(-d * d) * Math.min(1.0, 6.0 * Math.sin(Math.PI * bv)) * 2.5;
     }
 
     static void emitDome(GateDraw.Ctx c, Vec3 site, double R, double age, double endAge, Ground g) {
@@ -200,14 +202,16 @@ final class IceDomainDraw {
             for (int j = 0; j < lon; j++) GateDraw.streamer(c, p[0][j], p[0][j + 1], 0.2, ICE_CYAN, 0.5 * a * in[0][j], 0);
             // (owner, 2026-12-10: "ở trên kiểu có hiệu ứng lan ngược lại xuống dưới") once shut, a ring of light runs back down from the
             // crown to the ground, as the camera's look comes down with it
-            double bv = (age - CURTAIN_END) / (double) DOME_BACK;
+            double bv = (age - BACK_START) / (double) DOME_BACK;
             if (bv > 0.0 && bv < 1.0) {
-                double ph = 0.5 * Math.PI * (1.0 - smooth(bv)), cr = Math.cos(ph) * R, y = Math.sin(ph) * R, life = Math.sin(Math.PI * bv);
+                double ph = 0.5 * Math.PI * (1.0 - smooth(bv)), cr = Math.cos(ph) * R, y = Math.sin(ph) * R;
+                double life = Math.min(1.0, 6.0 * Math.sin(Math.PI * bv));   // full at once, out only as it reaches the ground
                 for (int j = 0; j < 72; j++) {
                     double t0 = j * TAU / 72, t1 = (j + 1) * TAU / 72;
                     Vec3 q0 = site.add(Math.cos(t0) * cr, y, Math.sin(t0) * cr), q1 = site.add(Math.cos(t1) * cr, y, Math.sin(t1) * cr);
-                    GateDraw.streamer(c, q0, q1, 1.1, WHITE, 0.9 * life * a, 0);
-                    if (j % 3 == 0) GateDraw.sprite(c, q0, 2.4, 0.8 * life * a, WHITE, GateAtlas.STAR, 1300 + j);
+                    GateDraw.streamer(c, q0, q1, 2.6, WHITE, life * a, 0);
+                    GateDraw.streamer(c, q0, q1, 7.0, ICE_CYAN, 0.45 * life * a, 0);
+                    if (j % 2 == 0) GateDraw.sprite(c, q0, 4.5, life * a, WHITE, GateAtlas.STAR, 1300 + j);
                 }
             }
             // lines of light running up the seams to the crown, and stars twinkling on the facet corners, once it is shut

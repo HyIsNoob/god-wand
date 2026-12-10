@@ -290,7 +290,8 @@ public final class IceDomainCinematic {
         double lk = ease((s - sb) / (0.55 * (1.0 - sb)));   // on the way in the look comes down onto the caster, not up into the lily
         Vec3 target = lily.scale(1.0 - lk).add(home.scale(lk));
         // while the dome is built the look rises with its growing edge on the far side, then settles back down onto the lily
-        double dw = 1.0 - ease((t - CURTAIN_END - 2.0) / 45.0);   // slowly, with the light running back down the dome
+        // (owner, 2026-12-10: "cúi xuống sớm hơn") the look comes down with the light running down the dome
+        double dw = 1.0 - ease((t - IceDomainDraw.BACK_START) / (double) IceDomainDraw.DOME_BACK);   // slowly, with the light running back down the dome
         if (dw > 0.0) {
             Vec3 dir = new Vec3(pos.x - g.a().x, 0, pos.z - g.a().z).normalize();
             double ph = 0.5 * Math.PI * (0.04 + 0.9 * IceDomainDraw.curtainDrop(t - 4.0));   // the look trails the edge a little
