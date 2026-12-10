@@ -42,10 +42,18 @@ public final class IceTimeDome {
         return startedAt + IceDomainSequence.CURTAIN_END;
     }
 
-    /** Players, and whatever carries one, keep their own time; so does a creature dying (owner, 2026-12-10: it lay there till the stop ended). */
+    /**
+     * The casters, and whatever carries one, keep their own time; so does a creature dying (owner, 2026-12-10: it lay there till the stop
+     * ended). (owner, 2026-12-10: "player nữa nhé, cũng bị chậm bị xoay chậm") other players are slowed like everything else.
+     */
     public static boolean exempt(Entity e) {
-        return e instanceof Player || e.hasPassenger(p -> p instanceof Player)
+        return caster(e) || e.hasPassenger(IceTimeDome::caster)
                 || e instanceof net.minecraft.world.entity.LivingEntity l && l.isDeadOrDying();
+    }
+
+    private static boolean caster(Entity e) {
+        if (!(e instanceof Player)) return false;
+        return e.level().isClientSide ? net.godwand.client.IceDomainCinematic.lit(e.getId()) : IceDomainManager.casting(e.getUUID());
     }
 
     /** Under the dome as drawn: the bowl above the cast site's level, and straight down from its rim below it (its skirt to the ground). */

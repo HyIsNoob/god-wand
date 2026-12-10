@@ -27,6 +27,17 @@ public abstract class IceTimeMoveMixin {
     }
 
     /** Velocity kept in the thing's own time gains gravity at the slowed pace; a projectile's, already slowed, at its square (an unbent arc). */
+    /** (owner, 2026-12-10) a player under the slowed dome turns slowly too: the mouse's turn cut to the factor (the client's own player). */
+    @ModifyVariable(method = "turn", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    private double godwand$iceTimeTurnY(double d) {
+        return d * net.godwand.skill.IceTimeDome.factor((Entity) (Object) this);
+    }
+
+    @ModifyVariable(method = "turn", at = @At("HEAD"), argsOnly = true, ordinal = 1)
+    private double godwand$iceTimeTurnX(double d) {
+        return d * net.godwand.skill.IceTimeDome.factor((Entity) (Object) this);
+    }
+
     @Inject(method = "applyGravity", at = @At("HEAD"), cancellable = true)
     private void godwand$iceTimeGravity(CallbackInfo ci) {
         Entity self = (Entity) (Object) this;

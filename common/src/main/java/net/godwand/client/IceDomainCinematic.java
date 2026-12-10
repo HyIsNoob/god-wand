@@ -544,6 +544,11 @@ public final class IceDomainCinematic {
         return null;
     }
 
+    /** Whether {@code e} is held in a dome's slowed or stopped time on this client (drawn shivering and tinted ice blue). */
+    public static boolean chilled(Entity e) {
+        return !IceTimeDome.exempt(e) && domeOver(e.position()) != null;
+    }
+
     public static boolean timeHeld(Entity e) {
         if (IceTimeDome.exempt(e)) return false;
         Cast c = domeOver(e.position());

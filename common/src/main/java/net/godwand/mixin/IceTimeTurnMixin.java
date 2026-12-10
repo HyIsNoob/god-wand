@@ -29,7 +29,7 @@ public abstract class IceTimeTurnMixin {
     @Inject(method = "tick", at = @At("TAIL"))
     private void godwand$turnSlowed(CallbackInfo ci) {
         LivingEntity e = (LivingEntity) (Object) this;
-        if (e.level().isClientSide) return;
+        if (e.level().isClientSide || e instanceof net.minecraft.world.entity.player.Player) return;   // a player turns on their own client
         double f = IceTimeDome.factor(e);
         if (f >= 1.0) return;
         e.setYRot(godwand$turn(godwand$yRot, e.getYRot(), f));

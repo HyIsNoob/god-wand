@@ -476,6 +476,12 @@ public final class IceDomainManager {
     }
 
     /** Whether {@code e} sits out this tick under a closed dome's slowed time ({@link IceTimeDome}). */
+    /** Whether {@code id} has a domain up (its caster keeps their own time in it). */
+    public static boolean casting(UUID id) {
+        for (Task task : TASKS.values()) if (task.caster.getUUID().equals(id)) return true;
+        return false;
+    }
+
     public static boolean timeHeld(net.minecraft.world.entity.Entity e) {
         if (TASKS.isEmpty() || IceTimeDome.exempt(e)) return false;
         double s = IceTimeDome.scale();

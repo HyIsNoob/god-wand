@@ -279,6 +279,11 @@ public final class IceDomainProbe implements ClientModInitializer {
                 System.out.println("ICE_QA STEPS n=" + net.godwand.client.IceDomainCinematic.stepCount(c.player.getId()));
             }
             if (domAge == 150) {
+                int chilled = 0, lit = 0;
+                for (var e : c.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.LivingEntity) { if (net.godwand.client.IceDomainCinematic.chilled(e)) chilled++; else lit++; }
+                System.out.println("ICE_QA CHILL d=150 chilled=" + chilled + " free=" + lit + " playerChilled=" + net.godwand.client.IceDomainCinematic.chilled(c.player));
+            }
+            if (domAge == 150) {
                 c.player.setYRot(0);
                 c.player.setXRot(18);
             }

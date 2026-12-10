@@ -25,6 +25,7 @@
     "BlockDominionPoseMixin",
     "GatePoseMixin",
     "IceCasterLightMixin",
+    "IceTimeChillMixin",
     "IceTimeClientMixin",
     "IceTimeRenderMixin",
     "IceTimeRainMixin",
