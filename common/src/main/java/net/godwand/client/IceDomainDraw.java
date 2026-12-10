@@ -79,6 +79,19 @@ final class IceDomainDraw {
         emitScene(ctx, state, age, endAge, shells, shatters, ground, null, List.of());
     }
 
+    /** (owner, 2026-12-10: "hơi lag lag nhẹ") the camera's look and the half-angle of its view's corners, set each frame; null: draw all. */
+    static Vec3 LOOK;
+    static double VIEW_COS = -1.0;
+
+    /** Whether a thing round {@code p}, {@code r} across, can be in view: what is behind the camera is neither built nor drawn. */
+    static boolean seen(GateDraw.Ctx c, Vec3 p, double r) {
+        if (LOOK == null) return true;
+        double vx = p.x - c.eye.x, vy = p.y - c.eye.y, vz = p.z - c.eye.z, d = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        if (d <= r + 2.0) return true;
+        double cos = (vx * LOOK.x + vy * LOOK.y + vz * LOOK.z) / d, slack = Math.asin(Math.min(1.0, r / d));
+        return Math.acos(Math.max(-1.0, Math.min(1.0, cos))) < Math.acos(VIEW_COS) + slack;
+    }
+
     static void emitScene(GateDraw.Ctx ctx, IceDomainCinematic.CastState state, double age, double endAge,
                           List<ShellBox> shells, List<ShatterState> shatters, Ground ground, Vec3 caster, List<Step> steps) {
         if (state == null || age < 0.0) return;
@@ -93,10 +106,10 @@ final class IceDomainDraw {
 
         emitSnowflake(ctx, site, age, front, ground);
         if (age >= WAVE_START - 2) {
-            emitWaveFront(ctx, site, state.radiusBlocks(), age, ground);
-            emitShocks(ctx, site, state.radiusBlocks(), age, ground);
-            emitFields(ctx, state, age, front, ground);
-            emitMist(ctx, state, age, front, ground);
+        emitWaveFront(ctx, site, state.radiusBlocks(), age, ground);
+        emitShocks(ctx, site, state.radiusBlocks(), age, ground);
+        emitFields(ctx, state, age, front, ground);
+        emitMist(ctx, state, age, front, ground);
         }
         emitWhirl(ctx, state, age, endAge, front);
         if (age >= WAVE_START - 2) emitSpikes(ctx, state, age, front, ground);
@@ -630,6 +643,7 @@ final class IceDomainDraw {
             if (new Vec3(x, gy[0], z).distanceToSqr(c.eye) > 220 * 220) continue;
             Vec3 dir = new Vec3(p.dirX(), p.dirY(), p.dirZ()), side = new Vec3(-dir.z, 0, dir.x).normalize();
             double len = IceDomainSequence.spikeLength(p, (int) gy[0], (int) gy[1]);
+            if (!seen(c, new Vec3(x, gy[1], z).add(dir.scale(len * 0.5)), len * 0.6 + p.radius() + 3.0)) continue;
             // Thrust out in four ticks with a small overshoot.
             double u = clamp01(t / 4.0), shoot = 1.0 - Math.pow(1.0 - u, 3) + 0.06 * Math.sin(Math.PI * u);
             Vec3 foot = new Vec3(x, gy[1], z);
@@ -894,6 +908,7 @@ final class IceDomainDraw {
                 continue;
             }
             Vec3 base = new Vec3(x, groundY(g, x, z, site.y) - 0.3, z);
+            if (!seen(c, base.add(0, 6.0, 0), 26.0)) continue;   // a giant stands up to 25 high
             // (owner, 2026-12-06: slanted glass everywhere, messy) fewer giants and flowers, side spires nearer upright, and a crystal
             // clears as the camera comes up to it instead of filling the view with slanted panes.
             boolean giant = hash01(i, seed + 2) < 0.03;
@@ -1225,6 +1240,7 @@ final class IceDomainDraw {
 
     static void emitColumnAndCrown(GateDraw.Ctx c, Vec3 site, double age, double front, float yaw, Ground g) {
         if (age < COLUMN_START || front < 1.0) return;
+        if (!seen(c, site.add(0, COLUMN_HEIGHT * 0.6, 0), COLUMN_HEIGHT * 0.6 + CROWN_RADIUS)) return;
         // (owner, 2026-12-07: odd effects in the spread) from the spread on the cameras fly among the crown's sweeping petals too
         petalsInPlay = age >= IceDomainSequence.SHOT_STARTS[6];
         double fall = clamp01(1.0 - front / 22.0);

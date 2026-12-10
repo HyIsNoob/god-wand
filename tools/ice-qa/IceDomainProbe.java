@@ -53,6 +53,7 @@ public final class IceDomainProbe implements ClientModInitializer {
     private long quadSum, quadN;
     private int quadMax;
     private boolean moved, shatteredTested, cancelledTested;
+    private long profF, profT, profA, profS, profC, profD, profM;
     private UUID shatterZombie;
     private UUID timeItem, timeArrow, edgeArrow;
     private net.minecraft.world.phys.Vec3 edgeSite;
@@ -469,6 +470,16 @@ public final class IceDomainProbe implements ClientModInitializer {
                     p.setShiftKeyDown(false);
                     System.out.println("ICE_QA CANCEL ok=" + ok);
                 }).join();
+            }
+            if (domAge == 0 || domAge == 236 || domAge == 404) {
+                long f = net.godwand.client.IceDomainRenderer.profFrames, st = net.godwand.skill.IceDomainManager.profTicks;
+                double fr = Math.max(1, f - profF), tk = Math.max(1, st - profT);
+                System.out.printf(Locale.ROOT, "ICE_QA PROF d=%d frames=%d all=%.2fms sheet=%.2fms scene=%.2fms draw=%.2fms | server=%.2fms/tick%n", domAge, f - profF,
+                        (net.godwand.client.IceDomainRenderer.profAll - profA) / fr / 1e6, (net.godwand.client.IceDomainRenderer.profSheet - profS) / fr / 1e6,
+                        (net.godwand.client.IceDomainRenderer.profScene - profC) / fr / 1e6, (net.godwand.client.IceDomainRenderer.profDraw - profD) / fr / 1e6,
+                        (net.godwand.skill.IceDomainManager.profTick - profM) / tk / 1e6);
+                profF = f; profT = st; profA = net.godwand.client.IceDomainRenderer.profAll; profS = net.godwand.client.IceDomainRenderer.profSheet;
+                profC = net.godwand.client.IceDomainRenderer.profScene; profD = net.godwand.client.IceDomainRenderer.profDraw; profM = net.godwand.skill.IceDomainManager.profTick;
             }
             if (domAge >= 200 && domAge % 5 == 0) System.out.printf(Locale.ROOT, "ICE_QA FPS d=%d fps=%d quads=%d%n", domAge, fps, quads);
             if (domAge == 405) server.submit(() -> {

@@ -598,7 +598,15 @@ public final class IceDomainManager {
         }
     }
 
+    /** Server time spent (nanoseconds, summed; read by the QA probe). */
+    public static long profTick, profTicks;
+
     public static void tick(ServerLevel world) {
+        long t0 = System.nanoTime();
+        try { tick0(world); } finally { profTick += System.nanoTime() - t0; profTicks++; }
+    }
+
+    private static void tick0(ServerLevel world) {
         long now = world.getGameTime();
 
         // 1. Tick active domains in this world

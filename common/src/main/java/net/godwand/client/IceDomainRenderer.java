@@ -94,7 +94,15 @@ public final class IceDomainRenderer {
         }
     }
 
+    /** Where a frame's time goes (nanoseconds, summed; read by the QA probe): ground sheet rebuilds, the scene, the GL draws, the rest. */
+    public static long profSheet, profScene, profDraw, profAll, profFrames;
+
     public static void render(PoseStack pose, Camera camera, float partial) {
+        long t0 = System.nanoTime();
+        try { render0(pose, camera, partial); } finally { profAll += System.nanoTime() - t0; profFrames++; }
+    }
+
+    private static void render0(PoseStack pose, Camera camera, float partial) {
         Minecraft client = Minecraft.getInstance();
         var level = client.level;
         if (level == null || !active()) {
@@ -131,6 +139,10 @@ public final class IceDomainRenderer {
 
         int totalQuads = 0;
         LIVE_SHEETS.clear();
+        // the view's corner half-angle, with room for the cutscene's lenses and the FOV effects
+        double vf = Math.toRadians(client.options.fov().get() * 1.25) * 0.5, aspect = client.getWindow().getWidth() / (double) Math.max(1, client.getWindow().getHeight());
+        IceDomainDraw.LOOK = new Vec3(camera.getLookVector());
+        IceDomainDraw.VIEW_COS = Math.cos(Math.min(Math.PI * 0.5, Math.atan(Math.tan(vf) * Math.sqrt(1.0 + aspect * aspect))));
         ICE_FX.begin(eye);
         IceDomainDraw.FX = ICE_FX;
         if (casts.isEmpty()) {
@@ -181,11 +193,13 @@ public final class IceDomainRenderer {
                     sc.rec = sheet.rec;
                     double far = GateDraw.farPlane;
                     GateDraw.farPlane = Double.MAX_VALUE;
+                    long ts = System.nanoTime();
                     try {
                         double front = endAge < 0 ? c.radiusBlocks() : IceDomainSequence.thawFront(endAge, c.radiusBlocks());
                         IceDomainDraw.emitIceSheet(sc, c, age, front, ground, eye);
                     } finally {
                         GateDraw.farPlane = far;
+                        profSheet += System.nanoTime() - ts;
                     }
                 }
                 sheet.fade = sheet.hasPrev ? Math.min(1.0, Math.max(0.0, (age - sheet.builtAge) / SHEET_FADE)) : 1.0;
@@ -198,6 +212,7 @@ public final class IceDomainRenderer {
                 ctx.eye = eye;
                 ctx.rec = rec;
                 // Attach shared entity shells & shatters once on the first cast pass
+                long tc = System.nanoTime();
                 Entity casterEntity = level.getEntity(c.casterId());
                 Vec3 casterPos = casterEntity == null ? null : casterEntity.getPosition(partial);
                 IceDomainDraw.emitScene(ctx, c, age, endAge, i == 0 ? shells : List.of(), i == 0 ? shatters : List.of(), ground,
@@ -207,12 +222,14 @@ public final class IceDomainRenderer {
                 double[] aura = IceDomainCinematic.aura(c.casterId(), now);
                 if (aura != null && casterPos != null) IceDomainDraw.emitFrostAura(ctx, casterPos, aura[0], aura[1], ground);
                 if (i == 0) bareAuras(ctx, level, partial, now, ground);
+                profScene += System.nanoTime() - tc;
                 totalQuads += rec.quads[0] + rec.quads[1];
             }
         }
         IceDomainDraw.FX = null;
         lastQuadCount = totalQuads + ICE_FX.quads();
 
+        long td = System.nanoTime();
         RenderSystem.enableBlend();
         RenderSystem.enableDepthTest();
         RenderSystem.disableCull();
@@ -309,6 +326,7 @@ public final class IceDomainRenderer {
             RenderSystem.enableCull();
             RenderSystem.defaultBlendFunc();
             RenderSystem.disableBlend();
+            profDraw += System.nanoTime() - td;
         }
         renderAuraRubble(pose, eye, level, now, partial);
         renderSlashDebris(pose, eye, level, now);
