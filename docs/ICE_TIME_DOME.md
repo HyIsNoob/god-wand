@@ -6,7 +6,7 @@ players runs on slowed time. A config slider sets the speed: 0 is a full time st
 ## How it works
 
 - `skill/IceTimeDome` holds the shared rules:
-  - The dome is built from the ground up at the end of the frost-run shot S7 (`CURTAIN_START`..`CURTAIN_END`), the camera looking up with it and turning to the crown, and time is
+  - The dome is built from the ground up in cutscene shot 8 ("S8 the dome built", `CURTAIN_START`..`CURTAIN_END`; the frost run glides into it), and time is
     held from `startedAt + CURTAIN_END`. A white flash carries the cut into the pass (shot 9).
   - Slowed time (0 < speed < 1) works the Sandevistan way: everything still ticks. `IceTimeMoveMixin` scales `Entity.move` and gravity, and
     `IceTimeProjectileMixin` scales a projectile's speed on entering and gives it back on leaving. `IceTimeArrowMixin` restores the speed
