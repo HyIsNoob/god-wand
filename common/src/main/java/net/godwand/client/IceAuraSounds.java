@@ -77,6 +77,38 @@ final class IceAuraSounds {
 
     private static final Map<Integer, Cue> DOMAINS = new HashMap<>();
 
+    /** How loud the domain's ambience sits (it is quiet by design: under the moves, not over them). */
+    private static final float AMBIENCE = 0.5f;
+    private static Ambience ambience;
+
+    /** Each client tick: the ambience fades in (two seconds) while the player is under a live domain and out (three) when not. */
+    static void ambience(Minecraft client, boolean under) {
+        if (under && (ambience == null || ambience.isStopped())) {
+            ambience = new Ambience();
+            client.getSoundManager().play(ambience);
+        }
+        if (ambience != null) ambience.under = under;
+    }
+
+    private static final class Ambience extends AbstractTickableSoundInstance {
+        boolean under = true;
+
+        Ambience() {
+            super(event("ice_domain_ambience"), SoundSource.AMBIENT, RandomSource.create());
+            looping = true; delay = 0; volume = 0.001f;
+            relative = true; attenuation = Attenuation.NONE; x = 0; y = 0; z = 0;
+        }
+
+        @Override
+        public boolean canStartSilent() { return true; }
+
+        @Override
+        public void tick() {
+            volume = under ? Math.min(AMBIENCE, volume + AMBIENCE / 40f) : volume - AMBIENCE / 60f;
+            if (volume <= 0f) { volume = 0f; stop(); }
+        }
+    }
+
     /** A cast's sound, played through to its end unless cut (then faded out in five ticks). */
     private static final class Cue extends AbstractTickableSoundInstance {
         boolean cut;
@@ -102,6 +134,8 @@ final class IceAuraSounds {
         CHARGES.clear();
         for (Cue c : DOMAINS.values()) c.cut = true;
         DOMAINS.clear();
+        if (ambience != null) ambience.under = false;
+        ambience = null;
     }
 
     private static SoundEvent event(String name) {

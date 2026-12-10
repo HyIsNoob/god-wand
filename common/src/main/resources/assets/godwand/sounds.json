@@ -1,4 +1,7 @@
 {
+  "ice_domain_ambience": {
+    "sounds": [{"name":"godwand:ice_domain_ambience","stream":true}]
+  },
   "ice_domain_cast": {
     "sounds": [{"name":"godwand:ice_domain_cast","stream":true}]
   },

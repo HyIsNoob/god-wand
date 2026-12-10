@@ -901,6 +901,12 @@ public final class IceDomainCinematic {
             }
         }
         SLASHES.removeIf(sl -> now - sl.startedAt() > IceDomainSequence.SLASH_END + 5);
+        // (owner, 2026-12-10: "hơi im ắng quá") a quiet ambience while under a live domain, once its cutscene has played
+        boolean under = false;
+        for (Cast c : CASTS.values())
+            if (c.endedAt < 0 && now - c.startedAt >= IceDomainSequence.CUTSCENE_TICKS - 20
+                    && IceTimeDome.inside(c.castSite, c.radiusBlocks, client.player.position())) under = true;
+        IceAuraSounds.ambience(client, under);
         // The aura's pressure (owner, 2026-12-05): each surge thumps out over the ground and shakes whoever is near.
         for (Cast c : BARE.values()) {   // an aura without a domain sounds the same
             long held = now - c.auraSince;
