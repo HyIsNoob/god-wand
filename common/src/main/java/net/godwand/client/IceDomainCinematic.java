@@ -269,10 +269,16 @@ public final class IceDomainCinematic {
         Vec3 a0 = arc.apply(0.0), b0 = arc.apply(1.0);
         Vec3 va = arc.apply(0.01).subtract(a0).scale(100.0), vb = b0.subtract(arc.apply(0.99)).scale(100.0);
         // (owner, 2026-12-07: "cho nó đi dài hơn 1 chút") the pass takes more of the time, the way in less
-        double sb = 0.68, u = Mth.clamp((t - SHOT_STARTS[8]) / (double) (CUTSCENE_TICKS - SHOT_STARTS[8]), 0.0, 1.0);
-        // (owner, 2026-12-07: "lướt ngang nên elegant, từ từ hơn"; 2026-12-10: "tốc độ di chuyển ngang chậm thôi") slow from the start,
-        // never stopping, quickening a little through the middle and easing home
-        double s = 0.4 * u + 0.6 * u * u * (3.0 - 2.0 * u);
+        // (owner, 2026-12-10: "sau khi ngước lên xong thì vừa ngước xuống từ từ vừa quay lại player luôn") a slow truck while the dome
+        // is built (to CURTAIN_END), then straight on in home, at the same pace at the join and easing a little as it arrives
+        double sb = 1.0 / 3.0, s;
+        if (t < CURTAIN_END) s = sb * Mth.clamp((t - SHOT_STARTS[8]) / (double) (CURTAIN_END - SHOT_STARTS[8]), 0.0, 1.0);
+        else {
+            double v = Mth.clamp((t - CURTAIN_END) / (double) (CUTSCENE_TICKS - CURTAIN_END), 0.0, 1.0);
+            // the home leg's ds/dt at its start matches the truck's: (1 - sb) f'(0) / home ticks = sb / truck ticks
+            double k = (double) (CUTSCENE_TICKS - CURTAIN_END) / (CURTAIN_END - SHOT_STARTS[8]) * sb / (1.0 - sb);
+            s = sb + (1.0 - sb) * Math.min(1.0, k * v + (3.0 - 2.0 * k) * v * v + (k - 2.0) * v * v * v);
+        }
         Vec3 pos;
         if (s < sb) {
             pos = bezier(a0, a0.add(va.scale(1.0 / 3.0)), b0.subtract(vb.scale(1.0 / 3.0)), b0, s / sb);
@@ -281,10 +287,10 @@ public final class IceDomainCinematic {
             pos = bezier(b0, b0.add(vb.scale((1.0 - sb) / (3.0 * sb))), p2, g.eye(), (s - sb) / (1.0 - sb));
         }
         Vec3 lily = g.a().add(0, IceDomainDraw.COLUMN_HEIGHT * 0.45, 0), home = g.eye().add(g.look().scale(10.0));
-        double lk = ease((s - 0.66) / 0.34);
+        double lk = ease((s - sb) / (0.55 * (1.0 - sb)));   // on the way in the look comes down onto the caster, not up into the lily
         Vec3 target = lily.scale(1.0 - lk).add(home.scale(lk));
         // while the dome is built the look rises with its growing edge on the far side, then settles back down onto the lily
-        double dw = 1.0 - ease((t - CURTAIN_END - 2.0) / 26.0);
+        double dw = 1.0 - ease((t - CURTAIN_END - 2.0) / 45.0);   // slowly, with the light running back down the dome
         if (dw > 0.0) {
             Vec3 dir = new Vec3(pos.x - g.a().x, 0, pos.z - g.a().z).normalize();
             double ph = 0.5 * Math.PI * (0.04 + 0.9 * IceDomainDraw.curtainDrop(t - 4.0));   // the look trails the edge a little
@@ -298,7 +304,7 @@ public final class IceDomainCinematic {
     private static Vec3 homeArc(Rig g, double thE, double R, double k) {
         // (owner, 2026-12-07: "đoạn cuối tự dưng nó đứng yên" - after the run with the frost the pass seemed to stand still) a wider
         // sweep round the lily, so it trucks on at the frost run's pace
-        double th = thE - 0.95 * (1.0 - k), rr = R * (0.45 + 0.18 * (1.0 - k));   // (owner, 2026-12-07: slower) a shorter sweep, inside the frost front
+        double th = thE - 0.35 * (1.0 - k), rr = R * (0.45 + 0.18 * (1.0 - k));   // (owner, 2026-12-10: slow) a short sweep while the dome is built   // (owner, 2026-12-07: slower) a shorter sweep, inside the frost front
         return g.a().add(Math.cos(th) * rr, 4.8 - 1.8 * k, Math.sin(th) * rr);
     }
 

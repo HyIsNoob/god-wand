@@ -127,6 +127,17 @@ final class IceDomainDraw {
         return u * u * (3.0 - 2.0 * u);
     }
 
+    /** Ticks the light takes to run back down the shut dome, crown to ground. */
+    static final int DOME_BACK = 70;
+
+    /** How brightly the dome's row at height {@code h} (0 rim .. 1 crown) is lit by the light running back down it. */
+    private static double back(double age, double h) {
+        double bv = (age - CURTAIN_END) / (double) DOME_BACK;
+        if (bv <= 0.0 || bv >= 1.0) return 0.0;
+        double d = (h - (1.0 - smooth(bv))) / 0.09;
+        return Math.exp(-d * d) * Math.sin(Math.PI * bv) * 1.2;
+    }
+
     static void emitDome(GateDraw.Ctx c, Vec3 site, double R, double age, double endAge, Ground g) {
         double build = curtainDrop(age);
         double a = (build > 0 ? 1.0 : 0.0) * (endAge < 0 ? 1.0 : 1.0 - smooth(endAge / (THAW_FRONT_TICKS * 0.5)));
@@ -156,6 +167,7 @@ final class IceDomainDraw {
                 double x0 = (double) j / lon, x1 = (double) (j + 1) / lon, y0 = (double) i / lat, y1 = (double) (i + 1) / lat;
                 // (owner, 2026-12-09: "lấp lánh 1 số mặt") a few faces catch the light now and then, and each flares as it locks in
                 double glint = Math.max(Math.pow(Math.max(0.0, Math.sin(age * 0.06 + hash01(i * 41 + j, 701) * TAU)), 14), 4.0 * k * (1.0 - k));
+                glint = Math.max(glint, back(age, (i + 0.5) / lat));
                 double al = (0.16 + 0.2 * fall + 0.4 * glint) * a * k, gl = (0.45 + 0.5 * fall + 0.5 * glint) * a * k;
                 Vec3 q0 = p[i][j].add(up), q1 = p[i][j + 1].add(up), q2 = p[i + 1][j + 1].add(up), q3 = p[i + 1][j].add(up);
                 facet(true, q0, q1, q2, q3, IceFx.CRYSTAL, 700 + j, glint > 0.3 ? WHITE : tone, al, gl, x0, x1, y0, y1);
@@ -186,6 +198,18 @@ final class IceDomainDraw {
                 if (k > 0.05 && k < 0.95) GateDraw.sprite(c, p[i + 1][j], 2.0, 4.0 * k * (1.0 - k) * a, WHITE, GateAtlas.STAR, 900 + i * lon + j);
             }
             for (int j = 0; j < lon; j++) GateDraw.streamer(c, p[0][j], p[0][j + 1], 0.2, ICE_CYAN, 0.5 * a * in[0][j], 0);
+            // (owner, 2026-12-10: "ở trên kiểu có hiệu ứng lan ngược lại xuống dưới") once shut, a ring of light runs back down from the
+            // crown to the ground, as the camera's look comes down with it
+            double bv = (age - CURTAIN_END) / (double) DOME_BACK;
+            if (bv > 0.0 && bv < 1.0) {
+                double ph = 0.5 * Math.PI * (1.0 - smooth(bv)), cr = Math.cos(ph) * R, y = Math.sin(ph) * R, life = Math.sin(Math.PI * bv);
+                for (int j = 0; j < 72; j++) {
+                    double t0 = j * TAU / 72, t1 = (j + 1) * TAU / 72;
+                    Vec3 q0 = site.add(Math.cos(t0) * cr, y, Math.sin(t0) * cr), q1 = site.add(Math.cos(t1) * cr, y, Math.sin(t1) * cr);
+                    GateDraw.streamer(c, q0, q1, 1.1, WHITE, 0.9 * life * a, 0);
+                    if (j % 3 == 0) GateDraw.sprite(c, q0, 2.4, 0.8 * life * a, WHITE, GateAtlas.STAR, 1300 + j);
+                }
+            }
             // lines of light running up the seams to the crown, and stars twinkling on the facet corners, once it is shut
             double done = smooth((age - CURTAIN_END) / 10.0) * a;
             for (int j = 0; j < lon && done > 0.01; j += 2) {
