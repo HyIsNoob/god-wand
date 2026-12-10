@@ -247,11 +247,8 @@ public final class IceDomainCinematic {
             // r49's was the easier to watch; then "spread -> sáng -> đóng lồng -> đi ngang seamless") cut to on a white flash, gliding on into the pass.
             new Cut("S8 the dome built", SHOT_STARTS[8], SHOT_STARTS[9], 1.05, 0, (g, u, t) -> {
                 double R = g.s().radiusBlocks();
-                Vec3 fw = new Vec3(g.fw().x, 0, g.fw().z);
-                fw = fw.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : fw.normalize();
-                double th = Math.atan2(fw.z, fw.x) + Math.PI + 0.35 * u;   // behind the caster, turning
-                Vec3 dir = new Vec3(Math.cos(th), 0, Math.sin(th));
-                Vec3 pos = g.a().add(dir.scale(R * (0.42 + 0.08 * u))).add(0, 3.0 + 2.5 * u, 0);
+                Vec3 pos = homePath(g, t).position();   // where the pass will start, drifting toward it
+                Vec3 dir = new Vec3(pos.x - g.a().x, 0, pos.z - g.a().z).normalize();
                 double ph = 0.5 * Math.PI * (0.04 + 0.9 * IceDomainDraw.curtainDrop(t - 4.0));   // the look trails the edge a little
                 Vec3 edge = g.a().add(dir.scale(-R * Math.cos(ph))).add(0, R * Math.sin(ph), 0);
                 return lookAt(pos, edge);
@@ -276,6 +273,12 @@ public final class IceDomainCinematic {
         java.util.function.DoubleFunction<Vec3> arc = k -> homeArc(g, thE, R, k);
         Vec3 a0 = arc.apply(0.0), b0 = arc.apply(1.0);
         Vec3 va = arc.apply(0.01).subtract(a0).scale(100.0), vb = b0.subtract(arc.apply(0.99)).scale(100.0);
+        if (t < SHOT_STARTS[9]) {
+            // (owner, 2026-12-10: "giữ vị trí đó, mà cuối xuống đi ngang") the dome's shot is filmed from where the pass begins, already
+            // drifting along it, so the pass only has to look down and carry on: the pass's opening velocity run back in time
+            double sp = 1.45 / (0.68 * (CUTSCENE_TICKS - SHOT_STARTS[9]));
+            return lookAt(a0.add(va.scale(sp * (t - SHOT_STARTS[9]))), a0);
+        }
         // (owner, 2026-12-07: "cho nó đi dài hơn 1 chút") the pass takes more of the time, the way in less
         double sb = 0.68, u = Mth.clamp((t - SHOT_STARTS[9]) / (double) (CUTSCENE_TICKS - SHOT_STARTS[9]), 0.0, 1.0);
         // (owner, 2026-12-07: "lướt ngang nên elegant, từ từ hơn") a steadier glide, easing gently all the way home
