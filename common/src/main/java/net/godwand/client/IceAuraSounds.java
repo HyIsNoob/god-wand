@@ -23,10 +23,23 @@ final class IceAuraSounds {
     /** Volume past 1 only widens how far a sound carries (16 blocks a unit): heard from 48 blocks. */
     private static final float REACH = 3f;
     private static final Map<Integer, Hum> HUMS = new HashMap<>();
+    private static final Map<Integer, Charge> CHARGES = new HashMap<>();
+    /**
+     * (owner, 2026-12-10: aura then slash at once played the aura's charge out over the slash, "hơi ồn") the inhale waits this many ticks,
+     * so a tap straight into the slash is silent, and fades out within a few ticks if the aura is let go before it bursts.
+     */
+    private static final int CHARGE_DELAY = 3;
 
     /** Each tick of a held aura, {@code held} ticks after it began. */
     static void held(Minecraft client, Entity caster, long held) {
-        if (held == 1) play(client, "ice_aura_charge", caster);
+        if (held == CHARGE_DELAY) {
+            Charge ch = new Charge(caster);
+            CHARGES.put(caster.getId(), ch);
+            client.getSoundManager().play(ch);
+        }
+        Charge ch = CHARGES.get(caster.getId());
+        if (ch != null) ch.seen = caster.level().getGameTime();
+        if (held >= IceDomainSequence.AURA_CHARGE) CHARGES.remove(caster.getId());   // it burst: the inhale plays out
         if (held == IceDomainSequence.AURA_CHARGE) play(client, "ice_aura_burst", caster);
         else if (held > IceDomainSequence.AURA_CHARGE && held % IceDomainSequence.AURA_PULSE == 0) play(client, "ice_aura_pulse", caster);
         if (held < IceDomainSequence.AURA_CHARGE) return;
@@ -42,6 +55,8 @@ final class IceAuraSounds {
     static void reset() {
         for (Hum h : HUMS.values()) h.releasing = true;
         HUMS.clear();
+        for (Charge c : CHARGES.values()) c.cut = true;
+        CHARGES.clear();
     }
 
     private static SoundEvent event(String name) {
@@ -51,6 +66,31 @@ final class IceAuraSounds {
     private static void play(Minecraft client, String name, Entity at) {
         client.getSoundManager().play(new SimpleSoundInstance(event(name), SoundSource.PLAYERS, REACH, 1f, RandomSource.create(),
                 at.getX(), at.getY() + 1.0, at.getZ()));
+    }
+
+    /** The inhale over the charge: cut off softly if the aura is let go before it bursts (straight into a slash, say). */
+    private static final class Charge extends AbstractTickableSoundInstance {
+        final Entity caster;
+        long seen;
+        boolean cut;
+
+        Charge(Entity caster) {
+            super(event("ice_aura_charge"), SoundSource.PLAYERS, RandomSource.create());
+            this.caster = caster;
+            this.seen = caster.level().getGameTime();
+            delay = 0; volume = REACH;
+            x = caster.getX(); y = caster.getY() + 1.0; z = caster.getZ();
+        }
+
+        @Override
+        public void tick() {
+            if (!cut && CHARGES.get(caster.getId()) == this && (caster.isRemoved() || caster.level().getGameTime() - seen > 1)) {
+                cut = true;
+                CHARGES.remove(caster.getId());
+            }
+            if (cut) volume = Math.min(volume, 1f) - 1f / 4f;
+            if (volume <= 0f) { volume = 0f; stop(); }
+        }
     }
 
     /** The hum: follows the caster, in under the burst; the tick after the aura stops being held it sounds the release and dies away. */
