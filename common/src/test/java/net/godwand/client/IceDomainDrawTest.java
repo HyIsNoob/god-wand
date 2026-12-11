@@ -95,4 +95,30 @@ class IceDomainDrawTest {
         assertEquals(1.0, IceDomainDraw.diveS(IceDomainSequence.DIVE_HIT + 2), 1e-9);
         assertTrue(IceDomainDraw.diveS(IceDomainSequence.DIVE_HIT + 10) > 1.0);
     }
+
+    @Test
+    void liteVfxDefaultsOffAndReducesQuadCount() {
+        assertFalse(new net.godwand.config.GodWandConfig.Client().liteVfx, "VFX Quality must default to Full (liteVfx=false)");
+        IceDomainDraw.Ground flat = (x, z) -> 64.0;
+        Vec3 site = new Vec3(0, 64, 0);
+        Vec3 eye = new Vec3(0, 74, 24);
+        var state = new IceDomainCinematic.CastState(1, 100L, site, site, 0f, 96, 1200, 300, -1L);
+        boolean prev = net.godwand.config.GodWandConfig.CLIENT.liteVfx;
+        try {
+            net.godwand.config.GodWandConfig.CLIENT.liteVfx = false;
+            GateDraw.Ctx fullCtx = testCtx(eye);
+            IceDomainDraw.emitScene(fullCtx, state, 550.0, -1.0, List.of(), List.of(), flat);
+            int fullQuads = fullCtx.rec.quads[0] + fullCtx.rec.quads[1] + fullCtx.rec.quads[2];
+
+            net.godwand.config.GodWandConfig.CLIENT.liteVfx = true;
+            GateDraw.Ctx liteCtx = testCtx(eye);
+            IceDomainDraw.emitScene(liteCtx, state, 550.0, -1.0, List.of(), List.of(), flat);
+            int liteQuads = liteCtx.rec.quads[0] + liteCtx.rec.quads[1] + liteCtx.rec.quads[2];
+
+            assertTrue(liteQuads > 0 && liteQuads < fullQuads,
+                    "Expected Lite VFX (" + liteQuads + ") to emit fewer quads than Full (" + fullQuads + ")");
+        } finally {
+            net.godwand.config.GodWandConfig.CLIENT.liteVfx = prev;
+        }
+    }
 }

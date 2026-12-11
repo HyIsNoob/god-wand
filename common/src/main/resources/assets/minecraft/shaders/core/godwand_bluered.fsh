@@ -670,37 +670,61 @@ void main() {
     } else if (effect == 21) {
         // ICE FLOOR (Ice Domain). p = the position in a 64-block tile of the world; EVERY layer tiles, so the ice runs on unbroken.
         float fw = length(fwidth(p));
-        vec2 warp = vec2(fbmP2(p, 6.0, 11.0), fbmP2(p, 6.0, 12.0)) - 0.5;
-        vec2 pw = fract(p + warp * 0.035);
-        float dpt = fbmP3(p, 6.0, 1.0);
-        float drift = fbmP2(p, 14.0, 4.0);
-        vec2 c1 = vorP(pw, 9.0, 2.0);
-        float wob = noiseP(p * 160.0, 160.0, 5.0);
-        float crack = exp(-sq((c1.y - c1.x) / (0.012 + 0.02 * wob))) * smoothstep(0.25, 0.55, dpt);
-        float deep = exp(-sq((c1.y - c1.x) / 0.075));
-        float fine = (drift > 0.55 && fw * 40.0 < 0.6)
-                ? exp(-sq(abs(noiseP(pw * 40.0, 40.0, 7.0) - 0.5) / 0.045)) * smoothstep(0.55, 0.8, drift) : 0.0;
-        float bubble = 0.0, glint = 0.0;
-        if (fw * 384.0 < 1.5) {
-            vec2 bg = p * 384.0, bc = floor(bg), bf = fract(bg) - 0.5;
-            float bh = hashP(bc, 384.0, 9.0);
-            bubble = step(0.95, bh) * smoothstep(0.22, 0.08, length(bf));
-            glint = step(0.992, bh) * exp(-dot(bf, bf) * 30.0) * (0.5 + 0.5 * sin(VfxTime * (2.0 + 5.0 * bh) + bh * 50.0));
+        if (seed >= 1.5) {
+            float dpt = fbmP2(p, 6.0, 1.0);
+            vec2 g = p * 9.0, g2 = g - 0.5, gi = floor(g2), gf = fract(g2) + 0.5;
+            float d1 = 8.0, d2 = 8.0;
+            for (int j = 0; j <= 1; j++) {
+                for (int i = 0; i <= 1; i++) {
+                    vec2 o = vec2(float(i), float(j));
+                    vec2 id = mod(gi + o, 9.0);
+                    vec2 r = o + (0.15 + 0.70 * vec2(hash(vec3(id, 2.0)), hash(vec3(id, 9.0)))) - gf;
+                    float d = dot(r, r);
+                    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+                }
+            }
+            float diff = sqrt(d2) - sqrt(d1);
+            float crack = exp(-sq(diff / 0.022)) * smoothstep(0.25, 0.55, dpt);
+            float deep = exp(-sq(diff / 0.075));
+            col = mix(vec3(0.17, 0.22, 0.31), vec3(0.33, 0.42, 0.54), smoothstep(0.25, 0.8, dpt));
+            col = mix(col, tint * 0.75, 0.3) * (0.88 + 0.24 * dpt);
+            col = mix(col, tint * 0.8 + vec3(0.03, 0.06, 0.1), deep * 0.25);
+            col = mix(col, vec3(0.68, 0.76, 0.86), clamp(crack * 0.5, 0.0, 1.0));
+            a = clamp(0.9 + 0.1 * crack, 0.0, 1.0);
+        } else {
+            vec2 warp = vec2(fbmP2(p, 6.0, 11.0), fbmP2(p, 6.0, 12.0)) - 0.5;
+            vec2 pw = fract(p + warp * 0.035);
+            float dpt = fbmP3(p, 6.0, 1.0);
+            float drift = fbmP2(p, 14.0, 4.0);
+            vec2 c1 = vorP(pw, 9.0, 2.0);
+            float wob = noiseP(p * 160.0, 160.0, 5.0);
+            float crack = exp(-sq((c1.y - c1.x) / (0.012 + 0.02 * wob))) * smoothstep(0.25, 0.55, dpt);
+            float deep = exp(-sq((c1.y - c1.x) / 0.075));
+            float fine = (drift > 0.55 && fw * 40.0 < 0.6)
+                    ? exp(-sq(abs(noiseP(pw * 40.0, 40.0, 7.0) - 0.5) / 0.045)) * smoothstep(0.55, 0.8, drift) : 0.0;
+            float bubble = 0.0, glint = 0.0;
+            if (fw * 384.0 < 1.5) {
+                vec2 bg = p * 384.0, bc = floor(bg), bf = fract(bg) - 0.5;
+                float bh = hashP(bc, 384.0, 9.0);
+                bubble = step(0.95, bh) * smoothstep(0.22, 0.08, length(bf));
+                glint = step(0.992, bh) * exp(-dot(bf, bf) * 30.0) * (0.5 + 0.5 * sin(VfxTime * (2.0 + 5.0 * bh) + bh * 50.0));
+            }
+            float sheen = safePow(0.5 + 0.5 * sin(6.2831853 * 3.0 * (p.x + p.y) - VfxTime * 0.35), 12.0);
+            col = mix(vec3(0.17, 0.22, 0.31), vec3(0.33, 0.42, 0.54), smoothstep(0.25, 0.8, dpt));
+            col = mix(col, tint * 0.75, 0.3) * (0.88 + 0.24 * dpt);
+            col = mix(col, tint * 0.8 + vec3(0.03, 0.06, 0.1), deep * 0.25);
+            float milk = clamp(crack * 0.5 + fine * 0.12 + smoothstep(0.7, 0.92, drift) * 0.12, 0.0, 1.0);
+            col = mix(col, vec3(0.68, 0.76, 0.86), milk);
+            col += vec3(0.6, 0.8, 1.0) * bubble * 0.2 + vec3(1.0) * glint * 1.2 + tint * sheen * 0.1;
+            a = clamp(0.9 + 0.1 * crack, 0.0, 1.0);
         }
-        float sheen = safePow(0.5 + 0.5 * sin(6.2831853 * 3.0 * (p.x + p.y) - VfxTime * 0.35), 12.0);
-        col = mix(vec3(0.17, 0.22, 0.31), vec3(0.33, 0.42, 0.54), smoothstep(0.25, 0.8, dpt));
-        col = mix(col, tint * 0.75, 0.3) * (0.88 + 0.24 * dpt);
-        col = mix(col, tint * 0.8 + vec3(0.03, 0.06, 0.1), deep * 0.25);
-        float milk = clamp(crack * 0.5 + fine * 0.12 + smoothstep(0.7, 0.92, drift) * 0.12, 0.0, 1.0);
-        col = mix(col, vec3(0.68, 0.76, 0.86), milk);
-        col += vec3(0.6, 0.8, 1.0) * bubble * 0.2 + vec3(1.0) * glint * 1.2 + tint * sheen * 0.1;
-        a = clamp(0.9 + 0.1 * crack, 0.0, 1.0);
     } else if (effect == 22) {
         // SNOWFLAKE (Ice Domain), design E (owner, 2026-12-04): carved into a frozen lake, and the freeze running out from the heart without
         // a break - one front, fast then easing, running on ahead along the arms, its edge ragged with frost, the cold breath it throws
         // streaked outward behind it; where it has passed the ground is lake ice with the flake cut in it, cracks running on out. Tint r =
         // ticks since the flake began (/ 64), g = its glow; an odd seed is the light pass. Units: 1 = the flake's arm; the sheet spans 2.
         bool lit = mod(seed, 2.0) > 0.5;
+        bool lite = seed >= 1.5;
         float T = vertexColor.r * 64.0, glowK = vertexColor.g;
         vec2 v = q * 2.0;
         float r = length(v), ang = atan(v.y, v.x);
@@ -709,7 +733,8 @@ void main() {
         vec2 w = r * vec2(cos(abs(fa)), sin(abs(fa)));
         float g = clamp(T / 40.0, 0.0, 1.0), R = 1.75 * (1.0 - safePow(1.0 - g, 1.7));
         float lead = 0.2 * safePow(0.5 + 0.5 * cos(ang * 6.0), 6.0) + 0.08 * safePow(0.5 + 0.5 * cos(ang * 6.0 + 3.14159265), 8.0);
-        float rag = 0.06 * (eFbm(vec2(ang * 3.0, r * 4.0)) - 0.5) + 0.025 * (eNoise(vec2(ang * 40.0, r * 30.0)) - 0.5);
+        float rag = lite ? 0.06 * (eNoise(vec2(ang * 3.0, r * 4.0)) - 0.5)
+                         : 0.06 * (eFbm(vec2(ang * 3.0, r * 4.0)) - 0.5) + 0.025 * (eNoise(vec2(ang * 40.0, r * 30.0)) - 0.5);
         float ahead = r - R * (0.8 + lead) + rag;                      // > 0: the front has not got there yet
         float shown = smoothstep(0.04, -0.06, ahead);
         float edgeFade = smoothstep(2.0, 1.6, r);
@@ -724,13 +749,22 @@ void main() {
             // The ground turned to lake ice where the front has passed, the cut a little lighter and clearer, the cold breath over it.
             float mist = 0.0;
             if (mistBand > 0.004) {
-                float streak = eFbm(vec2(ang * 26.0, r * 1.2 - g * 5.0)) * 0.7 + 0.5 * eFbm(vec2(ang * 9.0 + 3.0, r * 3.0 - g * 4.0));
+                float streak = lite ? eNoise(vec2(ang * 14.0, r * 1.6 - g * 4.5))
+                                    : eFbm(vec2(ang * 26.0, r * 1.2 - g * 5.0)) * 0.7 + 0.5 * eFbm(vec2(ang * 9.0 + 3.0, r * 3.0 - g * 4.0));
                 mist = clamp(mistBand * (0.15 + 1.1 * streak * streak), 0.0, 0.9) * smoothstep(0.0, 0.03, g);
             }
             float ka = shown * edgeFade;
             a = clamp(ka * 0.9 + mist * (1.0 - ka * 0.9), 0.0, 0.95);
             if (a <= 0.003) discard;
-            vec3 lake = ka > 0.003 ? eLake(v * 0.5, lakeFw) : vec3(0.0);
+            vec3 lake = vec3(0.0);
+            if (ka > 0.003) {
+                if (lite) {
+                    float ln = eNoise(v * 1.1);
+                    lake = mix(vec3(0.2, 0.24, 0.31), vec3(0.45, 0.52, 0.62), smoothstep(0.2, 0.85, ln));
+                } else {
+                    lake = eLake(v * 0.5, lakeFw);
+                }
+            }
             vec3 ice = mix(lake, lake * 0.75 + vec3(0.22, 0.28, 0.36), inside * 0.6);
             col = (ice * ka * 0.9 + vec3(0.74, 0.82, 0.92) * mist * (1.0 - ka * 0.9)) / max(a, 1e-3);
             col = mix(col, vec3(0.74, 0.82, 0.92), mist * ka * 0.6);
@@ -740,14 +774,15 @@ void main() {
                 float chip = 0.8 + 0.4 * smoothstep(0.3, 0.7, eNoise(v * 30.0));
                 float rim = (exp(-abs(d) / 0.0028) + 0.35 * inside * exp(-d / 0.012)) * chip * shown;
                 float rim2 = inside * exp(-sq((d - 0.018) / 0.0025)) * 0.45 * chip;
-                float dust = d < 0.0 ? shown * (1.0 - inside) * exp(-max(-d, 0.0) / 0.012) * smoothstep(0.6, 0.8, eFbm(v * 45.0)) * 0.7 : 0.0;
-                float rimFrost = shown * exp(-abs(d) / 0.014) * smoothstep(0.58, 0.82, eFbm(v * 55.0 + 7.0));
+                float dust = (!lite && d < 0.0) ? shown * (1.0 - inside) * exp(-max(-d, 0.0) / 0.012) * smoothstep(0.6, 0.8, eFbm(v * 45.0)) * 0.7 : 0.0;
+                float rimFrost = lite ? 0.0 : shown * exp(-abs(d) / 0.014) * smoothstep(0.58, 0.82, eFbm(v * 55.0 + 7.0));
                 lv += rim * 0.5 + rim2 * 0.6 + dust * 0.4 + rimFrost * 0.4;
             }
             float crackOn = smoothstep(0.1, -0.05, ahead - 0.15);
             if (crackOn > 0.002) {
                 float cracks = 0.0;
-                for (int i = 0; i < 18; i++) {
+                int crackStep = lite ? 3 : 1;
+                for (int i = 0; i < 18; i += crackStep) {
                     float fi = float(i), a0 = fi * 0.3490659 + (eHash(vec2(fi, 5.0)) - 0.5) * 0.25, bend = 0.08 * (eHash(vec2(fi, 7.0)) - 0.5);
                     float len = 0.75 + 0.9 * eHash(vec2(fi, 6.0));
                     vec2 ca = 0.35 * vec2(cos(a0), sin(a0)), cb = (0.35 + len) * vec2(cos(a0 + bend), sin(a0 + bend));
@@ -758,7 +793,7 @@ void main() {
                 lv += cracks * (1.0 - inside * 0.6) * crackOn * 0.35;
             }
             lv *= edgeFade;
-            if (abs(ahead) < 0.25) lv += exp(-sq(ahead / 0.06)) * (0.6 + 0.8 * eFbm(vec2(ang * 18.0, r * 50.0))) * (1.0 - smoothstep(0.85, 1.0, g)) * 0.25;
+            if (abs(ahead) < 0.25) lv += exp(-sq(ahead / 0.06)) * (0.6 + 0.8 * (lite ? eNoise(vec2(ang * 12.0, r * 28.0)) : eFbm(vec2(ang * 18.0, r * 50.0)))) * (1.0 - smoothstep(0.85, 1.0, g)) * 0.25;
             float rays = safePow(0.5 + 0.5 * cos(ang * 12.0), 30.0) * 0.6 + safePow(0.5 + 0.5 * cos(ang * 36.0 + 1.3), 60.0) * 0.4;
             float flash = 1.0 + 0.5 * exp(-g * 8.0);   // the game adds its own bloom and halos: kept low
             float L = (0.5 * exp(-r / 0.04) + 0.18 * exp(-r / 0.15) + rays * exp(-r / (0.1 + 0.2 * g)) * 0.3)

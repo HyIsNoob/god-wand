@@ -19,6 +19,8 @@ public final class GodWandConfig {
 
     public static final class Client {
         public WandSkin wandSkin = WandSkin.AUTO;
+        /** VFX quality preset: false = Full (default), true = Lite (simpler floor/snowflake shaders, fewer mist/snow/debris layers, lightweight post-FX). */
+        public boolean liteVfx = false;
         public boolean postEffects = true;
         public boolean impactFrames = true;
         public boolean cameraFov = true;

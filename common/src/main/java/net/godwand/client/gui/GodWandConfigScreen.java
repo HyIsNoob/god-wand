@@ -154,6 +154,11 @@ public class GodWandConfigScreen extends Screen {
         return valueLabel(key, Component.translatable(modeKey));
     }
 
+    private static Component vfxQualityLabel(boolean lite) {
+        return valueLabel("gui.godwand.config.vfx_quality",
+                Component.translatable(lite ? "gui.godwand.config.vfx_quality.lite" : "gui.godwand.config.vfx_quality.full"));
+    }
+
     @Override
     protected void init() {
         scrollEntries.clear();
@@ -399,6 +404,15 @@ public class GodWandConfigScreen extends Screen {
                     GodWandConfig.CLIENT.wandSkin = next;
                     clientDirty = true;
                     b.setMessage(valueLabel("gui.godwand.config.wand_skin", next.getDisplayName()));
+                    updateActionButtons();
+                }, true);
+        addRowGap();
+
+        addButton(colLeft, fullWidth, buildY,
+                vfxQualityLabel(GodWandConfig.CLIENT.liteVfx), b -> {
+                    GodWandConfig.CLIENT.liteVfx = !GodWandConfig.CLIENT.liteVfx;
+                    clientDirty = true;
+                    b.setMessage(vfxQualityLabel(GodWandConfig.CLIENT.liteVfx));
                     updateActionButtons();
                 }, true);
         addRowGap();
@@ -937,6 +951,7 @@ public class GodWandConfigScreen extends Screen {
         if (activeTab == Tab.CLIENT) {
             GodWandConfig.Client def = new GodWandConfig.Client();
             GodWandConfig.CLIENT.wandSkin = def.wandSkin;
+            GodWandConfig.CLIENT.liteVfx = def.liteVfx;
             GodWandConfig.CLIENT.postEffects = def.postEffects;
             GodWandConfig.CLIENT.impactFrames = def.impactFrames;
             GodWandConfig.CLIENT.cameraFov = def.cameraFov;

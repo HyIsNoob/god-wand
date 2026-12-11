@@ -96,6 +96,7 @@ public final class IceDomainRenderer {
 
     /** Where a frame's time goes (nanoseconds, summed; read by the QA probe): ground sheet rebuilds, the scene, the GL draws, the rest. */
     public static long profSheet, profScene, profDraw, profAll, profFrames;
+    private static boolean lastLiteVfx;
 
     /**
      * (owner, 2026-12-10: "lưu sẵn hình khối") the frost fields once the wave has set them: built once and replayed, shifted to the moving
@@ -215,6 +216,14 @@ public final class IceDomainRenderer {
         LIVE_SHEETS.clear();
         LIVE_FIELDS.clear();
         LIVE_CRYSTALS.clear();
+        boolean liteNow = GodWandConfig.CLIENT.liteVfx;
+        if (liteNow != lastLiteVfx) {
+            lastLiteVfx = liteNow;
+            SHEETS.clear();
+            FIELDS.clear();
+            CRYSTALS.clear();
+            gpuFree();
+        }
         // the view's corner half-angle, with room for the cutscene's lenses and the FOV effects
         double vf = Math.toRadians(client.options.fov().get() * 1.25) * 0.5, aspect = client.getWindow().getWidth() / (double) Math.max(1, client.getWindow().getHeight());
         IceDomainDraw.LOOK = new Vec3(camera.getLookVector());
@@ -502,7 +511,8 @@ public final class IceDomainRenderer {
             double since = IceDomainCinematic.steadyAge(sl.startedAt(), (float) (now - Math.floor(now))) - IceDomainSequence.SLASH_CUT;
             if (since < 0 || since > IceDomainSequence.SLASH_RUN + 44) continue;
             Vec3 o = sl.origin(), fw = new Vec3(sl.fx(), 0, sl.fz()), right = new Vec3(-sl.fz(), 0, sl.fx());
-            for (int i = 0; i < 340; i++) {   // (owner, r110: more destruction) twice the chunks thrown up, further out
+            int step = GodWandConfig.CLIENT.liteVfx ? 2 : 1;
+            for (int i = 0; i < 340; i += step) {   // (owner, r110: more destruction) twice the chunks thrown up, further out
                 double r = 5.0 + 110.0 * Math.sqrt(IceDomainDraw.hash01(i, 901));
                 double p = since - IceDomainSequence.SLASH_RUN * IceDomainDraw.slashAt(r);
                 if (p < 0 || p > 40) continue;
@@ -526,7 +536,7 @@ public final class IceDomainRenderer {
                 double y = y0 + vy * p - 0.035 * p * p;
                 if (y < top - 0.5) continue;
                 Vec3 at = new Vec3(x, y, z).add(out.scale(vo * p)).add(along.scale(vt * p));
-                double size = (0.3 + 0.55 * h) * IceDomainDraw.smooth(p / 2.0) * (1.0 - IceDomainDraw.smooth((p - 28.0) / 12.0));
+                double size = (0.3 + 0.55 * h) * (step > 1 ? 1.15 : 1.0) * IceDomainDraw.smooth(p / 2.0) * (1.0 - IceDomainDraw.smooth((p - 28.0) / 12.0));
                 if (size < 0.03) continue;
                 Vec3 axis = new Vec3(IceDomainDraw.hash01(i, 906) - 0.5, 0.5, IceDomainDraw.hash01(i, 907) - 0.5).normalize();
                 pose.pushPose();
@@ -729,7 +739,7 @@ public final class IceDomainRenderer {
         // Softer once play resumes: ramp bloom to 0 over 30 ticks so play mode takes the lightweight screen-grade path unless bursting.
         double play = age < IceDomainSequence.CUTSCENE_TICKS ? 0.7
                 : 0.7 * (1.0 - IceDomainDraw.smooth((age - IceDomainSequence.CUTSCENE_TICKS) / 30.0));
-        float strength = (float) (GodWandConfig.CLIENT.bloomStrength * (0.95 + 0.45 * burst) * night * play);
+        float strength = GodWandConfig.CLIENT.liteVfx ? 0f : (float) (GodWandConfig.CLIENT.bloomStrength * (0.95 + 0.45 * burst) * night * play);
         double[] hit = IceDomainCinematic.impactNow(partial);
         float ink = hit == null ? 0f : (float) hit[0];
         if (hit != null) burst = Math.max(burst, hit[1] * 2.5);

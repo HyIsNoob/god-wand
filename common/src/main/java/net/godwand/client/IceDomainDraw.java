@@ -551,10 +551,13 @@ final class IceDomainDraw {
         }
     }
 
+    private static boolean lite() { return net.godwand.config.GodWandConfig.CLIENT.liteVfx; }
+
     /** The snowflake as one sheet of the shader's FLAKE effect over the ground (its shape drawn per pixel), in cells that follow the terrain. */
     private static void flakeSheet(Ground g, Vec3 o, double R, double drawn, double glow) {
         if (FX == null) return;
         int n = 22;
+        int pat = lite() ? 1 : 0;
         double ext = R * 2.0;   // design E: the cracks run on out to twice the flake
         int tint = ((int) Math.round(clamp01(drawn / 64.0) * 255) << 16) | ((int) Math.round(clamp01(glow) * 255) << 8) | 0xFF;
         for (int i = 0; i < n; i++) {
@@ -566,8 +569,8 @@ final class IceDomainDraw {
                 double mx = o.x + ext * (x0 + x1 - 1), mz = o.z + ext * (z0 + z1 - 1), my = groundY(g, mx, mz, o.y) + 0.13;
                 double lo = Math.min(Math.min(pa.y, pb.y), Math.min(Math.min(pd.y, pe.y), my)), hi = Math.max(Math.max(pa.y, pb.y), Math.max(Math.max(pd.y, pe.y), my));
                 if (hi - lo < 0.75) {
-                    FX.quad(false, pa, pb, pd, pe, IceFx.FLAKE, 0, tint, tint, tint, tint, 1.0, x0, x1, z0, z1);
-                    FX.quad(true, pa, pb, pd, pe, IceFx.FLAKE, 0, tint, tint, tint, tint, 1.0, x0, x1, z0, z1);
+                    FX.quad(false, pa, pb, pd, pe, IceFx.FLAKE, pat, tint, tint, tint, tint, 1.0, x0, x1, z0, z1);
+                    FX.quad(true, pa, pb, pd, pe, IceFx.FLAKE, pat, tint, tint, tint, tint, 1.0, x0, x1, z0, z1);
                     continue;
                 }
                 // (owner, 2026-12-06: odd slanted patches on hills) on broken ground the cell is laid block by block, flat on each block's top,
@@ -583,8 +586,8 @@ final class IceDomainDraw {
                         double s0 = x0 + (u0 - ax) / (cx - ax) * (x1 - x0), s1 = x0 + (u1 - ax) / (cx - ax) * (x1 - x0);
                         double t0 = z0 + (w0 - az) / (cz - az) * (z1 - z0), t1 = z0 + (w1 - az) / (cz - az) * (z1 - z0);
                         Vec3 qa = new Vec3(u0, y, w0), qb = new Vec3(u1, y, w0), qd = new Vec3(u1, y, w1), qe = new Vec3(u0, y, w1);
-                        FX.quad(false, qa, qb, qd, qe, IceFx.FLAKE, 0, tint, tint, tint, tint, 1.0, s0, s1, t0, t1);
-                        FX.quad(true, qa, qb, qd, qe, IceFx.FLAKE, 0, tint, tint, tint, tint, 1.0, s0, s1, t0, t1);
+                        FX.quad(false, qa, qb, qd, qe, IceFx.FLAKE, pat, tint, tint, tint, tint, 1.0, s0, s1, t0, t1);
+                        FX.quad(true, qa, qb, qd, qe, IceFx.FLAKE, pat, tint, tint, tint, tint, 1.0, s0, s1, t0, t1);
                     }
                 }
             }
@@ -778,10 +781,12 @@ final class IceDomainDraw {
      * heights, so the far side goes blue-grey and the light has something to fall through; kept off the camera.
      */
     private static void emitHaze(GateDraw.Ctx c, IceDomainCinematic.CastState s, double age, double front, Ground g) {
+        if (lite() && age >= CUTSCENE_TICKS) return;
         Vec3 site = s.castSite();
         double R = s.radiusBlocks(), step = 22.0;
         double on = smooth((age - WAVE_START) / 40.0) * (1.0 - 0.8 * smooth((age - CUTSCENE_TICKS + 20.0) / 30.0));
         int cells = (int) Math.ceil(R * 1.1 / step);
+        int hMax = lite() ? 1 : 3;
         double[] heights = {3.0, 10.0, 22.0}, alphas = {0.08, 0.055, 0.035};
         for (int ix = -cells; ix <= cells; ix++) {
             for (int iz = -cells; iz <= cells; iz++) {
@@ -791,7 +796,7 @@ final class IceDomainDraw {
                 double life = smooth((age - IceDomainSequence.waveArrival(Math.min(dist, R), R)) / 30.0) * on;
                 if (life <= 0.01) continue;
                 double gy = groundY(g, x, z, site.y);
-                for (int h = 0; h < 3; h++) {
+                for (int h = 0; h < hMax; h++) {
                     if (alphas[h] * life < 0.012) continue;
                     double drift = age * 0.008 + hash01(ix + h * 7, iz) * TAU;
                     Vec3 mp = new Vec3(x + Math.cos(drift) * 3.0, gy + heights[h] + Math.sin(drift * 1.3), z + Math.sin(drift) * 3.0);
@@ -1069,7 +1074,7 @@ final class IceDomainDraw {
         Vec3 ctr = site.add(0, DECK_HEIGHT, 0);
         Vec3 bud = stemAt(site, nodDir(s.yaw()), COLUMN_HEIGHT, COLUMN_HEIGHT);
         // (owner, 2026-12-06: "mây với bầu trời ơi thưa thớt") a fuller deck: more, bigger clouds, two wider puffs each, and a far bank round it
-        int n = 100;
+        int n = lite() ? 55 : 100;
         for (int i = 0; i < n; i++) {
             double h = hash01(i, 421), rr = 16.0 + (R - 16.0) * Math.sqrt(h);
             int arm = i % 4;
@@ -1108,7 +1113,8 @@ final class IceDomainDraw {
         }
         // The far bank: wide, flat clouds out past the deck to the horizon, higher, turning very slowly; they stay where they are while the
         // bud drinks the near ones, and dim in the beat of stillness.
-        for (int i = 0; i < 56; i++) {
+        int farN = lite() ? 28 : 56;
+        for (int i = 0; i < farN; i++) {
             double rr = R * (0.9 + 1.7 * Math.sqrt(hash01(i, 441))), ang = hash01(i, 442) * TAU + age * 0.0008;
             Vec3 p = ctr.add(Math.cos(ang) * rr, 6.0 + 16.0 * hash01(i, 443) + rr * 0.06, Math.sin(ang) * rr);
             double size = (34.0 + 34.0 * hash01(i, 444)) * 1.15;
@@ -1199,8 +1205,8 @@ final class IceDomainDraw {
         // Strong for the wide shots, thin once play resumes so the field stays readable.
         double k = age < CUTSCENE_TICKS ? 0.04 + 0.02 * smooth((age - WORLD_WIDE) / 20.0) : 0.02;
         double kb = age < CUTSCENE_TICKS ? 0.18 + 0.1 * smooth((age - WORLD_WIDE) / 20.0) : 0.06;
-        double step = age < CUTSCENE_TICKS ? 11.0 : 15.0;
-        double maxDe = age < CUTSCENE_TICKS ? 200.0 : 115.0;
+        double step = lite() ? 22.0 : (age < CUTSCENE_TICKS ? 11.0 : 15.0);
+        double maxDe = lite() ? 80.0 : (age < CUTSCENE_TICKS ? 200.0 : 115.0);
         int cells = (int) Math.ceil(R / step);
         for (int ix = -cells; ix <= cells; ix++) {
             for (int iz = -cells; iz <= cells; iz++) {
@@ -1221,7 +1227,7 @@ final class IceDomainDraw {
                 double near = smooth((de - 6.0) / 14.0);
                 int tint = ((ix + iz) & 3) == 0 ? LILY_VIOLET : ((ix ^ iz) & 1) == 0 ? LILY_SKY : ICE_CYAN;
                 if (c.body()) GateDraw.sprite(c, mp.add(0, 0.8, 0), size * 1.3, kb * life * near, FOG_LOW, GateAtlas.SMOKE, drift * 0.7);
-                if (c.glow()) GateDraw.sprite(c, mp, size, k * life * near, tint, GateAtlas.CLOUD, drift);
+                if (c.glow() && !lite()) GateDraw.sprite(c, mp, size, k * life * near, tint, GateAtlas.CLOUD, drift);
             }
         }
     }
@@ -2077,7 +2083,7 @@ final class IceDomainDraw {
                 c01 = mix(gridColour(tx, z1 - 1e-6), ICE_CYAN, 0.35 * gridGlow(tx, z1 - 1e-6));
             }
             GateDraw.shaded(c, new Vec3[]{a, b, d, e}, new int[]{c00, c10, c11, c01},
-                    new double[]{life, life, life, life}, IceFx.uv(IceFx.FLOOR, 0, fx / 64.0, (fx + size) / 64.0, fz / 64.0, (fz + size) / 64.0));
+                    new double[]{life, life, life, life}, IceFx.uv(IceFx.FLOOR, lite() ? 1 : 0, fx / 64.0, (fx + size) / 64.0, fz / 64.0, (fz + size) / 64.0));
         }
     }
 
@@ -2176,7 +2182,7 @@ final class IceDomainDraw {
         double k = age < CUTSCENE_TICKS ? 1.0 : 0.7;
         double box = 56.0, topY = site.y + DECK_HEIGHT - 6.0, floorY = site.y - 4.0, span = topY - floorY;
         double since = age - 24.0;
-        int flakes = age < CUTSCENE_TICKS ? 1400 : 700;
+        int flakes = lite() ? (age < CUTSCENE_TICKS ? 500 : 250) : (age < CUTSCENE_TICKS ? 1400 : 700);
         for (int i = 0; i < flakes && since > 0; i++) {
             double speed = 0.38 + 0.22 * hash01(i, 401);
             // Each flake leaves the cloud at its own moment, then falls; past the ground it starts again from the cloud.
@@ -2198,7 +2204,7 @@ final class IceDomainDraw {
             }
         }
         // Motes of light hanging in the air, drifting and breathing.
-        int motes = age < CUTSCENE_TICKS ? 140 : 75;
+        int motes = lite() ? (age < CUTSCENE_TICKS ? 36 : 24) : (age < CUTSCENE_TICKS ? 140 : 75);
         for (int i = 0; i < motes; i++) {
             double x = wrap(hash01(i, 411) * 70.0 + Math.sin(age * 0.006 + i) * 3.0, c.eye.x, 70.0);
             double z = wrap(hash01(i, 412) * 70.0 + Math.cos(age * 0.005 + i * 1.3) * 3.0, c.eye.z, 70.0);
