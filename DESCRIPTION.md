@@ -2,9 +2,9 @@
 
 [Wiki, controls and guides](https://god-wand-wiki.vercel.app/) · **[Suggest your ideas](https://hyisnoob.featurebase.app/)**
 
-**One wand. Eleven skills. Choose the spell, charge it, and decide when to release.**
+**One wand. Twelve skills. Choose the spell, charge it, and decide when to release.**
 
-Walk through mountains, summon gravity orbs and meteors, charge **I am Atomic** or **Hollow Purple**, command orbiting blocks and **Block Wings**, or rain **1,200 golden swords** across the battlefield with **Sword Rain**.
+Walk through mountains, summon gravity orbs and meteors, charge **I am Atomic** or **Hollow Purple**, command orbiting blocks and **Block Wings**, rain **1,200 golden swords** with **Sword Rain**, or stop time inside **Ice Domain** and shatter foes with **Frost Lance**, **Slash**, and **Frost Aura**.
 
 **⚠️ FLASH WARNING ⚠️**
 
@@ -18,7 +18,7 @@ Original mod by **hyisnoob**. China Edition port by **Mailegebai**.
 
 **[Suggest your ideas](https://hyisnoob.featurebase.app/)** · [Ko-fi](https://ko-fi.com/hyisnoob) · [Momo (Vietnamese)](https://drive.google.com/file/d/1C86kZ2Dm68TlNuiFgbo9ZFAUy3jghPGv/view?usp=sharing)
 
-## Eleven skills
+## Twelve skills
 
 ### 1\. Spatial Path
 
@@ -74,15 +74,25 @@ Found on **Page 2 of the Skill Wheel** (`Hold V` + scroll, `< / >`, `A`/`D`, or 
 *   **Summon & Unleash:** Rise into a darkened night sky with celestial portals and up to **1,200 golden spirit swords**, then aim and **right-click again** (or wait) to rain blades across the battlefield.
 *   **開天 (Heaven-Cleaving Blade):** Finishes with a colossal falling sword that carves craters and a 160-block fissure, with its own cutscene and soundtrack. Sneak or press **Esc** while waiting to cancel.
 
+### 12\. Ice Domain _(New in 1.9.0!)_
+
+Found on **Page 2 of the Skill Wheel**. Unfold a 160-block crystalline realm with its own cutscene, soundtrack, and **Time Dome**:
+
+*   **Time Dome (`Sneak + RMB`):** Traps the battlefield in a slowed or completely stopped time field (`iceTimeScale`, `0.0` full Time Stop to `1.0` normal speed, adjustable live in **K**). Mobs, other players, arrows, thrown projectiles, weather, and particles freeze or crawl while held targets shiver in an icy tint; ending early (`Sneak + RMB`) smoothly thaws all temporary frost back to the original blocks.
+*   **Frost Lance (`LMB`):** Manifests an ice lance overhead that plunges onto your target, dealing AoE damage, erupting frost spikes, and freezing survivors.
+*   **Slash (`Sneak + LMB`):** Draws an ice blade and sheath for a sweeping 100-block cut with a frozen rift and crimson ribbons, shattering already-frozen foes and slicing terrain when terrain damage is enabled.
+*   **Frost Aura (`Hold RMB`):** Channels surging waves of cold around you (works midair too), damaging and pushing back nearby foes and freezing them after three pulses.
+*   *(By default, all three combat moves can also be used outside your domain via `iceMovesWithoutDomain`.)*
+
 More on the [wiki](https://god-wand-wiki.vercel.app/). Have an idea? [Suggest it on Featurebase](https://hyisnoob.featurebase.app/)!
 
 ### Cutscenes
 
-Atomic, Fuga, Silent Gate, Purple and Sword Rain each have a cutscene and soundtrack (skip with **Esc** or **F5**, or toggle in **K**).
+I am Atomic, Fuga, Silent Gate, Purple, Sword Rain, and Ice Domain each have a cutscene and soundtrack (skip with **Esc** or **F5**, or toggle in **K**).
 
 ## Wand Appearances
 
-**Eclipse** · **Aqua Heartia** · **Shadow Blade** · **Silent Witch Staff** · **Command Staff** *(Requested by PiuPiu2097)* · **Fist (Bare Hand)** — pick any in **K**, or use **AUTO** to switch per skill.
+**Eclipse** · **Aqua Heartia** · **Shadow Blade** · **Silent Witch Staff** · **Command Staff** *(Requested by PiuPiu2097)* · **Alastor Wand** · **Fist (Bare Hand)** — pick any in **K**, or use **AUTO** to switch per skill.
 
 ## Keep your builds and pets safe
 
@@ -99,13 +109,15 @@ Atomic, Fuga, Silent Gate, Purple and Sword Rain each have a cutscene and soundt
 | Key | Action |
 | --- | --- |
 | **Hold V** | Open Skill Wheel (scroll, `< / >`, `A`/`D`, `←`/`→`, or `Tab` to switch pages) |
-| **Right-click** | Cast / charge selected skill (or fire blocks in Block Dominion) |
+| **Right-click** | Cast / charge selected skill (or fire blocks in Block Dominion; hold for **Frost Aura** in Ice Domain) |
+| **Sneak + Right-click (Ice Domain)** | Cast **Ice Domain** or end an active domain early |
+| **Left-click (Ice Domain)** | **Frost Lance** (`Sneak + Left-click` triggers **Slash**) |
 | **Left-click (Purple)** | Hold for Blue; hold with right-click for Purple sphere |
 | **Shift + Left-click (Block Dominion)** | Toggle Block Dominion on or off |
 | **Left-click (Block Dominion)** | Lift block, Earthen Surge (air), or Monolith Cage (mob) |
 | **Double-tap Space (Block Dominion)** | Spread / fold Block Wings (6+ blocks); `Shift + Space` toggles Hover/Glide |
 | **Double-tap Shift (Block Dominion)** | Raise, stop, or recall a Sky Pillar (4–48 blocks); `Space` vaults off, `2x Space` launches Wings |
-| **K** | Wand appearance, cutscenes, HUD, controls guide, wing hover style & sound |
+| **K** | Wand appearance, **VFX Quality (Full / Lite)**, cutscenes, HUD, controls guide, wing hover style, live server tuning & sound |
 | **Shift (Spatial Path)** | Form temporary bridge |
 | **Right-click (Silent Gate / Sword Rain waiting)** | Unleash barrage (`Sneak` or `Esc` cancels while waiting) |
 | **Esc or F5** | Skip active cutscene camera |
@@ -121,8 +133,8 @@ Atomic, Fuga, Silent Gate, Purple and Sword Rain each have a cutscene and soundt
 ## Supported versions
 
 *   **26.3** (Fabric / NeoForge) · **26.1.2** (Fabric / NeoForge) · **1.21.11** (Fabric / NeoForge) · **1.21.1** (Fabric / NeoForge) · **1.20.1** (Fabric / Forge)
-*   Fabric requires **Fabric API**. Install God Wand on both client and server.
-*   Supports Iris, Oculus, and OptiFine shaderpacks (optional), plus animation mods (Emotecraft, Better Combat, Not Enough Animations).
+*   Fabric requires **Fabric API** (`1.21.11`, `26.1.2`, and `26.3` support Fabric Loader `>=0.19.3`). Install God Wand on both client and server.
+*   Supports Iris, Oculus, and OptiFine shaderpacks (optional; switch **VFX Quality** to **Lite** in **K** for smoother FPS on lower-end PCs or heavy shaderpacks), plus animation mods (Emotecraft, Better Combat, Not Enough Animations, Yes Steve Model).
 
 ## Contributors & Community Thanks
 

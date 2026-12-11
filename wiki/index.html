@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>God Wand Wiki - Player &amp; Server Guide v1.8.4</title>
-  <meta name="description" content="Official wiki for Minecraft mod God Wand v1.8.4: eleven skills (including Sword Rain, Block Dominion, Purple, Silent Gate &amp; Fuga), pet protection, Safe Mode, 16 advancements, cutscenes, and complete server/client configuration.">
-  <meta name="keywords" content="Minecraft, God Wand, Minecraft mod, Sword Rain, Block Dominion, Block Wings, Purple, Silent Gate, Fuga, I am Atomic, Supernova, Fabric, NeoForge, Forge, Minecraft 1.21.1, 1.20.1, 1.21.11, 26.1.2, 26.3">
+  <title>God Wand Wiki - Player &amp; Server Guide v1.9.0</title>
+  <meta name="description" content="Official wiki for Minecraft mod God Wand v1.9.0: twelve skills (including Ice Domain, Sword Rain, Block Dominion, Purple, Silent Gate &amp; Fuga), Time Dome, pet protection, Safe Mode, 16 advancements, cutscenes, and complete server/client configuration.">
+  <meta name="keywords" content="Minecraft, God Wand, Minecraft mod, Ice Domain, Sword Rain, Block Dominion, Block Wings, Purple, Silent Gate, Fuga, I am Atomic, Supernova, Fabric, NeoForge, Forge, Minecraft 1.21.1, 1.20.1, 1.21.11, 26.1.2, 26.3">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
   <link rel="canonical" href="https://god-wand-wiki.vercel.app/">
 
@@ -14,8 +14,8 @@
   <link rel="alternate" type="text/plain" href="llms-full.txt" title="Full LLM Context (Complete Knowledge Base)">
 
   <!-- Open Graph -->
-  <meta property="og:title" content="God Wand Wiki - Player &amp; Server Guide v1.8.4">
-  <meta property="og:description" content="Official wiki for God Wand v1.8.4: eleven skills including Sword Rain, Block Dominion and Purple, Safe Mode, pet protection by default, 16 advancements, cutscenes, and every server &amp; client setting explained.">
+  <meta property="og:title" content="God Wand Wiki - Player &amp; Server Guide v1.9.0">
+  <meta property="og:description" content="Official wiki for God Wand v1.9.0: twelve skills including Ice Domain, Sword Rain, Block Dominion and Purple, Safe Mode, pet protection by default, 16 advancements, cutscenes, and every server &amp; client setting explained.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://god-wand-wiki.vercel.app/">
   <meta property="og:image" content="assets/god-wand-avatar.png">
@@ -34,8 +34,8 @@
     "name": "God Wand",
     "applicationCategory": "GameMod",
     "operatingSystem": "Java",
-    "softwareVersion": "1.8.4",
-    "description": "Minecraft magic mod featuring eleven skills (Spatial Path, Singularity, Earth Drill, Supernova, Stone Cannon, I am Atomic, Fuga, Silent Gate, Purple, Block Dominion, and Sword Rain), pet protection, Safe Mode, 16 advancements, custom wand appearances, and full server/client configuration.",
+    "softwareVersion": "1.9.0",
+    "description": "Minecraft magic mod featuring twelve skills (Spatial Path, Singularity, Earth Drill, Supernova, Stone Cannon, I am Atomic, Fuga, Silent Gate, Purple, Block Dominion, Sword Rain, and Ice Domain), pet protection, Safe Mode, 16 advancements, custom wand appearances, and full server/client configuration.",
     "url": "https://god-wand-wiki.vercel.app/",
     "author": {
       "@type": "Person",
@@ -68,7 +68,7 @@
       <a href="#top" class="brand">
         <img src="assets/god-wand-avatar.png" alt="God Wand" class="brand-avatar">
         <span class="brand-title">God Wand</span>
-        <span class="brand-badge">v1.8.4</span>
+        <span class="brand-badge">v1.9.0</span>
       </a>
     </div>
 
@@ -92,7 +92,7 @@
 
     <div class="header-actions">
       <!-- Primary Config Builder Launch Button -->
-      <button type="button" class="builder-launch-btn open-config-builder" data-builder-file="server" aria-label="Open Full Config Builder" title="Edit all 90 server & 20 client settings visually and copy full JSON">
+      <button type="button" class="builder-launch-btn open-config-builder" data-builder-file="server" aria-label="Open Full Config Builder" title="Edit all 109 server & 26 client settings visually and copy full JSON">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
         <span class="lang-en">Config Builder</span>
         <span class="lang-vi">Tạo Config</span>
@@ -150,7 +150,7 @@
         </div>
         <ul class="sidebar-nav">
           <li><a href="#whats-new" class="active">
-            <span><span class="lang-en">What's New in 1.8.4</span><span class="lang-vi">Có gì mới ở 1.8.4</span><span class="lang-zh">1.8.4 更新内容</span></span>
+            <span><span class="lang-en">What's New in 1.9.0</span><span class="lang-vi">Có gì mới ở 1.9.0</span><span class="lang-zh">1.9.0 更新内容</span></span>
           </a></li>
           <li><a href="#overview">
             <span><span class="lang-en">Overview &amp; Controls</span><span class="lang-vi">Tổng quan &amp; Điều khiển</span><span class="lang-zh">概览与控制按键</span></span>
@@ -169,8 +169,8 @@
         </div>
         <ul class="sidebar-nav">
           <li><a href="#skills">
-            <span><span class="lang-en">Eleven Skills</span><span class="lang-vi">Mười một kỹ năng</span><span class="lang-zh">十一大技能</span></span>
-            <span class="sidebar-count">11</span>
+            <span><span class="lang-en">Twelve Skills</span><span class="lang-vi">Mười hai kỹ năng</span><span class="lang-zh">十二大技能</span></span>
+            <span class="sidebar-count">12</span>
           </a></li>
           <li><a href="#skill-purple">
             <span><span class="lang-en">9. Purple</span><span class="lang-vi">9. Purple</span><span class="lang-zh">9. 紫</span></span>
@@ -180,7 +180,10 @@
           </a></li>
           <li><a href="#skill-sword">
             <span><span class="lang-en">11. Sword Rain</span><span class="lang-vi">11. Sword Rain</span><span class="lang-zh">11. 剑雨</span></span>
-            <span class="badge-new" style="font-size: 0.62rem;">1.8</span>
+          </a></li>
+          <li><a href="#skill-ice">
+            <span><span class="lang-en">12. Ice Domain</span><span class="lang-vi">12. Ice Domain</span><span class="lang-zh">12. 冰之领域</span></span>
+            <span class="badge-new" style="font-size: 0.62rem;">1.9</span>
           </a></li>
           <li><a href="#cutscenes">
             <span><span class="lang-en">Cutscenes</span><span class="lang-vi">Cutscene</span><span class="lang-zh">过场动画</span></span>
@@ -207,11 +210,11 @@
           </a></li>
           <li><a href="#server-tables">
             <span>godwand-server.json</span>
-            <span class="sidebar-count">91</span>
+            <span class="sidebar-count">109</span>
           </a></li>
           <li><a href="#client-config">
             <span>godwand-client.json</span>
-            <span class="sidebar-count">21</span>
+            <span class="sidebar-count">26</span>
           </a></li>
           <li><a href="#presets">
             <span><span class="lang-en">Presets &amp; JSON</span><span class="lang-vi">Preset &amp; JSON</span><span class="lang-zh">预设与 JSON</span></span>
@@ -253,22 +256,22 @@
       <!-- Hero Banner -->
       <div class="hero-banner">
         <div class="hero-top-row">
-          <span class="hero-tag">Handbook v1.8.4 &bull; 100K Milestone</span>
+          <span class="hero-tag">Handbook v1.9.0 &bull; Ice Domain</span>
           <div class="hero-quick-stats">
-            <span class="stat-chip"><span class="lang-en">11 skills</span><span class="lang-vi">11 kỹ năng</span><span class="lang-zh">11 技能</span></span>
+            <span class="stat-chip"><span class="lang-en">12 skills</span><span class="lang-vi">12 kỹ năng</span><span class="lang-zh">12 技能</span></span>
             <span class="stat-chip"><span class="lang-en">16 advancements</span><span class="lang-vi">16 thành tựu</span><span class="lang-zh">16 成就</span></span>
-            <span class="stat-chip"><span class="lang-en">91 + 23 config keys</span><span class="lang-vi">91 + 23 key cấu hình</span><span class="lang-zh">91 + 23 配置项</span></span>
+            <span class="stat-chip"><span class="lang-en">109 + 26 config keys</span><span class="lang-vi">109 + 26 key cấu hình</span><span class="lang-zh">109 + 26 配置项</span></span>
           </div>
         </div>
         <h1 class="hero-title">God Wand Wiki</h1>
         <p class="hero-desc lang-en">
-          One wand, 11 skills - pick a spell on the wheel, charge it, and fire when ready (Page 2 includes <strong>Sword Rain</strong>).
+          One wand, 12 skills - pick a spell on the wheel, charge it, and fire when ready (Page 2 includes <strong>Sword Rain</strong> &amp; <strong>Ice Domain</strong>).
         </p>
         <p class="hero-desc lang-vi">
-          Một cây trượng, 11 kỹ năng - mở vòng chọn chiêu, tụ lực và tung đòn (Trang 2 có <strong>Sword Rain</strong>).
+          Một cây trượng, 12 kỹ năng - mở vòng chọn chiêu, tụ lực và tung đòn (Trang 2 có <strong>Sword Rain</strong> &amp; <strong>Ice Domain</strong>).
         </p>
         <p class="hero-desc lang-zh">
-          一根法杖，11 大技能 - 打开轮盘选技、蓄力并释放（第 2 页包含<strong>剑雨</strong>）。
+          一根法杖，12 大技能 - 打开轮盘选技、蓄力并释放（第 2 页包含<strong>剑雨</strong>与<strong>冰之领域</strong>）。
         </p>
 
         <!-- Primary Action Strip -->
@@ -305,65 +308,45 @@
         </p>
       </div>
 
-      <!-- Section 0: What's New in 1.8.4 -->
+      <!-- Section 0: What's New in 1.9.0 -->
       <section id="whats-new" class="doc-section">
         <div class="section-header">
           <h2 class="section-title">
-            <span class="lang-en">What's New in 1.8.4</span>
-            <span class="lang-vi">Có Gì Mới Ở 1.8.4</span>
-            <span class="lang-zh">1.8.4 更新内容</span>
+            <span class="lang-en">What's New in 1.9.0</span>
+            <span class="lang-vi">Có Gì Mới Ở 1.9.0</span>
+            <span class="lang-zh">1.9.0 更新内容</span>
           </h2>
-          <p class="section-lead lang-en">Alastor Wand skin, 4-tab live Config Screen (Mod Menu, Forge/NeoForge &amp; Create), Hollow Purple overhaul, Cutscene Wings &amp; Wings Auto-Defense toggles, Meteor Dive polish, and visual Singularity lighting fixes.</p>
-          <p class="section-lead lang-vi">Ngoại hình Alastor Wand, giao diện Config Screen 4 tab đồng bộ live, nâng cấp toàn diện Hollow Purple, nút bật/tắt Cutscene Wings &amp; Wings Auto-Defense, tinh chỉnh Meteor Dive và sửa đèn Singularity.</p>
-          <p class="section-lead lang-zh">新增 Alastor 法杖外观、4 分页实时配置界面、虚式「茈」全面重做、过场动画保留双翼与翼防开关、陨星坠击手感优化，以及奇点无破坏模式黑块渲染修复。</p>
+          <p class="section-lead lang-en">New Skill #12 — Ice Domain (Time Dome, Frost Lance, Slash, Frost Aura &amp; crash-safe frost thaw), realtime VFX Quality (Full / Lite), Fabric Loader &gt;=0.19.3 support, Public API v3, and major shader/FPS optimizations.</p>
+          <p class="section-lead lang-vi">Kỹ năng thứ 12 — Ice Domain (Vòm ngưng đọng thời gian, Frost Lance, Slash, Frost Aura &amp; tan băng an toàn), công tắc VFX Quality (Full / Lite) thời gian thực, hỗ trợ Fabric Loader &gt;=0.19.3, Public API v3 và tối ưu mạnh FPS/shader.</p>
+          <p class="section-lead lang-zh">全新第 12 技能——冰之领域（时间结界、冰枪、斩击、冰霜光环与崩溃安全退霜）、实时特效画质开关（Full / Lite）、兼容 Fabric Loader &gt;=0.19.3、公共 API v3 与大幅光影/帧率优化。</p>
         </div>
 
         <div class="card">
           <ul class="compact-lead-list">
             <li>
-              <span class="lang-en"><strong>1.8.4 — 4-Tab In-Game Config &amp; Alastor Wand Skin:</strong> Expanded <kbd>K</kbd> (and Mod Menu / Forge / NeoForge / Create Config Menu) into 4 tabs (<strong>Client</strong>, <strong>Server</strong>, <strong>Terrain</strong>, <strong>Skills</strong>) with live OP 4 server sync and addon settings support, plus the new <strong>Alastor Wand</strong> skin (<code>ALASTOR_WAND</code>).</span>
-              <span class="lang-vi"><strong>1.8.4 — Config Screen 4 Tab &amp; Alastor Wand:</strong> Mở rộng menu <kbd>K</kbd> (tích hợp Mod Menu, Forge/NeoForge và Create Config Menu) gồm 4 tab <strong>Client</strong>, <strong>Server</strong>, <strong>Terrain</strong>, <strong>Skills</strong> đồng bộ live OP 4 + hỗ trợ setting của addon, cùng ngoại hình mới <strong>Alastor Wand</strong>.</span>
-              <span class="lang-zh"><strong>1.8.4 — 4 分页实时配置界面与 Alastor 法杖：</strong>将 <kbd>K</kbd> 设置面板（接入 Mod Menu、Forge/NeoForge 与机械动力配置菜单）扩展为 4 个分页，支持 OP 4 实时同步与联动设置，并新增 <strong>Alastor 法杖</strong>外观。</span>
+              <span class="lang-en"><strong>1.9.0 — New Skill #12: Ice Domain (Page 2):</strong> Unfold a 160-block crystalline dome with its own cutscene, soundtrack, and looping ambience. Inside the <strong>Time Dome</strong> (<code>iceTimeScale</code> default <code>0.0</code> full Time Stop, tunable <code>0.0&ndash;1.0</code> live in <kbd>K</kbd> &rarr; <strong>Server</strong>), mobs, other players, arrows, thrown projectiles, weather, and particles freeze or crawl while held targets shiver in an icy tint. Includes three combat moves usable both inside and outside the domain (<code>iceMovesWithoutDomain</code>): <strong>Frost Lance</strong> (<kbd>LMB</kbd>), <strong>Slash</strong> (<kbd>Sneak+LMB</kbd>), and <strong>Frost Aura</strong> (<kbd>Hold RMB</kbd>), plus crash-safe frost thawing back to original blocks.</span>
+              <span class="lang-vi"><strong>1.9.0 — Kỹ năng mới #12: Ice Domain (Trang 2):</strong> Bung vòm tinh thể 160 block cùng cutscene, nhạc nền và âm thanh môi trường riêng. Bên trong <strong>Vòm Thời Gian</strong> (<code>iceTimeScale</code> mặc định <code>0.0</code> ngưng đọng hoàn toàn, chỉnh live <code>0.0&ndash;1.0</code> trong <kbd>K</kbd> &rarr; <strong>Server</strong>), mob, người chơi khác, mũi tên, vật ném, mưa tuyết và hạt particle đứng yên hoặc chậm lại, mục tiêu bị giữ sẽ run và ánh xanh băng. Gồm 3 chiêu chiến đấu dùng được cả trong lẫn ngoài vòm (<code>iceMovesWithoutDomain</code>): <strong>Frost Lance</strong> (<kbd>Chuột trái</kbd>), <strong>Slash</strong> (<kbd>Ngồi+Chuột trái</kbd>) và <strong>Frost Aura</strong> (<kbd>Giữ Chuột phải</kbd>), kèm cơ chế hoàn trả địa hình an toàn.</span>
+              <span class="lang-zh"><strong>1.9.0 — 全新技能 #12：冰之领域（第 2 页）：</strong>展开半径 160 格的冰晶穹顶，配有专属过场、配乐与环境音。在<strong>时间结界</strong>内（<code>iceTimeScale</code> 默认 <code>0.0</code> 完全时停，可在 <kbd>K</kbd> &rarr; <strong>Server</strong> 实时调节 <code>0.0&ndash;1.0</code>），生物、其他玩家、箭矢、投掷物、天气与粒子会停止或减速，受控目标会冻颤并泛起冰蓝光晕。包含 3 项内外通用的招式（<code>iceMovesWithoutDomain</code>）：<strong>冰枪</strong>（<kbd>左键</kbd>）、<strong>斩击</strong>（<kbd>潜行+左键</kbd>）与<strong>冰霜光环</strong>（<kbd>按住右键</kbd>），并在结束时自动安全退霜复原地形。</span>
             </li>
             <li>
-              <span class="lang-en"><strong>1.8.4 — Hollow Purple Overhaul (Hold LMB + RMB):</strong> Added partial-charge firing after orb merge (0.9 s&ndash;2.5 s), ready ring + chime indicators, stronger beam impact (2.6-block radius, 5-block carve, 120-block range, 2.0 b/t speed), dark-vortex spatial distortion VFX, auto third-person support, and a two-handed clasped casting animation.</span>
-              <span class="lang-vi"><strong>1.8.4 — Nâng cấp Hollow Purple (Giữ LMB + RMB):</strong> Cho phép bắn sớm sau khi 2 cầu chạm nhau (0,9&ndash;2,5s), thêm vòng &amp; chuông báo sẵn sàng, tăng uy lực tia bắn (bán kính 2,6 / khoét 5 / xa 120 block / tốc độ 2,0 b/t), hiệu ứng xoáy tối, tự đổi góc nhìn thứ ba và animation chụm 2 tay.</span>
-              <span class="lang-zh"><strong>1.8.4 — 虚式「茈」全面强化（左右同按）：</strong>蓝红融合后支持 0.9&ndash;2.5 秒提前释放、就绪光环与提示音、更大射程与破坏（半径 2.6 / 掘进 5 / 射程 120 / 速度 2.0 格/刻）、暗漩涡扭曲特效、自动第三人称与双手合十结印动作。</span>
+              <span class="lang-en"><strong>1.9.0 — Realtime VFX Quality (Full / Lite) &amp; Optimization:</strong> Toggle <strong>VFX Quality</strong> between <strong>Full</strong> and <strong>Lite</strong> live in <kbd>K</kbd> &rarr; <strong>Client</strong> (<code>liteVfx</code>). <strong>Lite</strong> trims floor/snowflake shaders, bloom/overdraw, snow/debris layers, and FIFO-capped frozen particles (<code>600</code> Full / <code>200</code> Lite) for lower-end PCs or heavy shaderpacks, alongside static GPU caches and budgeted server frost queues.</span>
+              <span class="lang-vi"><strong>1.9.0 — Tùy chọn VFX Quality (Full / Lite) &amp; Tối ưu FPS:</strong> Chuyển đổi trực tiếp <strong>VFX Quality</strong> giữa <strong>Full</strong> và <strong>Lite</strong> trong <kbd>K</kbd> &rarr; <strong>Client</strong> (<code>liteVfx</code>). Chế độ <strong>Lite</strong> giảm tải shader nền/bông tuyết, giảm bloom và lớp hạt (giới hạn hạt đóng băng FIFO <code>600</code> Full / <code>200</code> Lite) cho máy yếu hoặc khi bật shader nặng, kết hợp cache GPU tĩnh và hàng đợi đóng băng giới hạn thời gian.</span>
+              <span class="lang-zh"><strong>1.9.0 — 实时特效画质开关 (Full / Lite) 与性能优化：</strong>可在 <kbd>K</kbd> &rarr; <strong>Client</strong> 中实时切换 <strong>Full</strong> 与 <strong>Lite</strong>（<code>liteVfx</code>）。<strong>Lite</strong> 会简化地面与雪花着色器并减少过绘制与碎片密度（时停粒子 FIFO 上限：Full <code>600</code> / Lite <code>200</code>），配合静态 GPU 缓存与服务端分帧预算，显著提升帧率。</span>
             </li>
             <li>
-              <span class="lang-en"><strong>1.8.4 — Block Wings QoL, Meteor Dive &amp; Singularity Fixes:</strong> Added <strong>Wings Auto-Defense</strong> and <strong>Cutscene Wings</strong> toggles; early cutscene escape keeps Block Wings unlocked; <strong>Meteor Dive</strong> scatters crater-rim blocks, exits promptly when braking, and dives slightly faster; and visual-only <strong>Singularity</strong> clones sample light cleanly.</span>
-              <span class="lang-vi"><strong>1.8.4 — Block Wings, Meteor Dive &amp; Singularity:</strong> Thêm công tắc <strong>Wings Auto-Defense</strong> và <strong>Cutscene Wings</strong>; thoát cutscene sớm vẫn bật được cánh bay; <strong>Meteor Dive</strong> rải khối quanh miệng hố, thoát dáng lao mượt khi giảm tốc và lao nhanh hơn nhẹ; sửa block tạm <strong>Singularity</strong> bị đen.</span>
-              <span class="lang-zh"><strong>1.8.4 — 方块之翼、陨星坠击与奇点修复：</strong>新增<strong>自动防御</strong>与<strong>过场保留双翼</strong>开关；提前跳过过场不锁双翼；<strong>陨星坠击</strong>会在弹坑边缘散落方块、减速即刻退出俯冲态并微调最大俯冲速度；修复奇点无破坏黑块。</span>
+              <span class="lang-en"><strong>1.9.0 — Fabric Loader &gt;=0.19.3, Public API v3 &amp; Physics Fixes:</strong> Lowered Fabric Loader requirement on <code>1.21.11</code>, <code>26.1.2</code>, and <code>26.3</code> to <code>&gt;=0.19.3</code> (fixes modpack compatibility on 0.19.5), expanded <code>GodWandApi</code> / <code>GodWandClientApi</code> (API v3) so addons can run Ice Domain &amp; its moves, fixed Hollow Purple's dark-vortex Voronoi square bug, fixed arrow/snowball momentum &amp; near-camera visibility under slowed time, and fixed 1.20.1 cutscene HUD &amp; Slash blade visibility.</span>
+              <span class="lang-vi"><strong>1.9.0 — Fabric Loader &gt;=0.19.3, API v3 &amp; Sửa lỗi tổng hợp:</strong> Hạ yêu cầu Fabric Loader cho <code>1.21.11</code>, <code>26.1.2</code> và <code>26.3</code> xuống <code>&gt;=0.19.3</code> (chạy tốt trên modpack dùng 0.19.5), mở rộng <code>GodWandApi</code> / <code>GodWandClientApi</code> (API v3) hỗ trợ addon dùng Ice Domain &amp; 3 chiêu, sửa lỗi xoáy tối Hollow Purple bị ô vuông, sửa lực bay mũi tên/snowball khi làm chậm thời gian, và sửa ẩn HUD 1.20.1 cùng model kiếm Slash.</span>
+              <span class="lang-zh"><strong>1.9.0 — Fabric Loader &gt;=0.19.3、公共 API v3 与物理/渲染修复：</strong>将 <code>1.21.11</code>、<code>26.1.2</code> 与 <code>26.3</code> 的 Fabric Loader 最低要求降至 <code>&gt;=0.19.3</code>；扩展 <code>GodWandApi</code> / <code>GodWandClientApi</code>（API v3）以支持联动扩展施放冰之领域招式；修复虚式「茈」暗漩涡方框、时停/减速下箭矢与雪球动量及近景消失问题，以及 1.20.1 过场 HUD 与斩击刀身显示问题。</span>
             </li>
             <li>
-              <span class="lang-en"><strong>1.8.3 — Companion Sword Rain &amp; Silent Gate Parity:</strong> Companion casts (such as Touhou Little Maid when terrain damage is enabled) now match players with rain craters, the main <strong>開天</strong> crater + 160-block fissure + scorching, flank blade craters/damage, and full <strong>Silent Gate</strong> barrages &amp; crater radii via budgeted server queues.</span>
-              <span class="lang-vi"><strong>1.8.3 — Đồng bộ phá địa hình Sword Rain &amp; Silent Gate cho Companion:</strong> Companion (như Touhou Little Maid khi bật phá địa hình) nay tạo hố mưa kiếm, hố <strong>開天</strong> chính + vết nứt 160 block + cháy xém, 2 kiếm cánh và đợt bắn <strong>Silent Gate</strong> đầy đủ như người chơi qua hàng đợi giới hạn thời gian.</span>
-              <span class="lang-zh"><strong>1.8.3 — 同伴剑雨与静默之门地形破坏同步：</strong>同伴施放（如开启地形破坏时的车万女仆）现已与玩家一致，可打出剑雨落坑、<strong>開天</strong>主坑+160格裂谷+灼烧、两侧辅剑伤害与弹坑以及完整<strong>静默之门</strong>弹幕和弹坑半径。</span>
+              <span class="lang-en"><strong>1.8.4&ndash;1.8.5 Highlights — 4-Tab Config, Alastor Wand, Hollow Purple &amp; Boss Parity:</strong> Added <strong>Alastor Wand</strong> (<code>ALASTOR_WAND</code>), 4-tab live <kbd>K</kbd> Config Screen, Hollow Purple partial firing &amp; two-handed pose, <strong>Block Wings</strong> Meteor Dive damage &amp; safe landings, and full modded boss compatibility (L_Ender's Cataclysm, Ender Dragon head, multipart bosses).</span>
+              <span class="lang-vi"><strong>Điểm nhấn 1.8.4&ndash;1.8.5 — Config 4 Tab, Alastor Wand, Hollow Purple &amp; Boss Mod:</strong> Thêm ngoại hình <strong>Alastor Wand</strong>, menu <kbd>K</kbd> 4 tab đồng bộ live, nâng cấp Hollow Purple bắn sớm &amp; chụm 2 tay, tăng sát thương Meteor Dive / tiếp đất an toàn và tương thích đầy đủ với boss mod khác.</span>
+              <span class="lang-zh"><strong>1.8.4&ndash;1.8.5 重点回顾 — 4 分页设置、Alastor 法杖、虚式与 Boss 兼容：</strong>新增 <strong>Alastor 法杖</strong>、4 分页实时 <kbd>K</kbd> 菜单、虚式「茈」提前释放与双手结印、陨星坠击伤害与安全着陆优化，以及多段/大型模组 Boss 完整兼容。</span>
             </li>
             <li>
               <span class="lang-en"><strong>Official Addon — <a href="https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat" target="_blank" rel="noopener noreferrer">God Wand: Touhou Little Maid Compat</a>:</strong> Let your Touhou Little Maid wield a God Wand (Forge 1.20.1 &amp; NeoForge 1.21.1) with Escalate, Chaos, and Follow wand modes, chat bubbles, optional PvP retaliation, and terrain damage off by default.</span>
               <span class="lang-vi"><strong>Addon chính thức — <a href="https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat" target="_blank" rel="noopener noreferrer">God Wand: Touhou Little Maid Compat</a>:</strong> Cho phép Touhou Little Maid cầm God Wand chiến đấu cùng bạn (Forge 1.20.1 &amp; NeoForge 1.21.1) với các chế độ Escalate, Chaos, Follow wand, khung thoại và mặc định tắt phá địa hình.</span>
               <span class="lang-zh"><strong>官方联动扩展 — <a href="https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat" target="_blank" rel="noopener noreferrer">God Wand: Touhou Little Maid Compat</a>：</strong>让车万女仆手持神杖并肩作战（支持 Forge 1.20.1 与 NeoForge 1.21.1），提供逐步升级、混沌随机与随杖施法模式、对话气泡、可选 PvP 反击，且默认关闭地形破坏。</span>
-            </li>
-            <li>
-              <span class="lang-en"><strong>Multiplayer &amp; Shader Performance:</strong> Time-budgeted server carving and per-cast client caching make overlapping <strong>Sword Rain</strong>, <strong>Fuga</strong>, and <strong>Supernova</strong> casts much smoother on dedicated servers and with shaderpacks, with active Fuga casts synced to joining players.</span>
-              <span class="lang-vi"><strong>Tối ưu Server &amp; Shader:</strong> Giới hạn thời gian đào theo tick và tách cache client theo từng cast giúp nhiều người dùng <strong>Sword Rain</strong>, <strong>Fuga</strong> và <strong>Supernova</strong> cùng lúc mượt hơn hẳn trên server lẫn khi bật shader, đồng thời đồng bộ Fuga cho người vào sau.</span>
-              <span class="lang-zh"><strong>多人服务端与光影优化：</strong>为<strong>剑雨</strong>、<strong>伏诛</strong>与<strong>超新星</strong>加入按刻耗时预算与分次客户端缓存，多玩家同时施放更流畅；修复伏诛重叠区块过早卸载问题并为中途加入玩家同步特效。</span>
-            </li>
-            <li>
-              <span class="lang-en"><strong>Spatial Path "Infinity" Defense:</strong> Defuses nearby <strong>Creepers</strong>, blocks incoming attacks from <strong>Guardians</strong>, <strong>Elder Guardians</strong>, <strong>Creepers</strong>, and <strong>Wardens</strong> (including <strong>Sonic Boom</strong>), and no longer carves the landing block beneath your feet when falling.</span>
-              <span class="lang-vi"><strong>Spatial Path — Chuẩn "Vô Hạn":</strong> Vô hiệu hóa ngòi nổ <strong>Creeper</strong> ở gần, chặn đòn tấn công từ <strong>Guardian</strong>, <strong>Elder Guardian</strong>, <strong>Creeper</strong> và <strong>Warden</strong> (kể cả <strong>Sonic Boom</strong>), và không đào hụt block đáp đất khi đang rơi.</span>
-              <span class="lang-zh"><strong>空间路径“无下限”防御：</strong>可熄灭附近<strong>苦力怕</strong>引信并拦截<strong>守卫者</strong>、<strong>远古守卫者</strong>、<strong>苦力怕</strong>与<strong>监守者</strong>（含音波尖啸）的攻击，同时修复从高处落下时挖掉脚下落地块的问题。</span>
-            </li>
-            <li>
-              <span class="lang-en"><strong>Block Dominion Controllers &amp; Stronger Wingbeats:</strong> Full controller support (Controlify / Controllable) with forgiving double-tap timing, plus bolder active wingbeats with synchronized flight weight bobbing when <strong>Idle Hover Perch</strong> is off in <kbd>K</kbd>.</span>
-              <span class="lang-vi"><strong>Hỗ trợ tay cầm &amp; Vỗ cánh mạnh hơn:</strong> <strong>Block Dominion</strong> hoạt động mượt với mod tay cầm (Controlify / Controllable) cùng nhịp double-tap dễ bấm hơn; khi tắt <strong>Idle Hover Perch</strong> trong <kbd>K</kbd>, đôi cánh vỗ dứt khoát hơn và nhún đồng bộ theo nhịp bay.</span>
-              <span class="lang-zh"><strong>手柄支持与更强振翅悬停：</strong>为<strong>方块支配</strong>全面适配 Controlify / Controllable 等手柄模组并放宽双击判定；在 <kbd>K</kbd> 菜单关闭悬停石台后，振翅幅度更有力量感且身体随振翅节奏同步上下起伏。</span>
-            </li>
-            <li>
-              <span class="lang-en"><strong>3D Skin Layers, Elytra &amp; Addon API Fixes:</strong> Fixed 2nd-layer hair/hat shifting on all MC versions, suppressed accidental vanilla Elytra gliding during Block Wings, Sky Pillar, and cutscenes, fixed Sky Pillar edge sneaking, and hardened Addon API projectile/companion rules.</span>
-              <span class="lang-vi"><strong>Sửa lớp skin 2nd-layer, Elytra &amp; Addon API:</strong> Khắc phục lỗi lệch tóc/mũ 2nd-layer (3D Skin Layers) trên mọi phiên bản, chặn bật nhầm cánh Elytra khi bay Block Wings / Sky Pillar / cutscene, sửa đứng rìa Sky Pillar khi sneak và hoàn thiện Addon API.</span>
-              <span class="lang-zh"><strong>2 层皮肤、鞘翅与扩展 API 修复：</strong>修复全版本头部第二层（3D 皮肤层）与动作脱节问题；在方块之翼、天柱及过场期间屏蔽原版鞘翅滑翔；修复天柱边缘潜行卡顿并完善扩展 API 投射物与同伴保护规则。</span>
             </li>
           </ul>
         </div>
@@ -396,32 +379,32 @@
               <tr>
                 <td><strong>26.3</strong></td>
                 <td>Java 25</td>
-                <td><code>godwand-fabric-26.3-1.8.4.jar</code></td>
-                <td><code>godwand-neoforge-26.3-1.8.4.jar</code></td>
+                <td><code>godwand-fabric-26.3-1.9.0.jar</code></td>
+                <td><code>godwand-neoforge-26.3-1.9.0.jar</code></td>
               </tr>
               <tr>
                 <td><strong>26.1.2</strong></td>
                 <td>Java 25</td>
-                <td><code>godwand-fabric-26.1.2-1.8.4.jar</code></td>
-                <td><code>godwand-neoforge-26.1.2-1.8.4.jar</code></td>
+                <td><code>godwand-fabric-26.1.2-1.9.0.jar</code></td>
+                <td><code>godwand-neoforge-26.1.2-1.9.0.jar</code></td>
               </tr>
               <tr>
                 <td><strong>1.21.11</strong></td>
                 <td>Java 21</td>
-                <td><code>godwand-fabric-1.21.11-1.8.4.jar</code></td>
-                <td><code>godwand-neoforge-1.21.11-1.8.4.jar</code></td>
+                <td><code>godwand-fabric-1.21.11-1.9.0.jar</code></td>
+                <td><code>godwand-neoforge-1.21.11-1.9.0.jar</code></td>
               </tr>
               <tr>
                 <td><strong>1.21.1</strong></td>
                 <td>Java 21</td>
-                <td><code>godwand-fabric-1.8.4.jar</code></td>
-                <td><code>godwand-neoforge-1.8.4.jar</code></td>
+                <td><code>godwand-fabric-1.9.0.jar</code></td>
+                <td><code>godwand-neoforge-1.9.0.jar</code></td>
               </tr>
               <tr>
                 <td><strong>1.20.1</strong></td>
                 <td>Java 17</td>
-                <td><code>godwand-fabric-1.20.1-1.8.4.jar</code></td>
-                <td><code>godwand-forge-1.20.1-1.8.4.jar</code></td>
+                <td><code>godwand-fabric-1.20.1-1.9.0.jar</code></td>
+                <td><code>godwand-forge-1.20.1-1.9.0.jar</code></td>
               </tr>
             </tbody>
           </table>
@@ -447,17 +430,17 @@
               <tr>
                 <td><span class="lang-en">Right-Click</span><span class="lang-vi">Chuột phải</span><span class="lang-zh">右键</span></td>
                 <td>
-                  <span class="lang-en">Cast or charge the selected skill, fire Silent Gate / Sword Rain while waiting, hold for Red, or shoot blocks in Block Dominion.</span>
-                  <span class="lang-vi">Dùng hoặc tụ lực chiêu đang chọn, ra lệnh Silent Gate / Sword Rain, giữ tụ Red, hoặc bắn khối ở Block Dominion.</span>
-                  <span class="lang-zh">施放或蓄力当前技能；在静默之门 / 剑雨待命时开火；紫模式下蓄力赫；方块支配中发射方块。</span>
+                  <span class="lang-en">Cast or charge the selected skill, command Silent Gate / Sword Rain while waiting, hold for Red in Purple mode, shoot blocks in Block Dominion, or hold for <strong>Frost Aura</strong> in Ice Domain (<strong>Sneak+RMB</strong> casts or ends Ice Domain).</span>
+                  <span class="lang-vi">Dùng hoặc tụ lực chiêu đang chọn, ra lệnh Silent Gate / Sword Rain, giữ tụ Red, bắn khối ở Block Dominion, hoặc giữ tụ <strong>Frost Aura</strong> ở Ice Domain (<strong>Ngồi+Chuột phải</strong> mở/đóng vòm băng).</span>
+                  <span class="lang-zh">施放或蓄力当前技能；在静默之门 / 剑雨待命时开火；紫模式下蓄力赫；方块支配中发射方块；在冰之领域中长按触发<strong>冰霜光环</strong>（<strong>潜行+右键</strong>展开或关闭领域）。</span>
                 </td>
               </tr>
               <tr>
                 <td><span class="lang-en">Left-Click</span><span class="lang-vi">Chuột trái</span><span class="lang-zh">左键</span></td>
                 <td>
-                  <span class="lang-en">In <strong>Purple</strong>: hold for Blue (or hold both buttons for Purple sphere). In <strong>Block Dominion</strong>: <strong>Shift+LMB</strong> toggles on/off; LMB grabs blocks or cages a mob. Other modes: melee attack.</span>
-                  <span class="lang-vi">Ở <strong>Purple</strong>: giữ gọi Blue (giữ cả 2 nút bắn cầu Purple). Ở <strong>Block Dominion</strong>: <strong>Shift+Chuột trái</strong> bật/tắt; Chuột trái nhấc khối hoặc nhốt mob. Chiêu khác: đánh cận chiến.</span>
-                  <span class="lang-zh"><strong>紫</strong>：按住召唤蓝（左右同按发紫球）；<strong>方块支配</strong>：<strong>Shift+左键</strong>开关，左键抓块或石笼囚敌；其余模式为近战攻击。</span>
+                  <span class="lang-en">In <strong>Purple</strong>: hold for Blue (or hold both buttons for Purple sphere). In <strong>Block Dominion</strong>: <strong>Shift+LMB</strong> toggles on/off; LMB grabs blocks or cages a mob. In <strong>Ice Domain</strong>: LMB casts <strong>Frost Lance</strong>; <strong>Shift+LMB</strong> casts <strong>Slash</strong>. Other modes: melee attack.</span>
+                  <span class="lang-vi">Ở <strong>Purple</strong>: giữ gọi Blue (giữ cả 2 nút bắn cầu Purple). Ở <strong>Block Dominion</strong>: <strong>Shift+Chuột trái</strong> bật/tắt; Chuột trái nhấc khối hoặc nhốt mob. Ở <strong>Ice Domain</strong>: Chuột trái gọi <strong>Frost Lance</strong>; <strong>Shift+Chuột trái</strong> chém <strong>Slash</strong>. Chiêu khác: đánh cận chiến.</span>
+                  <span class="lang-zh"><strong>紫</strong>：按住召唤蓝（左右同按发紫球）；<strong>方块支配</strong>：<strong>Shift+左键</strong>开关，左键抓块或石笼囚敌；<strong>冰之领域</strong>：左键释放<strong>冰枪</strong>，<strong>Shift+左键</strong>施展<strong>斩击</strong>；其余模式为近战攻击。</span>
                 </td>
               </tr>
               <tr>
@@ -511,25 +494,25 @@
         </div>
       </section>
 
-      <!-- Section 2: Eleven Skills -->
+      <!-- Section 2: Twelve Skills -->
       <section id="skills" class="doc-section">
         <div class="section-header">
           <h2 class="section-title">
-            <span class="lang-en">Eleven Skills</span>
-            <span class="lang-vi">Mười Một Kỹ Năng</span>
-            <span class="lang-zh">十一大技能</span>
+            <span class="lang-en">Twelve Skills</span>
+            <span class="lang-vi">Mười Hai Kỹ Năng</span>
+            <span class="lang-zh">十二大技能</span>
           </h2>
           <p class="section-lead lang-en">What each spell does, default timings (in seconds), and how they behave.</p>
           <p class="section-lead lang-vi">Cách hoạt động của từng kỹ năng, thông số mặc định (tính bằng giây và block) và lưu ý khi dùng.</p>
-          <p class="section-lead lang-zh">十一大法术的玩法机制、默认数值（以秒与格为单位）与实用技巧。</p>
+          <p class="section-lead lang-zh">十二大法术的玩法机制、默认数值（以秒与格为单位）与实用技巧。</p>
         </div>
 
         <!-- In-Page Skill Quick Filter Tabs -->
         <div class="skill-tabs">
           <button class="skill-tab-btn active" data-filter="all">
-            <span class="lang-en">All 11 Skills</span>
-            <span class="lang-vi">Cả 11 kỹ năng</span>
-            <span class="lang-zh">全部 11 项技能</span>
+            <span class="lang-en">All 12 Skills</span>
+            <span class="lang-vi">Cả 12 kỹ năng</span>
+            <span class="lang-zh">全部 12 项技能</span>
           </button>
           <button class="skill-tab-btn" data-filter="spatial">1. Spatial Path</button>
           <button class="skill-tab-btn" data-filter="singularity">2. Singularity</button>
@@ -541,7 +524,8 @@
           <button class="skill-tab-btn" data-filter="gate">8. Silent Gate</button>
           <button class="skill-tab-btn" data-filter="purple">9. Purple</button>
           <button class="skill-tab-btn" data-filter="dominion">10. Block Dominion</button>
-          <button class="skill-tab-btn" data-filter="sword">11. Sword Rain (1.8.0)</button>
+          <button class="skill-tab-btn" data-filter="sword">11. Sword Rain</button>
+          <button class="skill-tab-btn" data-filter="ice">12. Ice Domain (1.9.0)</button>
         </div>
 
         <!-- Skill 1 -->
@@ -1212,7 +1196,7 @@
               <span class="lang-vi">11. Sword Rain (Vạn Kiếm Quy Tông)</span>
               <span class="lang-zh">11. 剑雨 (Sword Rain)</span>
             </div>
-            <span class="badge-new">New in 1.8.0 &bull; 100K</span>
+            <span class="badge">Page 2 &bull; 100K</span>
           </div>
           <p class="lang-en">
             Found on <strong>Page 2 of the Skill Wheel</strong>. Summon up to <strong>1,200 golden spirit swords</strong> under a night sky, fire them across the battlefield, and end with the colossal <strong>開天</strong> finisher.
@@ -1262,21 +1246,84 @@
           </div>
         </div>
 
+        <!-- Skill 12: Ice Domain -->
+        <div id="skill-ice" class="skill-card" data-skill="ice">
+          <div class="skill-header">
+            <div class="skill-name">
+              <span class="lang-en">12. Ice Domain</span>
+              <span class="lang-vi">12. Ice Domain (Lãnh Địa Băng)</span>
+              <span class="lang-zh">12. 冰之领域 (Ice Domain)</span>
+            </div>
+            <span class="badge-new">New in 1.9.0</span>
+          </div>
+          <p class="lang-en">
+            Found on <strong>Page 2 of the Skill Wheel</strong>. Unfold a <strong>160-block Time Dome</strong> with its own cutscene, soundtrack, and looping ambience, freeze enemies cleanly, and wield three cold-forged combat moves inside or outside the dome.
+          </p>
+          <p class="lang-vi">
+            Nằm trên <strong>Trang 2 của Vòng Kỹ Năng</strong>. Bung <strong>Vòm Thời Gian 160 block</strong> kèm cutscene, nhạc nền và âm thanh môi trường riêng, đóng băng mục tiêu và sử dụng bộ ba chiêu thức băng giá cả trong lẫn ngoài lãnh địa.
+          </p>
+          <p class="lang-zh">
+            位于<strong>技能轮盘第 2 页</strong>。展开半径 <strong>160 格的时间结界</strong>，配有专属过场、音乐与环境音效，冻结敌人并在领域内外施展三项冰霜战技。
+          </p>
+
+          <ul class="mechanics-list">
+            <li>
+              <span class="lang-en"><strong>Time Dome (<kbd>Sneak + RMB</kbd>):</strong> Casts (or ends early) the 160-block dome lasting 60 s. Inside, <code>iceTimeScale</code> (default <code>0.0</code> full Time Stop, tunable <code>0.0&ndash;1.0</code> live in <kbd>K</kbd>) stops or slows mobs, other players, arrows, thrown projectiles, weather, and particles (FIFO cap: 600 Full / 200 Lite). Temporary frost smoothly thaws back cleanly via a crash-safe persistent journal.</span>
+              <span class="lang-vi"><strong>Vòm Thời Gian (<kbd>Ngồi + Chuột phải</kbd>):</strong> Mở (hoặc đóng sớm) vòm băng 160 block kéo dài 60 giây. Bên trong, <code>iceTimeScale</code> (mặc định <code>0.0</code> đứng yên hoàn toàn, chỉnh live <code>0.0&ndash;1.0</code> trong <kbd>K</kbd>) làm ngưng hoặc chậm mob, người chơi khác, mũi tên, vật ném, mưa tuyết và hạt (giới hạn FIFO 600 Full / 200 Lite). Băng tạm tan dần trả lại nguyên trạng địa hình an toàn kể cả khi sập game.</span>
+              <span class="lang-zh"><strong>时间结界（<kbd>潜行 + 右键</kbd>）：</strong>展开或提前结束持续 60 秒的 160 格冰晶穹顶。结界内 <code>iceTimeScale</code>（默认 <code>0.0</code> 完全时停，可在 <kbd>K</kbd> 菜单实时调整 <code>0.0&ndash;1.0</code>）会冻结或减缓生物、其他玩家、箭矢、投掷物、天气与粒子（FIFO 上限 Full 600 / Lite 200），结束时安全融化复原地形。</span>
+            </li>
+            <li>
+              <span class="lang-en"><strong>Frost Lance (<kbd>LMB</kbd>):</strong> Manifests an overhead crystal lance that plunges onto the target (24 AoE damage, raises frost spikes &amp; crater when terrain damage is enabled, freezes survivors; 4 s CD).</span>
+              <span class="lang-vi"><strong>Frost Lance (<kbd>Chuột trái</kbd>):</strong> Tạo ngọn thương băng từ trên cao lao thẳng xuống mục tiêu (24 sát thương diện rộng, dựng gai băng &amp; hố khi bật phá địa hình, đóng băng mục tiêu sống sót; hồi 4 s).</span>
+              <span class="lang-zh"><strong>冰枪（<kbd>左键</kbd>）：</strong>在高空凝聚冰晶长枪坠落轰击目标（24 范围伤害，开启地形破坏时生成冰刺与弹坑，并冻结幸存目标；冷却 4 秒）。</span>
+            </li>
+            <li>
+              <span class="lang-en"><strong>Slash (<kbd>Sneak + LMB</kbd>):</strong> Draws an ice blade &amp; sheath for a sweeping 100-block cut with frozen rift &amp; crimson ribbons (40 damage, shatters frozen targets, slices terrain &amp; cleanly restores frozen water; 20 s CD).</span>
+              <span class="lang-vi"><strong>Slash (<kbd>Ngồi + Chuột trái</kbd>):</strong> Rút kiếm băng tung nhát chém quét xa 100 block kèm vết nứt đóng băng và dải lụa đỏ (40 sát thương, làm vỡ vụn mục tiêu đang đóng băng, cắt địa hình &amp; hoàn trả nước sạch sẽ; hồi 20 s).</span>
+              <span class="lang-zh"><strong>斩击（<kbd>潜行 + 左键</kbd>）：</strong>拔出冰刃与剑鞘挥出 100 格横扫斩裂与冰霜裂隙（40 伤害，击碎已冻结目标，开启地形破坏时切割方块并无损复原水体；冷却 20 秒）。</span>
+            </li>
+            <li>
+              <span class="lang-en"><strong>Frost Aura (<kbd>Hold RMB</kbd>):</strong> Channels pulsing frost waves (16-block radius, 2 damage/pulse, knockback, freezes foes after 3 pulses; works midair; 6 s CD on release). All three moves work outside the domain too by default (<code>iceMovesWithoutDomain</code>).</span>
+              <span class="lang-vi"><strong>Frost Aura (<kbd>Giữ Chuột phải</kbd>):</strong> Tỏa sóng lạnh liên tục quanh người (bán kính 16 block, 2 sát thương/nhịp, đẩy lùi và đóng băng sau 3 nhịp; dùng được trên không; hồi 6 s khi thả). Cả 3 chiêu dùng được cả ngoài vòm theo mặc định (<code>iceMovesWithoutDomain</code>).</span>
+              <span class="lang-zh"><strong>冰霜光环（<kbd>按住右键</kbd>）：</strong>持续释放冰寒脉冲波（半径 16 格，每次 2 伤害并击退，3 次脉冲冻结目标，支持空中施放；松开冷却 6 秒）。三项招式默认可在领域外直接施放（<code>iceMovesWithoutDomain</code>）。</span>
+            </li>
+          </ul>
+
+          <div class="skill-specs">
+            <div>
+              <span class="spec-title"><span class="lang-en">Domain CD / Duration</span><span class="lang-vi">Hồi chiêu / Thời lượng</span><span class="lang-zh">冷却 / 持续时间</span></span>
+              <span class="spec-data">120 s / 60 s</span>
+            </div>
+            <div>
+              <span class="spec-title"><span class="lang-en">Radius / Time Speed</span><span class="lang-vi">Bán kính / Tốc độ TG</span><span class="lang-zh">半径 / 时间流速</span></span>
+              <span class="spec-data">160 b (32 &ndash; 256) / 0.0&ndash;1.0</span>
+            </div>
+            <div>
+              <span class="spec-title"><span class="lang-en">Lance / Slash / Aura</span><span class="lang-vi">Thương / Chém / Vòng</span><span class="lang-zh">冰枪 / 斩击 / 光环</span></span>
+              <span class="spec-data">24 / 40 / 2 DMG</span>
+            </div>
+            <div>
+              <span class="spec-title"><span class="lang-en">VFX Quality</span><span class="lang-vi">Chất lượng VFX</span><span class="lang-zh">特效画质</span></span>
+              <span class="spec-data">Full / Lite (<kbd>K</kbd>)</span>
+            </div>
+          </div>
+        </div>
+
         <!-- Shared Cutscenes Subsection -->
         <div id="cutscenes" class="callout tip" style="margin-top: 2rem;">
           <div class="callout-title">
-            <span class="lang-en">Cutscenes (Atomic, Fuga, Silent Gate, Purple &amp; Sword Rain)</span>
-            <span class="lang-vi">Cutscene (Atomic, Fuga, Silent Gate, Purple &amp; Sword Rain)</span>
-            <span class="lang-zh">过场动画（吾即原子、Fuga、静默之门、紫与剑雨）</span>
+            <span class="lang-en">Cutscenes (Atomic, Fuga, Silent Gate, Purple, Sword Rain &amp; Ice Domain)</span>
+            <span class="lang-vi">Cutscene (Atomic, Fuga, Silent Gate, Purple, Sword Rain &amp; Ice Domain)</span>
+            <span class="lang-zh">过场动画（吾即原子、Fuga、静默之门、紫、剑雨与冰之领域）</span>
           </div>
           <p class="lang-en">
-            Press <kbd>Esc</kbd> or <kbd>F5</kbd> anytime to skip a cutscene camera, or toggle <strong>Cutscenes</strong> on/off in the <kbd>K</kbd> menu (individual toggles also exist in <code>godwand-client.json</code>).
+            Press <kbd>Esc</kbd> or <kbd>F5</kbd> anytime to skip a cutscene camera, or toggle <strong>Cutscenes</strong> on/off in the <kbd>K</kbd> menu (individual toggles and <strong>Ice Move Cameras</strong> also exist in <code>godwand-client.json</code>).
           </p>
           <p class="lang-vi">
-            Bấm <kbd>Esc</kbd> hoặc <kbd>F5</kbd> bất cứ lúc nào để bỏ qua góc quay, hoặc bật/tắt công tắc <strong>Cutscenes</strong> trong menu <kbd>K</kbd> (chỉnh từng chiêu riêng trong <code>godwand-client.json</code>).
+            Bấm <kbd>Esc</kbd> hoặc <kbd>F5</kbd> bất cứ lúc nào để bỏ qua góc quay, hoặc bật/tắt công tắc <strong>Cutscenes</strong> trong menu <kbd>K</kbd> (chỉnh từng chiêu riêng và <strong>Ice Move Cameras</strong> trong <code>godwand-client.json</code>).
           </p>
           <p class="lang-zh">
-            随时按 <kbd>Esc</kbd> 或 <kbd>F5</kbd> 跳过过场镜头，也可在 <kbd>K</kbd> 菜单一键开关所有过场（或在 <code>godwand-client.json</code> 单独调整）。
+            随时按 <kbd>Esc</kbd> 或 <kbd>F5</kbd> 跳过过场镜头，也可在 <kbd>K</kbd> 菜单一键开关所有过场（或在 <code>godwand-client.json</code> 单独控制各个技能及<strong>冰之领域招式镜头</strong>）。
           </p>
         </div>
 
@@ -1516,9 +1563,9 @@
                 <td><code>AUTO</code></td>
                 <td><span class="lang-en">Auto (Thematic)</span><span class="lang-vi">Tự động theo chiêu</span><span class="lang-zh">自动（按技能主题）</span></td>
                 <td>
-                  <span class="lang-en">Earth Drill &amp; Stone Cannon: Aqua Heartia; I am Atomic: Shadow Blade; Silent Gate: Silent Witch Staff; Block Dominion: Command Staff; all others (Spatial Path, Singularity, Supernova, Fuga, Purple, Sword Rain): Eclipse</span>
-                  <span class="lang-vi">Earth Drill &amp; Stone Cannon: Aqua Heartia; I am Atomic: Shadow Blade; Silent Gate: Silent Witch Staff; Block Dominion: Command Staff; các chiêu còn lại (Spatial Path, Singularity, Supernova, Fuga, Purple, Sword Rain): Eclipse</span>
-                  <span class="lang-zh">大地钻击与石炮：水之心；吾即原子：暗影之刃；静默之门：沉默魔女之杖；方块支配：命令法杖；其余技能（空间之径、奇点、超新星、Fuga、紫、剑雨）：魔导科技法杖 (Eclipse)</span>
+                  <span class="lang-en">Earth Drill &amp; Stone Cannon: Aqua Heartia; I am Atomic: Shadow Blade; Silent Gate: Silent Witch Staff; Block Dominion: Command Staff; all others (Spatial Path, Singularity, Supernova, Fuga, Purple, Sword Rain, Ice Domain): Eclipse</span>
+                  <span class="lang-vi">Earth Drill &amp; Stone Cannon: Aqua Heartia; I am Atomic: Shadow Blade; Silent Gate: Silent Witch Staff; Block Dominion: Command Staff; các chiêu còn lại (Spatial Path, Singularity, Supernova, Fuga, Purple, Sword Rain, Ice Domain): Eclipse</span>
+                  <span class="lang-zh">大地钻击与石炮：水之心；吾即原子：暗影之刃；静默之门：沉默魔女之杖；方块支配：命令法杖；其余技能（空间之径、奇点、超新星、Fuga、紫、剑雨、冰之领域）：魔导科技法杖 (Eclipse)</span>
                 </td>
                 <td>5 DMG</td>
               </tr>
@@ -1553,15 +1600,15 @@
                 <td>5 DMG</td>
               </tr>
               <tr>
-                <td><code>ALASTOR_WAND</code> <span class="badge-new">New in 1.8.4</span></td>
+                <td><code>ALASTOR_WAND</code></td>
                 <td><span class="lang-en">Alastor Wand</span><span class="lang-vi">Alastor Wand</span><span class="lang-zh">阿拉斯托法杖 (Alastor Wand)</span></td>
                 <td><span class="lang-en">Manual via <kbd>K</kbd> menu</span><span class="lang-vi">Chọn thủ công trong menu <kbd>K</kbd></span><span class="lang-zh">在 <kbd>K</kbd> 菜单手动选择</span></td>
                 <td>5 DMG</td>
               </tr>
               <tr>
-                <td><code>FIST</code> <span class="badge-new">New in 1.8.1</span></td>
+                <td><code>FIST</code></td>
                 <td><span class="lang-en">Fist (Bare Hand)</span><span class="lang-vi">Tay Không (Fist)</span><span class="lang-zh">空手（Fist）</span></td>
-                <td><span class="lang-en">Manual via <kbd>K</kbd> - bare-hand casting across all 11 skills (wand stays visible in hotbar/inventory)</span><span class="lang-vi">Chọn trong menu <kbd>K</kbd> - dùng tay không cho cả 11 chiêu (trượng vẫn hiện trong túi đồ/hotbar)</span><span class="lang-zh">在 <kbd>K</kbd> 菜单手动选择 - 全 11 技能空手施法（快捷栏与背包中仍正常显示）</span></td>
+                <td><span class="lang-en">Manual via <kbd>K</kbd> - bare-hand casting across all 12 skills (wand stays visible in hotbar/inventory)</span><span class="lang-vi">Chọn trong menu <kbd>K</kbd> - dùng tay không cho cả 12 chiêu (trượng vẫn hiện trong túi đồ/hotbar)</span><span class="lang-zh">在 <kbd>K</kbd> 菜单手动选择 - 全 12 技能空手施法（快捷栏与背包中仍正常显示）</span></td>
                 <td>5 DMG</td>
               </tr>
             </tbody>
@@ -1659,9 +1706,9 @@
         <!-- Server Tables -->
         <div id="server-tables" style="margin-top: 2rem;">
           <h3 class="subsection-title">
-            <span class="lang-en">All Server Settings (<code>config/godwand-server.json</code> - 91 Keys)</span>
-            <span class="lang-vi">Toàn Bộ Cài Đặt Server (<code>config/godwand-server.json</code> - 91 Keys)</span>
-            <span class="lang-zh">全部服务端设置（<code>config/godwand-server.json</code> - 91 项）</span>
+            <span class="lang-en">All Server Settings (<code>config/godwand-server.json</code> - 109 Keys)</span>
+            <span class="lang-vi">Toàn Bộ Cài Đặt Server (<code>config/godwand-server.json</code> - 109 Keys)</span>
+            <span class="lang-zh">全部服务端设置（<code>config/godwand-server.json</code> - 109 项）</span>
           </h3>
           <p class="section-lead lang-en" style="margin-bottom: 0.75rem;">Tip: use <strong>Open Config Builder</strong> at the top to edit visually without writing JSON by hand.</p>
           <p class="section-lead lang-vi" style="margin-bottom: 0.75rem;">Mẹo: bấm <strong>Mở Trình Tạo Config</strong> ở đầu trang để chỉnh bằng nút bấm cho nhanh, khỏi sửa tay.</p>
@@ -1669,21 +1716,24 @@
 
           <details class="wiki-fold">
             <summary>
-              <span class="lang-en">Show all 91 server settings (click any key to copy)</span>
-              <span class="lang-vi">Xem bảng đầy đủ 91 cài đặt server (bấm tên key để copy)</span>
-              <span class="lang-zh">展开全部 91 项服务端配置表（点击键名即可复制）</span>
+              <span class="lang-en">Show all 109 server settings (click any key to copy)</span>
+              <span class="lang-vi">Xem bảng đầy đủ 109 cài đặt server (bấm tên key để copy)</span>
+              <span class="lang-zh">展开全部 109 项服务端配置表（点击键名即可复制）</span>
             </summary>
             <div class="wiki-fold-body">
 
           <div class="config-filter-bar" role="group" aria-label="Filter server settings">
             <button class="filter-pill active" data-config-filter="all">
-              <span class="lang-en">All (91)</span><span class="lang-vi">Tất cả (91)</span><span class="lang-zh">全部 (91)</span>
+              <span class="lang-en">All (109)</span><span class="lang-vi">Tất cả (109)</span><span class="lang-zh">全部 (109)</span>
             </button>
             <button class="filter-pill" data-config-filter="new">
-              <span class="lang-en">New in 1.8.x (13)</span><span class="lang-vi">Mới ở 1.8.x (13)</span><span class="lang-zh">1.8.x 新增 (13)</span>
+              <span class="lang-en">New in 1.9.0 (18)</span><span class="lang-vi">Mới ở 1.9.0 (18)</span><span class="lang-zh">1.9.0 新增 (18)</span>
             </button>
             <button class="filter-pill" data-config-filter="general-safety">
               <span class="lang-en">General &amp; Safety</span><span class="lang-vi">Chung &amp; An toàn</span><span class="lang-zh">全局与安全</span>
+            </button>
+            <button class="filter-pill" data-config-filter="ice">
+              <span class="lang-en">12. Ice Domain</span><span class="lang-vi">12. Ice Domain</span><span class="lang-zh">12. 冰之领域</span>
             </button>
             <button class="filter-pill" data-config-filter="sword">
               <span class="lang-en">11. Sword Rain</span><span class="lang-vi">11. Sword Rain</span><span class="lang-zh">11. 剑雨</span>
@@ -1722,12 +1772,12 @@
               <tbody>
                 <tr>
                   <td><code>cooldownDefaultsVersion</code></td>
-                  <td><code>3</code></td>
+                  <td><code>4</code></td>
                   <td><code>int</code></td>
                   <td>
-                    <span class="lang-en">Internal version number so older config files automatically upgrade stock defaults without overwriting your custom values. Leave as <code>3</code>.</span>
-                    <span class="lang-vi">Số phiên bản nội bộ giúp file cũ tự cập nhật giá trị mặc định mà không ghi đè chỉnh sửa của bạn. Giữ nguyên là <code>3</code>.</span>
-                    <span class="lang-zh">内部版本标记，用于在更新模组时自动升级默认值而不覆盖你的自定义值，保持 <code>3</code> 即可。</span>
+                    <span class="lang-en">Internal version number so older config files automatically upgrade stock defaults without overwriting your custom values. Leave as <code>4</code>.</span>
+                    <span class="lang-vi">Số phiên bản nội bộ giúp file cũ tự cập nhật giá trị mặc định mà không ghi đè chỉnh sửa của bạn. Giữ nguyên là <code>4</code>.</span>
+                    <span class="lang-zh">内部版本标记，用于在更新模组时自动升级默认值而不覆盖你的自定义值，保持 <code>4</code> 即可。</span>
                   </td>
                 </tr>
                 <tr>
@@ -1765,9 +1815,9 @@
                   <td><code>[]</code></td>
                   <td><code>String[]</code> (skill IDs or names)</td>
                   <td>
-                    <span class="lang-en">Skills turned off server-wide (e.g. <code>["fuga", "atomic"]</code> or <code>["I am Atomic", "Sword Rain"]</code>). Accepts canonical IDs (<code>spatial_path</code>, <code>singularity</code>, <code>earth_drill</code>, <code>supernova</code>, <code>stone_cannon</code>, <code>atomic</code>, <code>fuga</code>, <code>silent_gate</code>, <code>purple</code>, <code>block_dominion</code>, <code>sword_rain</code>) or display names, and warns in the server log if a name is misspelled. Hidden from the wheel; wands auto-switch to an allowed skill (admin-locked wands keep their lock). Listing all 11 skills is ignored so the wand stays usable.</span>
-                    <span class="lang-vi">Danh sách skill bị tắt trên toàn server (ví dụ <code>["fuga", "atomic"]</code> hoặc <code>["I am Atomic", "Sword Rain"]</code>). Chấp nhận ID chuẩn (<code>spatial_path</code>, <code>singularity</code>, <code>earth_drill</code>, <code>supernova</code>, <code>stone_cannon</code>, <code>atomic</code>, <code>fuga</code>, <code>silent_gate</code>, <code>purple</code>, <code>block_dominion</code>, <code>sword_rain</code>) lẫn tên thường, và báo cảnh báo trong log server nếu gõ sai. Skill bị tắt sẽ ẩn khỏi vòng chọn; gậy tự chuyển sang skill còn dùng được (gậy admin lock giữ nguyên). Ghi đủ cả 11 tên sẽ bị bỏ qua để gậy không vô dụng.</span>
-                    <span class="lang-zh">全服禁用的技能列表（如 <code>["fuga", "atomic"]</code> 或 <code>["I am Atomic", "Sword Rain"]</code>），支持标准 ID（<code>spatial_path</code>、<code>singularity</code>、<code>earth_drill</code>、<code>supernova</code>、<code>stone_cannon</code>、<code>atomic</code>、<code>fuga</code>、<code>silent_gate</code>、<code>purple</code>、<code>block_dominion</code>、<code>sword_rain</code>）及常规显示名称，拼写错误会在服务端日志提醒。被禁用技能将从轮盘隐藏且无法施放；正选中该技能的法杖会自动切换至可用技能（管理员锁定的法杖保持不变）；列入全部 11 项时会被忽略以免法杖失效。</span>
+                    <span class="lang-en">Skills turned off server-wide (e.g. <code>["fuga", "atomic"]</code> or <code>["I am Atomic", "Sword Rain", "Ice Domain"]</code>). Accepts canonical IDs (<code>spatial_path</code>, <code>singularity</code>, <code>earth_drill</code>, <code>supernova</code>, <code>stone_cannon</code>, <code>atomic</code>, <code>fuga</code>, <code>silent_gate</code>, <code>purple</code>, <code>block_dominion</code>, <code>sword_rain</code>, <code>ice_domain</code>) or display names, and warns in the server log if a name is misspelled. Hidden from the wheel; wands auto-switch to an allowed skill (admin-locked wands keep their lock). Listing all 12 skills is ignored so the wand stays usable.</span>
+                    <span class="lang-vi">Danh sách skill bị tắt trên toàn server (ví dụ <code>["fuga", "atomic"]</code> hoặc <code>["I am Atomic", "Sword Rain", "Ice Domain"]</code>). Chấp nhận ID chuẩn (<code>spatial_path</code>, <code>singularity</code>, <code>earth_drill</code>, <code>supernova</code>, <code>stone_cannon</code>, <code>atomic</code>, <code>fuga</code>, <code>silent_gate</code>, <code>purple</code>, <code>block_dominion</code>, <code>sword_rain</code>, <code>ice_domain</code>) lẫn tên thường, và báo cảnh báo trong log server nếu gõ sai. Skill bị tắt sẽ ẩn khỏi vòng chọn; gậy tự chuyển sang skill còn dùng được (gậy admin lock giữ nguyên). Ghi đủ cả 12 tên sẽ bị bỏ qua để gậy không vô dụng.</span>
+                    <span class="lang-zh">全服禁用的技能列表（如 <code>["fuga", "atomic"]</code> 或 <code>["I am Atomic", "Sword Rain", "Ice Domain"]</code>），支持标准 ID（<code>spatial_path</code>、<code>singularity</code>、<code>earth_drill</code>、<code>supernova</code>、<code>stone_cannon</code>、<code>atomic</code>、<code>fuga</code>、<code>silent_gate</code>、<code>purple</code>、<code>block_dominion</code>、<code>sword_rain</code>、<code>ice_domain</code>）及常规显示名称，拼写错误会在服务端日志提醒。被禁用技能将从轮盘隐藏且无法施放；正选中该技能的法杖会自动切换至可用技能（管理员锁定的法杖保持不变）；列入全部 12 项时会被忽略以免法杖失效。</span>
                   </td>
                 </tr>
               </tbody>
@@ -2756,7 +2806,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>blockDominionWingMaxTicks</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>blockDominionWingMaxTicks</code></td>
                   <td><code>0</code></td>
                   <td><code>0 &ndash; 72000</code> ticks</td>
                   <td>
@@ -2766,7 +2816,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>blockDominionLandingCooldown</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>blockDominionLandingCooldown</code></td>
                   <td><code>true</code></td>
                   <td><code>true</code> / <code>false</code></td>
                   <td>
@@ -2776,7 +2826,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>blockDominionAllowUnbreakable</code> <span class="badge-new">New in 1.8.1</span></td>
+                  <td><code>blockDominionAllowUnbreakable</code></td>
                   <td><code>false</code></td>
                   <td><code>true</code> / <code>false</code></td>
                   <td>
@@ -2809,7 +2859,7 @@
               </thead>
               <tbody>
                 <tr>
-                  <td><code>swordCooldownTicks</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>swordCooldownTicks</code></td>
                   <td><code>1200</code> (60.0 s)</td>
                   <td><code>0 &ndash; 72000</code> ticks</td>
                   <td>
@@ -2819,7 +2869,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>swordDamage</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>swordDamage</code></td>
                   <td><code>40.0</code></td>
                   <td><code>0.0 &ndash; 1,000,000.0</code></td>
                   <td>
@@ -2829,7 +2879,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>swordFinisherDamage</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>swordFinisherDamage</code></td>
                   <td><code>9999.0</code></td>
                   <td><code>0.0 &ndash; 1,000,000.0</code></td>
                   <td>
@@ -2839,7 +2889,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>swordFinisherRadius</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>swordFinisherRadius</code></td>
                   <td><code>24</code></td>
                   <td><code>0 &ndash; 48</code> blocks</td>
                   <td>
@@ -2849,7 +2899,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>swordTargetMode</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>swordTargetMode</code></td>
                   <td><code>"hostile"</code></td>
                   <td><code>"hostile"</code>, <code>"all"</code></td>
                   <td>
@@ -2859,7 +2909,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>swordTargetRadius</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>swordTargetRadius</code></td>
                   <td><code>224</code></td>
                   <td><code>8 &ndash; 256</code> blocks</td>
                   <td>
@@ -2869,7 +2919,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>swordWaitTicks</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>swordWaitTicks</code></td>
                   <td><code>139</code> (~7.0 s)</td>
                   <td><code>40 &ndash; 1200</code> ticks</td>
                   <td>
@@ -2879,7 +2929,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>swordSkySwords</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>swordSkySwords</code></td>
                   <td><code>1200</code></td>
                   <td><code>500 &ndash; 1300</code></td>
                   <td>
@@ -2889,7 +2939,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>swordTerrainDamage</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>swordTerrainDamage</code></td>
                   <td><code>true</code></td>
                   <td><code>true</code> / <code>false</code></td>
                   <td>
@@ -2899,13 +2949,216 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><code>swordFissureLength</code> <span class="badge-new">New in 1.8.0</span></td>
+                  <td><code>swordFissureLength</code></td>
                   <td><code>160</code></td>
                   <td><code>8 &ndash; 160</code> blocks</td>
                   <td>
                     <span class="lang-en">Length of the blazing ground fissure carved by the <strong>開天</strong> finisher.</span>
                     <span class="lang-vi">Chiều dài vết nứt địa hình rực lửa do nhát kiếm <strong>開天</strong> chém ra.</span>
                     <span class="lang-zh">终结技<strong>「开天」</strong>在地面劈出的炽热裂谷长度。</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Group 14: 12. Ice Domain (18 Keys) -->
+        <div id="cfg-ice" class="config-group" data-config-group="ice">
+          <h4 class="config-group-title">
+            <span class="lang-en">12. Ice Domain (18 Keys)</span>
+            <span class="lang-vi">12. Ice Domain (18 Keys)</span>
+            <span class="lang-zh">12. 冰之领域 (18 项)</span>
+          </h4>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Key</th>
+                  <th><span class="lang-en">Default</span><span class="lang-vi">Mặc định</span><span class="lang-zh">默认值</span></th>
+                  <th><span class="lang-en">Allowed Range / Values</span><span class="lang-vi">Phạm vi / Giá trị</span><span class="lang-zh">允许范围 / 取值</span></th>
+                  <th><span class="lang-en">What It Does</span><span class="lang-vi">Tác dụng</span><span class="lang-zh">说明</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>iceCooldownTicks</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>2400</code> (120.0 s)</td>
+                  <td><code>0 &ndash; 72000</code> ticks</td>
+                  <td>
+                    <span class="lang-en">Cooldown after Ice Domain ends.</span>
+                    <span class="lang-vi">Hồi chiêu sau khi Ice Domain kết thúc.</span>
+                    <span class="lang-zh">冰之领域结束后的冷却时间。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>iceDomainRadiusBlocks</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>160</code></td>
+                  <td><code>32 &ndash; 256</code> blocks</td>
+                  <td>
+                    <span class="lang-en">Radius of the crystalline Ice Domain and Time Dome.</span>
+                    <span class="lang-vi">Bán kính vòm băng và trường thời gian Ice Domain.</span>
+                    <span class="lang-zh">冰之领域晶体穹顶与时间结界的半径。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>iceDomainTicks</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>1200</code> (60.0 s)</td>
+                  <td><code>100 &ndash; 7200</code> ticks</td>
+                  <td>
+                    <span class="lang-en">Maximum active duration of the domain.</span>
+                    <span class="lang-vi">Thời gian tồn tại tối đa của lãnh địa băng.</span>
+                    <span class="lang-zh">冰之领域的最长持续时间。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>iceFreezeTicks</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>300</code> (15.0 s)</td>
+                  <td><code>40 &ndash; 2400</code> ticks</td>
+                  <td>
+                    <span class="lang-en">How long targets stay frozen when hit by Ice Domain moves.</span>
+                    <span class="lang-vi">Thời gian mục tiêu bị đóng băng khi trúng chiêu của Ice Domain.</span>
+                    <span class="lang-zh">命中冰之领域招式后目标被冻结的时长。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>iceNearFreezeBlocks</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>4</code></td>
+                  <td><code>0 &ndash; 16</code> blocks</td>
+                  <td>
+                    <span class="lang-en">Close-range frost radius around the caster inside the domain (<code>0</code> disables).</span>
+                    <span class="lang-vi">Bán kính đóng băng tầm gần quanh người thi triển trong lãnh địa (<code>0</code> để tắt).</span>
+                    <span class="lang-zh">领域内施法者身旁的近身冻结半径（<code>0</code> 关闭）。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>iceTimeScale</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>0.0</code></td>
+                  <td><code>0.0 &ndash; 1.0</code></td>
+                  <td>
+                    <span class="lang-en">Time speed inside the Time Dome: <code>0.0</code> = full Time Stop, <code>1.0</code> = normal speed (tunable live in <kbd>K</kbd>).</span>
+                    <span class="lang-vi">Tốc độ thời gian bên trong vòm: <code>0.0</code> = ngưng đọng hoàn toàn, <code>1.0</code> = bình thường (chỉnh live trong <kbd>K</kbd>).</span>
+                    <span class="lang-zh">时间结界内的时间流速：<code>0.0</code> = 完全时停，<code>1.0</code> = 正常流速（可在 <kbd>K</kbd> 实时调节）。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>iceThawTicks</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>60</code> (3.0 s)</td>
+                  <td><code>10 &ndash; 600</code> ticks</td>
+                  <td>
+                    <span class="lang-en">Duration for temporary frost to thaw smoothly when the domain ends.</span>
+                    <span class="lang-vi">Thời gian tan băng hoàn trả địa hình và giải phóng mục tiêu khi hết lãnh địa.</span>
+                    <span class="lang-zh">领域结束时临时冰霜融化复原与残余冻结消退的时长。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>iceWeakTicks</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>200</code> (10.0 s)</td>
+                  <td><code>0 &ndash; 2400</code> ticks</td>
+                  <td>
+                    <span class="lang-en">Weakness duration applied after a frozen target thaws (<code>0</code> disables).</span>
+                    <span class="lang-vi">Thời lượng hiệu ứng Yếu ớt (Weakness) sau khi mục tiêu tan băng (<code>0</code> để tắt).</span>
+                    <span class="lang-zh">目标解冻后附加虚弱效果的持续时间（<code>0</code> 关闭）。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>iceTerrainDamage</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>true</code></td>
+                  <td><code>true</code> / <code>false</code></td>
+                  <td>
+                    <span class="lang-en">Allows Frost Lance craters, Slash cuts, and permanent ice clusters (requires <code>terrainDamage: true</code>).</span>
+                    <span class="lang-vi">Cho phép hố Frost Lance, vết cắt Slash và cụm băng vĩnh viễn (cần <code>terrainDamage: true</code>).</span>
+                    <span class="lang-zh">允许冰枪弹坑、斩击裂痕与永久冰簇（需开启 <code>terrainDamage: true</code>）。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>icePermanentClusters</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>5</code></td>
+                  <td><code>0 &ndash; 12</code></td>
+                  <td>
+                    <span class="lang-en">Number of permanent crystal clusters left behind after the domain ends (when terrain damage is on).</span>
+                    <span class="lang-vi">Số cụm tinh thể băng vĩnh viễn giữ lại sau khi kết thúc lãnh địa (khi bật phá địa hình).</span>
+                    <span class="lang-zh">领域结束后保留的永久冰晶簇数量（需开启地形破坏）。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>iceMovesWithoutDomain</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>true</code></td>
+                  <td><code>true</code> / <code>false</code></td>
+                  <td>
+                    <span class="lang-en">Allows Frost Lance, Slash, and Frost Aura to be cast outside an active Ice Domain.</span>
+                    <span class="lang-vi">Cho phép dùng Frost Lance, Slash và Frost Aura ngay cả khi chưa mở Ice Domain.</span>
+                    <span class="lang-zh">允许在未展开冰之领域时直接施放冰枪、斩击与冰霜光环。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>iceDiveCooldownTicks</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>80</code> (4.0 s)</td>
+                  <td><code>0 &ndash; 1200</code> ticks</td>
+                  <td>
+                    <span class="lang-en">Cooldown for Frost Lance (<kbd>Left-click</kbd>).</span>
+                    <span class="lang-vi">Hồi chiêu cho Frost Lance (<kbd>Chuột trái</kbd>).</span>
+                    <span class="lang-zh">冰枪（<kbd>左键</kbd>）冷却时间。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>iceDiveDamage</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>24.0</code></td>
+                  <td><code>0.0 &ndash; 1,000,000.0</code></td>
+                  <td>
+                    <span class="lang-en">AoE impact damage of Frost Lance.</span>
+                    <span class="lang-vi">Sát thương diện rộng khi Frost Lance giáng xuống.</span>
+                    <span class="lang-zh">冰枪坠落的范围冲击伤害。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>iceAuraRadius</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>16</code></td>
+                  <td><code>4 &ndash; 48</code> blocks</td>
+                  <td>
+                    <span class="lang-en">Reach radius of Frost Aura waves (<kbd>Hold Right-click</kbd>).</span>
+                    <span class="lang-vi">Bán kính quét của sóng Frost Aura (<kbd>Giữ Chuột phải</kbd>).</span>
+                    <span class="lang-zh">冰霜光环（<kbd>按住右键</kbd>）的波动半径。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>iceAuraDamage</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>2.0</code></td>
+                  <td><code>0.0 &ndash; 1,000,000.0</code></td>
+                  <td>
+                    <span class="lang-en">Damage per Frost Aura pulse (5 pulses/sec).</span>
+                    <span class="lang-vi">Sát thương mỗi nhịp sóng Frost Aura (5 nhịp/giây).</span>
+                    <span class="lang-zh">冰霜光环每次脉冲伤害（每秒 5 次）。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>iceAuraCooldownTicks</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>120</code> (6.0 s)</td>
+                  <td><code>0 &ndash; 1200</code> ticks</td>
+                  <td>
+                    <span class="lang-en">Cooldown after releasing Frost Aura.</span>
+                    <span class="lang-vi">Hồi chiêu sau khi thả Frost Aura.</span>
+                    <span class="lang-zh">松开冰霜光环后的冷却时间。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>iceSlashCooldownTicks</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>400</code> (20.0 s)</td>
+                  <td><code>0 &ndash; 2400</code> ticks</td>
+                  <td>
+                    <span class="lang-en">Cooldown for Slash (<kbd>Sneak + Left-click</kbd>).</span>
+                    <span class="lang-vi">Hồi chiêu cho Slash (<kbd>Ngồi + Chuột trái</kbd>).</span>
+                    <span class="lang-zh">斩击（<kbd>潜行 + 左键</kbd>）冷却时间。</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>iceSlashDamage</code> <span class="badge-new">New in 1.9.0</span></td>
+                  <td><code>40.0</code></td>
+                  <td><code>0.0 &ndash; 1,000,000.0</code></td>
+                  <td>
+                    <span class="lang-en">Damage dealt by the sweeping Slash cut (shatters frozen enemies).</span>
+                    <span class="lang-vi">Sát thương nhát chém quét Slash (gây vỡ băng với mục tiêu đang đóng băng).</span>
+                    <span class="lang-zh">横扫斩击伤害（对冻结敌人触发碎冰）。</span>
                   </td>
                 </tr>
               </tbody>
@@ -2920,25 +3173,25 @@
         <!-- Client Config -->
         <div id="client-config" style="margin-top: 2.5rem;">
           <h3 class="subsection-title">
-            <span class="lang-en">Client Settings (<code>config/godwand-client.json</code> - 23 Keys)</span>
-            <span class="lang-vi">Cài Đặt Cá Nhân (<code>config/godwand-client.json</code> - 23 Keys)</span>
-            <span class="lang-zh">客户端配置（<code>config/godwand-client.json</code> - 共 23 项）</span>
+            <span class="lang-en">Client Settings (<code>config/godwand-client.json</code> - 26 Keys)</span>
+            <span class="lang-vi">Cài Đặt Cá Nhân (<code>config/godwand-client.json</code> - 26 Keys)</span>
+            <span class="lang-zh">客户端配置（<code>config/godwand-client.json</code> - 共 26 项）</span>
           </h3>
           <p class="section-lead lang-en" style="margin-bottom: 0.75rem;">
-            Most options are inside the <kbd>K</kbd> menu in-game (wand look, Cutscenes, volume, HUD, flashes). Individual cutscene toggles can also be edited in the JSON file.
+            Most options are inside the <kbd>K</kbd> menu in-game (wand look, VFX Quality Full/Lite, Cutscenes, Ice Move Cameras, volume, HUD, flashes). Individual cutscene toggles can also be edited in the JSON file.
           </p>
           <p class="section-lead lang-vi" style="margin-bottom: 0.75rem;">
-            Hầu hết chỉnh được ngay trong game qua phím <kbd>K</kbd> (trượng, Cutscenes, âm lượng, HUD, chớp sáng). Muốn tắt lẻ từng cutscene thì sửa trong file JSON.
+            Hầu hết chỉnh được ngay trong game qua phím <kbd>K</kbd> (trượng, VFX Quality Full/Lite, Cutscenes, Ice Move Cameras, âm lượng, HUD, chớp sáng). Muốn tắt lẻ từng cutscene thì sửa trong file JSON.
           </p>
           <p class="section-lead lang-zh" style="margin-bottom: 0.75rem;">
-            大多数选项可在游戏内按 <kbd>K</kbd> 直接调整（外观、过场、音量、HUD、闪光）；如需单独关闭某段过场可在 JSON 中修改。
+            大多数选项可在游戏内按 <kbd>K</kbd> 直接调整（外观、特效画质 Full/Lite、过场、冰之领域招式镜头、音量、HUD、闪光）；如需单独关闭某段过场可在 JSON 中修改。
           </p>
 
           <details class="wiki-fold">
             <summary>
-              <span class="lang-en">Show all 23 client settings</span>
-              <span class="lang-vi">Xem bảng đầy đủ 23 cài đặt cá nhân</span>
-              <span class="lang-zh">展开全部 23 项客户端配置表</span>
+              <span class="lang-en">Show all 26 client settings</span>
+              <span class="lang-vi">Xem bảng đầy đủ 26 cài đặt cá nhân</span>
+              <span class="lang-zh">展开全部 26 项客户端配置表</span>
             </summary>
             <div class="wiki-fold-body">
 
@@ -2962,6 +3215,16 @@
                       <span class="lang-en"><strong>Wand Model</strong> - chooses your wand appearance, or <code>AUTO</code> to swap with the selected skill.</span>
                       <span class="lang-vi"><strong>Wand Model</strong> - chọn ngoại hình trượng, hoặc để <code>AUTO</code> tự đổi theo kỹ năng.</span>
                       <span class="lang-zh"><strong>法杖外观</strong> - 选择法杖模型，或设为 <code>AUTO</code> 随技能自动切换。</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><code>liteVfx</code> <span class="badge-new">New in 1.9.0</span></td>
+                    <td><code>false</code></td>
+                    <td><code>true</code> / <code>false</code></td>
+                    <td>
+                      <span class="lang-en"><strong>VFX Quality</strong> (<code>false</code> = Full, <code>true</code> = Lite) - simplifies Ice Domain floor/snowflake shaders, bloom/overdraw, and frozen particle density for smoother FPS on lower-end PCs or heavy shaderpacks.</span>
+                      <span class="lang-vi"><strong>VFX Quality</strong> (<code>false</code> = Full, <code>true</code> = Lite) - đơn giản hóa shader nền/bông tuyết, giảm bloom và mật độ hạt đóng băng để tăng FPS trên máy yếu hoặc khi bật shader nặng.</span>
+                      <span class="lang-zh"><strong>特效画质</strong>（<code>false</code> = Full，<code>true</code> = Lite）- 简化冰之领域地面与雪花着色器、减少过绘制并降低冻结粒子密度以提升帧率。</span>
                     </td>
                   </tr>
                   <tr>
@@ -3019,9 +3282,9 @@
                     <td><code>true</code></td>
                     <td><code>true</code> / <code>false</code></td>
                     <td>
-                      <span class="lang-en">Plays the cinematic camera for I am Atomic. Toggled together with the other four by the <strong>Cutscenes</strong> switch in <kbd>K</kbd>.</span>
-                      <span class="lang-vi">Bật góc quay điện ảnh cho I am Atomic. Bật/tắt chung với 4 chiêu kia bằng nút <strong>Cutscenes</strong> trong menu <kbd>K</kbd>.</span>
-                      <span class="lang-zh">开启吾即原子的过场镜头；可随其余四项由 <kbd>K</kbd> 菜单中的<strong>过场动画</strong>总开关一同切换。</span>
+                      <span class="lang-en">Plays the cinematic camera for I am Atomic. Toggled together with the other five by the <strong>Cutscenes</strong> switch in <kbd>K</kbd>.</span>
+                      <span class="lang-vi">Bật góc quay điện ảnh cho I am Atomic. Bật/tắt chung với 5 chiêu kia bằng nút <strong>Cutscenes</strong> trong menu <kbd>K</kbd>.</span>
+                      <span class="lang-zh">开启吾即原子的过场镜头；可随其余五项由 <kbd>K</kbd> 菜单中的<strong>过场动画</strong>总开关一同切换。</span>
                     </td>
                   </tr>
                   <tr>
@@ -3045,7 +3308,7 @@
                     </td>
                   </tr>
                   <tr>
-                    <td><code>swordCutscene</code> <span class="badge-new">New in 1.8.0</span></td>
+                    <td><code>swordCutscene</code></td>
                     <td><code>true</code></td>
                     <td><code>true</code> / <code>false</code></td>
                     <td>
@@ -3055,13 +3318,33 @@
                     </td>
                   </tr>
                   <tr>
+                    <td><code>iceCutscene</code> <span class="badge-new">New in 1.9.0</span></td>
+                    <td><code>true</code></td>
+                    <td><code>true</code> / <code>false</code></td>
+                    <td>
+                      <span class="lang-en">Plays the cinematic camera for Ice Domain. Controlled together by <strong>Cutscenes</strong> in <kbd>K</kbd>.</span>
+                      <span class="lang-vi">Bật góc quay điện ảnh cho Ice Domain. Bật/tắt chung bằng nút <strong>Cutscenes</strong> trong menu <kbd>K</kbd>.</span>
+                      <span class="lang-zh">开启冰之领域的过场镜头；由 <kbd>K</kbd> 菜单中的<strong>过场动画</strong>总开关一同控制。</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><code>iceMoveCameras</code> <span class="badge-new">New in 1.9.0</span></td>
+                    <td><code>true</code></td>
+                    <td><code>true</code> / <code>false</code></td>
+                    <td>
+                      <span class="lang-en"><strong>Ice Move Cameras</strong> - short framing shots for Frost Lance, Slash, and Frost Aura.</span>
+                      <span class="lang-vi"><strong>Ice Move Cameras</strong> - góc quay ngắn cho Frost Lance, Slash và Frost Aura.</span>
+                      <span class="lang-zh"><strong>冰之领域招式镜头</strong> - 开启冰枪、斩击与冰霜光环的短镜头特写。</span>
+                    </td>
+                  </tr>
+                  <tr>
                     <td><code>purpleCutscene</code></td>
                     <td><code>true</code></td>
                     <td><code>true</code> / <code>false</code></td>
                     <td>
-                      <span class="lang-en">Plays the cinematic camera for full Purple. Controlled together with Atomic, Fuga, Silent Gate and Sword Rain by <strong>Cutscenes</strong> in <kbd>K</kbd>.</span>
-                      <span class="lang-vi">Bật góc quay điện ảnh cho Purple đầy đủ. Bật/tắt chung cùng Atomic, Fuga, Silent Gate và Sword Rain bằng nút <strong>Cutscenes</strong> trong menu <kbd>K</kbd>.</span>
-                      <span class="lang-zh">开启完整紫的过场镜头；与吾即原子、Fuga、静默之门和剑雨一起受 <kbd>K</kbd> 菜单<strong>过场动画</strong>总开关控制。</span>
+                      <span class="lang-en">Plays the cinematic camera for full Purple. Controlled together with Atomic, Fuga, Silent Gate, Sword Rain, and Ice Domain by <strong>Cutscenes</strong> in <kbd>K</kbd>.</span>
+                      <span class="lang-vi">Bật góc quay điện ảnh cho Purple đầy đủ. Bật/tắt chung cùng Atomic, Fuga, Silent Gate, Sword Rain và Ice Domain bằng nút <strong>Cutscenes</strong> trong menu <kbd>K</kbd>.</span>
+                      <span class="lang-zh">开启完整紫的过场镜头；与吾即原子、Fuga、静默之门、剑雨及冰之领域一起受 <kbd>K</kbd> 菜单<strong>过场动画</strong>总开关控制。</span>
                     </td>
                   </tr>
                   <tr>
@@ -3115,12 +3398,12 @@
                     </td>
                   </tr>
                   <tr>
-                    <td><code>dominionCutsceneWings</code> <span class="badge-new">New in 1.8.4</span></td>
+                    <td><code>dominionCutsceneWings</code></td>
                     <td><code>false</code></td>
                     <td><code>true</code> / <code>false</code></td>
                     <td>
-                      <span class="lang-en"><strong>Cutscene Wings</strong> - keeps active Block Wings spread upright behind you during all skill cutscenes (Atomic, Fuga, Silent Gate, Sword Rain, Hollow Nuke).</span>
-                      <span class="lang-vi"><strong>Cutscene Wings</strong> - bật để giữ đôi cánh Block Wings dang sau lưng trong cutscene của mọi chiêu (Atomic, Fuga, Silent Gate, Sword Rain, Hollow Nuke).</span>
+                      <span class="lang-en"><strong>Cutscene Wings</strong> - keeps active Block Wings spread upright behind you during all skill cutscenes (Atomic, Fuga, Silent Gate, Sword Rain, Ice Domain, Hollow Nuke).</span>
+                      <span class="lang-vi"><strong>Cutscene Wings</strong> - bật để giữ đôi cánh Block Wings dang sau lưng trong cutscene của mọi chiêu (Atomic, Fuga, Silent Gate, Sword Rain, Ice Domain, Hollow Nuke).</span>
                       <span class="lang-zh"><strong>过场动画保留双翼</strong> - 开启后施放过场动画技能时保留已展开的方块之翼在身后。</span>
                     </td>
                   </tr>
@@ -3201,17 +3484,17 @@
             <span class="lang-vi">Preset &amp; File JSON Mẫu Đầy Đủ</span>
             <span class="lang-zh">常用预设与完整示例 JSON</span>
           </h2>
-          <p class="section-lead lang-en">Switch tabs below for ready-to-paste snippets or the complete grouped 1.8.1 defaults.</p>
-          <p class="section-lead lang-vi">Chọn tab bên dưới để xem nhanh các preset chép sẵn hoặc toàn bộ cấu hình mặc định 1.8.1 theo nhóm.</p>
-          <p class="section-lead lang-zh">切换下方标签查看即拷即用的预设，或完整的 1.8.1 分组默认配置。</p>
+          <p class="section-lead lang-en">Switch tabs below for ready-to-paste snippets or the complete grouped 1.9.0 defaults.</p>
+          <p class="section-lead lang-vi">Chọn tab bên dưới để xem nhanh các preset chép sẵn hoặc toàn bộ cấu hình mặc định 1.9.0 theo nhóm.</p>
+          <p class="section-lead lang-zh">切换下方标签查看即拷即用的预设，或完整的 1.9.0 分组默认配置。</p>
         </div>
 
         <div class="builder-callout">
           <div class="builder-callout-text">
             <h3>
-              <span class="lang-en">Full Visual Config Builder (All 91 Server + 23 Client Keys)</span>
-              <span class="lang-vi">Trình Tạo Config Trực Quan Đầy Đủ (91 Server + 23 Client Keys)</span>
-              <span class="lang-zh">完整可视化配置生成器（全部 91 项服务端 + 23 项客户端）</span>
+              <span class="lang-en">Full Visual Config Builder (All 109 Server + 26 Client Keys)</span>
+              <span class="lang-vi">Trình Tạo Config Trực Quan Đầy Đủ (109 Server + 26 Client Keys)</span>
+              <span class="lang-zh">完整可视化配置生成器（全部 109 项服务端 + 26 项客户端）</span>
             </h3>
             <p class="lang-en">Edit every cooldown, damage, radius and safety switch visually, then copy or download the complete ready-to-paste JSON file.</p>
             <p class="lang-vi">Chỉnh mọi hồi chiêu, sát thương, bán kính và công tắc an toàn rồi bấm Copy (hoặc tải file) trọn bộ JSON đầy đủ, Ctrl+A Ctrl+V dùng ngay.</p>
@@ -3238,17 +3521,17 @@
             <span class="lang-en">Comfort / Low-End PC</span><span class="lang-vi">Nhẹ máy &amp; giảm chói</span><span class="lang-zh">低配与护眼</span>
           </button>
           <button class="preset-tab-btn" role="tab" data-preset="full-server">
-            <span class="lang-en">Full Server JSON (91)</span><span class="lang-vi">Server JSON đầy đủ (91)</span><span class="lang-zh">服务端完整 JSON (91)</span>
+            <span class="lang-en">Full Server JSON (109)</span><span class="lang-vi">Server JSON đầy đủ (109)</span><span class="lang-zh">服务端完整 JSON (109)</span>
           </button>
           <button class="preset-tab-btn" role="tab" data-preset="full-client">
-            <span class="lang-en">Full Client JSON (21)</span><span class="lang-vi">Client JSON đầy đủ (21)</span><span class="lang-zh">客户端完整 JSON (21)</span>
+            <span class="lang-en">Full Client JSON (26)</span><span class="lang-vi">Client JSON đầy đủ (26)</span><span class="lang-zh">客户端完整 JSON (26)</span>
           </button>
         </div>
 
         <div class="preset-panel active" data-preset-panel="coop">
-          <p class="preset-desc lang-en">Protects builds, teammates and pets across all eleven skills with just three lines (Block Dominion enters Safe Mode automatically).</p>
-          <p class="preset-desc lang-vi">Bảo vệ công trình, đồng đội và thú cưng cho cả mười một kỹ năng chỉ với ba dòng (Block Dominion tự động vào Chế độ An toàn).</p>
-          <p class="preset-desc lang-zh">只需三行，即可在全部十一大技能下保护建筑、队友与宠物（方块支配自动进入安全模式）。</p>
+          <p class="preset-desc lang-en">Protects builds, teammates and pets across all twelve skills with just three lines (Block Dominion enters Safe Mode automatically).</p>
+          <p class="preset-desc lang-vi">Bảo vệ công trình, đồng đội và thú cưng cho cả mười hai kỹ năng chỉ với ba dòng (Block Dominion tự động vào Chế độ An toàn).</p>
+          <p class="preset-desc lang-zh">只需三行，即可在全部十二大技能下保护建筑、队友与宠物（方块支配自动进入安全模式）。</p>
           <div class="code-box">
             <div class="code-header">
               <span>config/godwand-server.json (Safe Co-op)</span>
@@ -3290,6 +3573,7 @@
   "fugaTerrainDamage": false,
   "gateTerrainDamage": false,
   "swordTerrainDamage": false,
+  "iceTerrainDamage": false,
   "blueTerrainDamage": false,
   "redTerrainDamage": false,
   "purpleTerrainDamage": false,
@@ -3299,9 +3583,9 @@
         </div>
 
         <div class="preset-panel" data-preset-panel="client-fps">
-          <p class="preset-desc lang-en">Disables impact flashes, sky blackout, cutscenes and screen shake while lowering bloom for smoother FPS.</p>
-          <p class="preset-desc lang-vi">Tắt khung chớp, tối bầu trời, cutscene và rung màn hình, đồng thời hạ bloom cho máy yếu mượt hơn.</p>
-          <p class="preset-desc lang-zh">关闭冲击帧、天空变暗、过场动画与镜头震动，并调低泛光以提升低配设备帧率。</p>
+          <p class="preset-desc lang-en">Switches VFX Quality to Lite and disables impact flashes, sky blackout, cutscenes and screen shake while lowering bloom for smoother FPS.</p>
+          <p class="preset-desc lang-vi">Chuyển VFX Quality sang Lite, tắt khung chớp, tối bầu trời, cutscene và rung màn hình, đồng thời hạ bloom cho máy yếu mượt hơn.</p>
+          <p class="preset-desc lang-zh">开启轻量特效模式 (Lite)，关闭冲击帧、天空变暗、过场动画与镜头震动，并调低泛光以提升低配设备帧率。</p>
           <div class="code-box">
             <div class="code-header">
               <span>config/godwand-client.json (Comfort / FPS)</span>
@@ -3312,12 +3596,15 @@
               </button>
             </div>
             <pre><code>{
+  "liteVfx": true,
   "impactFrames": false,
   "skyBlackout": false,
   "atomicCutscene": false,
   "fugaCutscene": false,
   "gateCutscene": false,
   "swordCutscene": false,
+  "iceCutscene": false,
+  "iceMoveCameras": false,
   "purpleCutscene": false,
   "soundVolume": 0.7,
   "cameraShake": 0.0,
@@ -3328,12 +3615,12 @@
         </div>
 
         <div class="preset-panel" data-preset-panel="full-server">
-          <p class="preset-desc lang-en">All 91 server keys in the grouped 1.8.1 layout with default values.</p>
-          <p class="preset-desc lang-vi">Đầy đủ 91 key máy chủ theo bố cục nhóm của 1.8.1 với giá trị mặc định.</p>
-          <p class="preset-desc lang-zh">按 1.8.1 分组排布的全部 91 项服务端默认配置。</p>
+          <p class="preset-desc lang-en">All 109 server keys in the grouped 1.9.0 layout with default values.</p>
+          <p class="preset-desc lang-vi">Đầy đủ 109 key máy chủ theo bố cục nhóm của 1.9.0 với giá trị mặc định.</p>
+          <p class="preset-desc lang-zh">按 1.9.0 分组排布的全部 109 项服务端默认配置。</p>
           <div class="code-box">
             <div class="code-header">
-              <span>config/godwand-server.json (Full 1.8.1 Grouped Layout - 91 Keys)</span>
+              <span>config/godwand-server.json (Full 1.9.0 Grouped Layout - 109 Keys)</span>
               <button class="copy-btn">
                 <span class="lang-en">Copy</span>
                 <span class="lang-vi">Sao chép</span>
@@ -3341,7 +3628,7 @@
               </button>
             </div>
             <pre><code>{
-  "cooldownDefaultsVersion": 3,
+  "cooldownDefaultsVersion": 4,
   "cooldownMultiplier": 1.0,
   "damageMultiplier": 1.0,
   "terrainDamage": true,
@@ -3407,6 +3694,25 @@
   "swordTerrainDamage": true,
   "swordFissureLength": 160,
 
+  "iceCooldownTicks": 2400,
+  "iceDomainRadiusBlocks": 160,
+  "iceDomainTicks": 1200,
+  "iceFreezeTicks": 300,
+  "iceNearFreezeBlocks": 4,
+  "iceTimeScale": 0.0,
+  "iceThawTicks": 60,
+  "iceWeakTicks": 200,
+  "iceTerrainDamage": true,
+  "icePermanentClusters": 5,
+  "iceMovesWithoutDomain": true,
+  "iceDiveCooldownTicks": 80,
+  "iceDiveDamage": 24.0,
+  "iceAuraRadius": 16,
+  "iceAuraDamage": 2.0,
+  "iceAuraCooldownTicks": 120,
+  "iceSlashCooldownTicks": 400,
+  "iceSlashDamage": 40.0,
+
   "blueCooldownTicks": 60,
   "redCooldownTicks": 80,
   "purpleCooldownTicks": 1200,
@@ -3449,12 +3755,12 @@
         </div>
 
         <div class="preset-panel" data-preset-panel="full-client">
-          <p class="preset-desc lang-en">All 23 client visual and audio keys with default values.</p>
-          <p class="preset-desc lang-vi">Đầy đủ 23 key đồ họa và âm thanh phía client với giá trị mặc định.</p>
-          <p class="preset-desc lang-zh">全部 23 项客户端画面与音效默认配置。</p>
+          <p class="preset-desc lang-en">All 26 client visual and audio keys with default values.</p>
+          <p class="preset-desc lang-vi">Đầy đủ 26 key đồ họa và âm thanh phía client với giá trị mặc định.</p>
+          <p class="preset-desc lang-zh">全部 26 项客户端画面与音效默认配置。</p>
           <div class="code-box">
             <div class="code-header">
-              <span>config/godwand-client.json (Full 23 Keys)</span>
+              <span>config/godwand-client.json (Full 26 Keys)</span>
               <button class="copy-btn">
                 <span class="lang-en">Copy</span>
                 <span class="lang-vi">Sao chép</span>
@@ -3463,6 +3769,7 @@
             </div>
             <pre><code>{
   "wandSkin": "AUTO",
+  "liteVfx": false,
   "postEffects": true,
   "impactFrames": true,
   "cameraFov": true,
@@ -3472,6 +3779,8 @@
   "fugaCutscene": true,
   "gateCutscene": true,
   "swordCutscene": true,
+  "iceCutscene": true,
+  "iceMoveCameras": true,
   "blueRedThirdPerson": false,
   "purpleCutscene": true,
   "soundVolume": 1.0,
@@ -3551,17 +3860,17 @@
             <span class="lang-vi">Tích Hợp AI &amp; Trợ Lý Ảo</span>
             <span class="lang-zh">AI 与大语言模型集成</span>
           </h2>
-          <p class="section-lead lang-en">Plain-text reference files and a 1-click button to share God Wand 1.8.3 documentation with AI assistants.</p>
-          <p class="section-lead lang-vi">Tập tin văn bản thuần và nút bấm 1 chạm để gửi toàn bộ tài liệu God Wand 1.8.3 cho trợ lý AI.</p>
-          <p class="section-lead lang-zh">纯文本知识库与一键复制按钮，方便将 God Wand 1.8.3 完整说明提供给 AI 助手。</p>
+          <p class="section-lead lang-en">Plain-text reference files and a 1-click button to share God Wand 1.9.0 documentation with AI assistants.</p>
+          <p class="section-lead lang-vi">Tập tin văn bản thuần và nút bấm 1 chạm để gửi toàn bộ tài liệu God Wand 1.9.0 cho trợ lý AI.</p>
+          <p class="section-lead lang-zh">纯文本知识库与一键复制按钮，方便将 God Wand 1.9.0 完整说明提供给 AI 助手。</p>
         </div>
 
         <div class="cards-grid">
           <div class="card">
             <div class="card-title">1-Click Copy AI Context</div>
-            <p class="lang-en">Click <strong>Copy for AI</strong> in the top bar or banner to copy the full 1.8.3 reference to your clipboard, ready to paste into ChatGPT, Claude, or Gemini.</p>
-            <p class="lang-vi">Bấm nút <strong>Hỏi AI</strong> ở thanh trên cùng hoặc banner để chép toàn bộ tài liệu 1.8.3 vào bộ nhớ tạm, sẵn sàng dán vào ChatGPT, Claude hoặc Gemini.</p>
-            <p class="lang-zh">点击顶部或横幅中的<strong>复制给 AI</strong> 按钮，即可复制完整 1.8.3 文档，直接粘贴给 ChatGPT、Claude 或 Gemini。</p>
+            <p class="lang-en">Click <strong>Copy for AI</strong> in the top bar or banner to copy the full 1.9.0 reference to your clipboard, ready to paste into ChatGPT, Claude, or Gemini.</p>
+            <p class="lang-vi">Bấm nút <strong>Hỏi AI</strong> ở thanh trên cùng hoặc banner để chép toàn bộ tài liệu 1.9.0 vào bộ nhớ tạm, sẵn sàng dán vào ChatGPT, Claude hoặc Gemini.</p>
+            <p class="lang-zh">点击顶部或横幅中的<strong>复制给 AI</strong> 按钮，即可复制完整 1.9.0 文档，直接粘贴给 ChatGPT、Claude 或 Gemini。</p>
           </div>
           <div class="card">
             <div class="card-title"><code>llms.txt</code></div>
@@ -3571,15 +3880,15 @@
           </div>
           <div class="card">
             <div class="card-title"><code>llms-full.txt</code></div>
-            <p class="lang-en">Complete plain-text guide with every 1.8.4 skill, advancement and config key (with defaults and ranges) at <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>.</p>
-            <p class="lang-vi">Tài liệu đầy đủ dạng văn bản thuần gồm mọi kỹ năng, thành tựu và toàn bộ key cấu hình 1.8.4 (kèm mặc định và giới hạn) tại <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>.</p>
-            <p class="lang-zh">完整纯文本知识库，涵盖 1.8.4 全部技能、成就及所有配置项的默认值与范围，位于 <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>。</p>
+            <p class="lang-en">Complete plain-text guide with every 1.9.0 skill, advancement and config key (with defaults and ranges) at <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>.</p>
+            <p class="lang-vi">Tài liệu đầy đủ dạng văn bản thuần gồm mọi kỹ năng, thành tựu và toàn bộ key cấu hình 1.9.0 (kèm mặc định và giới hạn) tại <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>.</p>
+            <p class="lang-zh">完整纯文本知识库，涵盖 1.9.0 全部技能、成就及所有配置项的默认值与范围，位于 <a href="llms-full.txt" target="_blank"><code>/llms-full.txt</code></a>。</p>
           </div>
         </div>
       </section>
 
       <footer class="doc-footer">
-        <div>God Wand 1.8.4 Documentation &bull; <a href="https://hyisnoob.featurebase.app" target="_blank" rel="noopener noreferrer">Suggest Your Ideas</a></div>
+        <div>God Wand 1.9.0 Documentation &bull; <a href="https://hyisnoob.featurebase.app" target="_blank" rel="noopener noreferrer">Suggest Your Ideas</a></div>
         <div>MIT License (Java Code) &bull; All Rights Reserved (Audio &amp; Visual Assets)</div>
       </footer>
       </div><!-- /.content-inner -->

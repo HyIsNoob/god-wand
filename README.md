@@ -1,23 +1,23 @@
-# God Wand 1.8.4
+# God Wand 1.9.0
 
-One wand with eleven skills: walk through mountains, pull enemies into a gravity orb, raise a drill, unleash Supernova, fire a stone projectile, hold **I am Atomic** until you choose to release, fire Fuga’s blazing arrow, open the **Silent Gate**, collide Blue and Red into **Purple**, command up to 48 orbiting blocks in **Block Dominion** to fly on sculpted block wings and drop in a Cataclysmic Meteor Dive, or darken the sky in **Sword Rain** to unleash 1,200 golden spirit swords and cleave the earth with **開天**.
+One wand with twelve skills: walk through mountains, pull enemies into a gravity orb, raise a drill, unleash Supernova, fire a stone projectile, hold **I am Atomic** until you choose to release, fire Fuga’s blazing arrow, open the **Silent Gate**, collide Blue and Red into **Purple**, command up to 48 orbiting blocks in **Block Dominion** to fly on sculpted block wings and drop in a Cataclysmic Meteor Dive, darken the sky in **Sword Rain** to unleash 1,200 golden spirit swords and cleave the earth with **開天**, or freeze the battlefield inside **Ice Domain**’s Time Dome and wield **Frost Lance**, **Slash**, and **Frost Aura**.
 
 [Wiki and guides](https://god-wand-wiki.vercel.app/) · [Suggest your ideas](https://hyisnoob.featurebase.app) · [CurseForge downloads](https://www.curseforge.com/minecraft/mc-mods/god-wand) · [Full mod description](DESCRIPTION.md) · [Changelog](CHANGELOG.md)
 
 | Minecraft | Loader | Java | Installable file |
 | --- | --- | --- | --- |
-| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.8.4.jar` |
-| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.8.4.jar` |
-| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.8.4.jar` |
-| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.8.4.jar` |
-| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.8.4.jar` |
-| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.8.4.jar` |
-| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.8.4.jar` |
-| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.8.4.jar` |
-| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.8.4.jar` |
-| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.8.4.jar` |
+| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.9.0.jar` |
+| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.9.0.jar` |
+| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.9.0.jar` |
+| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.9.0.jar` |
+| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.9.0.jar` |
+| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.9.0.jar` |
+| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.9.0.jar` |
+| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.9.0.jar` |
+| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.9.0.jar` |
+| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.9.0.jar` |
 
-Install one God Wand jar matching your exact Minecraft version and loader. The mod is required on the client and server. For multiplayer, update God Wand on both the server and every player’s client.
+Install one God Wand jar matching your exact Minecraft version and loader (Fabric on `1.21.11`, `26.1.2`, and `26.3` supports Fabric Loader `>=0.19.3`). The mod is required on the client and server. For multiplayer, update God Wand on both the server and every player’s client.
 
 ## Skills and controls
 
@@ -34,8 +34,9 @@ Hold **V** with the wand to open the multi-page Skill Wheel (scroll, `< / >`, or
 9. **Purple:** hold left-click for **Blue** (gravity orb), hold right-click for **Red** (repulsive blast), fire a fully charged Red into a ready Blue to trigger **Hollow Nuke**, or hold both buttons to launch a purple sphere straight ahead. Includes an optional on-screen controls hint.
 10. **Block Dominion:** **Shift + Left-click** to turn on and control up to 48 nearby blocks. Left-click a block to lift it, left-click air to pull up to 24 blocks from surrounding ground/walls/pillars, or left-click a mob to trap it in a mob-sized **Monolith Cage** (8 blocks) and skewer it with stone lances. **Double-tap Shift** (4+ blocks, mainhand or offhand) to raise a temporary **Sky Pillar** up to 48 blocks high (double-tap Shift again to stop or recall, **Space** to vault off, or **Double-tap Space** to launch straight into Block Wings). Right-click to fire a block or hold right-click for a rapid volley. **Double-tap Space** (6+ blocks) to form **Block Wings** with Hover/Glide (`Shift + Space`), Boost (`Ctrl` / `Space`), optional Active Wingbeats (`K` → Idle Hover Perch OFF), optional **Wings Auto-Defense** (`K` → toggle parries/projectile interception), high-speed flyby wing slashes, Orbital Volley (`Shift + RMB`), Hero Landing shockwave upheaval, and a 3-tier **Meteor Dive** (scattering wing blocks around the crater rim when terrain damage is enabled). Orbiting blocks also shield you and reflect projectiles back when Auto-Defense is on.
 11. **Sword Rain *(Page 2)*:** Right-click to rise into a darkened night sky and summon up to **1,200 golden spirit swords**, aim and right-click again to unleash a storm of blades, and finish with **開天 (Heaven-Cleaving Blade)** carving craters and a blazing fissure. Respects ceilings and the Nether roof; sneak or press **Esc** while waiting to cancel early.
+12. **Ice Domain *(Page 2)*:** Cast with **Sneak + Right-click** (or **Right-click** when outside-domain moves are disabled) to unfold a 160-block crystalline dome with its own cutscene, soundtrack, and **Time Dome** (`iceTimeScale` defaults to `0.0` Time Stop and can be tuned from `0.0` to `1.0` in **K** → **Server**): mobs, other players, projectiles, weather, and particles freeze or slow down while held targets shiver with an ice tint and temporary frost safely thaws when the domain ends (`Sneak + Right-click` ends it early). Includes three moves usable both inside and outside the domain by default (`iceMovesWithoutDomain`): **Left-click** for **Frost Lance**, **Sneak + Left-click** for **Slash** (100-block sweeping cut & frozen rift), and **Hold Right-click** for **Frost Aura** (pulsing frost waves). Toggle **VFX Quality (Full / Lite)**, **Ice Domain Cutscene**, and **Ice Move Cameras** in **K**.
 
-AUTO selects Aqua Heartia for skills 3/5, Shadow Blade for skill 6, Silent Witch Staff for skill 8, Command Staff *(Requested by PiuPiu2097)* for skill 10, and Eclipse for the others. **K** also supports manual model choice (including **Fist** bare-hand mode) and separate toggles for the skill HUD and controls guides.
+AUTO selects Aqua Heartia for skills 3/5, Shadow Blade for skill 6, Silent Witch Staff for skill 8, Command Staff *(Requested by PiuPiu2097)* for skill 10, and Eclipse for the others. **K** also supports manual model choice (**Alastor Wand**, **Fist** bare-hand mode, etc.), realtime **VFX Quality (Full / Lite)**, and separate toggles for the skill HUD and controls guides.
 
 ## Terrain, commands and modpacks
 
@@ -47,7 +48,7 @@ The server config groups each skill's settings together and tidies older files a
 
 ## Single-skill wands
 
-Admins can hold a God Wand in their main hand and use `/godwand lock block_dominion` to restrict that wand to one skill. All skill names: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`. Use `/godwand unlock` to restore skill selection.
+Admins can hold a God Wand in their main hand and use `/godwand lock block_dominion` to restrict that wand to one skill. All skill names: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`. Use `/godwand unlock` to restore skill selection.
 
 The restriction stays on the item when saved, copied or traded. It does not change other wands. Commands require operator permission level 2 (`/godwand reset_cooldowns [players]` and `/godwand config ...` require level 4); finish or cancel casting before using them. Locked wands show their skill in the tooltip and do not open the skill wheel.
 
@@ -78,7 +79,7 @@ See [development](docs/DEVELOPMENT.md) for individual builds and tests, and [sha
 
 ## Release status
 
-1.8.3 gives companion/entity casts (such as **[God Wand: Touhou Little Maid Compat](https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat)**) full player-parity terrain destruction and barrage scale on **Sword Rain** and **Silent Gate**, building on 1.8.2's performance, controller, Infinity, and skin-layer fixes. Update both server and clients together; see the [changelog](CHANGELOG.md) for details.
+1.9.0 introduces **Ice Domain** (12th skill on Page 2 of the Skill Wheel) with its full cutscene, 160-block **Time Dome** (`0.0–1.0` time dilation), crash-safe temporary frost and thaw journal, three combat moves (**Frost Lance**, **Slash**, **Frost Aura**), realtime **VFX Quality (Full / Lite)**, **Public Addon API v3**, and Fabric Loader `>=0.19.3` support on 1.21.11 / 26.1.2 / 26.3 (fixing issue #9). Update both server and clients together; see the [changelog](CHANGELOG.md) for details.
 
 All ten version/loader targets pass automated build and test checks. See [boss compatibility and limits](docs/BOSS_COMPATIBILITY.md).
 
