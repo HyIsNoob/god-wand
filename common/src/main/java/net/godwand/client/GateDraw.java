@@ -12,7 +12,7 @@ final class GateDraw {
      *  sky). The shade is drawn like the glow (see {@link #premultiplied}) but multiplies what is behind it down, so it has no alpha cut-off and no hard edge;
      *  its "colour" is what it takes away (white darkens evenly, a warm colour leaves the blue). */
     static final class Ctx {
-        VertexConsumer v; Matrix4f m; Vec3 eye; double fade = 1, gain = 1, nearMin = NEAR_MIN, nearMax = NEAR_MAX; int layer = -1, quads;
+        VertexConsumer v; Matrix4f m; Vec3 eye; double fade = 1, gain = 1, nearMin = NEAR_MIN, nearMax = NEAR_MAX; int layer = -1, quads, maxQuads = SilentGateRenderer.QUAD_BUDGET;
         /** Only the opaque gate body: drawn into the depth buffer alone so additive light behind it cannot shine through. */
         boolean solidOnly;
         /** The stamp drawn before the body (so the body shows only its nearest faces and does not look hollow): a fading gate is left out of it. */
@@ -210,5 +210,5 @@ final class GateDraw {
     }
 
     /** True while another quad fits the budget; callers check before emitting so a vertex run is never cut short. */
-    static boolean room(Ctx c) { return c.quads < SilentGateRenderer.QUAD_BUDGET; }
+    static boolean room(Ctx c) { return c.quads < c.maxQuads; }
 }

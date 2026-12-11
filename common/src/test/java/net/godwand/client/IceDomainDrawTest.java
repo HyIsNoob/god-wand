@@ -149,4 +149,33 @@ class IceDomainDrawTest {
             IceDomainDraw.skipStaticFx = prevSkip;
         }
     }
+
+    @Test
+    void iceSheetCoversSteepMountainOnAllSidesWithoutCuttingOff() {
+        IceDomainDraw.Ground mountain = (x, z) -> 64.0 + Math.floor(Math.abs(x) * 0.6 + Math.abs(z) * 0.4);
+        Vec3 site = new Vec3(0, 64, 0);
+        Vec3 buildEye = new Vec3(0, 664, 0);
+        var state = new IceDomainCinematic.CastState(1, 100L, site, site, 0f, 160, 1200, 300, -1L);
+        GateDraw.Ctx ctx = testCtx(buildEye);
+        IceDomainDraw.emitIceSheet(ctx, state, 400.0, 160.0, mountain, new Vec3(0, 66, 0));
+
+        int bodyQuads = ctx.rec.quads[0];
+        assertTrue(bodyQuads > SilentGateRenderer.QUAD_BUDGET,
+                "Steep 160-block mountain needs more than the 48k dynamic budget (" + bodyQuads + ")");
+        assertTrue(bodyQuads <= IceDomainDraw.SHEET_QUAD_BUDGET,
+                "Mountain sheet must stay within SHEET_QUAD_BUDGET (" + bodyQuads + ")");
+
+        boolean posX = false, negX = false, posZ = false, negZ = false;
+        float[] d = ctx.rec.data[0];
+        for (int i = 0; i < ctx.rec.size[0]; i += 6) {
+            float wx = d[i];
+            float wz = d[i + 2];
+            if (wx > 100f) posX = true;
+            if (wx < -100f) negX = true;
+            if (wz > 100f) posZ = true;
+            if (wz < -100f) negZ = true;
+        }
+        assertTrue(posX && negX && posZ && negZ,
+                "Expected mountain sheet across all four far quadrants (+X=" + posX + ", -X=" + negX + ", +Z=" + posZ + ", -Z=" + negZ + ")");
+    }
 }

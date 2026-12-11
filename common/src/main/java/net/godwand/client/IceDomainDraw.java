@@ -1988,51 +1988,88 @@ final class IceDomainDraw {
      * a block, every colour taken from the same 4-block grid so the two look alike. Built into its own record now and then (the renderer
      * replays it every frame), so the ground costs almost nothing per frame.
      */
+    static final int SHEET_QUAD_BUDGET = 300_000;
+
     static void emitIceSheet(GateDraw.Ctx c, IceDomainCinematic.CastState s, double age, double front, Ground g, Vec3 cam) {
         if (age < WAVE_START) return;
         Vec3 site = s.castSite();
         double radius = s.radiusBlocks(), R = Math.min(radius, front);
         if (R < 1.0) return;
+        c.maxQuads = Math.max(c.maxQuads, SHEET_QUAD_BUDGET);
         double scanR = age < WAVE_END ? Math.min(R, IceDomainSequence.waveRadius(age, radius) + 4.0) : R;
         double cellCullSq = (scanR + 3.0) * (scanR + 3.0);
-        int x0 = (int) Math.floor((site.x - scanR) / 4.0) * 4, z0 = (int) Math.floor((site.z - scanR) / 4.0) * 4;
-        int xMax = (int) Math.floor(site.x + scanR), zMax = (int) Math.floor(site.z + scanR);
+        int cx = (int) Math.floor(site.x / 4.0) * 4, cz = (int) Math.floor(site.z / 4.0) * 4;
+        int maxRing = (int) Math.ceil((scanR + 4.0) / 4.0);
         double[] ys = new double[16], lives = new double[16];
-        for (int bx = x0; bx <= xMax; bx += 4) {
-            for (int bz = z0; bz <= zMax; bz += 4) {
-                double cdx = bx + 2.0 - site.x, cdz = bz + 2.0 - site.z;
-                if (cdx * cdx + cdz * cdz > cellCullSq) continue;
-                boolean whole = true;
+        emitIceCell(c, g, site, radius, R, cellCullSq, age, cx, cz, ys, lives);
+        for (int ring = 1; ring <= maxRing && GateDraw.room(c); ring++) {
+            int off = ring * 4;
+            for (int dx = -ring; dx <= ring && GateDraw.room(c); dx++) {
+                int bx = cx + dx * 4;
+                emitIceCell(c, g, site, radius, R, cellCullSq, age, bx, cz - off, ys, lives);
+                if (GateDraw.room(c)) emitIceCell(c, g, site, radius, R, cellCullSq, age, bx, cz + off, ys, lives);
+            }
+            for (int dz = -ring + 1; dz <= ring - 1 && GateDraw.room(c); dz++) {
+                int bz = cz + dz * 4;
+                emitIceCell(c, g, site, radius, R, cellCullSq, age, cx - off, bz, ys, lives);
+                if (GateDraw.room(c)) emitIceCell(c, g, site, radius, R, cellCullSq, age, cx + off, bz, ys, lives);
+            }
+        }
+        syncQuads(c);
+    }
+
+    private static void emitIceCell(GateDraw.Ctx c, Ground g, Vec3 site, double radius, double R,
+                                    double cellCullSq, double age, int bx, int bz, double[] ys, double[] lives) {
+        double cdx = bx + 2.0 - site.x, cdz = bz + 2.0 - site.z;
+        if (cdx * cdx + cdz * cdz > cellCullSq) return;
+        boolean whole = true;
+        for (int k = 0; k < 16; k++) {
+            int tx = bx + (k & 3), tz = bz + (k >> 2);
+            double mx = tx + 0.5, mz = tz + 0.5, dx = mx - site.x, dz = mz - site.z;
+            double dist = Math.sqrt(dx * dx + dz * dz);
+            lives[k] = dist > R ? 0 : smooth((age - IceDomainSequence.waveArrival(dist, radius)) / 5.0);
+            ys[k] = groundY(g, mx, mz, Double.NaN);
+            if (lives[k] < 1.0 || Double.isNaN(ys[k]) || ys[k] != ys[0]) whole = false;
+        }
+        if (whole) {
+            iceTop(c, bx, bz, 4, ys[0] + 0.055, 1.0);
+            if (c.body()) {
                 for (int k = 0; k < 16; k++) {
-                    int tx = bx + (k & 3), tz = bz + (k >> 2);
-                    double mx = tx + 0.5, mz = tz + 0.5, dx = mx - site.x, dz = mz - site.z;
-                    double dist = Math.sqrt(dx * dx + dz * dz);
-                    lives[k] = dist > R ? 0 : smooth((age - IceDomainSequence.waveArrival(dist, radius)) / 5.0);
-                    ys[k] = groundY(g, mx, mz, Double.NaN);
-                    if (lives[k] < 1.0 || Double.isNaN(ys[k]) || ys[k] != ys[0]) whole = false;
+                    int kx = k & 3, kz = k >> 2;
+                    if (kx == 0 || kx == 3 || kz == 0 || kz == 3)
+                        iceWalls(c, g, bx + kx, bz + kz, ys[0] + 0.055, 1.0, kx == 3, kx == 0, kz == 3, kz == 0);
                 }
-                if (whole) {
-                    iceTop(c, bx, bz, 4, ys[0] + 0.055, 1.0);
-                } else {
-                    for (int k = 0; k < 16; k++)
-                        if (lives[k] > 0 && !Double.isNaN(ys[k])) iceTop(c, bx + (k & 3), bz + (k >> 2), 1, ys[k] + 0.055, lives[k]);
-                }
-                // walls of ice down every step (only where the ground drops), so no white snow edge shows
-                if (c.body()) {
-                    if (whole) {
-                        for (int k = 0; k < 16; k++) {
-                            int kx = k & 3, kz = k >> 2;
-                            if (kx == 0 || kx == 3 || kz == 0 || kz == 3)
-                                iceWalls(c, g, bx + kx, bz + kz, ys[0] + 0.055, 1.0, kx == 3, kx == 0, kz == 3, kz == 0);
+            }
+            return;
+        }
+        for (int qz = 0; qz < 4; qz += 2) {
+            for (int qx = 0; qx < 4; qx += 2) {
+                int i00 = (qz << 2) | qx;
+                double y0 = ys[i00];
+                boolean qWhole = !Double.isNaN(y0)
+                        && lives[i00] >= 1.0 && lives[i00 + 1] >= 1.0 && lives[i00 + 4] >= 1.0 && lives[i00 + 5] >= 1.0
+                        && ys[i00 + 1] == y0 && ys[i00 + 4] == y0 && ys[i00 + 5] == y0;
+                if (qWhole) {
+                    iceTop(c, bx + qx, bz + qz, 2, y0 + 0.055, 1.0);
+                    if (c.body()) {
+                        for (int k = 0; k < 4; k++) {
+                            int kx = k & 1, kz = k >> 1;
+                            iceWalls(c, g, bx + qx + kx, bz + qz + kz, y0 + 0.055, 1.0,
+                                    kx == 1, kx == 0, kz == 1, kz == 0);
                         }
-                    } else {
-                        for (int k = 0; k < 16; k++)
-                            if (lives[k] > 0 && !Double.isNaN(ys[k])) iceWalls(c, g, bx + (k & 3), bz + (k >> 2), ys[k] + 0.055, lives[k]);
+                    }
+                } else {
+                    for (int k = 0; k < 4; k++) {
+                        int kx = k & 1, kz = k >> 1;
+                        int idx = ((qz + kz) << 2) | (qx + kx);
+                        if (lives[idx] > 0 && !Double.isNaN(ys[idx])) {
+                            iceTop(c, bx + qx + kx, bz + qz + kz, 1, ys[idx] + 0.055, lives[idx]);
+                            if (c.body()) iceWalls(c, g, bx + qx + kx, bz + qz + kz, ys[idx] + 0.055, lives[idx]);
+                        }
                     }
                 }
             }
         }
-        syncQuads(c);
     }
 
     /** The ice colour on the 4-block grid, read between its corners, so a big tile and the small ones under it look the same. */
