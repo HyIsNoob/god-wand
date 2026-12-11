@@ -11,6 +11,7 @@ This mod contains intense flashing lights and visual effects that may trigger se
 ## Documentation Files
 - [Full LLM Knowledge Base](llms-full.txt): Complete plain-text guide with all twelve skills, Purple, Block Dominion, Sword Rain & Ice Domain mechanics, cutscenes, all 16 advancements, presets, and every server (109 keys) and client (26 keys) config option with defaults and allowed ranges.
 - [Official Web Wiki](https://god-wand-wiki.vercel.app/): Interactive trilingual (English / Vietnamese / Simplified Chinese) wiki with dark/light theme, visual Config Builder, search, and copy buttons.
+- [Discord Community](https://discord.gg/YdGpmXz7zu): Join the God Wand Discord server for news, showcase videos, support, and modpack discussion.
 - [Suggest Your Ideas (Featurebase)](https://hyisnoob.featurebase.app): Submit and vote on ideas for upcoming God Wand skills, wands, and improvements.
 - [CurseForge Page](https://www.curseforge.com/minecraft/mc-mods/god-wand): Mod downloads and release notes.
 - [GitHub Repository](https://github.com/HyIsNoob/god-wand): Source code and issue tracker.

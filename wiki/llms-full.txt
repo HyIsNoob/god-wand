@@ -42,7 +42,7 @@ Unlocks automatically in the recipe book upon obtaining a Nether Star.
 - **1.8.2 Block Dominion Controllers, Wingbeats & Fixes:** Full controller mod support (Controlify / Controllable) with wider double-tap timing; stronger Active Wingbeats with synchronized vertical body bobbing when Idle Hover Perch is off; fixed 2nd-layer scalp/hat (3D Skin Layers) alignment across all versions; suppressed vanilla Elytra gliding during Block Wings, Sky Pillar, and cutscenes; fixed Sky Pillar edge sneaking; and hardened Addon API projectile/companion rules.
 - **1.8.1 Fist (Bare Hand) Wand Style & `/godwand config` Commands:** Cast all 12 skills bare-handed while keeping the wand visible in inventory (`wandSkin: "FIST"`); live OP Level 4 `/godwand config` toggles/reload without restarting; Idle Hover Perch & Active Wingbeats (`dominionWingPerch`); optional `blockDominionAllowUnbreakable`; Purple Controls Guide HUD (`dominionGuide`); Dragon Egg crafting recipe; and smooth Iris/Oculus & 1.21.11 / 26.x shaders.
 - **1.8.0 New Skill #11 - Sword Rain (100K Downloads Milestone!):** Up to 1,200 golden spirit swords, **開天** finisher & fissure, Block Wings PvP balance (`blockDominionWingMaxTicks`, `blockDominionLandingCooldown`), and multi-page Skill Wheel.
-- **Community Feedback Board:** Suggest and vote on new ideas at https://hyisnoob.featurebase.app.
+- **Discord & Community Feedback Board:** Join the Discord at https://discord.gg/YdGpmXz7zu or suggest and vote on new ideas at https://hyisnoob.featurebase.app.
 
 ---
 

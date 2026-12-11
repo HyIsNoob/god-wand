@@ -2,7 +2,7 @@
 
 One wand with twelve skills: walk through mountains, pull enemies into a gravity orb, raise a drill, unleash Supernova, fire a stone projectile, hold **I am Atomic** until you choose to release, fire Fuga’s blazing arrow, open the **Silent Gate**, collide Blue and Red into **Purple**, command up to 48 orbiting blocks in **Block Dominion** to fly on sculpted block wings and drop in a Cataclysmic Meteor Dive, darken the sky in **Sword Rain** to unleash 1,200 golden spirit swords and cleave the earth with **開天**, or freeze the battlefield inside **Ice Domain**’s Time Dome and wield **Frost Lance**, **Slash**, and **Frost Aura**.
 
-[Wiki and guides](https://god-wand-wiki.vercel.app/) · [Suggest your ideas](https://hyisnoob.featurebase.app) · [CurseForge downloads](https://www.curseforge.com/minecraft/mc-mods/god-wand) · [Full mod description](DESCRIPTION.md) · [Changelog](CHANGELOG.md)
+[Wiki and guides](https://god-wand-wiki.vercel.app/) · [Discord](https://discord.gg/YdGpmXz7zu) · [Suggest your ideas](https://hyisnoob.featurebase.app) · [CurseForge downloads](https://www.curseforge.com/minecraft/mc-mods/god-wand) · [Full mod description](DESCRIPTION.md) · [Changelog](CHANGELOG.md)
 
 | Minecraft | Loader | Java | Installable file |
 | --- | --- | --- | --- |

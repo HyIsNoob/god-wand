@@ -1,6 +1,6 @@
 # God Wand
 
-[Wiki, controls and guides](https://god-wand-wiki.vercel.app/) · **[Suggest your ideas](https://hyisnoob.featurebase.app/)**
+[Wiki, controls and guides](https://god-wand-wiki.vercel.app/) · **[Discord](https://discord.gg/YdGpmXz7zu)** · **[Suggest your ideas](https://hyisnoob.featurebase.app/)**
 
 **One wand. Twelve skills. Choose the spell, charge it, and decide when to release.**
 
@@ -16,7 +16,7 @@ I authorize **Mailegebai** to develop, publish, and monetize a port of **God Wan
 
 Original mod by **hyisnoob**. China Edition port by **Mailegebai**.
 
-**[Suggest your ideas](https://hyisnoob.featurebase.app/)** · [Ko-fi](https://ko-fi.com/hyisnoob) · [Momo (Vietnamese)](https://drive.google.com/file/d/1C86kZ2Dm68TlNuiFgbo9ZFAUy3jghPGv/view?usp=sharing)
+**[Discord](https://discord.gg/YdGpmXz7zu)** · **[Suggest your ideas](https://hyisnoob.featurebase.app/)** · [Ko-fi](https://ko-fi.com/hyisnoob) · [Momo (Vietnamese)](https://drive.google.com/file/d/1C86kZ2Dm68TlNuiFgbo9ZFAUy3jghPGv/view?usp=sharing)
 
 ## Twelve skills
 
@@ -141,4 +141,4 @@ I am Atomic, Fuga, Silent Gate, Purple, Sword Rain, and Ice Domain each have a c
 *   [KingIronMan2011](https://github.com/KingIronMan2011) - Minecraft 26.1.2 ports, Iris shader fixes, mod icon and build improvements.
 *   **Dao Dan Retzbach (Wendigo)**, **phoenixminecraft908**, and everyone across CurseForge, GitHub, and TikTok - thank you for the feedback, bug reports, and ideas!
 
-Created and maintained by **hyisnoob**. Share ideas at [hyisnoob.featurebase.app](https://hyisnoob.featurebase.app/). **Modpacks are welcome.**
+Created and maintained by **hyisnoob**. Join our [Discord](https://discord.gg/YdGpmXz7zu) or share ideas at [hyisnoob.featurebase.app](https://hyisnoob.featurebase.app/). **Modpacks are welcome.**
