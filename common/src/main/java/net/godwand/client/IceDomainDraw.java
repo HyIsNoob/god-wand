@@ -2032,22 +2032,6 @@ final class IceDomainDraw {
                 }
             }
         }
-        // Frost ferns grown across the ice, sparse and the same everywhere (ref 02).
-        if (c.glow()) {
-            int cell = 11;
-            int cx0 = (int) Math.floor((site.x - R) / cell), cz0 = (int) Math.floor((site.z - R) / cell);
-            for (int ix = cx0; ix <= cx0 + 2 * (int) R / cell + 1; ix++) {
-                for (int iz = cz0; iz <= cz0 + 2 * (int) R / cell + 1; iz++) {
-                    if (hash01(ix * 131 + iz, 191) > 0.4) continue;
-                    double ox = ix * cell + cell * hash01(ix, iz + 192), oz = iz * cell + cell * hash01(ix + 193, iz);
-                    double dist = Math.hypot(ox - site.x, oz - site.z);
-                    if (dist > R - 2) continue;
-                    double life = smooth((age - IceDomainSequence.waveArrival(dist, radius) - 4.0) / 10.0);
-                    if (life <= 0) continue;
-                    fern(c, g, new Vec3(ox, 0, oz), hash01(ix, iz * 3 + 194) * TAU, 3.0 + 4.0 * hash01(iz, ix + 195), life, 1, 0.45 * Math.min(1.0, life * 2.0), site.y);
-                }
-            }
-        }
         syncQuads(c);
     }
 
@@ -2252,8 +2236,7 @@ final class IceDomainDraw {
     // ---------------------------------------------------------------- 8. the caster: personal frost aura and frost in their footsteps
 
     /**
-     * A footprint of frost (owner, 2026-12-06: the ring round the feet stayed on the ground under a flying caster - gone; the steps kept, made
-     * finer): five fine ferns of frost growing out from the print, a glint as it lands, all fading out slowly.
+     * A footprint of frost: a crystalline flake glint at the step site and a soft flash on touchdown, fading out cleanly.
      */
     private static void emitStep(GateDraw.Ctx c, Step s, Ground g) {
         double life = 1.0 - smooth(s.age() / 90.0);
@@ -2261,10 +2244,7 @@ final class IceDomainDraw {
         Vec3 at = new Vec3(s.pos().x, groundY(g, s.pos().x, s.pos().z, s.pos().y) + 0.04, s.pos().z);
         int seed = (int) (s.pos().x * 31 + s.pos().z * 17);
         double roll = hash01(seed, 161) * TAU, grow = easeOut(s.age() / 14.0);
-        for (int k = 0; k < 5; k++) {
-            double a = roll + k * TAU / 5 + (hash01(seed, 162 + k) - 0.5) * 0.5;
-            fern(c, g, at, a, 0.8 + 0.7 * hash01(seed, 166 + k), grow, 1, 0.6 * life, at.y);
-        }
+        GateDraw.sprite(c, at.add(0, 0.05, 0), 0.75 * grow, 0.35 * life, CRYS_PALE, GateAtlas.FLAKE, roll);
         if (s.age() < 10) GateDraw.sprite(c, at.add(0, 0.15, 0), 0.5 * (1.0 - s.age() / 10.0) + 0.1, 0.9 * (1.0 - s.age() / 10.0), WHITE, GateAtlas.STAR, seed);
         GateDraw.halo(c, at, 1.4, 0.12 * life, CRYS_PALE);
     }
