@@ -4,26 +4,25 @@
 
 ### Added
 
-- **New Skill #12 — Ice Domain:** Found on **Page 2 of the Skill Wheel**. Unleash a 160-block crystalline dome with its own cutscene, soundtrack, and looping ambience:
-  - **Time Dome (`iceTimeScale`, default `0.0`):** Freezes or slows mobs, other players (movement and turning), arrows, thrown projectiles, weather, and particles inside the dome (`0.0` full Time Stop to `1.0` normal speed, tunable live in **K** → **Server**). Held entities shiver with an ice-blue tint, dying mobs finish their death cleanly, undead do not burn under the domain's night sky, and frozen particles are FIFO-capped (`600` Full / `200` Lite) to keep FPS smooth.
-  - **Combat Moves (usable inside and outside the domain by default via `iceMovesWithoutDomain`):**
-    - **Frost Lance (`Left-click`):** Forms an ice lance overhead that plunges onto the target (`24` AoE damage, raises frost spikes/crater when terrain damage is enabled, freezes survivors).
-    - **Slash (`Sneak + Left-click`):** Draws an ice blade and sheath for a 100-block sweeping cut (`40` damage, shatters frozen targets, slices terrain when terrain damage is enabled, restores frozen water cleanly on thaw).
-    - **Frost Aura (`Hold Right-click`):** Pulses waves of frost around the caster (`16`-block radius, `2` damage/pulse, pushes targets away and freezes after 3 pulses; works midair).
-  - **Crash-Safe Frost & Thaw:** Temporary frost blocks melt smoothly from the rim inward when the domain expires or ends early (`Sneak + Right-click`), backed by a crash-safe persistent journal so worlds restore cleanly even after an unexpected shutdown.
-- **VFX Quality (`Full` / `Lite`):** Added a realtime **VFX Quality** toggle (`liteVfx`) in **K** → **Client** (default `Full`) offering a lighter preset (`Lite`) that simplifies floor/snowflake shaders, bloom/overdraw, and snow/debris particle density on lower-end PCs or heavy shaderpacks.
-- **Configuration & Public API v3:** Added 18 server config keys (`ice*`), 3 client config keys (`liteVfx`, `iceCutscene`, `iceMoveCameras`), live tuning options in the 4-tab **K** config screen, and expanded `GodWandApi` / `GodWandClientApi` so companion and animation-compat addons can cast and animate Ice Domain and its moves.
+- **New Skill — Ice Domain (Page 2):** Unfold a massive frozen dome with its own cutscene, soundtrack, and ambient audio:
+  - **Time Dome (`Sneak + Right-click`):** Freezes or slows mobs, other players, arrows, thrown items, rain, snow, and particles inside the dome (you can adjust time speed anytime in **K**). When the domain ends, temporary frost melts cleanly back to normal.
+  - **Frost Lance (`Left-click`):** Summons a giant ice lance from above that freezes surviving enemies.
+  - **Slash (`Sneak + Left-click`):** Sweeps an ice blade in a wide 100-block arc, shattering frozen foes.
+  - **Frost Aura (`Hold Right-click`):** Pulses freezing cold waves around you (works midair too).
+  - *(All three moves can also be used outside the domain by default.)*
+- **VFX Quality (`Full` / `Lite`):** Added a **Full / Lite** switch in **K** so lower-end PCs or heavy shader setups can run smoother in real time.
+- **Addon Support & Settings:** Added Ice Domain balance and camera options to **K**, plus updated addon support for companion and animation mods.
 
-### Changed
+### Improved
 
-- **Fabric Loader Compatibility (Issue #9):** Lowered the Fabric Loader dependency on Minecraft `1.21.11`, `26.1.2`, and `26.3` to `>=0.19.3`, allowing modpacks such as Adrenaline running Fabric Loader 0.19.5 to launch without forcing a loader update.
-- **Ice Domain GPU & CPU Optimization:** Static GPU caches for dome sheets, frost fields, and crystals, staggered dome rebuilds, and a 6 ms/tick budgeted server frost queue keep gameplay smooth across all 10 targets.
+- **Better FPS & Shader Performance:** Sped up Ice Domain's spread, thaw, and effects across the board.
+- **Fabric Modpack Compatibility:** Lowered the required Fabric Loader version on Minecraft `1.21.11`, `26.1.2`, and `26.3` to `0.19.3+` (fixes modpacks like Adrenaline running `0.19.5`).
 
 ### Fixed
 
-- **Hollow Purple Dark Vortex:** Fixed Hollow Purple's dark-vortex distortion halo rendering as a faceted Voronoi square due to a shader effect ID collision.
-- **Time-Dilation Physics & Projectiles:** Fixed arrows losing momentum and trailing excess crit particles under slowed time, fixed thrown snowballs/projectiles dropping weakly on 1.20.1, and fixed projectiles disappearing near the camera during Time Stop.
-- **Cutscene & Slash Visibility:** Fixed 1.20.1 HUD and held-item visibility during Ice Domain cutscenes, fixed the Slash blade and Frost Lance crystal disappearing when cast inside an active domain, and fixed frost surface depth flicker at long range under shaders.
+- **Hollow Purple Halo:** Fixed Hollow Purple's dark vortex effect appearing as a square.
+- **Slowed & Frozen Projectiles:** Fixed arrows and snowballs losing power, leaving odd trails, or disappearing near your camera when time is slowed or stopped.
+- **Visual & Cutscene Fixes:** Fixed the HUD and held wand still showing during Ice Domain cutscenes on `1.20.1`, fixed the Slash sword disappearing inside an active domain, and reduced distant ice flickering with shaders.
 
 ## [1.8.5]
 
