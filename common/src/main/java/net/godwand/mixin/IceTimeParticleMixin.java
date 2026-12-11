@@ -12,10 +12,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class IceTimeParticleMixin {
     @Inject(method = "tickParticle", at = @At("HEAD"), cancellable = true)
     private void godwand$iceTime(Particle particle, CallbackInfo ci) {
-        if (net.godwand.client.IceDomainCinematic.timeHeldAt(particle.getBoundingBox().getCenter())) {
-            IceParticleAccessor a = (IceParticleAccessor) particle;
-            a.godwand$setXo(a.godwand$x()); a.godwand$setYo(a.godwand$y()); a.godwand$setZo(a.godwand$z());
+        int action = net.godwand.client.IceDomainCinematic.holdOrPruneParticle(particle.getBoundingBox().getCenter());
+        if (action == 0) return;
+        if (action == 2) {
+            particle.remove();
             ci.cancel();
+            return;
         }
+        IceParticleAccessor a = (IceParticleAccessor) particle;
+        a.godwand$setXo(a.godwand$x()); a.godwand$setYo(a.godwand$y()); a.godwand$setZo(a.godwand$z());
+        ci.cancel();
     }
 }

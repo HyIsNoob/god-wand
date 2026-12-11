@@ -577,6 +577,28 @@ public final class IceDomainCinematic {
         return c != null && !IceTimeDome.due(IceTimeDome.closedAt(c.startedAt), world.getGameTime(), IceTimeDome.scale());
     }
 
+    private static long heldParticleTick = Long.MIN_VALUE;
+    private static int heldParticleCount, heldParticlePrune;
+    private static final int MAX_HELD_PARTICLES = 600, MAX_HELD_PARTICLES_LITE = 200;
+
+    /** 0 = tick normally, 1 = hold frozen, 2 = prune oldest excess held particle to prevent time-stop buildup lag. */
+    public static int holdOrPruneParticle(Vec3 p) {
+        if (!timeHeldAt(p)) return 0;
+        long now = world == null ? 0L : world.getGameTime();
+        if (now != heldParticleTick) {
+            int cap = GodWandConfig.CLIENT.liteVfx ? MAX_HELD_PARTICLES_LITE : MAX_HELD_PARTICLES;
+            heldParticlePrune = Math.max(0, heldParticleCount - cap);
+            heldParticleCount = 0;
+            heldParticleTick = now;
+        }
+        if (heldParticlePrune > 0) {
+            heldParticlePrune--;
+            return 2;
+        }
+        heldParticleCount++;
+        return 1;
+    }
+
     /** The speed of time where {@code e} is on this client: the dome's once it has shut over it, else 1. */
     public static double timeFactor(Entity e) {
         return domeOver(e) != null ? IceTimeDome.scale() : 1.0;
@@ -1460,5 +1482,7 @@ public final class IceDomainCinematic {
         localCast = beatCast = Long.MIN_VALUE;
         skipped = false;
         lastAge = 0;
+        heldParticleTick = Long.MIN_VALUE;
+        heldParticleCount = heldParticlePrune = 0;
     }
 }

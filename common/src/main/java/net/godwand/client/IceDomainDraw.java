@@ -2659,7 +2659,8 @@ final class IceDomainDraw {
 
     /** Where the slashing caster stands now: their live position while they stay near where they cut from, else that spot. */
     private static Vec3 slashBody(IceDomainCinematic.Slash sl, double t) {
-        var level = net.minecraft.client.Minecraft.getInstance().level;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var level = mc == null ? null : mc.level;
         var e = level == null ? null : level.getEntity(sl.casterId());
         if (e == null) return sl.origin();
         Vec3 at = e.getPosition((float) (t - Math.floor(t)));
@@ -2824,7 +2825,7 @@ final class IceDomainDraw {
         // 1. Forming: the sheath crystallises from the mouth back along the hips, frost motes drawn into it; then the sword in it.
         double grow = easeOut(t / 6.0);
         if (solid > 0.01) {
-            if (FX != null && c.body() && !skipStaticFx) {
+            if (FX != null && c.body()) {
                 double along = Math.max(-0.4, Math.min(len, c.eye.subtract(hand).dot(dir)));
                 double near = smooth((Math.sqrt(c.eye.distanceToSqr(hand.add(dir.scale(along)))) - 0.5) / 1.5);
                 if (SAYA != null) {
@@ -4346,7 +4347,7 @@ final class IceDomainDraw {
                     GateDraw.shaded(c, new Vec3[]{a, b, d, e}, new int[]{colLo, colLo, colHi, colHi},
                             new double[]{bodyA, bodyA, bodyA, bodyA}, null, 0, 1, 0, 1);
                 }
-                if (FX != null && c.body() && !skipStaticFx) {
+                if (FX != null && c.body()) {
                     FX.quad(false, a, b, d, e, IceFx.CRYSTAL, patternBase + k, colLo, colLo, colHi, colHi, 0.30 * bodyA * fxScale, 0, 1, f[i], f[i + 1]);
                     FX.quad(true, a, b, d, e, IceFx.CRYSTAL, patternBase + k, midTone, midTone, 0xD8F8FF, 0xD8F8FF, 0.18 * bodyA * fxScale, 0, 1, f[i], f[i + 1]);
                 }

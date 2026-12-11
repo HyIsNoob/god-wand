@@ -372,13 +372,13 @@ public final class IceDomainRenderer {
                 Vec3 casterPos = casterEntity == null ? null : casterEntity.getPosition(partial);
                 IceDomainDraw.emitScene(ctx, c, age, endAge, i == 0 ? shells : List.of(), i == 0 ? shatters : List.of(), ground,
                         casterPos, IceDomainCinematic.steps(c.casterId(), now));
+                IceDomainDraw.skipFields = false;
+                IceDomainDraw.skipStaticFx = false;
                 if (i == 0) for (var dive : IceDomainCinematic.dives()) IceDomainDraw.emitDive(ctx, dive, IceDomainCinematic.steadyAge(dive.startedAt(), (float) (now - Math.floor(now))), ground);
                 if (i == 0) for (var sl : IceDomainCinematic.slashes()) IceDomainDraw.emitSlash(ctx, sl, IceDomainCinematic.steadyAge(sl.startedAt(), (float) (now - Math.floor(now))), ground);
                 double[] aura = IceDomainCinematic.aura(c.casterId(), now);
                 if (aura != null && casterPos != null) IceDomainDraw.emitFrostAura(ctx, casterPos, aura[0], aura[1], ground);
                 if (i == 0) bareAuras(ctx, level, partial, now, ground);
-                IceDomainDraw.skipFields = false;
-                IceDomainDraw.skipStaticFx = false;
                 profScene += System.nanoTime() - tc;
                 totalQuads += rec.quads[0] + rec.quads[1];
             }

@@ -121,4 +121,32 @@ class IceDomainDrawTest {
             net.godwand.config.GodWandConfig.CLIENT.liteVfx = prev;
         }
     }
+
+    @Test
+    void slashEmitsSwordAndSheathEvenWhenStaticFxSkipped() {
+        IceDomainDraw.Ground flat = (x, z) -> 64.0;
+        Vec3 site = new Vec3(0, 64, 0);
+        var sl = new IceDomainCinematic.Slash(1, 0L, site, 0.0, 1.0);
+        IceFx fx = new IceFx();
+        IceFx prevFx = IceDomainDraw.FX;
+        boolean prevSkip = IceDomainDraw.skipStaticFx;
+        try {
+            IceDomainDraw.skipStaticFx = true;
+            IceDomainDraw.FX = null;
+            GateDraw.Ctx noFxCtx = testCtx(new Vec3(0, 66, -4));
+            IceDomainDraw.emitSlash(noFxCtx, sl, IceDomainSequence.SLASH_CUT, flat);
+            int withoutSwordBody = noFxCtx.rec.quads[0];
+
+            fx.begin(new Vec3(0, 66, -4));
+            IceDomainDraw.FX = fx;
+            GateDraw.Ctx ctx = testCtx(new Vec3(0, 66, -4));
+            IceDomainDraw.emitSlash(ctx, sl, IceDomainSequence.SLASH_CUT, flat);
+            int withSwordBody = ctx.rec.quads[0] + fx.rec.quads[0];
+            assertTrue(withSwordBody > withoutSwordBody,
+                    "Slash must emit katana/sheath body quads inside active domain (" + withSwordBody + " vs " + withoutSwordBody + ")");
+        } finally {
+            IceDomainDraw.FX = prevFx;
+            IceDomainDraw.skipStaticFx = prevSkip;
+        }
+    }
 }
