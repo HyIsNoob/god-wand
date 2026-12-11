@@ -19,7 +19,7 @@ One wand with twelve skills — freeze time in **Ice Domain**, rain 1,200 golden
 
 Install the JAR matching your exact Minecraft version and loader on both client and server (Fabric on `1.21.11`, `26.1.2`, and `26.3` supports Fabric Loader `>=0.19.3`).
 
-## Skills & Controls *(Newest First)*
+## Skills & Controls
 
 Hold **V** to open the 2-page Skill Wheel (scroll, `< / >`, `A`/`D`, or `Tab`; or bind **Next / Previous skill** in Controls). Press **K** for the 4-tab settings menu (**Client**, **Server**, **Terrain**, **Skills**, including **VFX Quality: Full / Lite** and live OP-4 server sync).
 

@@ -18,7 +18,7 @@ Original mod by **hyisnoob**. China Edition port by **Mailegebai**.
 
 **[Discord](https://discord.gg/YdGpmXz7zu)** · **[Suggest your ideas](https://hyisnoob.featurebase.app/)** · [Ko-fi](https://ko-fi.com/hyisnoob) · [Momo (Vietnamese)](https://drive.google.com/file/d/1C86kZ2Dm68TlNuiFgbo9ZFAUy3jghPGv/view?usp=sharing)
 
-## Twelve Skills *(Newest First)*
+## Twelve Skills
 
 ### 1. Ice Domain _(New in 1.9.0! · Page 2)_
 
