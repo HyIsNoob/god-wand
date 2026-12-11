@@ -12,33 +12,22 @@
   - *(All three moves can also be used outside the domain by default.)*
 - **VFX Quality (`Full` / `Lite`):** Added a **Full / Lite** switch in **K** so lower-end PCs or heavy shader setups can run smoother in real time.
 - **Addon Support & Settings:** Added Ice Domain balance and camera options to **K**, plus updated addon support for companion and animation mods.
+- **New Advancements:** Added advancements for **Sword Rain** and **Ice Domain** (including Frost Lance, Slash, Frost Aura, and shattering frozen foes).
 
 ### Improved
 
 - **Better FPS & Shader Performance:** Sped up Ice Domain's spread, thaw, and effects across the board.
 - **Fabric Modpack Compatibility:** Lowered the required Fabric Loader version on Minecraft `1.21.11`, `26.1.2`, and `26.3` to `0.19.3+` (fixes modpacks like Adrenaline running `0.19.5`).
+- **Meteor Dive & Safe Landings:** Significantly increased **Meteor Dive** impact damage across all tiers and stopped the ground-lifting wave on Meteor Dive and Hero Landing so players no longer get stuck in blocks on touchdown.
+- **Stronger Skill Compatibility:** Expanded **Silent Gate**, **Sword Rain**, and wide-area spells to reliably hit modded mobs, multi-part bosses, and bosses with short hit immunity windows.
+- **Hollow Nuke, Sword Rain & Block Dominion Polish:** Made the **Hollow Nuke** and **Block Dominion** bottom-left guides clearer, sped up **Supernova**'s crater carving while keeping worlds smooth, and made **Sword Rain** rain steadily onto PvP opponents so **Block Dominion** shields visibly deflect blades.
 
 ### Fixed
 
-- **Hollow Purple Halo:** Fixed Hollow Purple's dark vortex effect appearing as a square.
+- **Hollow Purple Halo & Respawn:** Fixed Hollow Purple's dark vortex effect appearing as a square, and fixed the charged sphere getting stuck in front of your camera after dying mid-charge.
 - **Slowed & Frozen Projectiles:** Fixed arrows and snowballs losing power, leaving odd trails, or disappearing near your camera when time is slowed or stopped.
-- **Visual & Cutscene Fixes:** Fixed the HUD and held wand still showing during Ice Domain cutscenes on `1.20.1`, fixed the Slash sword disappearing inside an active domain, and reduced distant ice flickering with shaders.
-
-## [1.8.5]
-
-### Improved
-
-- **Meteor Dive & Block Wings Landing:** Significantly increased **Meteor Dive** impact damage across all tiers and removed the surrounding ground-block lifting wave on Meteor Dive and Hero Landing so players no longer noclip or get trapped on touchdown.
-- **Hollow Nuke & Block Dominion Guides:** Rewrote and highlighted the bottom-left **Hollow Nuke** guide (with a bright **BLUE READY!** cue) and simplified **Block Dominion**'s ground controls guide.
-- **Modded Boss & Entity Compatibility:** Expanded **Silent Gate**, **Sword Rain**, and AoE skills to reliably target and damage third-party modded mobs, bosses, and multipart entities (including wide hitboxes and brief boss i-frames).
-- **Supernova Carving & PvP Fair Play:** Sped up budgeted crater excavation while keeping TPS smooth, and made **Sword Rain** rain continuously onto PvP opponents so **Block Dominion** shields visibly deflect blades in epic clashes.
-
-### Fixed
-
-- **Block Dominion HUD Bleed:** Fixed Block Dominion's bottom-left controls guide staying on screen after switching to another skill.
-- **Sword Rain Water Holes:** Fixed **Sword Rain** craters leaving dry air holes inside water; water is now preserved and flows naturally into carved craters.
-- **Hollow Purple Respawn Desync:** Fixed the **Hollow Purple** sphere remaining stuck in front of a killed player's camera after dying mid-charge.
-- **Supernova Creative & Totem Bypass:** Fixed **Supernova**'s black hole and detonation bypassing Creative Mode and Totems of Undying.
+- **Ice Domain Visual & Cutscene Fixes:** Fixed the HUD and held wand still showing during cutscenes on `1.20.1`, fixed the Slash sword disappearing inside an active domain, fixed the frozen ground layer cutting off halfway across steep mountains, and reduced distant ice flickering with shaders.
+- **Skill Guide, Water & Survival Fixes:** Fixed **Block Dominion**'s controls guide lingering after switching skills, fixed **Sword Rain** leaving dry air pockets inside water, and fixed **Supernova** bypassing Creative Mode and Totems of Undying.
 
 ## [1.8.4]
 
