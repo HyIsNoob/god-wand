@@ -96,6 +96,8 @@ public class GodWandFabricClientMod implements ClientModInitializer {
                 context.client().execute(() -> net.godwand.client.SilentGateRenderer.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.SwordRainPayload.ID, (payload, context) ->
                 context.client().execute(() -> net.godwand.client.SwordRainRenderer.receive(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.IceDomainPayload.ID, (payload, context) ->
+                context.client().execute(() -> net.godwand.client.IceDomainCinematic.onPayload(payload)));
         ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.BlueRedPayload.ID, (payload, context) ->
                 context.client().execute(() -> net.godwand.client.BlueRedRenderer.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.BlockDominionStatePayload.ID, (payload, context) ->
@@ -136,6 +138,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
 
         // Uploads and GPU fences require the terrain render pass to be closed.
         LevelRenderEvents.END_MAIN.register(context -> {
+            net.godwand.client.GatePostFx.captureView(context.levelState().cameraRenderState.viewRotationMatrix);
             PoseStack matrices = context.poseStack();
             Camera camera = context.gameRenderer().mainCamera();
             float tickDelta = context.levelState().worldPartialTicks;
@@ -151,6 +154,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.FugaRenderer.render(matrices, camera, tickDelta);
             net.godwand.client.SilentGateRenderer.render(matrices, camera, tickDelta);
             net.godwand.client.SwordRainRenderer.render(matrices, camera, tickDelta);
+            net.godwand.client.IceDomainRenderer.render(matrices, camera, tickDelta);
             net.godwand.client.BlueRedRenderer.render(matrices, camera, tickDelta);
             net.godwand.client.BlueRedRenderer.renderOverlay();
             net.godwand.client.BlockDominionRenderer.render(matrices, camera, tickDelta);
@@ -175,6 +179,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("godwand","fuga"),net.godwand.client.FugaCinematic::render);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("godwand","silent_gate"),net.godwand.client.SilentGateCinematic::render);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("godwand","sword_rain"),net.godwand.client.SwordRainCinematic::render);
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("godwand","ice_domain"),net.godwand.client.IceDomainCinematic::render);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("godwand","cooldown"),(graphics,timer)->net.godwand.client.SkillCooldownClient.render(graphics));
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("godwand","blue_red"),(graphics,timer) -> net.godwand.client.BlueRedHud.render(graphics, timer.getGameTimeDeltaPartialTick(false)));
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("godwand","block_dominion"),(graphics,timer) -> net.godwand.client.BlockDominionRenderer.renderHud(graphics));
@@ -188,6 +193,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.FugaCinematic.tick(client);
             net.godwand.client.SilentGateCinematic.tick(client);
             net.godwand.client.SwordRainCinematic.tick(client);
+            net.godwand.client.IceDomainCinematic.tick(client);
             net.godwand.client.BlueRedInput.tick(client);
             net.godwand.client.BlueRedRenderer.tick(client);
             net.godwand.client.BlockDominionInput.tick(client);
@@ -209,9 +215,11 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.FugaRenderer.reset();
             net.godwand.client.SilentGateRenderer.reset();
             net.godwand.client.SwordRainRenderer.reset();
+            net.godwand.client.IceDomainRenderer.reset();
             net.godwand.client.FugaCinematic.reset();
             net.godwand.client.SilentGateCinematic.reset();
             net.godwand.client.SwordRainCinematic.reset();
+            net.godwand.client.IceDomainCinematic.reset();
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.BlockDominionInput.reset();
@@ -237,9 +245,11 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.FugaRenderer.reset();
             net.godwand.client.SilentGateRenderer.reset();
             net.godwand.client.SwordRainRenderer.reset();
+            net.godwand.client.IceDomainRenderer.reset();
             net.godwand.client.FugaCinematic.reset();
             net.godwand.client.SilentGateCinematic.reset();
             net.godwand.client.SwordRainCinematic.reset();
+            net.godwand.client.IceDomainCinematic.reset();
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.BlockDominionInput.reset();

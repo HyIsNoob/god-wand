@@ -161,6 +161,10 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             var payload = net.godwand.network.SwordRainPayload.read(buf);
             client.execute(() -> net.godwand.client.SwordRainRenderer.receive(payload));
         });
+        ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.IceDomainPayload.ID, (client, handler, buf, responseSender) -> {
+            var payload = net.godwand.network.IceDomainPayload.read(buf);
+            client.execute(() -> net.godwand.client.IceDomainCinematic.onPayload(payload));
+        });
 
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             net.godwand.client.BlockDominionRenderer.renderBlocks(context.matrixStack(), context.camera(), context.consumers(), context.tickDelta());
@@ -174,6 +178,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             if (!net.godwand.client.FugaRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.FugaRenderer.render(matrices, camera, tickDelta);
             if (!net.godwand.client.SilentGateRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SilentGateRenderer.render(matrices, camera, tickDelta);
             if (!net.godwand.client.SwordRainRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.SwordRainRenderer.render(matrices, camera, tickDelta);
+            if (!net.godwand.client.IceDomainRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.IceDomainRenderer.render(matrices, camera, tickDelta);
             if (!net.godwand.client.BlockDominionRenderer.deferForShaderPack(matrices, camera, tickDelta)) net.godwand.client.BlockDominionRenderer.renderVolumetric(matrices, camera, tickDelta);
             net.godwand.client.BlueRedRenderer.deferForShaderPack(
                     matrices,
@@ -220,6 +225,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
         HudRenderCallback.EVENT.register(net.godwand.client.FugaCinematic::render);
         HudRenderCallback.EVENT.register(net.godwand.client.SilentGateCinematic::render);
         HudRenderCallback.EVENT.register(net.godwand.client.SwordRainCinematic::render);
+        HudRenderCallback.EVENT.register(net.godwand.client.IceDomainCinematic::render);
         HudRenderCallback.EVENT.register((graphics,partial)->net.godwand.client.BlueRedHud.render(graphics,partial));
         HudRenderCallback.EVENT.register((graphics,partial)->net.godwand.client.BlockDominionRenderer.renderHud(graphics));
 
@@ -231,6 +237,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.FugaCinematic.tick(client);
             net.godwand.client.SilentGateCinematic.tick(client);
             net.godwand.client.SwordRainCinematic.tick(client);
+            net.godwand.client.IceDomainCinematic.tick(client);
             net.godwand.client.BlueRedInput.tick(client);
             net.godwand.client.BlueRedRenderer.tick(client);
             net.godwand.client.BlockDominionInput.tick(client);
@@ -252,9 +259,11 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.FugaRenderer.reset();
             net.godwand.client.SilentGateRenderer.reset();
             net.godwand.client.SwordRainRenderer.reset();
+            net.godwand.client.IceDomainRenderer.reset();
             net.godwand.client.FugaCinematic.reset();
             net.godwand.client.SilentGateCinematic.reset();
             net.godwand.client.SwordRainCinematic.reset();
+            net.godwand.client.IceDomainCinematic.reset();
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.BlockDominionInput.reset();
@@ -279,9 +288,11 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.FugaRenderer.reset();
             net.godwand.client.SilentGateRenderer.reset();
             net.godwand.client.SwordRainRenderer.reset();
+            net.godwand.client.IceDomainRenderer.reset();
             net.godwand.client.FugaCinematic.reset();
             net.godwand.client.SilentGateCinematic.reset();
             net.godwand.client.SwordRainCinematic.reset();
+            net.godwand.client.IceDomainCinematic.reset();
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.BlockDominionInput.reset();

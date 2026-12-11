@@ -19,7 +19,29 @@ public final class GodWandGeometry {
     /** {@code func}: 0 translucent, 1 additive, 2 shade (darkens by the source colour: ZERO, ONE_MINUS_SRC_COLOR), 3 invert (ONE_MINUS_DST_COLOR, ONE_MINUS_SRC_COLOR). */
     private record Key(VertexFormat.Mode topology, boolean texture, boolean blend,
                        int func, boolean depth, boolean writeDepth, boolean cull, boolean colorWrite, boolean bluered, boolean dominion) {}
-    private record Draw(MeshData mesh, Key key, Identifier texture, Vector4f color) {}
+    private record Draw(MeshData mesh, StaticBuffer staticBuf, Matrix4f model, Key key, Identifier texture, Vector4f color) {}
+    public static final class StaticBuffer implements AutoCloseable {
+        private GpuBuffer vertices;
+        private int indexCount;
+        private VertexFormat.Mode topology;
+        public void upload(MeshData mesh) {
+            if (mesh == null) { close(); return; }
+            try {
+                GpuBuffer old = vertices;
+                var state = mesh.drawState();
+                topology = state.mode();
+                indexCount = state.indexCount();
+                vertices = RenderSystem.getDevice().createBuffer(() -> "God Wand static geometry", GpuBuffer.USAGE_VERTEX, mesh.vertexBuffer());
+                if (old != null) RenderSystem.queueFencedTask(old::close);
+            } finally { mesh.close(); }
+        }
+        @Override public void close() {
+            GpuBuffer old = vertices;
+            vertices = null;
+            indexCount = 0;
+            if (old != null) RenderSystem.queueFencedTask(old::close);
+        }
+    }
     private static final ByteBufferBuilder ARENA = new ByteBufferBuilder(2 * 1024 * 1024);
     private static final List<Draw> PENDING = new ArrayList<>();
     private static final Map<Key, RenderPipeline> PIPELINES = new HashMap<>();
@@ -113,11 +135,18 @@ public final class GodWandGeometry {
             return;
         }
         var key = new Key(mesh.drawState().mode(), texture, blend, func, depth, writeDepth, cull, colorWrite, bluered, dominion);
-        PENDING.add(new Draw(mesh,key,textureId,new Vector4f(color)));
+        PENDING.add(new Draw(mesh, null, null, key, textureId, new Vector4f(color)));
+    }
+
+    public static void drawStatic(StaticBuffer buf, Matrix4f model) {
+        if (buf == null || buf.vertices == null || buf.indexCount <= 0) return;
+        if (net.godwand.client.AtomicPostFx.inShadowPass()) return;
+        var key = new Key(buf.topology, texture, blend, func, depth, writeDepth, cull, colorWrite, bluered, dominion);
+        PENDING.add(new Draw(null, buf, model == null ? null : new Matrix4f(model), key, textureId, new Vector4f(color)));
     }
 
     public static void reset() {
-        for (Draw draw : PENDING) draw.mesh.close();
+        for (Draw draw : PENDING) if (draw.mesh != null) draw.mesh.close();
         PENDING.clear();
         ARENA.clear();
         deferredView = null;
@@ -140,31 +169,48 @@ public final class GodWandGeometry {
         var client = Minecraft.getInstance();
         var target = client.getMainRenderTarget();
         var device = RenderSystem.getDevice();
+        int n = PENDING.size();
+        var vbufs = new GpuBuffer[n];
+        var textures = new net.minecraft.client.renderer.texture.AbstractTexture[n];
+        var transforms = new com.mojang.blaze3d.buffers.GpuBufferSlice[n];
+        var ibufs = new GpuBuffer[n];
+        var itypes = new VertexFormat.IndexType[n];
+        var icounts = new int[n];
         try {
-            for (Draw draw : PENDING) {
-                var state = draw.mesh.drawState();
-                var vertices = device.createBuffer(() -> "God Wand frame geometry", GpuBuffer.USAGE_VERTEX, draw.mesh.vertexBuffer());
-                try {
-                    var sampled = draw.key.texture ? client.getTextureManager().getTexture(Objects.requireNonNull(draw.texture)) : null;
-                    var sequential = RenderSystem.getSequentialBuffer(state.mode());
-                    var indices = sequential.getBuffer(state.indexCount());
-                    var transforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(view), draw.color, new org.joml.Vector3f(), new Matrix4f());
-                    try (var pass = device.createCommandEncoder().createRenderPass(() -> "God Wand procedural geometry",
-                            target.getColorTextureView(), OptionalInt.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
-                        pass.setPipeline(pipeline(draw.key));
-                        pass.setUniform("Projection", RenderSystem.getProjectionMatrixBuffer());
-                        pass.setUniform("DynamicTransforms", transforms);
-                        if (draw.key.bluered || draw.key.dominion) pass.setUniform("Globals", RenderSystem.getGlobalSettingsUniform());
-                        if (sampled != null) {
-                            pass.bindTexture("Sampler0", sampled.getTextureView(), sampled.getSampler());
-                        }
-                        pass.setVertexBuffer(0, vertices);
-                        pass.setIndexBuffer(indices, sequential.type());
-                        pass.drawIndexed(0, 0, state.indexCount(), 1);
-                    }
-                } finally { RenderSystem.queueFencedTask(vertices::close); }
+            for (int i = 0; i < n; i++) {
+                Draw draw = PENDING.get(i);
+                textures[i] = draw.key.texture ? client.getTextureManager().getTexture(Objects.requireNonNull(draw.texture)) : null;
+                Matrix4f mv = draw.model == null ? new Matrix4f(view) : new Matrix4f(view).mul(draw.model);
+                transforms[i] = RenderSystem.getDynamicUniforms().writeTransform(mv, draw.color, new org.joml.Vector3f(), new Matrix4f());
+                VertexFormat.Mode mode = draw.staticBuf != null ? draw.staticBuf.topology : draw.mesh.drawState().mode();
+                icounts[i] = draw.staticBuf != null ? draw.staticBuf.indexCount : draw.mesh.drawState().indexCount();
+                var sequential = RenderSystem.getSequentialBuffer(mode);
+                ibufs[i] = sequential.getBuffer(icounts[i]);
+                itypes[i] = sequential.type();
+                vbufs[i] = draw.staticBuf != null ? draw.staticBuf.vertices
+                        : device.createBuffer(() -> "God Wand frame geometry", GpuBuffer.USAGE_VERTEX, draw.mesh.vertexBuffer());
             }
-        } finally { reset(); }
-
+            try (var pass = device.createCommandEncoder().createRenderPass(() -> "God Wand procedural geometry",
+                    target.getColorTextureView(), OptionalInt.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
+                pass.setUniform("Projection", RenderSystem.getProjectionMatrixBuffer());
+                for (int i = 0; i < n; i++) {
+                    Draw draw = PENDING.get(i);
+                    pass.setPipeline(pipeline(draw.key));
+                    pass.setUniform("DynamicTransforms", transforms[i]);
+                    if (draw.key.bluered || draw.key.dominion) pass.setUniform("Globals", RenderSystem.getGlobalSettingsUniform());
+                    if (textures[i] != null) {
+                        pass.bindTexture("Sampler0", textures[i].getTextureView(), textures[i].getSampler());
+                    }
+                    pass.setVertexBuffer(0, vbufs[i]);
+                    pass.setIndexBuffer(ibufs[i], itypes[i]);
+                    pass.drawIndexed(0, 0, icounts[i], 1);
+                }
+            }
+        } finally {
+            for (int i = 0; i < n; i++) {
+                if (PENDING.get(i).mesh != null && vbufs[i] != null) RenderSystem.queueFencedTask(vbufs[i]::close);
+            }
+            reset();
+        }
     }
 }

@@ -48,10 +48,13 @@ public class GodWandItem extends Item {
     public static final int MODE_BLUE_RED = 8;
     public static final int MODE_BLOCK_DOMINION = 9;
     public static final int MODE_SWORD_RAIN = 10;
-    public static final int TOTAL_MODES = 11;
+    public static final int MODE_ICE_DOMAIN = 11;
+    public static final int TOTAL_MODES = 12;
 
     /** Client-only hook registered by BlockDominionInput so common GodWandItem never references client classes on dedicated servers. */
     public static volatile java.util.function.BooleanSupplier clientCanUseBlockDominion = () -> false;
+    /** Client side: the local player's Ice Domain is up and its cutscene over, so right click holds the frost aura. */
+    public static volatile java.util.function.BooleanSupplier clientIceAura = () -> false;
 
     public static String chargeMeter(int level, int maximum) {
         int filled = Mth.clamp(level, 0, maximum);
@@ -188,6 +191,23 @@ public class GodWandItem extends Item {
                     return net.godwand.skill.SwordRainManager.click(player, hand) ? InteractionResultHolder.success(stack) : InteractionResultHolder.fail(stack);
                 return InteractionResultHolder.success(stack);
             }
+            case MODE_ICE_DOMAIN -> {
+                // Inside your own domain right click is held for the frost aura; sneak + right click still ends the domain.
+                if (user instanceof ServerPlayer player) {
+                    if (!player.isShiftKeyDown() && net.godwand.skill.IceDomainManager.hasDomain(player)) {
+                        // (owner, 2026-12-09: the slash on its own) held even while the aura cools, so left click still slashes
+                        net.godwand.skill.IceDomainManager.beginAura(player);
+                        user.startUsingItem(hand);
+                        return InteractionResultHolder.consume(stack);
+                    }
+                    return net.godwand.skill.IceDomainManager.click(player, hand) ? InteractionResultHolder.success(stack) : InteractionResultHolder.fail(stack);
+                }
+                if (!user.isShiftKeyDown() && clientIceAura.getAsBoolean()) {
+                    user.startUsingItem(hand);
+                    return InteractionResultHolder.consume(stack);
+                }
+                return InteractionResultHolder.success(stack);
+            }
             case MODE_BLUE_RED -> {
                 if (user instanceof ServerPlayer player && !net.godwand.skill.BlueRedManager.beginRed(player))
                     return InteractionResultHolder.fail(stack);
@@ -228,7 +248,7 @@ public class GodWandItem extends Item {
     @Override
     public int getUseDuration(ItemStack stack, LivingEntity user) {
         int mode = getSkillMode(stack);
-        if (mode == MODE_ARCANE_ORB || mode == MODE_SUPERNOVA || mode == MODE_RATIO_COLLAPSE || mode == MODE_STONE_CANNON || mode == MODE_ATOMIC || mode == MODE_FUGA || mode == MODE_BLUE_RED || mode == MODE_BLOCK_DOMINION) {
+        if (mode == MODE_ARCANE_ORB || mode == MODE_SUPERNOVA || mode == MODE_RATIO_COLLAPSE || mode == MODE_STONE_CANNON || mode == MODE_ATOMIC || mode == MODE_FUGA || mode == MODE_BLUE_RED || mode == MODE_BLOCK_DOMINION || mode == MODE_ICE_DOMAIN) {
             return 72000;
         }
         return 0;
@@ -414,6 +434,10 @@ public class GodWandItem extends Item {
     public void releaseUsing(ItemStack stack, Level world, LivingEntity user, int remainingUseTicks) {
         if (getSkillMode(stack) == MODE_BLUE_RED) {
             if (user instanceof ServerPlayer player) net.godwand.skill.BlueRedManager.releaseRed(player);
+            return;
+        }
+        if (getSkillMode(stack) == MODE_ICE_DOMAIN) {
+            if (user instanceof ServerPlayer player) net.godwand.skill.IceDomainManager.releaseAura(player);
             return;
         }
         if (getSkillMode(stack) == MODE_BLOCK_DOMINION) {

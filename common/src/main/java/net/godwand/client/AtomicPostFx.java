@@ -142,6 +142,7 @@ public final class AtomicPostFx {
         FugaRenderer.flushDeferred();
         SilentGateRenderer.flushDeferred();
         SwordRainRenderer.flushPostFx();
+        IceDomainRenderer.flushDeferred();
         BlockDominionRenderer.flushDeferred();
         BlueRedRenderer.flushPostFx();
         Frame context = pending; pending = null;

@@ -56,6 +56,8 @@ public final class SwordRainManager {
         boolean commanded, impacted, releasedCaster;
         List<LivingEntity> candidates = List.of();
         LivingEntity featured;
+        Map<LivingEntity, Float> impactRetries;
+        int impactRetryTicks;
         Vec3 finisher;
         final List<Strike> strikes = new ArrayList<>();
         Task(ServerPlayer player) {
@@ -92,6 +94,29 @@ public final class SwordRainManager {
         if (usable(aimed, anchor, radius)) return aimed;
         if (usable(featured, anchor, radius)) return featured;
         return fieldCentre;
+    }
+
+    static final float PVP_SWORD_DAMAGE_CAP = 16.0f;
+    static final float PVP_FINISHER_DAMAGE_CAP = 240.0f;
+    static final float PVP_FLANK_DAMAGE_CAP = 120.0f;
+
+    static boolean spareFeaturedFromRain(LivingEntity featured) {
+        return featured != null && !(featured instanceof net.minecraft.world.entity.player.Player);
+    }
+
+    static boolean executeAtCensorBeat(LivingEntity featured) {
+        return featured != null && !(featured instanceof net.minecraft.world.entity.player.Player) && !boss(featured);
+    }
+
+    static float swordDamageFor(LivingEntity target, float rawDamage) {
+        return target instanceof net.minecraft.world.entity.player.Player ? Math.min(rawDamage, PVP_SWORD_DAMAGE_CAP) : rawDamage;
+    }
+
+    static float finisherDamageFor(LivingEntity target, float rawDamage, boolean flank) {
+        if (target instanceof net.minecraft.world.entity.player.Player) {
+            return Math.min(rawDamage, flank ? PVP_FLANK_DAMAGE_CAP : PVP_FINISHER_DAMAGE_CAP);
+        }
+        return rawDamage;
     }
 
     public static boolean click(ServerPlayer player, InteractionHand hand) {
@@ -213,8 +238,12 @@ public final class SwordRainManager {
         Vec3 eye = task.caster.getEyePosition(), end = eye.add(task.caster.getViewVector(1).scale(task.radius));
         Vec3 aimed = null;
         var entityHit = ProjectileUtil.getEntityHitResult(task.caster, eye, end, new AABB(eye, end).inflate(2),
-                e -> e instanceof LivingEntity l && SilentGateTargets.eligible(l, task.caster, cfg.swordTargetMode), task.radius * task.radius);
-        if (entityHit != null && entityHit.getEntity() instanceof LivingEntity l) { task.featured = l; aimed = l.position(); }
+                e -> {
+                    LivingEntity resolved = SpellDamage.resolveLivingTarget(e);
+                    return resolved != null && SilentGateTargets.eligible(resolved, task.caster, cfg.swordTargetMode);
+                }, task.radius * task.radius);
+        LivingEntity hitLiving = entityHit == null ? null : SpellDamage.resolveLivingTarget(entityHit.getEntity());
+        if (hitLiving != null) { task.featured = hitLiving; aimed = hitLiving.position(); }
         else {
             var blockHit = task.world.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.SOURCE_ONLY, task.caster));
             if (blockHit.getType() == HitResult.Type.BLOCK) aimed = blockHit.getLocation();
@@ -223,7 +252,7 @@ public final class SwordRainManager {
             // The toughest creature near where the caster aimed (or anywhere, aiming at nothing) is kept for the close shot (owner, 2026-11-24):
             // the rain spares it, the censor shot's swords kill it, and 開天 comes down on its spot.
             Vec3 near = aimed;
-            var alive = task.candidates.stream().filter(e -> e.isAlive() && (near == null || e.position().distanceTo(near) <= FEATURE_SNAP)).toList();
+            var alive = task.candidates.stream().filter(e -> e.isAlive() && (near == null || SpellDamage.distanceToBox(e, near) <= FEATURE_SNAP)).toList();
             LivingEntity best = SilentGateTargets.featured(alive, LivingEntity::getMaxHealth, e -> e.position().distanceToSqr(near == null ? task.anchor : near),
                     e -> task.world.canSeeSky(e.blockPosition()));
             if (best != null) { task.featured = best; aimed = best.position(); }
@@ -234,7 +263,7 @@ public final class SwordRainManager {
         // 開天 lands on the ground under the point, so a flying target (a Wither, a Dragon) never leaves the blade hanging in the air.
         int fx = (int) Math.floor(task.finisher.x), fz = (int) Math.floor(task.finisher.z), gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, fx, fz);
         if (gy > task.world.getMinBuildHeight() && gy < task.finisher.y) task.finisher = new Vec3(task.finisher.x, gy, task.finisher.z);
-        if (task.featured != null && Math.hypot(task.featured.getX() - task.finisher.x, task.featured.getZ() - task.finisher.z) > 4) task.featured = null;
+        if (task.featured != null && SpellDamage.distanceToBox(task.featured, new Vec3(task.finisher.x, task.featured.getY(), task.finisher.z)) > 6.0) task.featured = null;
         // Never right at the caster's feet (owner, 2026-11-29: standing close, the shots of 開天 came out wrong): the blade lands at least
         // FINISHER_MIN out along the line to where they aimed, so every shot is framed the same; the featured creature keeps its close shot.
         if (task.world.dimensionType().hasCeiling()) {
@@ -268,8 +297,9 @@ public final class SwordRainManager {
     private static void refreshCandidates(Task task) {
         var cfg = GodWandConfig.SERVER;
         var box = new AABB(task.anchor, task.anchor).inflate(task.radius, 128, task.radius);
-        task.candidates = task.world.getEntitiesOfClass(LivingEntity.class, box,
-                e -> SilentGateTargets.eligible(e, task.caster, cfg.swordTargetMode) && Math.hypot(e.getX() - task.anchor.x, e.getZ() - task.anchor.z) <= task.radius);
+        task.candidates = SpellDamage.collectLivingTargets(task.world, box,
+                e -> SilentGateTargets.eligible(e, task.caster, cfg.swordTargetMode)
+                        && SpellDamage.horizontalDistanceToBox(e, task.anchor.x, task.anchor.z) <= task.radius);
     }
 
     public static void tick(ServerLevel world) {
@@ -290,12 +320,13 @@ public final class SwordRainManager {
             if (shouldLockMovement(task.phase, task.releasedCaster)) pin(task, now - task.started, endAge);
             if (task.phase == Phase.BUILD && age == SwordRainSequence.BANG) fx(task, task.anchor, .8f, 16);
             if (task.phase == Phase.ATTACK) attack(task, (int) age, now);
+            retryBossImpacts(task);
             Phase next = next(task.phase, age, task.commanded, GodWandConfig.SERVER.swordWaitTicks);
             if (next == null) { it.remove(); cooldown(task); }
             else if (next != task.phase) {
                 if (next == Phase.ATTACK) command(task);
                 else {
-                    if (next == Phase.END && !task.caster.hasDisconnected()) task.caster.fallDistance = 0;
+                    if (next == Phase.END && !task.caster.hasDisconnected()) { task.caster.fallDistance = 0; GodWandAdvancements.award(task.caster, "use_10"); }
                     enter(task, next);
                 }
             }
@@ -344,24 +375,37 @@ public final class SwordRainManager {
                     // When the wave out from the blades reaches it.
                     double r = Math.hypot(e.getX() - task.finisher.x, e.getZ() - task.finisher.z);
                     long hit = now + SwordRainSequence.FALL_LEAD + SwordRainSequence.FINALE_FALL + Math.round(SwordRainSequence.WAVE_TICKS * Math.min(1, r / 170)) + (i++ % 2);
-                    task.strikes.add(new Strike(hit, e, cfg.swordDamage * 2));
+                    task.strikes.add(new Strike(hit, e, swordDamageFor(e, cfg.swordDamage * 2 * cfg.damageMultiplier)));
                 }
         }
         int falling = SwordRainSequence.volley(age, task.skySwords * SwordRainSequence.SHOTS);
         LivingEntity featured = task.featured != null && task.featured.isAlive() ? task.featured : null;
         var ids = new ArrayList<Integer>();
         var hits = new ArrayList<Double>();
-        // The finisher's own target is spared by the rain; in the close-up (A4) a few swords still pin it, for show only.
-        if (featured != null && age >= SwordRainSequence.A4 && age < SwordRainSequence.A5 && age % 3 == 0) add(task, featured, 0, ids, hits, now);
-        // ... and the last of the censor shot's swords kills it (owner, 2026-11-24: kept for that shot, killed there).
-        // A boss (owner, 2026-11-27) is not killed by the close shot's swords: it is left standing for 開天, whose blow ends it.
-        if (featured != null && age == SwordRainSequence.A5 - 1 && !boss(featured))
+        // The finisher's own target is spared by the rain; in the close-up (A4) swords strike PvP targets at deflectable cap, mobs for show.
+        if (featured != null && age >= SwordRainSequence.A4 && age < SwordRainSequence.A5 && age % 3 == 0) {
+            float censorDmg = featured instanceof net.minecraft.world.entity.player.Player
+                    ? swordDamageFor(featured, cfg.swordDamage * cfg.damageMultiplier) : 0;
+            add(task, featured, censorDmg, ids, hits, now);
+        }
+        // ... and the last of the censor shot's swords kills non-boss mobs (owner, 2026-11-24).
+        // Bosses & PvP players are never scripted-instakilled here so Block Dominion / bosses clash through 開天!
+        if (age == SwordRainSequence.A5 - 1 && executeAtCensorBeat(featured))
             SpellDamage.hurt(featured, task.world.damageSources().indirectMagic(task.caster, task.caster), cfg.swordFinisherDamage * cfg.damageMultiplier);
         if (falling > 0) {
-            var pool = task.candidates.stream().filter(e -> e != featured && e.isAlive() && !e.isRemoved()).toList();
+            var pool = task.candidates.stream().filter(e -> (!spareFeaturedFromRain(featured) || e != featured) && e.isAlive() && !e.isRemoved()).toList();
             var picks = SilentGateTargets.pick(pool, task.anchor, Math.min(falling, SwordRainPayload.MAX_HITS - ids.size()), task.seed + age);
             float damage = cfg.swordDamage * cfg.damageMultiplier;
-            for (var target : picks) add(task, target, damage, ids, hits, now);
+            Map<UUID, Integer> playerHits = null;
+            for (var target : picks) {
+                if (target instanceof net.minecraft.world.entity.player.Player) {
+                    if (playerHits == null) playerHits = new java.util.HashMap<>();
+                    int seen = playerHits.getOrDefault(target.getUUID(), 0);
+                    if (seen >= 2) continue;
+                    playerHits.put(target.getUUID(), seen + 1);
+                }
+                add(task, target, swordDamageFor(target, damage), ids, hits, now);
+            }
         }
         if (!ids.isEmpty())
             broadcast(task, Phase.ATTACK.ordinal(), ids.stream().mapToInt(Integer::intValue).toArray(), hits.stream().mapToDouble(Double::doubleValue).toArray());
@@ -399,11 +443,18 @@ public final class SwordRainManager {
         var source = task.world.damageSources().indirectMagic(task.caster, task.caster);
         float half = cfg.swordFinisherDamage * cfg.damageMultiplier * .5f;
         double r = cfg.swordFinisherRadius * .8;
-        if (r > 0)
-            for (var e : task.world.getEntitiesOfClass(LivingEntity.class, new AABB(p, p).inflate(r), e -> SilentGateTargets.eligible(e, task.caster, cfg.swordTargetMode))) {
-                double d = e.position().distanceTo(p);
-                if (d <= r) hurtInPlace(e, source, (float) (half * Math.max(.25, 1 - d / r)), hop(e, p, d, r));
+        if (r > 0) {
+            AABB flankBox = new AABB(p, p).inflate(r);
+            SpellDamage.hurtExtras(task.world, flankBox, source,
+                    e -> {
+                        double d = SpellDamage.distanceToBox(e, p);
+                        return d <= r ? half * Math.max(.25, 1 - d / r) : 0;
+                    });
+            for (var e : SpellDamage.collectLivingTargets(task.world, flankBox, e -> SilentGateTargets.eligible(e, task.caster, cfg.swordTargetMode))) {
+                double d = SpellDamage.distanceToBox(e, p);
+                if (d <= r) hurtInPlace(e, source, finisherDamageFor(e, (float) (half * Math.max(.25, 1 - d / r)), true), hop(e, p, d, r));
             }
+        }
         carveFlank(task.world, p, task.seed + k);
         fx(task, p, .9f, 24);
     }
@@ -587,16 +638,57 @@ public final class SwordRainManager {
             if (!world.isInWorldBounds(pos) || !world.hasChunkAt(pos)) continue;
             var state = world.getBlockState(pos);
             if (state.isAir() || state.is(net.minecraft.world.level.block.Blocks.DRAGON_EGG) || state.hasBlockEntity() || state.getDestroySpeed(world, pos) < 0) continue;
+            var fluid = state.getFluidState();
+            boolean hasFluid = fluid != null && !fluid.isEmpty();
+            if (hasFluid && fluid.createLegacyBlock().equals(state)) continue;
             if (net.godwand.spatial.SpatialDisplacementManager.getActiveRecord(world.dimension(), pos) != null) {
                 net.godwand.spatial.SpatialDisplacementManager.removeActiveRecord(world.dimension(), pos);
                 displaced = true;
             }
-            world.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+            var replacement = hasFluid ? fluid.createLegacyBlock() : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            world.setBlock(pos, replacement,
                     net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE | net.minecraft.world.level.block.Block.UPDATE_SUPPRESS_DROPS);
+            if (replacement.isAir()) scheduleNeighborFluidReflow(world, pos);
             budget--;
         }
         if (queue.isEmpty()) DIG.remove(world);
         if (displaced) net.godwand.spatial.DisplacementPersistentState.getServerState(world).setDirty();
+    }
+
+    private static final net.minecraft.core.Direction[] REFLOW_DIRS = {
+            net.minecraft.core.Direction.UP,
+            net.minecraft.core.Direction.NORTH,
+            net.minecraft.core.Direction.SOUTH,
+            net.minecraft.core.Direction.EAST,
+            net.minecraft.core.Direction.WEST
+    };
+
+    private static void scheduleNeighborFluidReflow(ServerLevel world, net.minecraft.core.BlockPos pos) {
+        for (var dir : REFLOW_DIRS) {
+            var nb = pos.relative(dir);
+            if (!world.isInWorldBounds(nb) || !world.hasChunkAt(nb)) continue;
+            var nbFluid = world.getFluidState(nb);
+            if (nbFluid != null && !nbFluid.isEmpty()) {
+                world.scheduleTick(nb, nbFluid.getType(), 1);
+            }
+        }
+    }
+
+    private static void retryBossImpacts(Task task) {
+        if (task.impactRetryTicks <= 0 || task.impactRetries == null || task.impactRetries.isEmpty()) return;
+        task.impactRetryTicks--;
+        var source = task.world.damageSources().indirectMagic(task.caster, task.caster);
+        for (var it = task.impactRetries.entrySet().iterator(); it.hasNext();) {
+            var entry = it.next();
+            LivingEntity target = entry.getKey();
+            if (!target.isAlive() || target.isRemoved()) { it.remove(); continue; }
+            if (SpellDamage.hurt(target, source, entry.getValue())) it.remove();
+        }
+    }
+
+    private static void queueImpactRetry(Task task, LivingEntity target, float amount) {
+        if (task.impactRetries == null) task.impactRetries = new LinkedHashMap<>();
+        task.impactRetries.put(target, amount);
     }
 
     /** 開天 lands: the target and everything round it, then the fissure. */
@@ -606,14 +698,40 @@ public final class SwordRainManager {
         Vec3 p = task.finisher;
         var source = task.world.damageSources().indirectMagic(task.caster, task.caster);
         float full = cfg.swordFinisherDamage * cfg.damageMultiplier;
-        if (task.featured != null && task.featured.isAlive()) SpellDamage.hurt(task.featured, source, full);
-        double r = cfg.swordFinisherRadius;
-        if (r > 0)
-            for (var e : task.world.getEntitiesOfClass(LivingEntity.class, new AABB(p, p).inflate(r),
-                    e -> e != task.featured && SilentGateTargets.eligible(e, task.caster, cfg.swordTargetMode))) {
-                double d = e.position().distanceTo(p);
-                if (d <= r) hurtInPlace(e, source, (float) (full * Math.max(.25, 1 - d / r)), hop(e, p, d, r));
+        if (task.impactRetries != null) task.impactRetries.clear();
+        if (task.featured != null && task.featured.isAlive()) {
+            float featuredDmg = finisherDamageFor(task.featured, full, false);
+            if (!SpellDamage.hurt(task.featured, source, featuredDmg) && task.featured.isAlive()) {
+                queueImpactRetry(task, task.featured, featuredDmg);
             }
+        }
+        double r = cfg.swordFinisherRadius;
+        if (r > 0) {
+            AABB impactBox = new AABB(p, p).inflate(r);
+            SpellDamage.hurtExtras(task.world, impactBox, source,
+                    e -> {
+                        double d = SpellDamage.distanceToBox(e, p);
+                        return d <= r ? full * Math.max(.25, 1 - d / r) : 0;
+                    });
+            for (var e : SpellDamage.collectLivingTargets(task.world, impactBox,
+                    e -> e != task.featured && SilentGateTargets.eligible(e, task.caster, cfg.swordTargetMode))) {
+                double d = SpellDamage.distanceToBox(e, p);
+                if (d <= r) {
+                    float amt = finisherDamageFor(e, (float) (full * Math.max(.25, 1 - d / r)), false);
+                    Vec3 before = e.getDeltaMovement();
+                    boolean hit = SpellDamage.hurt(e, source, amt);
+                    if (e.isAlive()) {
+                        if (hit) {
+                            e.setDeltaMovement(before.add(hop(e, p, d, r)));
+                            e.hurtMarked = true;
+                        } else if (boss(e)) {
+                            queueImpactRetry(task, e, amt);
+                        }
+                    }
+                }
+            }
+        }
+        if (task.impactRetries != null && !task.impactRetries.isEmpty()) task.impactRetryTicks = 15;
         carveImpact(task.world, task.anchor, p, task.seed);
         fx(task, p, 1f, 30);
     }

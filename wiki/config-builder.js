@@ -13,7 +13,8 @@
     { id: 'gate', en: '8. Silent Gate', vi: '8. Silent Gate', zh: '8. 静默之门' },
     { id: 'purple', en: '9. Purple', vi: '9. Purple', zh: '9. 紫' },
     { id: 'dominion', en: '10. Block Dominion', vi: '10. Block Dominion', zh: '10. 方块支配' },
-    { id: 'sword', en: '11. Sword Rain', vi: '11. Sword Rain', zh: '11. 剑雨', isNew: true }
+    { id: 'sword', en: '11. Sword Rain', vi: '11. Sword Rain', zh: '11. 剑雨' },
+    { id: 'ice', en: '12. Ice Domain', vi: '12. Ice Domain', zh: '12. 冰之领域', isNew: true }
   ];
 
   const CLIENT_GROUPS = [
@@ -23,7 +24,7 @@
     { id: 'visuals', en: 'Visuals & Performance', vi: 'Đồ họa & Hiệu năng', zh: '画面与性能' }
   ];
 
-  // All 91 server keys with exact defaults & ranges from GodWandConfig.java
+  // All 109 server keys with exact defaults & ranges from GodWandConfig.java
   const SERVER_SCHEMA = [
     // General & Safety
     { key: 'terrainDamage', group: 'general', type: 'bool', def: true,
@@ -51,13 +52,13 @@
       vi: 'Danh sách ID chiều không gian cấm dùng trượng.',
       zh: '禁止使用神之杖的维度 ID 列表。' },
     { key: 'disabledSkills', group: 'general', type: 'skills', def: [],
-      en: 'Skills turned off on this server (hidden from wheel, cannot be cast). Accepts skill IDs or regular names (e.g. "I am Atomic", "Sword Rain"). Selecting all 11 is ignored so the wand stays usable. Admin-locked wands are kept as-is.',
-      vi: 'Các skill bị tắt trên server (ẩn khỏi vòng chọn, không dùng được). Chấp nhận cả ID lẫn tên thường (vd: "I am Atomic", "Sword Rain"). Chọn cả 11 skill sẽ bị bỏ qua để gậy không vô dụng. Gậy bị admin lock giữ nguyên.',
-      zh: '在服务器中禁用的技能（从轮盘隐藏且无法施放），支持 ID 或常规名称（如 "I am Atomic"、"Sword Rain"）。若全选 11 项则列表会被忽略，以免法杖失效；管理员锁定的法杖保持不变。' },
-    { key: 'cooldownDefaultsVersion', group: 'general', type: 'int', def: 3, min: 3, max: 3, readonly: true,
-      en: 'Internal migration version (keep at 3).',
-      vi: 'Phiên bản di trú nội bộ (giữ nguyên là 3).',
-      zh: '内部迁移版本标记（保持为 3）。' },
+      en: 'Skills turned off on this server (hidden from wheel, cannot be cast). Accepts skill IDs or regular names (e.g. "I am Atomic", "Sword Rain", "Ice Domain"). Selecting all 12 is ignored so the wand stays usable. Admin-locked wands are kept as-is.',
+      vi: 'Các skill bị tắt trên server (ẩn khỏi vòng chọn, không dùng được). Chấp nhận cả ID lẫn tên thường (vd: "I am Atomic", "Sword Rain", "Ice Domain"). Chọn cả 12 skill sẽ bị bỏ qua để gậy không vô dụng. Gậy bị admin lock giữ nguyên.',
+      zh: '在服务器中禁用的技能（从轮盘隐藏且无法施放），支持 ID 或常规名称（如 "I am Atomic"、"Sword Rain"、"Ice Domain"）。若全选 12 项则列表会被忽略，以免法杖失效；管理员锁定的法杖保持不变。' },
+    { key: 'cooldownDefaultsVersion', group: 'general', type: 'int', def: 4, min: 4, max: 4, readonly: true,
+      en: 'Internal migration version (keep at 4).',
+      vi: 'Phiên bản di trú nội bộ (giữ nguyên là 4).',
+      zh: '内部迁移版本标记（保持为 4）。' },
 
     // 1. Spatial Path
     { key: 'spatialPathCooldownTicks', group: 'spatial', type: 'int', unit: 'ticks', def: 20, min: 0, max: 72000,
@@ -371,47 +372,121 @@
       vi: 'Cho phép Block Dominion nhấc và ném Bedrock, Barrier và các khối không thể phá hủy (tắt mặc định để bảo vệ thế giới Survival).',
       zh: '允许方块支配举起并投掷基岩、屏障等不可破坏的完整方块（默认关闭以保护生存世界）。' },
 
-    // 11. Sword Rain (10 keys - new in 1.8.0)
-    { key: 'swordCooldownTicks', group: 'sword', type: 'int', unit: 'ticks', def: 1200, min: 0, max: 72000, isNew: true,
+    // 11. Sword Rain (10 keys)
+    { key: 'swordCooldownTicks', group: 'sword', type: 'int', unit: 'ticks', def: 1200, min: 0, max: 72000,
       en: 'Cooldown after Sword Rain finishes (default: 60 s).',
       vi: 'Hồi chiêu sau khi Sword Rain kết thúc (mặc định: 60 giây).',
       zh: '剑雨结束后的冷却时间（默认：60 秒）。' },
-    { key: 'swordDamage', group: 'sword', type: 'float', def: 40.0, min: 0, max: 1000000, step: 5, isNew: true,
+    { key: 'swordDamage', group: 'sword', type: 'float', def: 40.0, min: 0, max: 1000000, step: 5,
       en: 'Damage per spirit sword during the barrage.',
       vi: 'Sát thương mỗi thanh linh kiếm trong đợt mưa kiếm.',
       zh: '弹幕阶段每柄灵剑的伤害。' },
-    { key: 'swordFinisherDamage', group: 'sword', type: 'float', def: 9999.0, min: 0, max: 1000000, step: 100, isNew: true,
+    { key: 'swordFinisherDamage', group: 'sword', type: 'float', def: 9999.0, min: 0, max: 1000000, step: 100,
       en: 'Damage of the colossal Heaven-Cleaving finisher blade.',
       vi: 'Sát thương nhát kết liễu Khai Thiên khổng lồ.',
       zh: '终结技「开天」巨剑的伤害。' },
-    { key: 'swordFinisherRadius', group: 'sword', type: 'int', unit: 'blocks', def: 24, min: 0, max: 48, isNew: true,
+    { key: 'swordFinisherRadius', group: 'sword', type: 'int', unit: 'blocks', def: 24, min: 0, max: 48,
       en: 'Blast and crater radius of the finisher impact.',
       vi: 'Bán kính vụ nổ và hố va chạm của nhát kiếm kết liễu.',
       zh: '终结技落地的爆炸与弹坑半径。' },
-    { key: 'swordTargetMode', group: 'sword', type: 'enum', def: 'hostile', options: ['hostile', 'all'], isNew: true,
+    { key: 'swordTargetMode', group: 'sword', type: 'enum', def: 'hostile', options: ['hostile', 'all'],
       en: 'Which creatures the sword storm aims at (still respects spellTargets and pvp).',
       vi: 'Mưa kiếm tự ngắm quái vật hay mọi sinh vật (vẫn tuân theo spellTargets và pvp).',
       zh: '剑雨自动瞄准的目标类型（仍受 spellTargets 与 pvp 限制）。' },
-    { key: 'swordTargetRadius', group: 'sword', type: 'int', unit: 'blocks', def: 224, min: 8, max: 256, isNew: true,
+    { key: 'swordTargetRadius', group: 'sword', type: 'int', unit: 'blocks', def: 224, min: 8, max: 256,
       en: 'Target search radius around the caster.',
       vi: 'Bán kính quét mục tiêu xung quanh người chơi.',
       zh: '以施法者为中心搜寻目标的半径。' },
-    { key: 'swordWaitTicks', group: 'sword', type: 'int', unit: 'ticks', def: 139, min: 40, max: 1200, isNew: true,
+    { key: 'swordWaitTicks', group: 'sword', type: 'int', unit: 'ticks', def: 139, min: 40, max: 1200,
       en: 'How long the portals wait for your right-click before launching automatically.',
       vi: 'Thời gian chờ lệnh chuột phải trước khi mưa kiếm tự khai hỏa.',
       zh: '剑阵展开后等待你右键下令的最长时长。' },
-    { key: 'swordSkySwords', group: 'sword', type: 'int', def: 1200, min: 500, max: 1300, isNew: true,
+    { key: 'swordSkySwords', group: 'sword', type: 'int', def: 1200, min: 500, max: 1300,
       en: 'Total golden spirit swords summoned in the sky (lower for smoother FPS).',
       vi: 'Tổng số thanh linh kiếm vàng xuất hiện trên trời (giảm nếu cần tăng FPS).',
       zh: '空中召唤的金色灵剑总数（调低可提升帧率）。' },
-    { key: 'swordTerrainDamage', group: 'sword', type: 'bool', def: true, isNew: true,
+    { key: 'swordTerrainDamage', group: 'sword', type: 'bool', def: true,
       en: 'Allow Sword Rain craters and the blazing ground fissure (requires terrainDamage: true).',
       vi: 'Cho phép tạo hố va chạm và vết nứt rực lửa trên mặt đất (cần terrainDamage: true).',
       zh: '允许剑雨留下弹坑与炽热裂谷（需开启 terrainDamage）。' },
-    { key: 'swordFissureLength', group: 'sword', type: 'int', unit: 'blocks', def: 160, min: 8, max: 160, isNew: true,
+    { key: 'swordFissureLength', group: 'sword', type: 'int', unit: 'blocks', def: 160, min: 8, max: 160,
       en: 'Length of the blazing ground fissure carved by the finisher.',
       vi: 'Chiều dài vết nứt địa hình rực lửa do nhát kiếm Khai Thiên chém ra.',
-      zh: '终结技「开天」在地面劈出的炽热裂谷长度。' }
+      zh: '终结技「开天」在地面劈出的炽热裂谷长度。' },
+
+    // 12. Ice Domain (18 keys - new in 1.9.0)
+    { key: 'iceCooldownTicks', group: 'ice', type: 'int', unit: 'ticks', def: 2400, min: 0, max: 72000, isNew: true,
+      en: 'Cooldown after Ice Domain ends (default: 120 s).',
+      vi: 'Hồi chiêu sau khi Ice Domain kết thúc (mặc định: 120 giây).',
+      zh: '冰之领域结束后的冷却时间（默认：120 秒）。' },
+    { key: 'iceDomainRadiusBlocks', group: 'ice', type: 'int', unit: 'blocks', def: 160, min: 32, max: 256, isNew: true,
+      en: 'Radius of the crystalline Ice Domain and Time Dome.',
+      vi: 'Bán kính vòm băng và trường thời gian Ice Domain.',
+      zh: '冰之领域晶体穹顶与时间结界的半径。' },
+    { key: 'iceDomainTicks', group: 'ice', type: 'int', unit: 'ticks', def: 1200, min: 100, max: 7200, isNew: true,
+      en: 'Maximum active duration of Ice Domain (default: 60 s).',
+      vi: 'Thời gian tồn tại tối đa của Ice Domain (mặc định: 60 giây).',
+      zh: '冰之领域的最长持续时间（默认：60 秒）。' },
+    { key: 'iceFreezeTicks', group: 'ice', type: 'int', unit: 'ticks', def: 300, min: 40, max: 2400, isNew: true,
+      en: 'Duration enemies stay frozen when struck by Ice Domain moves.',
+      vi: 'Thời gian mục tiêu bị đóng băng khi trúng chiêu của Ice Domain.',
+      zh: '命中冰之领域招式后敌人被冻结的时长。' },
+    { key: 'iceNearFreezeBlocks', group: 'ice', type: 'int', unit: 'blocks', def: 4, min: 0, max: 16, isNew: true,
+      en: 'Close-range frost radius around the caster inside the domain (0 disables).',
+      vi: 'Bán kính đóng băng tầm gần quanh người thi triển trong lãnh địa (0 để tắt).',
+      zh: '领域内施法者身旁的近身冻结半径（0 关闭）。' },
+    { key: 'iceTimeScale', group: 'ice', type: 'float', def: 0.0, min: 0, max: 1, step: 0.1, isNew: true,
+      en: 'Time speed inside the Time Dome: 0.0 = full Time Stop, 1.0 = normal speed.',
+      vi: 'Tốc độ thời gian trong vòm: 0.0 = ngưng đọng hoàn toàn, 1.0 = bình thường.',
+      zh: '时间结界内的时间流速：0.0 = 完全时停，1.0 = 正常流速。' },
+    { key: 'iceThawTicks', group: 'ice', type: 'int', unit: 'ticks', def: 60, min: 10, max: 600, isNew: true,
+      en: 'Thaw duration as temporary frost and remaining holds fade when the domain ends.',
+      vi: 'Thời gian tan băng hoàn trả địa hình và giải phóng mục tiêu khi hết lãnh địa.',
+      zh: '领域结束时临时冰霜融化复原与残余冻结消退的时长。' },
+    { key: 'iceWeakTicks', group: 'ice', type: 'int', unit: 'ticks', def: 200, min: 0, max: 2400, isNew: true,
+      en: 'Duration of Weakness applied after a target thaws (0 disables).',
+      vi: 'Thời lượng hiệu ứng Yếu ớt (Weakness) sau khi mục tiêu tan băng (0 để tắt).',
+      zh: '目标解冻后附加虚弱效果的持续时间（0 关闭）。' },
+    { key: 'iceTerrainDamage', group: 'ice', type: 'bool', def: true, isNew: true,
+      en: 'Allow Frost Lance craters, Slash cuts, and permanent ice clusters (requires terrainDamage: true).',
+      vi: 'Cho phép hố Frost Lance, vết cắt Slash và cụm băng vĩnh viễn (cần terrainDamage: true).',
+      zh: '允许冰枪弹坑、斩击裂痕与永久冰簇（需开启 terrainDamage）。' },
+    { key: 'icePermanentClusters', group: 'ice', type: 'int', def: 5, min: 0, max: 12, isNew: true,
+      en: 'Number of permanent crystal clusters left behind after the domain ends (requires terrain damage).',
+      vi: 'Số cụm tinh thể băng vĩnh viễn giữ lại sau khi kết thúc lãnh địa (cần bật phá địa hình).',
+      zh: '领域结束后保留的永久冰晶簇数量（需开启地形破坏）。' },
+    { key: 'iceMovesWithoutDomain', group: 'ice', type: 'bool', def: true, isNew: true,
+      en: 'Allow Frost Lance, Slash, and Frost Aura to be cast outside an active Ice Domain.',
+      vi: 'Cho phép dùng Frost Lance, Slash và Frost Aura ngay cả khi chưa mở Ice Domain.',
+      zh: '允许在未展开冰之领域时直接施放冰枪、斩击与冰霜光环。' },
+    { key: 'iceDiveCooldownTicks', group: 'ice', type: 'int', unit: 'ticks', def: 80, min: 0, max: 1200, isNew: true,
+      en: 'Cooldown for Frost Lance (Left-click).',
+      vi: 'Hồi chiêu cho Frost Lance (Chuột trái).',
+      zh: '冰枪（左键）冷却时间。' },
+    { key: 'iceDiveDamage', group: 'ice', type: 'float', def: 24.0, min: 0, max: 1000000, step: 2, isNew: true,
+      en: 'AoE impact damage of Frost Lance.',
+      vi: 'Sát thương diện rộng khi Frost Lance giáng xuống.',
+      zh: '冰枪坠落的范围冲击伤害。' },
+    { key: 'iceAuraRadius', group: 'ice', type: 'int', unit: 'blocks', def: 16, min: 4, max: 48, isNew: true,
+      en: 'Reach radius of Frost Aura waves (Hold Right-click).',
+      vi: 'Bán kính quét của sóng Frost Aura (Giữ Chuột phải).',
+      zh: '冰霜光环（按住右键）的波动半径。' },
+    { key: 'iceAuraDamage', group: 'ice', type: 'float', def: 2.0, min: 0, max: 1000000, step: 0.5, isNew: true,
+      en: 'Damage per Frost Aura pulse (5 pulses/sec).',
+      vi: 'Sát thương mỗi nhịp sóng Frost Aura (5 nhịp/giây).',
+      zh: '冰霜光环每次脉冲伤害（每秒 5 次）。' },
+    { key: 'iceAuraCooldownTicks', group: 'ice', type: 'int', unit: 'ticks', def: 120, min: 0, max: 1200, isNew: true,
+      en: 'Cooldown after releasing Frost Aura.',
+      vi: 'Hồi chiêu sau khi thả Frost Aura.',
+      zh: '松开冰霜光环后的冷却时间。' },
+    { key: 'iceSlashCooldownTicks', group: 'ice', type: 'int', unit: 'ticks', def: 400, min: 0, max: 2400, isNew: true,
+      en: 'Cooldown for Slash (Sneak + Left-click).',
+      vi: 'Hồi chiêu cho Slash (Ngồi + Chuột trái).',
+      zh: '斩击（潜行 + 左键）冷却时间。' },
+    { key: 'iceSlashDamage', group: 'ice', type: 'float', def: 40.0, min: 0, max: 1000000, step: 5, isNew: true,
+      en: 'Damage dealt by the sweeping Slash cut (shatters frozen enemies).',
+      vi: 'Sát thương nhát chém quét Slash (gây vỡ băng với mục tiêu đang đóng băng).',
+      zh: '横扫斩击伤害（对冻结敌人触发碎冰）。' }
   ];
 
   // Canonical grouped output order matching GodWandConfig.java (1.8.0 grouped layout)
@@ -426,16 +501,17 @@
     ['fugaCooldownTicks', 'fugaDamage', 'fugaShockwaveDamageMultiplier', 'fugaIgniteEntities', 'fugaShockwaveKnockback', 'fugaSlowness', 'fugaTerrainDamage', 'fugaTerrainRadius'],
     ['gateCooldownTicks', 'gateBeamDamage', 'gateTargetMode', 'gateTargetRadius', 'gateBarrageTicks', 'gateWaitTicks', 'gateSkyCircles', 'gateTerrainDamage', 'gateCraterRadius'],
     ['swordCooldownTicks', 'swordDamage', 'swordFinisherDamage', 'swordFinisherRadius', 'swordTargetMode', 'swordTargetRadius', 'swordWaitTicks', 'swordSkySwords', 'swordTerrainDamage', 'swordFissureLength'],
+    ['iceCooldownTicks', 'iceDomainRadiusBlocks', 'iceDomainTicks', 'iceFreezeTicks', 'iceNearFreezeBlocks', 'iceTimeScale', 'iceThawTicks', 'iceWeakTicks', 'iceTerrainDamage', 'icePermanentClusters', 'iceMovesWithoutDomain', 'iceDiveCooldownTicks', 'iceDiveDamage', 'iceAuraRadius', 'iceAuraDamage', 'iceAuraCooldownTicks', 'iceSlashCooldownTicks', 'iceSlashDamage'],
     ['blueCooldownTicks', 'redCooldownTicks', 'purpleCooldownTicks', 'blueReadyDamage', 'blueReadyKills', 'blueCoreDamage', 'bluePullRadius', 'blueEatRadius', 'blueChargeTicks', 'blueAnchorTicks', 'redChargeTicks', 'redDamage', 'redRange', 'redTunnelRadius', 'redCraterRadius', 'purpleRadius', 'purpleDamage', 'blueTerrainDamage', 'redTerrainDamage', 'purpleTerrainDamage', 'smallPurple', 'smallPurpleStrength', 'purpleAssist', 'purpleNeedsFullRed'],
     ['blockDominionCooldownTicks', 'blockDominionCapacity', 'blockDominionDamage', 'blockDominionBlastRadius', 'blockDominionCraterRadius', 'blockDominionProjectileSpeed', 'blockDominionTerrainDamage', 'blockDominionWingMaxTicks', 'blockDominionLandingCooldown', 'blockDominionAllowUnbreakable'],
     ['dimensionBlacklist']
   ];
 
-  // All 23 client keys with exact defaults & ranges from GodWandConfig.Client
+  // All 26 client keys with exact defaults & ranges from GodWandConfig.Client
   const CLIENT_SCHEMA = [
     { key: 'wandSkin', group: 'appearance', type: 'enum', def: 'AUTO', options: ['AUTO', 'DEFAULT', 'AQUA_HEARTIA', 'SHADOW_BLADE', 'SILENT_WITCH', 'COMMAND_STAFF', 'ALASTOR_WAND', 'FIST'],
       en: 'Wand appearance model (AUTO switches per skill; FIST casts bare-handed across all skills).',
-      vi: 'Ngoại hình trượng (AUTO tự đổi theo kỹ năng; FIST dùng tay không cho cả 11 chiêu).',
+      vi: 'Ngoại hình trượng (AUTO tự đổi theo kỹ năng; FIST dùng tay không cho cả 12 chiêu).',
       zh: '法杖外观模型（AUTO 随技能切换；FIST 全技能空手施法）。' },
     { key: 'bareHand', group: 'appearance', type: 'bool', def: true,
       en: 'Show bare hand instead of wand in first person for Purple & Fuga.',
@@ -454,10 +530,18 @@
       en: 'Cinematic camera for Silent Gate.',
       vi: 'Góc quay cutscene cho Silent Gate.',
       zh: '静默之门过场镜头。' },
-    { key: 'swordCutscene', group: 'cutscenes', type: 'bool', def: true, isNew: true,
+    { key: 'swordCutscene', group: 'cutscenes', type: 'bool', def: true,
       en: 'Cinematic camera for Sword Rain.',
       vi: 'Góc quay cutscene cho Sword Rain.',
       zh: '剑雨过场镜头。' },
+    { key: 'iceCutscene', group: 'cutscenes', type: 'bool', def: true, isNew: true,
+      en: 'Cinematic camera for Ice Domain.',
+      vi: 'Góc quay cutscene cho Ice Domain.',
+      zh: '冰之领域过场镜头。' },
+    { key: 'iceMoveCameras', group: 'cutscenes', type: 'bool', def: true, isNew: true,
+      en: 'Short camera framing shots for Ice Domain moves (Frost Lance, Slash, Frost Aura).',
+      vi: 'Góc quay ngắn cho các chiêu của Ice Domain (Frost Lance, Slash, Frost Aura).',
+      zh: '冰之领域招式（冰枪、斩击、冰霜光环）的短镜头特写。' },
     { key: 'purpleCutscene', group: 'cutscenes', type: 'bool', def: true,
       en: 'Cinematic camera for full Purple.',
       vi: 'Góc quay cutscene cho Purple đầy đủ.',
@@ -496,6 +580,10 @@
       vi: 'Tự chuyển sang góc nhìn thứ ba khi dùng Blue, Red hoặc Hollow Purple.',
       zh: '施放蓝、红或虚式「茈」时自动切换至第三人称。' },
 
+    { key: 'liteVfx', group: 'visuals', type: 'bool', def: false, isNew: true,
+      en: 'VFX Quality Lite: simpler floor/snowflake shaders and lighter particle/debris layers for higher FPS.',
+      vi: 'Chất lượng VFX Lite: giảm tải shader nền/bông tuyết và mật độ hạt để tăng FPS trên máy yếu hoặc khi bật shader.',
+      zh: '轻量特效模式 (Lite)：简化地面与雪花着色器并降低粒子/碎屑密度以提升帧率。' },
     { key: 'postEffects', group: 'visuals', type: 'bool', def: true,
       en: 'Post-processing shaders (black hole distortion, sky tear).',
       vi: 'Shader hậu kỳ toàn màn hình (méo hố đen, xé bầu trời).',
@@ -531,8 +619,8 @@
   ];
 
   const CLIENT_JSON_ORDER = [
-    'wandSkin', 'postEffects', 'impactFrames', 'cameraFov', 'skyBlackout', 'targetMarker',
-    'atomicCutscene', 'fugaCutscene', 'gateCutscene', 'swordCutscene', 'blueRedThirdPerson', 'purpleCutscene',
+    'wandSkin', 'liteVfx', 'postEffects', 'impactFrames', 'cameraFov', 'skyBlackout', 'targetMarker',
+    'atomicCutscene', 'fugaCutscene', 'gateCutscene', 'swordCutscene', 'iceCutscene', 'iceMoveCameras', 'blueRedThirdPerson', 'purpleCutscene',
     'soundVolume', 'skillHud', 'dominionGuide', 'dominionWingPerch', 'dominionAutoDefense', 'dominionCutsceneWings', 'bareHand', 'redRecoil', 'cameraShake', 'bloomStrength', 'bloomDownsample'
   ];
 
@@ -545,7 +633,7 @@
         terrainDamage: true, earthDrillBlockLift: true, earthDrillTerrainDamage: false,
         supernovaBlockLift: true, supernovaTerrainDamage: false, stoneCannonTerrainDamage: false,
         atomicTerrainDamage: false, fugaTerrainDamage: false, gateTerrainDamage: false,
-        swordTerrainDamage: false,
+        swordTerrainDamage: false, iceTerrainDamage: false,
         blueTerrainDamage: false, redTerrainDamage: false, purpleTerrainDamage: false,
         blockDominionTerrainDamage: false
       } },
@@ -557,12 +645,12 @@
     { id: 'default', en: 'Defaults', vi: 'Mặc định', zh: '默认配置', patch: {} },
     { id: 'comfort_fps', en: 'Comfort / Low-End PC', vi: 'Nhẹ máy & giảm chói', zh: '低配与护眼',
       patch: {
-        impactFrames: false, skyBlackout: false, atomicCutscene: false, fugaCutscene: false,
-        gateCutscene: false, swordCutscene: false, purpleCutscene: false, soundVolume: 0.7, cameraShake: 0.0,
-        bloomStrength: 0.4, bloomDownsample: 8
+        liteVfx: true, impactFrames: false, skyBlackout: false, atomicCutscene: false, fugaCutscene: false,
+        gateCutscene: false, swordCutscene: false, iceCutscene: false, iceMoveCameras: false, purpleCutscene: false,
+        soundVolume: 0.7, cameraShake: 0.0, bloomStrength: 0.4, bloomDownsample: 8
       } },
     { id: 'no_cutscenes', en: 'Cutscenes Off', vi: 'Tắt mọi Cutscene', zh: '关闭全部过场',
-      patch: { atomicCutscene: false, fugaCutscene: false, gateCutscene: false, swordCutscene: false, purpleCutscene: false } }
+      patch: { atomicCutscene: false, fugaCutscene: false, gateCutscene: false, swordCutscene: false, iceCutscene: false, iceMoveCameras: false, purpleCutscene: false } }
   ];
 
   const SKILL_CHOICES = [
@@ -576,7 +664,8 @@
     { id: 'silent_gate', en: 'Silent Gate', vi: 'Silent Gate', zh: '静默之门' },
     { id: 'purple', en: 'Purple', vi: 'Purple', zh: '紫' },
     { id: 'block_dominion', en: 'Block Dominion', vi: 'Block Dominion', zh: '方块支配' },
-    { id: 'sword_rain', en: 'Sword Rain', vi: 'Sword Rain', zh: '剑雨' }
+    { id: 'sword_rain', en: 'Sword Rain', vi: 'Sword Rain', zh: '剑雨' },
+    { id: 'ice_domain', en: 'Ice Domain', vi: 'Ice Domain', zh: '冰之领域' }
   ];
 
   const UI_TEXT = {
@@ -593,13 +682,13 @@
       modified: n => n === 0 ? 'All defaults' : `${n} modified`,
       copied: f => `Copied complete ${f} (ready to paste with Ctrl+A, Ctrl+V)`,
       downloaded: f => `Downloaded ${f}`,
-      resetDone: 'Reset to 1.8.1 defaults',
+      resetDone: 'Reset to 1.9.0 defaults',
       range: (a, b) => `Range: ${a} – ${b}`,
-      newTag: 'New 1.8.x',
+      newTag: 'New 1.9.0',
       allCutscenesOn: 'All Cutscenes On',
       allCutscenesOff: 'All Cutscenes Off',
       extraDimPlaceholder: 'Extra IDs (comma-separated, e.g. twilightforest:twilight_forest)',
-      allSkillsWarn: 'All 11 skills selected - the mod ignores the list so the wand stays usable.',
+      allSkillsWarn: 'All 12 skills selected - the mod ignores the list so the wand stays usable.',
       noMatch: 'No matching settings in this file.',
       resetKey: 'Reset to default'
     },
@@ -616,13 +705,13 @@
       modified: n => n === 0 ? 'Đang ở mặc định' : `Đã chỉnh ${n} mục`,
       copied: f => `Đã chép trọn bộ ${f} (Ctrl+A rồi Ctrl+V vào file là dùng ngay)`,
       downloaded: f => `Đã tải xuống ${f}`,
-      resetDone: 'Đã khôi phục mặc định 1.8.1',
+      resetDone: 'Đã khôi phục mặc định 1.9.0',
       range: (a, b) => `Giới hạn: ${a} – ${b}`,
-      newTag: 'Mới 1.8.x',
+      newTag: 'Mới 1.9.0',
       allCutscenesOn: 'Bật hết Cutscene',
       allCutscenesOff: 'Tắt hết Cutscene',
       extraDimPlaceholder: 'Thêm ID khác (cách nhau dấu phẩy, vd: twilightforest:twilight_forest)',
-      allSkillsWarn: 'Đã chọn cả 11 skill - mod sẽ bỏ qua danh sách để gậy không thành vô dụng.',
+      allSkillsWarn: 'Đã chọn cả 12 skill - mod sẽ bỏ qua danh sách để gậy không thành vô dụng.',
       noMatch: 'Không tìm thấy key phù hợp.',
       resetKey: 'Khôi phục mặc định'
     },
@@ -639,13 +728,13 @@
       modified: n => n === 0 ? '全部默认' : `已修改 ${n} 项`,
       copied: f => `已复制完整 ${f}（全选覆盖粘贴即可生效）`,
       downloaded: f => `已下载 ${f}`,
-      resetDone: '已恢复 1.8.1 默认值',
+      resetDone: '已恢复 1.9.0 默认值',
       range: (a, b) => `范围：${a} – ${b}`,
-      newTag: '1.8.x 新增',
+      newTag: '1.9.0 新增',
       allCutscenesOn: '全部开启过场',
       allCutscenesOff: '全部关闭过场',
       extraDimPlaceholder: '更多维度 ID（用逗号分隔，例如 twilightforest:twilight_forest）',
-      allSkillsWarn: '已全选 11 个技能 -  - 模组会忽略此列表以免法杖失效。',
+      allSkillsWarn: '已全选 12 个技能 - 模组会忽略此列表以免法杖失效。',
       noMatch: '当前文件中未找到匹配项。',
       resetKey: '恢复默认'
     }
@@ -829,7 +918,7 @@
         onBtn.className = 'cb-mini-btn';
         onBtn.textContent = t.allCutscenesOn;
         onBtn.addEventListener('click', () => {
-          ['atomicCutscene', 'fugaCutscene', 'gateCutscene', 'swordCutscene', 'purpleCutscene'].forEach(k => { state.client[k] = true; });
+          ['atomicCutscene', 'fugaCutscene', 'gateCutscene', 'swordCutscene', 'iceCutscene', 'purpleCutscene'].forEach(k => { state.client[k] = true; });
           renderFields();
           updateFooterAndPreview();
         });
@@ -838,7 +927,7 @@
         offBtn.className = 'cb-mini-btn';
         offBtn.textContent = t.allCutscenesOff;
         offBtn.addEventListener('click', () => {
-          ['atomicCutscene', 'fugaCutscene', 'gateCutscene', 'swordCutscene', 'purpleCutscene'].forEach(k => { state.client[k] = false; });
+          ['atomicCutscene', 'fugaCutscene', 'gateCutscene', 'swordCutscene', 'iceCutscene', 'purpleCutscene'].forEach(k => { state.client[k] = false; });
           renderFields();
           updateFooterAndPreview();
         });
@@ -1110,10 +1199,10 @@
           <div class="cb-toolbar">
             <div class="cb-file-tabs" role="tablist">
               <button type="button" class="cb-file-tab ${state.file === 'server' ? 'active' : ''}" data-cb-file="server">
-                godwand-server.json <span class="cb-pill-num">91</span>
+                godwand-server.json <span class="cb-pill-num">${SERVER_SCHEMA.length}</span>
               </button>
               <button type="button" class="cb-file-tab ${state.file === 'client' ? 'active' : ''}" data-cb-file="client">
-                godwand-client.json <span class="cb-pill-num">21</span>
+                godwand-client.json <span class="cb-pill-num">${CLIENT_SCHEMA.length}</span>
               </button>
             </div>
             <div class="cb-search-wrap">

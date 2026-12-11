@@ -18,7 +18,8 @@ public enum GodWandSkill {
     SILENT_GATE(GodWandItem.MODE_SILENT_GATE, true),
     PURPLE(GodWandItem.MODE_BLUE_RED, true),
     BLOCK_DOMINION(GodWandItem.MODE_BLOCK_DOMINION, true),
-    SWORD_RAIN(GodWandItem.MODE_SWORD_RAIN, true);
+    SWORD_RAIN(GodWandItem.MODE_SWORD_RAIN, true),
+    ICE_DOMAIN(GodWandItem.MODE_ICE_DOMAIN, true);
 
     private static final GodWandSkill[] BY_MODE = values();
 
@@ -30,7 +31,7 @@ public enum GodWandSkill {
         this.entityCastable = entityCastable;
     }
 
-    /** Internal GodWandItem skill mode index ({@code 0..10}). */
+    /** Internal GodWandItem skill mode index ({@code 0..11}). */
     public int modeId() {
         return modeId;
     }

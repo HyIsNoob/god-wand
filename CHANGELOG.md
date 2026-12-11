@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.9.0]
+
+### Added
+
+- **New Skill — Ice Domain (Page 2):** Unfold a massive frozen dome with its own cutscene, soundtrack, and ambient audio:
+  - **Time Dome (`Sneak + Right-click`):** Freezes or slows mobs, other players, arrows, thrown items, rain, snow, and particles inside the dome (you can adjust time speed anytime in **K**). When the domain ends, temporary frost melts cleanly back to normal.
+  - **Frost Lance (`Left-click`):** Summons a giant ice lance from above that freezes surviving enemies.
+  - **Slash (`Sneak + Left-click`):** Sweeps an ice blade in a wide 100-block arc, shattering frozen foes.
+  - **Frost Aura (`Hold Right-click`):** Pulses freezing cold waves around you (works midair too).
+  - *(All three moves can also be used outside the domain by default.)*
+- **VFX Quality (`Full` / `Lite`):** Added a **Full / Lite** switch in **K** so lower-end PCs or heavy shader setups can run smoother in real time.
+- **Addon Support & Settings:** Added Ice Domain balance and camera options to **K**, plus updated addon support for companion and animation mods.
+- **New Advancements:** Added advancements for **Sword Rain** and **Ice Domain** (including Frost Lance, Slash, Frost Aura, and shattering frozen foes).
+
+### Improved
+
+- **Better FPS & Shader Performance:** Sped up Ice Domain's spread, thaw, and effects across the board.
+- **Fabric Modpack Compatibility:** Lowered the required Fabric Loader version on Minecraft `1.21.11`, `26.1.2`, and `26.3` to `0.19.3+` (fixes modpacks like Adrenaline running `0.19.5`).
+- **Meteor Dive & Safe Landings:** Significantly increased **Meteor Dive** impact damage across all tiers and stopped the ground-lifting wave on Meteor Dive and Hero Landing so players no longer get stuck in blocks on touchdown.
+- **Stronger Skill Compatibility:** Expanded **Silent Gate**, **Sword Rain**, and wide-area spells to reliably hit modded mobs, multi-part bosses, and bosses with short hit immunity windows.
+- **Hollow Nuke, Sword Rain & Block Dominion Polish:** Made the **Hollow Nuke** and **Block Dominion** bottom-left guides clearer, sped up **Supernova**'s crater carving while keeping worlds smooth, and made **Sword Rain** rain steadily onto PvP opponents so **Block Dominion** shields visibly deflect blades.
+
+### Fixed
+
+- **Hollow Purple Halo & Respawn:** Fixed Hollow Purple's dark vortex effect appearing as a square, and fixed the charged sphere getting stuck in front of your camera after dying mid-charge.
+- **Slowed & Frozen Projectiles:** Fixed arrows and snowballs losing power, leaving odd trails, or disappearing near your camera when time is slowed or stopped.
+- **Ice Domain Visual & Cutscene Fixes:** Fixed the HUD and held wand still showing during cutscenes on `1.20.1`, fixed the Slash sword disappearing inside an active domain, fixed the frozen ground layer cutting off halfway across steep mountains, and reduced distant ice flickering with shaders.
+- **Skill Guide, Water & Survival Fixes:** Fixed **Block Dominion**'s controls guide lingering after switching skills, fixed **Sword Rain** leaving dry air pockets inside water, and fixed **Supernova** bypassing Creative Mode and Totems of Undying.
+
 ## [1.8.4]
 
 ### New & Improved

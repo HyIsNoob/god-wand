@@ -20,18 +20,34 @@ class GodWandApiTest {
 
     @Test
     void skillEnumMatchesAllWandModes() {
+        assertEquals(3, GodWandApi.API_VERSION);
         assertEquals(GodWandItem.TOTAL_MODES, GodWandSkill.values().length);
         for (int m = 0; m < GodWandItem.TOTAL_MODES; m++) {
             GodWandSkill s = GodWandSkill.fromMode(m);
             assertEquals(m, s.modeId());
             if (m == GodWandItem.MODE_SPATIAL_PATH) {
-                assertFalse(s.supportsEntityCast(), "Spatial Path should not be entity-castable");
+                assertFalse(s.supportsEntityCast(), s + " should not be entity-castable");
             } else {
                 assertTrue(s.supportsEntityCast(), s + " should be entity-castable");
             }
         }
         assertEquals(GodWandSkill.SPATIAL_PATH, GodWandSkill.fromMode(-1));
         assertEquals(GodWandSkill.SPATIAL_PATH, GodWandSkill.fromMode(999));
+    }
+
+    @Test
+    void iceDomainOptionsAndClientCastPosesMatchExpectedIndices() {
+        assertEquals(0, CastOptions.ICE_DOMAIN_CAST);
+        assertEquals(1, CastOptions.ICE_LANCE);
+        assertEquals(2, CastOptions.ICE_AURA);
+        assertEquals(3, CastOptions.ICE_SLASH);
+
+        assertEquals(16, GodWandClientApi.CastPose.BLOCK_DOMINION_FLYING.ordinal());
+        assertEquals(17, GodWandClientApi.CastPose.ICE_DOMAIN_CAST.ordinal());
+        assertEquals(18, GodWandClientApi.CastPose.ICE_DOMAIN_DIVE.ordinal());
+        assertEquals(19, GodWandClientApi.CastPose.ICE_DOMAIN_AURA.ordinal());
+        assertEquals(20, GodWandClientApi.CastPose.ICE_DOMAIN_SLASH.ordinal());
+        assertFalse(GodWandClientApi.shouldHideHeldItem(null));
     }
 
     @Test

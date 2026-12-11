@@ -438,4 +438,16 @@ class BlockDominionRulesTest {
         assertEquals(0, BlockDominionRules.meteorDiveTier(40, 70.0, 48, 0.0));
         assertEquals(0, BlockDominionRules.meteorDiveTier(40, 70.0, 48, 0.3));
     }
+
+    @Test
+    void meteorDiveDamageScalesDramaticallyWithTierAndReserve() {
+        float t1Min = BlockDominionRules.meteorStrikeBaseDamage(1, 0.0f, 12, 45.0f, 1.0f);
+        float t1Full = BlockDominionRules.meteorStrikeBaseDamage(1, 1.0f, 48, 45.0f, 1.0f);
+        float t2 = BlockDominionRules.meteorStrikeBaseDamage(2, 0.7f, 48, 45.0f, 1.0f);
+        float t3 = BlockDominionRules.meteorStrikeBaseDamage(3, 1.0f, 48, 45.0f, 1.0f);
+        assertEquals(0.0f, BlockDominionRules.meteorStrikeBaseDamage(0, 1.0f, 48, 45.0f, 1.0f));
+        assertTrue(t1Min >= 55.0f && t1Full > t1Min);
+        assertTrue(t2 > t1Full * 1.6f);
+        assertTrue(t3 >= 450.0f && t3 > t2 * 1.6f);
+    }
 }

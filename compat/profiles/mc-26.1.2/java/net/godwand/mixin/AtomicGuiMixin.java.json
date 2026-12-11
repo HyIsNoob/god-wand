@@ -2,12 +2,16 @@
   "reason": "Minecraft 26.1.2 API adapter",
   "changes": [
     {
-      "before": "import net.minecraft.client.DeltaTracker;\nimport net.minecraft.client.gui.Gui;\nimport net.minecraft.client.gui.GuiGraphics;\n",
-      "after": "import net.minecraft.client.DeltaTracker;\nimport net.minecraft.client.gui.Gui;\nimport net.minecraft.client.gui.GuiGraphicsExtractor;\n"
+      "before": "import net.godwand.client.AtomicCinematic;\nimport net.minecraft.client.DeltaTracker;\nimport net.minecraft.client.gui.Gui;\nimport net.minecraft.client.gui.GuiGraphics;\nimport org.spongepowered.asm.mixin.Mixin;\nimport org.spongepowered.asm.mixin.injection.At;\nimport org.spongepowered.asm.mixin.injection.Inject;\n",
+      "after": "import net.godwand.client.AtomicCinematic;\nimport net.minecraft.client.DeltaTracker;\nimport net.minecraft.client.gui.Gui;\nimport net.minecraft.client.gui.GuiGraphicsExtractor;\nimport org.spongepowered.asm.mixin.Mixin;\nimport org.spongepowered.asm.mixin.injection.At;\nimport org.spongepowered.asm.mixin.injection.Inject;\n"
     },
     {
-      "before": "@Mixin(value = Gui.class, priority = 500)\npublic abstract class AtomicGuiMixin {\n    @Inject(method = \"render\", at = @At(\"HEAD\"), cancellable = true)\n    private void godwand$atomicHideHud(GuiGraphics graphics, DeltaTracker timer, CallbackInfo ci) {\n",
-      "after": "@Mixin(value = Gui.class, priority = 500, remap = false)\npublic abstract class AtomicGuiMixin {\n    @Inject(method = \"extractRenderState\", at = @At(\"HEAD\"), cancellable = true)\n    private void godwand$atomicHideHud(GuiGraphicsExtractor graphics, DeltaTracker timer, CallbackInfo ci) {\n"
+      "before": " * (such as Xaero's Minimap) and loader HUD layer hooks render during God Wand cutscenes, while still drawing\n * God Wand's own cinematic bars, impact frames, and skip hints.\n */\n@Mixin(value = Gui.class, priority = 500)\npublic abstract class AtomicGuiMixin {\n    @Inject(method = \"render\", at = @At(\"HEAD\"), cancellable = true)\n    private void godwand$atomicHideHud(GuiGraphics graphics, DeltaTracker timer, CallbackInfo ci) {\n        if (AtomicCinematic.active()\n                || net.godwand.client.FugaCinematic.active()\n                || net.godwand.client.SilentGateCinematic.active()\n",
+      "after": " * (such as Xaero's Minimap) and loader HUD layer hooks render during God Wand cutscenes, while still drawing\n * God Wand's own cinematic bars, impact frames, and skip hints.\n */\n@Mixin(value = Gui.class, priority = 500, remap = false)\npublic abstract class AtomicGuiMixin {\n    @Inject(method = \"extractRenderState\", at = @At(\"HEAD\"), cancellable = true)\n    private void godwand$atomicHideHud(GuiGraphicsExtractor graphics, DeltaTracker timer, CallbackInfo ci) {\n        if (AtomicCinematic.active()\n                || net.godwand.client.FugaCinematic.active()\n                || net.godwand.client.SilentGateCinematic.active()\n"
+    },
+    {
+      "before": "            net.godwand.client.FugaCinematic.render(graphics, timer);\n            net.godwand.client.SilentGateCinematic.render(graphics, timer);\n            net.godwand.client.SwordRainCinematic.render(graphics, timer);\n            // (owner, 2026-12-06: \"kết hợp blackbar nữa\") its bars were never drawn: the HUD event it hangs on is cancelled here\n            net.godwand.client.IceDomainCinematic.render(graphics, timer);\n            ci.cancel();\n        }\n    }\n",
+      "after": "            net.godwand.client.FugaCinematic.render(graphics, timer);\n            net.godwand.client.SilentGateCinematic.render(graphics, timer);\n            net.godwand.client.SwordRainCinematic.render(graphics, timer);\n            net.godwand.client.IceDomainCinematic.render(graphics, timer);\n            ci.cancel();\n        }\n    }\n"
     }
   ]
 }

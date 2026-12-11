@@ -1,0 +1,13 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "        done.add(ck);\n\n        int surfaceY = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);\n        int minY = Math.max(level.getMinBuildHeight(), surfaceY - 8);\n        int maxY = Math.min(level.getMaxBuildHeight() - 1, surfaceY + 1);\n        List<Cell> cells = new ArrayList<>(maxY - minY + 1);\n        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();\n        for (int y = minY; y <= maxY; y++) {\n",
+      "after": "        done.add(ck);\n\n        int surfaceY = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);\n        int minY = Math.max(level.getMinY(), surfaceY - 8);\n        int maxY = Math.min(level.getMaxY(), surfaceY + 1);\n        List<Cell> cells = new ArrayList<>(maxY - minY + 1);\n        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();\n        for (int y = minY; y <= maxY; y++) {\n"
+    },
+    {
+      "before": "            }\n        }\n        if (restored > 0) {\n            GodWandMod.LOGGER.info(\"IceFrost: restored {} temporary frost blocks in {}\", restored, level.dimension().location());\n        }\n    }\n\n",
+      "after": "            }\n        }\n        if (restored > 0) {\n            GodWandMod.LOGGER.info(\"IceFrost: restored {} temporary frost blocks in {}\", restored, level.dimension().identifier());\n        }\n    }\n\n"
+    }
+  ]
+}

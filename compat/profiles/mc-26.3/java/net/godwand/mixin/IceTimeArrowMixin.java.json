@@ -1,0 +1,13 @@
+{
+  "reason": "AbstractArrow moved to projectile.arrow and runs super.tick() at the end in 1.21.11+",
+  "changes": [
+    {
+      "before": "import net.minecraft.world.entity.projectile.AbstractArrow;",
+      "after": "import net.minecraft.world.entity.projectile.arrow.AbstractArrow;"
+    },
+    {
+      "before": "    @Inject(method = \"onHitEntity\", at = @At(\"HEAD\"))\n    private void godwand$iceTimeHit(EntityHitResult hit, CallbackInfo ci) {\n        ((IceTimeDome.Paced) this).godwand$restore();\n    }",
+      "after": "    @Inject(method = \"tick\", at = @At(\"HEAD\"))\n    private void godwand$iceTimeArrowTick(CallbackInfo ci) {\n        ((IceTimeDome.Paced) this).godwand$pace();\n    }\n\n    @Inject(method = \"onHitEntity\", at = @At(\"HEAD\"))\n    private void godwand$iceTimeHit(EntityHitResult hit, CallbackInfo ci) {\n        ((IceTimeDome.Paced) this).godwand$restore();\n    }"
+    }
+  ]
+}

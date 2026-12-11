@@ -10,13 +10,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class SkillWheelVisualTest {
-    @Test void spritesAreSmallPixelArtWithElevenDistinctSkillsAndThreeStates() throws Exception {
+    @Test void spritesAreSmallPixelArtWithTwelveDistinctSkillsAndThreeStates() throws Exception {
         try(var stream=getClass().getResourceAsStream("/assets/godwand/textures/gui/skill_wheel.png")) {
             assertNotNull(stream);
             var image=ImageIO.read(stream);
-            assertEquals(440,image.getWidth());assertEquals(120,image.getHeight());
+            assertEquals(480,image.getWidth());assertEquals(120,image.getHeight());
             Set<Integer> skills=new HashSet<>();
-            for(int mode=0;mode<11;mode++) {
+            for(int mode=0;mode<12;mode++) {
                 skills.add(Arrays.hashCode(image.getRGB(mode*40+8,8,24,24,null,0,24)));
                 assertEquals(0,image.getRGB(mode*40,0)>>>24,"Cut corners stay transparent");
                 assertNotEquals(image.getRGB(mode*40+2,10),image.getRGB(mode*40+2,50));
@@ -25,7 +25,7 @@ class SkillWheelVisualTest {
                 for(int y=8;y<32;y++)for(int x=8;x<32;x++)if((image.getRGB(mode*40+x,y)>>>24)==255)opaque++;
                 assertEquals(24*24,opaque,"Icon backing must remain readable over bright terrain");
             }
-            assertEquals(11,skills.size());
+            assertEquals(12,skills.size());
         }
     }
 

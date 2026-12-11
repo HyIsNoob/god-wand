@@ -1,0 +1,9 @@
+{
+  "reason": "Entity.hasImpulse renamed to needsSync in 1.21.11+",
+  "changes": [
+    {
+      "before": "        self.hasImpulse = true;",
+      "after": "        self.needsSync = true;"
+    }
+  ]
+}

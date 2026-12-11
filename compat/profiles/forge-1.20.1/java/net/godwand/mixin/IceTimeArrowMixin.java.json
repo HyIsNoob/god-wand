@@ -1,0 +1,9 @@
+{
+  "reason": "1.20.1 AbstractArrow.tick() subtracts hardcoded 0.05 gravity via setDeltaMovement(DDD)V",
+  "changes": [
+    {
+      "before": "import org.spongepowered.asm.mixin.injection.At;\nimport org.spongepowered.asm.mixin.injection.Inject;\nimport org.spongepowered.asm.mixin.injection.Redirect;\nimport org.spongepowered.asm.mixin.injection.callback.CallbackInfo;\n\n/** A slowed arrow still strikes as hard as it was shot: its speed given back as it hits. */\n@Mixin(AbstractArrow.class)\npublic abstract class IceTimeArrowMixin {\n    @Inject(method = \"onHitEntity\", at = @At(\"HEAD\"))\n    private void godwand$iceTimeHit(EntityHitResult hit, CallbackInfo ci) {\n        ((IceTimeDome.Paced) this).godwand$restore();\n    }",
+      "after": "import org.spongepowered.asm.mixin.injection.At;\nimport org.spongepowered.asm.mixin.injection.Inject;\nimport org.spongepowered.asm.mixin.injection.Redirect;\nimport org.spongepowered.asm.mixin.injection.callback.CallbackInfo;\n\n/** A slowed arrow still strikes as hard as it was shot: its speed given back as it hits, and falls at f^2 in 1.20.1. */\n@Mixin(AbstractArrow.class)\npublic abstract class IceTimeArrowMixin {\n    @Inject(method = \"onHitEntity\", at = @At(\"HEAD\"))\n    private void godwand$iceTimeHit(EntityHitResult hit, CallbackInfo ci) {\n        ((IceTimeDome.Paced) this).godwand$restore();\n    }\n\n    @Redirect(method = \"tick\", at = @At(value = \"INVOKE\", target = \"Lnet/minecraft/world/entity/projectile/AbstractArrow;setDeltaMovement(DDD)V\"))\n    private void godwand$iceTimeArrowGravity(AbstractArrow self, double x, double y, double z) {\n        double raw = IceTimeDome.factor(self);\n        if (raw > 0.0 && raw < 1.0) {\n            double f = Math.max(0.02, raw);\n            double g = 0.05000000074505806d;\n            self.setDeltaMovement(x, (y + g) - g * f * f, z);\n            return;\n        }\n        self.setDeltaMovement(x, y, z);\n    }"
+    }
+  ]
+}

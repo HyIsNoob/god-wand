@@ -258,7 +258,8 @@ document.addEventListener('DOMContentLoaded', () => {
     gate: { id: 'cfg-gate', filter: 'gate' },
     purple: { id: 'cfg-purple', filter: 'purple' },
     dominion: { id: 'cfg-dominion', filter: 'dominion' },
-    sword: { id: 'cfg-sword', filter: 'sword' }
+    sword: { id: 'cfg-sword', filter: 'sword' },
+    ice: { id: 'cfg-ice', filter: 'ice' }
   };
 
   skillCards.forEach(card => {
@@ -306,6 +307,7 @@ document.addEventListener('DOMContentLoaded', () => {
     { id: 'skill-purple', heading: document.querySelector('#skill-purple .skill-name') },
     { id: 'skill-dominion', heading: document.querySelector('#skill-dominion .skill-name') },
     { id: 'skill-sword', heading: document.querySelector('#skill-sword .skill-name') },
+    { id: 'skill-ice', heading: document.querySelector('#skill-ice .skill-name') },
     { id: 'cutscenes', heading: document.querySelector('#cutscenes .callout-title') },
     { id: 'advancements', heading: document.querySelector('#advancements .subsection-title') },
     { id: 'skins', heading: document.querySelector('#skins .subsection-title') },
@@ -804,26 +806,26 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function getEmbeddedAiContext() {
-    return `# God Wand v1.8.4 - Player & Server Configuration Guide
+    return `# God Wand v1.9.0 - Player & Server Configuration Guide
 
-You are an assistant answering questions about the Minecraft mod "God Wand" (v1.8.4).
+You are an assistant answering questions about the Minecraft mod "God Wand" (v1.9.0).
 Use this reference to explain skills, controls, advancements, and server/client configuration files.
 
 ## Summary & Supported Versions
-- One wand (godwand:god_wand) with eleven skills across a multi-page Skill Wheel (10 per page).
-- 10 builds: Fabric/NeoForge for 1.21.1, 1.21.11, 26.1.2, 26.3; Fabric/Forge for 1.20.1.
-- Install on both client and server. Compatible with Iris/Oculus/OptiFine shaders and animation mods (Emotecraft, Better Combat, Not Enough Animations, Yes Steve Model).
+- One wand (godwand:god_wand) with twelve skills across a multi-page Skill Wheel (10 per page; Page 2 has Sword Rain and Ice Domain).
+- 10 builds: Fabric/NeoForge for 1.21.1, 1.21.11, 26.1.2, 26.3; Fabric/Forge for 1.20.1 (Fabric 1.21.11, 26.1.2, and 26.3 support Fabric Loader >=0.19.3).
+- Install on both client and server. Compatible with Iris/Oculus/OptiFine shaders (VFX Quality: Full / Lite in K) and animation mods (Emotecraft, Better Combat, Not Enough Animations, Yes Steve Model).
 - Official Addon: God Wand: Touhou Little Maid Compat (https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat) for Forge 1.20.1 & NeoForge 1.21.1 (requires God Wand 1.8.1+ and Touhou Little Maid) — lets your maid wield a God Wand with Escalate, Chaos, and Follow wand modes, chat bubbles, optional PvP retaliation, and terrain damage off by default.
 - Crafting (1.8.1): 2 Echo Shards, 1 Dragon Egg, 2 Amethyst Shards, 1 Nether Star, 2 Netherite Ingots, 1 Blaze Rod (Top: Echo Shard / Dragon Egg / Echo Shard; Mid: Amethyst Shard / Nether Star / Amethyst Shard; Bottom: Netherite Ingot / Blaze Rod / Netherite Ingot).
-- Six wand styles: Eclipse (DEFAULT), Aqua Heartia, Shadow Blade, Silent Witch Staff, Command Staff (AUTO default for Block Dominion), and Fist (bare-hand casting across all 11 skills).
+- Eight wand styles: AUTO, Eclipse (DEFAULT), Aqua Heartia, Shadow Blade, Silent Witch Staff, Command Staff (AUTO default for Block Dominion), Alastor Wand, and Fist (bare-hand casting across all 12 skills).
 
 ## Safety Defaults
 - spellTargets = "no_pets" (default): protects tamed animals and mobs on a lead from both damage and pulls/knockback. Named mobs, villagers, golems, armor stands and other mobs are still hit. Also supports "all" and "hostile".
 - pvp = true (default): controls whether spells can hurt or push other players (caster is never hurt).
 - terrainDamage = true (default): one master switch. When false, no skill breaks or lifts blocks (and Block Dominion enters Safe Mode, summoning temporary blocks instead of taking world blocks).
-- disabledSkills = [] (default): server-wide list of disabled skills. Accepts canonical IDs (spatial_path, singularity, earth_drill, supernova, stone_cannon, atomic, fuga, silent_gate, purple, block_dominion, sword_rain) or regular names like "I am Atomic", "Block Dominion", or "Sword Rain". Hidden from wheel; wands auto-switch off disabled skills (admin-locked wands stay locked); listing all 11 is ignored.
+- disabledSkills = [] (default): server-wide list of disabled skills. Accepts canonical IDs (spatial_path, singularity, earth_drill, supernova, stone_cannon, atomic, fuga, silent_gate, purple, block_dominion, sword_rain, ice_domain) or regular names like "I am Atomic", "Block Dominion", "Sword Rain", or "Ice Domain". Hidden from wheel; wands auto-switch off disabled skills (admin-locked wands stay locked); listing all 12 is ignored.
 
-## Eleven Skills
+## Twelve Skills
 1. Spatial Path: Temporary tunnel through terrain; blocks return behind you; Infinity shield blocks projectiles, defuses Creepers, and blocks Guardian, Elder Guardian, Creeper, and Warden attacks (including Sonic Boom); Shift forms a bridge. Cooldown: 20 ticks (1s).
 2. Singularity: 3-tier gravity orb pulling enemies and blocks; right-click again to collapse early. Cooldown: [60, 120, 200] ticks (3s, 6s, 10s).
 3. Earth Drill: 4-tier spinning block drill slammed into the ground. Auto skin: Aqua Heartia. Cooldown: [80, 140, 220, 320] ticks (4s, 7s, 11s, 16s).
@@ -844,28 +846,36 @@ Use this reference to explain skills, controls, advancements, and server/client 
    - Double-tap Space (6+ blocks) to spread Block Wings: Shift + Space toggles Hover/Glide, Ctrl/Space boosts, flying past mobs at high speed slashes right through them, Shift + Right-Click rains blocks from above, landing sends a shockwave that launches nearby ground blocks, and diving straight down builds a 3-tier Meteor Dive up to Cataclysm.
    - PvP flight balance: blockDominionWingMaxTicks (0 = unlimited) caps flight time; blockDominionLandingCooldown (true by default) triggers cooldown right away on Hero Landing / Meteor Dive.
    - Safe Mode: When terrainDamage or blockDominionTerrainDamage is false, summons temporary blocks without breaking or taking world blocks, leaves no craters, and vanishes cleanly when turned off. Auto skin: Command Staff. Cooldown: 4s (80 ticks).
-11. Sword Rain [NEW in 1.8.0 - 100K Downloads Milestone!]:
+11. Sword Rain:
    - Found on Page 2 of the Skill Wheel. Right-click to rise into a darkened night sky as celestial portals open behind you and summon up to 1,200 golden spirit swords.
    - Aim and right-click again (or wait ~7s) to rain spirit blades across the battlefield (40 DMG each, 224-block radius), skewering enemies and planting swords into the ground.
    - Finishes with 開天 (Heaven-Cleaving Blade): a colossal falling finisher (9,999 DMG, 24-block impact radius) that carves smouldering craters and a 160-block blazing fissure across the terrain, with its own two-stage soundtrack and cutscene.
    - Sneak or press Esc while waiting to cancel early. Cooldown: 60s (1200 ticks).
+12. Ice Domain [NEW in 1.9.0!]:
+   - Found on Page 2 of the Skill Wheel. Cast with Sneak + Right-click (or Right-click if iceMovesWithoutDomain is false) to unfold a 160-block crystalline Time Dome (lasts 60s / 1200 ticks, 120s / 2400 ticks CD) with its own cutscene, soundtrack, and looping ambience.
+   - Time Dome: iceTimeScale defaults to 0.0 (full Time Stop; tunable 0.0-1.0 in K -> Server), stopping/slowing mobs, other players, arrows, thrown projectiles, weather, and particles (FIFO-capped at 600 Full / 200 Lite). Held entities shiver with an ice-blue tint; temporary frost smoothly thaws back cleanly when ended (Sneak + Right-click ends early) using a crash-safe persistent journal.
+   - Frost Lance (LMB, 4s CD): Forms an overhead crystal lance that plunges onto target (24 AoE DMG, frost spikes/crater when terrain damage is on, freezes survivors).
+   - Slash (Sneak + LMB, 20s CD): Draws an ice blade & sheath for a 100-block sweeping cut (40 DMG, shatters already-frozen targets, slices terrain when terrain damage is on).
+   - Frost Aura (Hold RMB, 6s CD): Pulses surging frost waves (16b radius, 2 DMG/pulse, knockback, freezes after 3 pulses; works midair).
+   - All 3 moves also work outside an active domain by default (iceMovesWithoutDomain: true).
 
 ## Cutscenes
-Atomic, Fuga, Silent Gate, Purple, and Sword Rain each have a cutscene and soundtrack. Press Esc or F5 to skip. The settings menu (K) has one Cutscenes switch for all five; individual switches live in config/godwand-client.json.
+I am Atomic, Fuga, Silent Gate, Purple, Sword Rain, and Ice Domain each have a cutscene and soundtrack. Press Esc or F5 to skip. The settings menu (K) has one Cutscenes switch for all six plus Ice Move Cameras; individual switches live in config/godwand-client.json.
 
 ## Controls & Commands
-- Hold V: Multi-page Skill Wheel (10 skills per page; scroll, click < / >, or press A/D/Arrow keys/Tab to switch pages); or bind Next skill / Previous skill in Controls
-- Right-Click: Cast/charge skill (Purple: Red; Block Dominion: fire block / hold for volley; Silent Gate & Sword Rain: command barrage while waiting)
-- Left-Click: Purple (hold for Blue; hold with Right-Click for Purple sphere); Block Dominion (Shift+LMB toggle, LMB lift/pull/Monolith Cage); other modes: 5 melee DMG
+- Hold V: Multi-page Skill Wheel (10 skills per page; Page 2: Sword Rain & Ice Domain; scroll, click < / >, or press A/D/Arrow keys/Tab to switch pages); or bind Next skill / Previous skill in Controls
+- Right-Click: Cast/charge skill (Purple: Red; Block Dominion: fire block / hold for volley; Silent Gate & Sword Rain: command barrage while waiting; Ice Domain: hold for Frost Aura)
+- Sneak + Right-Click (Ice Domain): Cast Ice Domain or end active domain early
+- Left-Click: Purple (hold for Blue; hold with Right-Click for Purple sphere); Block Dominion (Shift+LMB toggle, LMB lift/pull/Monolith Cage); Ice Domain (LMB = Frost Lance, Sneak+LMB = Slash); other modes: 5 melee DMG
 - Double-tap Space (Block Dominion, 6+ blocks): Block Wings (Shift+Space Hover/Glide, Ctrl/Space Boost, Shift+RMB Orbital Volley)
 - Double-tap Shift (Block Dominion, 4+ blocks): Sky Pillar (up to 48 blocks; 2x Shift stops/recalls, Space vaults, 2x Space launches Block Wings)
-- K: 4-tab Config Screen (Client, Server, Terrain, Skills with live OP 4 sync; wand appearance incl. Alastor Wand, Cutscenes, Cutscene Wings, Wings Auto-Defense, Skill Sounds, HUD, Controls Guide, Bare Hand, Red Recoil, Purple: Third Person, effects)
+- K: 4-tab Config Screen (Client, Server, Terrain, Skills with live OP 4 sync; wand appearance incl. Alastor Wand & Fist, VFX Quality Full/Lite, Cutscenes, Ice Move Cameras, Cutscene Wings, Wings Auto-Defense, Skill Sounds, HUD, Controls Guide, Bare Hand, Red Recoil, Purple: Third Person, effects)
 - Shift: Bridge in Spatial Path; cancel Silent Gate, Sword Rain (while waiting), or charging Red
 - Esc or F5: Skip cutscene camera (Esc also cancels Sword Rain while waiting)
 - /godwand lock <skill>, /godwand unlock (OP Lv 2), /godwand reset_cooldowns [players], /godwand config <status|reload|terrainDamage|pvp|allowUnbreakable|landingCooldown|spellTargets|damageMultiplier|cooldownMultiplier|wingMaxSeconds|skill> (OP Lv 4)
 
 ## Configuration
-- Server: config/godwand-server.json (91 keys grouped by skill; existing files gain new keys automatically).
-- Client: config/godwand-client.json (23 keys; most adjustable in K menu).`;
+- Server: config/godwand-server.json (109 keys grouped by skill; existing files gain new keys automatically).
+- Client: config/godwand-client.json (26 keys; most adjustable in K menu).`;
   }
 });

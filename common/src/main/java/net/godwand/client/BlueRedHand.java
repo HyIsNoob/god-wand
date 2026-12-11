@@ -219,6 +219,7 @@ public final class BlueRedHand {
 
     /** Third person: Hollow Purple clasps both hands together in front of the chest then thrusts forward; Blue/Red points the main arm. */
     public static void thirdPerson(LivingEntity e, float partial, ModelPart rightArm, ModelPart leftArm, ModelPart head) {
+        IceSlashPose.apply(e, partial, rightArm, leftArm, head);   // the ice slash's draw and cut (shares this hook: no new mixin)
         if (!(e instanceof Player p) || !holds(p) || net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPose(e)) return;
         Motion m = motion(e.getId(), partial);
         ClaspPose cp = thirdPersonClasp(m.clasp(), m.claspTight(), m.hpPunch(), m.now(), head.xRot, head.yRot, p.getMainArm() == HumanoidArm.RIGHT);

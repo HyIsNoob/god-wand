@@ -7,6 +7,7 @@ import net.godwand.network.AtomicFxPayload;
 import net.godwand.network.BlueRedPayload;
 import net.godwand.network.CinematicFxPayload;
 import net.godwand.network.FugaFxPayload;
+import net.godwand.network.IceDomainPayload;
 import net.godwand.network.SilentGatePayload;
 import net.godwand.network.SwordRainPayload;
 import net.godwand.platform.Services;
@@ -33,6 +34,7 @@ import java.util.*;
  */
 public final class EntitySkillRunner {
     private static final Map<UUID, ChanneledTask> ACTIVE = new LinkedHashMap<>();
+    private static final Map<UUID, EntityIceDomain> ICE_DOMAINS = new LinkedHashMap<>();
 
     private interface ChanneledTask {
         ServerLevel world();
@@ -56,14 +58,62 @@ public final class EntitySkillRunner {
 
     public static void clearAllTasks() {
         ACTIVE.clear();
+        ICE_DOMAINS.clear();
+    }
+
+    public static boolean hasActiveIceDomain(UUID casterId) {
+        return casterId != null && ICE_DOMAINS.containsKey(casterId);
+    }
+
+    static boolean iceTimeHeld(Entity e) {
+        if (ICE_DOMAINS.isEmpty() || IceTimeDome.exempt(e)) return false;
+        double s = IceTimeDome.scale();
+        if (s >= 1.0) return false;
+        long now = e.level().getGameTime();
+        for (EntityIceDomain d : ICE_DOMAINS.values()) {
+            if (d.world != e.level() || !SpellDamage.affects(e, d.caster)) continue;
+            long closed = IceTimeDome.closedAt(d.started);
+            if (now < closed || !IceTimeDome.inside(d.castSite, d.radiusBlocks, e.position())) continue;
+            return !IceTimeDome.due(closed, now, s);
+        }
+        return false;
+    }
+
+    static double iceTimeFactor(Entity e) {
+        if (ICE_DOMAINS.isEmpty()) return 1.0;
+        double s = IceTimeDome.scale();
+        if (s >= 1.0) return 1.0;
+        long now = e.level().getGameTime();
+        for (EntityIceDomain d : ICE_DOMAINS.values()) {
+            if (d.world != e.level() || !SpellDamage.affects(e, d.caster) || now < IceTimeDome.closedAt(d.started)) continue;
+            if (IceTimeDome.inside(d.castSite, d.radiusBlocks, e.position())) return s;
+        }
+        return 1.0;
+    }
+
+    static boolean hasIceDomainNear(Entity e) {
+        for (EntityIceDomain d : ICE_DOMAINS.values()) {
+            if (d.world == e.level() && d.castSite.distanceToSqr(e.position()) < 256.0 * 256.0) return true;
+        }
+        return false;
     }
 
     public static void tick(ServerLevel world) {
+        long now = world.getGameTime();
+        if (!ICE_DOMAINS.isEmpty()) {
+            for (var it = ICE_DOMAINS.values().iterator(); it.hasNext(); ) {
+                EntityIceDomain dom = it.next();
+                if (dom.world != world) continue;
+                if (!dom.tick(now)) {
+                    it.remove();
+                }
+            }
+        }
         if (ACTIVE.isEmpty()) return;
         for (var it = ACTIVE.values().iterator(); it.hasNext(); ) {
             ChanneledTask task = it.next();
             if (task.world() != world) continue;
-            if (!task.tick(world, world.getGameTime())) {
+            if (!task.tick(world, now)) {
                 it.remove();
             }
         }
@@ -93,6 +143,7 @@ public final class EntitySkillRunner {
             case SILENT_GATE -> startChanneled(caster, new EntitySilentGateTask(world, caster, targetPos, targetEntity, options.allowTerrainDamage()));
             case SWORD_RAIN -> startChanneled(caster, new EntitySwordRainTask(world, caster, targetPos, targetEntity, options.allowTerrainDamage()));
             case PURPLE -> startPurple(world, caster, targetPos, options);
+            case ICE_DOMAIN -> startIceDomain(world, caster, targetPos, options);
             case SPATIAL_PATH -> false;
         };
     }
@@ -957,6 +1008,334 @@ public final class EntitySkillRunner {
                 return false;
             }
             return true;
+        }
+    }
+
+    // =========================================================================
+    // 6. ICE DOMAIN & SUB-MOVES (Entity Caster)
+    // =========================================================================
+    private static boolean startIceDomain(ServerLevel world, LivingEntity caster, Vec3 targetPos, CastOptions options) {
+        return switch (options.subAction()) {
+            case CastOptions.ICE_LANCE -> startChanneled(caster, new EntityIceDiveTask(world, caster, targetPos, options.allowTerrainDamage()));
+            case CastOptions.ICE_AURA -> startChanneled(caster, new EntityIceAuraTask(world, caster));
+            case CastOptions.ICE_SLASH -> startChanneled(caster, new EntityIceSlashTask(world, caster, targetPos, options.allowTerrainDamage()));
+            default -> {
+                if (ICE_DOMAINS.containsKey(caster.getUUID())) yield false;
+                EntityIceDomain dom = new EntityIceDomain(world, caster, options.allowTerrainDamage());
+                ICE_DOMAINS.put(caster.getUUID(), dom);
+                if (!startChanneled(caster, new EntityIceCutsceneTask(dom))) {
+                    dom.end(true);
+                    ICE_DOMAINS.remove(caster.getUUID());
+                    yield false;
+                }
+                yield true;
+            }
+        };
+    }
+
+    private static boolean iceEligible(LivingEntity target, LivingEntity caster) {
+        if (target == null || !target.isAlive() || target.isRemoved()) return false;
+        if (SpellDamage.isCaster(target, caster)) return false;
+        if (target instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
+        return SpellDamage.affects(target, caster);
+    }
+
+    private static void iceHitOthers(ServerLevel world, AABB box, net.minecraft.world.damagesource.DamageSource source, float damage,
+                                     java.util.function.Predicate<Entity> where) {
+        for (var crystal : world.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class, box, where)) {
+            SpellDamage.hurt(crystal, source, damage);
+        }
+        SpellDamage.hurtExtras(world, box, source, e -> where.test(e) ? damage : 0.0);
+    }
+
+    private static final class EntityIceDomain {
+        final ServerLevel world;
+        final LivingEntity caster;
+        final boolean allowTerrain;
+        final long started;
+        final Vec3 castSite;
+        final int radiusBlocks, domainTicks, freezeTicks, thawTicks, weakTicks;
+        boolean ended;
+
+        EntityIceDomain(ServerLevel world, LivingEntity caster, boolean allowTerrain) {
+            var cfg = GodWandConfig.SERVER;
+            this.world = world;
+            this.caster = caster;
+            this.allowTerrain = allowTerrain;
+            this.started = world.getGameTime();
+            this.castSite = caster.position();
+            this.radiusBlocks = cfg.iceDomainRadiusBlocks;
+            this.domainTicks = cfg.iceDomainTicks;
+            this.freezeTicks = cfg.iceFreezeTicks;
+            this.thawTicks = cfg.iceThawTicks;
+            this.weakTicks = cfg.iceWeakTicks;
+            Services.NETWORK.sendToNearby(world, castSite, 256,
+                    new IceDomainPayload(IceDomainPayload.START, caster.getId(), started, castSite.x, castSite.y, castSite.z,
+                            new int[]{radiusBlocks, domainTicks, freezeTicks}));
+        }
+
+        boolean tick(long now) {
+            if (!caster.isAlive() || caster.level() != world) {
+                end(true);
+                return false;
+            }
+            long age = Math.max(0L, now - started);
+            if (age >= IceDomainSequence.WAVE_START && age <= IceDomainSequence.WAVE_END + 2) {
+                var box = new AABB(castSite, castSite).inflate(radiusBlocks, 64, radiusBlocks);
+                List<Integer> newlyFrozen = new ArrayList<>();
+                for (LivingEntity e : SpellDamage.collectLivingTargets(world, box, e -> iceEligible(e, caster))) {
+                    double dist = Math.hypot(e.getX() - castSite.x, e.getZ() - castSite.z);
+                    if (dist <= radiusBlocks && age >= IceDomainSequence.waveArrival(dist, radiusBlocks)
+                            && IceDomainManager.freezeAsEntity(world, e, caster, freezeTicks, weakTicks)) {
+                        newlyFrozen.add(e.getId());
+                    }
+                }
+                IceDomainManager.sendFrozenBatch(world, caster.getId(), started, castSite, newlyFrozen);
+            }
+            if (age >= IceDomainSequence.WAVE_START && allowTerrain && GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.iceTerrainDamage)
+                    && (age < IceDomainSequence.CUTSCENE_TICKS || age % 10 == 0)) {
+                IceFrost.reach(world, BlockPos.containing(castSite), radiusBlocks, age, caster.getUUID());
+            }
+            if (age >= IceDomainSequence.CUTSCENE_TICKS + (long) domainTicks) {
+                end(false);
+                return false;
+            }
+            return true;
+        }
+
+        void end(boolean cancelled) {
+            if (ended) return;
+            ended = true;
+            IceDomainManager.releaseEntityDomain(caster.getUUID(), thawTicks);
+            if (allowTerrain && GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.iceTerrainDamage)) {
+                IceFrost.thawAll(world, caster.getUUID(), BlockPos.containing(castSite), radiusBlocks);
+            }
+            Services.NETWORK.sendToNearby(world, castSite, 256,
+                    new IceDomainPayload(cancelled ? IceDomainPayload.CANCEL : IceDomainPayload.END, caster.getId(), started,
+                            castSite.x, castSite.y, castSite.z, new int[0]));
+        }
+    }
+
+    private static final class EntityIceCutsceneTask implements ChanneledTask {
+        final EntityIceDomain domain;
+
+        EntityIceCutsceneTask(EntityIceDomain domain) {
+            this.domain = domain;
+        }
+
+        @Override public ServerLevel world() { return domain.world; }
+
+        @Override
+        public void cancel(ServerLevel world) {
+            domain.end(true);
+            ICE_DOMAINS.remove(domain.caster.getUUID(), domain);
+        }
+
+        @Override
+        public boolean tick(ServerLevel world, long now) {
+            if (domain.ended || !domain.caster.isAlive() || domain.caster.level() != world) return false;
+            long age = Math.max(0L, now - domain.started);
+            if (age < IceDomainSequence.CUTSCENE_TICKS) {
+                domain.caster.setDeltaMovement(Vec3.ZERO);
+                domain.caster.fallDistance = 0;
+                return true;
+            }
+            return false;
+        }
+    }
+
+    private static final class EntityIceDiveTask implements ChanneledTask {
+        final ServerLevel world;
+        final LivingEntity caster;
+        final Vec3 target;
+        final boolean allowTerrain;
+        final long hitAt, endAt;
+        boolean struck;
+
+        EntityIceDiveTask(ServerLevel world, LivingEntity caster, Vec3 aimPos, boolean allowTerrain) {
+            this.world = world;
+            this.caster = caster;
+            this.allowTerrain = allowTerrain;
+            long now = world.getGameTime();
+            double gy = SwordRainSequence.localSurfaceY(world, Mth.floor(aimPos.x), Mth.floor(aimPos.z), aimPos.y);
+            this.target = new Vec3(aimPos.x, Math.min(aimPos.y, gy), aimPos.z);
+            Vec3 away = new Vec3(target.x - caster.getX(), 0, target.z - caster.getZ());
+            away = away.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : away.normalize();
+            Vec3 from = target.subtract(away.scale(14)).add(0, IceDomainSequence.DECK_HEIGHT + 34, 0);
+            this.hitAt = now + IceDomainSequence.DIVE_HIT;
+            this.endAt = hitAt + 12;
+            Services.NETWORK.sendToNearby(world, target, 256,
+                    new IceDomainPayload(IceDomainPayload.DIVE, caster.getId(), now, target.x, target.y, target.z,
+                            new int[]{Mth.floor(from.x), Mth.floor(from.y), Mth.floor(from.z), GodWandConfig.SERVER.iceDiveCooldownTicks}));
+        }
+
+        @Override public ServerLevel world() { return world; }
+        @Override public void cancel(ServerLevel world) {}
+
+        @Override
+        public boolean tick(ServerLevel world, long now) {
+            if (!caster.isAlive() || caster.level() != world) return false;
+            if (!struck && now >= hitAt) {
+                struck = true;
+                var cfg = GodWandConfig.SERVER;
+                var source = world.damageSources().indirectMagic(caster, caster);
+                float damage = cfg.iceDiveDamage * cfg.damageMultiplier;
+                double r = IceDomainSequence.DIVE_RADIUS;
+                AABB box = new AABB(target, target).inflate(r, r * 0.8, r);
+                List<Integer> newlyFrozen = new ArrayList<>();
+                for (LivingEntity e : SpellDamage.collectLivingTargets(world, box, e -> iceEligible(e, caster))) {
+                    if (SpellDamage.distanceToBox(e, target) > r) continue;
+                    SpellDamage.hurt(e, source, damage);
+                    if (e.isAlive() && !e.isRemoved() && IceDomainManager.freezeAsEntity(world, e, caster, cfg.iceFreezeTicks, cfg.iceWeakTicks)) {
+                        newlyFrozen.add(e.getId());
+                    }
+                }
+                IceDomainManager.sendFrozenBatch(world, caster.getId(), now, target, newlyFrozen);
+                iceHitOthers(world, box, source, damage, e -> e.position().distanceTo(target) <= r + e.getBbWidth());
+                if (allowTerrain && cfg.terrain(cfg.iceTerrainDamage)) {
+                    IceFrost.crater(world, target, r * 1.5, 14);
+                }
+                Services.NETWORK.sendToNearby(world, target, 256,
+                        new CinematicFxPayload(CinematicFxPayload.EVENT_TRAUMA_SHAKE, target.x, target.y, target.z, 0.85f, 18));
+            }
+            return now < endAt;
+        }
+    }
+
+    private static final class EntityIceAuraTask implements ChanneledTask {
+        final ServerLevel world;
+        final LivingEntity caster;
+        final long started;
+        final Map<Integer, Integer> hits = new HashMap<>();
+        boolean stopped;
+
+        EntityIceAuraTask(ServerLevel world, LivingEntity caster) {
+            this.world = world;
+            this.caster = caster;
+            this.started = world.getGameTime();
+            Services.NETWORK.sendToNearby(world, caster.position(), 256,
+                    new IceDomainPayload(IceDomainPayload.AURA, caster.getId(), started,
+                            caster.getX(), caster.getY(), caster.getZ(), new int[]{1}));
+        }
+
+        @Override public ServerLevel world() { return world; }
+
+        @Override
+        public void cancel(ServerLevel world) {
+            if (stopped) return;
+            stopped = true;
+            Services.NETWORK.sendToNearby(world, caster.position(), 256,
+                    new IceDomainPayload(IceDomainPayload.AURA, caster.getId(), started,
+                            caster.getX(), caster.getY(), caster.getZ(), new int[]{0, GodWandConfig.SERVER.iceAuraCooldownTicks}));
+        }
+
+        @Override
+        public boolean tick(ServerLevel world, long now) {
+            if (!caster.isAlive() || caster.level() != world || now - started >= 60) {
+                cancel(world);
+                return false;
+            }
+            if ((now - started) % 4 != 0) return true;
+            var cfg = GodWandConfig.SERVER;
+            boolean surge = now > started && (now - started) % IceDomainSequence.AURA_PULSE == 0;
+            double r = cfg.iceAuraRadius * (surge ? 1.3 : 1.0);
+            var source = world.damageSources().indirectMagic(caster, caster);
+            float damage = cfg.iceAuraDamage * cfg.damageMultiplier;
+            List<Integer> newlyFrozen = new ArrayList<>();
+            AABB box = caster.getBoundingBox().inflate(r, r * 0.6, r);
+            for (LivingEntity e : SpellDamage.collectLivingTargets(world, box,
+                    e -> !IceDomainManager.frozen(e) && iceEligible(e, caster))) {
+                Vec3 out = new Vec3(e.getX() - caster.getX(), 0, e.getZ() - caster.getZ());
+                double d = out.length();
+                if (d > r) continue;
+                SpellDamage.hurt(e, source, damage);
+                if (!e.isAlive() || e.isRemoved()) continue;
+                Vec3 push = d < 1e-3 ? caster.getViewVector(1f).multiply(1, 0, 1) : out.scale(1.0 / d);
+                double fall = 1.0 - 0.5 * d / r;
+                e.setDeltaMovement(e.getDeltaMovement().add(push.scale((surge ? 1.5 : 0.7) * fall)).add(0, surge ? 0.4 : 0.12, 0));
+                e.hurtMarked = true;
+                if (hits.merge(e.getId(), 1, Integer::sum) >= 3
+                        && IceDomainManager.freezeAsEntity(world, e, caster, cfg.iceFreezeTicks, cfg.iceWeakTicks)) {
+                    newlyFrozen.add(e.getId());
+                }
+            }
+            IceDomainManager.sendFrozenBatch(world, caster.getId(), started, caster.position(), newlyFrozen);
+            iceHitOthers(world, box, source, damage, e -> Math.hypot(e.getX() - caster.getX(), e.getZ() - caster.getZ()) <= r);
+            return true;
+        }
+    }
+
+    private static final class EntityIceSlashTask implements ChanneledTask {
+        final ServerLevel world;
+        final LivingEntity caster;
+        final Vec3 origin;
+        final double fx, fz;
+        final long start;
+        final boolean allowTerrain;
+        double reached, cutTo;
+        final Set<Integer> struck = new HashSet<>();
+
+        EntityIceSlashTask(ServerLevel world, LivingEntity caster, Vec3 targetPos, boolean allowTerrain) {
+            this.world = world;
+            this.caster = caster;
+            this.origin = caster.position();
+            this.allowTerrain = allowTerrain;
+            double dx = targetPos.x - origin.x, dz = targetPos.z - origin.z, n = Math.hypot(dx, dz);
+            if (n < 1e-3) {
+                double yaw = Math.toRadians(caster.getYRot());
+                dx = -Math.sin(yaw); dz = Math.cos(yaw); n = 1.0;
+            }
+            this.fx = dx / n;
+            this.fz = dz / n;
+            this.start = world.getGameTime();
+            Services.NETWORK.sendToNearby(world, origin, 256,
+                    new IceDomainPayload(IceDomainPayload.SLASH, caster.getId(), start, origin.x, origin.y, origin.z,
+                            new int[]{(int) Math.round(fx * 10000), (int) Math.round(fz * 10000), GodWandConfig.SERVER.iceSlashCooldownTicks}));
+        }
+
+        @Override public ServerLevel world() { return world; }
+        @Override public void cancel(ServerLevel world) {}
+
+        @Override
+        public boolean tick(ServerLevel world, long now) {
+            if (!caster.isAlive() || caster.level() != world) return false;
+            double t = now - start, front = IceDomainSequence.slashFront(t);
+            var cfg = GodWandConfig.SERVER;
+            if (front > reached) {
+                double from = reached, to = front;
+                reached = front;
+                var source = world.damageSources().indirectMagic(caster, caster);
+                float damage = cfg.iceSlashDamage * cfg.damageMultiplier;
+                List<Integer> newlyFrozen = new ArrayList<>();
+                AABB box = new AABB(origin, origin).inflate(to + 2, 0, to + 2)
+                        .expandTowards(0, IceDomainSequence.SLASH_ABOVE, 0).expandTowards(0, -IceDomainSequence.SLASH_BELOW, 0);
+                for (LivingEntity e : SpellDamage.collectLivingTargets(world, box,
+                        e -> iceEligible(e, caster) && !struck.contains(e.getId()))) {
+                    double rx = e.getX() - origin.x, rz = e.getZ() - origin.z, r = Math.hypot(rx, rz), pad = e.getBbWidth() * 0.5;
+                    if (r < from - 1 - pad || r > to + 1 + pad) continue;
+                    double th = Math.atan2(rx * -fz + rz * fx, rx * fx + rz * fz);
+                    if (Math.abs(th) > IceDomainSequence.SLASH_ARC + (r < 1e-3 ? Math.PI : Math.atan(pad / r))) continue;
+                    struck.add(e.getId());
+                    SpellDamage.hurt(e, source, damage);
+                    if (e.isAlive() && !e.isRemoved()
+                            && IceDomainManager.freezeAsEntity(world, e, caster, cfg.iceFreezeTicks, cfg.iceWeakTicks)) {
+                        newlyFrozen.add(e.getId());
+                    }
+                }
+                IceDomainManager.sendFrozenBatch(world, caster.getId(), start, origin, newlyFrozen);
+                iceHitOthers(world, box, source, damage, e -> {
+                    double rx = e.getX() - origin.x, rz = e.getZ() - origin.z, r = Math.hypot(rx, rz);
+                    return r >= from - 1 && r <= to + 1 && Math.abs(Math.atan2(rx * -fz + rz * fx, rx * fx + rz * fz)) <= IceDomainSequence.SLASH_ARC + 0.1;
+                });
+            }
+            if (allowTerrain && cfg.terrain(cfg.iceTerrainDamage) && cutTo < reached) {
+                cutTo = IceFrost.slit(world, origin, fx, fz, cutTo, reached,
+                        bp -> Services.NETWORK.sendToNearby(world, Vec3.atCenterOf(bp), 256,
+                                new IceDomainPayload(IceDomainPayload.SHATTER, 0, world.getGameTime(),
+                                        bp.getX() + 0.5, bp.getY() + 0.5, bp.getZ() + 0.5, new int[0])));
+            }
+            double end = Math.max(IceDomainSequence.SLASH_CLICK + 12, IceDomainSequence.SLASH_CUT + IceDomainSequence.SLASH_RUN + 2);
+            return t <= end;
         }
     }
 }

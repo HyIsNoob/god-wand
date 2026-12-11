@@ -1,0 +1,9 @@
+{
+    "reason":  "Explicit version/loader API adapter",
+    "changes":  [
+                    {
+                        "before":  "  \"parent\": \"godwand:ice_slash\",\n  \"display\": {\n    \"icon\": {\n      \"id\": \"minecraft:amethyst_shard\"\n    },\n    \"title\": {\n      \"translate\": \"advancements.godwand.ice_shatter.title\"\n",
+                        "after":  "  \"parent\": \"godwand:ice_slash\",\n  \"display\": {\n    \"icon\": {\n      \"item\": \"minecraft:amethyst_shard\"\n    },\n    \"title\": {\n      \"translate\": \"advancements.godwand.ice_shatter.title\"\n"
+                    }
+                ]
+}

@@ -20,6 +20,10 @@
     {
       "before": "                    e.push(pull.x, pull.y, pull.z);\n                    e.hurtMarked = true;\n",
       "after": "                    e.push(pull.x, pull.y, pull.z);\n                    e.syncVelocity = true;\n"
+    },
+    {
+      "before": "                e.setDeltaMovement(e.getDeltaMovement().add(push.scale((surge ? 1.5 : 0.7) * fall)).add(0, surge ? 0.4 : 0.12, 0));\n                e.hurtMarked = true;\n",
+      "after": "                e.setDeltaMovement(e.getDeltaMovement().add(push.scale((surge ? 1.5 : 0.7) * fall)).add(0, surge ? 0.4 : 0.12, 0));\n                e.syncVelocity = true;\n"
     }
   ]
 }

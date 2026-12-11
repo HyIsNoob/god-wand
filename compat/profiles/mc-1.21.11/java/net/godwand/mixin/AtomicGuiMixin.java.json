@@ -2,8 +2,8 @@
   "reason": "Minecraft 1.21.11 API adapter",
   "changes": [
     {
-      "before": "@Mixin(value = Gui.class, priority = 500)\n",
-      "after": "@Mixin(value = Gui.class, priority = 500)\n"
+      "before": "            net.godwand.client.FugaCinematic.render(graphics, timer);\n            net.godwand.client.SilentGateCinematic.render(graphics, timer);\n            net.godwand.client.SwordRainCinematic.render(graphics, timer);\n            // (owner, 2026-12-06: \"kết hợp blackbar nữa\") its bars were never drawn: the HUD event it hangs on is cancelled here\n            net.godwand.client.IceDomainCinematic.render(graphics, timer);\n            ci.cancel();\n        }\n    }\n",
+      "after": "            net.godwand.client.FugaCinematic.render(graphics, timer);\n            net.godwand.client.SilentGateCinematic.render(graphics, timer);\n            net.godwand.client.SwordRainCinematic.render(graphics, timer);\n            net.godwand.client.IceDomainCinematic.render(graphics, timer);\n            ci.cancel();\n        }\n    }\n"
     }
   ]
 }

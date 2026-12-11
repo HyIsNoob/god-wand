@@ -3,7 +3,6 @@ package net.godwand.skill;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -17,7 +16,7 @@ public final class SilentGateTargets {
         if (e == null || e == caster || !e.isAlive() || e.isSpectator()) return false;
         if ("all".equals(mode))
             return !(e instanceof TamableAnimal pet && pet.isOwnedBy(caster)) && !(e instanceof Player p && p.isCreative());
-        return e instanceof Enemy;
+        return SpellDamage.isHostileTarget(e, caster);
     }
 
     /** One target per shot: biggest max health first (bosses), then nearest. Every candidate is hit once when there are

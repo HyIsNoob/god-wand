@@ -1,9 +1,13 @@
 {
-  "reason": "Minecraft 26.3 API adapter",
+  "reason": "Explicit version/loader API adapter",
   "changes": [
     {
       "before": "import org.spongepowered.asm.mixin.injection.Inject;\nimport org.spongepowered.asm.mixin.injection.callback.CallbackInfo;\n\n@Mixin(ServerGamePacketListenerImpl.class)\npublic abstract class AtomicMovementMixin {\n    @Shadow public ServerPlayer player;\n    @Inject(method=\"handleMovePlayer\",at=@At(value=\"INVOKE\",target=\"Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V\",shift=At.Shift.AFTER),cancellable=true)\n",
       "after": "import org.spongepowered.asm.mixin.injection.Inject;\nimport org.spongepowered.asm.mixin.injection.callback.CallbackInfo;\n\n@Mixin(value=ServerGamePacketListenerImpl.class,remap=false)\npublic abstract class AtomicMovementMixin {\n    @Shadow public ServerPlayer player;\n    @Inject(method=\"handleMovePlayer\",at=@At(value=\"INVOKE\",target=\"Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V\",shift=At.Shift.AFTER),cancellable=true)\n"
+    },
+    {
+      "before": "        if(AtomicManager.movementLocked(player))ci.cancel();\n    }\n\n    @Inject(method=\"handleAnimate\",at=@At(value=\"INVOKE\",target=\"Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V\",shift=At.Shift.AFTER))\n    private void godwand$iceThawSwing(net.minecraft.network.protocol.game.ServerboundSwingPacket packet,CallbackInfo ci) {\n        if(net.godwand.skill.IceDomainManager.frozen(player)) net.godwand.skill.IceDomainManager.onAttackKey(player);\n    }\n\n",
+      "after": "        if(AtomicManager.movementLocked(player))ci.cancel();\n    }\n\n    @Inject(method=\"handlePunch\",at=@At(value=\"INVOKE\",target=\"Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/server/level/ServerLevel;)V\",shift=At.Shift.AFTER))\n    private void godwand$iceThawSwing(net.minecraft.network.protocol.game.ServerboundPunchPacket packet,CallbackInfo ci) {\n        if(net.godwand.skill.IceDomainManager.frozen(player)) net.godwand.skill.IceDomainManager.onAttackKey(player);\n    }\n\n"
     }
   ]
 }

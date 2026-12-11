@@ -206,6 +206,7 @@ public class GodWandNeoForgeMod {
             registrar.playToClient(net.godwand.network.FugaFxPayload.ID, net.godwand.network.FugaFxPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.SilentGatePayload.ID, net.godwand.network.SilentGatePayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.SwordRainPayload.ID, net.godwand.network.SwordRainPayload.CODEC, (payload, context) -> {});
+            registrar.playToClient(net.godwand.network.IceDomainPayload.ID, net.godwand.network.IceDomainPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.BlueRedPayload.ID, net.godwand.network.BlueRedPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.BlockDominionStatePayload.ID, net.godwand.network.BlockDominionStatePayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.ServerConfigSyncPayload.ID, net.godwand.network.ServerConfigSyncPayload.CODEC, (payload, context) -> {});
@@ -226,6 +227,7 @@ public class GodWandNeoForgeMod {
             AtomicManager.tick(level);
             net.godwand.skill.SilentGateManager.tick(level);
             net.godwand.skill.SwordRainManager.tick(level);
+            net.godwand.skill.IceDomainManager.tick(level);
             net.godwand.skill.FugaManager.tick(level);
             net.godwand.skill.BlueRedManager.tick(level);
             SpatialBridge.tickWorld(level);
@@ -289,6 +291,7 @@ public class GodWandNeoForgeMod {
             SpatialPathWalker.deactivate(serverPlayer);
             net.godwand.skill.SkillCooldowns.reset(serverPlayer);
             net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
+            net.godwand.skill.IceDomainManager.onLeave(serverPlayer);
             net.godwand.skill.BlockDominionManager.onDisconnectPreservingState(serverPlayer);
         }
     }
@@ -298,6 +301,7 @@ public class GodWandNeoForgeMod {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
             net.godwand.skill.BlockDominionManager.onDimensionChange(serverPlayer);
+            net.godwand.skill.IceDomainManager.onLeave(serverPlayer);
             SpatialPathWalker.onPortalRespawn(serverPlayer);
         }
     }
@@ -307,6 +311,7 @@ public class GodWandNeoForgeMod {
             net.godwand.skill.PlayerSkillPersistence.clearSaved(serverPlayer);
             net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
             net.godwand.skill.BlockDominionManager.onLeave(serverPlayer, true);
+            net.godwand.skill.IceDomainManager.onLeave(serverPlayer);
             SpatialPathWalker.deactivate(serverPlayer);
             net.godwand.skill.SkillCooldowns.reset(serverPlayer);
         }
@@ -334,11 +339,13 @@ public class GodWandNeoForgeMod {
         net.godwand.skill.FugaManager.clearAllTasks();
         net.godwand.skill.SilentGateManager.clearAllTasks();
         net.godwand.skill.SwordRainManager.clearAllTasks();
+        net.godwand.skill.IceDomainManager.clearAllTasks();
         net.godwand.skill.BlueRedManager.clearAll();
         net.godwand.skill.BlockDominionManager.clearAll();
         for (ServerLevel level : event.getServer().getAllLevels()) {
             SpatialBridge.clearVisuals(level);
             SpatialDisplacementManager.emergencyRestoreAll(level);
+            net.godwand.skill.IceFrost.restoreJournal(level);
         }
     }
 
@@ -346,6 +353,7 @@ public class GodWandNeoForgeMod {
         SpatialDisplacementManager.clearRuntimeState();
         SpatialBridge.resetRuntime();
         SpatialPathWalker.resetRuntime();
+        net.godwand.skill.IceFrost.clearRuntime();
         net.godwand.skill.PlayerSkillPersistence.clearRuntime();
     }
 
@@ -353,6 +361,7 @@ public class GodWandNeoForgeMod {
         if (event.getLevel() instanceof ServerLevel level) {
             DisplacementPersistentState state = DisplacementPersistentState.getServerState(level);
             state.restoreAndCleanup(level);
+            net.godwand.skill.IceFrost.restoreJournal(level);
         }
     }
 }

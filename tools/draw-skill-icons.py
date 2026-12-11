@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw
 COLORS = [(139, 216, 255), (72, 152, 255), (255, 100, 54),
           (224, 62, 112), (176, 135, 89), (180, 99, 236), (255, 156, 56), (104, 214, 255),
           (90, 140, 255), (235, 198, 78),
-          (255, 207, 90)]
+          (255, 207, 90), (184, 240, 255)]
 N = len(COLORS)
 
 
@@ -166,6 +166,47 @@ def icon(mode):
         for y, xs in [(19, (11, 12)), (20, (11, 12)), (21, (11,))]:
             for x in xs: put(x, y, core if y < 21 else gold)
         for x, y in [(9, 22), (14, 22), (11, 23), (12, 23)]: put(x, y, glow)
+    elif mode == 11:  # Ice Domain: a six-armed crystal snowflake, pale cyan with a white core.
+        def put(x, y, c):
+            if 0 <= x < 24 and 0 <= y < 24: im.putpixel((x, y), c + (255,))
+        def seg_dist(px, py, ax, ay, bx, by):
+            vx, vy = bx - ax, by - ay
+            t = max(0.0, min(1.0, ((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy + 1e-9)))
+            return math.hypot(px - (ax + vx * t), py - (ay + vy * t))
+        white, pale, cyan, deep, halo = (255, 255, 255), (218, 248, 255), (142, 222, 255), (64, 148, 204), (36, 86, 132)
+        cx, cy = 11.5, 11.5
+        arms, barbs, web = [], [], []
+        for k in range(6):
+            a = -math.pi / 2 + k * math.pi / 3
+            ca, sa = math.cos(a), math.sin(a)
+            arms.append((cx, cy, cx + ca * 10.2, cy + sa * 10.2))
+            bx, by = cx + ca * 5.6, cy + sa * 5.6
+            for side in (-1, 1):
+                ba = a + side * math.pi / 3
+                barbs.append((bx, by, bx + math.cos(ba) * 3.4, by + math.sin(ba) * 3.4))
+            a2 = a + math.pi / 3
+            web.append((cx + ca * 4.0, cy + sa * 4.0, cx + math.cos(a2) * 4.0, cy + math.sin(a2) * 4.0))
+        for y in range(24):
+            for x in range(24):
+                px, py = x + 0.0, y + 0.0
+                r = math.hypot(px - cx, py - cy)
+                da = min(seg_dist(px, py, *s) for s in arms)
+                db = min(seg_dist(px, py, *s) for s in barbs)
+                dw = min(seg_dist(px, py, *s) for s in web)
+                if r <= 2.1:
+                    put(x, y, white)
+                elif r <= 3.1 and da <= 1.2:
+                    put(x, y, pale)
+                elif da <= 0.62:
+                    put(x, y, white if r < 4.5 or r > 8.6 else pale)
+                elif db <= 0.58:
+                    put(x, y, pale if r > 7.4 else cyan)
+                elif dw <= 0.55:
+                    put(x, y, cyan)
+                elif da <= 1.15 or db <= 1.05:
+                    put(x, y, deep)
+        for x, y in [(2, 3), (21, 3), (2, 20), (21, 20)]:
+            put(x, y, halo)
     else:  # Silent Gate: the winged gate of heaven, its doorway white (owner, 2026-11-15: "just the gate with wings").
         def put(x, y, c):
             if 0 <= x < 24 and 0 <= y < 24: im.putpixel((x, y), c + (255,))
@@ -213,6 +254,7 @@ def build():
                 [(52, 78, 170), (90, 140, 255), (255, 120, 110)],
                 [(152, 118, 42), (235, 198, 78), (255, 238, 168)],
                 [(150, 104, 28), (255, 207, 90), (255, 244, 210)],
+                [(78, 156, 202), (156, 228, 255), (235, 252, 255)],
             ]
             trim = trims[mode][state]
             d.rectangle((2, 2, 37, 37), outline=trim, width=2)

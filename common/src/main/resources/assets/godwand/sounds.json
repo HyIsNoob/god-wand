@@ -1,4 +1,31 @@
 {
+  "ice_domain_ambience": {
+    "sounds": [{"name":"godwand:ice_domain_ambience","stream":true}]
+  },
+  "ice_domain_cast": {
+    "sounds": [{"name":"godwand:ice_domain_cast","stream":true}]
+  },
+  "ice_spear": {
+    "sounds": [{"name":"godwand:ice_spear","stream":false}]
+  },
+  "ice_slash": {
+    "sounds": [{"name":"godwand:ice_slash","stream":false}]
+  },
+  "ice_aura_charge": {
+    "sounds": [{"name":"godwand:ice_aura_charge","stream":false}]
+  },
+  "ice_aura_burst": {
+    "sounds": [{"name":"godwand:ice_aura_burst","stream":false}]
+  },
+  "ice_aura_hum": {
+    "sounds": [{"name":"godwand:ice_aura_hum","stream":false}]
+  },
+  "ice_aura_pulse": {
+    "sounds": [{"name":"godwand:ice_aura_pulse","stream":false}]
+  },
+  "ice_aura_release": {
+    "sounds": [{"name":"godwand:ice_aura_release","stream":false}]
+  },
   "fuga_charge": {
     "sounds": [{"name":"godwand:fuga_charge","stream":true}]
   },

@@ -63,6 +63,17 @@ public final class BlueRedRenderer {
     private static final List<Small> SMALLS = new ArrayList<>();
     private static final Map<Integer, ShotView> SHOTS = new HashMap<>();
     private static int nextShotKey = 0;
+    private static int lastLocalPlayerIdentity = 0;
+
+    static boolean shouldPruneChargingShot(ShotView v, double now, boolean ownerPresent, boolean ownerAlive,
+                                           boolean ownerIsLocal, boolean localHoldsBlueRed) {
+        if (v == null || v.fired >= 0) return false;
+        if (now - v.start > 1200) return true;
+        if (ownerPresent && !ownerAlive) return true;
+        if (ownerIsLocal && now - v.start >= 2 && !localHoldsBlueRed) return true;
+        if (!ownerPresent && now - v.start > 20) return true;
+        return false;
+    }
 
     static ShotView trackShotStart(int ownerId, double now) {
         ShotView v = new ShotView(ownerId, now);
@@ -317,6 +328,14 @@ public final class BlueRedRenderer {
         clock++;
         BlueRedHand.tickCamera();
         trackPulled(client);
+        var localPlayer = client.player;
+        int localIdHash = localPlayer == null ? 0 : System.identityHashCode(localPlayer);
+        if (lastLocalPlayerIdentity != 0 && localIdHash != lastLocalPlayerIdentity && localPlayer != null) {
+            int pid = localPlayer.getId();
+            if (SHOTS.remove(pid) != null) BlueRedSounds.end(pid);
+            if (CHARGES.remove(pid) != null) BlueRedSounds.end(pid);
+        }
+        lastLocalPlayerIdentity = localIdHash;
         BURSTS.removeIf(b -> clock - b.at() > 20);
         FIZZLES.removeIf(b -> clock - b.at() > 14);
         IMPACTS.removeIf(b -> clock - b.at() > 6);
@@ -415,7 +434,32 @@ public final class BlueRedRenderer {
         PURPLES.removeIf(p -> clock - p.at() > BlueRedRules.PURPLE_CINEMATIC + 10);
         AFTERMATHS.removeIf(p -> clock - p.at() > BlueRedRules.PURPLE_DETONATE + BlueRedDraw.AFTERMATH_TICKS);
         SMALLS.removeIf(s -> clock - s.at() > BlueRedRules.SMALL_END);
-        SHOTS.values().removeIf(v -> v.ended >= 0 && clock - v.ended > 20 || v.fired < 0 && clock - v.start > 1200);
+        var localHoldsBlueRed = localPlayer != null && BlueRedHand.holds(localPlayer);
+        for (var it = SHOTS.entrySet().iterator(); it.hasNext();) {
+            ShotView v = it.next().getValue();
+            if (v.ended >= 0 && clock - v.ended > 20) {
+                it.remove();
+                continue;
+            }
+            if (v.fired < 0) {
+                var ownerEntity = client.level.getEntity(v.ownerId);
+                boolean ownerPresent = ownerEntity != null;
+                boolean ownerAlive = ownerPresent && ownerEntity.isAlive();
+                boolean ownerIsLocal = localPlayer != null && v.ownerId == localPlayer.getId();
+                if (shouldPruneChargingShot(v, clock, ownerPresent, ownerAlive, ownerIsLocal, localHoldsBlueRed)) {
+                    it.remove();
+                    BlueRedSounds.end(v.ownerId);
+                }
+            }
+        }
+        for (var it = CHARGES.entrySet().iterator(); it.hasNext();) {
+            int ownerId = it.next().getKey();
+            var ownerEntity = client.level.getEntity(ownerId);
+            if (ownerEntity != null && !ownerEntity.isAlive()) {
+                it.remove();
+                BlueRedSounds.end(ownerId);
+            }
+        }
         for (ShotView v : SHOTS.values()) {
             if (v.fired < 0) {
                 double age = clock - v.start;
@@ -467,7 +511,7 @@ public final class BlueRedRenderer {
         }
     }
 
-    public static void reset() { BlueRedSounds.reset(); SHOTS.clear(); nextShotKey = 0; SMALLS.clear(); PULLED.clear(); AFTERMATHS.clear(); BLUES.clear(); CHARGES.clear(); FLIGHTS.clear(); BURSTS.clear(); FIZZLES.clear(); PURPLES.clear(); IMPACTS.clear(); deferred = null; overlay = null; bloom = null; clock = 0; }
+    public static void reset() { BlueRedSounds.reset(); SHOTS.clear(); nextShotKey = 0; lastLocalPlayerIdentity = 0; SMALLS.clear(); PULLED.clear(); AFTERMATHS.clear(); BLUES.clear(); CHARGES.clear(); FLIGHTS.clear(); BURSTS.clear(); FIZZLES.clear(); PURPLES.clear(); IMPACTS.clear(); deferred = null; overlay = null; bloom = null; clock = 0; }
 
     private static void detonated(Vec3 at) {
         var me = Minecraft.getInstance().player;

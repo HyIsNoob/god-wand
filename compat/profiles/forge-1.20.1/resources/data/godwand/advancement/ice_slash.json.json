@@ -1,0 +1,9 @@
+{
+    "reason":  "Explicit version/loader API adapter",
+    "changes":  [
+                    {
+                        "before":  "  \"parent\": \"godwand:use_11\",\n  \"display\": {\n    \"icon\": {\n      \"id\": \"minecraft:diamond_sword\"\n    },\n    \"title\": {\n      \"translate\": \"advancements.godwand.ice_slash.title\"\n",
+                        "after":  "  \"parent\": \"godwand:use_11\",\n  \"display\": {\n    \"icon\": {\n      \"item\": \"minecraft:diamond_sword\"\n    },\n    \"title\": {\n      \"translate\": \"advancements.godwand.ice_slash.title\"\n"
+                    }
+                ]
+}

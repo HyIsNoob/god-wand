@@ -159,4 +159,65 @@ class SpellDamageTest {
             verify(boss,times(2)).hurt(any(),anyFloat());
         } finally {tasks.clear();}
     }
+
+    public abstract static class MultipartBoss extends Mob {
+        protected MultipartBoss() { super(null, null); }
+        public abstract net.minecraft.world.entity.Entity[] getParts();
+    }
+
+    public abstract static class SubPartEntity extends net.minecraft.world.entity.Entity {
+        protected SubPartEntity() { super(null, null); }
+        public abstract net.minecraft.world.entity.Entity getParent();
+    }
+
+    @Test void hostileClassificationAndMultipartResolutionCatchModdedBosses() {
+        var cfg = net.godwand.config.GodWandConfig.SERVER;
+        String prevMode = cfg.spellTargets;
+        try {
+            cfg.spellTargets = "hostile";
+            var caster = mock(Player.class);
+            var moddedMob = mock(Mob.class);
+            var giantBeast = mock(net.minecraft.world.entity.animal.Animal.class);
+            when(giantBeast.getMaxHealth()).thenReturn(200f);
+            var pig = mock(net.minecraft.world.entity.animal.Pig.class);
+            when(pig.getMaxHealth()).thenReturn(10f);
+            var golem = mock(net.minecraft.world.entity.animal.IronGolem.class);
+
+            assertTrue(SpellDamage.affects(moddedMob, caster), "custom non-Enemy Mob bosses must be targeted");
+            assertTrue(SpellDamage.affects(giantBeast, caster), "untamed high-HP boss animals must be targeted");
+            assertFalse(SpellDamage.affects(pig, caster), "ordinary farm animals stay spared");
+            assertFalse(SpellDamage.affects(golem, caster), "peaceful golems stay spared unless aggressive");
+            when(golem.isAngry()).thenReturn(true);
+            assertTrue(SpellDamage.affects(golem, caster), "aggressive golems take damage");
+
+            var world = mock(ServerLevel.class);
+            var type = installType(world);
+            assertNotNull(type);
+            var boss = mock(MultipartBoss.class);
+            var headPart = mock(SubPartEntity.class);
+            when(boss.level()).thenReturn(world);
+            when(boss.isAlive()).thenReturn(true);
+            when(boss.getParts()).thenReturn(new net.minecraft.world.entity.Entity[]{headPart});
+            when(headPart.isAlive()).thenReturn(true);
+            when(headPart.getParent()).thenReturn(boss);
+
+            when(world.getEntitiesOfClass(eq(net.minecraft.world.entity.LivingEntity.class), any(), any()))
+                    .thenReturn(java.util.List.of());
+            when(world.getEntities(isNull(net.minecraft.world.entity.Entity.class), any(), any()))
+                    .thenReturn(java.util.List.of(headPart));
+            var found = SpellDamage.collectLivingTargets(world, new net.minecraft.world.phys.AABB(-5, -5, -5, 5, 5, 5), e -> true);
+            assertEquals(java.util.List.of(boss), found);
+
+            when(boss.hurt(any(), eq(500f))).thenReturn(false);
+            when(headPart.hurt(any(), eq(500f))).thenReturn(true);
+            assertTrue(SpellDamage.hurt(boss, mock(DamageSource.class), 500f),
+                    "falls back to multipart getParts() when parent entity rejects direct hurt");
+
+            when(boss.getBoundingBox()).thenReturn(new net.minecraft.world.phys.AABB(0, 0, 0, 10, 10, 10));
+            when(boss.position()).thenReturn(new net.minecraft.world.phys.Vec3(5, 0, 5));
+            assertEquals(0.0, SpellDamage.distanceToBox(boss, new net.minecraft.world.phys.Vec3(1, 5, 9)), 1e-6);
+        } finally {
+            cfg.spellTargets = prevMode;
+        }
+    }
 }

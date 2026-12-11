@@ -208,7 +208,7 @@ public final class FugaManager {
         if(radius<=0)return;
         var p=task.position;
         var area=new AABB(p.x-radius,task.world.getMinBuildHeight(),p.z-radius,p.x+radius,p.y+FugaSequence.COLUMN_HEIGHT,p.z+radius);
-        for(var entity:task.world.getEntitiesOfClass(LivingEntity.class,area,e->e!=task.caster && e.isAlive()
+        for(var entity:SpellDamage.collectLivingTargets(task.world,area,e->e!=task.caster && e.isAlive()
                 && !(e instanceof Player player && (player.isCreative() || player.isSpectator()))))hit(task,entity,radius);
         for(var entity:SpellDamage.extraTargets(task.world,area))hit(task,entity,radius);
     }
@@ -218,14 +218,14 @@ public final class FugaManager {
         if(!GodWandConfig.SERVER.fugaSlowness)return;
         double r=Math.min(FugaSequence.RADIUS*1.2,GodWandConfig.SERVER.fugaTerrainRadius);var p=task.position;
         if(r<=0)return;
-        for(var entity:task.world.getEntitiesOfClass(LivingEntity.class,new AABB(p.x-r,p.y-16,p.z-r,p.x+r,p.y+48,p.z+r),e->e!=task.caster && e.isAlive()
-                && Math.hypot(e.getX()-p.x,e.getZ()-p.z)<=r
+        for(var entity:SpellDamage.collectLivingTargets(task.world,new AABB(p.x-r,p.y-16,p.z-r,p.x+r,p.y+48,p.z+r),e->e!=task.caster && e.isAlive()
+                && SpellDamage.horizontalDistanceToBox(e,p.x,p.z)<=r
                 && !(e instanceof Player player && (player.isCreative() || player.isSpectator()))))
             entity.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,30,3,false,false));
     }
     private static void hit(Task task,net.minecraft.world.entity.Entity entity,double radius) {
         UUID id=SpellDamage.identity(entity);
-        if(Math.hypot(entity.getX()-task.position.x,entity.getZ()-task.position.z)>radius || task.struck.contains(id))return;
+        if(SpellDamage.horizontalDistanceToBox(entity,task.position.x,task.position.z)>radius || task.struck.contains(id))return;
         float amount=GodWandConfig.SERVER.fugaDamage*GodWandConfig.SERVER.damageMultiplier;
         if(SpellDamage.hurt(entity,task.world.damageSources().indirectMagic(task.caster,task.caster),amount))task.struck.add(id);
     }
@@ -319,9 +319,9 @@ public final class FugaManager {
         if(age%10==0) {
             var area=new AABB(p.x-reach,p.y-6,p.z-reach,p.x+reach,p.y+40,p.z+reach);
             float amount=GodWandConfig.SERVER.fugaDamage*GodWandConfig.SERVER.damageMultiplier*GodWandConfig.SERVER.fugaShockwaveDamageMultiplier;
-            for(var entity:task.world.getEntitiesOfClass(LivingEntity.class,area,e->e!=task.caster && e.isAlive()
+            for(var entity:SpellDamage.collectLivingTargets(task.world,area,e->e!=task.caster && e.isAlive()
                     && !(e instanceof Player player && (player.isCreative() || player.isSpectator())))) {
-                double dx=entity.getX()-p.x,dz=entity.getZ()-p.z,d=Math.hypot(dx,dz);
+                double dx=entity.getX()-p.x,dz=entity.getZ()-p.z,d=SpellDamage.horizontalDistanceToBox(entity,p.x,p.z);
                 if(d<inner || d>reach || !SpellDamage.affects(entity,task.caster))continue;
                 if(amount>0)SpellDamage.hurt(entity,task.world.damageSources().indirectMagic(task.caster,task.caster),amount);
                 if(GodWandConfig.SERVER.fugaIgniteEntities)entity.setRemainingFireTicks(Math.max(entity.getRemainingFireTicks(),100));

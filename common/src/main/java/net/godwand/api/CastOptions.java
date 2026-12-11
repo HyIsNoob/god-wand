@@ -23,6 +23,12 @@ public record CastOptions(int chargeLevel, boolean allowTerrainDamage, boolean s
     public static final int DOMINION_VOLLEY = 0;
     public static final int DOMINION_SINGLE = 1;
 
+    /** Ice Domain sub-actions ({@link GodWandSkill#ICE_DOMAIN}). */
+    public static final int ICE_DOMAIN_CAST = 0;
+    public static final int ICE_LANCE = 1;
+    public static final int ICE_AURA = 2;
+    public static final int ICE_SLASH = 3;
+
     private static final CastOptions DEFAULTS = new CastOptions(2, true, true, 0);
     private static final CastOptions SAFE_DEFAULTS = new CastOptions(2, false, true, 0);
 

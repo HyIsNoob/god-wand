@@ -19,6 +19,8 @@ public final class GodWandConfig {
 
     public static final class Client {
         public WandSkin wandSkin = WandSkin.AUTO;
+        /** VFX quality preset: false = Full (default), true = Lite (simpler floor/snowflake shaders, fewer mist/snow/debris layers, lightweight post-FX). */
+        public boolean liteVfx = false;
         public boolean postEffects = true;
         public boolean impactFrames = true;
         public boolean cameraFov = true;
@@ -28,6 +30,9 @@ public final class GodWandConfig {
         public boolean fugaCutscene = true;
         public boolean gateCutscene = true;
         public boolean swordCutscene = true;
+        public boolean iceCutscene = true;
+        /** Ice Domain's moves get short camera shots (the frost aura framed from outside when its hold starts standing still). */
+        public boolean iceMoveCameras = true;
         /** Switch to third person while casting Blue/Red, and back after (owner, 2026-11-20). */
         public boolean blueRedThirdPerson = false;
         /** Purple's own cutscene switch (the screen's Cutscenes switch sets this and the others). */
@@ -48,8 +53,8 @@ public final class GodWandConfig {
         public boolean bareHand = true;
         /** A fully charged Red throws its shooter back. */
         public boolean redRecoil = true;
-        public boolean cutscenes() { return atomicCutscene && fugaCutscene && gateCutscene && purpleCutscene && swordCutscene; }
-        public void cutscenes(boolean on) { atomicCutscene = fugaCutscene = gateCutscene = purpleCutscene = swordCutscene = on; }
+        public boolean cutscenes() { return atomicCutscene && fugaCutscene && gateCutscene && purpleCutscene && swordCutscene && iceCutscene; }
+        public void cutscenes(boolean on) { atomicCutscene = fugaCutscene = gateCutscene = purpleCutscene = swordCutscene = iceCutscene = on; }
         public float cameraShake = 1;
         public float bloomStrength = .85f;
         public int bloomDownsample = 4;
@@ -75,7 +80,7 @@ public final class GodWandConfig {
     }
 
     /** Each skill's name in commands and settings, by its mode number. */
-    public static final String[] SKILL_IDS = {"spatial_path", "singularity", "earth_drill", "supernova", "stone_cannon", "atomic", "fuga", "silent_gate", "purple", "block_dominion", "sword_rain"};
+    public static final String[] SKILL_IDS = {"spatial_path", "singularity", "earth_drill", "supernova", "stone_cannon", "atomic", "fuga", "silent_gate", "purple", "block_dominion", "sword_rain", "ice_domain"};
 
     /** Resolves a skill name from config or commands (accepts canonical IDs, display names, spaces, hyphens, or godwand: prefix). */
     public static int resolveSkillMode(String raw) {
@@ -103,7 +108,7 @@ public final class GodWandConfig {
 
     public static final class Server {
         // Grouped by skill: the file is written in this order, a blank line between skills (see format).
-        public int cooldownDefaultsVersion = 3;
+        public int cooldownDefaultsVersion = 4;
         public float cooldownMultiplier = 1;
         public float damageMultiplier = 1;
         /** Master switch over every skill's own terrain damage (owner, 2026-11-20: one switch for servers). */
@@ -187,6 +192,30 @@ public final class GodWandConfig {
         public boolean swordTerrainDamage = true;
         public int swordFissureLength = 160;
 
+        public int iceCooldownTicks = 2400;
+        public int iceDomainRadiusBlocks = 160;   // (owner, 2026-12-06: much wider)
+        public int iceDomainTicks = 1200;
+        public int iceFreezeTicks = 300;
+        public int iceNearFreezeBlocks = 4;
+        /** Ice Domain: how fast time runs under its dome, 0 stopped .. 1 normal (owner, 2026-12-09). */
+        public float iceTimeScale = 0f;
+        public int iceThawTicks = 60;
+        public int iceWeakTicks = 200;
+        public boolean iceTerrainDamage = true;
+        public int icePermanentClusters = 5;
+        /** (owner, 2026-12-06) The dive, the slash and the aura without a domain up: left click, sneak + left click, held right click (sneak +
+         *  right click then casts the domain). */
+        public boolean iceMovesWithoutDomain = true;   // (owner, 2026-12-07: on by default, on the config screen)
+        /** The dragon dive inside your own domain (left click): its cooldown and damage. */
+        public int iceDiveCooldownTicks = 80;
+        public float iceDiveDamage = 24;
+        /** Frost aura (hold right click in your domain): reach in blocks, damage per pulse (5 a second), cooldown after letting go. */
+        public int iceAuraRadius = 16;
+        public float iceAuraDamage = 2;
+        public int iceAuraCooldownTicks = 120;
+        public int iceSlashCooldownTicks = 400;
+        public float iceSlashDamage = 40;
+
         public int blueCooldownTicks = 60;
         public int redCooldownTicks = 80;
         public int purpleCooldownTicks = 1200;
@@ -259,6 +288,22 @@ public final class GodWandConfig {
             swordWaitTicks=Mth.clamp(swordWaitTicks,40,1200);
             swordSkySwords=Mth.clamp(swordSkySwords,500,1300);  // owner, 2026-11-24: fewer portals, further apart (a saved 1800 comes down too)
             swordFissureLength=Mth.clamp(swordFissureLength,8,160);
+            iceCooldownTicks=Mth.clamp(iceCooldownTicks,0,72000);
+            iceDomainRadiusBlocks=Mth.clamp(iceDomainRadiusBlocks,32,256);
+            iceDomainTicks=Mth.clamp(iceDomainTicks,100,7200);
+            iceFreezeTicks=Mth.clamp(iceFreezeTicks,40,2400);
+            iceNearFreezeBlocks=Mth.clamp(iceNearFreezeBlocks,0,16);
+            iceTimeScale=finiteClamp(iceTimeScale,0,1,0);
+            iceThawTicks=Mth.clamp(iceThawTicks,10,600);
+            iceWeakTicks=Mth.clamp(iceWeakTicks,0,2400);
+            icePermanentClusters=Mth.clamp(icePermanentClusters,0,12);
+            iceDiveCooldownTicks=Mth.clamp(iceDiveCooldownTicks,0,1200);
+            iceDiveDamage=finiteClamp(iceDiveDamage,0,1_000_000,24);
+            iceAuraRadius=Mth.clamp(iceAuraRadius,4,48);
+            iceAuraDamage=finiteClamp(iceAuraDamage,0,1_000_000,2);
+            iceAuraCooldownTicks=Mth.clamp(iceAuraCooldownTicks,0,1200);
+            iceSlashCooldownTicks=Mth.clamp(iceSlashCooldownTicks,0,2400);
+            iceSlashDamage=finiteClamp(iceSlashDamage,0,1_000_000,40);
             fugaShockwaveDamageMultiplier=finiteClamp(fugaShockwaveDamageMultiplier,0,1000,.08f);
             blueCooldownTicks=Mth.clamp(blueCooldownTicks,0,72000);
             redCooldownTicks=Mth.clamp(redCooldownTicks,0,72000);
@@ -388,10 +433,13 @@ public final class GodWandConfig {
 
     static boolean upgradeCooldownDefaults(com.google.gson.JsonObject object) {
         int version=object.has("cooldownDefaultsVersion")?object.get("cooldownDefaultsVersion").getAsInt():0;
-        if(version>=3)return false;
+        if(version>=4)return false;
+        // 1.9.0 (owner, 2026-12-06): the Ice Domain much wider; a radius someone chose is kept.
+        if(object.has("iceDomainRadiusBlocks")&&object.get("iceDomainRadiusBlocks").getAsInt()==96)object.addProperty("iceDomainRadiusBlocks",160);
+        if(version==3){object.addProperty("cooldownDefaultsVersion",4);return true;}
         // 1.6.0 test builds wrote a ready Blue's earlier hangs (15 s, then 5 s); a value someone chose is kept.
         if(object.has("blueAnchorTicks")){int t=object.get("blueAnchorTicks").getAsInt();if(t==300||t==100)object.addProperty("blueAnchorTicks",160);}
-        object.addProperty("cooldownDefaultsVersion",3);
+        object.addProperty("cooldownDefaultsVersion",4);
         if(version>=1)return true;
         var defaults=new Server();
         String[] names={"singularityCooldownTicks","earthDrillCooldownTicks","stoneCannonCooldownTicks","supernovaCooldownTicks","atomicCooldownTicks"};
@@ -454,7 +502,7 @@ public final class GodWandConfig {
     }
 
     /** Skill prefixes of the server file, in order; a blank line separates one skill's keys from the next. */
-    private static final String[] GROUPS = {"spatialPath", "singularity", "earthDrill", "stoneCannon", "supernova", "atomic", "fuga", "gate", "sword", "blue", "red", "purple", "smallPurple", "blockDominion", "dimension"};
+    private static final String[] GROUPS = {"spatialPath", "singularity", "earthDrill", "stoneCannon", "supernova", "atomic", "fuga", "gate", "sword", "ice", "blue", "red", "purple", "smallPurple", "blockDominion", "dimension"};
     private static final java.util.regex.Pattern LIST = java.util.regex.Pattern.compile("\\[([^\\[\\]{}]*)\\]");
     private static final java.util.regex.Pattern KEY = java.util.regex.Pattern.compile("^  \"(\\w+)\":");
 
@@ -504,6 +552,7 @@ public final class GodWandConfig {
             case 8 -> SERVER.blueCooldownTicks;
             case 9 -> SERVER.blockDominionCooldownTicks;
             case 10 -> SERVER.swordCooldownTicks;
+            case 11 -> SERVER.iceCooldownTicks;
             default -> 0;
         };
         return ticks==0?0:cooldownTicks(ticks);

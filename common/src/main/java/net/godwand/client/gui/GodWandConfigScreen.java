@@ -154,6 +154,11 @@ public class GodWandConfigScreen extends Screen {
         return valueLabel(key, Component.translatable(modeKey));
     }
 
+    private static Component vfxQualityLabel(boolean lite) {
+        return valueLabel("gui.godwand.config.vfx_quality",
+                Component.translatable(lite ? "gui.godwand.config.vfx_quality.lite" : "gui.godwand.config.vfx_quality.full"));
+    }
+
     @Override
     protected void init() {
         scrollEntries.clear();
@@ -403,6 +408,15 @@ public class GodWandConfigScreen extends Screen {
                 }, true);
         addRowGap();
 
+        addButton(colLeft, fullWidth, buildY,
+                vfxQualityLabel(GodWandConfig.CLIENT.liteVfx), b -> {
+                    GodWandConfig.CLIENT.liteVfx = !GodWandConfig.CLIENT.liteVfx;
+                    clientDirty = true;
+                    b.setMessage(vfxQualityLabel(GodWandConfig.CLIENT.liteVfx));
+                    updateActionButtons();
+                }, true);
+        addRowGap();
+
         addClientToggle(colLeft, colWidth, "gui.godwand.config.post_effects",
                 () -> GodWandConfig.CLIENT.postEffects, v -> GodWandConfig.CLIENT.postEffects = v);
         addClientToggle(colRight, colWidth, "gui.godwand.config.impact_frames",
@@ -463,6 +477,8 @@ public class GodWandConfigScreen extends Screen {
 
         addClientToggle(colLeft, colWidth, "gui.godwand.config.red_recoil",
                 () -> GodWandConfig.CLIENT.redRecoil, v -> GodWandConfig.CLIENT.redRecoil = v);
+        addClientToggle(colRight, colWidth, "gui.godwand.config.ice_move_cameras",
+                () -> GodWandConfig.CLIENT.iceMoveCameras, v -> GodWandConfig.CLIENT.iceMoveCameras = v);
         addRowGap();
     }
 
@@ -573,6 +589,22 @@ public class GodWandConfigScreen extends Screen {
         addFloatSlider(colRight, colWidth, "gui.godwand.config.red_damage",
                 serverDraft.redDamage, 0.0f, 2000.0f, 25.0f, "", v -> serverDraft.redDamage = v);
         addRowGap();
+
+        addServerToggle(colLeft, colWidth, "gui.godwand.config.ice_moves_without_domain",
+                () -> serverDraft.iceMovesWithoutDomain, v -> serverDraft.iceMovesWithoutDomain = v);
+        addFloatSlider(colRight, colWidth, "gui.godwand.config.ice_dive_damage",
+                serverDraft.iceDiveDamage, 0.0f, 500.0f, 2.0f, "", v -> serverDraft.iceDiveDamage = v);
+        addRowGap();
+
+        addFloatSlider(colLeft, colWidth, "gui.godwand.config.ice_slash_damage",
+                serverDraft.iceSlashDamage, 0.0f, 500.0f, 5.0f, "", v -> serverDraft.iceSlashDamage = v);
+        addFloatSlider(colRight, colWidth, "gui.godwand.config.ice_aura_damage",
+                serverDraft.iceAuraDamage, 0.0f, 50.0f, 0.5f, "", v -> serverDraft.iceAuraDamage = v);
+        addRowGap();
+
+        addFloatSlider(colLeft, colWidth, "gui.godwand.config.ice_time_scale",
+                serverDraft.iceTimeScale, 0.0f, 1.0f, 0.1f, "x", v -> serverDraft.iceTimeScale = v);
+        addRowGap();
     }
 
     private void buildTerrainTab() {
@@ -618,8 +650,10 @@ public class GodWandConfigScreen extends Screen {
                 () -> serverDraft.redTerrainDamage, v -> serverDraft.redTerrainDamage = v);
         addRowGap();
 
-        addServerToggle(colLeft, fullWidth, "gui.godwand.config.terrain.purple",
+        addServerToggle(colLeft, colWidth, "gui.godwand.config.terrain.purple",
                 () -> serverDraft.purpleTerrainDamage, v -> serverDraft.purpleTerrainDamage = v);
+        addServerToggle(colRight, colWidth, "gui.godwand.config.terrain.ice",
+                () -> serverDraft.iceTerrainDamage, v -> serverDraft.iceTerrainDamage = v);
         addRowGap();
 
         addSection("gui.godwand.config.section.terrain_radii");
@@ -701,6 +735,18 @@ public class GodWandConfigScreen extends Screen {
                 serverDraft.purpleCooldownTicks, 180, v -> serverDraft.purpleCooldownTicks = v);
         addSecondsSlider(colRight, colWidth, "gui.godwand.config.cd.sword",
                 serverDraft.swordCooldownTicks, 180, v -> serverDraft.swordCooldownTicks = v);
+        addRowGap();
+
+        addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.ice",
+                serverDraft.iceCooldownTicks, 300, v -> serverDraft.iceCooldownTicks = v);
+        addSecondsSlider(colRight, colWidth, "gui.godwand.config.cd.ice_slash",
+                serverDraft.iceSlashCooldownTicks, 60, v -> serverDraft.iceSlashCooldownTicks = v);
+        addRowGap();
+
+        addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.ice_dive",
+                serverDraft.iceDiveCooldownTicks, 60, v -> serverDraft.iceDiveCooldownTicks = v);
+        addSecondsSlider(colRight, colWidth, "gui.godwand.config.cd.ice_aura",
+                serverDraft.iceAuraCooldownTicks, 60, v -> serverDraft.iceAuraCooldownTicks = v);
         addRowGap();
     }
 
@@ -905,6 +951,7 @@ public class GodWandConfigScreen extends Screen {
         if (activeTab == Tab.CLIENT) {
             GodWandConfig.Client def = new GodWandConfig.Client();
             GodWandConfig.CLIENT.wandSkin = def.wandSkin;
+            GodWandConfig.CLIENT.liteVfx = def.liteVfx;
             GodWandConfig.CLIENT.postEffects = def.postEffects;
             GodWandConfig.CLIENT.impactFrames = def.impactFrames;
             GodWandConfig.CLIENT.cameraFov = def.cameraFov;
@@ -920,6 +967,7 @@ public class GodWandConfigScreen extends Screen {
             GodWandConfig.CLIENT.dominionCutsceneWings = def.dominionCutsceneWings;
             GodWandConfig.CLIENT.bareHand = def.bareHand;
             GodWandConfig.CLIENT.redRecoil = def.redRecoil;
+            GodWandConfig.CLIENT.iceMoveCameras = def.iceMoveCameras;
             GodWandConfig.CLIENT.cameraShake = def.cameraShake;
             GodWandConfig.CLIENT.bloomStrength = def.bloomStrength;
             clientDirty = true;
@@ -961,6 +1009,11 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.blueReadyDamage = def.blueReadyDamage;
                     serverDraft.redDamage = def.redDamage;
                     serverDraft.purpleDamage = def.purpleDamage;
+                    serverDraft.iceMovesWithoutDomain = def.iceMovesWithoutDomain;
+                    serverDraft.iceDiveDamage = def.iceDiveDamage;
+                    serverDraft.iceSlashDamage = def.iceSlashDamage;
+                    serverDraft.iceAuraDamage = def.iceAuraDamage;
+                    serverDraft.iceTimeScale = def.iceTimeScale;
                 }
                 case TERRAIN -> {
                     serverDraft.terrainDamage = def.terrainDamage;
@@ -977,6 +1030,7 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.blueTerrainDamage = def.blueTerrainDamage;
                     serverDraft.redTerrainDamage = def.redTerrainDamage;
                     serverDraft.purpleTerrainDamage = def.purpleTerrainDamage;
+                    serverDraft.iceTerrainDamage = def.iceTerrainDamage;
                     serverDraft.blockDominionCraterRadius = def.blockDominionCraterRadius;
                     serverDraft.supernovaTerrainRadius = def.supernovaTerrainRadius;
                     serverDraft.atomicTerrainRadius = def.atomicTerrainRadius;
@@ -997,6 +1051,10 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.gateCooldownTicks = def.gateCooldownTicks;
                     serverDraft.purpleCooldownTicks = def.purpleCooldownTicks;
                     serverDraft.swordCooldownTicks = def.swordCooldownTicks;
+                    serverDraft.iceCooldownTicks = def.iceCooldownTicks;
+                    serverDraft.iceSlashCooldownTicks = def.iceSlashCooldownTicks;
+                    serverDraft.iceDiveCooldownTicks = def.iceDiveCooldownTicks;
+                    serverDraft.iceAuraCooldownTicks = def.iceAuraCooldownTicks;
                 }
                 default -> {}
             }

@@ -18,6 +18,10 @@ public abstract class LivingEntityMixin {
                 && (net.godwand.skill.SpatialPathWalker.tryBlockInfinityDamage(player, source, amount)
                 || BlockDominionManager.tryAbsorbDamage(player, source, amount))) {
             cir.setReturnValue(false);
+            return;
+        }
+        if (net.godwand.skill.IceDomainManager.onHurt((LivingEntity) (Object) this, source, amount)) {
+            cir.setReturnValue(true);
         }
     }
 }

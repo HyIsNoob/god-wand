@@ -7,6 +7,12 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TerrainOptionsTest {
+    @org.junit.jupiter.api.BeforeAll
+    static void bootstrap() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
+
     @Test void liftingAndDestructionAreIndependentAndCapturedForEachCast() throws Exception {
         var previous=GodWandConfig.SERVER;
         try {
@@ -35,6 +41,24 @@ class TerrainOptionsTest {
             GodWandConfig.SERVER.blockDominionTerrainDamage=true;GodWandConfig.SERVER.terrainDamage=false;
             assertFalse(BlockDominionManager.canModifyTerrain());
         } finally {GodWandConfig.SERVER=previous;}
+    }
+
+    @Test void iceSlashCutsNoGroundWithTerrainDamageOff() {
+        var previous = GodWandConfig.SERVER;
+        try {
+            GodWandConfig.SERVER = new GodWandConfig.Server();
+            var world = org.mockito.Mockito.mock(net.minecraft.server.level.ServerLevel.class);
+            for (boolean master : new boolean[]{false, true}) {
+                GodWandConfig.SERVER.terrainDamage = master;
+                GodWandConfig.SERVER.iceTerrainDamage = !master;
+                // nothing touched, and the band reported done so the slash is not kept alive waiting on it
+                assertEquals(40.0, IceFrost.slit(world, new Vec3(0, 64, 0), 1, 0, 0, 40.0));
+            }
+            org.mockito.Mockito.verify(world, org.mockito.Mockito.never()).setBlock(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyInt());
+            org.mockito.Mockito.verify(world, org.mockito.Mockito.never()).getBlockState(org.mockito.ArgumentMatchers.any());
+        } finally {
+            GodWandConfig.SERVER = previous;
+        }
     }
 
     @Test void swordRainFinisherRespectsTerrainDamageFlag() throws Exception {

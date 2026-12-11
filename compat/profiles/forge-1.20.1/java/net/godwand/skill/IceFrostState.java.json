@@ -1,0 +1,17 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "public final class IceFrostState extends SavedData {\n    public static final String IDENTIFIER = \"godwand_ice_frost\";\n\n    public static final Factory<IceFrostState> TYPE = new Factory<>(\n            IceFrostState::new,\n            IceFrostState::load,\n            null\n    );\n\n    private final Map<Long, BlockState> entries = new LinkedHashMap<>();\n\n    public IceFrostState() {\n",
+      "after": "public final class IceFrostState extends SavedData {\n    public static final String IDENTIFIER = \"godwand_ice_frost\";\n\n    private final Map<Long, BlockState> entries = new LinkedHashMap<>();\n\n    public IceFrostState() {\n"
+    },
+    {
+      "before": "    }\n\n    public static IceFrostState get(ServerLevel level) {\n        return level.getDataStorage().computeIfAbsent(TYPE, IDENTIFIER);\n    }\n\n    public static IceFrostState load(CompoundTag nbt, HolderLookup.Provider lookup) {\n        IceFrostState state = new IceFrostState();\n        if (nbt.contains(\"entries\", Tag.TAG_LIST)) {\n            ListTag list = nbt.getList(\"entries\", Tag.TAG_COMPOUND);\n",
+      "after": "    }\n\n    public static IceFrostState get(ServerLevel level) {\n        return level.getDataStorage().computeIfAbsent(IceFrostState::load, IceFrostState::new, IDENTIFIER);\n    }\n\n    public static IceFrostState load(CompoundTag nbt) {\n        IceFrostState state = new IceFrostState();\n        if (nbt.contains(\"entries\", Tag.TAG_LIST)) {\n            ListTag list = nbt.getList(\"entries\", Tag.TAG_COMPOUND);\n"
+    },
+    {
+      "before": "    }\n\n    @Override\n    public CompoundTag save(CompoundTag nbt, HolderLookup.Provider lookup) {\n        ListTag list = new ListTag();\n        for (var e : entries.entrySet()) {\n            CompoundTag item = new CompoundTag();\n",
+      "after": "    }\n\n    @Override\n    public CompoundTag save(CompoundTag nbt) {\n        ListTag list = new ListTag();\n        for (var e : entries.entrySet()) {\n            CompoundTag item = new CompoundTag();\n"
+    }
+  ]
+}
