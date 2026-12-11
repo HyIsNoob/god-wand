@@ -19,7 +19,8 @@
     "IceTimeTurnMixin",
     "IceNightSunMixin",
     "IceTimeProjectileMixin",
-    "IceTimeArrowMixin"
+    "IceTimeArrowMixin",
+    "IceTimeThrowableMixin"
   ],
   "client": [
     "GameRendererMixin",

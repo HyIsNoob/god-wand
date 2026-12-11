@@ -27,6 +27,8 @@ public abstract class IceTimeProjectileMixin implements IceTimeDome.Paced {
 
     @Inject(method = "recreateFromPacket", at = @At("TAIL"))
     private void godwand$iceTimeClientSpawn(net.minecraft.network.protocol.game.ClientboundAddEntityPacket packet, CallbackInfo ci) {
+        Projectile self = (Projectile) (Object) this;
+        if (IceTimeDome.factor(self) <= 0.0 && self.tickCount < 2) self.tickCount = 2;
         godwand$syncApplied();
     }
 

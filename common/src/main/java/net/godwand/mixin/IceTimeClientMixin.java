@@ -12,6 +12,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class IceTimeClientMixin {
     @Inject(method = "tickNonPassenger", at = @At("HEAD"), cancellable = true)
     private void godwand$iceTime(Entity entity, CallbackInfo ci) {
-        if (net.godwand.client.IceDomainCinematic.timeHeld(entity)) ci.cancel();
+        if (net.godwand.client.IceDomainCinematic.timeHeld(entity)) {
+            if (entity instanceof net.minecraft.world.entity.projectile.Projectile && entity.tickCount < 2) entity.tickCount = 2;
+            ci.cancel();
+        }
     }
 }

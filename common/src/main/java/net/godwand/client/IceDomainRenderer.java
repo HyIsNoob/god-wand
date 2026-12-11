@@ -35,7 +35,7 @@ public final class IceDomainRenderer {
         GateDraw.Record rec = new GateDraw.Record(), prev = new GateDraw.Record();
         Vec3 eye = Vec3.ZERO, cam = Vec3.ZERO, prevEye = Vec3.ZERO;
         double builtAge = -1e9, fade = 1.0;
-        boolean hasPrev;
+        boolean hasPrev, settled;
         long key = Long.MIN_VALUE;
     }
     /** (owner, 2026-12-09: the floor "thay đổi object đột ngột") a rebuilt sheet comes in over this many ticks, drawn over the one before. */
@@ -192,8 +192,8 @@ public final class IceDomainRenderer {
         List<IceDomainDraw.ShellBox> shells = collectShells(level, partial, now);
         List<IceDomainDraw.ShatterState> shatters = collectShatters(now);
         var cursor = new net.minecraft.core.BlockPos.MutableBlockPos();
-        // Ground heights are read tens of thousands of times a frame: kept for half a second (the frost moves no faster than that matters).
-        long groundStamp = level.getGameTime() / 100;
+        // Ground heights are read tens of thousands of times a frame: kept for half a minute to avoid periodic cache-wipe stutters.
+        long groundStamp = level.getGameTime() / 600;
         if (groundStamp != groundTick || GROUND.size() > 250_000) {
             GROUND.clear();
             groundTick = groundStamp;
@@ -252,10 +252,22 @@ public final class IceDomainRenderer {
                     double da = IceDomainCinematic.steadyAge(d.startedAt(), (float) (now - Math.floor(now))) - IceDomainSequence.DIVE_HIT;
                     if (da >= 0 && da < 30) changing = true;
                 }
-                // (owner, 2026-12-09: the world changed back before the domain drew in, popping) as it thaws the sheet follows every tick
-                if (sheet.key != c.startedAt() || age - sheet.builtAge >= (endAge >= 0 ? 3 : changing ? 6 : 240)) {
+                double front = endAge < 0 ? c.radiusBlocks() : IceDomainSequence.thawFront(endAge, c.radiusBlocks());
+                boolean rebuiltHeavy = false;
+                boolean needSheet = sheet.key != c.startedAt();
+                if (endAge >= 0) {
+                    sheet.settled = false;
+                    if (!needSheet && age - sheet.builtAge >= 8) needSheet = true;
+                } else if (changing) {
+                    sheet.settled = false;
+                    if (!needSheet && age - sheet.builtAge >= 10) needSheet = true;
+                } else if (!sheet.settled) {
+                    needSheet = true;
+                }
+                // (owner, 2026-12-09: the world changed back before the domain drew in, popping) as it thaws/spreads the sheet updates cleanly
+                if (needSheet) {
                     // the old one kept, to be drawn under the new as it comes in (ground cut away or frosted shows over ten ticks, not in one frame)
-                    sheet.hasPrev = sheet.key == c.startedAt() && !changing;
+                    sheet.hasPrev = sheet.key == c.startedAt() && (endAge >= 0 || !changing);
                     GateDraw.Record old = sheet.prev;
                     sheet.prev = sheet.rec;
                     sheet.rec = old;
@@ -273,8 +285,9 @@ public final class IceDomainRenderer {
                     GateDraw.farPlane = Double.MAX_VALUE;
                     long ts = System.nanoTime();
                     try {
-                        double front = endAge < 0 ? c.radiusBlocks() : IceDomainSequence.thawFront(endAge, c.radiusBlocks());
                         IceDomainDraw.emitIceSheet(sc, c, age, front, ground, eye);
+                        sheet.settled = !changing && endAge < 0;
+                        rebuiltHeavy = true;
                     } finally {
                         GateDraw.farPlane = far;
                         profSheet += System.nanoTime() - ts;
@@ -293,9 +306,12 @@ public final class IceDomainRenderer {
                 long tc = System.nanoTime();
                 IceDomainDraw.skipFields = false;
                 IceDomainDraw.skipStaticFx = false;
-                if (endAge < 0 && age >= IceDomainSequence.WAVE_END + 24) {
+                if (age >= IceDomainSequence.WAVE_END + 24) {
                     FieldCache fc = FIELDS.computeIfAbsent(c.casterId(), k -> new FieldCache());
-                    if (fc.key != c.startedAt() || fc.eye == null || fc.eye.distanceToSqr(eye) > 8.0 * 8.0 || age - fc.builtAge > 200) {
+                    boolean needField = fc.key != c.startedAt() || fc.eye == null
+                            || (!rebuiltHeavy && (endAge >= 0 ? age - fc.builtAge >= 6
+                                    : (fc.eye.distanceToSqr(eye) > 16.0 * 16.0 || age - fc.builtAge > 400)));
+                    if (needField) {
                         fc.rec.clear();
                         gpuStale(fc.rec);
                         GateDraw.Ctx fctx = new GateDraw.Ctx();
@@ -305,19 +321,23 @@ public final class IceDomainRenderer {
                         fctx.nearMax = 2.5;
                         Vec3 look = IceDomainDraw.LOOK;
                         IceDomainDraw.LOOK = null;   // kept while the camera turns: all round
-                        IceDomainDraw.emitFieldsAlone(fctx, c, age, c.radiusBlocks(), ground);
+                        IceDomainDraw.emitFieldsAlone(fctx, c, age, front, ground);
                         IceDomainDraw.LOOK = look;
                         fc.eye = eye;
                         fc.key = c.startedAt();
                         fc.builtAge = age;
+                        rebuiltHeavy = true;
                     }
                     LIVE_FIELDS.add(fc);
                     totalQuads += fc.rec.quads[0] + fc.rec.quads[1];
                     IceDomainDraw.skipFields = true;
                 }
-                if (endAge < 0 && age >= IceDomainSequence.CUTSCENE_TICKS) {
+                if (age >= IceDomainSequence.CUTSCENE_TICKS) {
                     CrystalCache cc = CRYSTALS.computeIfAbsent(c.casterId(), k -> new CrystalCache());
-                    if (cc.key != c.startedAt() || cc.eye == null || cc.eye.distanceToSqr(eye) > 6.0 * 6.0 || age - cc.builtAge > 120) {
+                    boolean needCrystal = cc.key != c.startedAt() || cc.eye == null
+                            || (!rebuiltHeavy && (endAge >= 0 ? age - cc.builtAge >= 6
+                                    : (cc.eye.distanceToSqr(eye) > 16.0 * 16.0 || age - cc.builtAge > 400)));
+                    if (needCrystal) {
                         cc.fx.begin(eye);
                         gpuStale(cc.fx.rec);
                         GateDraw.Ctx cctx = new GateDraw.Ctx();
@@ -328,7 +348,7 @@ public final class IceDomainRenderer {
                         Vec3 look = IceDomainDraw.LOOK;
                         IceDomainDraw.LOOK = null;
                         IceDomainDraw.FX = cc.fx;
-                        IceDomainDraw.emitStaticCrystals(cctx, c, age, c.radiusBlocks(), ground);
+                        IceDomainDraw.emitStaticCrystals(cctx, c, age, endAge, front, ground);
                         IceDomainDraw.FX = ICE_FX;
                         IceDomainDraw.LOOK = look;
                         cc.eye = eye;
@@ -490,9 +510,10 @@ public final class IceDomainRenderer {
                 Vec3 out = fw.scale(c).add(right.scale(s)), along = right.scale(c).subtract(fw.scale(s));
                 double x = o.x + out.x * r, z = o.z + out.z * r;
                 if ((x - eye.x) * (x - eye.x) + (z - eye.z) * (z - eye.z) > 100 * 100) continue;
+                double cutY = o.y + IceDomainSequence.slashHeight(r);
+                if (!IceDomainDraw.seenFrom(eye, new Vec3(x, cutY, z), 14.0)) continue;
                 int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
                 int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz) - 1;
-                double cutY = o.y + IceDomainSequence.slashHeight(r);
                 // from the hill's face where the cut goes through it, else from the ground under the band
                 int from = top + 1 > cutY ? (int) Math.floor(cutY) - 1 : top;
                 var state = level.getBlockState(cursor.set(bx, from, bz));

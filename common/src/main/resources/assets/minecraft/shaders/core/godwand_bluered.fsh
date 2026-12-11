@@ -848,7 +848,7 @@ void main() {
         // Darker still (owner, round 41) so the spheres stand out.
         col = vec3(0.002, 0.0, 0.004) + side * bank * fall * 0.22 + side * 0.012 * fall;
         a = 1.0;
-    } else if (effect == 18) {
+    } else if (effect == 25) {
         // VORTEX: dark inward-swirling spatial distortion halo for Hollow Purple (sheared obsidian spirals + white-violet warp rims).
         float d = length(q);
         if (d > 1.0) discard;

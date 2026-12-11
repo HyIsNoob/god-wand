@@ -27,6 +27,8 @@ public final class IceFrost {
     private IceFrost() {}
 
     public static final int BUDGET_PER_TICK = 1500;
+    private static final int EFFECTIVE_BUDGET = 500;
+    private static final long TICK_DEADLINE_NS = 6_000_000L;
     public static final int WATER_FREEZE_DEPTH = 3;
     public static final int SNOW_LAYERS = 4;
     static final int THAW_LAG = 8;
@@ -187,7 +189,7 @@ public final class IceFrost {
         long now = level.getGameTime();
         if (now != budgetTick) {
             budgetTick = now;
-            budgetLeft = BUDGET_PER_TICK;
+            budgetLeft = EFFECTIVE_BUDGET;
         }
         return budgetLeft;
     }
@@ -208,7 +210,7 @@ public final class IceFrost {
         if (avail <= 0) return;
 
         double waveR = age < IceDomainSequence.WAVE_END
-                ? IceDomainSequence.waveRadius(age, radiusBlocks)
+                ? Math.floor(IceDomainSequence.waveRadius(age, radiusBlocks) / 4.0) * 4.0
                 : radiusBlocks;
         if (waveR < 0.5) return;
 
@@ -222,14 +224,16 @@ public final class IceFrost {
         double waveRSq = waveR * waveR, domainRSq = (double) radiusBlocks * radiusBlocks;
         int cx = centre.getX(), cz = centre.getZ();
         int floor = wf.ringFloor.getOrDefault(casterId, 0);
+        long deadline = System.nanoTime() + TICK_DEADLINE_NS;
         // Square rings outward from the cast site; a ring whose columns are all frosted (or outside the domain) raises the floor.
-        for (int r = floor; r <= maxR && avail > 0; r++) {
+        for (int r = floor; r <= maxR && avail > 0 && System.nanoTime() < deadline; r++) {
             boolean complete = true;
             for (int i = 0, n = Math.max(1, 8 * r); i < n; i++) {
+                if (avail <= 0 || System.nanoTime() >= deadline) { complete = false; break; }
                 int dx = ringX(r, i), dz = ringZ(r, i);
                 double d2 = (double) dx * dx + (double) dz * dz;
                 if (d2 > domainRSq) continue;
-                if (d2 > waveRSq || avail <= 0) { complete = false; continue; }
+                if (d2 > waveRSq) { complete = false; continue; }
                 avail = frostColumn(level, wf, persistent, done, casterId, cx + dx, cz + dz, snow4, ice, avail);
                 if (!done.contains(colKey(cx + dx, cz + dz))) complete = false;
             }
@@ -345,14 +349,15 @@ public final class IceFrost {
         IceFrostState persistent = IceFrostState.get(level);
         var iceParticle = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ICE.defaultBlockState());
         long now = level.getGameTime();
-        for (var jt = wf.jobs.iterator(); jt.hasNext() && avail > 0;) {
+        long deadline = System.nanoTime() + TICK_DEADLINE_NS;
+        for (var jt = wf.jobs.iterator(); jt.hasNext() && avail > 0 && System.nanoTime() < deadline;) {
             ThawJob job = jt.next();
             // a few ticks behind the clients' ice sheet, so the ice draws back off a block before the block itself changes back
             double front = IceDomainSequence.thawFront(Math.max(0, now - job.start - THAW_LAG), job.radius);
             // (owner, 2026-12-09: the domain lagged most as it drew in) in steps of four blocks: a chunk section is remeshed by the
             // client a few times as the front crosses it, not on every tick
             front = Math.ceil(front / 4.0) * 4.0;
-            while (job.next < job.order.length && avail > 0) {
+            while (job.next < job.order.length && avail > 0 && System.nanoTime() < deadline) {
                 long posLong = job.order[job.next];
                 if (ThawJob.dist(posLong, job.cx, job.cz) < front) break;
                 BlockPos pos = BlockPos.of(posLong);
@@ -366,7 +371,7 @@ public final class IceFrost {
                 BlockState cur = level.getBlockState(pos);
                 if (thawable(cur, orig)) {
                     level.setBlock(pos, orig, FLAGS);
-                    if ((posLong & 31L) == 0L) {
+                    if ((posLong & 127L) == 0L) {
                         level.sendParticles(iceParticle, pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5,
                                 3, 0.25, 0.15, 0.25, 0.06);
                     }

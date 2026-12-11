@@ -98,12 +98,12 @@ final class IceDomainDraw {
     }
 
     /** Static steady-state crystal faces (spikes, lily stem/petals, dome panes), cached per cast during play. */
-    static void emitStaticCrystals(GateDraw.Ctx c, IceDomainCinematic.CastState s, double age, double front, Ground g) {
+    static void emitStaticCrystals(GateDraw.Ctx c, IceDomainCinematic.CastState s, double age, double endAge, double front, Ground g) {
         staticFxOnly = true;
         try {
             emitSpikes(c, s, age, front, g);
             emitColumnAndCrown(c, s.castSite(), age, front, s.yaw(), g);
-            emitDome(c, s.castSite(), s.radiusBlocks(), age, -1.0, g);
+            emitDome(c, s.castSite(), s.radiusBlocks(), age, endAge, g);
         } finally {
             staticFxOnly = false;
         }
@@ -112,8 +112,12 @@ final class IceDomainDraw {
 
     /** Whether a thing round {@code p}, {@code r} across, can be in view: what is behind the camera is neither built nor drawn. */
     static boolean seen(GateDraw.Ctx c, Vec3 p, double r) {
+        return seenFrom(c.eye, p, r);
+    }
+
+    static boolean seenFrom(Vec3 eye, Vec3 p, double r) {
         if (LOOK == null) return true;
-        double vx = p.x - c.eye.x, vy = p.y - c.eye.y, vz = p.z - c.eye.z;
+        double vx = p.x - eye.x, vy = p.y - eye.y, vz = p.z - eye.z;
         double d2 = vx * vx + vy * vy + vz * vz;
         double near = r + 2.0;
         if (d2 <= near * near) return true;
@@ -1983,15 +1987,20 @@ final class IceDomainDraw {
         Vec3 site = s.castSite();
         double radius = s.radiusBlocks(), R = Math.min(radius, front);
         if (R < 1.0) return;
-        int x0 = (int) Math.floor((site.x - R) / 4.0) * 4, z0 = (int) Math.floor((site.z - R) / 4.0) * 4;
+        double scanR = age < WAVE_END ? Math.min(R, IceDomainSequence.waveRadius(age, radius) + 4.0) : R;
+        double cellCullSq = (scanR + 3.0) * (scanR + 3.0);
+        int x0 = (int) Math.floor((site.x - scanR) / 4.0) * 4, z0 = (int) Math.floor((site.z - scanR) / 4.0) * 4;
+        int xMax = (int) Math.floor(site.x + scanR), zMax = (int) Math.floor(site.z + scanR);
         double[] ys = new double[16], lives = new double[16];
-        for (int bx = x0; bx <= site.x + R; bx += 4) {
-            for (int bz = z0; bz <= site.z + R; bz += 4) {
-                if (Math.hypot(bx + 2 - site.x, bz + 2 - site.z) > R + 3) continue;
+        for (int bx = x0; bx <= xMax; bx += 4) {
+            for (int bz = z0; bz <= zMax; bz += 4) {
+                double cdx = bx + 2.0 - site.x, cdz = bz + 2.0 - site.z;
+                if (cdx * cdx + cdz * cdz > cellCullSq) continue;
                 boolean whole = true;
                 for (int k = 0; k < 16; k++) {
                     int tx = bx + (k & 3), tz = bz + (k >> 2);
-                    double mx = tx + 0.5, mz = tz + 0.5, dist = Math.hypot(mx - site.x, mz - site.z);
+                    double mx = tx + 0.5, mz = tz + 0.5, dx = mx - site.x, dz = mz - site.z;
+                    double dist = Math.sqrt(dx * dx + dz * dz);
                     lives[k] = dist > R ? 0 : smooth((age - IceDomainSequence.waveArrival(dist, radius)) / 5.0);
                     ys[k] = groundY(g, mx, mz, Double.NaN);
                     if (lives[k] < 1.0 || Double.isNaN(ys[k]) || ys[k] != ys[0]) whole = false;
@@ -2055,10 +2064,18 @@ final class IceDomainDraw {
         int x1 = tx + size, z1 = tz + size;
         if (c.body()) {
             int fx = Math.floorMod(tx, 64), fz = Math.floorMod(tz, 64);
-            int c00 = mix(gridColour(tx, tz), ICE_CYAN, 0.35 * gridGlow(tx, tz));
-            int c10 = mix(gridColour(x1 - 1e-6, tz), ICE_CYAN, 0.35 * gridGlow(x1 - 1e-6, tz));
-            int c11 = mix(gridColour(x1 - 1e-6, z1 - 1e-6), ICE_CYAN, 0.35 * gridGlow(x1 - 1e-6, z1 - 1e-6));
-            int c01 = mix(gridColour(tx, z1 - 1e-6), ICE_CYAN, 0.35 * gridGlow(tx, z1 - 1e-6));
+            int c00, c10, c11, c01;
+            if (size == 4 && (tx & 3) == 0 && (tz & 3) == 0) {
+                c00 = mix(iceColour(tx, tz), ICE_CYAN, 0.35 * innerGlow(tx, tz));
+                c10 = mix(iceColour(x1, tz), ICE_CYAN, 0.35 * innerGlow(x1, tz));
+                c11 = mix(iceColour(x1, z1), ICE_CYAN, 0.35 * innerGlow(x1, z1));
+                c01 = mix(iceColour(tx, z1), ICE_CYAN, 0.35 * innerGlow(tx, z1));
+            } else {
+                c00 = mix(gridColour(tx, tz), ICE_CYAN, 0.35 * gridGlow(tx, tz));
+                c10 = mix(gridColour(x1 - 1e-6, tz), ICE_CYAN, 0.35 * gridGlow(x1 - 1e-6, tz));
+                c11 = mix(gridColour(x1 - 1e-6, z1 - 1e-6), ICE_CYAN, 0.35 * gridGlow(x1 - 1e-6, z1 - 1e-6));
+                c01 = mix(gridColour(tx, z1 - 1e-6), ICE_CYAN, 0.35 * gridGlow(tx, z1 - 1e-6));
+            }
             GateDraw.shaded(c, new Vec3[]{a, b, d, e}, new int[]{c00, c10, c11, c01},
                     new double[]{life, life, life, life}, IceFx.uv(IceFx.FLOOR, 0, fx / 64.0, (fx + size) / 64.0, fz / 64.0, (fz + size) / 64.0));
         }

@@ -2,8 +2,8 @@
   "reason": "26.3 ticks rain splash particles in ClientLevel.tickWeatherEffects()",
   "changes": [
     {
-      "before": "    @Inject(method = \"tickNonPassenger\", at = @At(\"HEAD\"), cancellable = true)\n    private void godwand$iceTime(Entity entity, CallbackInfo ci) {\n        if (net.godwand.client.IceDomainCinematic.timeHeld(entity)) ci.cancel();\n    }\n}",
-      "after": "    @Inject(method = \"tickNonPassenger\", at = @At(\"HEAD\"), cancellable = true)\n    private void godwand$iceTime(Entity entity, CallbackInfo ci) {\n        if (net.godwand.client.IceDomainCinematic.timeHeld(entity)) ci.cancel();\n    }\n\n    @Inject(method = \"tickWeatherEffects\", at = @At(\"HEAD\"), cancellable = true)\n    private void godwand$rainSplash(CallbackInfo ci) {\n        if (net.godwand.client.IceDomainCinematic.rainHeld(net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera().position())) ci.cancel();\n    }\n}"
+      "before": "    @Inject(method = \"tickNonPassenger\", at = @At(\"HEAD\"), cancellable = true)\n    private void godwand$iceTime(Entity entity, CallbackInfo ci) {\n        if (net.godwand.client.IceDomainCinematic.timeHeld(entity)) {\n            if (entity instanceof net.minecraft.world.entity.projectile.Projectile && entity.tickCount < 2) entity.tickCount = 2;\n            ci.cancel();\n        }\n    }\n}",
+      "after": "    @Inject(method = \"tickNonPassenger\", at = @At(\"HEAD\"), cancellable = true)\n    private void godwand$iceTime(Entity entity, CallbackInfo ci) {\n        if (net.godwand.client.IceDomainCinematic.timeHeld(entity)) {\n            if (entity instanceof net.minecraft.world.entity.projectile.Projectile && entity.tickCount < 2) entity.tickCount = 2;\n            ci.cancel();\n        }\n    }\n\n    @Inject(method = \"tickWeatherEffects\", at = @At(\"HEAD\"), cancellable = true)\n    private void godwand$rainSplash(CallbackInfo ci) {\n        if (net.godwand.client.IceDomainCinematic.rainHeld(net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera().position())) ci.cancel();\n    }\n}"
     }
   ]
 }
