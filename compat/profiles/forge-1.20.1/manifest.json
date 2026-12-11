@@ -21,6 +21,12 @@
   "resources/data/godwand/advancement/use_5.json": "resources/data/godwand/advancements/use_5.json",
   "resources/data/godwand/advancement/use_6.json": "resources/data/godwand/advancements/use_6.json",
   "resources/data/godwand/advancement/use_7.json": "resources/data/godwand/advancements/use_7.json",
-  "resources/data/godwand/advancement/use_9.json": "resources/data/godwand/advancements/use_9.json"
+  "resources/data/godwand/advancement/use_9.json": "resources/data/godwand/advancements/use_9.json",
+  "resources/data/godwand/advancement/use_10.json": "resources/data/godwand/advancements/use_10.json",
+  "resources/data/godwand/advancement/use_11.json": "resources/data/godwand/advancements/use_11.json",
+  "resources/data/godwand/advancement/ice_lance.json": "resources/data/godwand/advancements/ice_lance.json",
+  "resources/data/godwand/advancement/ice_aura.json": "resources/data/godwand/advancements/ice_aura.json",
+  "resources/data/godwand/advancement/ice_slash.json": "resources/data/godwand/advancements/ice_slash.json",
+  "resources/data/godwand/advancement/ice_shatter.json": "resources/data/godwand/advancements/ice_shatter.json"
  }
 }

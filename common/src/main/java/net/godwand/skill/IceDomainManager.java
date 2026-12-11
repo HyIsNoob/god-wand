@@ -148,6 +148,7 @@ public final class IceDomainManager {
         /** The world slash: ready again at slashReadyAt; the cuts still running. */
         final List<Slash> slashes = new ArrayList<>();
         boolean cutsceneDoneNotified;
+        boolean advancementAwarded;
         /** A bare task for the moves without a domain (iceMovesWithoutDomain): no cutscene, no ground, no bounds; it lasts while a move
          *  runs or a cooldown is counting down. */
         final boolean free;
@@ -321,6 +322,7 @@ public final class IceDomainManager {
     private static boolean tickSlash(Task task, Slash sl, long now, long age) {
         double t = now - sl.start, front = IceDomainSequence.slashFront(t);
         if (front > sl.reached) {
+            if (sl.reached == 0.0) GodWandAdvancements.award(task.caster, "ice_slash");
             double from = sl.reached, to = front;
             sl.reached = front;
             var source = task.world.damageSources().indirectMagic(task.caster, task.caster);
@@ -353,6 +355,7 @@ public final class IceDomainManager {
     }
 
     private static void strike(Task task, Dive dive) {
+        GodWandAdvancements.award(task.caster, "ice_lance");
         var source = task.world.damageSources().indirectMagic(task.caster, task.caster);
         float damage = GodWandConfig.SERVER.iceDiveDamage * GodWandConfig.SERVER.damageMultiplier;
         double r = IceDomainSequence.DIVE_RADIUS;
@@ -388,6 +391,7 @@ public final class IceDomainManager {
         long now = task.world.getGameTime();
         if (now < task.ready[2] || !inside(task, player.position())) return false;
         task.auraSince = now;
+        GodWandAdvancements.award(player, "ice_aura");
         broadcast(task, IceDomainPayload.AURA, player.position(), new int[]{1});
         return true;
     }
@@ -532,6 +536,7 @@ public final class IceDomainManager {
         if (entry == null) return false;
 
         if (!(victim instanceof Player)) {
+            GodWandAdvancements.award(src.getEntity(), "ice_shatter");
             BOOK.remove(victim.getUUID());
             if (victim instanceof Mob mob) {
                 mob.setNoAi(entry.prevNoAi);
@@ -668,6 +673,10 @@ public final class IceDomainManager {
                 // The domain stays where it was cast; this only picks up columns whose chunks loaded late.
                 if (age % 10 == 0) {
                     frost.reach(world, BlockPos.containing(task.castSite), task.radiusBlocks, age, task.caster.getUUID());
+                }
+                if (!task.advancementAwarded) {
+                    task.advancementAwarded = true;
+                    GodWandAdvancements.award(task.caster, "use_11");
                 }
                 tickDomainAura(task, age);
                 tickAura(task, now);

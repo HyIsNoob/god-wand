@@ -1,0 +1,23 @@
+{
+  "parent": "godwand:ice_slash",
+  "display": {
+    "icon": {
+      "id": "minecraft:amethyst_shard"
+    },
+    "title": {
+      "translate": "advancements.godwand.ice_shatter.title"
+    },
+    "description": {
+      "translate": "advancements.godwand.ice_shatter.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

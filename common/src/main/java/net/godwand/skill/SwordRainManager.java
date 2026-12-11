@@ -326,7 +326,7 @@ public final class SwordRainManager {
             else if (next != task.phase) {
                 if (next == Phase.ATTACK) command(task);
                 else {
-                    if (next == Phase.END && !task.caster.hasDisconnected()) task.caster.fallDistance = 0;
+                    if (next == Phase.END && !task.caster.hasDisconnected()) { task.caster.fallDistance = 0; GodWandAdvancements.award(task.caster, "use_10"); }
                     enter(task, next);
                 }
             }

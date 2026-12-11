@@ -1,0 +1,23 @@
+{
+  "parent": "godwand:use_11",
+  "display": {
+    "icon": {
+      "id": "minecraft:powder_snow_bucket"
+    },
+    "title": {
+      "translate": "advancements.godwand.ice_aura.title"
+    },
+    "description": {
+      "translate": "advancements.godwand.ice_aura.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
