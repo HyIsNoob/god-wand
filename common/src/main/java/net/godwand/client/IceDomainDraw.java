@@ -2345,9 +2345,12 @@ final class IceDomainDraw {
     static void emitFrostAura(GateDraw.Ctx c, Vec3 caster, double held, double off, Ground g) {
         double life = off < 0 ? 1.0 : 1.0 - smooth(off / 10.0);
         if (life <= 0.01) return;
-        double R = AURA_REACH, gy = groundY(g, caster.x, caster.z, caster.y);
+        double R = AURA_REACH, gy = groundY(g, caster.x, caster.z, Double.NaN);
         // (owner, 2026-12-10: cast up high it showed on the ground below) off the ground the aura is where the caster is
-        if (gy < caster.y - 1.5) { g = null; gy = caster.y; }
+        if (Double.isNaN(gy) || gy < caster.y - 1.5 || gy > caster.y + 1.0) {
+            g = null;
+            gy = caster.y;
+        }
         Vec3 at = new Vec3(caster.x, gy, caster.z), chest = at.add(0, 1.1, 0);
         double t = held + Math.max(0.0, off), CH = IceDomainSequence.AURA_CHARGE;
         double rel = held - CH, on = (rel < 0 ? 0.0 : smooth(rel / 3.0)) * life;

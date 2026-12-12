@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.9.2]
+
+- Fixed crashes with Ultimate Time Stop, Telekinetic Essence and Five Celestial Pillars.
+- Fixed occasional timeouts when joining servers on Forge 1.20.1.
+- Sky Pillar no longer launches you or breaks apart at the top.
+- Ice Domain now slows rain correctly with Ultimate Time Stop.
+- Frost Aura effects are visible again in the Nether.
+
+## [1.9.1] - Forge 1.20.1 only
+
+- Fixed a startup crash when God Wand and Chrono API 1.0.4 were installed together.
+- Ice Domain still hides rain inside the dome while time is stopped. Rain continues outside the dome and returns inside when the domain ends.
+
 ## [1.9.0]
 
 ### Added

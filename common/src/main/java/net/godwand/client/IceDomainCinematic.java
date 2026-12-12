@@ -611,13 +611,19 @@ public final class IceDomainCinematic {
 
     /** Once per frame, as the rain is drawn: the clock to scroll it by, given vanilla's tick count. */
     public static double rainClock(int vanillaTicks, float partial, Vec3 camera) {
-        if (rainVanilla == Integer.MIN_VALUE) rainTicks = vanillaTicks;
-        if (vanillaTicks != rainVanilla) {
-            int d = vanillaTicks - rainVanilla;
-            rainTicks += d > 0 && d < 40 ? d * rainSpeed : 0.0;
-            rainVanilla = vanillaTicks;
-            rainSpeed = world == null ? 1.0 : domeOver(camera) != null ? IceTimeDome.scale() : 1.0;
+        double speed = world != null && domeOver(camera) != null ? IceTimeDome.scale() : 1.0;
+        if (speed >= 1.0) {
+            rainVanilla = Integer.MIN_VALUE;
+            return (double) vanillaTicks + partial;
         }
+        int delta = vanillaTicks - rainVanilla;
+        if (rainVanilla == Integer.MIN_VALUE || delta < 0 || delta >= 40) {
+            rainTicks = vanillaTicks;
+        } else {
+            rainTicks += delta * rainSpeed;
+        }
+        rainVanilla = vanillaTicks;
+        rainSpeed = speed;
         return rainTicks + partial * rainSpeed;
     }
 
@@ -1467,6 +1473,7 @@ public final class IceDomainCinematic {
     }
 
     public static void reset() {
+        rainVanilla = Integer.MIN_VALUE;
         CLOCK_OFFSET.clear();
         clouds(Minecraft.getInstance(), false);
         CASTS.clear();

@@ -4,10 +4,6 @@
     {
       "before": "    private float godwand$rainPartial(float partial) {\n",
       "after": "    private float godwand$rainPartial(float partial) {\n        // Chrono API owns both the integer tick and the partial tick when it is installed.\n        if (net.godwand.platform.Services.PLATFORM.isModLoaded(\"chrono_api\")) {\n            godwand$rainTicks = ticks;\n            return partial;\n        }\n"
-    },
-    {
-      "before": "    @Redirect(method = \"renderSnowAndRain\", at = @At(value = \"FIELD\", target = \"Lnet/minecraft/client/renderer/LevelRenderer;ticks:I\"))",
-      "after": "    // Chrono API redirects these field reads first. Allow the other weather hooks to apply.\n    @Redirect(method = \"renderSnowAndRain\", at = @At(value = \"FIELD\", target = \"Lnet/minecraft/client/renderer/LevelRenderer;ticks:I\"), require = 0)"
     }
   ]
 }

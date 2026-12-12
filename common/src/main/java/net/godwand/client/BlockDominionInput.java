@@ -254,6 +254,7 @@ public final class BlockDominionInput {
         }
 
         // Space on Sky Pillar vaults cleanly off; Double-tap Space recalls pillar blocks straight into Block Wings!
+        boolean vaultedFromPillar = false;
         boolean canToggleWings = localFlying
                 || ((localBlocks + pillarBlocks) >= BlockDominionRules.MIN_FLIGHT_BLOCKS
                 && (!player.onGround() || hasPillar));
@@ -281,6 +282,7 @@ public final class BlockDominionInput {
                     player.fallDistance = 0.0f;
                     Vec3 cur = player.getDeltaMovement();
                     player.setDeltaMovement(cur.x, Math.max(0.66, cur.y), cur.z);
+                    vaultedFromPillar = true;
                     wasLocalOnPillar = false;
                     jumpTapWindow = 10;
                 } else if (canToggleWings) {
@@ -363,7 +365,7 @@ public final class BlockDominionInput {
         boolean perchedOnPillar = false;
         boolean onPillar = false;
 
-        if (hasPillar) {
+        if (hasPillar && !vaultedFromPillar) {
             double bx = pillar[0], by = pillar[1], bz = pillar[2], h = pillar[3];
             boolean rising = pillar[4] > 0.5;
             double topY = by + h;
@@ -382,7 +384,9 @@ public final class BlockDominionInput {
                 if (!blocked && player.getY() < topY) {
                     player.setPos(player.getX(), topY, player.getZ());
                 }
-                player.setDeltaMovement(pullX, blocked ? 0.0 : BlockDominionRules.PILLAR_RISE_SPEED, pullZ);
+                double maxTopY = by + pillar[5];
+                double lift = blocked ? 0.0 : BlockDominionRules.pillarLiftVelocity(player.getY(), maxTopY);
+                player.setDeltaMovement(pullX, lift, pullZ);
                 wasLocalOnPillar = true;
                 onPillar = true;
             } else if (!rising && horizSq <= 1.25 * 1.25 && player.getY() >= topY - 1.15 && player.getY() <= topY + 0.65) {

@@ -46,7 +46,17 @@ minecraft {
     }
 }
 
+jarJar.enable()
+
+repositories {
+    mavenCentral { content { includeGroup 'io.github.llamalad7' } }
+}
+
 dependencies {
+    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
+    jarJar("io.github.llamalad7:mixinextras-forge:0.4.1") {
+        jarJar.ranged(it, "[0.4.1,)")
+    }
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testImplementation 'org.mockito:mockito-core:5.14.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -69,7 +79,9 @@ tasks.named('processResources', ProcessResources).configure {
     }
 }
 
-tasks.named('jar', Jar).configure {
+tasks.named('jar', Jar).configure { archiveClassifier = 'slim' }
+tasks.named('jarJar').configure { archiveClassifier = '' }
+tasks.withType(Jar).configureEach {
     from('../LICENSE')
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from(layout.buildDirectory.file('tmp/compileJava/godwand.refmap.json'))

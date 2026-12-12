@@ -28,6 +28,20 @@ class BlockDominionRulesTest {
     }
 
     @Test
+    void pillarLiftStopsAtTheTopWithEitherReserveCapacity() {
+        double baseY = 64.0;
+        for (int reserve : new int[]{48, 96}) {
+            double topY = baseY + BlockDominionRules.pillarMaxHeight(reserve);
+            assertEquals(baseY + 48, topY);
+            assertEquals(BlockDominionRules.PILLAR_RISE_SPEED,
+                    BlockDominionRules.pillarLiftVelocity(topY - 1.0, topY));
+            assertEquals(0.25, BlockDominionRules.pillarLiftVelocity(topY - 0.25, topY));
+            assertEquals(0.0, BlockDominionRules.pillarLiftVelocity(topY, topY));
+            assertEquals(0.0, BlockDominionRules.pillarLiftVelocity(topY + 0.25, topY));
+        }
+    }
+
+    @Test
     void blockFilterRejectsFluidsBlockEntitiesUnbreakableSpatialAndProtected() {
         assertTrue(BlockDominionRules.canPickUp(false, false, false, 1.5f, false, false));
         assertTrue(BlockDominionRules.canPickUp(false, false, false, 0.0f, false, false));

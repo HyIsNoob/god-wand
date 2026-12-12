@@ -19,7 +19,8 @@ ext.applySharedChanges = { String source, List changes, String label ->
 ext.generateSharedProfile = { String profile ->
     File adapters = new File(repo, "compat/profiles/${profile}")
     def manifest = new JsonSlurper().parse(new File(adapters, 'manifest.json'), 'UTF-8')
-    File output = new File(repo, "build/shared/${profile}/src/main")
+    File output = project.hasProperty('sharedProfileOutput') ? file(project.sharedProfileOutput)
+            : new File(repo, "build/shared/${profile}/src/main")
     def expected = [] as Set
     def safePath = { File base, String path ->
         def child = new File(base, path).toPath().toAbsolutePath().normalize()
@@ -60,7 +61,7 @@ ext.generateSharedProfile = { String profile ->
             target.parentFile.mkdirs(); Files.write(target.toPath(), original.bytes)
         }
     }
-    // Only generated files beneath build/shared can be retired here.
+    // Retire stale files only in this profile's generated output.
     if (output.exists()) fileTree(output).files.each { generated ->
         if (!expected.contains(generated.canonicalPath)) Files.delete(generated.toPath())
     }
