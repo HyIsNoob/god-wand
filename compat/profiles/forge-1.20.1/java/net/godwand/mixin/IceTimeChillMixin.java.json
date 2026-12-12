@@ -1,13 +1,13 @@
 {
-  "reason": "1.20.1 EntityModel.renderToBuffer uses 4 floats (r, g, b, a) instead of packed ARGB int",
+  "reason": "Forge 1.20.1 model redirects can change the render call signature; tint the base model buffer independently.",
   "changes": [
     {
-      "before": "import org.spongepowered.asm.mixin.injection.Inject;\nimport org.spongepowered.asm.mixin.injection.ModifyArg;\nimport org.spongepowered.asm.mixin.injection.callback.CallbackInfo;",
-      "after": "import org.spongepowered.asm.mixin.injection.Inject;\nimport org.spongepowered.asm.mixin.injection.Redirect;\nimport org.spongepowered.asm.mixin.injection.callback.CallbackInfo;"
+      "before": "import org.spongepowered.asm.mixin.injection.ModifyArg;",
+      "after": "import org.spongepowered.asm.mixin.injection.ModifyVariable;\nimport com.mojang.blaze3d.vertex.VertexConsumer;\nimport net.godwand.client.ChillTintBuffer;"
     },
     {
       "before": "    @ModifyArg(method = RENDER,\n            at = @At(value = \"INVOKE\", target = \"Lnet/minecraft/client/model/EntityModel;renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V\"),\n            index = 4)\n    private int godwand$chillTint(int argb) {\n        LivingEntity e = godwand$drawn;\n        if (e == null || !net.godwand.client.IceDomainCinematic.chilled(e)) return argb;\n        int r = (argb >> 16) & 255, g = (argb >> 8) & 255, b = argb & 255;\n        return (argb & 0xFF000000) | (r * 150 / 255) << 16 | (g * 205 / 255) << 8 | b;\n    }",
-      "after": "    @Redirect(method = RENDER,\n            at = @At(value = \"INVOKE\", target = \"Lnet/minecraft/client/model/EntityModel;renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V\"))\n    private void godwand$chillTint(net.minecraft.client.model.EntityModel<?> model, com.mojang.blaze3d.vertex.PoseStack pose,\n                                   com.mojang.blaze3d.vertex.VertexConsumer vc, int light, int overlay, float r, float g, float b, float a) {\n        LivingEntity e = godwand$drawn;\n        if (e != null && net.godwand.client.IceDomainCinematic.chilled(e)) {\n            model.renderToBuffer(pose, vc, light, overlay, r * (150f / 255f), g * (205f / 255f), b, a);\n        } else {\n            model.renderToBuffer(pose, vc, light, overlay, r, g, b, a);\n        }\n    }"
+      "after": "    @ModifyVariable(method = RENDER, at = @At(\"STORE\"), ordinal = 0)\n    private VertexConsumer godwand$chillBuffer(VertexConsumer buffer) {\n        LivingEntity entity = godwand$drawn;\n        return entity != null && net.godwand.client.IceDomainCinematic.chilled(entity)\n                ? new ChillTintBuffer(buffer) : buffer;\n    }"
     }
   ]
 }

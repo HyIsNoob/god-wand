@@ -1021,7 +1021,7 @@ public final class BlockDominionManager {
 
         if (st.activePillar != null) {
             if (st.activePillar.rising) {
-                stopSkyPillar(world, player, st, now);
+                stopSkyPillar(world, player, st, now, false);
             } else {
                 recallActivePillar(world, player, st, true);
             }
@@ -1070,7 +1070,7 @@ public final class BlockDominionManager {
             return false;
         }
         if (pillar.rising) {
-            stopSkyPillar(world, player, st, now);
+            stopSkyPillar(world, player, st, now, false);
         }
         player.setNoGravity(false);
         player.fallDistance = 0.0f;
@@ -1084,13 +1084,13 @@ public final class BlockDominionManager {
         return true;
     }
 
-    private static void stopSkyPillar(ServerLevel world, ServerPlayer player, PlayerState st, long now) {
+    private static void stopSkyPillar(ServerLevel world, ServerPlayer player, PlayerState st, long now, boolean completed) {
         ActivePillar pillar = st.activePillar;
         if (pillar == null || !pillar.rising) return;
         pillar.rising = false;
         pillar.stoppedAtTick = now;
         st.lastPillarTick = now;
-        if (player.getY() > pillar.baseY + 0.25) {
+        if (!completed && player.getY() > pillar.baseY + 0.25) {
             pillar.height = Mth.clamp(player.getY() - pillar.baseY, 0.5, Math.max(0.5, pillar.height));
         }
         double topY = pillar.baseY + pillar.height;
@@ -1146,7 +1146,7 @@ public final class BlockDominionManager {
             BlockPos head2 = BlockPos.containing(pillar.baseX, player.getY() + 2.75, pillar.baseZ);
             boolean ceilingHit = isPillarCeiling(world, head1) || isPillarCeiling(world, head2);
             if (ceilingHit || horizSq > 2.2 * 2.2) {
-                stopSkyPillar(world, player, st, now);
+                stopSkyPillar(world, player, st, now, false);
                 return;
             }
 
@@ -1169,6 +1169,10 @@ public final class BlockDominionManager {
             }
             if (st.reserve.isEmpty()) st.conjuredReserve = false;
             pillar.height = Math.min(nextHeight, pillar.blocks.size());
+            if (outOfReserve || pillar.height >= pillar.maxBlocks - 1e-4) {
+                stopSkyPillar(world, player, st, now, true);
+                return;
+            }
 
             double targetY = pillar.baseY + pillar.height;
             double pullX = (pillar.baseX - player.getX()) * 0.22;
@@ -1176,14 +1180,12 @@ public final class BlockDominionManager {
             player.setNoGravity(true);
             if (player.isFallFlying()) player.stopFallFlying();
             player.fallDistance = 0.0f;
-            player.setDeltaMovement(pullX, BlockDominionRules.PILLAR_RISE_SPEED, pullZ);
+            double maxTopY = pillar.baseY + pillar.maxBlocks;
+            player.setDeltaMovement(pullX, BlockDominionRules.pillarLiftVelocity(player.getY(), maxTopY), pullZ);
             if (now % 3 == 0) {
                 sync(player, st, BlockDominionRules.EVENT_SYNC, pillar.baseX, targetY, pillar.baseZ, pillar.blocks.size());
             }
 
-            if (outOfReserve || pillar.height >= pillar.maxBlocks - 1e-4) {
-                stopSkyPillar(world, player, st, now);
-            }
             return;
         }
 

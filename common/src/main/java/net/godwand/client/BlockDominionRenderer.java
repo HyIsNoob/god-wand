@@ -436,7 +436,7 @@ public final class BlockDominionRenderer {
         if (mc == null || mc.player == null) return null;
         ClientPillar p = ACTIVE_PILLARS.get(mc.player.getId());
         if (p == null) return null;
-        return new double[]{p.baseX, p.baseY, p.baseZ, p.height, p.rising ? 1.0 : 0.0};
+        return new double[]{p.baseX, p.baseY, p.baseZ, p.height, p.rising ? 1.0 : 0.0, p.maxBlocks};
     }
 
     private static void triggerEdgeSpread(ClientFormation f, long startTick, Vec3 originOffset,

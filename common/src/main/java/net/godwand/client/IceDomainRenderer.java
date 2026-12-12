@@ -246,7 +246,7 @@ public final class IceDomainRenderer {
             // the moves made without a domain (iceMovesWithoutDomain)
             for (var dive : IceDomainCinematic.dives()) IceDomainDraw.emitDive(ctx, dive, IceDomainCinematic.steadyAge(dive.startedAt(), (float) (now - Math.floor(now))), ground);
             for (var sl : IceDomainCinematic.slashes()) IceDomainDraw.emitSlash(ctx, sl, IceDomainCinematic.steadyAge(sl.startedAt(), (float) (now - Math.floor(now))), ground);
-            bareAuras(ctx, level, partial, now, ground);
+            bareAuras(ctx, level, partial, now);
             rec.quads[rec.cur] = ctx.quads;
             totalQuads = rec.quads[0] + rec.quads[1];
         } else {
@@ -377,8 +377,8 @@ public final class IceDomainRenderer {
                 if (i == 0) for (var dive : IceDomainCinematic.dives()) IceDomainDraw.emitDive(ctx, dive, IceDomainCinematic.steadyAge(dive.startedAt(), (float) (now - Math.floor(now))), ground);
                 if (i == 0) for (var sl : IceDomainCinematic.slashes()) IceDomainDraw.emitSlash(ctx, sl, IceDomainCinematic.steadyAge(sl.startedAt(), (float) (now - Math.floor(now))), ground);
                 double[] aura = IceDomainCinematic.aura(c.casterId(), now);
-                if (aura != null && casterPos != null) IceDomainDraw.emitFrostAura(ctx, casterPos, aura[0], aura[1], ground);
-                if (i == 0) bareAuras(ctx, level, partial, now, ground);
+                if (aura != null && casterPos != null) emitAura(ctx, level, casterPos, aura);
+                if (i == 0) bareAuras(ctx, level, partial, now);
                 profScene += System.nanoTime() - tc;
                 totalQuads += rec.quads[0] + rec.quads[1];
             }
@@ -574,14 +574,15 @@ public final class IceDomainRenderer {
                 if (rise <= 0.0) continue;
                 double a0 = IceDomainDraw.hash01(i, 482) * Math.PI * 2.0, r0 = 3.8 + 3.0 * IceDomainDraw.hash01(i, 483);
                 int bx = (int) Math.floor(at.x + Math.cos(a0) * r0), bz = (int) Math.floor(at.z + Math.sin(a0) * r0);
-                int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz) - 1;
-                if (Math.abs(top + 1 - at.y) > 4) continue;
+                double surface = auraFloor(level, cursor, bx, bz, at.y);
+                if (Double.isNaN(surface)) continue;
+                int top = (int) Math.ceil(surface) - 1;
                 var state = level.getBlockState(cursor.set(bx, top, bz));
                 if (state.isAir() || state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL)
                     state = net.minecraft.world.level.block.Blocks.PACKED_ICE.defaultBlockState();
                 double size = (0.18 + 0.10 * IceDomainDraw.hash01(i, 484)) * (0.4 + 0.6 * rise);
                 double a = a0 + held * 0.008 * (0.5 + IceDomainDraw.hash01(i, 485));
-                double y = top + 1 + rise * (0.8 + 3.2 * IceDomainDraw.hash01(i, 486)) + 0.18 * rise * Math.sin(held * 0.08 + i * 1.7);
+                double y = surface + rise * (0.8 + 3.2 * IceDomainDraw.hash01(i, 486)) + 0.18 * rise * Math.sin(held * 0.08 + i * 1.7);
                 Vec3 p = new Vec3(at.x + Math.cos(a) * r0, y, at.z + Math.sin(a) * r0);
                 if (off >= 0) {
                     Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
@@ -845,12 +846,45 @@ public final class IceDomainRenderer {
         return gy;
     }
 
-    private static void bareAuras(GateDraw.Ctx ctx, net.minecraft.client.multiplayer.ClientLevel level, float partial, double now, IceDomainDraw.Ground ground) {
+    private static void bareAuras(GateDraw.Ctx ctx, net.minecraft.client.multiplayer.ClientLevel level, float partial, double now) {
         for (int id : IceDomainCinematic.bareAuras(now)) {
             Entity e = level.getEntity(id);
             double[] aura = IceDomainCinematic.aura(id, now);
-            if (e != null && aura != null) IceDomainDraw.emitFrostAura(ctx, e.getPosition(partial), aura[0], aura[1], ground);
+            if (e != null && aura != null) emitAura(ctx, level, e.getPosition(partial), aura);
         }
+    }
+
+    private static void emitAura(GateDraw.Ctx ctx, net.minecraft.client.multiplayer.ClientLevel level, Vec3 caster, double[] aura) {
+        var cursor = new net.minecraft.core.BlockPos.MutableBlockPos();
+        var floors = new it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap();
+        floors.defaultReturnValue(Double.NEGATIVE_INFINITY);
+        IceDomainDraw.emitFrostAura(ctx, caster, aura[0], aura[1], (x, z) -> {
+            int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+            long key = ((long) bx << 32) ^ (bz & 0xFFFFFFFFL);
+            double surface = floors.get(key);
+            if (surface != Double.NEGATIVE_INFINITY) return surface;
+            surface = auraFloor(level, cursor, bx, bz, caster.y);
+            floors.put(key, surface);
+            return surface;
+        });
+    }
+
+    /** Find support near the caster's feet so a roof or a higher cave layer cannot grab the Aura. */
+    private static double auraFloor(net.minecraft.client.multiplayer.ClientLevel level,
+                                    net.minecraft.core.BlockPos.MutableBlockPos cursor, int x, int z, double casterY) {
+        if (!level.getChunkSource().hasChunk(x >> 4, z >> 4)) return Double.NaN;
+        int bottom = (int) Math.floor(casterY - 4.0);
+        for (int y = (int) Math.floor(casterY + 0.01); y >= bottom; y--) {
+            cursor.set(x, y, z);
+            if (!level.isInWorldBounds(cursor)) continue;
+            var state = level.getBlockState(cursor);
+            if (state.getBlock() instanceof net.minecraft.world.level.block.SnowLayerBlock) {
+                return y + state.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS) / 8.0;
+            }
+            var shape = state.getCollisionShape(level, cursor);
+            if (!shape.isEmpty()) return y + shape.max(net.minecraft.core.Direction.Axis.Y);
+        }
+        return Double.NaN;
     }
 
     private static boolean treeTop(net.minecraft.world.level.block.state.BlockState s) {

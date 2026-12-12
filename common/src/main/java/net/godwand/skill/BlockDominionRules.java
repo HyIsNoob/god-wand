@@ -150,6 +150,11 @@ public final class BlockDominionRules {
         return Math.min(PILLAR_MAX_BLOCKS, reserveCount);
     }
 
+    /** Bound the remaining lift even while the client is still waiting for the stop event. */
+    public static double pillarLiftVelocity(double playerY, double maxTopY) {
+        return Mth.clamp(maxTopY - playerY, 0.0, PILLAR_RISE_SPEED);
+    }
+
     /** Block filter: excludes air, fluids, block entities, non-full-cube blocks (grass/flowers/fire), unbreakable & protected blocks. */
     public static boolean canPickUp(boolean isAir, boolean isFluid, boolean hasBlockEntity,
                                     float destroySpeed, boolean isDisplacedBySpatial, boolean isProtected) {

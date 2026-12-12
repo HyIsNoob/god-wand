@@ -1,9 +1,14 @@
+import groovy.json.JsonSlurper
+import java.util.zip.ZipFile
+
 plugins {
     id 'fabric-loom' version "${loom_version}"
     id 'maven-publish'
 }
 ext.sharedRepoRoot = file('..')
 ext.sharedProfile = 'fabric-1.20.1'
+// The aggregate build also generates this profile. Give this build its own task outputs.
+ext.sharedProfileOutput = layout.buildDirectory.dir('generated/godwand-shared/src/main').get().asFile
 apply from: new File(sharedRepoRoot, 'gradle/shared-sources.gradle')
 
 
@@ -46,6 +51,28 @@ tasks.withType(Jar).configureEach {
     from('../LICENSE')
     exclude 'com/terraformersmc/**'
 }
+
+def remappedJar = tasks.named('remapJar')
+tasks.register('verifyPackagedResources') {
+    dependsOn remappedJar
+    doLast {
+        File resources = new File(sharedRepoRoot, 'common/src/main/resources')
+        def manifest = new JsonSlurper().parse(
+                new File(sharedRepoRoot, "compat/profiles/${sharedProfile}/manifest.json"), 'UTF-8')
+        def expected = fileTree(resources).matching { include 'assets/**', 'data/**' }.files.collect { resource ->
+            String source = 'resources/' + resources.toPath().relativize(resource.toPath()).toString().replace('\\', '/')
+            manifest.exclude.contains(source) ? null : (manifest.rename[source] ?: source).substring('resources/'.length())
+        }.findAll { it != null }
+        File archive = remappedJar.get().archiveFile.get().asFile
+        new ZipFile(archive).withCloseable { jar ->
+            def missing = expected.findAll { jar.getEntry(it) == null }.sort()
+            if (!missing.isEmpty()) {
+                throw new GradleException("${archive.name} is missing ${missing.size()} shared resources: ${missing.take(8).join(', ')}")
+            }
+        }
+    }
+}
+tasks.named('check') { dependsOn 'verifyPackagedResources' }
 
 java {
     toolchain { languageVersion = JavaLanguageVersion.of(25) }
