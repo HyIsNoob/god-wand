@@ -28,12 +28,19 @@ class WandSkinRenderTest {
             var buffers=Class.forName("net.godwand.client.render.GodWandItemRenderer$Buffers");
             var render=GodWandItemRenderer.class.getDeclaredMethod("render",ItemStack.class,ItemDisplayContext.class,PoseStack.class,buffers,int.class,int.class);
             render.setAccessible(true);
+            var magitech = new java.util.EnumMap<ItemDisplayContext, Integer>(ItemDisplayContext.class);
             for(var skin:WandSkin.values())for(var context:ItemDisplayContext.values()) {
                 GodWandConfig.CLIENT.wandSkin=skin;
                 var mesh=new AtomicVisualTest.Mesh();
                 Object sink=java.lang.reflect.Proxy.newProxyInstance(buffers.getClassLoader(),new Class<?>[]{buffers},(proxy,method,args) -> mesh);
                 try { render.invoke(renderer,stack,context,new PoseStack(),sink,0,0); }
                 catch(java.lang.reflect.InvocationTargetException e) { fail(skin+" in "+context+": "+e.getCause(),e.getCause()); }
+                if (skin == WandSkin.DEFAULT) magitech.put(context, mesh.vertices.size());
+                if (skin == WandSkin.ALASTOR_WAND) {
+                    assertFalse(mesh.vertices.isEmpty(), context.toString());
+                    assertNotEquals(magitech.get(context), Integer.valueOf(mesh.vertices.size()),
+                            "Alastor fell back to Magitech in " + context);
+                }
             }
         } finally {GodWandConfig.CLIENT=previous;}
     }

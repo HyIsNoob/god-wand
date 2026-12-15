@@ -16,6 +16,10 @@
     {
       "before": "        if (d != null) {\n            Minecraft.getInstance().getMainRenderTarget().bindWrite(false);\n            var stack = RenderSystem.getModelViewStack();\n            stack.pushMatrix(); stack.set(d.modelView()); RenderSystem.applyModelViewMatrix();\n            RenderSystem.backupProjectionMatrix();\n            RenderSystem.setProjectionMatrix(d.projection(), com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);\n            var pose = new PoseStack(); pose.last().pose().set(d.pose());\n            try { render(pose, d.camera(), d.partial()); }\n            finally { RenderSystem.restoreProjectionMatrix(); stack.popMatrix(); RenderSystem.applyModelViewMatrix(); }\n        }\n        float[] b = bloom; bloom = null;\n        if (b != null) GatePostFx.process(b[0], b[1], b[2], b[3], b[4], ink, bar, b[5], b[6], b[7]);\n",
       "after": "        if (d != null) {\n            Minecraft.getInstance().getMainRenderTarget().bindWrite(false);\n            var stack = RenderSystem.getModelViewStack();\n            stack.pushPose(); stack.last().pose().set(d.modelView()); RenderSystem.applyModelViewMatrix();\n            RenderSystem.backupProjectionMatrix();\n            RenderSystem.setProjectionMatrix(d.projection(), com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);\n            var pose = new PoseStack(); pose.last().pose().set(d.pose());\n            try { render(pose, d.camera(), d.partial()); }\n            finally { RenderSystem.restoreProjectionMatrix(); stack.popPose(); RenderSystem.applyModelViewMatrix(); }\n        }\n        float[] b = bloom; bloom = null;\n        if (b != null) GatePostFx.process(b[0], b[1], b[2], b[3], b[4], ink, bar, b[5], b[6], b[7]);\n"
+    },
+    {
+      "before": "        if (!FugaRenderer.shaderPackDefers()) return false;",
+      "after": "        // DH fades distant geometry after the translucent pass, including solid spell models.\n        if (!FugaRenderer.shaderPackDefers() && !net.minecraftforge.fml.ModList.get().isLoaded(\"distanthorizons\")) return false;"
     }
   ]
 }
