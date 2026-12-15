@@ -1,0 +1,13 @@
+{
+  "pages": [
+    "dedicated-server",
+    "config-builder",
+    "server-settings",
+    "client-settings",
+    "presets",
+    "balance",
+    "terrain",
+    "boss-compatibility"
+  ],
+  "title": "Server & settings"
+}

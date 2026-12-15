@@ -1,0 +1,6 @@
+permissions:
+  ai:
+    skills: true
+skills:
+  dirs:
+    - .agents/skills
