@@ -1492,4 +1492,9 @@ public final class IceDomainCinematic {
         heldParticleTick = Long.MIN_VALUE;
         heldParticleCount = heldParticlePrune = 0;
     }
+
+    /** Also mask third-party clouds for exactly the lifetime of the vanilla cloud override. */
+    public static boolean hidesClouds() {
+        return savedClouds != null;
+    }
 }

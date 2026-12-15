@@ -1,6 +1,8 @@
 package net.godwand.client;
 
 import net.godwand.config.GodWandConfig;
+import net.godwand.item.GodWandItem;
+import net.minecraft.network.chat.Component;
 import net.godwand.skill.BlockDominionBrain;
 import net.godwand.skill.BlockDominionPalette;
 import net.godwand.skill.BlockDominionRules;
@@ -155,6 +157,18 @@ public final class BlockDominionHud {
         }
     }
 
+    static String[][] iceRows(boolean movesAvailable) {
+        String[] toggle = {"§bShift + RMB", Component.translatable("guide.godwand.ice").getString()};
+        if (!movesAvailable) return new String[][]{toggle};
+        return new String[][]{
+                {"§bLMB", Component.translatable("skill.godwand.ice_dive").getString()},
+                {"§3" + Component.translatable("guide.godwand.hold").getString() + " RMB",
+                        Component.translatable("guide.godwand.aura").getString()},
+                {"§fRMB + LMB", Component.translatable("guide.godwand.slash").getString()},
+                toggle
+        };
+    }
+
     static boolean shouldShowGuide(boolean holdingDominion, boolean flying, boolean hasPillar, boolean holdingBlueRed) {
         return !holdingBlueRed && (holdingDominion || flying || hasPillar);
     }
@@ -172,6 +186,13 @@ public final class BlockDominionHud {
         if (AtomicCinematic.active() || FugaCinematic.active()
                 || SilentGateCinematic.active() || PurpleCinematic.active()
                 || SwordRainCinematic.active() || SwordRainCinematic.quietHud()) {
+            return;
+        }
+        var wand = mc.player.getMainHandItem();
+        if (wand.getItem() instanceof GodWandItem && GodWandItem.getSkillMode(wand) == GodWandItem.MODE_ICE_DOMAIN) {
+            if (!mc.player.isSpectator() && !IceDomainCinematic.active()) {
+                drawGuideBox(g, mc, iceRows(IceDomainCinematic.ownDomainLive()), true);
+            }
             return;
         }
         boolean holdingBlueRed = BlueRedHand.holds(mc.player);
@@ -214,6 +235,10 @@ public final class BlockDominionHud {
 
     /** Shared compact bottom-left controls box used by Block Dominion and Hollow Purple. */
     static void drawGuideBox(GuiGraphics g, Minecraft mc, String[][] rows) {
+        drawGuideBox(g, mc, rows, false);
+    }
+
+    private static void drawGuideBox(GuiGraphics g, Minecraft mc, String[][] rows, boolean reserveHotbar) {
         Font font = mc.font;
         int maxKeyW = 0;
         int maxDescW = 0;
@@ -232,6 +257,10 @@ public final class BlockDominionHud {
         int margin = 3;
         float screenX = margin;
         float screenY = g.guiHeight() - margin - boxH * scale;
+        int free = g.guiWidth() / 2 - 94 - (mc.player.getOffhandItem().isEmpty() ? 0 : 30);
+        if (reserveHotbar && boxW * scale > free && mc.gameMode != null) {
+            screenY -= mc.gameMode.canHurtPlayer() ? 53 : 25;
+        }
 
         g.pose().pushPose();
         g.pose().translate(screenX, screenY, 0.0f);

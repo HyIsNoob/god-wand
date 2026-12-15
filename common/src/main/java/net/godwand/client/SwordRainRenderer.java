@@ -129,6 +129,11 @@ public final class SwordRainRenderer {
         Cast c = CASTS.get(player.getId());
         return c == null ? null : frameOf(player.getId(), c, steadyNow(player.getId(), c.startedAt, world.getGameTime() + partial, partial));
     }
+
+    /** Also mask third-party clouds for exactly the lifetime of the vanilla cloud override. */
+    public static boolean hidesClouds() {
+        return savedClouds != null;
+    }
     public static boolean active() { return !CASTS.isEmpty() || !PLANTED.isEmpty() || !STUCK.isEmpty(); }
 
     /** Keeps at most {@link #PLANTED_MAX} standing swords, dropping the oldest. */

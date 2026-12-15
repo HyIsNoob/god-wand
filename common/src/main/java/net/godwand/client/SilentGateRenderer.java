@@ -588,4 +588,9 @@ public final class SilentGateRenderer {
         CASTS.clear(); LATEST.clear(); CLOSED.clear(); CLOCKS.clear(); world = null; SilentGateSoundscape.reset();
         if (savedClouds != null) vanillaClouds(Minecraft.getInstance(), false);
     }
+
+    /** Also mask third-party clouds for exactly the lifetime of the vanilla cloud override. */
+    public static boolean hidesClouds() {
+        return savedClouds != null;
+    }
 }
