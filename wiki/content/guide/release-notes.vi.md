@@ -9,7 +9,7 @@ title: 'Ghi chú phát hành'
 - **Nhạc lãnh địa:** Cả hai lãnh địa có cắt cảnh và nhạc riêng. Chỉnh **Domain BGM** trong `K` (0% vẫn giữ hiệu ứng âm thanh).
 - **Tốc độ bay Block Wings:** Thêm thanh chỉnh **Wing Max Speed** (`20–100 blocks/s`) trong `K`, kèm bản cập nhật model Crimson Shrine mới.
 - **Chế độ Lite mượt hơn** cho Purple và Ice Domain trên 26.3, cùng toàn bộ bản sửa lỗi của 1.9.3.
-- Mây không còn che hiệu ứng kỹ năng trên Forge 1.20.1 và NeoForge 1.21.1, nhân vật không còn biến mất trong cảnh mở Event Horizon khi dùng Distant Horizons.
+- Mây không còn che hiệu ứng kỹ năng trên Forge 1.20.1 và NeoForge 1.21.1, nhân vật không còn biến mất trong cảnh mở Event Horizon khi dùng Distant Horizons, và các resource pack chỉnh giao diện (như Immersive Interface) không còn lỗi khi tải trên 1.21.11 và 26.x.
 
 ## 1.9.3
 

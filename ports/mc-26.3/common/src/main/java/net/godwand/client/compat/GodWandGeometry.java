@@ -93,7 +93,7 @@ public final class GodWandGeometry {
                     .withUniform("Projection", UniformType.UNIFORM_BUFFER);
             if (k.texture) layout.withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER);
             if (k.bluered || k.dominion) layout.withUniform("Globals", UniformType.UNIFORM_BUFFER);
-            String shader = k.dominion ? "core/godwand_dominion" : k.bluered ? "core/godwand_bluered" : k.texture ? "core/position_tex_color" : "core/position_color";
+            String shader = k.dominion ? "core/godwand_dominion" : k.bluered ? "core/godwand_bluered" : k.texture ? "core/godwand_pos_tex_color" : "core/godwand_pos_color";
             boolean uvFormat = k.texture || k.dominion;
             var builder = RenderPipeline.builder()
                     .withLocation(Identifier.fromNamespaceAndPath("godwand", "geometry/" + PIPELINES.size()))

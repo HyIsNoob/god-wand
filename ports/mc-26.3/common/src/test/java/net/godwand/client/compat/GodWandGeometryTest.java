@@ -107,4 +107,24 @@ class GodWandGeometryTest {
             GodWandGeometry.enableCull();GodWandGeometry.defaultBlendFunc();GodWandGeometry.disableBlend();
         }
     }
+
+    @Test void registeredPipelinesUseIsolatedGodWandShaders() {
+        var pipelines=new java.util.ArrayList<com.mojang.renderpearl.api.pipeline.RenderPipeline>();
+        GodWandGeometry.initialize(pipelines::add);
+        org.junit.jupiter.api.Assertions.assertFalse(pipelines.isEmpty());
+        var cl=GodWandGeometry.class.getClassLoader();
+        for(var p:pipelines) {
+            var shaders=p.getShaders();
+            String vs=shaders.get(com.mojang.renderpearl.api.pipeline.ShaderType.VERTEX).getPath();
+            String fs=shaders.get(com.mojang.renderpearl.api.pipeline.ShaderType.FRAGMENT).getPath();
+            org.junit.jupiter.api.Assertions.assertTrue(vs.startsWith("core/godwand_")||vs.startsWith("core/domain_"),
+                    () -> "Pipeline "+p.getLocation()+" must not borrow vanilla vertex shader "+vs);
+            org.junit.jupiter.api.Assertions.assertTrue(fs.startsWith("core/godwand_")||fs.startsWith("core/domain_"),
+                    () -> "Pipeline "+p.getLocation()+" must not borrow vanilla fragment shader "+fs);
+            org.junit.jupiter.api.Assertions.assertNotNull(cl.getResource("assets/minecraft/shaders/"+vs+".vsh"),
+                    () -> "Missing vertex shader resource for "+vs);
+            org.junit.jupiter.api.Assertions.assertNotNull(cl.getResource("assets/minecraft/shaders/"+fs+".fsh"),
+                    () -> "Missing fragment shader resource for "+fs);
+        }
+    }
 }

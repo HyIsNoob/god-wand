@@ -82,7 +82,7 @@ public final class GodWandGeometry {
 
     private static RenderPipeline pipeline(Key key) {
         return PIPELINES.computeIfAbsent(key, k -> {
-            String shader = k.dominion ? "core/godwand_dominion" : k.bluered ? "core/godwand_bluered" : k.texture ? "core/position_tex_color" : "core/position_color";
+            String shader = k.dominion ? "core/godwand_dominion" : k.bluered ? "core/godwand_bluered" : k.texture ? "core/godwand_pos_tex_color" : "core/godwand_pos_color";
             boolean uvFormat = k.texture || k.dominion;
             var builder = RenderPipeline.builder().withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER).withUniform("Projection", UniformType.UNIFORM_BUFFER)
                     .withLocation(Identifier.fromNamespaceAndPath("godwand", "geometry/" + PIPELINES.size()))
