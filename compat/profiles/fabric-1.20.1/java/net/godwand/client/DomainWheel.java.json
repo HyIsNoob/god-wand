@@ -1,0 +1,9 @@
+{
+  "reason": "Minecraft 1.20.1 / Java 17 API adapter",
+  "changes": [
+    {
+      "before": "\n/** Keep original mode IDs for packets, atlas coordinates and independent cooldowns. */\nfinal class DomainWheel {\n    private static final ResourceLocation ART=ResourceLocation.fromNamespaceAndPath(\"godwand\",\"textures/gui/skill_wheel.png\");\n    static void lock(GuiGraphics g,int x,int y){\n        g.fill(x+5,y+5,x+35,y+35,0xb810111b);\n        g.fill(x+13,y+9,x+27,y+20,0xffadb6c6);\n",
+      "after": "\n/** Keep original mode IDs for packets, atlas coordinates and independent cooldowns. */\nfinal class DomainWheel {\n    private static final ResourceLocation ART=new ResourceLocation(\"godwand\",\"textures/gui/skill_wheel.png\");\n    static void lock(GuiGraphics g,int x,int y){\n        g.fill(x+5,y+5,x+35,y+35,0xb810111b);\n        g.fill(x+13,y+9,x+27,y+20,0xffadb6c6);\n"
+    }
+  ]
+}

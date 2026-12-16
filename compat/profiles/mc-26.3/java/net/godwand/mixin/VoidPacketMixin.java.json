@@ -1,0 +1,9 @@
+{
+  "reason": "ServerboundAttackPacket replaces the swing packet in 26.3",
+  "changes": [
+    {
+      "before": "        \"handleAnimate\",\"handleSetCarriedItem\",\"handlePlayerCommand\",\"handleContainerClick\",\n",
+      "after": "        \"handleAttack\",\"handleSetCarriedItem\",\"handlePlayerCommand\",\"handleContainerClick\",\n"
+    }
+  ]
+}

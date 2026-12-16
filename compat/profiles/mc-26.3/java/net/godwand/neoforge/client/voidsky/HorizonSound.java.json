@@ -1,0 +1,13 @@
+{
+  "reason": "Modern client rendering and input API",
+  "changes": [
+    {
+      "before": "import net.minecraft.client.Minecraft;\nimport net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;\nimport net.minecraft.resources.ResourceLocation;\nimport net.minecraft.sounds.SoundEvent;\nimport net.minecraft.sounds.SoundSource;\n",
+      "after": "import net.minecraft.client.Minecraft;\nimport net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;\nimport net.minecraft.resources.Identifier;\nimport net.minecraft.sounds.SoundEvent;\nimport net.minecraft.sounds.SoundSource;\n"
+    },
+    {
+      "before": "\n    private HorizonSound(String cue, Vec3 source, float gain, boolean loop) {\n        super(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(\"godwand\",\"horizon.\"+cue)),\n                SoundSource.PLAYERS, RandomSource.create());\n        this.source = source;\n",
+      "after": "\n    private HorizonSound(String cue, Vec3 source, float gain, boolean loop) {\n        super(SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(\"godwand\",\"horizon.\"+cue)),\n                SoundSource.PLAYERS, RandomSource.create());\n        this.source = source;\n"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "reason": "Modern client rendering and input API",
+  "changes": [
+    {
+      "before": "\nimport net.godwand.neoforge.client.voidsky.VoidClient;\nimport net.minecraft.client.gui.components.toasts.ToastComponent;\nimport org.spongepowered.asm.mixin.Mixin;\nimport org.spongepowered.asm.mixin.injection.*;\nimport org.spongepowered.asm.mixin.injection.callback.CallbackInfo;\n\n@Mixin(ToastComponent.class)\nabstract class VoidToastMixin {\n    @Inject(method=\"render\",at=@At(\"HEAD\"),cancellable=true)\n",
+      "after": "\nimport net.godwand.neoforge.client.voidsky.VoidClient;\nimport net.minecraft.client.gui.components.toasts.ToastManager;\nimport org.spongepowered.asm.mixin.Mixin;\nimport org.spongepowered.asm.mixin.injection.*;\nimport org.spongepowered.asm.mixin.injection.callback.CallbackInfo;\n\n@Mixin(ToastManager.class)\nabstract class VoidToastMixin {\n    @Inject(method=\"render\",at=@At(\"HEAD\"),cancellable=true)\n"
+    }
+  ]
+}

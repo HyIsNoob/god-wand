@@ -3861,6 +3861,13 @@
       </section>
 
       <!-- Section 6: AI & LLM Integration -->
+      <section id="addon-api" class="doc-section">
+        <h2>God Wand 1.10.0 · Addon API 4</h2>
+        <p><code>net.godwand.api.GodWandApi.API_VERSION</code> = 4</p>
+        <p>Register a server-only <code>SkillGate</code> with <code>GodWandApi.registerSkillGate(gate)</code>. Keep the same instance for <code>unregisterSkillGate(gate)</code>. Use cheap in-memory lookups only. Gates run every tick for each player and skill, and on input. Exceptions allow that check and log once per registration.</p>
+        <p><code>GodWandApi.isSkillAllowed(player, skill)</code> combines config, domain rules and every gate. Changes sync automatically by the next tick. Entity casts bypass player gates. Use <code>registerCastListener</code> and filter by <code>ServerPlayer</code> to count committed player actions.</p>
+      </section>
+
       <section id="ai-tools" class="doc-section">
         <div class="section-header">
           <h2 class="section-title">

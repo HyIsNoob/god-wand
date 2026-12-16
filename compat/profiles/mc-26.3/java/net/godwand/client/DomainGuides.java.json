@@ -1,0 +1,17 @@
+{
+  "reason": "Modern client rendering and input API",
+  "changes": [
+    {
+      "before": "import net.godwand.neoforge.DomainSkills;\nimport net.minecraft.client.Minecraft;\nimport net.minecraft.client.gui.GuiGraphics;\nimport net.minecraft.network.chat.Component;\n\n",
+      "after": "import net.godwand.neoforge.DomainSkills;\nimport net.minecraft.client.Minecraft;\nimport net.minecraft.client.gui.GuiGraphicsExtractor;\nimport net.minecraft.network.chat.Component;\n\n"
+    },
+    {
+      "before": "        return Component.translatable(\"guide.godwand.\"+id).getString();\n    }\n    private static void box(GuiGraphics g,Minecraft mc,int clearance,String[][] rows){\n        int keys=0,desc=0;\n        for(var row:rows){\n",
+      "after": "        return Component.translatable(\"guide.godwand.\"+id).getString();\n    }\n    private static void box(GuiGraphicsExtractor g,Minecraft mc,int clearance,String[][] rows){\n        int keys=0,desc=0;\n        for(var row:rows){\n"
+    },
+    {
+      "before": "        if((keys+desc+20)*.66f>free)\n            clearance=Math.max(clearance,mc.gameMode.canHurtPlayer()?53:25);\n        g.pose().pushPose();\n        g.pose().translate(0,-clearance,0);\n        BlockDominionHud.drawGuideBox(g,mc,rows);\n        g.pose().popPose();\n    }\n    public static void draw(GuiGraphics g,Minecraft mc,int clearance){\n        if(!GodWandConfig.CLIENT.dominionGuide||mc.player.isSpectator()||IceDomainCinematic.active()\n            ||AtomicCinematic.active()||FugaCinematic.active()||SilentGateCinematic.active()\n",
+      "after": "        if((keys+desc+20)*.66f>free)\n            clearance=Math.max(clearance,mc.gameMode.canHurtPlayer()?53:25);\n        g.pose().pushMatrix();\n        g.pose().translate(0,-clearance);\n        BlockDominionHud.drawGuideBox(g,mc,rows);\n        g.pose().popMatrix();\n    }\n    public static void draw(GuiGraphicsExtractor g,Minecraft mc,int clearance){\n        if(!GodWandConfig.CLIENT.dominionGuide||mc.player.isSpectator()||IceDomainCinematic.active()\n            ||AtomicCinematic.active()||FugaCinematic.active()||SilentGateCinematic.active()\n"
+    }
+  ]
+}

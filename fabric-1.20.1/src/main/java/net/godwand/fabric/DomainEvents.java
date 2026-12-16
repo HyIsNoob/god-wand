@@ -1,0 +1,30 @@
+package net.godwand.fabric;
+
+import net.godwand.neoforge.DomainSkills;
+import net.godwand.neoforge.crimson.CrimsonServer;
+import net.godwand.neoforge.voidsky.VoidDomain;
+import net.godwand.neoforge.voidsky.HorizonRoom;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.*;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.networking.v1.*;
+
+public final class DomainEvents {
+    public interface Data { net.minecraft.nbt.CompoundTag godwand$domainData(); }
+    static void install(){
+        ServerLifecycleEvents.SERVER_STARTING.register(server->
+            net.godwand.neoforge.crimson.CrimsonRules.loadProperties(net.fabricmc.loader.api.FabricLoader.getInstance()
+                .getConfigDir().resolve("godwand-crimson-server.properties")));
+        DomainSkills.data=entity->((Data)entity).godwand$domainData();
+        DomainSkills.breakCheck=(level,pos,state,player)->
+            PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level,player,pos,state,level.getBlockEntity(pos));
+        net.godwand.skill.SkillAccess.domainSource(DomainSkills::mask);
+        ServerTickEvents.END_SERVER_TICK.register(DomainSkills::tick);
+        ServerLifecycleEvents.SERVER_STOPPING.register(server->VoidDomain.stopping());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server->DomainSkills.stop());
+        ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->DomainSkills.logout(handler.player));
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity,source,amount)->
+            !CrimsonServer.damage(entity,source)&&!VoidDomain.attack(entity,source));
+        PlayerBlockBreakEvents.BEFORE.register((level,player,pos,state,be)->level.dimension()!=HorizonRoom.KEY);
+    }
+}

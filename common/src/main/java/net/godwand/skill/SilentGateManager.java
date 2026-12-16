@@ -82,6 +82,7 @@ public final class SilentGateManager {
     static boolean cooldownOnCancel(Phase phase) { return phase != Phase.BUILD; }
 
     public static boolean click(ServerPlayer player, InteractionHand hand) {
+        if (!SkillAccess.request(player, net.godwand.item.GodWandItem.MODE_SILENT_GATE)) return false;
         Task task = TASKS.get(player.getUUID());
         if (task != null) {
             if (task.phase != Phase.WAIT || invalid(task)) return false;
@@ -110,6 +111,12 @@ public final class SilentGateManager {
     public static boolean invulnerable(ServerPlayer player) {
         Task task = TASKS.get(player.getUUID());
         return task != null && !invalid(task);
+    }
+
+    static void interrupt(ServerPlayer player) {
+        Task task = TASKS.get(player.getUUID());
+        if (task != null && (task.phase == Phase.BUILD || task.phase == Phase.WAIT))
+            cancelFromClient(player, task.started);
     }
 
     public static void cancelFromClient(ServerPlayer player, long startedAt) {
@@ -160,7 +167,10 @@ public final class SilentGateManager {
     private static void enter(Task task, Phase phase) {
         task.phase = phase;
         task.phaseAt = task.world.getGameTime();
-        if (phase == Phase.BARRAGE) task.commandedAt = task.phaseAt;
+        if (phase == Phase.BARRAGE) {
+            task.commandedAt = task.phaseAt;
+            SkillAccess.cast(task.caster, GodWandItem.MODE_SILENT_GATE);
+        }
         broadcast(task, phase.ordinal(), new int[0], new double[0]);
     }
 

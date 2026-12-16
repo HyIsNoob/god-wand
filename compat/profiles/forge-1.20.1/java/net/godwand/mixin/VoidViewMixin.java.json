@@ -1,0 +1,9 @@
+{
+  "reason": "Minecraft 1.20.1 / Java 17 API adapter",
+  "changes": [
+    {
+      "before": "abstract class VoidViewMixin {\n    @Shadow private boolean detached;\n    @Shadow protected abstract void setPosition(Vec3 p);\n    @Shadow protected abstract void setRotation(float yaw,float pitch,float roll);\n    @Inject(method=\"setup\",at=@At(\"TAIL\"))\n    private void godwand$portrait(BlockGetter w,Entity e,boolean third,boolean mirror,float delta,CallbackInfo ci){\n        var shot=VoidClient.portrait(e,delta);\n        if(shot==null)return;\n        detached=true;\n        setPosition(shot.pos());\n        setRotation(shot.yaw(),shot.pitch(),shot.roll());\n    }\n}\n",
+      "after": "abstract class VoidViewMixin {\n    @Shadow private boolean detached;\n    @Shadow protected abstract void setPosition(Vec3 p);\n    @Shadow protected abstract void setRotation(float yaw,float pitch);\n    @Inject(method=\"setup\",at=@At(\"TAIL\"))\n    private void godwand$portrait(BlockGetter w,Entity e,boolean third,boolean mirror,float delta,CallbackInfo ci){\n        var shot=VoidClient.portrait(e,delta);\n        if(shot==null)return;\n        detached=true;\n        setPosition(shot.pos());\n        setRotation(shot.yaw(),shot.pitch());net.godwand.client.DomainRoll.degrees=shot.roll();\n    }\n}\n"
+    }
+  ]
+}

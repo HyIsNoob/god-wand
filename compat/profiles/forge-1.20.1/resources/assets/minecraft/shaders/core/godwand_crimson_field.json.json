@@ -1,0 +1,9 @@
+{
+  "reason": "Declare the alpha blend state for Minecraft 1.20.1 ShaderInstance",
+  "changes": [
+    {
+      "before": "{\n  \"vertex\": \"godwand_crimson_field\",\n  \"fragment\": \"godwand_crimson_field\",\n",
+      "after": "{\n  \"blend\": { \"func\": \"add\", \"srcrgb\": \"srcalpha\", \"dstrgb\": \"1-srcalpha\" },\n  \"vertex\": \"godwand_crimson_field\",\n  \"fragment\": \"godwand_crimson_field\",\n"
+    }
+  ]
+}

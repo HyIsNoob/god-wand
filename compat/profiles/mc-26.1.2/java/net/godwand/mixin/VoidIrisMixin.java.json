@@ -1,0 +1,9 @@
+{
+  "reason": "Modern client rendering and input API",
+  "changes": [
+    {
+      "before": "    private static void godwand$keepHorizonPipeline(CallbackInfoReturnable<Object> result){\n        var world=Minecraft.getInstance().level;\n        if(world!=null && world.dimension().location().toString().equals(\"godwand:horizon\")){\n            if(godwand$overworldKey!=null)result.setReturnValue(godwand$overworldKey);\n        }else{\n",
+      "after": "    private static void godwand$keepHorizonPipeline(CallbackInfoReturnable<Object> result){\n        var world=Minecraft.getInstance().level;\n        if(world!=null && world.dimension().identifier().toString().equals(\"godwand:horizon\")){\n            if(godwand$overworldKey!=null)result.setReturnValue(godwand$overworldKey);\n        }else{\n"
+    }
+  ]
+}

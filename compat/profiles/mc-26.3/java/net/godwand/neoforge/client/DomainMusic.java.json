@@ -1,0 +1,17 @@
+{
+  "reason": "Modern client rendering and input API",
+  "changes": [
+    {
+      "before": "import net.minecraft.client.sounds.AudioStream;\nimport net.minecraft.client.sounds.SoundBufferLibrary;\nimport net.minecraft.resources.ResourceLocation;\nimport net.minecraft.sounds.SoundEvent;\nimport net.minecraft.sounds.SoundSource;\n",
+      "after": "import net.minecraft.client.sounds.AudioStream;\nimport net.minecraft.client.sounds.SoundBufferLibrary;\nimport net.minecraft.resources.Identifier;\nimport net.minecraft.sounds.SoundEvent;\nimport net.minecraft.sounds.SoundSource;\n"
+    },
+    {
+      "before": "\n    private DomainMusic(Request request, int fadeTicks) {\n        super(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(\"godwand\",\n                request.gojo ? \"bgm.gojo\" : \"bgm.sukuna\")), SoundSource.PLAYERS, RandomSource.create());\n        cue = request;\n",
+      "after": "\n    private DomainMusic(Request request, int fadeTicks) {\n        super(SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(\"godwand\",\n                request.gojo ? \"bgm.gojo\" : \"bgm.sukuna\")), SoundSource.PLAYERS, RandomSource.create());\n        cue = request;\n"
+    },
+    {
+      "before": "                throw new CompletionException(e);\n            }\n        }, net.minecraft.Util.nonCriticalIoPool());\n    }\n}\n",
+      "after": "                throw new CompletionException(e);\n            }\n        }, net.minecraft.util.Util.nonCriticalIoPool());\n    }\n}\n"
+    }
+  ]
+}

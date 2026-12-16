@@ -57,6 +57,7 @@ public final class AtomicManager {
         return true;
     }
     public static boolean beginCharge(ServerPlayer player,InteractionHand hand) {
+        if (!SkillAccess.request(player, GodWandItem.MODE_ATOMIC)) return false;
         if(player.isPassenger() || !GodWandConfig.SERVER.isDimensionAllowed(player.level().dimension().location().toString()))return false;
         if (TASKS.containsKey(player.getUUID()) || TASKS.values().stream().filter(t -> t.world == player.serverLevel()).count() >= 4) return false;
         Task task = new Task(player,hand);
@@ -78,11 +79,13 @@ public final class AtomicManager {
         if (task != null && !task.exploded) { broadcast(task, AtomicFxPayload.CANCEL); TASKS.remove(player.getUUID()); }
     }
     public static void releaseCharge(ServerPlayer player) {
+        if (!SkillAccess.request(player, GodWandItem.MODE_ATOMIC)) return;
         Task task=TASKS.get(player.getUUID());
         if(task==null||task.world!=player.serverLevel()||task.releasedAt>=0)return;
         if(!task.armed) { cancelCharge(player); return; }
         task.releasedAt=AtomicSequence.releaseTime(task.world.getGameTime(),task.started);
         broadcast(task,AtomicFxPayload.RELEASE);
+        SkillAccess.cast(player, GodWandItem.MODE_ATOMIC);
     }
     public static void tick(ServerLevel world) {
         if (!SAFE_LAND_UNTIL.isEmpty()) {

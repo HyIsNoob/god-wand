@@ -1,0 +1,13 @@
+{
+  "reason": "Modern client rendering and input API",
+  "changes": [
+    {
+      "before": "import net.godwand.neoforge.client.crimson.CrimsonClient;\nimport net.minecraft.client.player.AbstractClientPlayer;\nimport net.minecraft.client.renderer.entity.player.PlayerRenderer;\nimport org.spongepowered.asm.mixin.Mixin;\nimport org.spongepowered.asm.mixin.injection.At;\n",
+      "after": "import net.godwand.neoforge.client.crimson.CrimsonClient;\nimport net.minecraft.client.player.AbstractClientPlayer;\nimport net.minecraft.client.renderer.entity.player.AvatarRenderer;\nimport org.spongepowered.asm.mixin.Mixin;\nimport org.spongepowered.asm.mixin.injection.At;\n"
+    },
+    {
+      "before": "import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;\n\n@Mixin(PlayerRenderer.class)\nabstract class CrimsonRollMixin {\n    @Inject(method=\"setupRotations(Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V\",at=@At(\"TAIL\"))\n    private void crimson$flip(AbstractClientPlayer player,PoseStack stack,float age,float yaw,float partial,float scale,CallbackInfo ci){\n        CrimsonClient.flip(player,stack,partial);\n    }\n",
+      "after": "import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;\n\n@Mixin(AvatarRenderer.class)\nabstract class CrimsonRollMixin {\n    @Inject(method=\"setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V\",at=@At(\"TAIL\"))\n    private void crimson$flip(net.minecraft.client.renderer.entity.state.AvatarRenderState state,PoseStack stack,float yaw,float scale,CallbackInfo ci){\n        var mc=net.minecraft.client.Minecraft.getInstance();\n        if(mc.level==null||!(mc.level.getEntity(state.id) instanceof AbstractClientPlayer player))return;\n        float partial=mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);\n        CrimsonClient.flip(player,stack,partial);\n    }\n"
+    }
+  ]
+}

@@ -17,7 +17,7 @@ public final class BlueRedInput {
     public static boolean eligible(Player player) {
         if (player == null || !player.isAlive() || player.isSpectator() || !(player.getMainHandItem().getItem() instanceof GodWandItem)) return false;
         int mode = GodWandItem.getSkillMode(player.getMainHandItem());
-        // Ice Domain: left click is the dragon dive, but only inside your own domain once its cutscene is over.
+        if (!net.godwand.skill.SkillAccess.allows(player,mode)) return false; // Ice Domain: left click is the dragon dive, but only inside your own domain once its cutscene is over.
         return mode == GodWandItem.MODE_BLUE_RED || mode == GodWandItem.MODE_ICE_DOMAIN && IceDomainCinematic.ownDomainLive();
     }
 

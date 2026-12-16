@@ -98,6 +98,8 @@ public class GodWandForgeMod {
     }
 
     public GodWandForgeMod(IEventBus modBus) {
+        DomainEvents.install();
+        net.minecraftforge.fml.ModLoadingContext.get().registerConfig(net.minecraftforge.fml.config.ModConfig.Type.SERVER, CrimsonConfig.SPEC, "godwand-crimson-server.toml");
         GodWandConfig.loadServer(FMLPaths.CONFIGDIR.get());
         MinecraftForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> GodWandConfig.loadServer(FMLPaths.CONFIGDIR.get()));
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.RegisterCommandsEvent event) -> net.godwand.command.GodWandCommands.register(event.getDispatcher()));
@@ -164,7 +166,7 @@ public class GodWandForgeMod {
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof ServerPlayer serverPlayer) {
             ItemStack stack = serverPlayer.getItemInHand(event.getHand());
             if (stack.is(GodWandMod.GOD_WAND_ITEM) && GodWandItem.getSkillMode(stack) == GodWandItem.MODE_ARCANE_ORB) {
-                if (ShockwaveSlicer.hasActiveTask(serverPlayer)) {
+                if (ShockwaveSlicer.hasActiveTask(serverPlayer) && net.godwand.skill.SkillAccess.request(serverPlayer, net.godwand.item.GodWandItem.MODE_ARCANE_ORB)) {
                     boolean snapped = ShockwaveSlicer.triggerEarlySnap(serverPlayer);
                     if (snapped) {
                         serverPlayer.displayClientMessage(Component.literal("§dCollapsed!"), true);
@@ -180,7 +182,7 @@ public class GodWandForgeMod {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             ItemStack stack = serverPlayer.getItemInHand(event.getHand());
             if (stack.is(GodWandMod.GOD_WAND_ITEM) && GodWandItem.getSkillMode(stack) == GodWandItem.MODE_ARCANE_ORB) {
-                if (ShockwaveSlicer.hasActiveTask(serverPlayer)) {
+                if (ShockwaveSlicer.hasActiveTask(serverPlayer) && net.godwand.skill.SkillAccess.request(serverPlayer, net.godwand.item.GodWandItem.MODE_ARCANE_ORB)) {
                     boolean snapped = ShockwaveSlicer.triggerEarlySnap(serverPlayer);
                     if (snapped) {
                         serverPlayer.displayClientMessage(Component.literal("§dCollapsed!"), true);
@@ -195,7 +197,7 @@ public class GodWandForgeMod {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             ItemStack stack = serverPlayer.getMainHandItem();
             if (stack.is(GodWandMod.GOD_WAND_ITEM) && GodWandItem.getSkillMode(stack) == GodWandItem.MODE_ARCANE_ORB) {
-                if (ShockwaveSlicer.hasActiveTask(serverPlayer)) {
+                if (ShockwaveSlicer.hasActiveTask(serverPlayer) && net.godwand.skill.SkillAccess.request(serverPlayer, net.godwand.item.GodWandItem.MODE_ARCANE_ORB)) {
                     boolean snapped = ShockwaveSlicer.triggerEarlySnap(serverPlayer);
                     if (snapped) {
                         serverPlayer.displayClientMessage(Component.literal("§dCollapsed!"), true);

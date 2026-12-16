@@ -4,6 +4,8 @@ import net.godwand.config.GodWandConfig;
 import net.godwand.item.GodWandItem;
 import net.godwand.skill.EntitySkillRunner;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.godwand.skill.SkillAccess;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -20,7 +22,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public final class GodWandApi {
     /** Monotonically increasing API revision for addon compatibility checks. */
-    public static final int API_VERSION = 3;
+    public static final int API_VERSION = 4;
 
     @FunctionalInterface
     public interface DamageFilter {
@@ -34,7 +36,7 @@ public final class GodWandApi {
     @FunctionalInterface
     public interface SkillCastListener {
         /**
-         * Invoked on the server whenever a spell is successfully launched via {@link #castAsEntity}.
+         * Invoked on the server when a player commits a cast or {@link #castAsEntity} succeeds.
          */
         void onSkillCast(ServerLevel level, LivingEntity caster, GodWandSkill skill, Vec3 targetPos);
     }
@@ -43,6 +45,17 @@ public final class GodWandApi {
     private static final List<SkillCastListener> CAST_LISTENERS = new CopyOnWriteArrayList<>();
 
     private GodWandApi() {}
+
+    /** Register a cheap server-only predicate. See {@link SkillGate} for the cost contract. */
+    public static void registerSkillGate(SkillGate gate) { SkillAccess.register(gate); }
+
+    /** Remove this exact registration. The wheel refreshes on the next server tick. */
+    public static void unregisterSkillGate(SkillGate gate) { SkillAccess.unregister(gate); }
+
+    /** Live config, domain and gate decision on the server thread. Does not check cooldown or equipment. */
+    public static boolean isSkillAllowed(ServerPlayer player, GodWandSkill skill) {
+        return player != null && skill != null && SkillAccess.allows(player, skill.modeId());
+    }
 
     /** True if {@code stack} is a God Wand item. */
     public static boolean isGodWand(ItemStack stack) {
@@ -82,13 +95,19 @@ public final class GodWandApi {
         return true;
     }
 
-    /** Registers a server-side callback fired when an entity casts a God Wand skill via {@link #castAsEntity}. */
+    /** Registers a server-side callback fired for player and entity casts. */
     public static void registerCastListener(SkillCastListener listener) {
         if (listener != null && !CAST_LISTENERS.contains(listener)) CAST_LISTENERS.add(listener);
     }
 
     public static void unregisterCastListener(SkillCastListener listener) {
         if (listener != null) CAST_LISTENERS.remove(listener);
+    }
+
+    /** Internal dispatch for committed player actions. */
+    public static void notifyPlayerCast(ServerPlayer player, GodWandSkill skill) {
+        if (CAST_LISTENERS.isEmpty()) return;
+        notifySkillCast((ServerLevel) player.level(), player, skill, player.getEyePosition().add(player.getLookAngle()));
     }
 
     /** Dispatches cast notifications to registered listeners. */

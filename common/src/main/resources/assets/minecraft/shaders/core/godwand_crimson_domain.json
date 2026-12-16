@@ -1,0 +1,170 @@
+{
+  "vertex": "godwand_crimson_domain",
+  "fragment": "godwand_crimson_domain",
+  "samplers": [
+    {
+      "name": "Scene"
+    },
+    {
+      "name": "Depth"
+    },
+    {
+      "name": "Mirror"
+    }
+  ],
+  "uniforms": [
+    {
+      "name": "Unclip",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "Front", "type": "float", "count": 4, "values": [0, 0, 0, 0]
+    },
+    {
+      "name": "Center",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Base",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Beat",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Style",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Sun",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Clip",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "Step0",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Step1",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Step2",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Step3",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {"name":"Scar0","type":"float","count":4,"values":[0,0,0,-1]},
+    {"name":"Scar1","type":"float","count":4,"values":[0,0,0,-1]},
+    {"name":"Scar2","type":"float","count":4,"values":[0,0,0,-1]},
+    {"name":"Scar3","type":"float","count":4,"values":[0,0,0,-1]},
+    {"name":"Scar4","type":"float","count":4,"values":[0,0,0,-1]}
+  ]
+}

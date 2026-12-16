@@ -98,7 +98,7 @@ public class GodWandItemRenderer {
         if(GodWandConfig.CLIENT.wandSkin==WandSkin.FIST && mode!=ItemDisplayContext.GUI && mode!=ItemDisplayContext.GROUND && mode!=ItemDisplayContext.FIXED)return;
         if(currentMode==GodWandItem.MODE_FUGA && mode!=ItemDisplayContext.GUI && mode!=ItemDisplayContext.GROUND && mode!=ItemDisplayContext.FIXED)return;
         // Purple is cast bare-handed in third person too (owner, 2026-11-21); the hotbar, the ground and item frames still show the wand.
-        if((currentMode==GodWandItem.MODE_BLUE_RED||currentMode==GodWandItem.MODE_SWORD_RAIN) && net.godwand.config.GodWandConfig.CLIENT.bareHand && mode!=ItemDisplayContext.GUI && mode!=ItemDisplayContext.GROUND && mode!=ItemDisplayContext.FIXED)return;
+        if((currentMode==GodWandItem.MODE_CRIMSON_SHRINE||currentMode==GodWandItem.MODE_BLUE_RED||currentMode==GodWandItem.MODE_SWORD_RAIN) && net.godwand.config.GodWandConfig.CLIENT.bareHand && mode!=ItemDisplayContext.GUI && mode!=ItemDisplayContext.GROUND && mode!=ItemDisplayContext.FIXED)return;
         if(currentMode==GodWandItem.MODE_SILENT_GATE && mode!=ItemDisplayContext.GUI && mode!=ItemDisplayContext.GROUND && mode!=ItemDisplayContext.FIXED && net.godwand.client.SilentGateRenderer.holdsWand())return;
         // the ice slash: the hand holds the ice sword, not the wand (owner, 2026-12-06)
         if(net.godwand.client.IceSlashPose.hidesHeld()&&(mode==ItemDisplayContext.THIRD_PERSON_RIGHT_HAND||mode==ItemDisplayContext.THIRD_PERSON_LEFT_HAND))return;

@@ -27,19 +27,20 @@ public final class SkillCooldowns {
         STATES.remove(player);
         for(int mode=0;mode<SkillCooldownState.SLOTS;mode++)sync(player,mode);
     }
+    public static int remaining(ServerPlayer p,int slot){return state(p).remaining(slot,p.tickCount);}
     public static boolean ready(Player user,int mode) {
         if(!(user instanceof ServerPlayer player))return true;
         int left=state(player).remaining(mode,player.tickCount);
         if(left==0)return true;
         sync(player,mode);
         // Blue and Red: the HUD line already names which one is cooling down (owner, 2026-11-20: a second, white line also said "Purple").
-        if(mode!=net.godwand.item.GodWandItem.MODE_BLUE_RED&&mode!=SkillCooldownState.RED_SLOT)
+        if(mode!=net.godwand.item.GodWandItem.MODE_BLUE_RED&&mode<SkillCooldownState.RED_SLOT)
             player.displayClientMessage(Component.translatable("message.godwand.skill_cooldown",Component.translatable("skill.godwand."+mode),(left+19)/20),true);
         return false;
     }
     public static void start(Player user,int mode,int ticks) {
         if(!(user instanceof ServerPlayer player))return;
-        GodWandAdvancements.used(player,mode);
+        if(mode<SkillCooldownState.RED_SLOT)GodWandAdvancements.used(player,mode);
         state(player).set(mode,ticks,ticks,player.tickCount);sync(player,mode);
     }
     public static void sync(ServerPlayer player,int mode) {

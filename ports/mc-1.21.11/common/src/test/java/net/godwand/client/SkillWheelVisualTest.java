@@ -38,7 +38,7 @@ class SkillWheelVisualTest {
                 assertEquals(0,image.getRGB(mode*224+112,112)>>>24);
                 for(int y=0;y<224;y+=2)for(int x=0;x<224;x+=2) {
                     if((image.getRGB(mode*224+x,y)>>>24)==0)continue;
-                    assertEquals(mode,SkillWheelSelection.modeAt(x-111,y-111));
+                    assertEquals(SkillWheelSelection.idAt(mode,13),SkillWheelSelection.modeAt(x-111,y-111));
                     double radius=Math.hypot(x-111,y-111);
                     assertTrue(radius>=48&&radius<=112);cells++;
                 }
@@ -70,7 +70,7 @@ class SkillWheelVisualTest {
         assertArrayEquals(new int[]{-112,-112,224,0,224,224,2464,224},layers.get(1));
         for(int mode=0;mode<10;mode++) {
             int[] a=sprites.get(mode);
-            assertArrayEquals(new int[]{positions[mode][0],positions[mode][1],mode*40,mode==1?80:mode==5?40:0,40,40,400,120},a);
+            assertArrayEquals(new int[]{positions[mode][0],positions[mode][1],mode*40,mode==1?80:mode==5?40:0,40,40,480,120},a);
         }
         assertEquals(4,fills.size(),"Each cooling skill needs its own bar");
         assertTrue(fills.stream().allMatch(a -> a[2]-a[0]<=28&&a[3]-a[1]<=3),"No opaque wheel plate or overflowing cooldown");

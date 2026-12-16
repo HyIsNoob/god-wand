@@ -18,14 +18,27 @@ class NativeMixinTargetsTest {
         var config=com.google.gson.JsonParser.parseString(Files.readString(Path.of("../fabric/src/main/resources/godwand.mixins.json"))).getAsJsonObject();
         assertEquals("JAVA_25",config.get("compatibilityLevel").getAsString());
         for(String side:new String[]{"mixins","client"}) for(var entry:config.getAsJsonArray(side)) {
-            String source=Files.readString(Path.of("../../../build/shared/mc-26.1.2/src/main/java/net/godwand/mixin/"+entry.getAsString()+".java"));
-            var target=Pattern.compile("@Mixin\\(\\s*(?:value\\s*=\\s*)?(\\w+)\\.class").matcher(source);
-            assertTrue(target.find(),entry.toString());
-            var imp=Pattern.compile("import (net\\.minecraft\\.[\\w.]+\\."+target.group(1)+");").matcher(source);
-            String name=null;
-            if(imp.find()) name=imp.group(1);
+            Path file=Path.of("../../../build/shared/mc-26.1.2/src/main/java/net/godwand/mixin/"+entry.getAsString()+".java");
+            Path group=file.resolveSibling("DomainClientMixins.java");
+            if(!Files.exists(file)) file=Path.of("../fabric/src/main/java/net/godwand/mixin/"+entry.getAsString()+".java");
+            String source;
+            if (Files.exists(file)) source=Files.readString(file);
             else {
-                var wildcard=Pattern.compile("import (net\\.minecraft\\.[\\w.]+)\\.\\*;").matcher(source);
+                String all=Files.readString(group);
+                int pos=all.indexOf("class "+entry.getAsString()+" ");
+                assertTrue(pos>0,entry.toString());
+                int end=all.indexOf("@Mixin(",pos);
+                source=all.substring(0,all.indexOf("@Mixin("))+all.substring(all.lastIndexOf("@Mixin(",pos),end<0?all.length():end);
+            }
+            if(source.contains("@Pseudo") && source.contains("net.irisshaders.")) continue;
+            var target=Pattern.compile("@Mixin\\(\\s*(?:value\\s*=\\s*)?([\\w.]+)\\.class").matcher(source);
+            assertTrue(target.find(),entry.toString());
+            var imp=Pattern.compile("import (net\\.(?:minecraft|godwand)\\.[\\w.]+\\."+target.group(1)+");").matcher(source);
+            String name=null;
+            if(target.group(1).contains(".")) name=target.group(1);
+            else if(imp.find()) name=imp.group(1);
+            else {
+                var wildcard=Pattern.compile("import (net\\.(?:minecraft|godwand)\\.[\\w.]+)\\.\\*;").matcher(source);
                 while(wildcard.find()) {
                     String candidate=wildcard.group(1)+"."+target.group(1);
                     if(getClass().getResource("/"+candidate.replace('.','/')+".class")!=null) {name=candidate;break;}

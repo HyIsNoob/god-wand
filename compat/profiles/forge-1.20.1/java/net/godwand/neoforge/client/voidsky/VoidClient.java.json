@@ -1,0 +1,13 @@
+{
+  "reason": "Minecraft 1.20.1 / Java 17 API adapter",
+  "changes": [
+    {
+      "before": "            arrivalMillis=0;\n        }\n        // Keep the first sky and water fronts visible through a slow chunk upload.\n        arrivalMillis+=Math.clamp(now-lastRevealFrame,0L,48L);\n        lastRevealFrame=now;\n        return Math.max(0f,1-arrivalMillis/1000f);\n    }\n",
+      "after": "            arrivalMillis=0;\n        }\n        // Keep the first sky and water fronts visible through a slow chunk upload.\n        arrivalMillis+=net.minecraft.util.Mth.clamp(now-lastRevealFrame,0L,48L);\n        lastRevealFrame=now;\n        return Math.max(0f,1-arrivalMillis/1000f);\n    }\n"
+    },
+    {
+      "before": "    public static final class Crossing extends net.minecraft.client.gui.screens.ReceivingLevelScreen{\n        final boolean entering;\n        final long start=net.minecraft.Util.getMillis();\n        public Crossing(java.util.function.BooleanSupplier ready,Reason reason,boolean entering){\n            super(ready,reason);this.entering=entering;\n        }\n        @Override public void render(net.minecraft.client.gui.GuiGraphics g,int x,int y,float dt){\n            long elapsed=net.minecraft.Util.getMillis()-start;\n",
+      "after": "    public static final class Crossing extends net.minecraft.client.gui.screens.ReceivingLevelScreen{\n        final boolean entering;\n        final long start=net.minecraft.Util.getMillis();\n        public Crossing(boolean entering){\n            super();this.entering=entering;\n        }\n        @Override public void render(net.minecraft.client.gui.GuiGraphics g,int x,int y,float dt){\n            long elapsed=net.minecraft.Util.getMillis()-start;\n"
+    }
+  ]
+}

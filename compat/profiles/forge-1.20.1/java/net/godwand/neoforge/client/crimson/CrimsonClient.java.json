@@ -1,0 +1,37 @@
+{
+  "reason": "Minecraft 1.20.1 / Java 17 API adapter",
+  "changes": [
+    {
+      "before": "        final boolean charge,tail;\n        final float level;\n        Voice(Cue owner,String name,float level,boolean charge,boolean loop,boolean tail){\n            super(SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(\n                    \"godwand\",\"crimson.\"+name)),SoundSource.PLAYERS,net.minecraft.util.RandomSource.create());\n            this.owner=owner;this.level=level;this.charge=charge;this.tail=tail;\n            looping=loop;delay=0;relative=true;attenuation=Attenuation.NONE;\n",
+      "after": "        final boolean charge,tail;\n        final float level;\n        Voice(Cue owner,String name,float level,boolean charge,boolean loop,boolean tail){\n            super(SoundEvent.createVariableRangeEvent(new net.minecraft.resources.ResourceLocation(\n                    \"godwand\",\"crimson.\"+name)),SoundSource.PLAYERS,net.minecraft.util.RandomSource.create());\n            this.owner=owner;this.level=level;this.charge=charge;this.tail=tail;\n            looping=loop;delay=0;relative=true;attenuation=Attenuation.NONE;\n"
+    },
+    {
+      "before": "                if(volume<=0)stop();\n            }else{\n                float target=gain();\n                volume+=Math.clamp(target-volume,-.15f,.13f);\n            }\n        }\n    }\n",
+      "after": "                if(volume<=0)stop();\n            }else{\n                float target=gain();\n                volume+=net.minecraft.util.Mth.clamp(target-volume,-.15f,.13f);\n            }\n        }\n    }\n"
+    },
+    {
+      "before": "    private static void accent(Vec3 pos,String id,float volume,float pitch){\n        float gain=volume*GodWandConfig.CLIENT.soundVolume;\n        if(gain<=0||mc.player==null||pos.distanceToSqr(mc.player.position())>4096)return;\n        var key=net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(\"godwand\",\"crimson.\"+id);\n        mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(SoundEvent.createVariableRangeEvent(key),\n                SoundSource.PLAYERS,gain,pitch,net.minecraft.util.RandomSource.create(),pos.x,pos.y,pos.z));\n    }\n    private static void add(Cue c){\n        if(cues.size()>=96)cues.removeFirst();\n        cues.add(c);\n    }\n    public static void receive(Fx f){\n",
+      "after": "    private static void accent(Vec3 pos,String id,float volume,float pitch){\n        float gain=volume*GodWandConfig.CLIENT.soundVolume;\n        if(gain<=0||mc.player==null||pos.distanceToSqr(mc.player.position())>4096)return;\n        var key=new net.minecraft.resources.ResourceLocation(\"godwand\",\"crimson.\"+id);\n        mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(SoundEvent.createVariableRangeEvent(key),\n                SoundSource.PLAYERS,gain,pitch,net.minecraft.util.RandomSource.create(),pos.x,pos.y,pos.z));\n    }\n    private static void add(Cue c){\n        if(cues.size()>=96)cues.remove(0);\n        cues.add(c);\n    }\n    public static void receive(Fx f){\n"
+    },
+    {
+      "before": "    }\n    public static void wheel(InputEvent e){\n        if(selected()&&mc.screen==null&&(charges.containsKey(mc.player.getId())||(sent&3)==3)){\n            e.setCanceled(true);scroll=clamp(scroll+(int)signum(e.getScrollDeltaY()),-6,6);\n        }\n    }\n    private static Vec3 openingAxis(int id){\n",
+      "after": "    }\n    public static void wheel(InputEvent e){\n        if(selected()&&mc.screen==null&&(charges.containsKey(mc.player.getId())||(sent&3)==3)){\n            e.setCanceled(true);scroll=net.minecraft.util.Mth.clamp(scroll+(int)signum(e.getScrollDeltaY()),-6,6);\n        }\n    }\n    private static Vec3 openingAxis(int id){\n"
+    },
+    {
+      "before": "        int direction=live&&(keys&3)==3&&charges.containsKey(mc.player.getId())\n                ?(mc.options.keyUp.isDown()?1:0)-(mc.options.keyDown.isDown()?1:0):0;\n        if(direction!=0&&(direction!=angleKey||frameTick>=repeatAt)){\n            scroll=clamp(scroll+direction,-6,6);\n            repeatAt=frameTick+(direction==angleKey?3:6);\n        }\n        angleKey=direction;\n",
+      "after": "        int direction=live&&(keys&3)==3&&charges.containsKey(mc.player.getId())\n                ?(mc.options.keyUp.isDown()?1:0)-(mc.options.keyDown.isDown()?1:0):0;\n        if(direction!=0&&(direction!=angleKey||frameTick>=repeatAt)){\n            scroll=net.minecraft.util.Mth.clamp(scroll+direction,-6,6);\n            repeatAt=frameTick+(direction==angleKey?3:6);\n        }\n        angleKey=direction;\n"
+    },
+    {
+      "before": "    // Integral of a smooth speed ramp, with a constant-rate centre and zero\n    // acceleration at both joins. Avoid a speed spike halfway around the player.\n    private static double returnTurn(double t){\n        double u=clamp((t-16)/32,0.,1.);\n        double edge=.24,x=min(u,1-u),k=x/edge;\n        double angle=(x<edge?edge*k*k*k*(1-.5*k):x-.5*edge)/(1-edge);\n        return u<.5?angle:1-angle;\n",
+      "after": "    // Integral of a smooth speed ramp, with a constant-rate centre and zero\n    // acceleration at both joins. Avoid a speed spike halfway around the player.\n    private static double returnTurn(double t){\n        double u=net.minecraft.util.Mth.clamp((t-16)/32,0.,1.);\n        double edge=.24,x=min(u,1-u),k=x/edge;\n        double angle=(x<edge?edge*k*k*k*(1-.5*k):x-.5*edge)/(1-edge);\n        return u<.5?angle:1-angle;\n"
+    },
+    {
+      "before": "\n    public static double lens(double fov,boolean configured){\n        if(configured&&lens!=1&&world==mc.level&&mc.player==mc.getCameraEntity())\n            return Math.clamp(fov*lens,min(12.,fov),max(125.,fov));\n        return fov;\n    }\n\n",
+      "after": "\n    public static double lens(double fov,boolean configured){\n        if(configured&&lens!=1&&world==mc.level&&mc.player==mc.getCameraEntity())\n            return net.minecraft.util.Mth.clamp(fov*lens,min(12.,fov),max(125.,fov));\n        return fov;\n    }\n\n"
+    },
+    {
+      "before": "                    framing=.71+.06*reveal-.035*push;\n                }else if(t>=29){\n                    t=stage(t);\n                    double q=clamp((t-29)/15.,0,1),fall=q*q;\n                    double hill=ease(47,71,t),roof=ease(54,88,t),bite=ease(82,101,t);\n                    double bank=ease(44,49,t);\n                    double z=2.44+.21*q+1.40*bank+2.74*hill+2.47*roof-9.7*bite;\n",
+      "after": "                    framing=.71+.06*reveal-.035*push;\n                }else if(t>=29){\n                    t=stage(t);\n                    double q=net.minecraft.util.Mth.clamp((t-29)/15.,0,1),fall=q*q;\n                    double hill=ease(47,71,t),roof=ease(54,88,t),bite=ease(82,101,t);\n                    double bank=ease(44,49,t);\n                    double z=2.44+.21*q+1.40*bank+2.74*hill+2.47*roof-9.7*bite;\n"
+    }
+  ]
+}

@@ -17,6 +17,7 @@ public final class SkillCooldownClient {
     private SkillCooldownClient() {}
     private static void observe(Minecraft client) {
         var connection=client.getConnection();
+        if (connection == null) net.godwand.skill.SkillAccess.receive(null);
         boolean died=observer!=null&&client.player!=observer&&observer.getHealth()<=0;
         if(connection!=session||died) {session=connection;timers=new SkillCooldownState();clock=0;recall=false;}
         if(client.player!=observer)recall=false;
@@ -53,7 +54,7 @@ public final class SkillCooldownClient {
     /** Gates right click; on Blue/Red right click is Red, on Block Dominion single/rapid fire has no cooldown. */
     public static boolean canUse(int mode) {
         if(mode==GodWandItem.MODE_BLUE_RED)return remaining(SkillCooldownState.RED_SLOT)==0;
-        if(mode==GodWandItem.MODE_BLOCK_DOMINION)return true;
+        if(mode==GodWandItem.MODE_BLOCK_DOMINION||mode==GodWandItem.MODE_CRIMSON_SHRINE)return true;
         // Ice Domain: only sneak + right click casts the domain; plain right click is the aura, gated by its own timer on the server
         if(mode==GodWandItem.MODE_ICE_DOMAIN&&IceDomainCinematic.ownDomainLive()){var p=Minecraft.getInstance().player;return p==null||!p.isShiftKeyDown()||remaining(mode)==0;}
         return remaining(mode)==0||mode==1&&recall;
@@ -63,7 +64,7 @@ public final class SkillCooldownClient {
         if(observer==null||client.screen!=null||client.options.hideGui||AtomicCinematic.active()||FugaCinematic.active()||SilentGateCinematic.active()||SwordRainCinematic.active()||SwordRainCinematic.quietHud()||PurpleCinematic.active())return;
         var stack=observer.getMainHandItem();if(!(stack.getItem() instanceof GodWandItem))stack=observer.getOffhandItem();
         if(!(stack.getItem() instanceof GodWandItem))return;
-        int mode=GodWandItem.getSkillMode(stack),left=shown(mode);if(left==0)return;
+        int mode=GodWandItem.getSkillMode(stack),left=shown(mode); if(mode==GodWandItem.MODE_CRIMSON_SHRINE)return;if(left==0)return;
         int x=graphics.guiWidth()/2,y=graphics.guiHeight()-84;
         if(mode==GodWandItem.MODE_ICE_DOMAIN){var ice=iceMoves();if(ice!=null){graphics.drawCenteredString(client.font,ice,x,y,0xFFFFFFFF);return;}}
         if(mode==GodWandItem.MODE_BLUE_RED) {

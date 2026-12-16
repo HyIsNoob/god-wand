@@ -1,0 +1,9 @@
+{
+  "reason": "Modern client rendering and input API",
+  "changes": [
+    {
+      "before": "    static void draw(RenderLevelStageEvent e,Vec3 center,float t,float dt,float weight,boolean lite){\n        var level=Minecraft.getInstance().level;\n        var camera=e.getCamera().getPosition();\n        int budget=lite?24:64, steps=lite?14:26;\n        BufferBuilder b=null;\n        for(var mob:level.getEntitiesOfClass(Mob.class,new AABB(center,center).inflate(32))){\n            if(!mob.isAlive()||mob.isInvisible())continue;\n            if(b==null)b=Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES,DefaultVertexFormat.POSITION_COLOR);\n            Vec3 pos=mob.getPosition(dt).subtract(camera);\n            double y=center.y-camera.y+.034,phase=t*.046+mob.getId()*2.4;\n",
+      "after": "    static void draw(RenderLevelStageEvent e,Vec3 center,float t,float dt,float weight,boolean lite){\n        var level=Minecraft.getInstance().level;\n        var camera=e.getCamera().position();\n        int budget=lite?24:64, steps=lite?14:26;\n        BufferBuilder b=null;\n        for(var mob:level.getEntitiesOfClass(Mob.class,new AABB(center,center).inflate(32))){\n            if(!mob.isAlive()||mob.isInvisible())continue;\n            if(b==null)b=net.godwand.client.compat.GodWandGeometry.begin(com.mojang.renderpearl.api.pipeline.PrimitiveTopology.TRIANGLES,DefaultVertexFormat.POSITION_COLOR);\n            Vec3 pos=mob.getPosition(dt).subtract(camera);\n            double y=center.y-camera.y+.034,phase=t*.046+mob.getId()*2.4;\n"
+    }
+  ]
+}

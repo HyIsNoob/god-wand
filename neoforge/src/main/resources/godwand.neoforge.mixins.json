@@ -3,6 +3,9 @@
   "package": "net.godwand.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "VoidBarrierMixin",
+    "VoidPacketMixin",
+    "VoidMobMixin",
     "EntityMixin",
     "LivingEntityMixin",
     "BlockDominionFlightExhaustionMixin",
@@ -19,6 +22,17 @@
     "IceTimeArrowMixin"
   ],
   "client": [
+    "VoidInputMixin",
+    "VoidMotionMixin",
+    "VoidGuideMixin",
+    "VoidCompositeMixin",
+    "VoidIrisMixin",
+    "VoidToastMixin",
+    "VoidViewMixin",
+    "VoidHandMixin",
+    "CrimsonCameraMixin",
+    "CrimsonPoseMixin",
+    "CrimsonRollMixin",
     "AtomicCameraMixin",
     "AtomicPoseMixin",
     "BlockDominionFlightRenderMixin",

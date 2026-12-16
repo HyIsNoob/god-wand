@@ -1,0 +1,9 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "    @Inject(method=\"move\",at=@At(\"HEAD\"),cancellable=true)\n    private void godwand$barrier(MoverType type,Vec3 movement,CallbackInfo ci){\n        Entity e=(Entity)(Object)this;\n        if(e.level().isClientSide||!VoidDomain.present())return;\n        if(VoidDomain.blocked(e,e.position().add(movement))){\n            e.setDeltaMovement(Vec3.ZERO);\n            ci.cancel();\n",
+      "after": "    @Inject(method=\"move\",at=@At(\"HEAD\"),cancellable=true)\n    private void godwand$barrier(MoverType type,Vec3 movement,CallbackInfo ci){\n        Entity e=(Entity)(Object)this;\n        if(e.level().isClientSide()||!VoidDomain.present())return;\n        if(VoidDomain.blocked(e,e.position().add(movement))){\n            e.setDeltaMovement(Vec3.ZERO);\n            ci.cancel();\n"
+    }
+  ]
+}

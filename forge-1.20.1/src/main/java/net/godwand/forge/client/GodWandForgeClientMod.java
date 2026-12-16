@@ -46,6 +46,8 @@ public class GodWandForgeClientMod {
                 )
         );
         modBus.register(ModBusEvents.class);
+        modBus.addListener(DomainHooks::shaders);
+        MinecraftForge.EVENT_BUS.register(DomainHooks.class);
         MinecraftForge.EVENT_BUS.register(GameBusEvents.class);
     }
 

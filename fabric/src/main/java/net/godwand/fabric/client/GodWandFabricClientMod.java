@@ -56,6 +56,13 @@ import net.minecraft.world.phys.Vec3;
 public class GodWandFabricClientMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        DomainHooks.init();
+        ClientPlayNetworking.registerGlobalReceiver(net.godwand.neoforge.crimson.CrimsonNet.Fx.ID, (x,c) ->
+                c.client().execute(() -> net.godwand.neoforge.client.crimson.CrimsonClient.receive(x)));
+        ClientPlayNetworking.registerGlobalReceiver(net.godwand.neoforge.voidsky.VoidDomain.Sky.ID, (x,c) ->
+                c.client().execute(() -> net.godwand.neoforge.client.voidsky.VoidClient.receive(x)));
+        ClientPlayNetworking.registerGlobalReceiver(net.godwand.neoforge.voidsky.VoidDomain.Stasis.ID, (x,c) ->
+                c.client().execute(() -> net.godwand.neoforge.client.voidsky.VoidClient.stasis(x.active())));
         GodWandConfig.loadClient(FabricLoader.getInstance().getConfigDir());
 
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES)
@@ -67,6 +74,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
 
                     @Override
                     public void onResourceManagerReload(ResourceManager resourceManager) {
+                        DomainHooks.reload(resourceManager);
                         GodWandPostFxManager.reloadShaders();
                         AtomicPostFx.reload();
                         net.godwand.client.DominionPostFx.close();
@@ -87,6 +95,8 @@ public class GodWandFabricClientMod implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(DrillWindPayload.ID, (payload, context) ->
                 context.client().execute(() -> DrillWindRenderer.receive(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.SkillAccessPayload.ID,(payload,context) ->
+                context.client().execute(() -> net.godwand.skill.SkillAccess.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.SkillCooldownPayload.ID,(payload,context) ->
                 context.client().execute(() -> net.godwand.client.SkillCooldownClient.receive(payload)));
 

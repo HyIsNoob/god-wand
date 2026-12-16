@@ -1,0 +1,13 @@
+{
+  "reason": "Minecraft 1.20.1 / Java 17 API adapter",
+  "changes": [
+    {
+      "before": "    }\n\n    private DomainMusic(Request request, int fadeTicks) {\n        super(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(\"godwand\",\n                request.gojo ? \"bgm.gojo\" : \"bgm.sukuna\")), SoundSource.PLAYERS, RandomSource.create());\n        cue = request;\n        age = request.tick;\n",
+      "after": "    }\n\n    private DomainMusic(Request request, int fadeTicks) {\n        super(SoundEvent.createVariableRangeEvent(new ResourceLocation(\"godwand\",\n                request.gojo ? \"bgm.gojo\" : \"bgm.sukuna\")), SoundSource.PLAYERS, RandomSource.create());\n        cue = request;\n        age = request.tick;\n"
+    },
+    {
+      "before": "                try { audio.close(); } catch (IOException suppressed) { e.addSuppressed(suppressed); }\n                throw new CompletionException(e);\n            }\n        }, net.minecraft.Util.nonCriticalIoPool());\n    }\n}\n\n",
+      "after": "                try { audio.close(); } catch (IOException suppressed) { e.addSuppressed(suppressed); }\n                throw new CompletionException(e);\n            }\n        }, net.minecraft.Util.ioPool());\n    }\n}\n\n"
+    }
+  ]
+}

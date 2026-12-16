@@ -1,0 +1,9 @@
+{
+  "reason": "Modern client rendering and input API",
+  "changes": [
+    {
+      "before": "package net.godwand.neoforge.client.crimson;\n\nimport net.minecraft.client.gui.GuiGraphics;\nimport net.minecraft.resources.ResourceLocation;\n\n/** Normal, selected and hovered rows, shared by both wheels. */\npublic final class CrimsonIcon {\n    private static final ResourceLocation ART = ResourceLocation.fromNamespaceAndPath(\n            \"godwand\", \"textures/gui/crimson_shrine_wheel.png\");\n\n    public static void draw(GuiGraphics g, int x, int y, int row) {\n        g.blit(ART, x, y, 0f, row * 40f, 40, 40, 40, 120);\n    }\n}\n",
+      "after": "package net.godwand.neoforge.client.crimson;\n\nimport net.minecraft.client.gui.GuiGraphicsExtractor;\nimport net.minecraft.resources.Identifier;\n\n/** Normal, selected and hovered rows, shared by both wheels. */\npublic final class CrimsonIcon {\n    private static final Identifier ART = Identifier.fromNamespaceAndPath(\n            \"godwand\", \"textures/gui/crimson_shrine_wheel.png\");\n\n    public static void draw(GuiGraphicsExtractor g, int x, int y, int row) {\n        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,ART, x, y, 0f, row * 40f, 40, 40, 40, 120);\n    }\n}\n"
+    }
+  ]
+}

@@ -45,6 +45,7 @@ public class SpatialPathWalker {
     }
 
     public static void toggle(ServerPlayer player) {
+        if (!SkillAccess.request(player, net.godwand.item.GodWandItem.MODE_SPATIAL_PATH)) return;
         if (!SkillCooldowns.ready(player,0)) return;
         SkillCooldowns.start(player,0,net.godwand.config.GodWandConfig.skillCooldownTicks(0,1));
         ServerLevel world = player.serverLevel();
@@ -85,6 +86,7 @@ public class SpatialPathWalker {
             Services.NETWORK.sendToNearby(world, player.position(), 48.0, colPayload);
         } else {
             ACTIVE_PLAYERS.add(player.getUUID());
+            SkillAccess.cast(player, net.godwand.item.GodWandItem.MODE_SPATIAL_PATH);
             repelMobs(player);
             deflectProjectiles(player);
             player.displayClientMessage(Component.translatable("message.godwand.path_enabled"), true);

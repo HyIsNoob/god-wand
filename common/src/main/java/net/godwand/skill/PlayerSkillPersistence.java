@@ -115,13 +115,13 @@ public final class PlayerSkillPersistence {
         String dimId = extractDimensionId(player.level().dimension().toString());
         if (dimId != null && !GodWandConfig.SERVER.isDimensionAllowed(dimId)) return;
 
-        if (saved.spatialPath && !GodWandConfig.SERVER.skillDisabled(GodWandItem.MODE_SPATIAL_PATH)) {
+        if (saved.spatialPath && SkillAccess.allows(player, GodWandItem.MODE_SPATIAL_PATH)) {
             SpatialPathWalker.restoreActive(player);
         }
 
         BlockDominionRules.Mode mode = parseMode(saved.dominionMode);
         if (mode != BlockDominionRules.Mode.OFF
-                && !GodWandConfig.SERVER.skillDisabled(GodWandItem.MODE_BLOCK_DOMINION)) {
+                && SkillAccess.allows(player, GodWandItem.MODE_BLOCK_DOMINION)) {
             List<BlockState> blocks = resolveBlockStates(saved.dominionBlocks);
             BlockDominionManager.restoreFromPersistence(player, mode, blocks, saved.dominionConjured);
         }

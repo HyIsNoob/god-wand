@@ -49,7 +49,7 @@ public class GodWandItem extends Item {
     public static final int MODE_BLOCK_DOMINION = 9;
     public static final int MODE_SWORD_RAIN = 10;
     public static final int MODE_ICE_DOMAIN = 11;
-    public static final int TOTAL_MODES = 12;
+    public static final int MODE_CRIMSON_SHRINE = 12; public static final int TOTAL_MODES = 13;
 
     /** Client-only hook registered by BlockDominionInput so common GodWandItem never references client classes on dedicated servers. */
     public static volatile java.util.function.BooleanSupplier clientCanUseBlockDominion = () -> false;
@@ -86,11 +86,17 @@ public class GodWandItem extends Item {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, nbt -> nbt.putInt("GodWandMode", mode));
     }
 
+    public static void explainLock(Player user, int mode, boolean gated) {
+        var message = Component.translatable(gated ? "message.godwand.skill_not_unlocked" : "message.godwand.skill_disabled",
+                Component.translatable("skill.godwand." + mode));
+        user.displayClientMessage(message, true);
+    }
+
     public static void selectSkill(Player user, InteractionHand hand, int mode) {
         if (mode < 0 || mode >= TOTAL_MODES) return;
         ItemStack stack = user.getItemInHand(hand);
         if (!(stack.getItem() instanceof GodWandItem) || net.godwand.item.WandSkillLock.isLocked(stack)) return;
-        if (!user.level().isClientSide() && net.godwand.config.GodWandConfig.SERVER.skillDisabled(mode)) return;
+        if (!net.godwand.skill.SkillAccess.request(user, mode)) return;
         if (user instanceof ServerPlayer player) {
             // Always clean up any active charge/hold state on skill switch (including non-useItem holds like Blue/Block Dominion).
             SupernovaManager.cancelCharge(player);
@@ -134,10 +140,7 @@ public class GodWandItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand) {
         ItemStack stack = user.getItemInHand(hand);
         int currentMode = getSkillMode(stack);
-        // A skill the server turned off (the client knows from the wand's data, the server from its settings).
-        if (world.isClientSide() ? (net.godwand.item.WandSkillLock.disabledMask(stack) >> currentMode & 1) != 0
-                : net.godwand.config.GodWandConfig.SERVER.skillDisabled(currentMode)) {
-            if (!world.isClientSide()) user.displayClientMessage(Component.translatable("message.godwand.skill_disabled", Component.translatable("skill.godwand." + currentMode)), true);
+        if (!net.godwand.skill.SkillAccess.request(user, currentMode)) {
             return InteractionResultHolder.fail(stack);
         }
 
@@ -149,7 +152,7 @@ public class GodWandItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
 
-        // NORMAL RIGHT CLICK: Execute Current Selected Skill
+        if (currentMode == MODE_CRIMSON_SHRINE) return InteractionResultHolder.fail(stack); // NORMAL RIGHT CLICK: Execute Current Selected Skill
         if (!world.isClientSide() && user instanceof ServerPlayer serverPlayer) {
             if (currentMode == MODE_ARCANE_ORB && ShockwaveSlicer.hasActiveTask(serverPlayer)) {
                 boolean snapped = ShockwaveSlicer.triggerEarlySnap(serverPlayer);
@@ -265,6 +268,7 @@ public class GodWandItem extends Item {
 
     @Override
     public void onUseTick(Level world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
+        if (user instanceof Player actor && !net.godwand.skill.SkillAccess.request(actor, getSkillMode(stack))) { user.stopUsingItem(); return; }
         int currentMode = getSkillMode(stack);
 
         if (currentMode == MODE_BLUE_RED) {
@@ -423,6 +427,7 @@ public class GodWandItem extends Item {
         if (!world.isClientSide() && user instanceof ServerPlayer player) {
             if (chargeTicks >= 140) {
                 SupernovaManager.cast(player);
+                net.godwand.skill.SkillAccess.cast(player, MODE_SUPERNOVA);
                 net.godwand.skill.SkillCooldowns.start(player,MODE_SUPERNOVA,net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_SUPERNOVA,1));
                 player.stopUsingItem();
                 player.displayClientMessage(Component.literal("§4Released."), true);
@@ -432,6 +437,7 @@ public class GodWandItem extends Item {
 
     @Override
     public void releaseUsing(ItemStack stack, Level world, LivingEntity user, int remainingUseTicks) {
+        if (user instanceof Player actor && !net.godwand.skill.SkillAccess.request(actor, getSkillMode(stack))) { return; }
         if (getSkillMode(stack) == MODE_BLUE_RED) {
             if (user instanceof ServerPlayer player) net.godwand.skill.BlueRedManager.releaseRed(player);
             return;
@@ -488,6 +494,7 @@ public class GodWandItem extends Item {
                 }
 
                 RatioCollapseManager.cast(player, level);
+                net.godwand.skill.SkillAccess.cast(player, MODE_RATIO_COLLAPSE);
                 net.godwand.skill.SkillCooldowns.start(player,MODE_RATIO_COLLAPSE,net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_RATIO_COLLAPSE,level));
             }
             return;
@@ -497,6 +504,7 @@ public class GodWandItem extends Item {
             if (!world.isClientSide() && user instanceof ServerPlayer player) {
                 int chargeDuration = this.getUseDuration(stack, user) - remainingUseTicks;
                 StoneCannonManager.fire(player, chargeDuration);
+                net.godwand.skill.SkillAccess.cast(player, MODE_STONE_CANNON);
                 net.godwand.skill.SkillCooldowns.start(player,MODE_STONE_CANNON,net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_STONE_CANNON,StoneCannonManager.calculateChargeLevel(chargeDuration)));
             }
             return;
@@ -524,7 +532,7 @@ public class GodWandItem extends Item {
 
             double speed = 2.4 + level * 0.35;
             orb.setDeltaMovement(look.scale(speed));
-            world.addFreshEntity(orb);
+            if (world.addFreshEntity(orb)) net.godwand.skill.SkillAccess.cast(player, MODE_ARCANE_ORB);
             net.godwand.skill.SkillCooldowns.start(player,MODE_ARCANE_ORB,net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_ARCANE_ORB,level));
 
             // Powerful Arcane Recoil
@@ -569,7 +577,7 @@ public class GodWandItem extends Item {
             case MODE_BLUE_RED -> tooltip.add(Component.literal("§5Purple §7(Hold left: §9Blue§7 - Hold right: §cRed§7)"));
             case MODE_BLOCK_DOMINION -> tooltip.add(Component.literal("§eBlock Dominion §7(Shift+LMB: Mode - LMB: Lift - RMB: Fire)"));
         }
-        super.appendHoverText(stack, context, tooltip, type);
+        if (mode == MODE_CRIMSON_SHRINE) tooltip.add(Component.translatable("tooltip.godwand.crimson")); super.appendHoverText(stack, context, tooltip, type);
     }
 }
 

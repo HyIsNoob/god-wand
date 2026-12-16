@@ -1,5 +1,7 @@
 package net.godwand.forge.platform;
 
+import net.godwand.neoforge.crimson.CrimsonNet;
+import net.godwand.neoforge.voidsky.VoidDomain;
 import net.godwand.GodWandMod;
 import net.godwand.client.CannonPressureRenderer;
 import net.godwand.client.DrillWindRenderer;
@@ -33,7 +35,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class GodWandForgeNetwork {
-    private static final String PROTOCOL_VERSION = "1.4.0";
+    private static final String PROTOCOL_VERSION = "1.10.0";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(GodWandMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -135,6 +137,9 @@ public final class GodWandForgeNetwork {
                     handleBlockDominion(payload);
                     ctx.get().setPacketHandled(true);
                 }).add();
+        CHANNEL.messageBuilder(net.godwand.network.SkillAccessPayload.class,id++,NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(net.godwand.network.SkillAccessPayload::write).decoder(net.godwand.network.SkillAccessPayload::read)
+                .consumerMainThread((payload,ctx)->{handleSkillAccess(payload);ctx.get().setPacketHandled(true);}).add();
         CHANNEL.messageBuilder(net.godwand.network.SkillCooldownPayload.class,id++,NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(net.godwand.network.SkillCooldownPayload::write).decoder(net.godwand.network.SkillCooldownPayload::read)
                 .consumerMainThread((payload,ctx)->{handleSkillCooldown(payload);ctx.get().setPacketHandled(true);}).add();
@@ -227,6 +232,43 @@ public final class GodWandForgeNetwork {
                     if (player != null) ctx.get().enqueueWork(() -> net.godwand.config.GodWandConfigSync.handleClientUpdate(player, payload));
                     ctx.get().setPacketHandled(true);
                 }).add();
+        CHANNEL.messageBuilder(CrimsonNet.Fx.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(CrimsonNet.Fx::write)
+                .decoder(CrimsonNet.Fx::read)
+                .consumerMainThread((payload, ctx) -> {
+                    net.godwand.neoforge.client.crimson.CrimsonClient.receive(payload);
+                    ctx.get().setPacketHandled(true);
+                }).add();
+        CHANNEL.messageBuilder(VoidDomain.Sky.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(VoidDomain.Sky::write)
+                .decoder(VoidDomain.Sky::read)
+                .consumerMainThread((payload, ctx) -> {
+                    net.godwand.neoforge.client.voidsky.VoidClient.receive(payload);
+                    ctx.get().setPacketHandled(true);
+                }).add();
+        CHANNEL.messageBuilder(VoidDomain.Stasis.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(VoidDomain.Stasis::write)
+                .decoder(VoidDomain.Stasis::read)
+                .consumerMainThread((payload, ctx) -> {
+                    net.godwand.neoforge.client.voidsky.VoidClient.stasis(payload.active());
+                    ctx.get().setPacketHandled(true);
+                }).add();
+        CHANNEL.messageBuilder(CrimsonNet.Input.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CrimsonNet.Input::write)
+                .decoder(CrimsonNet.Input::read)
+                .consumerMainThread((payload, ctx) -> {
+                    var player = ctx.get().getSender();
+                    if (player != null) net.godwand.neoforge.crimson.CrimsonServer.input(player, payload.keys(), payload.scroll());
+                    ctx.get().setPacketHandled(true);
+                }).add();
+        CHANNEL.messageBuilder(VoidDomain.Cast.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(VoidDomain.Cast::write)
+                .decoder(VoidDomain.Cast::read)
+                .consumerMainThread((payload, ctx) -> {
+                    var player = ctx.get().getSender();
+                    if (player != null) VoidDomain.cast(player);
+                    ctx.get().setPacketHandled(true);
+                }).add();
     }
 
     public static void sendToPlayer(ServerPlayer player, GodWandPacket packet) {
@@ -254,6 +296,7 @@ public final class GodWandForgeNetwork {
     private static void handleBlockDominion(net.godwand.network.BlockDominionStatePayload payload) { net.godwand.client.BlockDominionRenderer.receive(payload); }
     @OnlyIn(Dist.CLIENT)
     private static void handleServerConfigSync(net.godwand.network.ServerConfigSyncPayload payload) { net.godwand.client.ClientServerConfig.receive(payload); }
+    private static void handleSkillAccess(net.godwand.network.SkillAccessPayload payload) {net.godwand.skill.SkillAccess.receive(payload);}
     private static void handleSkillCooldown(net.godwand.network.SkillCooldownPayload payload) {net.godwand.client.SkillCooldownClient.receive(payload);}
 
     @OnlyIn(Dist.CLIENT)

@@ -14,6 +14,20 @@ third-party fonts, and compiled binaries:
    branding are proprietary. Extracting, modifying, or reusing these assets in
    standalone projects without explicit written permission is prohibited.
 
+   THIRD-PARTY MUSIC (where bundled)
+   The following works remain the property of their respective rightsholders.
+   Music (OpenTracks)
+   - "Do not go against me" by yourai
+     https://opentracks.com/en/bgm/detail/4435
+   - "The maze of aqua" by 蒲鉾さちこ
+     https://opentracks.com/en/bgm/detail/23061
+
+   Please comply with these terms when using God Wand. You must not extract
+   the bundled music, use it outside the mod, or redistribute it separately.
+   These terms do not restrict copies obtained independently under a separate
+   license. For independent use, obtain the tracks directly from OpenTracks.
+   https://opentracks.com/en/help/articles/license/
+
 3. THIRD-PARTY FONTS
    The bundled "Bebas Neue" font retains its original SIL Open Font License
    (OFL 1.1). Its font file and license notice are excluded from the ARR terms.

@@ -1,0 +1,9 @@
+{
+  "reason": "Modern client rendering and input API",
+  "changes": [
+    {
+      "before": "        if((keys+desc+20)*.66f>free)\n            clearance=Math.max(clearance,mc.gameMode.canHurtPlayer()?53:25);\n        g.pose().pushPose();\n        g.pose().translate(0,-clearance,0);\n        BlockDominionHud.drawGuideBox(g,mc,rows);\n        g.pose().popPose();\n    }\n    public static void draw(GuiGraphics g,Minecraft mc,int clearance){\n",
+      "after": "        if((keys+desc+20)*.66f>free)\n            clearance=Math.max(clearance,mc.gameMode.canHurtPlayer()?53:25);\n        g.pose().pushMatrix();\n        g.pose().translate(0,-clearance);\n        BlockDominionHud.drawGuideBox(g,mc,rows);\n        g.pose().popMatrix();\n    }\n    public static void draw(GuiGraphics g,Minecraft mc,int clearance){\n"
+    }
+  ]
+}

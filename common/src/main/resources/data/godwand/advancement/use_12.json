@@ -1,0 +1,23 @@
+{
+  "parent": "godwand:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:crimson_nylium"
+    },
+    "title": {
+      "translate": "advancements.godwand.use_12.title"
+    },
+    "description": {
+      "translate": "advancements.godwand.use_12.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

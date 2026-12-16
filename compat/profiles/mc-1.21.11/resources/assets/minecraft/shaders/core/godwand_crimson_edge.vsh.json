@@ -1,0 +1,9 @@
+{
+  "reason": "Modern client rendering and input API",
+  "changes": [
+    {
+      "before": "#version 150\nin vec3 Position;\nin vec2 UV0;\nin vec4 Color;\nuniform mat4 Clip;\nout vec2 uv;\nout vec4 tint;\n",
+      "after": "#version 330\nlayout(std140) uniform DomainData {\n    mat4 Clip;\n    mat4 ModelViewMat;\n    mat4 ProjMat;\n    mat4 Unclip;\n    vec4 dAge;\n    vec4 dAxis;\n    vec4 dBase;\n    vec4 dBeat;\n    vec4 dCenter;\n    vec4 dDraw;\n    vec4 dEmitter;\n    vec4 dForward;\n    vec4 dFront;\n    vec4 dHit;\n    vec4 dOrigin;\n    vec4 dParams;\n    vec4 dPlane;\n    vec4 dRadiance;\n    vec4 dScar0;\n    vec4 dScar1;\n    vec4 dScar2;\n    vec4 dScar3;\n    vec4 dScar4;\n    vec4 dSilver;\n    vec4 dStep;\n    vec4 dStep0;\n    vec4 dStep1;\n    vec4 dStep10;\n    vec4 dStep11;\n    vec4 dStep2;\n    vec4 dStep3;\n    vec4 dStep4;\n    vec4 dStep5;\n    vec4 dStep6;\n    vec4 dStep7;\n    vec4 dStep8;\n    vec4 dStep9;\n    vec4 dStroke;\n    vec4 dStyle;\n    vec4 dSun;\n    vec4 dTime;\n    vec4 dTint;\n    vec4 dTransitClock;\n};\nin vec3 Position;\nin vec2 UV0;\nin vec4 Color;\n\nout vec2 uv;\nout vec4 tint;\n"
+    }
+  ]
+}

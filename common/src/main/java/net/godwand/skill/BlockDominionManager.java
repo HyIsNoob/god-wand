@@ -936,16 +936,16 @@ public final class BlockDominionManager {
 
     /** Handles client input packets (Shift+LMB cycle mode, LMB pickup, double-tap Space wing flight, 3D flight controls). */
     public static void handleInput(ServerPlayer player, BlockDominionInputPayload payload) {
-        if (player != null && payload.action() == BlockDominionInputPayload.ACTION_SET_AUTO_DEFENSE) {
-            setAutoDefense(player, payload.autoDefenseEnabled());
-            return;
-        }
         if (player != null && payload.action() == BlockDominionInputPayload.ACTION_RELEASE_CUTSCENE) {
             handleReleaseCutscene(player);
             return;
         }
+        if (!SkillAccess.request(player, GodWandItem.MODE_BLOCK_DOMINION)) return;
+        if (player != null && payload.action() == BlockDominionInputPayload.ACTION_SET_AUTO_DEFENSE) {
+            setAutoDefense(player, payload.autoDefenseEnabled());
+            return;
+        }
         if (player == null || !player.isAlive() || player.isSpectator()) return;
-        if (GodWandConfig.SERVER.skillDisabled(GodWandItem.MODE_BLOCK_DOMINION)) return;
         ServerLevel world = player.serverLevel();
         if (!GodWandConfig.SERVER.isDimensionAllowed(world.dimension().location().toString())) {
             player.displayClientMessage(Component.translatable("message.godwand.dimension_blocked"), true);
@@ -1477,6 +1477,7 @@ public final class BlockDominionManager {
             st.conjuredReserve = true;
             st.lastSurgeTick = now;
             GodWandAdvancements.award(player, "use_9");
+            SkillAccess.cast(player, GodWandItem.MODE_BLOCK_DOMINION);
             Services.NETWORK.sendToNearby(world, player.position(), 24.0, new CinematicFxPayload(
                     CinematicFxPayload.EVENT_TRAUMA_SHAKE, player.getX(), player.getY(), player.getZ(), 0.48f, 11));
             Services.NETWORK.sendToPlayer(player, new CinematicFxPayload(
@@ -1536,6 +1537,7 @@ public final class BlockDominionManager {
 
         st.lastSurgeTick = now;
         GodWandAdvancements.award(player, "use_9");
+        SkillAccess.cast(player, GodWandItem.MODE_BLOCK_DOMINION);
         Services.NETWORK.sendToNearby(world, player.position(), 24.0, new CinematicFxPayload(
                 CinematicFxPayload.EVENT_TRAUMA_SHAKE, player.getX(), player.getY(), player.getZ(), 0.48f, 11));
         Services.NETWORK.sendToPlayer(player, new CinematicFxPayload(
@@ -1550,7 +1552,7 @@ public final class BlockDominionManager {
         PlayerState st = stateOf(player.getUUID());
         BlockDominionRules.Mode previous = st.mode;
         BlockDominionRules.Mode next = previous.next();
-        if (next != BlockDominionRules.Mode.OFF && GodWandConfig.SERVER.skillDisabled(GodWandItem.MODE_BLOCK_DOMINION)) {
+        if (next != BlockDominionRules.Mode.OFF && !SkillAccess.allows(player, GodWandItem.MODE_BLOCK_DOMINION)) {
             return;
         }
 
@@ -1576,6 +1578,7 @@ public final class BlockDominionManager {
 
         if (next == BlockDominionRules.Mode.MANUAL) {
             GodWandAdvancements.award(player, "use_9");
+            SkillAccess.cast(player, GodWandItem.MODE_BLOCK_DOMINION);
         } else {
             world.playSound(null, player.getX(), player.getY(), player.getZ(),
                     UNFOLD_SFX, SoundSource.PLAYERS, 0.58f, 0.68f);
@@ -1601,6 +1604,7 @@ public final class BlockDominionManager {
 
     /** Left click (or hold) on a block in MANUAL mode lifts it into the orbiting reserve. */
     public static boolean tryPickUpBlock(ServerPlayer player, BlockPos pos) {
+        if (!SkillAccess.request(player, GodWandItem.MODE_BLOCK_DOMINION)) return false;
         PlayerState st = stateOf(player.getUUID());
         if (st.mode == BlockDominionRules.Mode.OFF) {
             return false;
@@ -1656,6 +1660,7 @@ public final class BlockDominionManager {
                 }
             }
             GodWandAdvancements.award(player, "use_9");
+            SkillAccess.cast(player, GodWandItem.MODE_BLOCK_DOMINION);
             double cx = pos.getX() + 0.5, cy = pos.getY() + 0.5, cz = pos.getZ() + 0.5;
             world.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), cx, cy, cz, 10, 0.25, 0.25, 0.25, 0.12);
             sync(player, st, BlockDominionRules.EVENT_PICKUP, cx, cy, cz, Block.getId(state));
@@ -1692,6 +1697,7 @@ public final class BlockDominionManager {
             }
         }
         GodWandAdvancements.award(player, "use_9");
+        SkillAccess.cast(player, GodWandItem.MODE_BLOCK_DOMINION);
 
         double cx = pos.getX() + 0.5, cy = pos.getY() + 0.5, cz = pos.getZ() + 0.5;
         world.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), cx, cy, cz, 12, 0.25, 0.25, 0.25, 0.12);
@@ -1702,6 +1708,7 @@ public final class BlockDominionManager {
 
     /** Right-click handler from GodWandItem.use. Returns true if the wand should enter continuous use (rapid fire or volley). */
     public static boolean beginRightClick(ServerPlayer player) {
+        if (!SkillAccess.request(player, GodWandItem.MODE_BLOCK_DOMINION)) return false;
         PlayerState st = stateOf(player.getUUID());
         if (st.mode == BlockDominionRules.Mode.OFF) {
             return false;
@@ -1784,6 +1791,7 @@ public final class BlockDominionManager {
 
     /** Called when right-click is released on Block Dominion. */
     public static void releaseRightClick(ServerPlayer player) {
+        if (!SkillAccess.request(player, GodWandItem.MODE_BLOCK_DOMINION)) return;
         PlayerState st = STATES.get(player.getUUID());
         if (st == null) return;
         boolean wasRapid = st.rapidFiring;
@@ -1849,6 +1857,7 @@ public final class BlockDominionManager {
             }
         }
 
+        SkillAccess.cast(player, GodWandItem.MODE_BLOCK_DOMINION);
         float chargeFrac = Mth.clamp(charged / (float) BlockDominionRules.VOLLEY_CHARGE_TICKS, 0.25f, 1.0f);
         SkillCooldowns.start(player, GodWandItem.MODE_BLOCK_DOMINION,
                 Math.max(10, Math.round(GodWandConfig.skillCooldownTicks(GodWandItem.MODE_BLOCK_DOMINION, 1) * chargeFrac)));
@@ -1891,6 +1900,7 @@ public final class BlockDominionManager {
         Vec3 aimTarget = eye.add(look.scale(28.0));
         Vec3 shotDir = aimTarget.subtract(spawnPos).normalize();
         launchProjectile(player, block, spawnPos, shotDir, false);
+        if (burstIndex == 0) SkillAccess.cast(player, GodWandItem.MODE_BLOCK_DOMINION);
 
         Services.NETWORK.sendToPlayer(player, new CinematicFxPayload(
                 CinematicFxPayload.EVENT_TRAUMA_SHAKE, player.getX(), player.getY(), player.getZ(), 0.08f, 3));
@@ -1923,6 +1933,7 @@ public final class BlockDominionManager {
         Vec3 look = player.getViewVector(1.0f).normalize();
         Vec3 spawnPos = player.getEyePosition().add(look.scale(1.45));
         launchProjectile(player, block, spawnPos, look, false);
+        SkillAccess.cast(player, GodWandItem.MODE_BLOCK_DOMINION);
         sync(player, st, BlockDominionRules.EVENT_FIRE, spawnPos.x, spawnPos.y, spawnPos.z, Block.getId(block));
     }
 
@@ -2227,7 +2238,7 @@ public final class BlockDominionManager {
 
         // Validate player still has wand & allowed dimension & skill enabled
         if (!player.isAlive() || player.isSpectator()
-                || GodWandConfig.SERVER.skillDisabled(GodWandItem.MODE_BLOCK_DOMINION)
+                || !SkillAccess.allows(player, GodWandItem.MODE_BLOCK_DOMINION)
                 || !GodWandConfig.SERVER.isDimensionAllowed(world.dimension().location().toString())
                 || !SpatialPathWalker.hasGodWand(player)) {
             deactivate(player, !player.isAlive());

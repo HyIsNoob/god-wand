@@ -1,0 +1,9 @@
+{
+  "reason": "Minecraft 1.20.1 / Java 17 API adapter",
+  "changes": [
+    {
+      "before": "    @Shadow public abstract Vec3 getPosition();\n    @Shadow public abstract float getXRot();\n    @Shadow public abstract float getYRot();\n    @Shadow public abstract float getRoll();\n    @Shadow protected abstract void setRotation(float yaw,float pitch,float roll);\n    @Shadow protected abstract void setPosition(Vec3 pos);\n    @Inject(method=\"setup\",at=@At(\"TAIL\"))\n    private void crimson$view(BlockGetter level,Entity entity,boolean third,boolean mirrored,float delta,CallbackInfo ci){\n        var v=CrimsonClient.camera(entity,delta,getPosition(),getYRot(),getXRot(),getRoll());\n        if(v==null)return;\n        if(v.detached())detached=true;\n        setPosition(v.pos());setRotation(v.yaw(),v.pitch(),v.roll());\n    }\n}\n",
+      "after": "    @Shadow public abstract Vec3 getPosition();\n    @Shadow public abstract float getXRot();\n    @Shadow public abstract float getYRot();\n    @Shadow protected abstract void setRotation(float yaw,float pitch);\n    @Shadow protected abstract void setPosition(Vec3 pos);\n    @Inject(method=\"setup\",at=@At(\"TAIL\"))\n    private void crimson$view(BlockGetter level,Entity entity,boolean third,boolean mirrored,float delta,CallbackInfo ci){\n        var v=CrimsonClient.camera(entity,delta,getPosition(),getYRot(),getXRot(),net.godwand.client.DomainRoll.degrees);\n        if(v==null)return;\n        if(v.detached())detached=true;\n        setPosition(v.pos());setRotation(v.yaw(),v.pitch());net.godwand.client.DomainRoll.degrees=v.roll();\n    }\n}\n"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "reason": "Minecraft 1.20.1 / Java 17 API adapter",
+  "changes": [
+    {
+      "before": "        edge=scene=null;copy=null;\n    }\n    private void begin(){\n        b=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,plain?DefaultVertexFormat.POSITION_COLOR:DefaultVertexFormat.POSITION_TEX_COLOR);\n    }\n    private void draw(){\n        var data=b.build();\n        if(data==null)return;\n        if(plain){\n            if(fallback==null)fallback=new VertexBuffer(VertexBuffer.Usage.DYNAMIC);\n",
+      "after": "        edge=scene=null;copy=null;\n    }\n    private void begin(){\n        b=net.godwand.client.RenderHelper.begin(VertexFormat.Mode.QUADS,plain?DefaultVertexFormat.POSITION_COLOR:DefaultVertexFormat.POSITION_TEX_COLOR);\n    }\n    private void draw(){\n        var data=b.endOrDiscardIfEmpty();\n        if(data==null)return;\n        if(plain){\n            if(fallback==null)fallback=new VertexBuffer(VertexBuffer.Usage.DYNAMIC);\n"
+    },
+    {
+      "before": "        } else BufferUploader.drawWithShader(data);\n    }\n    private void vertex(Vec3 p,double u,double v,int color){\n        b.addVertex((float)p.x,(float)p.y,(float)p.z);\n        if(!plain)b.setUv((float)u,(float)v);\n        b.setColor(color);\n    }\n    private void patch(Vec3 a,Vec3 c,Vec3 d,Vec3 e,int pass,int color,double u,double v){\n        vertex(a,u,pass+.001,color);vertex(c,v,pass+.001,color);\n",
+      "after": "        } else BufferUploader.drawWithShader(data);\n    }\n    private void vertex(Vec3 p,double u,double v,int color){\n        b.vertex((float)p.x,(float)p.y,(float)p.z);\n        if(!plain)b.uv((float)u,(float)v);\n        b.color(color).endVertex();\n    }\n    private void patch(Vec3 a,Vec3 c,Vec3 d,Vec3 e,int pass,int color,double u,double v){\n        vertex(a,u,pass+.001,color);vertex(c,v,pass+.001,color);\n"
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 package net.godwand.fabric.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.godwand.neoforge.crimson.CrimsonNet;
+import net.godwand.neoforge.voidsky.VoidDomain;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -54,6 +56,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
     public void onInitializeClient() {
         GodWandConfig.loadClient(FabricLoader.getInstance().getConfigDir());
 
+        DomainHooks.install();
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES)
                 .registerReloadListener(new SimpleSynchronousResourceReloadListener() {
                     @Override
@@ -81,6 +84,18 @@ public class GodWandFabricClientMod implements ClientModInitializer {
         EntityRendererRegistry.register(GodWandMod.STONE_CANNON_ENTITY_TYPE, StoneCannonEntityRenderer::new);
         EntityRendererRegistry.register(GodWandMod.DOMINION_BLOCK_ENTITY_TYPE, net.godwand.client.DominionBlockEntityRenderer::new);
 
+        ClientPlayNetworking.registerGlobalReceiver(CrimsonNet.Fx.ID, (client, handler, buf, sender) -> {
+            var payload = CrimsonNet.Fx.read(buf);
+            client.execute(() -> net.godwand.neoforge.client.crimson.CrimsonClient.receive(payload));
+        });
+        ClientPlayNetworking.registerGlobalReceiver(VoidDomain.Sky.ID, (client, handler, buf, sender) -> {
+            var payload = VoidDomain.Sky.read(buf);
+            client.execute(() -> net.godwand.neoforge.client.voidsky.VoidClient.receive(payload));
+        });
+        ClientPlayNetworking.registerGlobalReceiver(VoidDomain.Stasis.ID, (client, handler, buf, sender) -> {
+            var payload = VoidDomain.Stasis.read(buf);
+            client.execute(() -> net.godwand.neoforge.client.voidsky.VoidClient.stasis(payload.active()));
+        });
         ClientPlayNetworking.registerGlobalReceiver(DrillWindPayload.ID, (client, handler, buf, responseSender) -> {
             DrillWindPayload payload = DrillWindPayload.read(buf);
             client.execute(() -> DrillWindRenderer.receive(payload));
@@ -127,6 +142,10 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             client.execute(() -> GodWandCinematicEngine.onCinematicEvent(payload));
         });
 
+        ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.SkillAccessPayload.ID,(client,handler,buf,sender)->{
+            var payload=net.godwand.network.SkillAccessPayload.read(buf);
+            client.execute(()->net.godwand.skill.SkillAccess.receive(payload));
+        });
         ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.SkillCooldownPayload.ID,(client,handler,buf,sender)->{
             var payload=net.godwand.network.SkillCooldownPayload.read(buf);
             client.execute(()->net.godwand.client.SkillCooldownClient.receive(payload));

@@ -1,0 +1,17 @@
+{
+  "reason": "Minecraft 1.20.1 / Java 17 API adapter",
+  "changes": [
+    {
+      "before": "    private boolean ending;\n\n    private HorizonSound(String cue, Vec3 source, float gain, boolean loop) {\n        super(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(\"godwand\",\"horizon.\"+cue)),\n                SoundSource.PLAYERS, RandomSource.create());\n        this.source = source;\n        this.gain = gain;\n",
+      "after": "    private boolean ending;\n\n    private HorizonSound(String cue, Vec3 source, float gain, boolean loop) {\n        super(SoundEvent.createVariableRangeEvent(new ResourceLocation(\"godwand\",\"horizon.\"+cue)),\n                SoundSource.PLAYERS, RandomSource.create());\n        this.source = source;\n        this.gain = gain;\n"
+    },
+    {
+      "before": "    private float target() {\n        if (mc.player == null) return 0;\n        double distance = source == null ? 0 : mc.player.position().distanceTo(source);\n        return (float)(gain * GodWandConfig.CLIENT.soundVolume * Math.clamp((64-distance)/32,0,1));\n    }\n\n    static void open(int owner, Vec3 center) {\n",
+      "after": "    private float target() {\n        if (mc.player == null) return 0;\n        double distance = source == null ? 0 : mc.player.position().distanceTo(source);\n        return (float)(gain * GodWandConfig.CLIENT.soundVolume * net.minecraft.util.Mth.clamp((64-distance)/32,0,1));\n    }\n\n    static void open(int owner, Vec3 center) {\n"
+    },
+    {
+      "before": "            if (volume <= 0) stop();\n        } else {\n            float step = looping ? .02f : .15f;\n            volume += Math.clamp(target()-volume,-step,step);\n        }\n    }\n}\n",
+      "after": "            if (volume <= 0) stop();\n        } else {\n            float step = looping ? .02f : .15f;\n            volume += net.minecraft.util.Mth.clamp(target()-volume,-step,step);\n        }\n    }\n}\n"
+    }
+  ]
+}

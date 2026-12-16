@@ -38,7 +38,7 @@ class SkillWheelVisualTest {
                 assertEquals(0,image.getRGB(mode*224+112,112)>>>24);
                 for(int y=0;y<224;y+=2)for(int x=0;x<224;x+=2) {
                     if((image.getRGB(mode*224+x,y)>>>24)==0)continue;
-                    assertEquals(mode,SkillWheelSelection.modeAt(x-111,y-111));
+                    assertEquals(SkillWheelSelection.idAt(mode,13),SkillWheelSelection.modeAt(x-111,y-111));
                     double radius=Math.hypot(x-111,y-111);
                     assertTrue(radius>=48&&radius<=112);cells++;
                 }
@@ -54,7 +54,7 @@ class SkillWheelVisualTest {
             int[] args=new int[8];
             for(int i=0;i<8;i++)args[i]=((Number)call.getArgument(i+1)).intValue();
             String path=call.getArgument(0).toString();
-            assertTrue(path.equals("godwand:textures/gui/skill_wheel.png")||path.equals("godwand:textures/gui/skill_sectors.png"));
+            assertTrue(path.equals("godwand:textures/gui/crimson_shrine_wheel.png")||path.equals("godwand:textures/gui/skill_wheel.png")||path.equals("godwand:textures/gui/skill_sectors.png"));
             (path.endsWith("skill_sectors.png")?layers:sprites).add(args);return null;
         }).when(context).blit(any(ResourceLocation.class),anyInt(),anyInt(),anyFloat(),anyFloat(),anyInt(),anyInt(),anyInt(),anyInt());
         doAnswer(call -> {
@@ -70,21 +70,23 @@ class SkillWheelVisualTest {
         assertArrayEquals(new int[]{-112,-112,224,0,224,224,2464,224},layers.get(1));
         for(int mode=0;mode<10;mode++) {
             int[] a=sprites.get(mode);
-            assertArrayEquals(new int[]{positions[mode][0],positions[mode][1],mode*40,mode==1?80:mode==5?40:0,40,40,400,120},a);
+            assertArrayEquals(new int[]{positions[mode][0],positions[mode][1],mode*40,mode==1?80:mode==5?40:0,40,40,480,120},a);
         }
         assertEquals(4,fills.size(),"Each cooling skill needs its own bar");
         assertTrue(fills.stream().allMatch(a -> a[2]-a[0]<=28&&a[3]-a[1]<=3),"No opaque wheel plate or overflowing cooldown");
         sprites.clear();fills.clear();layers.clear();SkillWheelScreen.drawWheel(context,5,5,new float[]{0,.5f,0,0,0,.35f,0,0,0,0});
         Path path=Path.of("build/previews/skill-wheel-draws.json");Files.createDirectories(path.getParent());
         Files.writeString(path,new com.google.gson.Gson().toJson(Map.of("sprites",sprites,"fills",fills,"layers",layers)));
-        // Page 2 with 11 skills draws only skill 10 at slot 0 (12 o'clock) on the fixed 10-sector ring.
+        // Ice, Purple and Shrine share the second page.
         sprites.clear();fills.clear();layers.clear();
-        SkillWheelScreen.drawWheel(context,10,10,new float[]{0,0,0,0,0,0,0,0,0,0,0.25f},0,1);
+        SkillWheelScreen.drawWheel(context,11,11,new float[]{0,0,0,0,0,0,0,0,0,0,0,.25f,0},0,1);
         assertEquals(2,layers.size());
         assertArrayEquals(new int[]{-112,-112,2240,0,224,224,2464,224},layers.get(0));
         assertArrayEquals(new int[]{-112,-112,0,0,224,224,2464,224},layers.get(1));
-        assertEquals(1,sprites.size());
-        assertArrayEquals(new int[]{positions[0][0],positions[0][1],400,80,40,40,440,120},sprites.get(0));
+        assertEquals(3,sprites.size());
+        assertArrayEquals(new int[]{positions[0][0],positions[0][1],440,80,40,40,480,120},sprites.get(0));
+        assertArrayEquals(new int[]{positions[1][0],positions[1][1],320,0,40,40,480,120},sprites.get(1));
+        assertArrayEquals(new int[]{positions[2][0],positions[2][1],0,0,40,40,40,120},sprites.get(2));
         assertEquals(2,fills.size());
     }
 }

@@ -20,12 +20,12 @@ class GodWandApiTest {
 
     @Test
     void skillEnumMatchesAllWandModes() {
-        assertEquals(3, GodWandApi.API_VERSION);
+        assertEquals(4, GodWandApi.API_VERSION);
         assertEquals(GodWandItem.TOTAL_MODES, GodWandSkill.values().length);
         for (int m = 0; m < GodWandItem.TOTAL_MODES; m++) {
             GodWandSkill s = GodWandSkill.fromMode(m);
             assertEquals(m, s.modeId());
-            if (m == GodWandItem.MODE_SPATIAL_PATH) {
+            if (m == GodWandItem.MODE_SPATIAL_PATH || m == GodWandItem.MODE_CRIMSON_SHRINE) {
                 assertFalse(s.supportsEntityCast(), s + " should not be entity-castable");
             } else {
                 assertTrue(s.supportsEntityCast(), s + " should be entity-castable");

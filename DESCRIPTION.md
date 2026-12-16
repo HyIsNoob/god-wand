@@ -2,7 +2,7 @@
 
 [Wiki, controls and guides](https://god-wand-wiki.vercel.app/) · **[Discord](https://discord.gg/YdGpmXz7zu)** · **[Suggest your ideas](https://hyisnoob.featurebase.app/)**
 
-**One wand. Twelve skills. Choose your spell, charge it, and decide when to release.**
+**One wand. Up to thirteen skills. Choose your spell, charge it, and decide when to release.**
 
 Stop time inside an **Ice Domain**, rain **1,200 golden swords**, soar on sculpted **Block Wings**, unleash **Hollow Purple**, or walk straight through mountains.
 
@@ -18,42 +18,50 @@ Original mod by **hyisnoob**. China Edition port by **Mailegebai**.
 
 **[Discord](https://discord.gg/YdGpmXz7zu)** · **[Suggest your ideas](https://hyisnoob.featurebase.app/)** · [Ko-fi](https://ko-fi.com/hyisnoob) · [Momo (Vietnamese)](https://drive.google.com/file/d/1C86kZ2Dm68TlNuiFgbo9ZFAUy3jghPGv/view?usp=sharing)
 
-## Twelve Skills
+## New in 1.10.0 (NeoForge 1.21.1)
 
-### 1. Ice Domain _(New in 1.9.0! · Page 2)_
+**Crimson Shrine** brings the skill count to 13. Hold **RMB** for a Rend combo, use **LMB** for Cleave, or hold **LMB + RMB** and release at full charge for World Slash. Press **Shift + RMB** to open the shrine and unleash a storm of slashes. Press it again to close the domain.
+
+**Event Horizon** is part of Purple. Press **Shift + RMB** to pull nearby enemies into a closed domain. Use Blue to draw them together, then follow up with Red or Hollow Purple. Press **Shift + RMB** again to return.
+
+Press **K** and set **Domain BGM** to adjust the music for these two domains. Set it to **0%** to keep the sound effects and mute the music.
+
+## Returning Skills
+
+### 1\. Ice Domain _(New in 1.9.0! · Page 2)_
 
 *   **Time Dome (`Sneak + RMB`):** Unfolds a 160-block frozen realm with its own cutscene and soundtrack. Enemies, other players, arrows, thrown items, rain, and particles stop or slow down inside the dome (adjustable in **K**), then melt back cleanly when the domain ends.
 *   **Frost Lance (`LMB`):** Calls down a giant ice lance from above that freezes surviving foes.
 *   **Slash (`Sneak + LMB`):** Sweeps an ice blade in a 100-block arc, shattering frozen enemies.
 *   **Frost Aura (`Hold RMB`):** Pulses freezing cold waves around you (works midair too).
-*   *(All three moves can also be used outside the domain by default.)*
+*   _(All three moves can also be used outside the domain by default.)_
 
-### 2. Sword Rain _(Page 2)_
+### 2\. Sword Rain
 
 *   Summon up to **1,200 golden spirit swords** under a night sky, aim and right-click again to unleash the blade storm, and finish with the colossal **開天 (Heaven-Cleaving Blade)** that carves craters and a blazing fissure (sneak or **Esc** while waiting cancels).
 
-### 3. Block Dominion
+### 3\. Block Dominion
 
 *   Lift and command up to **48 blocks** (`Shift + LMB` to toggle, `LMB` to lift/pull blocks or trap mobs in a **Monolith Cage**, `RMB` to shoot or hold for a volley, plus automatic Safe Mode when terrain damage is off).
 *   **Sky Pillar (`2x Shift`) & Block Wings (`2x Space`):** Raise a temporary 48-block pillar, or spread wings to hover, glide (`Shift + Space`), boost (`Ctrl` / `Space`), rain blocks (`Shift + RMB`), slash foes in flight, and plunge in a 3-tier **Meteor Dive**. Works on keyboard/mouse and controllers.
 
-### 4. Purple
+### 4\. Purple
 
 *   Hold **LMB** for **Blue** (gravity orb), hold **RMB** for **Red** (repulsive blast), collide a charged Red into a ready Blue for **Hollow Nuke** (works across players), or hold **LMB + RMB** for a **Hollow Purple** beam.
 
-### 5. Silent Gate
+### 5\. Silent Gate
 
 *   Open a giant magic sky circle and winged gate, then right-click (or wait) to rain light beams on nearby monsters and finish the strongest with a golden beam.
 
-### 6. Fuga
+### 6\. Fuga
 
 *   Draw a blazing bow and loose a phoenix arrow that calls down a meteor and fire pillar, burning and slowing enemies beneath.
 
-### 7. I am Atomic
+### 7\. I am Atomic
 
 *   Hold right-click in an invulnerable stance until the dark heartbeat pause, then release to detonate a colossal light column. Let go early to cancel.
 
-### 8. Classic Spells
+### 8\. Classic Spells
 
 *   **Supernova:** Hold 7 seconds for a black hole and massive blast.
 *   **Earth Drill:** Charge a spinning drill of lifted blocks and slam it into the ground.
@@ -66,7 +74,7 @@ More on the [wiki](https://god-wand-wiki.vercel.app/) · Join our [Discord](http
 ### Cutscenes & Wand Appearances
 
 *   **Cutscenes:** Ice Domain, Sword Rain, Purple, Silent Gate, Fuga, and I am Atomic each have their own cutscene and soundtrack (skip with **Esc** or **F5**, or toggle in **K**).
-*   **Wand Models:** **Eclipse** · **Aqua Heartia** · **Shadow Blade** · **Silent Witch Staff** · **Command Staff** *(Requested by PiuPiu2097)* · **Alastor Wand** · **Fist (Bare Hand)** — pick any in **K**, or use **AUTO** to switch per spell.
+*   **Wand Models:** **Eclipse** · **Aqua Heartia** · **Shadow Blade** · **Silent Witch Staff** · **Command Staff** _(Requested by PiuPiu2097)_ · **Alastor Wand** · **Fist (Bare Hand)** — pick any in **K**, or use **AUTO** to switch per spell.
 
 ## Keep Your Builds & Pets Safe
 
@@ -78,16 +86,16 @@ Press **K** (or use in-game server commands) to customize everything anytime:
 
 ## Controls
 
-| Key | Action |
-| --- | --- |
-| **Hold V** | Open Skill Wheel (switch pages with scroll, `< / >`, `A`/`D`, or `Tab`) |
-| **Right-click** | Cast / charge skill (command Silent Gate or Sword Rain; hold for **Frost Aura**) |
-| **Left-click** | **Frost Lance** (Ice Domain) · **Blue** (Purple) · **Lift / Cage** (Block Dominion) · Melee attack |
-| **Sneak + Left-click** | **Slash** (Ice Domain) · **Toggle Block Dominion** |
-| **Sneak + Right-click** | Cast or end **Ice Domain** · Orbital Volley while flying with Block Wings |
-| **2x Space / 2x Shift** | Spread **Block Wings** / raise **Sky Pillar** (Block Dominion) |
-| **K** | Settings menu (wand style, **VFX Quality Full / Lite**, cutscenes, HUD, sound & server balance) |
-| **Esc or F5** | Skip active cutscene camera (`Shift` / `Esc` also cancels waiting skills) |
+| Key                                  | Action                                                                                                                                    |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| <strong>Hold V</strong>              | Open Skill Wheel (switch pages with scroll, <code>&lt; / &gt;</code>, <code>A</code>/<code>D</code>, or <code>Tab</code>) |
+| <strong>Right-click</strong>         | Cast / charge skill (command Silent Gate or Sword Rain; hold for <strong>Frost Aura</strong>)                                             |
+| <strong>Left-click</strong>          | <strong>Frost Lance</strong> (Ice Domain) · <strong>Blue</strong> (Purple) · <strong>Lift / Cage</strong> (Block Dominion) · Melee attack |
+| <strong>Sneak + Left-click</strong>  | <strong>Slash</strong> (Ice Domain) · <strong>Toggle Block Dominion</strong>                                                              |
+| <strong>Sneak + Right-click</strong> | Open or close <strong>Ice Domain</strong>, <strong>Event Horizon</strong> or <strong>Crimson Shrine</strong> · Orbital Volley while flying with Block Wings                                                    |
+| <strong>2x Space / 2x Shift</strong> | Spread <strong>Block Wings</strong> / raise <strong>Sky Pillar</strong> (Block Dominion)                                                  |
+| <strong>K</strong>                   | Settings menu (wand style, <strong>VFX Quality Full / Lite</strong>, cutscenes, HUD, sound &amp; server balance)                          |
+| <strong>Esc or F5</strong>           | Skip active cutscene camera (<code>Shift</code> / <code>Esc</code> also cancels waiting skills)                                           |
 
 ## Crafting
 
@@ -95,7 +103,7 @@ Press **K** (or use in-game server commands) to customize everything anytime:
 
 ## Official Addon
 
-*   **[God Wand: Touhou Little Maid Compat](https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat)** *(Forge 1.20.1 & NeoForge 1.21.1)* — Let your Touhou Little Maid wield a God Wand with Escalate, Chaos, and Follow wand modes, chat bubbles, optional PvP retaliation, and terrain damage off by default.
+*   **[God Wand: Touhou Little Maid Compat](https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat)** _(Forge 1.20.1 & NeoForge 1.21.1)_ — Let your Touhou Little Maid wield a God Wand with Escalate, Chaos, and Follow wand modes, chat bubbles, optional PvP retaliation, and terrain damage off by default.
 
 ## Supported Versions
 
@@ -103,9 +111,16 @@ Press **K** (or use in-game server commands) to customize everything anytime:
 *   Fabric requires **Fabric API** (`1.21.11`, `26.1.2`, and `26.3` work with **Fabric Loader 0.19.3+**). Install on both client and server.
 *   Works with Iris, Oculus, and OptiFine shaders (switch **VFX Quality** to **Lite** in **K** for higher FPS) and animation mods (Emotecraft, Better Combat, Not Enough Animations, Yes Steve Model).
 
+## Music (OpenTracks)
+
+*   [“Do not go against me”](https://opentracks.com/en/bgm/detail/4435) by yourai
+*   [“The maze of aqua”](https://opentracks.com/en/bgm/detail/23061) by 蒲鉾さちこ
+
+Please follow the bundled music terms. You must not extract the music from God Wand, reuse it outside the mod, or redistribute it separately. For other projects, get the tracks directly from OpenTracks and follow the [site license](https://opentracks.com/en/help/articles/license/) and each composer's terms.
+
 ## Contributors & Community Thanks
 
-*   [KingIronMan2011](https://github.com/KingIronMan2011) — 26.1.2 port, shader fixes, mod icon & build improvements.
-*   **Dao Dan Retzbach (Wendigo)**, **phoenixminecraft908**, and everyone across Discord, CurseForge, GitHub, and TikTok!
+*   [KingIronMan2011](https://github.com/KingIronMan2011) — 26.1.2 port, shader fixes, mod icon & build improvements, Wiki and Discord Server Helper!
+*   **Entity_972**, **phoenixminecraft908**, and everyone across Discord, CurseForge, GitHub, and TikTok!
 
 Created and maintained by **hyisnoob**. Join our [Discord](https://discord.gg/YdGpmXz7zu) or share ideas at [hyisnoob.featurebase.app](https://hyisnoob.featurebase.app/). **Modpacks are welcome.**

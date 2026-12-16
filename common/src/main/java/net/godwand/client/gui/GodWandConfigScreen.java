@@ -354,6 +354,13 @@ public class GodWandConfigScreen extends Screen {
         }, canEditServer());
     }
 
+    private void addCutDamage(int x,int w,String key,float current,float min,float max,float step,
+            String suffix,java.util.function.Consumer<Float> setter){
+        // Allocate most of the slider to the low end so sub-hit values stay usable.
+        double norm=Math.cbrt(Math.max(0,Math.min(1,current/max)));
+        addSlider(x,w,buildY,norm,n->valueLabel(key,formatOneDecimal(quantizeFloat(n*n*n,min,max,step))+suffix),
+            n->{setter.accept(quantizeFloat(n*n*n,min,max,step));serverDirty=true;},canEditServer());
+    }
     private void addFloatSlider(int x, int w, String key, float current, float min, float max, float step,
                                 String suffix, Consumer<Float> setter) {
         double norm = (Mth.clamp(current, min, max) - min) / Math.max(0.001f, max - min);
@@ -446,7 +453,11 @@ public class GodWandConfigScreen extends Screen {
         addSlider(colLeft, colWidth, buildY, GodWandConfig.CLIENT.soundVolume,
                 n -> Component.translatable("gui.godwand.config.sound_volume", (int) Math.round(n * 100)),
                 n -> { GodWandConfig.CLIENT.soundVolume = (float) n; clientDirty = true; }, true);
-        addClientToggle(colRight, colWidth, "gui.godwand.config.bare_hand",
+        addSlider(colRight, colWidth, buildY, GodWandConfig.CLIENT.domainBgmVolume,
+                n -> Component.translatable("gui.godwand.config.domain_bgm", (int) Math.round(n * 100)),
+                n -> { GodWandConfig.CLIENT.domainBgmVolume = (float) n; clientDirty = true; }, true);
+        addRowGap();
+        addClientToggle(colLeft, colWidth, "gui.godwand.config.bare_hand",
                 () -> GodWandConfig.CLIENT.bareHand, v -> GodWandConfig.CLIENT.bareHand = v);
         addRowGap();
 
@@ -479,6 +490,14 @@ public class GodWandConfigScreen extends Screen {
                 () -> GodWandConfig.CLIENT.redRecoil, v -> GodWandConfig.CLIENT.redRecoil = v);
         addClientToggle(colRight, colWidth, "gui.godwand.config.ice_move_cameras",
                 () -> GodWandConfig.CLIENT.iceMoveCameras, v -> GodWandConfig.CLIENT.iceMoveCameras = v);
+        addRowGap();
+        addClientToggle(colLeft, colWidth, "gui.godwand.config.crimson_opening",
+                () -> GodWandConfig.CLIENT.crimsonCutscene, v -> GodWandConfig.CLIENT.crimsonCutscene = v);
+        addClientToggle(colRight, colWidth, "gui.godwand.config.crimson_shoulder",
+                () -> GodWandConfig.CLIENT.crimsonShoulder, v -> GodWandConfig.CLIENT.crimsonShoulder = v);
+        addRowGap();
+        addClientToggle(colLeft, colWidth, "gui.godwand.config.cleave_shoulder",
+                () -> GodWandConfig.CLIENT.cleaveShoulder, v -> GodWandConfig.CLIENT.cleaveShoulder = v);
         addRowGap();
     }
 
@@ -554,42 +573,55 @@ public class GodWandConfigScreen extends Screen {
                 }, editable);
         addRowGap();
 
-        addServerToggle(colLeft, colWidth, "gui.godwand.config.small_purple",
-                () -> serverDraft.smallPurple, v -> serverDraft.smallPurple = v);
-        addServerToggle(colRight, colWidth, "gui.godwand.config.purple_full_red",
-                () -> serverDraft.purpleNeedsFullRed, v -> serverDraft.purpleNeedsFullRed = v);
-        addRowGap();
-
         addFloatSlider(colLeft, colWidth, "gui.godwand.config.supernova_kill_hp",
                 serverDraft.supernovaInstantKillHealthThreshold, 0.0f, 200.0f, 5.0f, "", v -> serverDraft.supernovaInstantKillHealthThreshold = v);
         addIntSlider(colRight, colWidth, "gui.godwand.config.supernova_max_displays",
                 serverDraft.supernovaMaxDisplays, 0, 1800, 100, v -> serverDraft.supernovaMaxDisplays = v);
         addRowGap();
 
-        addFloatSlider(colLeft, colWidth, "gui.godwand.config.supernova_damage_mult",
-                serverDraft.supernovaDamageMultiplier, 0.0f, 10.0f, 0.5f, "x", v -> serverDraft.supernovaDamageMultiplier = v);
+
+        addSection("gui.godwand.config.section.single");
+        addFloatSlider(colLeft, colWidth, "gui.godwand.config.peak", serverDraft.supernovaDamageMultiplier * 460f, 0, 4600, 10, "", v -> serverDraft.supernovaDamageMultiplier = v / 460f);
         addFloatSlider(colRight, colWidth, "gui.godwand.config.atomic_damage",
                 serverDraft.atomicDamage, 0.0f, 10000.0f, 100.0f, "", v -> serverDraft.atomicDamage = v);
         addRowGap();
-
         addFloatSlider(colLeft, colWidth, "gui.godwand.config.fuga_damage",
                 serverDraft.fugaDamage, 0.0f, 10000.0f, 100.0f, "", v -> serverDraft.fugaDamage = v);
-        addFloatSlider(colRight, colWidth, "gui.godwand.config.purple_damage",
-                serverDraft.purpleDamage, 0.0f, 10000.0f, 100.0f, "", v -> serverDraft.purpleDamage = v);
-        addRowGap();
-
-        addFloatSlider(colLeft, colWidth, "gui.godwand.config.gate_beam_damage",
+        addFloatSlider(colRight, colWidth, "gui.godwand.config.gate_beam_damage",
                 serverDraft.gateBeamDamage, 0.0f, 500.0f, 10.0f, "", v -> serverDraft.gateBeamDamage = v);
-        addFloatSlider(colRight, colWidth, "gui.godwand.config.sword_damage",
+        addRowGap();
+        addFloatSlider(colLeft, colWidth, "gui.godwand.config.sword_damage",
                 serverDraft.swordDamage, 0.0f, 500.0f, 10.0f, "", v -> serverDraft.swordDamage = v);
         addRowGap();
-
+        addSection("gui.godwand.config.section.purpleKit");
+        addServerToggle(colLeft, colWidth, "gui.godwand.config.small_purple",
+                () -> serverDraft.smallPurple, v -> serverDraft.smallPurple = v);
+        addServerToggle(colRight, colWidth, "gui.godwand.config.purple_full_red",
+                () -> serverDraft.purpleNeedsFullRed, v -> serverDraft.purpleNeedsFullRed = v);
+        addRowGap();
         addFloatSlider(colLeft, colWidth, "gui.godwand.config.blue_damage",
                 serverDraft.blueReadyDamage, 1.0f, 500.0f, 5.0f, "", v -> serverDraft.blueReadyDamage = v);
         addFloatSlider(colRight, colWidth, "gui.godwand.config.red_damage",
                 serverDraft.redDamage, 0.0f, 2000.0f, 25.0f, "", v -> serverDraft.redDamage = v);
         addRowGap();
-
+        addFloatSlider(colLeft, colWidth, "gui.godwand.config.purple_damage",
+                serverDraft.purpleDamage, 0.0f, 10000.0f, 100.0f, "", v -> serverDraft.purpleDamage = v);
+        addCutDamage(colRight, colWidth, "gui.godwand.config.horizonDamage", serverDraft.horizonDamage, 0, 5000, .1f, "", v -> serverDraft.horizonDamage = v);
+        addRowGap();
+        addSection("gui.godwand.config.section.crimsonKit");
+        addCutDamage(colLeft, colWidth, "gui.godwand.config.rendDamage", serverDraft.rendDamage, 0, 5000, .1f, "", v -> serverDraft.rendDamage = v);
+        addCutDamage(colRight, colWidth, "gui.godwand.config.rendFinalDamage", serverDraft.rendFinalDamage, 0, 5000, .1f, "", v -> serverDraft.rendFinalDamage = v);
+        addRowGap();
+        addCutDamage(colLeft, colWidth, "gui.godwand.config.rendDomainDamage", serverDraft.rendDomainDamage, 0, 5000, .1f, "", v -> serverDraft.rendDomainDamage = v);
+        addCutDamage(colRight, colWidth, "gui.godwand.config.shrineDamage", serverDraft.shrineDamage, 0, 5000, .1f, "", v -> serverDraft.shrineDamage = v);
+        addRowGap();
+        addCutDamage(colLeft, colWidth, "gui.godwand.config.cleaveDamage", serverDraft.cleaveDamage, 0, 5000, .1f, "", v -> serverDraft.cleaveDamage = v);
+        addCutDamage(colRight, colWidth, "gui.godwand.config.pursuitDamage", serverDraft.pursuitDamage, 0, 5000, .1f, "", v -> serverDraft.pursuitDamage = v);
+        addRowGap();
+        addCutDamage(colLeft, colWidth, "gui.godwand.config.chainDamage", serverDraft.chainDamage, 0, 5000, .1f, "", v -> serverDraft.chainDamage = v);
+        addCutDamage(colRight, colWidth, "gui.godwand.config.worldSlashDamage", serverDraft.worldSlashDamage, 0, 50000, .1f, "", v -> serverDraft.worldSlashDamage = v);
+        addRowGap();
+        addSection("gui.godwand.config.section.iceKit");
         addServerToggle(colLeft, colWidth, "gui.godwand.config.ice_moves_without_domain",
                 () -> serverDraft.iceMovesWithoutDomain, v -> serverDraft.iceMovesWithoutDomain = v);
         addFloatSlider(colRight, colWidth, "gui.godwand.config.ice_dive_damage",
@@ -614,6 +646,12 @@ public class GodWandConfigScreen extends Screen {
         addRowGap();
 
         addSection("gui.godwand.config.section.terrain_skills");
+        addServerToggle(colLeft, colWidth, "gui.godwand.config.rendTerrain", () -> serverDraft.rendTerrain, v -> serverDraft.rendTerrain = v);
+        addServerToggle(colRight, colWidth, "gui.godwand.config.cleaveTerrain", () -> serverDraft.cleaveTerrain, v -> serverDraft.cleaveTerrain = v);
+        addRowGap();
+        addServerToggle(colLeft, colWidth, "gui.godwand.config.worldSlashTerrain", () -> serverDraft.worldSlashTerrain, v -> serverDraft.worldSlashTerrain = v);
+        addServerToggle(colRight, colWidth, "gui.godwand.config.shrineTerrain", () -> serverDraft.shrineTerrain, v -> serverDraft.shrineTerrain = v);
+        addRowGap();
         addServerToggle(colLeft, colWidth, "gui.godwand.config.terrain.earth_drill",
                 () -> serverDraft.earthDrillTerrainDamage, v -> serverDraft.earthDrillTerrainDamage = v);
         addServerToggle(colRight, colWidth, "gui.godwand.config.terrain.earth_drill_lift",
@@ -689,14 +727,14 @@ public class GodWandConfigScreen extends Screen {
 
         addSection("gui.godwand.config.section.enabled_skills");
         for (int i = 0; i < GodWandConfig.SKILL_IDS.length; i += 2) {
-            final int modeLeft = i;
+            final int modeLeft = net.godwand.client.SkillWheelSelection.idAt(i, GodWandConfig.SKILL_IDS.length);
             boolean leftEditable = editable && (enabledCount > 1 || serverDraft.skillDisabled(modeLeft));
             addToggle(colLeft, i + 1 < GodWandConfig.SKILL_IDS.length ? colWidth : fullWidth, buildY,
                     "skill.godwand." + modeLeft,
                     () -> !serverDraft.skillDisabled(modeLeft),
                     v -> toggleSkillEnabled(modeLeft, v), leftEditable);
             if (i + 1 < GodWandConfig.SKILL_IDS.length) {
-                final int modeRight = i + 1;
+                final int modeRight = net.godwand.client.SkillWheelSelection.idAt(i+1, GodWandConfig.SKILL_IDS.length);
                 boolean rightEditable = editable && (enabledCount > 1 || serverDraft.skillDisabled(modeRight));
                 addToggle(colRight, colWidth, buildY,
                         "skill.godwand." + modeRight,
@@ -706,37 +744,50 @@ public class GodWandConfigScreen extends Screen {
             addRowGap();
         }
 
-        addSection("gui.godwand.config.section.cooldowns");
+
+        addSection("gui.godwand.config.section.duration");
+        addIntSlider(colLeft, colWidth, "gui.godwand.config.time.ice", serverDraft.iceDomainTicks/20, 5, 360, 1, v -> serverDraft.iceDomainTicks = v*20);
+        addIntSlider(colRight, colWidth, "gui.godwand.config.time.horizon", serverDraft.horizonDomainTicks/20, 5, 360, 1, v -> serverDraft.horizonDomainTicks = v*20);
+        addRowGap();
+        addIntSlider(colLeft, colWidth, "gui.godwand.config.time.shrine", serverDraft.shrineDomainTicks/20, 5, 360, 1, v -> serverDraft.shrineDomainTicks = v*20);
+        addRowGap();
+        addSection("gui.godwand.config.section.single");
         addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.spatial_path",
                 serverDraft.spatialPathCooldownTicks, 30, v -> serverDraft.spatialPathCooldownTicks = v);
         addSecondsSlider(colRight, colWidth, "gui.godwand.config.cd.block_dominion",
                 serverDraft.blockDominionCooldownTicks, 60, v -> serverDraft.blockDominionCooldownTicks = v);
         addRowGap();
-
-        addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.blue",
-                serverDraft.blueCooldownTicks, 60, v -> serverDraft.blueCooldownTicks = v);
-        addSecondsSlider(colRight, colWidth, "gui.godwand.config.cd.red",
-                serverDraft.redCooldownTicks, 60, v -> serverDraft.redCooldownTicks = v);
-        addRowGap();
-
         addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.supernova",
                 serverDraft.supernovaCooldownTicks, 180, v -> serverDraft.supernovaCooldownTicks = v);
         addSecondsSlider(colRight, colWidth, "gui.godwand.config.cd.atomic",
                 serverDraft.atomicCooldownTicks, 180, v -> serverDraft.atomicCooldownTicks = v);
         addRowGap();
-
         addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.fuga",
                 serverDraft.fugaCooldownTicks, 180, v -> serverDraft.fugaCooldownTicks = v);
         addSecondsSlider(colRight, colWidth, "gui.godwand.config.cd.gate",
                 serverDraft.gateCooldownTicks, 180, v -> serverDraft.gateCooldownTicks = v);
         addRowGap();
-
-        addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.purple",
-                serverDraft.purpleCooldownTicks, 180, v -> serverDraft.purpleCooldownTicks = v);
-        addSecondsSlider(colRight, colWidth, "gui.godwand.config.cd.sword",
+        addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.sword",
                 serverDraft.swordCooldownTicks, 180, v -> serverDraft.swordCooldownTicks = v);
         addRowGap();
-
+        addSection("gui.godwand.config.section.purpleKit");
+        addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.blue",
+                serverDraft.blueCooldownTicks, 60, v -> serverDraft.blueCooldownTicks = v);
+        addSecondsSlider(colRight, colWidth, "gui.godwand.config.cd.red",
+                serverDraft.redCooldownTicks, 60, v -> serverDraft.redCooldownTicks = v);
+        addRowGap();
+        addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.purple",
+                serverDraft.purpleCooldownTicks, 180, v -> serverDraft.purpleCooldownTicks = v);
+        addSecondsSlider(colRight, colWidth, "gui.godwand.config.horizonCooldownTicks", serverDraft.horizonCooldownTicks, 300, v -> serverDraft.horizonCooldownTicks = v);
+        addRowGap();
+        addSection("gui.godwand.config.section.crimsonKit");
+        addSecondsSlider(colLeft, colWidth, "gui.godwand.config.rendCooldownTicks", serverDraft.rendCooldownTicks, 60, v -> serverDraft.rendCooldownTicks = v);
+        addSecondsSlider(colRight, colWidth, "gui.godwand.config.cleaveCooldownTicks", serverDraft.cleaveCooldownTicks, 60, v -> serverDraft.cleaveCooldownTicks = v);
+        addRowGap();
+        addSecondsSlider(colLeft, colWidth, "gui.godwand.config.worldCooldownTicks", serverDraft.worldCooldownTicks < 0 ? net.godwand.neoforge.crimson.CrimsonRules.WORLD_CD.get() : serverDraft.worldCooldownTicks, 300, v -> serverDraft.worldCooldownTicks = v);
+        addSecondsSlider(colRight, colWidth, "gui.godwand.config.shrineCooldownTicks", serverDraft.shrineCooldownTicks < 0 ? net.godwand.neoforge.crimson.CrimsonRules.DOMAIN_CD.get() : serverDraft.shrineCooldownTicks, 300, v -> serverDraft.shrineCooldownTicks = v);
+        addRowGap();
+        addSection("gui.godwand.config.section.iceKit");
         addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.ice",
                 serverDraft.iceCooldownTicks, 300, v -> serverDraft.iceCooldownTicks = v);
         addSecondsSlider(colRight, colWidth, "gui.godwand.config.cd.ice_slash",
@@ -959,7 +1010,7 @@ public class GodWandConfigScreen extends Screen {
             GodWandConfig.CLIENT.targetMarker = def.targetMarker;
             GodWandConfig.CLIENT.cutscenes(true);
             GodWandConfig.CLIENT.blueRedThirdPerson = def.blueRedThirdPerson;
-            GodWandConfig.CLIENT.soundVolume = def.soundVolume;
+            GodWandConfig.CLIENT.soundVolume = def.soundVolume; GodWandConfig.CLIENT.domainBgmVolume = def.domainBgmVolume;
             GodWandConfig.CLIENT.skillHud = def.skillHud;
             GodWandConfig.CLIENT.dominionGuide = def.dominionGuide;
             GodWandConfig.CLIENT.dominionWingPerch = def.dominionWingPerch;
@@ -968,6 +1019,9 @@ public class GodWandConfigScreen extends Screen {
             GodWandConfig.CLIENT.bareHand = def.bareHand;
             GodWandConfig.CLIENT.redRecoil = def.redRecoil;
             GodWandConfig.CLIENT.iceMoveCameras = def.iceMoveCameras;
+            GodWandConfig.CLIENT.crimsonCutscene = def.crimsonCutscene;
+            GodWandConfig.CLIENT.crimsonShoulder = def.crimsonShoulder;
+            GodWandConfig.CLIENT.cleaveShoulder = def.cleaveShoulder;
             GodWandConfig.CLIENT.cameraShake = def.cameraShake;
             GodWandConfig.CLIENT.bloomStrength = def.bloomStrength;
             clientDirty = true;
@@ -1003,6 +1057,15 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.supernovaMaxDisplays = def.supernovaMaxDisplays;
                     serverDraft.supernovaDamageMultiplier = def.supernovaDamageMultiplier;
                     serverDraft.atomicDamage = def.atomicDamage;
+                    serverDraft.rendDamage = def.rendDamage;
+                    serverDraft.rendFinalDamage = def.rendFinalDamage;
+                    serverDraft.rendDomainDamage = def.rendDomainDamage;
+                    serverDraft.cleaveDamage = def.cleaveDamage;
+                    serverDraft.pursuitDamage = def.pursuitDamage;
+                    serverDraft.chainDamage = def.chainDamage;
+                    serverDraft.worldSlashDamage = def.worldSlashDamage;
+                    serverDraft.shrineDamage = def.shrineDamage;
+                    serverDraft.horizonDamage = def.horizonDamage;
                     serverDraft.fugaDamage = def.fugaDamage;
                     serverDraft.gateBeamDamage = def.gateBeamDamage;
                     serverDraft.swordDamage = def.swordDamage;
@@ -1024,6 +1087,10 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.supernovaTerrainDamage = def.supernovaTerrainDamage;
                     serverDraft.supernovaBlockLift = def.supernovaBlockLift;
                     serverDraft.atomicTerrainDamage = def.atomicTerrainDamage;
+                    serverDraft.rendTerrain = def.rendTerrain;
+                    serverDraft.cleaveTerrain = def.cleaveTerrain;
+                    serverDraft.worldSlashTerrain = def.worldSlashTerrain;
+                    serverDraft.shrineTerrain = def.shrineTerrain;
                     serverDraft.fugaTerrainDamage = def.fugaTerrainDamage;
                     serverDraft.gateTerrainDamage = def.gateTerrainDamage;
                     serverDraft.swordTerrainDamage = def.swordTerrainDamage;
@@ -1047,6 +1114,14 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.redCooldownTicks = def.redCooldownTicks;
                     serverDraft.supernovaCooldownTicks = def.supernovaCooldownTicks;
                     serverDraft.atomicCooldownTicks = def.atomicCooldownTicks;
+                    serverDraft.shrineCooldownTicks = def.shrineCooldownTicks;
+                    serverDraft.horizonCooldownTicks = def.horizonCooldownTicks;
+                    serverDraft.iceDomainTicks = def.iceDomainTicks;
+                    serverDraft.horizonDomainTicks = def.horizonDomainTicks;
+                    serverDraft.shrineDomainTicks = def.shrineDomainTicks;
+                    serverDraft.worldCooldownTicks = def.worldCooldownTicks;
+                    serverDraft.rendCooldownTicks = def.rendCooldownTicks;
+                    serverDraft.cleaveCooldownTicks = def.cleaveCooldownTicks;
                     serverDraft.fugaCooldownTicks = def.fugaCooldownTicks;
                     serverDraft.gateCooldownTicks = def.gateCooldownTicks;
                     serverDraft.purpleCooldownTicks = def.purpleCooldownTicks;

@@ -55,6 +55,12 @@ import net.minecraft.world.phys.Vec3;
 public class GodWandFabricClientMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        ClientPlayNetworking.registerGlobalReceiver(net.godwand.neoforge.crimson.CrimsonNet.Fx.ID, (x,c) ->
+                c.client().execute(() -> net.godwand.neoforge.client.crimson.CrimsonClient.receive(x)));
+        ClientPlayNetworking.registerGlobalReceiver(net.godwand.neoforge.voidsky.VoidDomain.Sky.ID, (x,c) ->
+                c.client().execute(() -> net.godwand.neoforge.client.voidsky.VoidClient.receive(x)));
+        ClientPlayNetworking.registerGlobalReceiver(net.godwand.neoforge.voidsky.VoidDomain.Stasis.ID, (x,c) ->
+                c.client().execute(() -> net.godwand.neoforge.client.voidsky.VoidClient.stasis(x.active())));
         GodWandConfig.loadClient(FabricLoader.getInstance().getConfigDir());
         net.godwand.client.compat.GodWandGeometry.initialize();
         net.minecraft.client.renderer.item.ItemModels.ID_MAPPER.put(Identifier.fromNamespaceAndPath("godwand","wand"),net.godwand.client.render.GodWandItemModel.Unbaked.CODEC);
@@ -70,6 +76,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
                     public void onResourceManagerReload(ResourceManager resourceManager) {
                         GodWandPostFxManager.reloadShaders();
                         AtomicPostFx.reload();
+                        net.godwand.client.DomainEvents.reload();
                     }
                 });
 
@@ -83,6 +90,8 @@ public class GodWandFabricClientMod implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(DrillWindPayload.ID, (payload, context) ->
                 context.client().execute(() -> DrillWindRenderer.receive(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.SkillAccessPayload.ID, (payload, context) ->
+                context.client().execute(() -> net.godwand.skill.SkillAccess.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.SkillCooldownPayload.ID, (payload, context) ->
                 context.client().execute(() -> net.godwand.client.SkillCooldownClient.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(AtomicFxPayload.ID, (payload, context) ->
@@ -158,6 +167,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.BlockDominionRenderer.renderBlocks(matrices, camera, domBuf, tickDelta);
             domBuf.endBatch();
             net.godwand.client.BlockDominionRenderer.renderVolumetric(matrices, camera, tickDelta);
+            net.godwand.client.DomainEvents.world(camera, tickDelta, com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix());
             net.godwand.client.compat.GodWandGeometry.deferFlush();
         });
 
@@ -174,6 +184,9 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             return true;
         });
 
+        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, flag, lines) ->
+                net.godwand.neoforge.client.voidsky.VoidClient.hint(new net.godwand.client.DomainEvents.ItemTooltipEvent(stack,lines)));
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("godwand","domains"),(graphics,timer) -> net.godwand.client.DomainEvents.hud(graphics));
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("godwand","impact"),CustomImpactFrameOverlay::render);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("godwand","atomic"),AtomicCinematic::render);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("godwand","fuga"),net.godwand.client.FugaCinematic::render);
@@ -185,6 +198,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("godwand","block_dominion"),(graphics,timer) -> net.godwand.client.BlockDominionRenderer.renderHud(graphics));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            net.godwand.client.DomainEvents.tick();
             net.godwand.client.SkillCooldownClient.tick(client);
             SkillWheelScreen.handleKeyInput(client);
             AtomicRenderer.tick(client);
@@ -210,6 +224,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            net.godwand.client.DomainEvents.disconnect();
             net.godwand.client.compat.GodWandGeometry.reset();
             AtomicRenderer.reset();
             net.godwand.client.FugaRenderer.reset();

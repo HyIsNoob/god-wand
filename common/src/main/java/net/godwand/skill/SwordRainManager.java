@@ -120,6 +120,7 @@ public final class SwordRainManager {
     }
 
     public static boolean click(ServerPlayer player, InteractionHand hand) {
+        if (!SkillAccess.request(player, GodWandItem.MODE_SWORD_RAIN)) return false;
         Task task = TASKS.get(player.getUUID());
         if (task != null) {
             if (task.phase != Phase.WAIT || invalid(task)) return false;
@@ -150,6 +151,12 @@ public final class SwordRainManager {
     public static boolean invulnerable(ServerPlayer player) {
         Task task = TASKS.get(player.getUUID());
         return task != null && !invalid(task);
+    }
+
+    static void interrupt(ServerPlayer player) {
+        Task task = TASKS.get(player.getUUID());
+        if (task != null && (task.phase == Phase.BUILD || task.phase == Phase.WAIT))
+            cancelFromClient(player, task.started);
     }
 
     public static void cancelFromClient(ServerPlayer player, long startedAt) {
@@ -233,6 +240,7 @@ public final class SwordRainManager {
     private static void command(Task task) {
         task.commanded = true;
         task.commandedAt = task.world.getGameTime();
+        SkillAccess.cast(task.caster, GodWandItem.MODE_SWORD_RAIN);
         refreshCandidates(task);
         var cfg = GodWandConfig.SERVER;
         Vec3 eye = task.caster.getEyePosition(), end = eye.add(task.caster.getViewVector(1).scale(task.radius));

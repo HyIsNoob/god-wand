@@ -1,0 +1,13 @@
+{
+  "reason": "Minecraft 1.20.1 / Java 17 API adapter",
+  "changes": [
+    {
+      "before": "        BufferBuilder b=null;\n        for(var mob:level.getEntitiesOfClass(Mob.class,new AABB(center,center).inflate(32))){\n            if(!mob.isAlive()||mob.isInvisible())continue;\n            if(b==null)b=Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES,DefaultVertexFormat.POSITION_COLOR);\n            Vec3 pos=mob.getPosition(dt).subtract(camera);\n            double y=center.y-camera.y+.034,phase=t*.046+mob.getId()*2.4;\n            double radius=clamp(mob.getBbWidth()*.72,.45,2.3);\n            for(int side=0;side<2;side++){\n                double start=phase+PI*side;\n                for(int i=0;i<steps;i++){\n",
+      "after": "        BufferBuilder b=null;\n        for(var mob:level.getEntitiesOfClass(Mob.class,new AABB(center,center).inflate(32))){\n            if(!mob.isAlive()||mob.isInvisible())continue;\n            if(b==null)b=net.godwand.client.RenderHelper.begin(VertexFormat.Mode.TRIANGLES,DefaultVertexFormat.POSITION_COLOR);\n            Vec3 pos=mob.getPosition(dt).subtract(camera);\n            double y=center.y-camera.y+.034,phase=t*.046+mob.getId()*2.4;\n            double radius=net.minecraft.util.Mth.clamp(mob.getBbWidth()*.72,.45,2.3);\n            for(int side=0;side<2;side++){\n                double start=phase+PI*side;\n                for(int i=0;i<steps;i++){\n"
+    },
+    {
+      "before": "        if(b!=null)VoidGlass.submit(e,b,false);\n    }\n    private static void point(BufferBuilder b,Vec3 p,double y,double a,double r,int color){\n        b.addVertex((float)(p.x+cos(a)*r),(float)y,(float)(p.z+sin(a)*r)).setColor(color);\n    }\n}\n",
+      "after": "        if(b!=null)VoidGlass.submit(e,b,false);\n    }\n    private static void point(BufferBuilder b,Vec3 p,double y,double a,double r,int color){\n        b.vertex((float)(p.x+cos(a)*r),(float)y,(float)(p.z+sin(a)*r)).color(color).endVertex();\n    }\n}\n"
+    }
+  ]
+}

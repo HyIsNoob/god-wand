@@ -615,11 +615,16 @@ public final class BlueRedRenderer {
         double dt = Math.min(2, now - v.ownAt);
         if (dt <= 0) return;
         v.ownAt = now;
-        Vec3 target = me.getEyePosition(partial).add(me.getViewVector(partial).scale(BlueRedRules.BLUE_DISTANCE));
+        Vec3 target = net.godwand.neoforge.voidsky.HorizonBlue.aim(me.level(),
+                me.getEyePosition(partial).add(me.getViewVector(partial).scale(BlueRedRules.BLUE_DISTANCE)));
         for (double t = 0; t < dt; t += .25) {
             double h = Math.min(.25, dt - t);
             v.ownVel = v.ownVel.scale(Math.pow(BlueRedRules.BLUE_DAMP, h)).add(target.subtract(v.own).scale(BlueRedRules.BLUE_PULL * h));
             v.own = v.own.add(v.ownVel.scale(h));
+            if (me.level().dimension() == net.godwand.neoforge.voidsky.HorizonRoom.KEY) {
+                v.own = net.godwand.neoforge.voidsky.HorizonBlue.position(v.own);
+                v.ownVel = net.godwand.neoforge.voidsky.HorizonBlue.velocity(v.own, v.ownVel);
+            }
         }
         if (v.own.distanceTo(server) > 2.5) v.own = v.own.add(server.subtract(v.own).scale(.2));
     }

@@ -1,0 +1,13 @@
+{
+  "reason": "Modern client rendering and input API",
+  "changes": [
+    {
+      "before": "\nimport net.godwand.neoforge.client.crimson.CrimsonClient;\nimport net.minecraft.client.model.PlayerModel;\nimport net.minecraft.world.entity.LivingEntity;\nimport org.spongepowered.asm.mixin.Mixin;\n",
+      "after": "\nimport net.godwand.neoforge.client.crimson.CrimsonClient;\nimport net.minecraft.client.model.player.PlayerModel;\nimport net.minecraft.world.entity.LivingEntity;\nimport org.spongepowered.asm.mixin.Mixin;\n"
+    },
+    {
+      "before": "@Mixin(value=PlayerModel.class,priority=2100)\nabstract class CrimsonPoseMixin {\n    @Inject(method=\"setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V\",at=@At(\"TAIL\"))\n    private void crimson$arms(LivingEntity entity,float walk,float stride,float time,float yaw,float pitch,CallbackInfo ci){\n        CrimsonClient.pose((PlayerModel<?>)(Object)this,entity,time-entity.tickCount);\n    }\n}\n",
+      "after": "@Mixin(value=PlayerModel.class,priority=2100)\nabstract class CrimsonPoseMixin {\n    @Inject(method=\"setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V\",at=@At(\"TAIL\"))\n    private void crimson$arms(net.minecraft.client.renderer.entity.state.AvatarRenderState state,CallbackInfo ci){\n        var mc=net.minecraft.client.Minecraft.getInstance();\n        if(mc.level==null||!(mc.level.getEntity(state.id) instanceof LivingEntity entity))return;\n        CrimsonClient.pose((PlayerModel)(Object)this,entity,mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));\n    }\n}\n"
+    }
+  ]
+}

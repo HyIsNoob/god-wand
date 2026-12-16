@@ -30,7 +30,7 @@ public final class GodWandConfig {
         public boolean fugaCutscene = true;
         public boolean gateCutscene = true;
         public boolean swordCutscene = true;
-        public boolean iceCutscene = true;
+        public boolean crimsonCutscene = true, crimsonShoulder = true, cleaveShoulder = true; public boolean iceCutscene = true;
         /** Ice Domain's moves get short camera shots (the frost aura framed from outside when its hold starts standing still). */
         public boolean iceMoveCameras = true;
         /** Switch to third person while casting Blue/Red, and back after (owner, 2026-11-20). */
@@ -38,7 +38,7 @@ public final class GodWandConfig {
         /** Purple's own cutscene switch (the screen's Cutscenes switch sets this and the others). */
         public boolean purpleCutscene = true;
         /** The mod's own sounds (godwand:*), 0..1, on top of the game's own volume sliders. */
-        public float soundVolume = 1;
+        public float soundVolume = 1; public float domainBgmVolume = 1;
         /** The Blue/Red rings round the crosshair and Block Dominion reserve gauge. */
         public boolean skillHud = true;
         /** Compact Block Dominion controls cheat-sheet in the corner (independent from skillHud). */
@@ -53,8 +53,8 @@ public final class GodWandConfig {
         public boolean bareHand = true;
         /** A fully charged Red throws its shooter back. */
         public boolean redRecoil = true;
-        public boolean cutscenes() { return atomicCutscene && fugaCutscene && gateCutscene && purpleCutscene && swordCutscene && iceCutscene; }
-        public void cutscenes(boolean on) { atomicCutscene = fugaCutscene = gateCutscene = purpleCutscene = swordCutscene = iceCutscene = on; }
+        public boolean cutscenes() { return atomicCutscene && fugaCutscene && gateCutscene && purpleCutscene && swordCutscene && iceCutscene && crimsonCutscene && crimsonShoulder && cleaveShoulder; }
+        public void cutscenes(boolean on) { atomicCutscene = fugaCutscene = gateCutscene = purpleCutscene = swordCutscene = iceCutscene = crimsonShoulder = cleaveShoulder = crimsonCutscene = on; }
         public float cameraShake = 1;
         public float bloomStrength = .85f;
         public int bloomDownsample = 4;
@@ -75,12 +75,12 @@ public final class GodWandConfig {
             cameraShake = finiteClamp(cameraShake, 0, 1, 1);
             bloomStrength = finiteClamp(bloomStrength, 0, 1.5f, .85f);
             bloomDownsample = Mth.clamp(bloomDownsample, 2, 8);
-            soundVolume = finiteClamp(soundVolume, 0, 1, 1);
+            soundVolume = finiteClamp(soundVolume, 0, 1, 1); domainBgmVolume = finiteClamp(domainBgmVolume, 0, 1, 1);
         }
     }
 
     /** Each skill's name in commands and settings, by its mode number. */
-    public static final String[] SKILL_IDS = {"spatial_path", "singularity", "earth_drill", "supernova", "stone_cannon", "atomic", "fuga", "silent_gate", "purple", "block_dominion", "sword_rain", "ice_domain"};
+    public static final String[] SKILL_IDS = {"spatial_path", "singularity", "earth_drill", "supernova", "stone_cannon", "atomic", "fuga", "silent_gate", "purple", "block_dominion", "sword_rain", "ice_domain", "crimson_shrine"};
 
     /** Resolves a skill name from config or commands (accepts canonical IDs, display names, spaces, hyphens, or godwand: prefix). */
     public static int resolveSkillMode(String raw) {
@@ -162,6 +162,20 @@ public final class GodWandConfig {
         public boolean atomicTerrainDamage = true;
         public int atomicTerrainRadius = 98;
 
+        public float rendDamage = 12, rendFinalDamage = 24, rendDomainDamage = 16;
+        public float cleaveDamage = 22, pursuitDamage = 7, chainDamage = 9;
+        public float worldSlashDamage = 1500, shrineDamage = 6;
+        public float horizonDamage = 0;
+        public int shrineCooldownTicks = -1;
+        public int horizonCooldownTicks = 1800;
+        public int horizonDomainTicks = 400;
+        public int shrineDomainTicks = 600;
+        public int worldCooldownTicks = -1;
+        public int rendCooldownTicks = 80, cleaveCooldownTicks = 120;
+        public boolean rendTerrain = true;
+        public boolean cleaveTerrain = true;
+        public boolean worldSlashTerrain = true;
+        public boolean shrineTerrain = true;
         public int fugaCooldownTicks = 1200;
         public float fugaDamage = 9999;
         public float fugaShockwaveDamageMultiplier = .08f;
@@ -268,7 +282,23 @@ public final class GodWandConfig {
             spatialPathCooldownTicks=Mth.clamp(spatialPathCooldownTicks,0,72000);
             supernovaCooldownTicks=Mth.clamp(supernovaCooldownTicks,0,72000);
             atomicCooldownTicks=Mth.clamp(atomicCooldownTicks,0,72000);
-            fugaCooldownTicks=Mth.clamp(fugaCooldownTicks,0,72000);
+            rendDamage=finiteClamp(rendDamage,0,5000,12);
+        rendFinalDamage=finiteClamp(rendFinalDamage,0,5000,24);
+        rendDomainDamage=finiteClamp(rendDomainDamage,0,5000,16);
+        cleaveDamage=finiteClamp(cleaveDamage,0,5000,22);
+        pursuitDamage=finiteClamp(pursuitDamage,0,5000,7);
+        chainDamage=finiteClamp(chainDamage,0,5000,9);
+        worldSlashDamage=finiteClamp(worldSlashDamage,0,50000,1500);
+        shrineDamage=finiteClamp(shrineDamage,0,5000,6);
+        horizonDamage=finiteClamp(horizonDamage,0,5000,0);
+        shrineCooldownTicks=Mth.clamp(shrineCooldownTicks,-1,72000);
+        horizonCooldownTicks=Mth.clamp(horizonCooldownTicks,0,72000);
+        horizonDomainTicks=Mth.clamp(horizonDomainTicks,100,7200);
+        shrineDomainTicks=Mth.clamp(shrineDomainTicks,100,7200);
+        worldCooldownTicks=Mth.clamp(worldCooldownTicks,-1,72000);
+        rendCooldownTicks=Mth.clamp(rendCooldownTicks,0,1200);
+        cleaveCooldownTicks=Mth.clamp(cleaveCooldownTicks,0,1200);
+        fugaCooldownTicks=Mth.clamp(fugaCooldownTicks,0,72000);
             fugaTerrainRadius=Mth.clamp(fugaTerrainRadius,0,64);
             fugaDamage=finiteClamp(fugaDamage,0,1_000_000,9999);
             gateCooldownTicks=Mth.clamp(gateCooldownTicks,0,72000);
@@ -414,7 +444,7 @@ public final class GodWandConfig {
         if (json == null || json.isBlank()) return null;
         try {
             var object = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
-            Server parsed = COMPACT_JSON.fromJson(object, Server.class);
+            migrateCrimson(object); Server parsed = COMPACT_JSON.fromJson(object, Server.class);
             if (parsed == null) return null;
             parsed.cooldownDefaultsVersion = 3;
             parsed.validate();
@@ -431,6 +461,31 @@ public final class GodWandConfig {
         return copy != null ? copy : new Server();
     }
 
+    private static boolean migrateCrimson(com.google.gson.JsonObject json) {
+        boolean changed=false;
+        for(String key:new String[]{"rendPower","cleavePower","worldPower","shrinePower"}){
+            var old=json.remove(key);
+            if(old==null)continue;
+            changed=true;
+            float scale=finiteClamp(old.getAsFloat(),0,10,1);
+            switch(key){
+                case "rendPower" -> {
+                    if(!json.has("rendDamage"))json.addProperty("rendDamage",12*scale);
+                    if(!json.has("rendFinalDamage"))json.addProperty("rendFinalDamage",24*scale);
+                    if(!json.has("rendDomainDamage"))json.addProperty("rendDomainDamage",16*scale);
+                }
+                case "cleavePower" -> {
+                    if(!json.has("cleaveDamage"))json.addProperty("cleaveDamage",22*scale);
+                    if(!json.has("pursuitDamage"))json.addProperty("pursuitDamage",7*scale);
+                    if(!json.has("chainDamage"))json.addProperty("chainDamage",9*scale);
+                }
+                case "worldPower" -> {if(!json.has("worldSlashDamage"))json.addProperty("worldSlashDamage",70*scale);}
+                case "shrinePower" -> {if(!json.has("shrineDamage"))json.addProperty("shrineDamage",6*scale);}
+            }
+        }
+        // Old delays were inter-hit cadence, not cooldowns.
+        return changed | (json.remove("rendDelayTicks")!=null) | (json.remove("cleaveDelayTicks")!=null);
+    }
     static boolean upgradeCooldownDefaults(com.google.gson.JsonObject object) {
         int version=object.has("cooldownDefaultsVersion")?object.get("cooldownDefaultsVersion").getAsInt():0;
         if(version>=4)return false;
@@ -454,7 +509,7 @@ public final class GodWandConfig {
         try {
             if (Files.exists(file)) {
                 var object = com.google.gson.JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-                boolean upgraded = type==Server.class && upgradeCooldownDefaults(object);
+                boolean upgraded = type==Server.class && (migrateCrimson(object) | upgradeCooldownDefaults(object));
                 T value = JSON.fromJson(object, type);
                 if (value == null) throw new IllegalArgumentException("Expected a JSON object");
                 // New options are added with their defaults and the file is laid out like a new one (grouped, short lists); every value the player

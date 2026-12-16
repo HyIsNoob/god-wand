@@ -3,6 +3,14 @@
   "package": "net.godwand.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "VoidBarrierMixin",
+    "VoidPacketMixin",
+    "VoidMobMixin",
+    "HorizonEntityMixin",
+    "HorizonLevelMixin",
+    "HorizonKnockbackMixin",
+    "HorizonPlayerMixin",
+    "HorizonBlockMixin",
     "EntityMixin",
     "LivingEntityMixin",
     "BlockDominionFlightExhaustionMixin",
@@ -19,6 +27,16 @@
     "IceTimeArrowMixin"
   ],
   "client": [
+    "DomainMusicMixin",
+    "VoidInputMixin",
+    "VoidMotionMixin",
+    "VoidGuideMixin",
+    "VoidCompositeMixin",
+    "VoidIrisMixin",
+    "VoidToastMixin",
+    "VoidHandMixin",
+    "CrimsonPoseMixin",
+    "CrimsonRollMixin",
     "AtomicCameraMixin",
     "AtomicPoseMixin",
     "BlockDominionFlightRenderMixin",
@@ -47,7 +65,16 @@
     "BlueRedHandMixin",
     "BlueRedPoseMixin",
     "PurpleSkipMixin",
-    "GodWandVolumeMixin"
+    "GodWandVolumeMixin",
+    "DomainCameraMixin",
+    "DomainFovMixin",
+    "DomainHandMixin",
+    "DomainGuiMixin",
+    "DomainModelMixin",
+    "DomainMouseMixin",
+    "DomainInputMixin",
+    "DomainKeysMixin",
+    "DomainTransitionMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -463,7 +463,7 @@ public final class IceDomainCinematic {
                 Vec3 from = f.length >= 3 ? new Vec3(f[0] + 0.5, f[1], f[2] + 0.5) : target.add(0, 60, 0);
                 DIVES.add(new Dive(p.casterId(), p.startedAt(), from, target));
                 IceAuraSounds.cast(client, "ice_spear", p.casterId(), p.startedAt(), from, 4f);
-                if (client.player != null && p.casterId() == client.player.getId() && f.length >= 4) diveReadyAt = now + f[3];
+                
                 while (DIVES.size() > 16) DIVES.remove(0);
                 if (client.player != null && p.casterId() == client.player.getId() && GodWandConfig.CLIENT.iceMoveCameras) {
                     diveMine = DIVES.get(DIVES.size() - 1);
@@ -478,7 +478,7 @@ public final class IceDomainCinematic {
                 Vec3 o = new Vec3(p.x(), p.y(), p.z());
                 SLASHES.add(new Slash(p.casterId(), p.startedAt(), o, fx, fz));
                 IceAuraSounds.cast(client, "ice_slash", p.casterId(), p.startedAt(), o, 4f);
-                if (client.player != null && p.casterId() == client.player.getId() && f.length >= 3) slashReadyAt = now + f[2];
+                
                 while (SLASHES.size() > 8) SLASHES.remove(0);
                 if (client.player != null && p.casterId() == client.player.getId()) {
                     slashMine = SLASHES.get(SLASHES.size() - 1);
@@ -503,7 +503,7 @@ public final class IceDomainCinematic {
                 }
                 else {
                     if (c.auraSince >= 0 && c.auraEnd < 0) c.auraEnd = now;
-                    if (client.player != null && p.casterId() == client.player.getId() && p.entityIds().length >= 2) auraReadyAt = now + p.entityIds()[1];
+                    
                 }
             }
             case IceDomainPayload.END, IceDomainPayload.CANCEL -> {
@@ -517,14 +517,16 @@ public final class IceDomainCinematic {
     }
 
     // ---- The domain's moves' cooldowns, for the HUD (owner, 2026-12-06: shown like Purple's); the server sends each with the move.
-    private static long diveReadyAt, slashReadyAt, auraReadyAt;
+    
 
     /** Ticks left on the local player's dragon dive, world slash and aura, or null when they have no domain up. */
     public static int[] moveCooldowns() {
         Cast c = localCastObj();
         if (world == null || (c == null || c.endedAt >= 0) && !GodWandConfig.SERVER.iceMovesWithoutDomain) return null;
         long now = world.getGameTime();
-        return new int[]{(int) Math.max(0, diveReadyAt - now), (int) Math.max(0, slashReadyAt - now), (int) Math.max(0, auraReadyAt - now)};
+        return new int[]{SkillCooldownClient.remaining(net.godwand.skill.SkillCooldownState.ICE_DIVE),
+            SkillCooldownClient.remaining(net.godwand.skill.SkillCooldownState.ICE_SLASH),
+            SkillCooldownClient.remaining(net.godwand.skill.SkillCooldownState.ICE_AURA)};
     }
 
     static List<CastState> casts() {
@@ -1485,7 +1487,7 @@ public final class IceDomainCinematic {
         SHATTERS.clear();
         world = null;
         // (owner, 2026-12-10: "đổi world thì nó ghi 2400s") the ready times are game times of the world left behind
-        diveReadyAt = slashReadyAt = auraReadyAt = 0L;
+        
         localCast = beatCast = Long.MIN_VALUE;
         skipped = false;
         lastAge = 0;

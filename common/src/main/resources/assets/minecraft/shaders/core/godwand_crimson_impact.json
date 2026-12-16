@@ -1,0 +1,56 @@
+{
+  "vertex": "godwand_crimson_scene",
+  "fragment": "godwand_crimson_impact",
+  "samplers": [
+    {
+      "name": "Scene"
+    },
+    {
+      "name": "NearLight"
+    },
+    {
+      "name": "FarLight"
+    }
+  ],
+  "uniforms": [
+    {"name":"Draw","type":"float","count":1,"values":[0]},
+    {
+      "name": "Hit",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Stroke",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Radiance",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0
+      ]
+    },
+    {
+      "name": "Silver",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "reason": "Modern client rendering and input API",
+  "changes": [
+    {
+      "before": "    @Shadow private boolean detached;\n    @Shadow protected abstract void setPosition(Vec3 p);\n    @Shadow protected abstract void setRotation(float yaw,float pitch,float roll);\n    @Inject(method=\"setup\",at=@At(\"TAIL\"))\n    private void godwand$portrait(BlockGetter w,Entity e,boolean third,boolean mirror,float delta,CallbackInfo ci){\n        var shot=VoidClient.portrait(e,delta);\n        if(shot==null)return;\n        detached=true;\n        setPosition(shot.pos());\n        setRotation(shot.yaw(),shot.pitch(),shot.roll());\n    }\n}\n",
+      "after": "    @Shadow private boolean detached;\n    @Shadow protected abstract void setPosition(Vec3 p);\n    @Shadow protected abstract void setRotation(float yaw,float pitch);\n    @Inject(method=\"update\",at=@At(value=\"INVOKE\",target=\"Lnet/minecraft/client/Camera;alignWithEntity(F)V\",shift=At.Shift.AFTER))\n    private void godwand$portrait(net.minecraft.client.DeltaTracker timer,CallbackInfo ci){\n        Entity e=((Camera)(Object)this).entity();\n        if(e==null)return;\n        float delta=timer.getGameTimeDeltaPartialTick(false);\n        var shot=VoidClient.portrait(e,delta);\n        if(shot==null)return;\n        detached=true;\n        setPosition(shot.pos());\n        setRotation(shot.yaw(),shot.pitch());\n        ((Camera)(Object)this).rotation().rotateZ((float)Math.toRadians(shot.roll()));\n    }\n}\n"
+    }
+  ]
+}

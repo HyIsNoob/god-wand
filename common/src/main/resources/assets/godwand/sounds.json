@@ -186,5 +186,121 @@
   },
   "dominion_step": {
     "sounds": [{"name":"godwand:dominion_step","stream":false}]
+  },
+  "crimson.rend": {
+    "sounds": [
+      "godwand:crimson/rend"
+    ]
+  },
+  "crimson.rend_b": {
+    "sounds": [
+      "godwand:crimson/rend_b"
+    ]
+  },
+  "crimson.rend_c": {
+    "sounds": [
+      "godwand:crimson/rend_c"
+    ]
+  },
+  "crimson.rend_d": {
+    "sounds": [
+      "godwand:crimson/rend_d"
+    ]
+  },
+  "crimson.rend_end": {
+    "sounds": [
+      "godwand:crimson/rend_end"
+    ]
+  },
+  "crimson.cleave": {
+    "sounds": [
+      "godwand:crimson/cleave"
+    ]
+  },
+  "crimson.draw": {
+    "sounds": [
+      "godwand:crimson/draw"
+    ]
+  },
+  "crimson.world": {
+    "sounds": [
+      "godwand:crimson/world"
+    ]
+  },
+  "crimson.world_charge": {
+    "sounds": [
+      "godwand:crimson/world_charge"
+    ]
+  },
+  "crimson.world_short": {
+    "sounds": [
+      "godwand:crimson/world_short"
+    ]
+  },
+  "crimson.wave": {
+    "sounds": [
+      "godwand:crimson/wave"
+    ]
+  },
+  "crimson.wave_b": {
+    "sounds": [
+      "godwand:crimson/wave_b"
+    ]
+  },
+  "crimson.wave_c": {
+    "sounds": [
+      "godwand:crimson/wave_c"
+    ]
+  },
+  "crimson.shrine_open": {
+    "sounds": [
+      "godwand:crimson/shrine_open"
+    ]
+  },
+  "crimson.shrine_loop": {
+    "sounds": [
+      "godwand:crimson/shrine_loop"
+    ]
+  },
+  "crimson.shrine_close": {
+    "sounds": [
+      "godwand:crimson/shrine_close"
+    ]
+  },
+  "bgm.gojo": {
+    "sounds": [
+      {
+        "name": "godwand:bgm/gojo",
+        "stream": true
+      }
+    ]
+  },
+  "bgm.sukuna": {
+    "sounds": [
+      {
+        "name": "godwand:bgm/sukuna",
+        "stream": true
+      }
+    ]
+  },
+  "horizon.open": {
+    "sounds": [
+      "godwand:horizon/open"
+    ]
+  },
+  "horizon.arrival": {
+    "sounds": [
+      "godwand:horizon/arrival"
+    ]
+  },
+  "horizon.loop": {
+    "sounds": [
+      "godwand:horizon/loop"
+    ]
+  },
+  "horizon.close": {
+    "sounds": [
+      "godwand:horizon/close"
+    ]
   }
 }

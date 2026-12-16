@@ -1,0 +1,17 @@
+{
+  "reason": "Minecraft 1.20.1 / Java 17 API adapter",
+  "changes": [
+    {
+      "before": "import net.minecraft.world.entity.*;\nimport net.minecraft.world.entity.item.ItemEntity;\nimport net.minecraft.world.level.Level;\nimport net.minecraft.world.level.portal.DimensionTransition;\nimport net.minecraft.world.phys.*;\n\npublic final class HorizonRoom {\n    public static final ResourceKey<Level> KEY=ResourceKey.create(Registries.DIMENSION,\n        ResourceLocation.fromNamespaceAndPath(\"godwand\",\"horizon\"));\n    private static final String RETURN=\"godwand_horizon_return\";\n    private static final Set<UUID> transit=new HashSet<>();\n    // Cycle a small pool of already generated cells. Never reuse a live cell.\n",
+      "after": "import net.minecraft.world.entity.*;\nimport net.minecraft.world.entity.item.ItemEntity;\nimport net.minecraft.world.level.Level;\nimport net.minecraft.world.phys.*;\n\npublic final class HorizonRoom {\n    public static final ResourceKey<Level> KEY=ResourceKey.create(Registries.DIMENSION,\n        new ResourceLocation(\"godwand\",\"horizon\"));\n    private static final String RETURN=\"godwand_horizon_return\";\n    private static final Set<UUID> transit=new HashSet<>();\n    // Cycle a small pool of already generated cells. Never reuse a live cell.\n"
+    },
+    {
+      "before": "        return true;\n    }\n    private boolean enter(LivingEntity e){\n        if(net.godwand.neoforge.DomainSkills.data.apply(e).contains(RETURN)||!e.canChangeDimensions(home,world))return false;\n        Vec3 pos=e.position();\n        var tag=new CompoundTag();\n        tag.putString(\"level\",home.dimension().location().toString());\n",
+      "after": "        return true;\n    }\n    private boolean enter(LivingEntity e){\n        if(net.godwand.neoforge.DomainSkills.data.apply(e).contains(RETURN)||!e.canChangeDimensions())return false;\n        Vec3 pos=e.position();\n        var tag=new CompoundTag();\n        tag.putString(\"level\",home.dimension().location().toString());\n"
+    },
+    {
+      "before": "                if(p.hasDisconnected())return null;\n                p.teleportTo(target,dest.x,dest.y,dest.z,p.getYRot(),p.getXRot());\n            }else{\n                e=e.changeDimension(new DimensionTransition(target,dest,Vec3.ZERO,e.getYRot(),e.getXRot(),\n                    DimensionTransition.DO_NOTHING));\n            }\n            if(e==null||e.level()!=target)return null;\n            e.setDeltaMovement(Vec3.ZERO);e.fallDistance=0;\n",
+      "after": "                if(p.hasDisconnected())return null;\n                p.teleportTo(target,dest.x,dest.y,dest.z,p.getYRot(),p.getXRot());\n            }else{\n                if(!e.teleportTo(target,dest.x,dest.y,dest.z,Set.of(),e.getYRot(),e.getXRot()))return null;\n                e=target.getEntity(id);\n            }\n            if(e==null||e.level()!=target)return null;\n            e.setDeltaMovement(Vec3.ZERO);e.fallDistance=0;\n"
+    }
+  ]
+}

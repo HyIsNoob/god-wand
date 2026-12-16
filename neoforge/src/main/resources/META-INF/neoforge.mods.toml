@@ -7,7 +7,13 @@ modId="godwand"
 version="${version}"
 displayName="God Wand"
 logoFile="assets/godwand/icon.png"
-description="Six spells in one wand. Shape terrain, control gravity and hold I am Atomic until you choose to release."
+description='''Shape terrain, control gravity and unleash powerful spells with God Wand.
+
+Music (OpenTracks)
+- "Do not go against me" by yourai
+- "The maze of aqua" by 蒲鉾さちこ
+
+Please follow the bundled LICENSE. You must not extract the music, use it outside this mod or redistribute it separately.'''
 
 [[dependencies.godwand]]
     modId="neoforge"

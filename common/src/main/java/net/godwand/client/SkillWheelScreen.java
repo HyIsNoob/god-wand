@@ -93,10 +93,13 @@ public final class SkillWheelScreen extends Screen {
                 && (hand == InteractionHand.OFF_HAND || minecraft.player.getInventory().selected == slot);
     }
 
-    private void updateSelection() {
+    private int choose(double x,double y,int page){
+            return net.godwand.skill.SkillAccess.clientDomain()==-1?SkillWheelSelection.modeAt(x,y,page):DomainWheel.at(wand,x,y);
+        }
+        private void updateSelection() {
         double x = minecraft.mouseHandler.xpos() * width / minecraft.getWindow().getScreenWidth();
         double y = minecraft.mouseHandler.ypos() * height / minecraft.getWindow().getScreenHeight();
-        hovered = SkillWheelSelection.modeAt((x - width / 2.0) / wheelScale(),
+        hovered = choose((x - width / 2.0) / wheelScale(),
                 (y - height / 2.0) / wheelScale(), page);
     }
 
@@ -131,7 +134,11 @@ public final class SkillWheelScreen extends Screen {
     private void confirm() {
         if (canSelect() && minecraft.isWindowActive()) {
             updateSelection();
-            if (hovered >= 0 && (net.godwand.item.WandSkillLock.disabledMask(wand) >> hovered & 1) != 0) hovered = -1;
+            if (hovered >= 0 && (net.godwand.item.WandSkillLock.disabledMask(wand) >> hovered & 1) != 0) {
+                if ((net.godwand.skill.SkillAccess.clientGated() & (1 << hovered)) != 0)
+                    GodWandItem.explainLock(minecraft.player, hovered, true);
+                hovered = -1;
+            }
             if (hovered >= 0 && hovered != GodWandItem.getSkillMode(wand)) {
                 Services.NETWORK.sendToServer(new SelectSkillPayload(hovered, slot));
             }
@@ -205,6 +212,11 @@ public final class SkillWheelScreen extends Screen {
         if (!canSelect()) return;
         double wheelX = (mouseX - width / 2.0) / wheelScale();
         double wheelY = (mouseY - height / 2.0) / wheelScale();
+        if(net.godwand.skill.SkillAccess.clientDomain()!=-1){
+            hovered=choose(wheelX,wheelY,page);
+            DomainWheel.draw(context,font,width,height,wheelScale(),wand,hovered,OPEN.getTranslatedKeyMessage());
+            return;
+        }
         hovered = SkillWheelSelection.modeAt(wheelX, wheelY, page);
         int disabled = net.godwand.item.WandSkillLock.disabledMask(wand);
         if (hovered >= 0 && (disabled >> hovered & 1) != 0) hovered = -1;
@@ -242,16 +254,24 @@ public final class SkillWheelScreen extends Screen {
         int start = Math.max(0, page) * slots;
         int end = Math.min(totalModes, start + slots);
         context.blit(SECTORS, -112, -112, slots * 224f, 0f, 224, 224, (slots + 1) * 224, 224);
-        if (hovered >= start && hovered < end)
-            context.blit(SECTORS, -112, -112, (hovered - start) * 224f, 0f, 224, 224, (slots + 1) * 224, 224);
-        for (int mode = start; mode < end; mode++) {
-            if ((disabled >> mode & 1) != 0) continue;
-            int slot = mode - start;
+        int pos=SkillWheelSelection.positionOf(hovered); if (pos >= start && pos < end)
+            context.blit(SECTORS, -112, -112, (pos - start) * 224f, 0f, 224, 224, (slots + 1) * 224, 224);
+        for (int index=start; index<end; index++) {
+            int mode=SkillWheelSelection.idAt(index,totalModes); boolean gated = (net.godwand.skill.SkillAccess.clientGated() & (1 << mode)) != 0;
+            // DomainWheel supplies the lock icon
+            int slot = index - start;
             double angle = -Math.PI / 2 + slot * SECTOR;
             int x = (int) Math.round(Math.cos(angle) * 82) - 20;
             int y = (int) Math.round(Math.sin(angle) * 82) - 20;
-            int row = mode == hovered ? 2 : mode == current ? 1 : 0;
-            context.blit(ART, x, y, mode * 40f, row * 40f, 40, 40, totalModes * 40, 120);
+            if (!gated && (disabled >> mode & 1) != 0) { DomainWheel.lock(context,x,y); continue; } int row = mode == hovered ? 2 : mode == current ? 1 : 0;
+            if (mode == GodWandItem.MODE_CRIMSON_SHRINE) net.godwand.neoforge.client.crimson.CrimsonIcon.draw(context,x,y,row); else context.blit(ART, x, y, mode * 40f, row * 40f, 40, 40, 480, 120);
+            if (gated) {
+                context.fill(x + 2, y + 2, x + 38, y + 38, 0xBB36383E);
+                context.fill(x + 15, y + 18, x + 25, y + 26, 0xFFE9EDF2);
+                context.fill(x + 17, y + 13, x + 23, y + 19, 0xFFE9EDF2);
+                context.fill(x + 18, y + 14, x + 22, y + 18, 0xFF36383E);
+                continue;
+            }
             float skillCooldown = cooldown[mode];
             if (skillCooldown > 0) {
                 context.fill(x + 6, y + 32, x + 34, y + 34, 0xFF17131C);
@@ -273,7 +293,7 @@ public final class SkillWheelScreen extends Screen {
             case 8 -> 0xFF5A8CFF;
             case 9 -> 0xFFEBC64E;
             case 10 -> 0xFFFFCF5A;
-            case 11 -> 0xFFB8F0FF;
+            case 11 -> 0xFFB8F0FF; case 12 -> 0xFFFF365B;
             default -> 0xFFC17AF2;
         };
     }

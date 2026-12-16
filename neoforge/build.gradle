@@ -22,6 +22,8 @@ dependencies {
     implementation project(':common')
 
     testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    // Use the same mapped Vec3 and JSON classes as the game for physics and asset tests.
+    testImplementation files(sourceSets.main.compileClasspath)
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
 

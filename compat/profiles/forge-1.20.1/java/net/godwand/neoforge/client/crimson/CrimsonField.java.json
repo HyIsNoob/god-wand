@@ -1,0 +1,17 @@
+{
+  "reason": "Minecraft 1.20.1 / Java 17 API adapter",
+  "changes": [
+    {
+      "before": "        Vec3 closest(Vec3 point){\n            Vec3 line=b.subtract(a);\n            double along=point.subtract(a).dot(line)/max(1.e-10,line.lengthSqr());\n            return a.add(line.scale(clamp(along,0.,1.)));\n        }\n        double age(double time){return (time-born)/ticks;}\n    }\n",
+      "after": "        Vec3 closest(Vec3 point){\n            Vec3 line=b.subtract(a);\n            double along=point.subtract(a).dot(line)/max(1.e-10,line.lengthSqr());\n            return a.add(line.scale(net.minecraft.util.Mth.clamp(along,0.,1.)));\n        }\n        double age(double time){return (time-born)/ticks;}\n    }\n"
+    },
+    {
+      "before": "    CrimsonField(int start){seed=start*137492051L;}\n    private static final int[] LEADS={3,7,4,0,15,9,8,14};\n    static double proximity(double d){\n        double k=clamp((5.5-d)/3.5,0.,1.);\n        return k*k*(3-2*k);\n    }\n    private void put(Vec3 p,Vec3 axis,double half,int t,int life,double w,int ink,Layer layer){\n",
+      "after": "    CrimsonField(int start){seed=start*137492051L;}\n    private static final int[] LEADS={3,7,4,0,15,9,8,14};\n    static double proximity(double d){\n        double k=net.minecraft.util.Mth.clamp((5.5-d)/3.5,0.,1.);\n        return k*k*(3-2*k);\n    }\n    private void put(Vec3 p,Vec3 axis,double half,int t,int life,double w,int ink,Layer layer){\n"
+    },
+    {
+      "before": "            put(p,axis,min(f.width()*.84,49+29*rng.nextDouble()),t,3,.068+.032*rng.nextDouble(),ink,Layer.SKY);\n        }\n        // Equal-area cells cover all azimuths. Height is independent of the observer.\n        double altitude=clamp(f.width()/100.,.2,1.);\n        int lanes=14+(int)(pressure*18);\n        for(int i=0;i<lanes;i++){\n            double phi=(i+rng.nextDouble())*2*PI/lanes,r=sqrt(rng.nextDouble())*f.width()*.94;\n",
+      "after": "            put(p,axis,min(f.width()*.84,49+29*rng.nextDouble()),t,3,.068+.032*rng.nextDouble(),ink,Layer.SKY);\n        }\n        // Equal-area cells cover all azimuths. Height is independent of the observer.\n        double altitude=net.minecraft.util.Mth.clamp(f.width()/100.,.2,1.);\n        int lanes=14+(int)(pressure*18);\n        for(int i=0;i<lanes;i++){\n            double phi=(i+rng.nextDouble())*2*PI/lanes,r=sqrt(rng.nextDouble())*f.width()*.94;\n"
+    }
+  ]
+}

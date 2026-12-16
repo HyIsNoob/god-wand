@@ -6,7 +6,7 @@ import net.godwand.item.GodWandItem;
 public final class SkillCooldownState {
     public static final int MAX_TICKS=720000;
     /** One slot per wheel mode, plus Red's own slot: mode 8 holds Blue (left click) and Red (right click). */
-    public static final int RED_SLOT=GodWandItem.TOTAL_MODES, SLOTS=GodWandItem.TOTAL_MODES+1;
+    public static final int RED_SLOT=GodWandItem.TOTAL_MODES, WORLD_SLOT=RED_SLOT+1, HORIZON_SLOT=RED_SLOT+2, REND_SLOT=RED_SLOT+3, CLEAVE_SLOT=RED_SLOT+4, ICE_DIVE=RED_SLOT+5, ICE_SLASH=RED_SLOT+6, ICE_AURA=RED_SLOT+7, SLOTS=RED_SLOT+8;
     private final long[] ends=new long[SLOTS];
     private final int[] durations=new int[SLOTS];
     public void set(int mode,int duration,int remaining,long now) {

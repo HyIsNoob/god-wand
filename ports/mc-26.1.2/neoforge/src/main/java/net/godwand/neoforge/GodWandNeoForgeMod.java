@@ -103,6 +103,8 @@ public class GodWandNeoForgeMod {
     });
 
     public GodWandNeoForgeMod(IEventBus modBus, net.neoforged.fml.ModContainer container) {
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, CrimsonConfig.SPEC, "godwand-crimson-server.toml");
+        DomainEvents.install();
         GodWandConfig.loadServer(FMLPaths.CONFIGDIR.get());
         if (FMLLoader.getCurrent().getDist().isClient()) {
             GodWandNeoForgeClientMod.init(container);
@@ -152,6 +154,7 @@ public class GodWandNeoForgeMod {
 
     private void registerPayloadHandlers(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(GodWandMod.MOD_ID).versioned("1.4.0");
+        DomainEvents.register(registrar);
 
         registrar.playToServer(net.godwand.network.AtomicSkipPayload.ID, net.godwand.network.AtomicSkipPayload.CODEC,
                 (payload,context) -> context.enqueueWork(() -> {
@@ -210,6 +213,7 @@ public class GodWandNeoForgeMod {
             registrar.playToClient(net.godwand.network.BlueRedPayload.ID, net.godwand.network.BlueRedPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.BlockDominionStatePayload.ID, net.godwand.network.BlockDominionStatePayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.ServerConfigSyncPayload.ID, net.godwand.network.ServerConfigSyncPayload.CODEC, (payload, context) -> {});
+            registrar.playToClient(net.godwand.network.SkillAccessPayload.ID, net.godwand.network.SkillAccessPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.SkillCooldownPayload.ID, net.godwand.network.SkillCooldownPayload.CODEC, (payload, context) -> {});
         }
     }
@@ -239,7 +243,7 @@ public class GodWandNeoForgeMod {
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof ServerPlayer serverPlayer) {
             ItemStack stack = serverPlayer.getItemInHand(event.getHand());
             if (stack.is(GodWandMod.GOD_WAND_ITEM) && GodWandItem.getSkillMode(stack) == GodWandItem.MODE_ARCANE_ORB) {
-                if (ShockwaveSlicer.hasActiveTask(serverPlayer)) {
+                if (ShockwaveSlicer.hasActiveTask(serverPlayer) && net.godwand.skill.SkillAccess.request(serverPlayer, net.godwand.item.GodWandItem.MODE_ARCANE_ORB)) {
                     boolean snapped = ShockwaveSlicer.triggerEarlySnap(serverPlayer);
                     if (snapped) {
                         serverPlayer.sendOverlayMessage(Component.literal("\u00a7dCollapsed!"));
@@ -254,7 +258,7 @@ public class GodWandNeoForgeMod {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             ItemStack stack = serverPlayer.getItemInHand(event.getHand());
             if (stack.is(GodWandMod.GOD_WAND_ITEM) && GodWandItem.getSkillMode(stack) == GodWandItem.MODE_ARCANE_ORB) {
-                if (ShockwaveSlicer.hasActiveTask(serverPlayer)) {
+                if (ShockwaveSlicer.hasActiveTask(serverPlayer) && net.godwand.skill.SkillAccess.request(serverPlayer, net.godwand.item.GodWandItem.MODE_ARCANE_ORB)) {
                     boolean snapped = ShockwaveSlicer.triggerEarlySnap(serverPlayer);
                     if (snapped) {
                         serverPlayer.sendOverlayMessage(Component.literal("\u00a7dCollapsed!"));
@@ -268,7 +272,7 @@ public class GodWandNeoForgeMod {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             ItemStack stack = serverPlayer.getMainHandItem();
             if (stack.is(GodWandMod.GOD_WAND_ITEM) && GodWandItem.getSkillMode(stack) == GodWandItem.MODE_ARCANE_ORB) {
-                if (ShockwaveSlicer.hasActiveTask(serverPlayer)) {
+                if (ShockwaveSlicer.hasActiveTask(serverPlayer) && net.godwand.skill.SkillAccess.request(serverPlayer, net.godwand.item.GodWandItem.MODE_ARCANE_ORB)) {
                     boolean snapped = ShockwaveSlicer.triggerEarlySnap(serverPlayer);
                     if (snapped) {
                         serverPlayer.sendOverlayMessage(Component.literal("\u00a7dCollapsed!"));

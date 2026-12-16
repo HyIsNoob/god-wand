@@ -1,0 +1,107 @@
+{
+  "vertex": "godwand_horizon",
+  "fragment": "godwand_horizon",
+  "samplers": [
+    {
+      "name": "Scene"
+    },
+    {
+      "name": "Depth"
+    }
+  ],
+  "uniforms": [
+    { "name": "TransitClock", "type": "float", "count": 1, "values": [0] },
+    {
+      "name": "Unclip",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "Origin",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Axis",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Step0", "type": "float", "count": 4, "values": [0, 0, 0, 0]
+    },
+    {
+      "name": "Step1", "type": "float", "count": 4, "values": [0, 0, 0, 0]
+    },
+    {
+      "name": "Step2", "type": "float", "count": 4, "values": [0, 0, 0, 0]
+    },
+    {
+      "name": "Step3", "type": "float", "count": 4, "values": [0, 0, 0, 0]
+    },
+    {
+      "name": "Step4", "type": "float", "count": 4, "values": [0, 0, 0, 0]
+    },
+    {
+      "name": "Step5", "type": "float", "count": 4, "values": [0, 0, 0, 0]
+    },
+    {
+      "name": "Step6", "type": "float", "count": 4, "values": [0, 0, 0, 0]
+    },
+    {
+      "name": "Step7", "type": "float", "count": 4, "values": [0, 0, 0, 0]
+    },
+    {
+      "name": "Step8", "type": "float", "count": 4, "values": [0, 0, 0, 0]
+    },
+    {
+      "name": "Step9", "type": "float", "count": 4, "values": [0, 0, 0, 0]
+    },
+    {
+      "name": "Step10", "type": "float", "count": 4, "values": [0, 0, 0, 0]
+    },
+    {
+      "name": "Step11", "type": "float", "count": 4, "values": [0, 0, 0, 0]
+    },
+    {
+      "name": "Time",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

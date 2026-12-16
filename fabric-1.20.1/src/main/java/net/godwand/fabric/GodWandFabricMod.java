@@ -1,5 +1,7 @@
 package net.godwand.fabric;
 
+import net.godwand.neoforge.crimson.CrimsonNet;
+import net.godwand.neoforge.voidsky.VoidDomain;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -49,6 +51,7 @@ import net.minecraft.world.item.ItemStack;
 public class GodWandFabricMod implements ModInitializer {
     @Override
     public void onInitialize() {
+        DomainEvents.install();
         GodWandConfig.loadServer(FabricLoader.getInstance().getConfigDir());
         ServerLifecycleEvents.SERVER_STARTING.register(server -> GodWandConfig.loadServer(FabricLoader.getInstance().getConfigDir()));
         net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> net.godwand.command.GodWandCommands.register(dispatcher));
@@ -83,6 +86,14 @@ public class GodWandFabricMod implements ModInitializer {
                 new GodWandItem(new Item.Properties())
         );
 
+        ServerPlayNetworking.registerGlobalReceiver(CrimsonNet.Input.ID, (server, player, handler, buf, sender) -> {
+            var payload = CrimsonNet.Input.read(buf);
+            server.execute(() -> net.godwand.neoforge.crimson.CrimsonServer.input(player, payload.keys(), payload.scroll()));
+        });
+        ServerPlayNetworking.registerGlobalReceiver(VoidDomain.Cast.ID, (server, player, handler, buf, sender) -> {
+            var payload = VoidDomain.Cast.read(buf);
+            server.execute(() -> VoidDomain.cast(player));
+        });
         ServerPlayNetworking.registerGlobalReceiver(net.godwand.network.AtomicSkipPayload.ID, (server,player,handler,buf,responseSender) -> {
             var payload=net.godwand.network.AtomicSkipPayload.read(buf);
             server.execute(() -> net.godwand.skill.AtomicManager.releaseMovement(player,payload.startedAt()));
@@ -143,7 +154,7 @@ public class GodWandFabricMod implements ModInitializer {
             if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
                 ItemStack stack = serverPlayer.getItemInHand(hand);
                 if (stack.is(GodWandMod.GOD_WAND_ITEM) && GodWandItem.getSkillMode(stack) == GodWandItem.MODE_ARCANE_ORB) {
-                    if (ShockwaveSlicer.hasActiveTask(serverPlayer)) {
+                    if (ShockwaveSlicer.hasActiveTask(serverPlayer) && net.godwand.skill.SkillAccess.request(serverPlayer, net.godwand.item.GodWandItem.MODE_ARCANE_ORB)) {
                         boolean snapped = ShockwaveSlicer.triggerEarlySnap(serverPlayer);
                         if (snapped) {
                             serverPlayer.displayClientMessage(Component.literal("§dCollapsed!"), true);
@@ -159,7 +170,7 @@ public class GodWandFabricMod implements ModInitializer {
             if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
                 ItemStack stack = serverPlayer.getItemInHand(hand);
                 if (stack.is(GodWandMod.GOD_WAND_ITEM) && GodWandItem.getSkillMode(stack) == GodWandItem.MODE_ARCANE_ORB) {
-                    if (ShockwaveSlicer.hasActiveTask(serverPlayer)) {
+                    if (ShockwaveSlicer.hasActiveTask(serverPlayer) && net.godwand.skill.SkillAccess.request(serverPlayer, net.godwand.item.GodWandItem.MODE_ARCANE_ORB)) {
                         boolean snapped = ShockwaveSlicer.triggerEarlySnap(serverPlayer);
                         if (snapped) {
                             serverPlayer.displayClientMessage(Component.literal("§dCollapsed!"), true);

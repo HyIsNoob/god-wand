@@ -50,6 +50,7 @@ public final class FugaManager {
     }
     private FugaManager() {}
     public static boolean beginCharge(ServerPlayer player,InteractionHand hand) {
+        if (!SkillAccess.request(player, GodWandItem.MODE_FUGA)) return false;
         if(!player.isAlive() || player.isSpectator() || player.isPassenger()
                 || !GodWandConfig.SERVER.isDimensionAllowed(player.level().dimension().location().toString())
                 || TASKS.containsKey(player.getUUID()) || TASKS.values().stream().filter(t->t.world==player.serverLevel()).count()>=4)return false;
@@ -73,12 +74,14 @@ public final class FugaManager {
         }
     }
     public static void releaseCharge(ServerPlayer player) {
+        if (!SkillAccess.request(player, GodWandItem.MODE_FUGA)) return;
         Task task=TASKS.get(player.getUUID());
         if(task==null || task.phase!=FugaFxPayload.CHARGE)return;
         if(invalid(task) || !FugaSequence.ready(task.world.getGameTime(),task.started)) {cancelCharge(player);return;}
         task.origin=task.position=player.getEyePosition();
         task.target=FugaSequence.launchTarget(task.origin,player.getLookAngle());
         task.phase=FugaFxPayload.FIRE;task.phaseAt=task.world.getGameTime();broadcast(task,FugaFxPayload.FIRE);
+        SkillAccess.cast(player, GodWandItem.MODE_FUGA);
         // Recoil: a short shove back along the shot line, never stronger than a knockback hit.
         Vec3 kick=player.getLookAngle().scale(-.55);
         player.setDeltaMovement(kick.x,Math.max(.12,kick.y*.3),kick.z);player.hurtMarked=true;

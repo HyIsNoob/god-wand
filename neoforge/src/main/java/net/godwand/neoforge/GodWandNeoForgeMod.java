@@ -103,6 +103,8 @@ public class GodWandNeoForgeMod {
     });
 
     public GodWandNeoForgeMod(IEventBus modBus, net.neoforged.fml.ModContainer container) {
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, CrimsonConfig.SPEC, "godwand-crimson-server.toml");
+        DomainEvents.install();
         GodWandConfig.loadServer(FMLPaths.CONFIGDIR.get());
         if (FMLLoader.getDist().isClient()) {
             GodWandNeoForgeClientMod.init(container);
@@ -152,6 +154,7 @@ public class GodWandNeoForgeMod {
 
     private void registerPayloadHandlers(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(GodWandMod.MOD_ID).versioned("1.4.0");
+        DomainEvents.register(registrar);
 
         registrar.playToServer(net.godwand.network.AtomicSkipPayload.ID, net.godwand.network.AtomicSkipPayload.CODEC,
                 (payload,context) -> context.enqueueWork(() -> {
@@ -167,7 +170,9 @@ public class GodWandNeoForgeMod {
                 }));
         registrar.playToServer(net.godwand.network.BlueInputPayload.ID, net.godwand.network.BlueInputPayload.CODEC,
                 (payload,context) -> context.enqueueWork(() -> {
-                    if(context.player() instanceof ServerPlayer player)net.godwand.skill.BlueRedManager.input(player,payload.held());
+                    if(context.player() instanceof ServerPlayer player){
+                        net.godwand.skill.BlueRedManager.input(player,payload.held());
+                    }
                 }));
         registrar.playToServer(net.godwand.network.BlockDominionInputPayload.ID, net.godwand.network.BlockDominionInputPayload.CODEC,
                 (payload,context) -> context.enqueueWork(() -> {
@@ -210,6 +215,7 @@ public class GodWandNeoForgeMod {
             registrar.playToClient(net.godwand.network.BlueRedPayload.ID, net.godwand.network.BlueRedPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.BlockDominionStatePayload.ID, net.godwand.network.BlockDominionStatePayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.ServerConfigSyncPayload.ID, net.godwand.network.ServerConfigSyncPayload.CODEC, (payload, context) -> {});
+            registrar.playToClient(net.godwand.network.SkillAccessPayload.ID, net.godwand.network.SkillAccessPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.SkillCooldownPayload.ID, net.godwand.network.SkillCooldownPayload.CODEC, (payload, context) -> {});
         }
     }
@@ -239,7 +245,7 @@ public class GodWandNeoForgeMod {
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof ServerPlayer serverPlayer) {
             ItemStack stack = serverPlayer.getItemInHand(event.getHand());
             if (stack.is(GodWandMod.GOD_WAND_ITEM) && GodWandItem.getSkillMode(stack) == GodWandItem.MODE_ARCANE_ORB) {
-                if (ShockwaveSlicer.hasActiveTask(serverPlayer)) {
+                if (ShockwaveSlicer.hasActiveTask(serverPlayer) && net.godwand.skill.SkillAccess.request(serverPlayer, net.godwand.item.GodWandItem.MODE_ARCANE_ORB)) {
                     boolean snapped = ShockwaveSlicer.triggerEarlySnap(serverPlayer);
                     if (snapped) {
                         serverPlayer.displayClientMessage(Component.literal("§dCollapsed!"), true);
@@ -254,7 +260,7 @@ public class GodWandNeoForgeMod {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             ItemStack stack = serverPlayer.getItemInHand(event.getHand());
             if (stack.is(GodWandMod.GOD_WAND_ITEM) && GodWandItem.getSkillMode(stack) == GodWandItem.MODE_ARCANE_ORB) {
-                if (ShockwaveSlicer.hasActiveTask(serverPlayer)) {
+                if (ShockwaveSlicer.hasActiveTask(serverPlayer) && net.godwand.skill.SkillAccess.request(serverPlayer, net.godwand.item.GodWandItem.MODE_ARCANE_ORB)) {
                     boolean snapped = ShockwaveSlicer.triggerEarlySnap(serverPlayer);
                     if (snapped) {
                         serverPlayer.displayClientMessage(Component.literal("§dCollapsed!"), true);
@@ -268,7 +274,7 @@ public class GodWandNeoForgeMod {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             ItemStack stack = serverPlayer.getMainHandItem();
             if (stack.is(GodWandMod.GOD_WAND_ITEM) && GodWandItem.getSkillMode(stack) == GodWandItem.MODE_ARCANE_ORB) {
-                if (ShockwaveSlicer.hasActiveTask(serverPlayer)) {
+                if (ShockwaveSlicer.hasActiveTask(serverPlayer) && net.godwand.skill.SkillAccess.request(serverPlayer, net.godwand.item.GodWandItem.MODE_ARCANE_ORB)) {
                     boolean snapped = ShockwaveSlicer.triggerEarlySnap(serverPlayer);
                     if (snapped) {
                         serverPlayer.displayClientMessage(Component.literal("§dCollapsed!"), true);

@@ -100,7 +100,8 @@ public final class BlueRedManager {
     }
 
     private static Vec3 aim(ServerPlayer player) {
-        return player.getEyePosition().add(player.getLookAngle().scale(BlueRedRules.BLUE_DISTANCE));
+        return net.godwand.neoforge.voidsky.HorizonBlue.aim(player.level(),
+                player.getEyePosition().add(player.getLookAngle().scale(BlueRedRules.BLUE_DISTANCE)));
     }
 
     private static Red chargingRedOf(ServerPlayer player) {
@@ -120,6 +121,7 @@ public final class BlueRedManager {
 
     /** Right click on Blue/Red: Red starts charging in front of the caster. Refused while the caster still holds Blue. */
     public static boolean beginRed(ServerPlayer player) {
+        if (!SkillAccess.request(player, GodWandItem.MODE_BLUE_RED)) return false;
         Blue own = blueOf(player);
         // Right click while holding Blue: both buttons, the Purple shot (owner, 2026-11-20).
         if (own != null && own.held()) return startShot(player);
@@ -143,12 +145,14 @@ public final class BlueRedManager {
 
     /** Right click let go: Red fires with the power it has built (BlueRedRules.redPower); a tap is called off with no cooldown. */
     public static void releaseRed(ServerPlayer player) {
+        if (!SkillAccess.request(player, GodWandItem.MODE_BLUE_RED)) return;
         if (shotOf(player) != null) { releaseShot(player); return; }
         Red red = chargingRedOf(player);
         if (red == null) return;
         if (red.charged < BlueRedRules.RED_MIN_CHARGE) { cancelRed(player); return; }
         red.power = BlueRedRules.redPower(red.charged, GodWandConfig.SERVER.redChargeTicks);
         red.fired = true;
+        SkillAccess.cast(player, GodWandItem.MODE_BLUE_RED);
         GodWandAdvancements.award(red.shooter, "red");
         red.dir = player.getLookAngle().normalize();
         red.origin = player.getEyePosition().add(red.dir.scale(1.5));
@@ -329,6 +333,7 @@ public final class BlueRedManager {
         if (power <= 0) { endShot(s, eye, true); return; }
         s.power = power;
         s.fired = true;
+        SkillAccess.cast(player, GodWandItem.MODE_BLUE_RED);
         s.dir = player.getLookAngle().normalize();
         s.pos = eye.add(s.dir.scale(BlueRedRules.SHOT_AHEAD));
         GodWandAdvancements.award(player, "purple");
@@ -411,13 +416,27 @@ public final class BlueRedManager {
         // No toast here (owner, 2026-11-20: not in the middle of the cutscene); the full Purple's own is "purple_kill", after the blast.
         BLUES.remove(blue);
         BlueEater.retireAll(blue.eaten);
+        if(level.dimension()==net.godwand.neoforge.voidsky.HorizonRoom.KEY){
+            if(blue.owner!=shooter)return;
+            Vec3 home=net.godwand.neoforge.voidsky.VoidDomain.releaseNuke(shooter,blue.pos);
+            if(home==null)return;
+            // Let the respawn and chunk packets precede the cinematic.
+            returns.add(new NukeReturn(shooter,shooter.serverLevel(),home,level.getServer().getTickCount()+12));
+            return;
+        }
+        playNuke(level,blue,shooter);
+    }
+
+    private record NukeReturn(ServerPlayer caster,ServerLevel home,Vec3 point,int due){}
+    private static final java.util.List<NukeReturn> returns=new java.util.ArrayList<>();
+    private static void playNuke(ServerLevel level,Blue blue,ServerPlayer shooter){
         Vec3 sky = blue.pos.add(0, BlueRedRules.PURPLE_LIFT, 0);
         if (blue.owner.isFallFlying()) blue.owner.stopFallFlying();
         if (shooter != blue.owner && shooter.isFallFlying()) shooter.stopFallFlying();
         PURPLES.add(new Purple(level, sky, blue.owner, shooter));
         BlueEater.prepare(GodWandConfig.SERVER.purpleRadius);
         send(level, sky, new BlueRedPayload(BlueRedPayload.PURPLE, blue.owner.getId(), shooter.getId(), 0, sky.x, sky.y, sky.z, 0, 0, 0, 0));
-        int lock = GodWandConfig.cooldownTicks(GodWandConfig.SERVER.purpleCooldownTicks);
+        int lock = GodWandConfig.SERVER.purpleCooldownTicks == 0 ? 0 : GodWandConfig.cooldownTicks(GodWandConfig.SERVER.purpleCooldownTicks);
         for (ServerPlayer p : SpellDamage.isCaster(blue.owner, shooter) ? List.of(shooter) : List.of(blue.owner, shooter)) {
             SkillCooldowns.start(p, GodWandItem.MODE_BLUE_RED, lock);
             SkillCooldowns.start(p, SkillCooldownState.RED_SLOT, lock);
@@ -436,7 +455,7 @@ public final class BlueRedManager {
     }
     /** Purple's two players cannot be hurt or move while their cutscene plays (unless they skipped the cutscene early). */
     public static boolean invulnerable(ServerPlayer player) { return inCinematic(player); }
-    public static boolean movementLocked(ServerPlayer player) {
+    public static boolean movementLocked(ServerPlayer player) { if(returns.stream().anyMatch(r->r.caster()==player))return true;
         if (player == null) return false;
         for (Purple p : PURPLES) {
             if (p.age < BlueRedRules.PURPLE_CINEMATIC && p.participant(player) && !p.released.contains(player.getUUID())) {
@@ -529,6 +548,14 @@ public final class BlueRedManager {
     }
 
     /** Left click started or stopped on the client. */
+    public static void cancelDomainHolds(ServerPlayer player) {
+        cancelRed(player);
+        Shot pending = shotOf(player);
+        if (pending != null && !pending.fired) endShot(pending, player.getEyePosition(), true);
+        Blue blue = blueOf(player);
+        if (blue != null && blue.held()) remove(blue);
+    }
+
     public static void input(ServerPlayer player, boolean held) {
         // The same left-click message drives Ice Domain's dragon dive when the wand is on it.
         if (held && player != null && player.getMainHandItem().getItem() instanceof GodWandItem
@@ -536,6 +563,7 @@ public final class BlueRedManager {
             IceDomainManager.onLeftClick(player);
             return;
         }
+        if (!SkillAccess.request(player, GodWandItem.MODE_BLUE_RED)) return;
         Blue existing = blueOf(player);
         if (!held) {
             if (shotOf(player) != null) { releaseShot(player); return; }
@@ -547,7 +575,6 @@ public final class BlueRedManager {
         if (chargingRedOf(player) != null) { startShot(player); return; }
         // One Blue each; an anchored one waiting for Red is never replaced by a stray click.
         if (existing != null || !player.isAlive() || player.isSpectator() || !holdsBlueRed(player)) return;
-        if (GodWandConfig.SERVER.skillDisabled(GodWandItem.MODE_BLUE_RED)) return;
         ServerLevel level = player.serverLevel();
         if (!GodWandConfig.SERVER.isDimensionAllowed(level.dimension().location().toString())) return;
         if (!SkillCooldowns.ready(player, GodWandItem.MODE_BLUE_RED)) return;
@@ -579,6 +606,15 @@ public final class BlueRedManager {
     }
 
     public static void tick(ServerLevel level) {
+        for(var pending:java.util.List.copyOf(returns)){
+            if(level.getServer().getTickCount()<pending.due())continue;
+            var caster=pending.caster();
+            if(caster.hasDisconnected()||!caster.isAlive()||caster.serverLevel()!=pending.home()){
+                returns.remove(pending);continue;
+            }
+            if(level==pending.home()&&returns.remove(pending))
+                playNuke(level,new Blue(caster,level,pending.point()),caster);
+        }
         GodWandAdvancements.tick(level.getServer());
         net.godwand.item.WandSkillLock.stampHeld(level);
         var cfg = GodWandConfig.SERVER;
@@ -596,11 +632,18 @@ public final class BlueRedManager {
                 if (blue.vel.lengthSqr() > 1e-4) { blue.pos = blue.pos.add(blue.vel); blue.vel = blue.vel.scale(BlueRedRules.BLUE_DRIFT); }
                 else blue.vel = Vec3.ZERO;
             }
+            if (level.dimension() == net.godwand.neoforge.voidsky.HorizonRoom.KEY) {
+                blue.pos = net.godwand.neoforge.voidsky.HorizonBlue.position(blue.pos);
+                blue.vel = net.godwand.neoforge.voidsky.HorizonBlue.velocity(blue.pos, blue.vel);
+            }
             BlueState before = blue.state;
             blue.state = BlueRedRules.atChargeLimit(blue.state, blue.age, cfg.blueChargeTicks);
             if (BlueRedRules.expired(blue.state, blue.age, blue.anchoredAge, cfg.blueChargeTicks, cfg.blueAnchorTicks)) { remove(blue); continue; }
             // Nothing pulled, eaten or awarded inside the input grace: both buttons together go straight into the Purple shot.
-            if (blue.age == BlueRedRules.INPUT_GRACE) GodWandAdvancements.award(blue.owner, "blue");
+            if (blue.age == BlueRedRules.INPUT_GRACE) {
+                GodWandAdvancements.award(blue.owner, "blue");
+                SkillAccess.cast(blue.owner, GodWandItem.MODE_BLUE_RED);
+            }
             if (blue.age >= BlueRedRules.INPUT_GRACE) {
                 pullAndHurt(blue, blue.age % BlueRedRules.CORE_PERIOD == 0);
                 budget -= BlueEater.eat(level, blue.pos, cfg.blueEatRadius, budget, deadline, blue.eaten);
@@ -678,7 +721,7 @@ public final class BlueRedManager {
         send(blue.level, blue.pos, new BlueRedPayload(BlueRedPayload.BLUE_GONE, blue.owner.getId(), -1, 0, blue.pos.x, blue.pos.y, blue.pos.z, 0, 0, 0, 0));
     }
 
-    public static void clearAll() {
+    public static void clearAll() { returns.clear();
         for (Blue blue : BLUES) BlueEater.retireAll(blue.eaten);
         BLUES.clear();
         REDS.clear();

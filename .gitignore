@@ -18,6 +18,7 @@ fuga-references/
 
 # Maintained public guides are opt-in; plans, audits and working notes stay local.
 /docs/*
+!/docs/API.md
 !/docs/AUDIO_ASSETS.md
 !/docs/BALANCE_CONFIG.md
 !/docs/BOSS_COMPATIBILITY.md
@@ -34,6 +35,14 @@ fuga-references/
 /AGENTS.md
 /BAT_DAU_O_DAY.md
 /ports/**/PORT_STATUS.md
+
+# Local licensed music inputs. Do not publish standalone recordings in source repositories.
+/neoforge/src/main/resources/assets/godwand/sounds/bgm/*.ogg
+/common/src/main/resources/assets/godwand/sounds/bgm/*.ogg
+
+# Local-only QA lab (hidden-desktop launcher, E: paths) and its game tests.
+/neoforge/src/crimsonLab/
+/neoforge/src/crimsonTest/
 
 # JVM crash dumps
 hs_err_pid*.log

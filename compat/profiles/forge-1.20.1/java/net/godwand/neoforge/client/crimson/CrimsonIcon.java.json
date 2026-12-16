@@ -1,0 +1,9 @@
+{
+  "reason": "Minecraft 1.20.1 / Java 17 API adapter",
+  "changes": [
+    {
+      "before": "\n/** Normal, selected and hovered rows, shared by both wheels. */\npublic final class CrimsonIcon {\n    private static final ResourceLocation ART = ResourceLocation.fromNamespaceAndPath(\n            \"godwand\", \"textures/gui/crimson_shrine_wheel.png\");\n\n    public static void draw(GuiGraphics g, int x, int y, int row) {\n",
+      "after": "\n/** Normal, selected and hovered rows, shared by both wheels. */\npublic final class CrimsonIcon {\n    private static final ResourceLocation ART = new ResourceLocation(\n            \"godwand\", \"textures/gui/crimson_shrine_wheel.png\");\n\n    public static void draw(GuiGraphics g, int x, int y, int row) {\n"
+    }
+  ]
+}

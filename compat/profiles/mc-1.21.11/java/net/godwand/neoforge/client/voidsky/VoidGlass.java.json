@@ -1,0 +1,21 @@
+{
+  "reason": "Modern client rendering and input API",
+  "changes": [
+    {
+      "before": "import net.godwand.client.DomainEvents.*;\n\nimport com.mojang.blaze3d.systems.RenderSystem;\nimport com.mojang.blaze3d.vertex.*;\nimport java.util.*;\n",
+      "after": "import net.godwand.client.DomainEvents.*;\n\nimport net.godwand.client.compat.DomainGpu;\nimport com.mojang.blaze3d.vertex.*;\nimport java.util.*;\n"
+    },
+    {
+      "before": "import net.minecraft.client.renderer.GameRenderer;\nimport net.minecraft.world.phys.Vec3;\nimport org.lwjgl.opengl.GL11;\nimport static java.lang.Math.*;\n\n",
+      "after": "import net.minecraft.client.renderer.GameRenderer;\nimport net.minecraft.world.phys.Vec3;\nimport static java.lang.Math.*;\n\n"
+    },
+    {
+      "before": "    static void draw(RenderLevelStageEvent e,Vec3 origin,float age){\n        if(age>=LIFE)return;\n        var rel=origin.subtract(e.getCamera().getPosition());\n        var b=Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES,DefaultVertexFormat.POSITION_COLOR);\n        for(var f:GodWandConfig.CLIENT.liteVfx?LITE:FULL){\n",
+      "after": "    static void draw(RenderLevelStageEvent e,Vec3 origin,float age){\n        if(age>=LIFE)return;\n        var rel=origin.subtract(e.getCamera().position());\n        var b=Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES,DefaultVertexFormat.POSITION_COLOR);\n        for(var f:GodWandConfig.CLIENT.liteVfx?LITE:FULL){\n"
+    },
+    {
+      "before": "    }\n    static void submit(RenderLevelStageEvent e,BufferBuilder b,boolean solid){\n        boolean depth=GL11.glIsEnabled(GL11.GL_DEPTH_TEST),blend=GL11.glIsEnabled(GL11.GL_BLEND);\n        boolean cull=GL11.glIsEnabled(GL11.GL_CULL_FACE),mask=GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);\n        try(var buffer=new VertexBuffer(VertexBuffer.Usage.DYNAMIC)){\n            RenderSystem.enableDepthTest();RenderSystem.depthMask(solid);RenderSystem.disableCull();\n            RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();\n            buffer.bind();buffer.upload(b.buildOrThrow());\n            buffer.drawWithShader(e.getModelViewMatrix(),e.getProjectionMatrix(),GameRenderer.getPositionColorShader());\n        }finally{\n            VertexBuffer.unbind();BufferUploader.invalidate();RenderSystem.depthMask(mask);\n            if(!depth)RenderSystem.disableDepthTest();\n            if(cull)RenderSystem.enableCull();\n            if(!blend)RenderSystem.disableBlend();\n        }\n    }\n}\n",
+      "after": "    }\n    static void submit(RenderLevelStageEvent e,BufferBuilder b,boolean solid){\n        try(var buffer=new DomainGpu.Mesh()){\n            buffer.upload(b.buildOrThrow());\n            buffer.draw(e.getModelViewMatrix(),e.getProjectionMatrix(),null,solid,false);\n        }finally{DomainGpu.reset();}\n    }\n}\n"
+    }
+  ]
+}

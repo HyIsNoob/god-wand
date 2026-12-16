@@ -1,0 +1,21 @@
+{
+  "reason": "Modern client rendering and input API",
+  "changes": [
+    {
+      "before": "#version 150\nuniform sampler2D Scene;\nuniform sampler2D Depth;\nuniform sampler2D Mirror;\nuniform mat4 Unclip;\nuniform mat4 Clip;\nuniform vec4 Center; // camera-relative cast point and radius\nuniform vec4 Base;   // shrine and visibility\nuniform vec4 Beat;   // clock, throat, closing, impact\nuniform vec4 Style;  // reflection, Fuga, ice, caster\nuniform vec4 Sun;\nuniform vec4 Front; // camera-relative mouth and expanding pressure radius\nuniform vec4 Scar0,Scar1,Scar2,Scar3,Scar4;\nuniform vec4 Step0,Step1,Step2,Step3;\nin vec2 at;\nout vec4 fragColor;\nfloat hash(vec2 p){\n    vec3 q=fract(p.xyx*.1031);\n",
+      "after": "#version 330\n#extension GL_ARB_separate_shader_objects : require\nlayout(std140) uniform DomainData {\n    mat4 Clip;\n    mat4 ModelViewMat;\n    mat4 ProjMat;\n    mat4 Unclip;\n    vec4 dAge;\n    vec4 dAxis;\n    vec4 dBase;\n    vec4 dBeat;\n    vec4 dCenter;\n    vec4 dDraw;\n    vec4 dEmitter;\n    vec4 dForward;\n    vec4 dFront;\n    vec4 dHit;\n    vec4 dOrigin;\n    vec4 dParams;\n    vec4 dPlane;\n    vec4 dRadiance;\n    vec4 dScar0;\n    vec4 dScar1;\n    vec4 dScar2;\n    vec4 dScar3;\n    vec4 dScar4;\n    vec4 dSilver;\n    vec4 dStep;\n    vec4 dStep0;\n    vec4 dStep1;\n    vec4 dStep10;\n    vec4 dStep11;\n    vec4 dStep2;\n    vec4 dStep3;\n    vec4 dStep4;\n    vec4 dStep5;\n    vec4 dStep6;\n    vec4 dStep7;\n    vec4 dStep8;\n    vec4 dStep9;\n    vec4 dStroke;\n    vec4 dStyle;\n    vec4 dSun;\n    vec4 dTime;\n    vec4 dTint;\n    vec4 dTransitClock;\n};\nuniform sampler2D Scene;\nuniform sampler2D Depth;\nuniform sampler2D Mirror;\n\n\n#define Center dCenter // camera-relative cast point and radius\n#define Base dBase   // shrine and visibility\n#define Beat dBeat   // clock, throat, closing, impact\n#define Style dStyle  // reflection, Fuga, ice, caster\n#define Sun dSun\n#define Front dFront // camera-relative mouth and expanding pressure radius\n#define Scar0 dScar0\n#define Scar1 dScar1\n#define Scar2 dScar2\n#define Scar3 dScar3\n#define Scar4 dScar4\n#define Step0 dStep0\n#define Step1 dStep1\n#define Step2 dStep2\n#define Step3 dStep3\nlayout(location = 0) in vec2 at;\nlayout(location = 0) out vec4 fragColor;\nfloat hash(vec2 p){\n    vec3 q=fract(p.xyx*.1031);\n"
+    },
+    {
+      "before": "        if(any(lessThan(uv,vec2(.002)))||any(greaterThan(uv,vec2(.998))))break;\n        float z=texture(Depth,uv).r;\n        vec4 pos=Unclip*vec4(uv*2.-1.,z*2.-1.,1.);\n        vec3 hit=pos.xyz/max(.00001,pos.w);\n        float residual=length(q)-length(hit);\n",
+      "after": "        if(any(lessThan(uv,vec2(.002)))||any(greaterThan(uv,vec2(.998))))break;\n        float z=texture(Depth,uv).r;\n        vec4 pos=Unclip*vec4(uv*2.-1.,z,1.);\n        vec3 hit=pos.xyz/max(.00001,pos.w);\n        float residual=length(q)-length(hit);\n"
+    },
+    {
+      "before": "    float t=Beat.x*.05;\n    float depth=texture(Depth,at).r;\n    vec4 h=Unclip*vec4(at*2.-1.,depth*2.-1.,1.);\n    vec3 w=h.xyz/max(.00001,h.w), ray=normalize(w);\n    vec3 rel=w-Center.xyz;\n",
+      "after": "    float t=Beat.x*.05;\n    float depth=texture(Depth,at).r;\n    vec4 h=Unclip*vec4(at*2.-1.,depth,1.);\n    vec3 w=h.xyz/max(.00001,h.w), ray=normalize(w);\n    vec3 rel=w-Center.xyz;\n"
+    },
+    {
+      "before": "    float fire=smoothstep(4.83,5.22,t)*(1.-smoothstep(0.,35.,Beat.z));\n    float shock=surge(t)*fire;\n    if(depth>=.99999){\n        vec3 sky=vec3(.006,.002,.009);\n        if(fire>0.)sky=mix(sky,furnaceSky(ray,t,red,shock),fire);\n",
+      "after": "    float fire=smoothstep(4.83,5.22,t)*(1.-smoothstep(0.,35.,Beat.z));\n    float shock=surge(t)*fire;\n    if(depth<=.00001){\n        vec3 sky=vec3(.006,.002,.009);\n        if(fire>0.)sky=mix(sky,furnaceSky(ray,t,red,shock),fire);\n"
+    }
+  ]
+}

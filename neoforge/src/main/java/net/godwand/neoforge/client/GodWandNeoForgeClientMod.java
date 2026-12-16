@@ -67,6 +67,8 @@ public class GodWandNeoForgeClientMod {
     }
 
     public static void registerClientPayloads(PayloadRegistrar registrar) {
+        registrar.playToClient(net.godwand.network.SkillAccessPayload.ID,net.godwand.network.SkillAccessPayload.CODEC,
+                (payload,context)->context.enqueueWork(()->net.godwand.skill.SkillAccess.receive(payload)));
         registrar.playToClient(net.godwand.network.SkillCooldownPayload.ID,net.godwand.network.SkillCooldownPayload.CODEC,
                 (payload,context)->context.enqueueWork(()->net.godwand.client.SkillCooldownClient.receive(payload)));
         registrar.playToClient(AtomicFxPayload.ID, AtomicFxPayload.CODEC,
@@ -151,8 +153,22 @@ public class GodWandNeoForgeClientMod {
         }
 
         @SubscribeEvent
+        public static void horizonTransition(net.neoforged.neoforge.client.event.RegisterDimensionTransitionScreenEvent event){
+            var key=net.godwand.neoforge.voidsky.HorizonRoom.KEY;
+            event.registerIncomingEffect(key,(ready,reason)->new net.godwand.neoforge.client.voidsky.VoidClient.Crossing(ready,reason,true));
+            event.registerOutgoingEffect(key,(ready,reason)->new net.godwand.neoforge.client.voidsky.VoidClient.Crossing(ready,reason,false));
+        }
+
+        @SubscribeEvent
+        public static void onHorizonShader(net.neoforged.neoforge.client.event.RegisterShadersEvent event) {
+            net.godwand.neoforge.client.voidsky.VoidClient.register(new net.godwand.client.DomainEvents.RegisterShadersEvent(event.getResourceProvider(),event::registerShader));
+        }
+
+        @SubscribeEvent
         public static void onRegisterClientReloadListeners(RegisterClientReloadListenersEvent event) {
             event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
+                net.godwand.neoforge.client.crimson.CrimsonClient.reload();
+                net.godwand.neoforge.client.voidsky.VoidClient.reload();
                 GodWandPostFxManager.reloadShaders();
                 AtomicPostFx.reload();
                 net.godwand.client.DominionPostFx.close();

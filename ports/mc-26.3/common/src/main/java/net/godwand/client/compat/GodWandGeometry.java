@@ -15,7 +15,7 @@ import java.util.*;
 /** Extracts authored meshes, then uploads and submits them on the world drawing stage. */
 public final class GodWandGeometry {
     private record Key(PrimitiveTopology topology, boolean texture, boolean blend,
-                       int func, boolean depth, boolean writeDepth, boolean cull, boolean colorWrite, boolean bluered, boolean dominion) {}
+                       int func, boolean depth, boolean writeDepth, boolean cull, boolean colorWrite, boolean bluered, boolean dominion, boolean lite) {}
     private record Draw(MeshData mesh, StaticBuffer staticBuf, Matrix4f model, Key key, Identifier texture, Vector4f color) {}
     public static final class StaticBuffer implements AutoCloseable {
         private GpuBuffer vertices;
@@ -97,7 +97,7 @@ public final class GodWandGeometry {
             boolean uvFormat = k.texture || k.dominion;
             var builder = RenderPipeline.builder()
                     .withLocation(Identifier.fromNamespaceAndPath("godwand", "geometry/" + PIPELINES.size()))
-                    .withVertexShader(shader).withFragmentShader(shader)
+                    .withVertexShader(shader).withFragmentShader(k.lite ? "core/godwand_bluered_lite" : shader)
                     .withBindGroupLayout(layout.build())
                     .withVertexBinding(0, uvFormat ? DefaultVertexFormat.POSITION_TEX_COLOR : DefaultVertexFormat.POSITION_COLOR)
                     .withPrimitiveTopology(k.topology).withCull(k.cull)
@@ -114,22 +114,24 @@ public final class GodWandGeometry {
                 PrimitiveTopology.TRIANGLE_STRIP, PrimitiveTopology.TRIANGLE_FAN})
             for (int style = 0; style < 3; style++)
                 for (boolean writing : new boolean[]{false,true})
-                    pipeline(new Key(topology,false,style != 0,style == 2 ? 1 : 0,true,writing,false,true,false,false));
+                    pipeline(new Key(topology,false,style != 0,style == 2 ? 1 : 0,true,writing,false,true,false,false,false));
         // Textured quads in every blend style Fuga uses: its normal-blend layer and backdrop need these as much as the glow.
         for (int style = 0; style < 3; style++)
             for (boolean writing : new boolean[]{false,true})
-                pipeline(new Key(PrimitiveTopology.QUADS,true,style != 0,style == 2 ? 1 : 0,true,writing,false,true,false,false));
+                pipeline(new Key(PrimitiveTopology.QUADS,true,style != 0,style == 2 ? 1 : 0,true,writing,false,true,false,false,false));
         // Silent Gate: textured quads in all four blend functions, with and without the depth test, and its depth-only stamp.
         for (int f = 0; f < 4; f++) for (boolean tested : new boolean[]{false,true}) for (boolean writing : new boolean[]{false,true})
-            pipeline(new Key(PrimitiveTopology.QUADS,true,true,f,tested,writing,false,true,false,false));
-        pipeline(new Key(PrimitiveTopology.QUADS,true,true,0,true,true,false,false,false,false));
+            pipeline(new Key(PrimitiveTopology.QUADS,true,true,f,tested,writing,false,true,false,false,false));
+        pipeline(new Key(PrimitiveTopology.QUADS,true,true,0,true,true,false,false,false,false,false));
         // Blue/Red/Purple: normal and additive, with and without the depth test (its overlay draws over everything).
         for (int f = 0; f < 2; f++) for (boolean tested : new boolean[]{false,true})
-            pipeline(new Key(PrimitiveTopology.QUADS,true,true,f,tested,false,false,true,true,false));
+            for (boolean lite : new boolean[]{false,true})
+                pipeline(new Key(PrimitiveTopology.QUADS,true,true,f,tested,false,false,true,true,false,lite));
         // Block Dominion: normal and additive, with and without the depth test.
         for (int f = 0; f < 2; f++) for (boolean tested : new boolean[]{false,true})
-            pipeline(new Key(PrimitiveTopology.QUADS,false,true,f,tested,false,false,true,false,true));
+            pipeline(new Key(PrimitiveTopology.QUADS,false,true,f,tested,false,false,true,false,true,false));
         PIPELINES.values().forEach(register);
+        DomainGpu.initialize(register);
     }
 
     public static void draw(MeshData mesh) {
@@ -138,14 +140,16 @@ public final class GodWandGeometry {
             mesh.close();
             return;
         }
-        var key = new Key(mesh.drawState().primitiveTopology(), texture, blend, func, depth, writeDepth, cull, colorWrite, bluered, dominion);
+        var key = new Key(mesh.drawState().primitiveTopology(), texture, blend, func, depth, writeDepth, cull, colorWrite, bluered, dominion,
+                bluered && net.godwand.config.GodWandConfig.CLIENT.liteVfx);
         PENDING.add(new Draw(mesh, null, null, key, textureId, new Vector4f(color)));
     }
 
     public static void drawStatic(StaticBuffer buf, Matrix4f model) {
         if (buf == null || buf.vertices == null || buf.indexCount <= 0) return;
         if (net.godwand.client.AtomicPostFx.inShadowPass()) return;
-        var key = new Key(buf.topology, texture, blend, func, depth, writeDepth, cull, colorWrite, bluered, dominion);
+        var key = new Key(buf.topology, texture, blend, func, depth, writeDepth, cull, colorWrite, bluered, dominion,
+                bluered && net.godwand.config.GodWandConfig.CLIENT.liteVfx);
         PENDING.add(new Draw(null, buf, model == null ? null : new Matrix4f(model), key, textureId, new Vector4f(color)));
     }
 

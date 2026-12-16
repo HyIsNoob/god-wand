@@ -56,6 +56,7 @@ public final class SpatialBridge {
     }
 
     public static void toggle(ServerPlayer player) {
+        if (!SkillAccess.request(player, net.godwand.item.GodWandItem.MODE_SPATIAL_PATH)) return;
         UUID owner = player.getUUID();
         if (ENABLED.remove(owner)) {
             player.displayClientMessage(Component.literal("§7[God Wand] Bridge: OFF"), true);
@@ -64,6 +65,8 @@ public final class SpatialBridge {
             LEVEL.put(owner, Mth.floor(player.getY() - 0.01));
             if (!SpatialPathWalker.isActive(player)) {
                 SpatialPathWalker.toggle(player);
+            } else {
+                SkillAccess.cast(player, GodWandItem.MODE_SPATIAL_PATH);
             }
             player.displayClientMessage(Component.literal("§b[God Wand] Bridge: ON"), true);
         }

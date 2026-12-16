@@ -126,6 +126,7 @@ public final class GodWandGeometry {
         for (int f = 0; f < 2; f++) for (boolean tested : new boolean[]{false,true})
             pipeline(new Key(VertexFormat.Mode.QUADS,false,true,f,tested,false,false,true,false,true));
         PIPELINES.values().forEach(register);
+        DomainGpu.initialize(register);
     }
 
     public static void draw(MeshData mesh) {

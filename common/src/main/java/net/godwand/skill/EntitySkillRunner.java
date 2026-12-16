@@ -143,7 +143,7 @@ public final class EntitySkillRunner {
             case SILENT_GATE -> startChanneled(caster, new EntitySilentGateTask(world, caster, targetPos, targetEntity, options.allowTerrainDamage()));
             case SWORD_RAIN -> startChanneled(caster, new EntitySwordRainTask(world, caster, targetPos, targetEntity, options.allowTerrainDamage()));
             case PURPLE -> startPurple(world, caster, targetPos, options);
-            case ICE_DOMAIN -> startIceDomain(world, caster, targetPos, options);
+            case CRIMSON_SHRINE -> false; case ICE_DOMAIN -> startIceDomain(world, caster, targetPos, options);
             case SPATIAL_PATH -> false;
         };
     }

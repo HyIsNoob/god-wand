@@ -67,6 +67,8 @@ public class GodWandNeoForgeClientMod {
     }
 
     public static void registerClientPayloads(PayloadRegistrar registrar) {
+        registrar.playToClient(net.godwand.network.SkillAccessPayload.ID,net.godwand.network.SkillAccessPayload.CODEC,
+                (payload,context)->context.enqueueWork(()->net.godwand.skill.SkillAccess.receive(payload)));
         registrar.playToClient(net.godwand.network.SkillCooldownPayload.ID,net.godwand.network.SkillCooldownPayload.CODEC,
                 (payload,context)->context.enqueueWork(()->net.godwand.client.SkillCooldownClient.receive(payload)));
         registrar.playToClient(AtomicFxPayload.ID, AtomicFxPayload.CODEC,
@@ -154,6 +156,7 @@ public class GodWandNeoForgeClientMod {
         public static void onRegisterClientReloadListeners(AddClientReloadListenersEvent event) {
             event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath("godwand","post_effects"),(ResourceManagerReloadListener) resourceManager -> {
                 GodWandPostFxManager.reloadShaders(); AtomicPostFx.reload();
+                net.godwand.client.DomainEvents.reload();
             });
         }
 
@@ -192,6 +195,7 @@ public class GodWandNeoForgeClientMod {
             net.godwand.client.BlueRedRenderer.render(matrices, camera, tickDelta);
             net.godwand.client.BlueRedRenderer.renderOverlay();
             net.godwand.client.BlockDominionRenderer.render(matrices, camera, tickDelta);
+            net.godwand.client.DomainEvents.world(camera, tickDelta, event.getModelViewMatrix());
             net.godwand.client.compat.GodWandGeometry.deferFlush(event.getModelViewMatrix());
         }
 
@@ -205,13 +209,19 @@ public class GodWandNeoForgeClientMod {
                 net.godwand.client.SwordRainCinematic.render(event.getGuiGraphics(), event.getPartialTick());
                 net.godwand.client.IceDomainCinematic.render(event.getGuiGraphics(), event.getPartialTick());
                 net.godwand.client.SkillCooldownClient.render(event.getGuiGraphics());
+                net.godwand.client.DomainEvents.hud(event.getGuiGraphics());
                 net.godwand.client.BlueRedHud.render(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
                 net.godwand.client.BlockDominionRenderer.renderHud(event.getGuiGraphics());
             }
         }
 
         @SubscribeEvent
+        public static void onDomainTooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) {
+            net.godwand.neoforge.client.voidsky.VoidClient.hint(new net.godwand.client.DomainEvents.ItemTooltipEvent(event.getItemStack(),event.getToolTip()));
+        }
+        @SubscribeEvent
         public static void onClientTick(ClientTickEvent.Post event) {
+            net.godwand.client.DomainEvents.tick();
             Minecraft client = Minecraft.getInstance();
             SkillWheelScreen.handleKeyInput(client);
             AtomicRenderer.tick(client);
@@ -239,6 +249,7 @@ public class GodWandNeoForgeClientMod {
 
         @SubscribeEvent
         public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+            net.godwand.client.DomainEvents.disconnect();
             net.godwand.client.compat.GodWandGeometry.reset();
             AtomicRenderer.reset();
             net.godwand.client.FugaRenderer.reset();
