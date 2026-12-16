@@ -62,6 +62,11 @@ public final class GodWandCommands {
         config.then(Commands.literal("wingMaxSeconds")
                 .then(Commands.argument("seconds", IntegerArgumentType.integer(0, 3600))
                         .executes(c -> setWingMaxSeconds(c.getSource(), IntegerArgumentType.getInteger(c, "seconds")))));
+        config.then(Commands.literal("wingMaxSpeed")
+                .then(Commands.argument("blocksPerSecond", FloatArgumentType.floatArg(20.0f, 100.0f))
+                        .executes(c -> setFloat(c.getSource(), "blockDominionWingMaxSpeedBps",
+                                FloatArgumentType.getFloat(c, "blocksPerSecond"),
+                                v -> GodWandConfig.SERVER.blockDominionWingMaxSpeedBps = v))));
         var skillCmd = Commands.literal("skill");
         var enableSkill = Commands.literal("enable");
         var disableSkill = Commands.literal("disable");

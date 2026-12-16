@@ -552,6 +552,11 @@ public class GodWandConfigScreen extends Screen {
                 () -> serverDraft.blockDominionLandingCooldown, v -> serverDraft.blockDominionLandingCooldown = v);
         addRowGap();
 
+        addFloatSlider(colLeft, fullWidth, "gui.godwand.config.dominion_wing_speed",
+                serverDraft.blockDominionWingMaxSpeedBps, 20.0f, 100.0f, 1.0f, " blocks/s",
+                v -> serverDraft.blockDominionWingMaxSpeedBps = v);
+        addRowGap();
+
         addServerToggle(colLeft, fullWidth, "gui.godwand.config.dominion_allow_unbreakable",
                 () -> serverDraft.blockDominionAllowUnbreakable, v -> serverDraft.blockDominionAllowUnbreakable = v);
         addRowGap();
@@ -1047,6 +1052,7 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.blockDominionProjectileSpeed = def.blockDominionProjectileSpeed;
                     serverDraft.blockDominionBlastRadius = def.blockDominionBlastRadius;
                     serverDraft.blockDominionWingMaxTicks = def.blockDominionWingMaxTicks;
+                    serverDraft.blockDominionWingMaxSpeedBps = def.blockDominionWingMaxSpeedBps;
                     serverDraft.blockDominionLandingCooldown = def.blockDominionLandingCooldown;
                     serverDraft.blockDominionAllowUnbreakable = def.blockDominionAllowUnbreakable;
                     serverDraft.gateTargetMode = def.gateTargetMode;

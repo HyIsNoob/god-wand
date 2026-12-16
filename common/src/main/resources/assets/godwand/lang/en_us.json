@@ -208,6 +208,7 @@
   "gui.godwand.config.dominion_speed": "Shot Speed",
   "gui.godwand.config.dominion_blast_radius": "Blast Radius",
   "gui.godwand.config.dominion_wing_max": "Wing Max Flight",
+  "gui.godwand.config.dominion_wing_speed": "Wing Max Speed",
   "gui.godwand.config.dominion_landing_cd": "Landing Cooldown",
   "gui.godwand.config.dominion_allow_unbreakable": "Allow Unbreakable Blocks",
   "gui.godwand.config.section.ultimates": "Ultimates & Tuning",

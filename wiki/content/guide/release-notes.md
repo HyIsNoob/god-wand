@@ -7,6 +7,7 @@ title: 'Release notes'
 - **New Skill #13: Crimson Shrine (Page 2):** Hold Right-click for a Rend combo, Left-click for Cleave, or hold both and release at full charge for World Slash. Sneak + Right-click opens the shrine, a huge open domain full of slashes.
 - **New Domain: Event Horizon (Purple):** Sneak + Right-click pulls nearby enemies into a closed void where they can't move or fight back. Finish them with Blue, Red or Hollow Purple.
 - **Domain music:** Both domains have their own cutscene and music. Set **Domain BGM** in `K` (0% keeps the sound effects).
+- **Wing Max Speed:** Added a **Wing Max Speed** slider (`20–100 blocks/s`) in `K` for Block Wings, plus an updated grounded Crimson Shrine model.
 - **Smoother Lite mode** for Purple and Ice Domain on 26.3, plus every fix from 1.9.3.
 - Clouds no longer cover skill effects on Forge 1.20.1 and NeoForge 1.21.1, and your character stays visible in the Event Horizon cutscene with Distant Horizons.
 

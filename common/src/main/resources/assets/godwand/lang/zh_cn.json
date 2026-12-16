@@ -208,6 +208,7 @@
   "gui.godwand.config.dominion_speed": "射速",
   "gui.godwand.config.dominion_blast_radius": "爆炸半径",
   "gui.godwand.config.dominion_wing_max": "滞空上限",
+  "gui.godwand.config.dominion_wing_speed": "方块之翼最高速度",
   "gui.godwand.config.dominion_landing_cd": "坠击冷却",
   "gui.godwand.config.dominion_allow_unbreakable": "允许抓取基岩等不可破坏方块",
   "gui.godwand.config.section.ultimates": "终极技与数值",

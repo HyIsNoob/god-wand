@@ -113,7 +113,7 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `horizonDomainTicks` [New in 1.10.0]: default `400` (20.0 s), range `100` to `7200` ticks - How long Event Horizon holds enemies after it opens.
 - `horizonDamage` [New in 1.10.0]: default `0.0`, range `0.0` to `5000.0` - Damage per second to held enemies inside Event Horizon (`0` = none).
 
-## 10. Block Dominion (10 keys)
+## 10. Block Dominion (11 keys)
 
 - `blockDominionCooldownTicks`: default `80` (4.0 s), range `0` to `72000` ticks - Cooldown after turning Block Dominion off, dive-landing, or wing flight expiry.
 - `blockDominionCapacity`: default `48`, range `4` to `96` blocks - Maximum number of orbiting blocks you can control at once.
@@ -123,6 +123,7 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `blockDominionProjectileSpeed`: default `3.2`, range `0.5` to `10.0` - Flight speed of fired blocks.
 - `blockDominionTerrainDamage`: default `true`, range `boolean` - When `false`, enters Safe Mode: summons temporary blocks without taking or breaking any world blocks, leaves no craters, and vanishes cleanly when turned off.
 - `blockDominionWingMaxTicks` [New in 1.8.0]: default `0` (unlimited), range `0` to `72000` ticks - Max continuous Block Wings flight duration before auto-folding wings and triggering cooldown.
+- `blockDominionWingMaxSpeedBps` [New in 1.10.0]: default `62.0`, range `20.0` to `100.0` blocks/s - Scales Block Wings top hover, boost, and glide flight speed (also tunable via `/godwand config wingMaxSpeed`).
 - `blockDominionLandingCooldown` [New in 1.8.0]: default `true`, range `boolean` - Starts Block Dominion cooldown immediately when slamming down from Block Wings (Meteor Dive or Hero Landing).
 - `blockDominionAllowUnbreakable` [New in 1.8.1]: default `false`, range `boolean` - Allows Block Dominion to lift and throw Bedrock, Barriers, and other unbreakable full blocks (off by default to keep normal Survival worlds safe).
 

@@ -81,6 +81,8 @@ class GodWandCommandsTest {
    assertEquals(0.5f,net.godwand.config.GodWandConfig.SERVER.cooldownMultiplier);
    assertEquals(1,dispatcher.execute("godwand config wingMaxSeconds 60",source));
    assertEquals(1200,net.godwand.config.GodWandConfig.SERVER.blockDominionWingMaxTicks);
+   assertEquals(1,dispatcher.execute("godwand config wingMaxSpeed 80",source));
+   assertEquals(80.0f,net.godwand.config.GodWandConfig.SERVER.blockDominionWingMaxSpeedBps);
    assertEquals(1,dispatcher.execute("godwand config skill disable atomic",source));
    assertTrue(net.godwand.config.GodWandConfig.SERVER.skillDisabled(5));
    assertEquals(1,dispatcher.execute("godwand config skill enable atomic",source));

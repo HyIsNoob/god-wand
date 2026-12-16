@@ -443,14 +443,15 @@ public final class BlockDominionRules {
             double scale = wingSpeedScale(blockCount);
             Vec3 wishDir = wish.normalize();
             double diveFrac = Mth.clamp((-wishDir.y - 0.55) / 0.30, 0.0, 1.0);
+            double speedSetting = wingSpeedSettingScale();
             double baseMax = boost
                     ? Mth.lerp(diveFrac, FLIGHT_BOOST_SPEED, FLIGHT_DIVE_MAX_SPEED)
                     : Mth.lerp(diveFrac, FLIGHT_CRUISE_SPEED, FLIGHT_DIVE_CRUISE_SPEED);
-            double maxSpeed = baseMax * scale;
+            double maxSpeed = baseMax * scale * speedSetting;
             double baseAccel = boost
                     ? Mth.lerp(diveFrac, FLIGHT_BOOST_ACCEL, FLIGHT_BOOST_ACCEL * 1.12)
                     : Mth.lerp(diveFrac, FLIGHT_ACCEL, FLIGHT_ACCEL * 1.14);
-            double accel = baseAccel * (0.80 + 0.20 * scale);
+            double accel = baseAccel * (0.80 + 0.20 * scale) * (0.65 + 0.35 * speedSetting);
             Vec3 targetVel = wishDir.scale(maxSpeed);
             Vec3 diff = targetVel.subtract(cur);
             double diffLen = diff.length();
@@ -504,7 +505,10 @@ public final class BlockDominionRules {
                 : new Vec3(-1, 0, 0);
 
         double scale = wingSpeedScale(blockCount);
-        double minSpeed = GLIDE_MIN_SPEED * (0.85 + 0.15 * scale);
+        double speedSetting = wingSpeedSettingScale();
+        double diveFrac = Mth.clamp((-look.y - 0.55) / 0.30, 0.0, 1.0);
+        double maxSpeed = Mth.lerp(diveFrac, GLIDE_MAX_SPEED, GLIDE_DIVE_MAX_SPEED) * scale * speedSetting;
+        double minSpeed = Math.min(GLIDE_MIN_SPEED * (0.85 + 0.15 * scale) * Math.min(1.0, speedSetting), maxSpeed);
         double curSpeed = cur.length();
         double baseSpeed = Math.max(minSpeed, curSpeed);
 
@@ -512,13 +516,11 @@ public final class BlockDominionRules {
         double pitchEnergy = look.y < -0.55 ? (-look.y * 0.138) : (-look.y * 0.088);
         double speed = baseSpeed + pitchEnergy;
         if (boost) {
-            speed += GLIDE_BOOST_ACCEL * (0.80 + 0.20 * scale);
+            speed += GLIDE_BOOST_ACCEL * (0.80 + 0.20 * scale) * (0.65 + 0.35 * speedSetting);
         } else {
             // Gentle aerodynamic drag above cruise glide speed
             speed *= 0.985;
         }
-        double diveFrac = Mth.clamp((-look.y - 0.55) / 0.30, 0.0, 1.0);
-        double maxSpeed = Mth.lerp(diveFrac, GLIDE_MAX_SPEED, GLIDE_DIVE_MAX_SPEED) * scale;
         speed = Mth.clamp(speed, minSpeed, maxSpeed);
 
         // Blend velocity direction smoothly toward 3D look vector + damped horizontal banking from A/D during steep dives
@@ -539,6 +541,10 @@ public final class BlockDominionRules {
             next = next.add(0, -0.022, 0);
         }
         return next;
+    }
+
+    private static double wingSpeedSettingScale() {
+        return Mth.clamp(net.godwand.config.GodWandConfig.SERVER.blockDominionWingMaxSpeedBps, 20.0f, 100.0f) / 62.0;
     }
 
     /** True only when the airborne player is deliberately plunging steeply downward (>= ~48 deg) at high speed. */

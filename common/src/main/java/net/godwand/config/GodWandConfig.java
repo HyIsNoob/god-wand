@@ -268,6 +268,8 @@ public final class GodWandConfig {
         public boolean blockDominionTerrainDamage = true;
         /** Maximum continuous Block Wings flight duration in ticks (0 = unlimited; e.g. 200 = 10 s for PvP balance). */
         public int blockDominionWingMaxTicks = 0;
+        /** Maximum Block Wings flight speed in blocks per second; 62 preserves the original 3.1 blocks/tick dive cap. */
+        public float blockDominionWingMaxSpeedBps = 62.0f;
         /** Trigger Block Dominion cooldown immediately when slamming down from Block Wings (Hero Landing / Meteor Dive). */
         public boolean blockDominionLandingCooldown = true;
         /** Allow Block Dominion to lift and throw unbreakable full blocks such as Bedrock and Barrier (false by default for Survival safety). */
@@ -359,6 +361,7 @@ public final class GodWandConfig {
             blockDominionCraterRadius=finiteClamp(blockDominionCraterRadius,0,8,1.8f);
             blockDominionProjectileSpeed=finiteClamp(blockDominionProjectileSpeed,0.5f,10,3.2f);
             blockDominionWingMaxTicks=Mth.clamp(blockDominionWingMaxTicks,0,72000);
+            blockDominionWingMaxSpeedBps=finiteClamp(blockDominionWingMaxSpeedBps,20,100,62);
             singularityCooldownTicks=validatedCooldowns(singularityCooldownTicks,new int[]{60,120,200});
             earthDrillCooldownTicks=validatedCooldowns(earthDrillCooldownTicks,new int[]{80,140,220,320});
             stoneCannonCooldownTicks=validatedCooldowns(stoneCannonCooldownTicks,new int[]{40,80,140,220});

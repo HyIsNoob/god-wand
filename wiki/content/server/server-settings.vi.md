@@ -113,7 +113,7 @@ Trên một máy chủ, sống trong máy chủ `config/` thư mục; trong ph�
 - `horizonDomainTicks` [Mới trong 1.10.0]: mặc định `400` (20,0 giây), phạm vi `100` đến `7200` tick - Thời gian Event Horizon giữ kẻ địch sau khi mở.
 - `horizonDamage` [Mới trong 1.10.0]: mặc định `0.0`, phạm vi `0.0` đến `5000.0` - Sát thương mỗi giây lên kẻ địch bị giữ trong Event Horizon (`0` = không gây sát thương).
 
-##10. Block Dominion (10 phím)
+##10. Block Dominion (11 phím)
 
 - `blockDominionCooldownTicks`: mặc định `80` (4.0 s), phạm vi `0` ĐẾN `72000` tích tắc - Thời gian hồi chiêu sau khi rẽ Block Dominion cất cánh, hạ cánh bổ nhào hoặc hết hạn bay.
 - `blockDominionCapacity`: mặc định `48`, phạm vi `4` ĐẾN `96` khối - Số khối quỹ đạo tối đa bạn có thể kiểm soát cùng một lúc.
@@ -123,6 +123,7 @@ Trên một máy chủ, sống trong máy chủ `config/` thư mục; trong ph�
 - `blockDominionProjectileSpeed`: mặc định `3.2`, phạm vi `0.5` ĐẾN `10.0` - Tốc độ bay của khối bắn.
 - `blockDominionTerrainDamage`: mặc định `true`, phạm vi `boolean` - Khi `false`, vào Chế độ an toàn: triệu hồi các khối tạm thời mà không lấy hoặc phá vỡ bất kỳ khối thế giới nào, không để lại miệng núi lửa và biến mất hoàn toàn khi tắt.
 - `blockDominionWingMaxTicks` [Mới vào 1.8.0]: mặc định `0` (không giới hạn), phạm vi `0` ĐẾN `72000` tích tắc - Max liên tục Block Wings thời gian bay trước khi tự động gập cánh và kích hoạt thời gian hồi chiêu.
+- `blockDominionWingMaxSpeedBps` [Mới ở 1.10.0]: mặc định `62.0`, phạm vi `20.0` đến `100.0` block/giây - Chỉnh tốc độ bay tối đa của Block Wings (cũng chỉnh được qua `/godwand config wingMaxSpeed`).
 - `blockDominionLandingCooldown` [Mới vào 1.8.0]: mặc định `true`, phạm vi `boolean` - Bắt đầu Block Dominion hồi chiêu ngay lập tức khi lao xuống từ Block Wings (Lặn sao băng hoặc Đổ bộ anh hùng).
 - `blockDominionAllowUnbreakable` [Mới vào 1.8.1]: mặc định `false`, phạm vi `boolean` - Cho phép Block Dominion để nâng và ném Bedrock, Rào chắn và các khối đầy đủ không thể phá vỡ khác (tắt theo mặc định để giữ an toàn cho thế giới Sinh tồn bình thường).
 

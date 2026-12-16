@@ -113,7 +113,7 @@ title: '伺服器設定'
 - `horizonDomainTicks`（1.10.0 新增）: 預設 `400`（20.0 秒），範圍 `100` 到 `7200` tick - Event Horizon 展開後定住敵人的時間。
 - `horizonDamage`（1.10.0 新增）: 預設 `0.0`，範圍 `0.0` 到 `5000.0` - 對 Event Horizon 內被定住敵人的每秒傷害（`0` = 無）。
 
-## 10. Block Dominion （10 個按鍵）
+## 10. Block Dominion （11 個按鍵）
 
 - `blockDominionCooldownTicks`: 預設 `80` （4.0 s），範圍 `0` 到 `72000` 刻度線 - 轉彎後的冷卻時間 Block Dominion 起飛、俯衝降落或機翼飛行到期。
 - `blockDominionCapacity`: 預設 `48`， 範圍 `4` 到 `96` 塊 - 您可以一次控制的最大軌道塊數。
@@ -123,6 +123,7 @@ title: '伺服器設定'
 - `blockDominionProjectileSpeed`: 預設 `3.2`， 範圍 `0.5` 到 `10.0`
 - `blockDominionTerrainDamage`: 預設 `true`， 範圍 `boolean` - 什麼時候 `false`，進入安全模式：召喚臨時方塊而不佔用或破壞任何世界方塊，不留下彈坑，並且在關閉時乾淨地消失。
 - `blockDominionWingMaxTicks` [新在 1.8.0]: 預設 `0` （無限制），範圍 `0` 到 `72000` 刻度 - 最大連續 Block Wings
+- `blockDominionWingMaxSpeedBps` [新在 1.10.0]: 預設 `62.0`，範圍 `20.0` 到 `100.0` 格/秒 - 調整 Block Wings 的最高飛行速度（也可透過 `/godwand config wingMaxSpeed` 設定）。
 - `blockDominionLandingCooldown` [新在 1.8.0]: 預設 `true`， 範圍 `boolean` - 開始 Block Dominion 猛擊時立即冷卻 Block Wings （流星俯衝或英雄登陸）。
 - `blockDominionAllowUnbreakable` [新在 1.8.1]: 預設 `false`， 範圍 `boolean` - 允許 Block Dominion 舉起並投擲基岩、障礙物和其他牢不可破的完整方塊（預設關閉以確保正常生存世界的安全）。
 

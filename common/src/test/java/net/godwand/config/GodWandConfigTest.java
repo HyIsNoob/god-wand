@@ -347,14 +347,22 @@ class GodWandConfigTest {
     void blockDominionWingBalanceConfigsDefaultAndClampCleanly() {
         var server = new GodWandConfig.Server();
         assertEquals(0, server.blockDominionWingMaxTicks);
+        assertEquals(62.0f, server.blockDominionWingMaxSpeedBps, 1e-6f);
         assertTrue(server.blockDominionLandingCooldown);
         assertFalse(server.blockDominionAllowUnbreakable);
         server.blockDominionWingMaxTicks = -50;
+        server.blockDominionWingMaxSpeedBps = 5.0f;
         server.validate();
         assertEquals(0, server.blockDominionWingMaxTicks);
+        assertEquals(20.0f, server.blockDominionWingMaxSpeedBps, 1e-6f);
         server.blockDominionWingMaxTicks = 999_999;
+        server.blockDominionWingMaxSpeedBps = 500.0f;
         server.validate();
         assertEquals(72000, server.blockDominionWingMaxTicks);
+        assertEquals(100.0f, server.blockDominionWingMaxSpeedBps, 1e-6f);
+        server.blockDominionWingMaxSpeedBps = Float.NaN;
+        server.validate();
+        assertEquals(62.0f, server.blockDominionWingMaxSpeedBps, 1e-6f);
     }
 
     @Test

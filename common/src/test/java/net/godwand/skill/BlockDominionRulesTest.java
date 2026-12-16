@@ -305,6 +305,48 @@ class BlockDominionRulesTest {
     }
 
     @Test
+    void wingMaxSpeedSettingScalesHoverAndGlideSafelyAcrossRange() {
+        float prev = net.godwand.config.GodWandConfig.SERVER.blockDominionWingMaxSpeedBps;
+        Vec3 levelLook = new Vec3(0, 0.05, 1).normalize();
+        try {
+            // Minimum speed (20 blocks/s) with minimum flight blocks (6) must never fail Mth.clamp in Glide or Hover.
+            net.godwand.config.GodWandConfig.SERVER.blockDominionWingMaxSpeedBps = 20.0f;
+            Vec3 slowGlideMin = new Vec3(0, 0, 0.2);
+            Vec3 slowHover = Vec3.ZERO;
+            Vec3 slowGlide = new Vec3(0, 0, 0.2);
+            for (int t = 0; t < 35; t++) {
+                slowGlideMin = BlockDominionRules.stepGlideVelocity(slowGlideMin, levelLook, 0, false, BlockDominionRules.MIN_FLIGHT_BLOCKS);
+                slowHover = BlockDominionRules.stepFlightVelocity(slowHover, levelLook, 1, 0, 0, true, 48);
+                slowGlide = BlockDominionRules.stepGlideVelocity(slowGlide, levelLook, 0, true, 48);
+            }
+            assertTrue(Double.isFinite(slowGlideMin.length()) && slowGlideMin.length() > 0.05);
+
+            net.godwand.config.GodWandConfig.SERVER.blockDominionWingMaxSpeedBps = 62.0f;
+            Vec3 defHover = Vec3.ZERO;
+            Vec3 defGlide = new Vec3(0, 0, BlockDominionRules.GLIDE_MIN_SPEED);
+            for (int t = 0; t < 35; t++) {
+                defHover = BlockDominionRules.stepFlightVelocity(defHover, levelLook, 1, 0, 0, true, 48);
+                defGlide = BlockDominionRules.stepGlideVelocity(defGlide, levelLook, 0, true, 48);
+            }
+
+            net.godwand.config.GodWandConfig.SERVER.blockDominionWingMaxSpeedBps = 100.0f;
+            Vec3 fastHover = Vec3.ZERO;
+            Vec3 fastGlide = new Vec3(0, 0, BlockDominionRules.GLIDE_MIN_SPEED);
+            for (int t = 0; t < 35; t++) {
+                fastHover = BlockDominionRules.stepFlightVelocity(fastHover, levelLook, 1, 0, 0, true, 48);
+                fastGlide = BlockDominionRules.stepGlideVelocity(fastGlide, levelLook, 0, true, 48);
+            }
+
+            assertTrue(slowHover.length() < defHover.length() && defHover.length() < fastHover.length(),
+                    "Hover top speed must scale with wing speed setting (" + slowHover.length() + " < " + defHover.length() + " < " + fastHover.length() + ")");
+            assertTrue(slowGlide.length() < defGlide.length() && defGlide.length() < fastGlide.length(),
+                    "Glide top speed must scale with wing speed setting (" + slowGlide.length() + " < " + defGlide.length() + " < " + fastGlide.length() + ")");
+        } finally {
+            net.godwand.config.GodWandConfig.SERVER.blockDominionWingMaxSpeedBps = prev;
+        }
+    }
+
+    @Test
     void liquidStrideBuoysPlayerAndKineticDeflectReversesProjectilesTowardShooter() {
         Vec3 dipped = BlockDominionRules.stepLiquidStrideVelocity(new Vec3(0.2, -0.3, 0.0), 63.7, 63.96, false);
         assertTrue(dipped.y > 0.05, "Lifts player smoothly back onto liquid surface");

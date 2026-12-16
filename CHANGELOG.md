@@ -10,6 +10,8 @@
 
 ### Improved
 
+- Added **Wing Max Speed** in **K** (`20–100 blocks/s`) to adjust Block Wings top flight speed.
+- Updated the Crimson Shrine model with full 360-degree grounded geometry.
 - Smoother **VFX Quality: Lite** for Purple and Ice Domain on 26.3.
 - Clouds no longer cover skill effects on Forge 1.20.1 and NeoForge 1.21.1.
 - Your character no longer disappears from the Event Horizon cutscene with Distant Horizons.

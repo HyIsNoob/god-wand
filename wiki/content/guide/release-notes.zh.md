@@ -7,6 +7,7 @@ title: '發行說明'
 - **新技能 #13：Crimson Shrine（第 2 頁）：** 按住右鍵施放 Rend 連斬，左鍵施放 Cleave，或同時按住兩鍵、蓄滿後放開施放 World Slash。潛行 + 右鍵展開神社，一個充滿斬擊的巨大開放領域。
 - **新領域：Event Horizon（Purple）：** 潛行 + 右鍵把附近的敵人拉進封閉的虛空，讓它們無法移動或反擊。再用 Blue、Red 或 Hollow Purple 收尾。
 - **領域音樂：** 兩個領域都有專屬過場動畫與音樂。在 `K` 中調整 **Domain BGM**（0% 會保留音效）。
+- **方塊之翼最高速度：** 在 `K` 新增 **Wing Max Speed**（`20–100 blocks/s`）滑桿，並更新 Crimson Shrine 模型。
 - 26.3 上 Purple 與 Ice Domain 的 **Lite 模式更流暢**，並包含 1.9.3 的所有修復。
 - Forge 1.20.1 與 NeoForge 1.21.1 上雲層不再遮住技能特效；搭配 Distant Horizons 時，角色不再於 Event Horizon 開場動畫中消失。
 
