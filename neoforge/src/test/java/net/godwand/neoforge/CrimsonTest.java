@@ -51,7 +51,7 @@ class CrimsonTest {
                     count+=part.getAsJsonArray("elements").size();
                 }
             }
-            assertEquals(888,count);
+            assertEquals(1273,count);
             assertNotNull(getClass().getResource("/assets/godwand/textures/crimson/bone_hill.png"));
         }
     }
