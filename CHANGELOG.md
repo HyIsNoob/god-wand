@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.3]
+
+- Fixed visual glitches with Distant Horizons on Forge 1.20.1.
+- Fixed Ice Domain abilities becoming unusable after switching worlds.
+- Fixed the Alastor Wand displaying the wrong model.
+- Added an on-screen controls guide for Ice Domain.
+
 ## [1.9.2]
 
 - Fixed crashes with Ultimate Time Stop, Telekinetic Essence and Five Celestial Pillars.

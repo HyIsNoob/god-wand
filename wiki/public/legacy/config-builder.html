@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Configuration builder | God Wand Wiki</title>
+    <link rel="icon" href="/assets/god-wand-avatar.png" />
+    <link rel="stylesheet" href="/legacy/style.css" />
+    <script>
+      const theme = localStorage.getItem('theme');
+      if (theme === 'dark') document.documentElement.dataset.theme = 'dark';
+    </script>
+    <script src="/legacy/config-builder.js" defer></script>
+  </head>
+  <body data-lang="en">
+    <main class="builder-tool-page">
+      <a href="/server/config-builder">Back to the wiki</a>
+      <h1>Configuration builder</h1>
+      <button
+        type="button"
+        class="hero-builder-btn open-config-builder"
+        data-builder-file="server"
+      >
+        Edit server settings
+      </button>
+      <button
+        type="button"
+        class="hero-ai-btn open-config-builder"
+        data-builder-file="client"
+      >
+        Edit client settings
+      </button>
+    </main>
+    <div id="config-builder-modal" class="cb-modal" aria-hidden="true"></div>
+    <div id="toast" class="toast" role="status"></div>
+  </body>
+</html>

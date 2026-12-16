@@ -16,6 +16,10 @@
     {
       "before": "    private static void teardown() {\n        RenderSystem.depthMask(true); RenderSystem.enableCull(); RenderSystem.defaultBlendFunc(); RenderSystem.disableBlend();\n    }\n    private static BufferBuilder begin() { return Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR); }\n    private static void draw(BufferBuilder buffer) {\n        var mesh = buffer.build();\n        if (mesh != null) BufferUploader.drawWithShader(mesh);\n    }\n\n    /** Pure geometry for one cast with both layers (tests). */\n    static int emitScene(VertexConsumer v, Matrix4f m, Frame f, List<Shot> shots, Vec3 eye) { return emitScene(v, m, f, shots, eye, -1); }\n",
       "after": "    private static void teardown() {\n        RenderSystem.depthMask(true); RenderSystem.enableCull(); RenderSystem.defaultBlendFunc(); RenderSystem.disableBlend();\n    }\n    private static BufferBuilder begin() { return RenderHelper.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR); }\n    private static void draw(BufferBuilder buffer) { RenderHelper.draw(buffer); }\n\n    /** Pure geometry for one cast with both layers (tests). */\n    static int emitScene(VertexConsumer v, Matrix4f m, Frame f, List<Shot> shots, Vec3 eye) { return emitScene(v, m, f, shots, eye, -1); }\n"
+    },
+    {
+      "before": "        if (!FugaRenderer.shaderPackDefers()) return false;",
+      "after": "        // DH fades distant geometry after the translucent pass, including solid spell models.\n        if (!FugaRenderer.shaderPackDefers() && !net.minecraftforge.fml.ModList.get().isLoaded(\"distanthorizons\")) return false;"
     }
   ]
 }

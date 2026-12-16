@@ -1,0 +1,16 @@
+{
+  "earthDrillTerrainDamage": false,
+  "earthDrillBlockLift": false,
+  "supernovaTerrainDamage": false,
+  "supernovaBlockLift": false,
+  "stoneCannonTerrainDamage": false,
+  "atomicTerrainDamage": false,
+  "fugaTerrainDamage": false,
+  "gateTerrainDamage": false,
+  "swordTerrainDamage": false,
+  "iceTerrainDamage": false,
+  "blueTerrainDamage": false,
+  "redTerrainDamage": false,
+  "purpleTerrainDamage": false,
+  "blockDominionTerrainDamage": false
+}

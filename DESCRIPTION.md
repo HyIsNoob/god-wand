@@ -36,7 +36,7 @@ Press **K** and set **Domain BGM** to adjust the music for these two domains. Se
 *   **Frost Aura (`Hold RMB`):** Pulses freezing cold waves around you (works midair too).
 *   _(All three moves can also be used outside the domain by default.)_
 
-### 2\. Sword Rain
+### 2\. Sword Rain _(Page 2)_
 
 *   Summon up to **1,200 golden spirit swords** under a night sky, aim and right-click again to unleash the blade storm, and finish with the colossal **開天 (Heaven-Cleaving Blade)** that carves craters and a blazing fissure (sneak or **Esc** while waiting cancels).
 
