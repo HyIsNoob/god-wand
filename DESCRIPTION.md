@@ -4,7 +4,7 @@
 
 **One wand. Up to thirteen skills. Choose your spell, charge it, and decide when to release.**
 
-Stop time inside an **Ice Domain**, rain **1,200 golden swords**, soar on sculpted **Block Wings**, unleash **Hollow Purple**, or walk straight through mountains.
+Open the **Crimson Shrine**, trap enemies in **Event Horizon**, stop time inside an **Ice Domain**, rain **1,200 golden swords**, soar on sculpted **Block Wings**, unleash **Hollow Purple**, or walk straight through mountains.
 
 **⚠️ FLASH WARNING ⚠️**
 
@@ -18,9 +18,9 @@ Original mod by **hyisnoob**. China Edition port by **Mailegebai**.
 
 **[Discord](https://discord.gg/YdGpmXz7zu)** · **[Suggest your ideas](https://hyisnoob.featurebase.app/)** · [Ko-fi](https://ko-fi.com/hyisnoob) · [Momo (Vietnamese)](https://drive.google.com/file/d/1C86kZ2Dm68TlNuiFgbo9ZFAUy3jghPGv/view?usp=sharing)
 
-## New in 1.10.0 (NeoForge 1.21.1)
+## New in 1.10.0
 
-**Crimson Shrine** brings the skill count to 13. Hold **RMB** for a Rend combo, use **LMB** for Cleave, or hold **LMB + RMB** and release at full charge for World Slash. Press **Shift + RMB** to open the shrine and unleash a storm of slashes. Press it again to close the domain.
+**Crimson Shrine** _(Page 2)_ brings the skill count to 13. Hold **RMB** for a Rend combo, use **LMB** for Cleave, or hold **LMB + RMB** and release at full charge for World Slash. Press **Shift + RMB** to open the shrine and unleash a storm of slashes. Press it again to close the domain.
 
 **Event Horizon** is part of Purple. Press **Shift + RMB** to pull nearby enemies into a closed domain. Use Blue to draw them together, then follow up with Red or Hollow Purple. Press **Shift + RMB** again to return.
 
@@ -89,8 +89,8 @@ Press **K** (or use in-game server commands) to customize everything anytime:
 | Key                                  | Action                                                                                                                                    |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | <strong>Hold V</strong>              | Open Skill Wheel (switch pages with scroll, <code>&lt; / &gt;</code>, <code>A</code>/<code>D</code>, or <code>Tab</code>) |
-| <strong>Right-click</strong>         | Cast / charge skill (command Silent Gate or Sword Rain; hold for <strong>Frost Aura</strong>)                                             |
-| <strong>Left-click</strong>          | <strong>Frost Lance</strong> (Ice Domain) · <strong>Blue</strong> (Purple) · <strong>Lift / Cage</strong> (Block Dominion) · Melee attack |
+| <strong>Right-click</strong>         | Cast / charge skill (command Silent Gate or Sword Rain; hold for <strong>Frost Aura</strong> or the <strong>Rend</strong> combo)                                             |
+| <strong>Left-click</strong>          | <strong>Frost Lance</strong> (Ice Domain) · <strong>Blue</strong> (Purple) · <strong>Lift / Cage</strong> (Block Dominion) · <strong>Cleave</strong> (Crimson Shrine) · Melee attack |
 | <strong>Sneak + Left-click</strong>  | <strong>Slash</strong> (Ice Domain) · <strong>Toggle Block Dominion</strong>                                                              |
 | <strong>Sneak + Right-click</strong> | Open or close <strong>Ice Domain</strong>, <strong>Event Horizon</strong> or <strong>Crimson Shrine</strong> · Orbital Volley while flying with Block Wings                                                    |
 | <strong>2x Space / 2x Shift</strong> | Spread <strong>Block Wings</strong> / raise <strong>Sky Pillar</strong> (Block Dominion)                                                  |

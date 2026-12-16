@@ -22,6 +22,7 @@ Most options are also in the in-game settings menu (**K**). The **Cutscenes** sw
 - `blueRedThirdPerson`: default `false`, range `boolean` - Purple: Third Person (auto third-person while casting Blue, Red, or Hollow Purple).
 - `purpleCutscene`: default `true`, range `boolean` - Purple cutscene (JSON per-skill switch).
 - `soundVolume`: default `1.0`, range `0.0` to `1.0` - Skill Sounds volume slider (mod sounds only).
+- `domainBgmVolume` [New in 1.10.0]: default `1.0`, range `0.0` to `1.0` - **Domain BGM** slider for the Event Horizon and Crimson Shrine music. `0.0` mutes the music and keeps the sound effects.
 - `skillHud`: default `true`, range `boolean` - Skill HUD (Blue/Red crosshair rings and Block Dominion block counter).
 - `dominionGuide`: default `true`, range `boolean` - Controls Guide (compact Block Dominion and Purple controls guide in the bottom-left corner, independent from `skillHud`).
 - `dominionWingPerch`: default `true`, range `boolean` - Idle Hover Perch (ON = foot platform + furled wings while hovering still; OFF = full-size active wingbeats with no foot platform).

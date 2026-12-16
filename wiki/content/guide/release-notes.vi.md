@@ -2,6 +2,20 @@
 title: 'Ghi chú phát hành'
 ---
 
+## 1.10.0
+
+- **Kỹ năng mới #13: Crimson Shrine (Trang 2):** Giữ chuột phải để chém chuỗi Rend, chuột trái để Cleave, hoặc giữ cả hai rồi thả khi tụ đầy để tung World Slash. Shift + chuột phải mở miếu, một lãnh địa mở ngập tràn nhát chém.
+- **Lãnh địa mới: Event Horizon (Purple):** Shift + chuột phải kéo kẻ địch gần đó vào một khoảng hư vô khép kín, nơi chúng không thể di chuyển hay phản đòn. Kết liễu bằng Blue, Red hoặc Hollow Purple.
+- **Nhạc lãnh địa:** Cả hai lãnh địa có cắt cảnh và nhạc riêng. Chỉnh **Domain BGM** trong `K` (0% vẫn giữ hiệu ứng âm thanh).
+- **Chế độ Lite mượt hơn** cho Purple và Ice Domain trên 26.3, cùng toàn bộ bản sửa lỗi của 1.9.3.
+
+## 1.9.3
+
+- Sửa lỗi hình ảnh khi dùng Distant Horizons trên Forge 1.20.1.
+- Sửa lỗi không dùng được chiêu Ice Domain sau khi đổi thế giới.
+- Sửa lỗi Alastor Wand hiện sai model.
+- Thêm bảng hướng dẫn điều khiển trên màn hình cho Ice Domain.
+
 ## 1.9.0 Và 1.8.x
 
 - **1.9.0 — Kỹ năng mới #12: Ice Domain (Trang 2):** Mở ra một mái vòm pha lê 160 khối với đoạn cắt cảnh, nhạc nền và không gian lặp lại riêng. Bên trong **Mái vòm thời gian** (`iceTimeScale` mặc định `0.0` Dừng toàn bộ thời gian, có thể điều chỉnh `0.0-1.0` sống ở `K` -> Máy chủ), mob, người chơi khác (di chuyển + xoay), mũi tên, ném đạn, mưa/snow, và các hạt (FIFO-giới hạn ở `600` Đầy / `200` Lite) đóng băng hoặc bò trong khi mục tiêu bị giữ run lên với tông màu xanh băng, đám đông sắp chết sẽ chết sạch sẽ và xác sống không bị thiêu rụi dưới bầu trời đêm của miền. Bao gồm ba chiêu thức chiến đấu có thể sử dụng được cả trong và ngoài miền theo mặc định (`iceMovesWithoutDomain: true`): **Frost Lance** (`LMB`), **Slash** (`Sneak + LMB`), Và **Frost Aura** (`Hold RMB`), cộng với khả năng rã đông trơn tru an toàn khi va chạm trở lại khối ban đầu khi kết thúc (`Sneak + RMB` kết thúc sớm). Thêm 18 khóa cấu hình máy chủ (`ice*`), 3 khóa máy khách (`liteVfx`, `iceCutscene`, `iceMoveCameras`) và **Phần bổ sung công khai API v3**.

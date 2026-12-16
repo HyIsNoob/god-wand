@@ -2,6 +2,20 @@
 title: 'Release notes'
 ---
 
+## 1.10.0
+
+- **New Skill #13: Crimson Shrine (Page 2):** Hold Right-click for a Rend combo, Left-click for Cleave, or hold both and release at full charge for World Slash. Sneak + Right-click opens the shrine, a huge open domain full of slashes.
+- **New Domain: Event Horizon (Purple):** Sneak + Right-click pulls nearby enemies into a closed void where they can't move or fight back. Finish them with Blue, Red or Hollow Purple.
+- **Domain music:** Both domains have their own cutscene and music. Set **Domain BGM** in `K` (0% keeps the sound effects).
+- **Smoother Lite mode** for Purple and Ice Domain on 26.3, plus every fix from 1.9.3.
+
+## 1.9.3
+
+- Fixed visual glitches with Distant Horizons on Forge 1.20.1.
+- Fixed Ice Domain abilities becoming unusable after switching worlds.
+- Fixed the Alastor Wand displaying the wrong model.
+- Added an on-screen controls guide for Ice Domain.
+
 ## 1.9.0 and 1.8.x
 
 - **1.9.0 — New Skill #12: Ice Domain (Page 2):** Unfold a 160-block crystalline dome with its own cutscene, soundtrack, and looping ambience. Inside the **Time Dome** (`iceTimeScale` default `0.0` full Time Stop, tunable `0.0-1.0` live in `K` -> Server), mobs, other players (movement + turning), arrows, thrown projectiles, rain/snow, and particles (FIFO-capped at `600` Full / `200` Lite) freeze or crawl while held targets shiver with an ice-blue tint, dying mobs finish dying cleanly, and undead do not burn under the domain's night sky. Includes three combat moves usable both inside and outside the domain by default (`iceMovesWithoutDomain: true`): **Frost Lance** (`LMB`), **Slash** (`Sneak + LMB`), and **Frost Aura** (`Hold RMB`), plus crash-safe smooth thawing back to original blocks when ended (`Sneak + RMB` ends early). Adds 18 server config keys (`ice*`), 3 client keys (`liteVfx`, `iceCutscene`, `iceMoveCameras`), and **Public Addon API v3**.

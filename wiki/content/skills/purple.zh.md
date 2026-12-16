@@ -20,3 +20,10 @@ title: 'Purple'
 - 是 A B傷害：滿 Purple = 否 |小的 Purple = 否
 - 其他玩家：僅與 `pvp` 上（兩者）
 - 冷卻時間：滿 Purple = 均鎖定 60 秒 |小的 Purple = 均鎖定 15 秒
+
+## Event Horizon（1.10.0 新增）
+
+- 手持 Purple 時按 **潛行 + 右鍵** 展開封閉領域。過場動畫結束後，你與 32 格內的敵人會被拉進一個專屬的虛空空間。
+- 在空間內，敵人在 `horizonDomainTicks`（20 秒 / 400 tick）內無法移動、攻擊、使用物品或施放技能。你可以繼續對它們使用 Blue、Red 和 Hollow Purple。
+- 領域本身不造成傷害（`horizonDamage` = 每秒 0）也不破壞方塊。你不會被定身。時間結束、再次按 **潛行 + 右鍵**、或你死亡或離開時，所有人都會回到原位。
+- 冷卻：`horizonCooldownTicks`（90 秒 / 1800 tick）。在 `K` 中用 **Domain BGM** 調整音樂音量。

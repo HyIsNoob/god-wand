@@ -22,6 +22,7 @@ Hầu hết các tùy chọn cũng có trong menu cài đặt trong trò chơi (
 - `blueRedThirdPerson`: mặc định `false`, phạm vi `boolean` - Purple: Người thứ ba (tự động trở thành người thứ ba khi sử dụng Xanh, Đỏ hoặc Hollow Purple).
 - `purpleCutscene`: mặc định `true`, phạm vi `boolean` - Purple đoạn phim cắt cảnh (JSON chuyển đổi theo từng kỹ năng).
 - `soundVolume`: mặc định `1.0`, phạm vi `0.0` ĐẾN `1.0` - Thanh trượt âm lượng Skill Sound (chỉ âm thanh mod).
+- `domainBgmVolume` [Mới trong 1.10.0]: mặc định `1.0`, phạm vi `0.0` đến `1.0` - Thanh trượt **Domain BGM** cho nhạc của Event Horizon và Crimson Shrine. `0.0` tắt nhạc nhưng vẫn giữ hiệu ứng âm thanh.
 - `skillHud`: mặc định `true`, phạm vi `boolean` - Kỹ năng HUD (Màu xanh da trời/Red nhẫn chữ thập và Block Dominion bộ đếm khối).
 - `dominionGuide`: mặc định `true`, phạm vi `boolean` - Hướng dẫn điều khiển (nhỏ gọn Block Dominion Và Purple hướng dẫn điều khiển ở góc dưới bên trái, độc lập với `skillHud`).
 - `dominionWingPerch`: mặc định `true`, phạm vi `boolean` - Cá rô di chuột nhàn rỗi (ON = bệ đỡ chân + cánh cuộn tròn khi đứng yên; OFF = nhịp đập cánh hoạt động kích thước đầy đủ không có bệ đỡ chân).

@@ -20,3 +20,10 @@ Two orbs, one in each hand:
 - Are A and B hurt: Full Purple = No | Small Purple = No
 - Other players: Only with `pvp` on (both)
 - Cooldown: Full Purple = Both locked 60 s | Small Purple = Both locked 15 s
+
+## Event Horizon (New in 1.10.0)
+
+- **Sneak + Right-click** with Purple opens a closed domain. After the opening cutscene, you and the enemies within 32 blocks are pulled into a private void room.
+- Inside, enemies can't move, attack, use items or cast skills for `horizonDomainTicks` (20 s / 400 ticks). Keep using Blue, Red and Hollow Purple on them.
+- The domain itself deals no damage (`horizonDamage` = 0 per second) and breaks no blocks. You are never held. Everyone returns to where they were when it ends, when you press **Sneak + Right-click** again, or if you die or leave.
+- Cooldown: `horizonCooldownTicks` (90 s / 1800 ticks). Set **Domain BGM** in `K` for the music volume.

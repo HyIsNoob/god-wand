@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.10.0]
+
+### New
+
+- **New Skill — Crimson Shrine (Page 2):** Hold **Right-click** for a Rend combo, **Left-click** for Cleave, or hold **both** and release at full charge for World Slash. **Sneak + Right-click** opens the shrine, a huge open domain that fills the area with slashes. Press it again to close it.
+- **New Domain — Event Horizon (Purple):** **Sneak + Right-click** with Purple pulls nearby enemies into a closed domain where they can't move or fight back. Finish them with Blue, Red or Hollow Purple. Press it again to return.
+- Both domains have their own opening cutscene and music. Set **Domain BGM** in **K** to change the music volume (0% keeps the sound effects).
+
+### Improved
+
+- Smoother **VFX Quality: Lite** for Purple and Ice Domain on 26.3.
+- Includes every fix from 1.9.3.
+
 ## [1.9.3]
 
 - Fixed visual glitches with Distant Horizons on Forge 1.20.1.

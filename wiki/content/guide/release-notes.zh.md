@@ -2,6 +2,20 @@
 title: '發行說明'
 ---
 
+## 1.10.0
+
+- **新技能 #13：Crimson Shrine（第 2 頁）：** 按住右鍵施放 Rend 連斬，左鍵施放 Cleave，或同時按住兩鍵、蓄滿後放開施放 World Slash。潛行 + 右鍵展開神社，一個充滿斬擊的巨大開放領域。
+- **新領域：Event Horizon（Purple）：** 潛行 + 右鍵把附近的敵人拉進封閉的虛空，讓它們無法移動或反擊。再用 Blue、Red 或 Hollow Purple 收尾。
+- **領域音樂：** 兩個領域都有專屬過場動畫與音樂。在 `K` 中調整 **Domain BGM**（0% 會保留音效）。
+- 26.3 上 Purple 與 Ice Domain 的 **Lite 模式更流暢**，並包含 1.9.3 的所有修復。
+
+## 1.9.3
+
+- 修復 Forge 1.20.1 上與 Distant Horizons 一起使用時的畫面錯誤。
+- 修復切換世界後無法使用 Ice Domain 招式的問題。
+- 修復 Alastor Wand 顯示錯誤模型的問題。
+- 新增 Ice Domain 的畫面操作指南。
+
 ## 1.9.0 和 1.8.x
 
 - **1.9.0 — 新技能#12： Ice Domain （第 2 頁）：** 展開一個 160 個水晶圓頂，擁有自己的過場動畫、配樂和循環氛圍。 **Time Dome** 內（`iceTimeScale` 預設 `0.0` 全時停止，可調 `0.0-1.0` 住在 `K` -> 伺服器）、小怪、其他玩家（移動+轉彎）、箭頭、投擲的彈頭、雨/snow, 和粒子（FIFO-上限為 `600` 滿的 / `200` Lite）凍結或爬行，而持有的目標會因冰藍色而顫抖，垂死的小怪乾淨利落地完成死亡，並且不死生物不會在領域的夜空下燃燒。預設包括可在域內和域外使用的三種戰鬥動作（`iceMovesWithoutDomain: true`）：**Frost Lance**（`LMB`), **Slash**（`Sneak + LMB`）， 和 **Frost Aura**（`Hold RMB`），加上結束時安全崩潰並平滑解凍回原始塊（`Sneak + RMB` 提早結束）。新增 18 個伺服器配置鍵（`ice*`), 3 個客戶端金鑰 (`liteVfx`, `iceCutscene`, `iceMoveCameras`), 和 **公共插件 API v3**。

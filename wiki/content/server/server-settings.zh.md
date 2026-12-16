@@ -12,7 +12,7 @@ title: '伺服器設定'
 - `cooldownMultiplier`: 預設 `1.0`， 範圍 `0.1` 到 `10.0` - 立即加倍每個技能的冷卻時間。
 - `damageMultiplier`: 預設 `1.0`， 範圍 `0.0` 到 `100.0`
 - `dimensionBlacklist`: 預設 `[]`， 範圍 `String[]` - 方面 IDs 無法使用魔杖的地方。
-- `disabledSkills`: 預設 `[]`， 範圍 `String[]` （技能 IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain` `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`，不區分大小寫）- 在伺服器範圍內關閉特定技能（僅在伺服器配置中，不在 K 菜單），例如 `["fuga", "atomic"]` 或者 `["Ice Domain"]`。如果名稱拼字錯誤，則會在伺服器日誌中發出警告。已停用的技能在技能輪中隱藏，無法選擇或施展，並在伺服器上顯示該技能已關閉的通知。目前設定為停用技能的魔杖會自動切換為啟用的技能（管理員鎖定的魔杖保持鎖定狀態）。列出所有 12 種技能將被忽略，因此魔杖永遠不會變得無法使用。
+- `disabledSkills`: 預設 `[]`， 範圍 `String[]` （技能 IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine` `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`，不區分大小寫）- 在伺服器範圍內關閉特定技能（僅在伺服器配置中，不在 K 菜單），例如 `["fuga", "atomic"]` 或者 `["Ice Domain"]`。如果名稱拼字錯誤，則會在伺服器日誌中發出警告。已停用的技能在技能輪中隱藏，無法選擇或施展，並在伺服器上顯示該技能已關閉的通知。目前設定為停用技能的魔杖會自動切換為啟用的技能（管理員鎖定的魔杖保持鎖定狀態）。列出所有 12 種技能將被忽略，因此魔杖永遠不會變得無法使用。
 
 ## 地形與安全（3 個按鍵）
 
@@ -83,7 +83,7 @@ title: '伺服器設定'
 - `gateTerrainDamage`: 預設 `true`， 範圍 `boolean` - 光束撞擊時出現小隕石坑（需要 `terrainDamage: true`）。
 - `gateCraterRadius`: 預設 `3`， 範圍 `0` 到 `6` 塊 - 每束的彈坑半徑。
 
-## 9. Purple （24鍵）
+## 9. Purple （27鍵）
 
 - `blueCooldownTicks`: 預設 `60` （3.0 s），範圍 `0` 到 `72000` 刻度線 - 藍色消失時開始藍色冷卻時間。
 - `redCooldownTicks`: 預設 `80` （4.0 s），範圍 `0` 到 `72000` 刻度線-紅色冷卻時間從紅色發射時開始。
@@ -109,6 +109,9 @@ title: '伺服器設定'
 - `smallPurpleStrength`: 預設 `1.0`， 範圍 `>= 0.0` (float) - 鱗片小 Purple 火山口/damage 和 Purple 球體損壞。
 - `purpleAssist`: 預設 `2.0`， 範圍 `>= 0.0`
 - `purpleNeedsFullRed`: 預設 `true`， 範圍 `boolean` - 滿的 Purple 需要充滿電的紅色（如果為 false，則允許任何紅色變為就緒的藍色）。
+- `horizonCooldownTicks`（1.10.0 新增）: 預設 `1800`（90.0 秒），範圍 `0` 到 `72000` tick - Event Horizon 冷卻。
+- `horizonDomainTicks`（1.10.0 新增）: 預設 `400`（20.0 秒），範圍 `100` 到 `7200` tick - Event Horizon 展開後定住敵人的時間。
+- `horizonDamage`（1.10.0 新增）: 預設 `0.0`，範圍 `0.0` 到 `5000.0` - 對 Event Horizon 內被定住敵人的每秒傷害（`0` = 無）。
 
 ## 10. Block Dominion （10 個按鍵）
 
@@ -156,3 +159,23 @@ title: '伺服器設定'
 - `iceAuraCooldownTicks` [新在 1.9.0]: 預設 `120` （6.0 s），範圍 `0` 到 `1200` 滴答聲 - 釋放後的冷卻時間 Frost Aura。
 - `iceSlashCooldownTicks` [新在 1.9.0]: 預設 `400` （20.0 s），範圍 `0` 到 `2400` 刻度線 - 冷卻時間 Slash （潛行+左鍵點選）。
 - `iceSlashDamage` [新在 1.9.0]: 預設 `40.0`， 範圍 `0.0` 到 `1,000,000.0` - 造成的傷害 Slash （粉碎已經凍結的目標）。
+
+## 13. Crimson Shrine（17 鍵 - 1.10.0 新增）
+
+- `rendDamage`: 預設 `12.0`，範圍 `0.0` 到 `5000.0` - Rend 每擊傷害。
+- `rendFinalDamage`: 預設 `24.0`，範圍 `0.0` 到 `5000.0` - Rend 終結斬傷害。
+- `rendDomainDamage`: 預設 `16.0`，範圍 `0.0` 到 `5000.0` - 在神社內 Rend 每擊傷害。
+- `rendCooldownTicks`: 預設 `80`（4.0 秒），範圍 `0` 到 `1200` tick - Rend 連斬冷卻。
+- `cleaveDamage`: 預設 `22.0`，範圍 `0.0` 到 `5000.0` - Cleave 傷害。
+- `pursuitDamage`: 預設 `7.0`，範圍 `0.0` 到 `5000.0` - Cleave 追擊傷害。
+- `chainDamage`: 預設 `9.0`，範圍 `0.0` 到 `5000.0` - Cleave 連鎖傷害。
+- `cleaveCooldownTicks`: 預設 `120`（6.0 秒），範圍 `0` 到 `1200` tick - Cleave 冷卻。
+- `worldSlashDamage`: 預設 `1500.0`，範圍 `0.0` 到 `50000.0` - World Slash 傷害。
+- `worldCooldownTicks`: 預設 `-1`（75.0 秒），範圍 `-1` 到 `72000` tick - World Slash 冷卻。`-1` 使用內建預設值。
+- `shrineDamage`: 預設 `6.0`，範圍 `0.0` 到 `5000.0` - 神社每道斬擊的傷害。
+- `shrineDomainTicks`: 預設 `600`（30.0 秒），範圍 `100` 到 `7200` tick - 神社持續時間。
+- `shrineCooldownTicks`: 預設 `-1`（180.0 秒），範圍 `-1` 到 `72000` tick - 神社冷卻。`-1` 使用內建預設值。
+- `rendTerrain`: 預設 `true`，範圍 `boolean` - Rend 可切開方塊。
+- `cleaveTerrain`: 預設 `true`，範圍 `boolean` - Cleave 可切開方塊。
+- `worldSlashTerrain`: 預設 `true`，範圍 `boolean` - World Slash 可切開方塊。
+- `shrineTerrain`: 預設 `true`，範圍 `boolean` - 神社斬擊可切開方塊。

@@ -12,7 +12,7 @@ Trên một máy chủ, sống trong máy chủ `config/` thư mục; trong ph�
 - `cooldownMultiplier`: mặc định `1.0`, phạm vi `0.1` ĐẾN `10.0` - Nhân lên mọi thời gian hồi chiêu của kỹ năng cùng một lúc.
 - `damageMultiplier`: mặc định `1.0`, phạm vi `0.0` ĐẾN `100.0` - Nhân sát thương phép thuật cho mọi kỹ năng cùng một lúc.
 - `dimensionBlacklist`: mặc định `[]`, phạm vi `String[]` - Kích thước IDs nơi mà cây đũa phép không thể được sử dụng.
-- `disabledSkills`: mặc định `[]`, phạm vi `String[]` (kỹ năng IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`; cũng chấp nhận tên hiển thị thông thường như `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`, không phân biệt chữ hoa chữ thường) - Tắt các kỹ năng cụ thể trên toàn máy chủ (chỉ cấu hình máy chủ, không phải trong K thực đơn), ví dụ: `["fuga", "atomic"]` hoặc `["Ice Domain"]`. Cảnh báo trong nhật ký máy chủ nếu tên sai chính tả. Các kỹ năng bị vô hiệu hóa sẽ bị ẩn khỏi bánh xe kỹ năng, không thể chọn hoặc thi triển và hiển thị thông báo rằng kỹ năng đã bị tắt trên máy chủ. Đũa phép hiện được đặt thành kỹ năng bị vô hiệu hóa sẽ tự động chuyển sang kỹ năng được kích hoạt (đũa phép do quản trị viên khóa giữ nguyên khóa của chúng). Việc liệt kê tất cả 12 kỹ năng sẽ bị bỏ qua để đũa phép không bao giờ trở nên vô dụng.
+- `disabledSkills`: mặc định `[]`, phạm vi `String[]` (kỹ năng IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`; cũng chấp nhận tên hiển thị thông thường như `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`, không phân biệt chữ hoa chữ thường) - Tắt các kỹ năng cụ thể trên toàn máy chủ (chỉ cấu hình máy chủ, không phải trong K thực đơn), ví dụ: `["fuga", "atomic"]` hoặc `["Ice Domain"]`. Cảnh báo trong nhật ký máy chủ nếu tên sai chính tả. Các kỹ năng bị vô hiệu hóa sẽ bị ẩn khỏi bánh xe kỹ năng, không thể chọn hoặc thi triển và hiển thị thông báo rằng kỹ năng đã bị tắt trên máy chủ. Đũa phép hiện được đặt thành kỹ năng bị vô hiệu hóa sẽ tự động chuyển sang kỹ năng được kích hoạt (đũa phép do quản trị viên khóa giữ nguyên khóa của chúng). Việc liệt kê tất cả 12 kỹ năng sẽ bị bỏ qua để đũa phép không bao giờ trở nên vô dụng.
 
 ## Địa hình và An toàn (3 phím)
 
@@ -83,7 +83,7 @@ Trên một máy chủ, sống trong máy chủ `config/` thư mục; trong ph�
 - `gateTerrainDamage`: mặc định `true`, phạm vi `boolean` - Các miệng hố nhỏ khi chạm vào chùm tia (yêu cầu `terrainDamage: true`).
 - `gateCraterRadius`: mặc định `3`, phạm vi `0` ĐẾN `6` khối - Bán kính miệng núi lửa trên mỗi chùm.
 
-##9. Purple (24 phím)
+##9. Purple (27 phím)
 
 - `blueCooldownTicks`: mặc định `60` (3.0 s), phạm vi `0` ĐẾN `72000` tích tắc - Thời gian hồi chiêu của màu xanh lam bắt đầu khi màu xanh lam biến mất.
 - `redCooldownTicks`: mặc định `80` (4.0 s), phạm vi `0` ĐẾN `72000` tích tắc - Thời gian hồi chiêu của Đỏ bắt đầu khi Đỏ bắn ra.
@@ -109,6 +109,9 @@ Trên một máy chủ, sống trong máy chủ `config/` thư mục; trong ph�
 - `smallPurpleStrength`: mặc định `1.0`, phạm vi `>= 0.0` (phao) - Cân Nhỏ Purple miệng núi lửa/damage Và Purple thiệt hại quả cầu.
 - `purpleAssist`: mặc định `2.0`, phạm vi `>= 0.0` khối (phao) - Khoảng cách bắt thêm mà Xanh lam sẵn sàng đưa ra để đón Đỏ đi qua.
 - `purpleNeedsFullRed`: mặc định `true`, phạm vi `boolean` - Đầy Purple yêu cầu Màu đỏ được sạc đầy (sai cho phép bất kỳ Màu đỏ nào thành Màu xanh lam sẵn sàng).
+- `horizonCooldownTicks` [Mới trong 1.10.0]: mặc định `1800` (90,0 giây), phạm vi `0` đến `72000` tick - Hồi chiêu Event Horizon.
+- `horizonDomainTicks` [Mới trong 1.10.0]: mặc định `400` (20,0 giây), phạm vi `100` đến `7200` tick - Thời gian Event Horizon giữ kẻ địch sau khi mở.
+- `horizonDamage` [Mới trong 1.10.0]: mặc định `0.0`, phạm vi `0.0` đến `5000.0` - Sát thương mỗi giây lên kẻ địch bị giữ trong Event Horizon (`0` = không gây sát thương).
 
 ##10. Block Dominion (10 phím)
 
@@ -156,3 +159,23 @@ Trên một máy chủ, sống trong máy chủ `config/` thư mục; trong ph�
 - `iceAuraCooldownTicks` [Mới vào 1.9.0]: mặc định `120` (6.0 s), phạm vi `0` ĐẾN `1200` bọ ve - Thời gian hồi chiêu sau khi phát hành Frost Aura.
 - `iceSlashCooldownTicks` [Mới vào 1.9.0]: mặc định `400` (20.0 s), phạm vi `0` ĐẾN `2400` tích tắc - Thời gian hồi chiêu cho Slash (Lén + Chuột trái).
 - `iceSlashDamage` [Mới vào 1.9.0]: mặc định `40.0`, phạm vi `0.0` ĐẾN `1,000,000.0` - Thiệt hại do Slash (phá vỡ các mục tiêu đã bị đóng băng).
+
+## 13. Crimson Shrine (17 phím - Mới trong 1.10.0)
+
+- `rendDamage`: mặc định `12.0`, phạm vi `0.0` đến `5000.0` - Sát thương mỗi nhát Rend.
+- `rendFinalDamage`: mặc định `24.0`, phạm vi `0.0` đến `5000.0` - Sát thương nhát kết liễu của Rend.
+- `rendDomainDamage`: mặc định `16.0`, phạm vi `0.0` đến `5000.0` - Sát thương mỗi nhát Rend khi ở trong miếu.
+- `rendCooldownTicks`: mặc định `80` (4,0 giây), phạm vi `0` đến `1200` tick - Hồi chiêu chuỗi Rend.
+- `cleaveDamage`: mặc định `22.0`, phạm vi `0.0` đến `5000.0` - Sát thương Cleave.
+- `pursuitDamage`: mặc định `7.0`, phạm vi `0.0` đến `5000.0` - Sát thương đòn truy kích của Cleave.
+- `chainDamage`: mặc định `9.0`, phạm vi `0.0` đến `5000.0` - Sát thương đòn lan của Cleave.
+- `cleaveCooldownTicks`: mặc định `120` (6,0 giây), phạm vi `0` đến `1200` tick - Hồi chiêu Cleave.
+- `worldSlashDamage`: mặc định `1500.0`, phạm vi `0.0` đến `50000.0` - Sát thương World Slash.
+- `worldCooldownTicks`: mặc định `-1` (75,0 giây), phạm vi `-1` đến `72000` tick - Hồi chiêu World Slash. `-1` dùng giá trị mặc định có sẵn.
+- `shrineDamage`: mặc định `6.0`, phạm vi `0.0` đến `5000.0` - Sát thương mỗi nhát chém của miếu.
+- `shrineDomainTicks`: mặc định `600` (30,0 giây), phạm vi `100` đến `7200` tick - Thời gian miếu mở.
+- `shrineCooldownTicks`: mặc định `-1` (180,0 giây), phạm vi `-1` đến `72000` tick - Hồi chiêu miếu. `-1` dùng giá trị mặc định có sẵn.
+- `rendTerrain`: mặc định `true`, phạm vi `boolean` - Rend được cắt block.
+- `cleaveTerrain`: mặc định `true`, phạm vi `boolean` - Cleave được cắt block.
+- `worldSlashTerrain`: mặc định `true`, phạm vi `boolean` - World Slash được cắt block.
+- `shrineTerrain`: mặc định `true`, phạm vi `boolean` - Nhát chém của miếu được cắt block.

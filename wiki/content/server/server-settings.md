@@ -12,7 +12,7 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `cooldownMultiplier`: default `1.0`, range `0.1` to `10.0` - Multiplies every skill cooldown at once.
 - `damageMultiplier`: default `1.0`, range `0.0` to `100.0` - Multiplies spell damage for every skill at once.
 - `dimensionBlacklist`: default `[]`, range `String[]` - Dimension IDs where the wand cannot be used.
-- `disabledSkills`: default `[]`, range `String[]` (skill IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`; also accepts regular display names like `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`, case-insensitive) - Turns specific skills off server-wide (server config only, not in the K menu), e.g. `["fuga", "atomic"]` or `["Ice Domain"]`. Warns in the server log if a name is misspelled. Disabled skills are hidden from the skill wheel, cannot be selected or cast, and show a notice that the skill is turned off on the server. Wands currently set to a disabled skill automatically switch to an enabled skill (admin-locked wands keep their lock). Listing all 12 skills is ignored so wands never become unusable.
+- `disabledSkills`: default `[]`, range `String[]` (skill IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`; also accepts regular display names like `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`, case-insensitive) - Turns specific skills off server-wide (server config only, not in the K menu), e.g. `["fuga", "atomic"]` or `["Ice Domain"]`. Warns in the server log if a name is misspelled. Disabled skills are hidden from the skill wheel, cannot be selected or cast, and show a notice that the skill is turned off on the server. Wands currently set to a disabled skill automatically switch to an enabled skill (admin-locked wands keep their lock). Listing all 12 skills is ignored so wands never become unusable.
 
 ## Terrain and Safety (3 keys)
 
@@ -83,7 +83,7 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `gateTerrainDamage`: default `true`, range `boolean` - Small craters on beam hits (requires `terrainDamage: true`).
 - `gateCraterRadius`: default `3`, range `0` to `6` blocks - Crater radius per beam.
 
-## 9. Purple (24 keys)
+## 9. Purple (27 keys)
 
 - `blueCooldownTicks`: default `60` (3.0 s), range `0` to `72000` ticks - Blue cooldown starting when Blue disappears.
 - `redCooldownTicks`: default `80` (4.0 s), range `0` to `72000` ticks - Red cooldown starting when Red fires.
@@ -109,6 +109,9 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `smallPurpleStrength`: default `1.0`, range `>= 0.0` (float) - Scales Small Purple crater/damage and Purple sphere damage.
 - `purpleAssist`: default `2.0`, range `>= 0.0` blocks (float) - Extra catch distance a ready Blue reaches out for a passing Red.
 - `purpleNeedsFullRed`: default `true`, range `boolean` - Full Purple requires a fully charged Red (false allows any Red into a ready Blue).
+- `horizonCooldownTicks` [New in 1.10.0]: default `1800` (90.0 s), range `0` to `72000` ticks - Event Horizon cooldown.
+- `horizonDomainTicks` [New in 1.10.0]: default `400` (20.0 s), range `100` to `7200` ticks - How long Event Horizon holds enemies after it opens.
+- `horizonDamage` [New in 1.10.0]: default `0.0`, range `0.0` to `5000.0` - Damage per second to held enemies inside Event Horizon (`0` = none).
 
 ## 10. Block Dominion (10 keys)
 
@@ -156,3 +159,23 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `iceAuraCooldownTicks` [New in 1.9.0]: default `120` (6.0 s), range `0` to `1200` ticks - Cooldown after releasing Frost Aura.
 - `iceSlashCooldownTicks` [New in 1.9.0]: default `400` (20.0 s), range `0` to `2400` ticks - Cooldown for Slash (Sneak + Left-click).
 - `iceSlashDamage` [New in 1.9.0]: default `40.0`, range `0.0` to `1,000,000.0` - Damage dealt by Slash (shatters already-frozen targets).
+
+## 13. Crimson Shrine (17 keys - New in 1.10.0)
+
+- `rendDamage`: default `12.0`, range `0.0` to `5000.0` - Damage per Rend hit.
+- `rendFinalDamage`: default `24.0`, range `0.0` to `5000.0` - Damage of the Rend finishing cut.
+- `rendDomainDamage`: default `16.0`, range `0.0` to `5000.0` - Rend damage per hit inside the shrine.
+- `rendCooldownTicks`: default `80` (4.0 s), range `0` to `1200` ticks - Rend combo cooldown.
+- `cleaveDamage`: default `22.0`, range `0.0` to `5000.0` - Cleave damage.
+- `pursuitDamage`: default `7.0`, range `0.0` to `5000.0` - Cleave follow-up damage.
+- `chainDamage`: default `9.0`, range `0.0` to `5000.0` - Cleave chain damage.
+- `cleaveCooldownTicks`: default `120` (6.0 s), range `0` to `1200` ticks - Cleave cooldown.
+- `worldSlashDamage`: default `1500.0`, range `0.0` to `50000.0` - World Slash damage.
+- `worldCooldownTicks`: default `-1` (75.0 s), range `-1` to `72000` ticks - World Slash cooldown. `-1` uses the built-in default.
+- `shrineDamage`: default `6.0`, range `0.0` to `5000.0` - Damage per shrine slash.
+- `shrineDomainTicks`: default `600` (30.0 s), range `100` to `7200` ticks - How long the shrine stays open.
+- `shrineCooldownTicks`: default `-1` (180.0 s), range `-1` to `72000` ticks - Shrine cooldown. `-1` uses the built-in default.
+- `rendTerrain`: default `true`, range `boolean` - Rend can cut blocks.
+- `cleaveTerrain`: default `true`, range `boolean` - Cleave can cut blocks.
+- `worldSlashTerrain`: default `true`, range `boolean` - World Slash can cut blocks.
+- `shrineTerrain`: default `true`, range `boolean` - Shrine slashes can cut blocks.
