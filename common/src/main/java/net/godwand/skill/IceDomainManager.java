@@ -748,8 +748,6 @@ public final class IceDomainManager {
         }
         TASKS.clear();
         FREE.clear();
-        // Cooldowns use absolute game ticks. A new integrated server may start on an earlier tick.
-        READY.clear();
         BOOK.clear();
         PENDING_UNFREEZE.clear();
     }

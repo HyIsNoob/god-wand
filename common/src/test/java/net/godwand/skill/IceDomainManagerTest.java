@@ -19,22 +19,6 @@ import static org.mockito.Mockito.*;
 class IceDomainManagerTest {
 
     @Test
-    @SuppressWarnings("unchecked")
-    void serverShutdownForgetsMoveCooldownsFromThePreviousWorld() throws ReflectiveOperationException {
-        var field = IceDomainManager.class.getDeclaredField("READY");
-        field.setAccessible(true);
-        var ready = (java.util.Map<UUID, long[]>) field.get(null);
-        var player = UUID.randomUUID();
-        ready.put(player, new long[]{100080, 100400, 100120});
-        try {
-            IceDomainManager.clearAllTasks();
-            assertFalse(ready.containsKey(player));
-        } finally {
-            ready.remove(player);
-        }
-    }
-
-    @Test
     void casterAndCreativeNeverFreeze() {
         var cfg = GodWandConfig.SERVER;
         boolean oldPvp = cfg.pvp;
