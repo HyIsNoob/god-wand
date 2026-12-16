@@ -41,6 +41,7 @@
     "CrimsonPoseMixin",
     "CrimsonRollMixin",
     "DistantCloudMixin",
+    "CloudOrderMixin",
     "LoginReadMixin",
     "GameRendererMixin",
     "MinecraftClientMixin",

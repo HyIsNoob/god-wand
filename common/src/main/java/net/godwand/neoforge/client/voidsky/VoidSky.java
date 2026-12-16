@@ -50,7 +50,11 @@ final class VoidSky {
         if(shader==null||GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING)!=Minecraft.getInstance().getMainRenderTarget().frameBufferId)return;
         boolean write=GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         RenderSystem.depthMask(true);
+        // Distant Horizons leaves its own clear depth of 0 bound, which hid the caster (owner's report, 2026-12-16).
+        double clear=GL11.glGetDouble(GL11.GL_DEPTH_CLEAR_VALUE);
+        GL11.glClearDepth(1);
         GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+        GL11.glClearDepth(clear);
         RenderSystem.depthMask(write);
     }
     // NeoForge owns and retires the shader on resource reload.

@@ -61,7 +61,8 @@
     "BlueRedHandMixin",
     "BlueRedPoseMixin",
     "PurpleSkipMixin",
-    "GodWandVolumeMixin"
+    "GodWandVolumeMixin",
+    "CloudOrderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

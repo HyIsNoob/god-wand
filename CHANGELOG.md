@@ -11,6 +11,8 @@
 ### Improved
 
 - Smoother **VFX Quality: Lite** for Purple and Ice Domain on 26.3.
+- Clouds no longer cover skill effects on Forge 1.20.1 and NeoForge 1.21.1.
+- Your character no longer disappears from the Event Horizon cutscene with Distant Horizons.
 - Includes every fix from 1.9.3.
 
 ## [1.9.3]

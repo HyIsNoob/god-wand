@@ -60,7 +60,7 @@ public final class AtomicPostFx {
     private static Object iris;
     private static boolean irisChecked;
     /** Iris/Oculus with a shaderpack loaded may leave the main depth buffer empty; probed through its public API. */
-    static boolean shaderPackActive() {
+    public static boolean shaderPackActive() {
         try {
             if (!irisChecked) {
                 irisChecked = true;

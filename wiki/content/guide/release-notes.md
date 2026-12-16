@@ -8,6 +8,7 @@ title: 'Release notes'
 - **New Domain: Event Horizon (Purple):** Sneak + Right-click pulls nearby enemies into a closed void where they can't move or fight back. Finish them with Blue, Red or Hollow Purple.
 - **Domain music:** Both domains have their own cutscene and music. Set **Domain BGM** in `K` (0% keeps the sound effects).
 - **Smoother Lite mode** for Purple and Ice Domain on 26.3, plus every fix from 1.9.3.
+- Clouds no longer cover skill effects on Forge 1.20.1 and NeoForge 1.21.1, and your character stays visible in the Event Horizon cutscene with Distant Horizons.
 
 ## 1.9.3
 
