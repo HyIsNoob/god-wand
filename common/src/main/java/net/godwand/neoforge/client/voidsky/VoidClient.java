@@ -345,7 +345,7 @@ public final class VoidClient {
     public static void counter(net.minecraft.client.gui.GuiGraphics graphics){
         if(heldStill()&&!mc.options.hideGui&&GodWandConfig.CLIENT.skillHud){
             var gui=graphics;
-            gui.drawCenteredString(mc.font,Component.literal("âœ¦  Stasis"),gui.guiWidth()/2,19,0xffb5ecff);
+            gui.drawCenteredString(mc.font,Component.literal("\u2726  Stasis"),gui.guiWidth()/2,19,0xffb5ecff);
         }
         var i=own();
         if(i==null&&mc.player!=null&&selected(mc.player)&&!mc.options.hideGui&&GodWandConfig.CLIENT.skillHud&&!PurpleCinematic.active()){
@@ -355,11 +355,11 @@ public final class VoidClient {
         if(i==null||i.closed>=0||i.age(0)>=i.data.end()||mc.options.hideGui||!GodWandConfig.CLIENT.skillHud||framing()||PurpleCinematic.active())return;
         var g=graphics;
         int left=(i.data.end()-max(OPEN,(int)i.age(0))+19)/20;
-        g.drawCenteredString(mc.font,Component.literal("âœ¦  Event Horizon  "+left+"s"),g.guiWidth()/2,19,0xff9feaff);
+        g.drawCenteredString(mc.font,Component.literal("\u2726  Event Horizon  "+left+"s"),g.guiWidth()/2,19,0xff9feaff);
     }
     public static void hint(ItemTooltipEvent e){
         var stack=e.getItemStack();
         if(stack.getItem() instanceof net.godwand.item.GodWandItem&&net.godwand.item.GodWandItem.getSkillMode(stack)==8)
-            e.getToolTip().add(Component.literal("Â§bShift + RMB  Â§fEvent Horizon"));
+            e.getToolTip().add(Component.literal("\u00A7bShift + RMB  \u00A7fEvent Horizon"));
     }
 }
