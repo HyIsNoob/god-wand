@@ -211,7 +211,7 @@ public class GodWandNeoForgeClientMod {
                 float tickDelta = event.getPartialTick().getGameTimeDeltaPartialTick(false);
                 net.godwand.client.BlockDominionRenderer.renderBlocks(
                         event.getPoseStack(), event.getCamera(), Minecraft.getInstance().renderBuffers().bufferSource(), tickDelta);
-            } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+            } else if (event.getStage() == CloudOrder.vfxStage()) {
                 PoseStack matrices = event.getPoseStack();
                 Camera camera = event.getCamera();
                 float tickDelta = event.getPartialTick().getGameTimeDeltaPartialTick(false);

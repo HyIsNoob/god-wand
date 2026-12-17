@@ -123,7 +123,7 @@ public class GodWandForgeClientMod {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
                 net.godwand.client.BlockDominionRenderer.renderBlocks(
                         event.getPoseStack(), event.getCamera(), Minecraft.getInstance().renderBuffers().bufferSource(), event.getPartialTick());
-            } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+            } else if (event.getStage() == CloudOrder.vfxStage()) {
                 PoseStack matrices = event.getPoseStack();
                 Camera camera = event.getCamera();
                 float tickDelta = event.getPartialTick();
