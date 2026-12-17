@@ -13,7 +13,8 @@ Hầu hết các tùy chọn đều có sẵn trong menu cài đặt trong game 
 - `cameraFov`: mặc định `true` — FOV động khi dùng chiêu.
 - `skyBlackout`: mặc định `true` — Làm tối bầu trời khi tụ chiêu lớn.
 - `targetMarker`: mặc định `true` — Đánh dấu mục tiêu.
-- `atomicCutscene`, `fugaCutscene`, `gateCutscene`, `swordCutscene`, `iceCutscene`, `purpleCutscene`: mặc định `true` — Công tắc cắt cảnh riêng cho từng kỹ năng trong `config/godwand-client.json`.
+- `atomicCutscene`, `fugaCutscene`, `gateCutscene`, `swordCutscene`, `iceCutscene`, `purpleCutscene`, `crimsonCutscene`: mặc định `true` — Công tắc cắt cảnh riêng cho từng kỹ năng trong `config/godwand-client.json` (`crimsonCutscene` là **Crimson Shrine camera** trong **K**).
+- `cleaveShoulder`, `crimsonShoulder` *(Mới trong 1.10.0)*: mặc định `true` — Góc quay vai ngắn cho **Cleave camera** và **World Slash camera** trong **K**.
 - `iceMoveCameras`: mặc định `true` — Góc quay ngắn khi dùng các chiêu Ice Domain (Frost Lance, Slash, Frost Aura).
 - `blueRedThirdPerson`: mặc định `false` — Tự chuyển góc nhìn thứ ba khi dùng Blue, Red hoặc Hollow Purple.
 - `soundVolume`: mặc định `1.0` (`0.0` đến `1.0`) — Âm lượng hiệu ứng kỹ năng (chỉ áp dụng cho âm thanh của mod).

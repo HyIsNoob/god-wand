@@ -163,19 +163,19 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 
 ## 13. Crimson Shrine (17 keys - New in 1.10.0)
 
-- `rendDamage`: default `12.0`, range `0.0` to `5000.0` - Damage per Rend hit.
-- `rendFinalDamage`: default `24.0`, range `0.0` to `5000.0` - Damage of the Rend finishing cut.
-- `rendDomainDamage`: default `16.0`, range `0.0` to `5000.0` - Rend damage per hit inside the shrine.
+- `rendDamage` (**Rend / hit**): default `12.0`, range `0.0` to `5000.0` - Opening slashes of the Rend combo outside the shrine.
+- `rendDomainDamage` (**Rend in Shrine**): default `16.0`, range `0.0` to `5000.0` - Replaces `rendDamage` for the opening Rend slashes while your shrine is open.
+- `rendFinalDamage` (**Rend finisher**): default `24.0`, range `0.0` to `5000.0` - Final heavy slash at the end of the Rend combo (inside or outside the shrine).
 - `rendCooldownTicks`: default `80` (4.0 s), range `0` to `1200` ticks - Rend combo cooldown.
-- `cleaveDamage`: default `22.0`, range `0.0` to `5000.0` - Cleave damage.
-- `pursuitDamage`: default `7.0`, range `0.0` to `5000.0` - Cleave follow-up damage.
-- `chainDamage`: default `9.0`, range `0.0` to `5000.0` - Cleave chain damage.
+- `cleaveDamage` (**Cleave**): default `22.0`, range `0.0` to `5000.0` - Main initial Cleave slash damage.
+- `pursuitDamage` (**Cleave / follow-up**): default `7.0`, range `0.0` to `5000.0` - Each automatic follow-up cut that keeps juggling and slashing a surviving mob after Cleave.
+- `chainDamage` (**Cleave / chain**): default `9.0`, range `0.0` to `5000.0` - Chain slash onto up to 6 nearby enemies within 10 blocks (**only triggers while your shrine is open**).
 - `cleaveCooldownTicks`: default `120` (6.0 s), range `0` to `1200` ticks - Cleave cooldown.
-- `worldSlashDamage`: default `1500.0`, range `0.0` to `50000.0` - World Slash damage.
-- `worldCooldownTicks`: default `-1` (75.0 s), range `-1` to `72000` ticks - World Slash cooldown. `-1` uses the built-in default.
-- `shrineDamage`: default `6.0`, range `0.0` to `5000.0` - Damage per shrine slash.
+- `worldSlashDamage` (**World Slash**): default `1500.0`, range `0.0` to `50000.0` - Full-charge World Slash damage (reaches up to 192 blocks).
+- `worldCooldownTicks`: default `-1` (75.0 s), range `-1` to `72000` ticks - World Slash cooldown (`-1` uses the built-in 75 s default).
+- `shrineDamage` (**Shrine / hit**): default `6.0`, range `0.0` to `5000.0` - Each automatic slash hitting every enemy inside the open shrine.
 - `shrineDomainTicks`: default `600` (30.0 s), range `100` to `7200` ticks - How long the shrine stays open.
-- `shrineCooldownTicks`: default `-1` (180.0 s), range `-1` to `72000` ticks - Shrine cooldown. `-1` uses the built-in default.
+- `shrineCooldownTicks`: default `-1` (180.0 s), range `-1` to `72000` ticks - Shrine cooldown (`-1` uses the built-in 180 s default).
 - `rendTerrain`: default `true`, range `boolean` - Rend can cut blocks.
 - `cleaveTerrain`: default `true`, range `boolean` - Cleave can cut blocks.
 - `worldSlashTerrain`: default `true`, range `boolean` - World Slash can cut blocks.

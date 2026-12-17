@@ -161,22 +161,22 @@ title: '伺服器設定'
 - `iceSlashCooldownTicks` [新在 1.9.0]: 預設 `400` （20.0 s），範圍 `0` 到 `2400` 刻度線 - 冷卻時間 Slash （潛行+左鍵點選）。
 - `iceSlashDamage` [新在 1.9.0]: 預設 `40.0`， 範圍 `0.0` 到 `1,000,000.0` - 造成的傷害 Slash （粉碎已經凍結的目標）。
 
-## 13. Crimson Shrine（17 鍵 - 1.10.0 新增）
+## 13. Crimson Shrine（17 項設定 - 1.10.0 新增）
 
-- `rendDamage`: 預設 `12.0`，範圍 `0.0` 到 `5000.0` - Rend 每擊傷害。
-- `rendFinalDamage`: 預設 `24.0`，範圍 `0.0` 到 `5000.0` - Rend 終結斬傷害。
-- `rendDomainDamage`: 預設 `16.0`，範圍 `0.0` 到 `5000.0` - 在神社內 Rend 每擊傷害。
-- `rendCooldownTicks`: 預設 `80`（4.0 秒），範圍 `0` 到 `1200` tick - Rend 連斬冷卻。
-- `cleaveDamage`: 預設 `22.0`，範圍 `0.0` 到 `5000.0` - Cleave 傷害。
-- `pursuitDamage`: 預設 `7.0`，範圍 `0.0` 到 `5000.0` - Cleave 追擊傷害。
-- `chainDamage`: 預設 `9.0`，範圍 `0.0` 到 `5000.0` - Cleave 連鎖傷害。
-- `cleaveCooldownTicks`: 預設 `120`（6.0 秒），範圍 `0` 到 `1200` tick - Cleave 冷卻。
-- `worldSlashDamage`: 預設 `1500.0`，範圍 `0.0` 到 `50000.0` - World Slash 傷害。
-- `worldCooldownTicks`: 預設 `-1`（75.0 秒），範圍 `-1` 到 `72000` tick - World Slash 冷卻。`-1` 使用內建預設值。
-- `shrineDamage`: 預設 `6.0`，範圍 `0.0` 到 `5000.0` - 神社每道斬擊的傷害。
-- `shrineDomainTicks`: 預設 `600`（30.0 秒），範圍 `100` 到 `7200` tick - 神社持續時間。
-- `shrineCooldownTicks`: 預設 `-1`（180.0 秒），範圍 `-1` 到 `72000` tick - 神社冷卻。`-1` 使用內建預設值。
-- `rendTerrain`: 預設 `true`，範圍 `boolean` - Rend 可切開方塊。
-- `cleaveTerrain`: 預設 `true`，範圍 `boolean` - Cleave 可切開方塊。
-- `worldSlashTerrain`: 預設 `true`，範圍 `boolean` - World Slash 可切開方塊。
-- `shrineTerrain`: 預設 `true`，範圍 `boolean` - 神社斬擊可切開方塊。
+- `rendDamage`（**Rend / hit**）：預設 `12.0`，範圍 `0.0` 到 `5000.0` - 在領域外施放 Rend 連斬時，前幾斬的傷害。
+- `rendDomainDamage`（**Rend in Shrine**）：預設 `16.0`，範圍 `0.0` 到 `5000.0` - 展開神社時，取代 `rendDamage` 的前幾斬較高傷害。
+- `rendFinalDamage`（**Rend finisher**）：預設 `24.0`，範圍 `0.0` 到 `5000.0` - Rend 連斬最後一下終結斬的傷害（領域內外皆適用）。
+- `rendCooldownTicks`：預設 `80`（4.0 秒），範圍 `0` 到 `1200` tick - Rend 連斬冷卻。
+- `cleaveDamage`（**Cleave**）：預設 `22.0`，範圍 `0.0` 到 `5000.0` - Cleave 第一下主斬擊的傷害。
+- `pursuitDamage`（**Cleave / follow-up**）：預設 `7.0`，範圍 `0.0` 到 `5000.0` - 目標中了 Cleave 後若仍存活，每次自動浮空追擊連斬的傷害。
+- `chainDamage`（**Cleave / chain**）：預設 `9.0`，範圍 `0.0` 到 `5000.0` - 連鎖斬擊周圍 10 格內最多 6 名敵人的傷害（**僅在展開神社時觸發**）。
+- `cleaveCooldownTicks`：預設 `120`（6.0 秒），範圍 `0` 到 `1200` tick - Cleave 冷卻。
+- `worldSlashDamage`（**World Slash**）：預設 `1500.0`，範圍 `0.0` 到 `50000.0` - 蓄滿 World Slash 的單次傷害（最遠可達 192 格）。
+- `worldCooldownTicks`：預設 `-1`（75.0 秒），範圍 `-1` 到 `72000` tick - World Slash 冷卻（`-1` 使用內建 75 秒預設值）。
+- `shrineDamage`（**Shrine / hit**）：預設 `6.0`，範圍 `0.0` 到 `5000.0` - 神社展開期間，每輪自動斬擊對領域內敵人造成的傷害。
+- `shrineDomainTicks`：預設 `600`（30.0 秒），範圍 `100` 到 `7200` tick - 神社持續時間。
+- `shrineCooldownTicks`：預設 `-1`（180.0 秒），範圍 `-1` 到 `72000` tick - 神社冷卻（`-1` 使用內建 180 秒預設值）。
+- `rendTerrain`：預設 `true`，範圍 `boolean` - Rend 可切開方塊。
+- `cleaveTerrain`：預設 `true`，範圍 `boolean` - Cleave 可切開方塊。
+- `worldSlashTerrain`：預設 `true`，範圍 `boolean` - World Slash 可切開方塊。
+- `shrineTerrain`：預設 `true`，範圍 `boolean` - 神社斬擊可切開方塊。

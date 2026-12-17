@@ -161,22 +161,22 @@ Trên một máy chủ, sống trong máy chủ `config/` thư mục; trong ph�
 - `iceSlashCooldownTicks` [Mới vào 1.9.0]: mặc định `400` (20.0 s), phạm vi `0` ĐẾN `2400` tích tắc - Thời gian hồi chiêu cho Slash (Lén + Chuột trái).
 - `iceSlashDamage` [Mới vào 1.9.0]: mặc định `40.0`, phạm vi `0.0` ĐẾN `1,000,000.0` - Thiệt hại do Slash (phá vỡ các mục tiêu đã bị đóng băng).
 
-## 13. Crimson Shrine (17 phím - Mới trong 1.10.0)
+## 13. Crimson Shrine (17 tùy chọn - Mới trong 1.10.0)
 
-- `rendDamage`: mặc định `12.0`, phạm vi `0.0` đến `5000.0` - Sát thương mỗi nhát Rend.
-- `rendFinalDamage`: mặc định `24.0`, phạm vi `0.0` đến `5000.0` - Sát thương nhát kết liễu của Rend.
-- `rendDomainDamage`: mặc định `16.0`, phạm vi `0.0` đến `5000.0` - Sát thương mỗi nhát Rend khi ở trong miếu.
+- `rendDamage` (**Rend / hit**): mặc định `12.0`, phạm vi `0.0` đến `5000.0` - Sát thương các nhát đầu của chuỗi Rend khi ở ngoài lãnh địa.
+- `rendDomainDamage` (**Rend in Shrine**): mặc định `16.0`, phạm vi `0.0` đến `5000.0` - Thay cho `rendDamage` ở các nhát đầu chuỗi Rend khi lãnh địa Crimson Shrine đang mở.
+- `rendFinalDamage` (**Rend finisher**): mặc định `24.0`, phạm vi `0.0` đến `5000.0` - Sát thương nhát kết liễu cuối chuỗi Rend (áp dụng cả trong lẫn ngoài miếu).
 - `rendCooldownTicks`: mặc định `80` (4,0 giây), phạm vi `0` đến `1200` tick - Hồi chiêu chuỗi Rend.
-- `cleaveDamage`: mặc định `22.0`, phạm vi `0.0` đến `5000.0` - Sát thương Cleave.
-- `pursuitDamage`: mặc định `7.0`, phạm vi `0.0` đến `5000.0` - Sát thương đòn truy kích của Cleave.
-- `chainDamage`: mặc định `9.0`, phạm vi `0.0` đến `5000.0` - Sát thương đòn lan của Cleave.
+- `cleaveDamage` (**Cleave**): mặc định `22.0`, phạm vi `0.0` đến `5000.0` - Sát thương nhát chém chính của Cleave.
+- `pursuitDamage` (**Cleave / follow-up**): mặc định `7.0`, phạm vi `0.0` đến `5000.0` - Sát thương mỗi nhịp chém truy kích tự động bám theo hất tung/chém bồi lên mob còn sống sau khi trúng Cleave.
+- `chainDamage` (**Cleave / chain**): mặc định `9.0`, phạm vi `0.0` đến `5000.0` - Sát thương đòn chém lan sang tối đa 6 kẻ địch trong bán kính 10 block (**chỉ kích hoạt khi đang mở lãnh địa**).
 - `cleaveCooldownTicks`: mặc định `120` (6,0 giây), phạm vi `0` đến `1200` tick - Hồi chiêu Cleave.
-- `worldSlashDamage`: mặc định `1500.0`, phạm vi `0.0` đến `50000.0` - Sát thương World Slash.
-- `worldCooldownTicks`: mặc định `-1` (75,0 giây), phạm vi `-1` đến `72000` tick - Hồi chiêu World Slash. `-1` dùng giá trị mặc định có sẵn.
-- `shrineDamage`: mặc định `6.0`, phạm vi `0.0` đến `5000.0` - Sát thương mỗi nhát chém của miếu.
-- `shrineDomainTicks`: mặc định `600` (30,0 giây), phạm vi `100` đến `7200` tick - Thời gian miếu mở.
-- `shrineCooldownTicks`: mặc định `-1` (180,0 giây), phạm vi `-1` đến `72000` tick - Hồi chiêu miếu. `-1` dùng giá trị mặc định có sẵn.
+- `worldSlashDamage` (**World Slash**): mặc định `1500.0`, phạm vi `0.0` đến `50000.0` - Sát thương đại chiêu World Slash khi tụ đầy (tầm xa tới 192 block).
+- `worldCooldownTicks`: mặc định `-1` (75,0 giây), phạm vi `-1` đến `72000` tick - Hồi chiêu World Slash (`-1` dùng mặc định 75 giây).
+- `shrineDamage` (**Shrine / hit**): mặc định `6.0`, phạm vi `0.0` đến `5000.0` - Sát thương mỗi đợt chém tự động của lãnh địa lên mọi kẻ địch đứng bên trong.
+- `shrineDomainTicks`: mặc định `600` (30,0 giây), phạm vi `100` đến `7200` tick - Thời gian lãnh địa duy trì.
+- `shrineCooldownTicks`: mặc định `-1` (180,0 giây), phạm vi `-1` đến `72000` tick - Hồi chiêu lãnh địa (`-1` dùng mặc định 180 giây).
 - `rendTerrain`: mặc định `true`, phạm vi `boolean` - Rend được cắt block.
 - `cleaveTerrain`: mặc định `true`, phạm vi `boolean` - Cleave được cắt block.
 - `worldSlashTerrain`: mặc định `true`, phạm vi `boolean` - World Slash được cắt block.
-- `shrineTerrain`: mặc định `true`, phạm vi `boolean` - Nhát chém của miếu được cắt block.
+- `shrineTerrain`: mặc định `true`, phạm vi `boolean` - Nhát chém của lãnh địa được cắt block.

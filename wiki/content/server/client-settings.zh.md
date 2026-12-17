@@ -13,7 +13,8 @@ title: '客戶端設定'
 - `cameraFov`：預設 `true` — 動態視野（FOV）。
 - `skyBlackout`：預設 `true` — 施放大招時天空轉暗。
 - `targetMarker`：預設 `true` — 目標標記。
-- `atomicCutscene`、`fugaCutscene`、`gateCutscene`、`swordCutscene`、`iceCutscene`、`purpleCutscene`：預設 `true` — `config/godwand-client.json` 中的個別技能過場開關。
+- `atomicCutscene`、`fugaCutscene`、`gateCutscene`、`swordCutscene`、`iceCutscene`、`purpleCutscene`、`crimsonCutscene`：預設 `true` — `config/godwand-client.json` 中的個別技能過場開關（`crimsonCutscene` 對應 **K** 中的 **Crimson Shrine camera**）。
+- `cleaveShoulder`、`crimsonShoulder`（1.10.0 新增）：預設 `true` — **K** 中的 **Cleave camera** 與 **World Slash camera** 過肩鏡頭。
 - `iceMoveCameras`：預設 `true` — Ice Domain 招式（Frost Lance、Slash、Frost Aura）的短鏡頭運鏡。
 - `blueRedThirdPerson`：預設 `false` — 施放 Blue、Red 或 Hollow Purple 時自動切換第三人稱。
 - `soundVolume`：預設 `1.0`（`0.0` 至 `1.0`）— 技能音效音量（僅限本模組）。

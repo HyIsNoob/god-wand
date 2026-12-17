@@ -13,7 +13,8 @@ Most options are also in the in-game settings menu (**K**). The **Cutscenes** sw
 - `cameraFov`: default `true` — Dynamic FOV.
 - `skyBlackout`: default `true` — Sky Blackout.
 - `targetMarker`: default `true` — Target Marker.
-- `atomicCutscene`, `fugaCutscene`, `gateCutscene`, `swordCutscene`, `iceCutscene`, `purpleCutscene`: default `true` — Per-skill cutscene toggles in `config/godwand-client.json`.
+- `atomicCutscene`, `fugaCutscene`, `gateCutscene`, `swordCutscene`, `iceCutscene`, `purpleCutscene`, `crimsonCutscene`: default `true` — Per-skill cutscene toggles in `config/godwand-client.json` (`crimsonCutscene` is **Crimson Shrine camera** in **K**).
+- `cleaveShoulder`, `crimsonShoulder` *(New in 1.10.0)*: default `true` — **Cleave camera** and **World Slash camera** over-the-shoulder angles in **K**.
 - `iceMoveCameras`: default `true` — Short framing camera shots for Ice Domain moves (Frost Lance, Slash, Frost Aura).
 - `blueRedThirdPerson`: default `false` — Purple: Third Person (auto third-person while casting Blue, Red, or Hollow Purple).
 - `soundVolume`: default `1.0` (`0.0` to `1.0`) — Skill Sounds volume (mod sounds only).
