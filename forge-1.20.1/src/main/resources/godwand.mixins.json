@@ -29,6 +29,7 @@
   ],
   "client": [
     "DomainCrossingMixin",
+    "DomainLevelSwapMixin",
     "VoidInputMixin",
     "VoidMotionMixin",
     "VoidGuideMixin",

@@ -32,6 +32,7 @@
   ],
   "client": [
     "DomainCrossingMixin",
+    "DomainLevelSwapMixin",
     "DomainCameraMixin",
     "DomainInteractionMixin",
     "DomainScrollMixin",
