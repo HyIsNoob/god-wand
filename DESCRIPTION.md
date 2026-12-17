@@ -28,7 +28,7 @@ Press **K** and set **Domain BGM** to adjust the music for these two domains. Se
 
 ## Returning Skills
 
-### 1\. Ice Domain _(New in 1.9.0! · Page 2)_
+### 1\. Ice Domain _(Page 2)_
 
 *   **Time Dome (`Sneak + RMB`):** Unfolds a 160-block frozen realm with its own cutscene and soundtrack. Enemies, other players, arrows, thrown items, rain, and particles stop or slow down inside the dome (adjustable in **K**), then melt back cleanly when the domain ends.
 *   **Frost Lance (`LMB`):** Calls down a giant ice lance from above that freezes surviving foes.
@@ -73,7 +73,7 @@ More on the [wiki](https://god-wand-wiki.vercel.app/) · Join our [Discord](http
 
 ### Cutscenes & Wand Appearances
 
-*   **Cutscenes:** Ice Domain, Sword Rain, Purple, Silent Gate, Fuga, and I am Atomic each have their own cutscene and soundtrack (skip with **Esc** or **F5**, or toggle in **K**).
+*   **Cutscenes:** Crimson Shrine, Event Horizon, Ice Domain, Sword Rain, Purple, Silent Gate, Fuga, and I am Atomic each have their own cutscene and soundtrack (skip with **Esc** or **F5**, or toggle in **K**).
 *   **Wand Models:** **Eclipse** · **Aqua Heartia** · **Shadow Blade** · **Silent Witch Staff** · **Command Staff** _(Requested by PiuPiu2097)_ · **Alastor Wand** · **Fist (Bare Hand)** — pick any in **K**, or use **AUTO** to switch per spell.
 
 ## Keep Your Builds & Pets Safe

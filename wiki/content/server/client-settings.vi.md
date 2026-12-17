@@ -4,32 +4,27 @@ title: 'Cài đặt máy khách'
 
 [Mở trình tạo cấu hình](/server/config-builder).
 
-Hầu hết các tùy chọn cũng có trong menu cài đặt trong trò chơi (**K**). Công tắc **Cắt cảnh** trong K chuyển đổi menu `atomicCutscene`, `fugaCutscene`, `gateCutscene`, `swordCutscene`, `iceCutscene`, Và `purpleCutscene` tất cả cùng một lúc.
+Hầu hết các tùy chọn đều có sẵn trong menu cài đặt trong game (**K**). Công tắc **Cutscenes** trong **K** bật/tắt cắt cảnh của các kỹ năng cùng lúc.
 
-- `wandSkin`: mặc định `"AUTO"`, giá trị `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH` | `COMMAND_STAFF` | `ALASTOR_WAND` | `FIST` (thi triển tất cả 12 kỹ năng bằng tay không) - Wand Model.
-- `liteVfx` [Mới vào 1.9.0]: mặc định `false`, phạm vi `boolean` - **VFX Chất lượng** (`false` = Đầy đủ, `true` = Lite): trình đổ bóng nhẹ hơn và giảm mật độ hạt đông cứng để mượt mà hơn FPS.
-- `postEffects`: mặc định `true`, phạm vi `boolean` - Đăng Shader.
-- `impactFrames`: mặc định `true`, phạm vi `boolean` - Khung tác động.
-- `cameraFov`: mặc định `true`, phạm vi `boolean` - Năng động FOV.
-- `skyBlackout`: mặc định `true`, phạm vi `boolean` - Bầu trời mất điện.
-- `targetMarker`: mặc định `true`, phạm vi `boolean` - Điểm đánh dấu mục tiêu.
-- `atomicCutscene`: mặc định `true`, phạm vi `boolean` - I am Atomic đoạn phim cắt cảnh (JSON chuyển đổi theo từng kỹ năng).
-- `fugaCutscene`: mặc định `true`, phạm vi `boolean` - Fuga đoạn phim cắt cảnh (JSON chuyển đổi theo từng kỹ năng).
-- `gateCutscene`: mặc định `true`, phạm vi `boolean` - Silent Gate đoạn phim cắt cảnh (JSON chuyển đổi theo từng kỹ năng).
-- `swordCutscene` [Mới vào 1.8.0]: mặc định `true`, phạm vi `boolean` - Sword Rain đoạn phim cắt cảnh (JSON chuyển đổi theo từng kỹ năng).
-- `iceCutscene` [Mới vào 1.9.0]: mặc định `true`, phạm vi `boolean` - Ice Domain đoạn phim cắt cảnh (JSON chuyển đổi theo từng kỹ năng).
-- `iceMoveCameras` [Mới vào 1.9.0]: mặc định `true`, phạm vi `boolean` - Ảnh chụp bằng máy ảnh có khung ngắn cho Ice Domain di chuyển (Frost Lance, Slash, Frost Aura).
-- `blueRedThirdPerson`: mặc định `false`, phạm vi `boolean` - Purple: Người thứ ba (tự động trở thành người thứ ba khi sử dụng Xanh, Đỏ hoặc Hollow Purple).
-- `purpleCutscene`: mặc định `true`, phạm vi `boolean` - Purple đoạn phim cắt cảnh (JSON chuyển đổi theo từng kỹ năng).
-- `soundVolume`: mặc định `1.0`, phạm vi `0.0` ĐẾN `1.0` - Thanh trượt âm lượng Skill Sound (chỉ âm thanh mod).
-- `domainBgmVolume` [Mới trong 1.10.0]: mặc định `1.0`, phạm vi `0.0` đến `1.0` - Thanh trượt **Domain BGM** cho nhạc của Event Horizon và Crimson Shrine. `0.0` tắt nhạc nhưng vẫn giữ hiệu ứng âm thanh.
-- `skillHud`: mặc định `true`, phạm vi `boolean` - Kỹ năng HUD (Màu xanh da trời/Red nhẫn chữ thập và Block Dominion bộ đếm khối).
-- `dominionGuide`: mặc định `true`, phạm vi `boolean` - Hướng dẫn điều khiển (nhỏ gọn Block Dominion Và Purple hướng dẫn điều khiển ở góc dưới bên trái, độc lập với `skillHud`).
-- `dominionWingPerch`: mặc định `true`, phạm vi `boolean` - Cá rô di chuột nhàn rỗi (ON = bệ đỡ chân + cánh cuộn tròn khi đứng yên; OFF = nhịp đập cánh hoạt động kích thước đầy đủ không có bệ đỡ chân).
-- `dominionAutoDefense`: mặc định `true`, phạm vi `boolean` - Cánh tự động phòng thủ (ON = quay quanh/wing các khối tự động vỡ ra để đỡ đòn và đánh chặn đạn; OFF = bảo quản nguyên cánh).
-- `dominionCutsceneWings`: mặc định `false`, phạm vi `boolean` - Cánh cắt cảnh (tiếp tục hoạt động Block Wings dang thẳng đứng về phía sau bạn trong tất cả các đoạn cắt cảnh kỹ năng).
-- `bareHand`: mặc định `true`, phạm vi `boolean` - Tay trần (tay trần góc nhìn thứ nhất dành cho Purple Và Fuga).
-- `redRecoil`: mặc định `true`, phạm vi `boolean` - Red Recoil (Đỏ tích điện đẩy người bắn về phía sau).
-- `cameraShake`: mặc định `1.0`, phạm vi `0.0` ĐẾN `1.0` - Cường độ rung máy.
-- `bloomStrength`: mặc định `0.85`, phạm vi `0.0` ĐẾN `1.5` - Sức mạnh nở hoa.
-- `bloomDownsample`: mặc định `4`, phạm vi `2` ĐẾN `8` (int) - JSON chỉ một; bước chất lượng nở hoa (8 cho cao hơn FPS).
+- `wandSkin`: mặc định `"AUTO"`, các giá trị `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH` | `COMMAND_STAFF` | `ALASTOR_WAND` | `FIST` (thi triển bằng tay không cho cả 13 kỹ năng) — Skin trượng.
+- `liteVfx`: mặc định `false` — **VFX Quality** (`false` = Full, `true` = Lite): hiệu ứng nhẹ hơn để tăng FPS.
+- `postEffects`: mặc định `true` — Hiệu ứng hậu kỳ (Post Shaders).
+- `impactFrames`: mặc định `true` — Khung hình chớp đánh (Impact Frames).
+- `cameraFov`: mặc định `true` — FOV động khi dùng chiêu.
+- `skyBlackout`: mặc định `true` — Làm tối bầu trời khi tụ chiêu lớn.
+- `targetMarker`: mặc định `true` — Đánh dấu mục tiêu.
+- `atomicCutscene`, `fugaCutscene`, `gateCutscene`, `swordCutscene`, `iceCutscene`, `purpleCutscene`: mặc định `true` — Công tắc cắt cảnh riêng cho từng kỹ năng trong `config/godwand-client.json`.
+- `iceMoveCameras`: mặc định `true` — Góc quay ngắn khi dùng các chiêu Ice Domain (Frost Lance, Slash, Frost Aura).
+- `blueRedThirdPerson`: mặc định `false` — Tự chuyển góc nhìn thứ ba khi dùng Blue, Red hoặc Hollow Purple.
+- `soundVolume`: mặc định `1.0` (`0.0` đến `1.0`) — Âm lượng hiệu ứng kỹ năng (chỉ áp dụng cho âm thanh của mod).
+- `domainBgmVolume` *(Mới trong 1.10.0)*: mặc định `1.0` (`0.0` đến `1.0`) — Thanh trượt **Domain BGM** cho nhạc của Event Horizon và Crimson Shrine (`0.0` tắt nhạc nhưng vẫn giữ hiệu ứng âm thanh).
+- `skillHud`: mặc định `true` — HUD kỹ năng (vòng tâm ngắm, thời gian hồi chiêu và bộ đếm block của Block Dominion).
+- `dominionGuide`: mặc định `true` — Bảng hướng dẫn phím gọn ở góc dưới bên trái (cho Block Dominion, Purple, Ice Domain và Crimson Shrine, tách riêng với `skillHud`).
+- `dominionWingPerch`: mặc định `true` — Chế độ đứng lơ lửng (`true` = bệ đỡ dưới chân + khép cánh khi đứng yên; `false` = vỗ cánh liên tục không cần bệ đỡ).
+- `dominionAutoDefense`: mặc định `true` — Tự động phòng thủ bằng cánh (`true` = block tự tách ra đỡ đòn và chặn đạn; `false` = giữ nguyên đôi cánh).
+- `dominionCutsceneWings`: mặc định `false` — Hiện Block Wings đang bật ở sau lưng trong lúc phát cắt cảnh.
+- `bareHand`: mặc định `true` — Hiện tay trần ở góc nhìn thứ nhất khi dùng Purple và Fuga.
+- `redRecoil`: mặc định `true` — Độ giật lùi khi bắn Red tụ đầy.
+- `cameraShake`: mặc định `1.0` (`0.0` đến `1.0`) — Độ rung camera.
+- `bloomStrength`: mặc định `0.85` (`0.0` đến `1.5`) — Độ sáng tỏa (Bloom).
+- `bloomDownsample`: mặc định `4` (`2` đến `8`, chỉ chỉnh trong JSON) — Mức giảm tải hiệu ứng tỏa sáng (số càng cao FPS càng mượt).

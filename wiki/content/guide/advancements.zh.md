@@ -1,22 +1,29 @@
 ---
-title: '進步'
+title: '進度'
 ---
 
-父樹：
+精通全部 13 種技能並解鎖所有進度：
 
-- `godwand:root` - **God Wand**（任務，無父）：持有 God Wand 在你的庫存中。
-  - `godwand:use_0` - **我走的地方就有路**（任務，家長 `root`): 步行 Spatial Path。
-  - `godwand:use_1` - **事件視界**（任務，父級 `root`): 打開一個 Singularity。
-    - `godwand:kill_1` - **通用拉動**（目標，家長 `use_1` Singularity的崩潰。
-  - `godwand:use_2` - **你認為我是誰？ **（任務，家長 `root`): 駕駛 Earth Drill。
-    - `godwand:kill_2` - **刺破蒼天**（目標，家長 `use_2`)：將小怪鑽到底。
-  - `godwand:use_3` - **EXPLOSION!**（任務，父級 `root`）： 投擲 Supernova。一天一次是永遠不夠的。
-  - `godwand:use_4` - **沒有一個字**（任務，家長 `root`): 發射一個 Stone Cannon 沒有吟誦。
-  - `godwand:use_5` - **影子走出**（任務，家長 `root`): 釋放 I am Atomic。
-  - `godwand:use_6` - **打開。 **（任務，父級 `root`）： 鬆動的 Fuga。
-  - `godwand:use_7` - **在完美的沉默中**（任務，家長 `root`): 提高 Silent Gate。
-  - `godwand:blue` - **失效**（任務，父級 `root`): 召喚藍色。
-    - `godwand:red` - **逆轉**（任務，父級 `blue`）：火紅色。
-      - `godwand:purple` - **假想品質**（目標，父級 `red`)：在準備好之前將紅色火成藍色（小 Purple），或者開火 Purple 領域。
-      - `godwand:purple_kill` - **不，我會贏**（挑戰，家長 `red`): 用完整的方式拿下一些東西 Purple 爆炸。
-  - `godwand:use_9` - **石之君主**（任務，父級 `root`): 覺醒 Block Dominion。
+- **God Wand**（`godwand:root`，任務）：手持能扭曲世界的魔杖。
+  - **Where I Walk, There Is a Road**（`godwand:use_0`，任務）：施放 Spatial Path。
+  - **Event Horizon**（`godwand:use_1`，任務）：展開 Singularity。
+    - **Universal Pull**（`godwand:kill_1`，目標）：在 Singularity 塌縮中壓碎一個生物。
+  - **Who Do You Think I Am?**（`godwand:use_2`，任務）：施放 Earth Drill。
+    - **Pierce the Heavens**（`godwand:kill_2`，目標）：用 Earth Drill 擊殺一個生物。
+  - **EXPLOSION!**（`godwand:use_3`，任務）：施放 Supernova。一天一發永遠不夠。
+  - **Not a Single Word**（`godwand:use_4`，任務）：不需詠唱發射 Stone Cannon。
+  - **The Shadow Steps Out**（`godwand:use_5`，任務）：釋放 I am Atomic。
+  - **Open.**（`godwand:use_6`，任務）：射出 Fuga。
+  - **In Perfect Silence**（`godwand:use_7`，任務）：升起 Silent Gate。
+  - **Lapse**（`godwand:blue`，任務）：召喚 Blue。
+    - **Reversal**（`godwand:red`，任務）：發射 Red。
+      - **Imaginary Mass**（`godwand:purple`，目標）：將 Red 射入未就緒的 Blue（Small Purple），或發射 Hollow Purple。
+      - **Nah, I'd Win**（`godwand:purple_kill`，挑戰）：以 Purple 擊殺目標。
+  - **Sovereign of Stone**（`godwand:use_9`，任務）：覺醒 Block Dominion。
+  - **Sky of a Thousand Blades**（`godwand:use_10`，任務）：喚來 Sword Rain。
+  - **Where Time Stands Still**（`godwand:use_11`，目標）：展開 Ice Domain。
+    - **Glacial Verdict**（`godwand:ice_lance`，任務）：從高空降下 Frost Lance。
+    - **Absolute Zero**（`godwand:ice_aura`，任務）：釋放脈動寒波 Frost Aura。
+    - **Rift of Winter**（`godwand:ice_slash`，任務）：以 Ice Domain 的 Slash 橫掃地平線。
+      - **Shattered in Glass**（`godwand:ice_shatter`，挑戰）：擊碎被凍結的敵人。
+  - **The Crimson Moon**（`godwand:use_12`，目標）：展開 Crimson Shrine。

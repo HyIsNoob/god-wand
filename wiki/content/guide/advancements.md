@@ -2,21 +2,28 @@
 title: 'Advancements'
 ---
 
-Parent tree:
+Unlock advancements as you master all 13 skills:
 
-- `godwand:root` - **God Wand** (Task, no parent): Hold a God Wand in your inventory.
-  - `godwand:use_0` - **Where I Walk, There Is a Road** (Task, parent `root`): Walk the Spatial Path.
-  - `godwand:use_1` - **Event Horizon** (Task, parent `root`): Open a Singularity.
-    - `godwand:kill_1` - **Universal Pull** (Goal, parent `use_1`): Crush a mob in a Singularity's collapse.
-  - `godwand:use_2` - **Who Do You Think I Am?** (Task, parent `root`): Drive the Earth Drill.
-    - `godwand:kill_2` - **Pierce the Heavens** (Goal, parent `use_2`): Drill a mob to its end.
-  - `godwand:use_3` - **EXPLOSION!** (Task, parent `root`): Cast Supernova. Once a day is never enough.
-  - `godwand:use_4` - **Not a Single Word** (Task, parent `root`): Fire a Stone Cannon without a chant.
-  - `godwand:use_5` - **The Shadow Steps Out** (Task, parent `root`): Unleash I am Atomic.
-  - `godwand:use_6` - **Open.** (Task, parent `root`): Loose Fuga.
-  - `godwand:use_7` - **In Perfect Silence** (Task, parent `root`): Raise the Silent Gate.
-  - `godwand:blue` - **Lapse** (Task, parent `root`): Summon Blue.
-    - `godwand:red` - **Reversal** (Task, parent `blue`): Fire Red.
-      - `godwand:purple` - **Imaginary Mass** (Goal, parent `red`): Fire Red into a Blue before it is ready (Small Purple), or fire a Purple sphere.
-      - `godwand:purple_kill` - **Nah, I'd Win** (Challenge, parent `red`): Take something down with a full Purple detonation.
-  - `godwand:use_9` - **Sovereign of Stone** (Task, parent `root`): Awaken Block Dominion.
+- **God Wand** (`godwand:root`, Task): Hold a wand that bends the world.
+  - **Where I Walk, There Is a Road** (`godwand:use_0`, Task): Walk the Spatial Path.
+  - **Event Horizon** (`godwand:use_1`, Task): Open a Singularity.
+    - **Universal Pull** (`godwand:kill_1`, Goal): Crush a mob in a Singularity's collapse.
+  - **Who Do You Think I Am?** (`godwand:use_2`, Task): Drive the Earth Drill.
+    - **Pierce the Heavens** (`godwand:kill_2`, Goal): Drill a mob to its end.
+  - **EXPLOSION!** (`godwand:use_3`, Task): Cast Supernova. Once a day is never enough.
+  - **Not a Single Word** (`godwand:use_4`, Task): Fire a Stone Cannon without a chant.
+  - **The Shadow Steps Out** (`godwand:use_5`, Task): Unleash I am Atomic.
+  - **Open.** (`godwand:use_6`, Task): Loose Fuga.
+  - **In Perfect Silence** (`godwand:use_7`, Task): Raise the Silent Gate.
+  - **Lapse** (`godwand:blue`, Task): Summon Blue.
+    - **Reversal** (`godwand:red`, Task): Fire Red.
+      - **Imaginary Mass** (`godwand:purple`, Goal): Fire Red into a Blue before it is ready (Small Purple), or fire Hollow Purple.
+      - **Nah, I'd Win** (`godwand:purple_kill`, Challenge): Take something down with Purple.
+  - **Sovereign of Stone** (`godwand:use_9`, Task): Awaken Block Dominion.
+  - **Sky of a Thousand Blades** (`godwand:use_10`, Task): Call down the Sword Rain.
+  - **Where Time Stands Still** (`godwand:use_11`, Goal): Unfold the Ice Domain.
+    - **Glacial Verdict** (`godwand:ice_lance`, Task): Call down a Frost Lance from above.
+    - **Absolute Zero** (`godwand:ice_aura`, Task): Release a pulsing Frost Aura.
+    - **Rift of Winter** (`godwand:ice_slash`, Task): Sweep the horizon with an Ice Domain Slash.
+      - **Shattered in Glass** (`godwand:ice_shatter`, Challenge): Shatter a frozen foe.
+  - **The Crimson Moon** (`godwand:use_12`, Goal): Open the Crimson Shrine.

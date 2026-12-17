@@ -2,4 +2,8 @@
 title: '過場動畫'
 ---
 
-I am Atomic, Fuga, Silent Gate, Purple, Sword Rain， 和 Ice Domain 每個都有自己的過場動畫和配樂。按 Esc 或者 F5 跳過相機。設定選單（K）有一個過場動畫開關，可以同時切換所有六個開關，再加上一個 **Ice Move Cameras** 開關（`iceMoveCameras`）；單獨的開關（`atomicCutscene`, `fugaCutscene`, `gateCutscene`, `swordCutscene`, `iceCutscene`, `purpleCutscene`）在 `config/godwand-client.json`。
+**Crimson Shrine**、**Event Horizon**、**Ice Domain**、**Sword Rain**、**Purple**、**Silent Gate**、**Fuga** 與 **I am Atomic** 皆擁有專屬開場過場動畫與配樂。
+
+- 隨時按 **Esc** 或 **F5** 可跳過過場鏡頭。
+- 按 **K** 開啟設定選單，可一次開關 **Cutscenes**、切換 **Ice Move Cameras**，或調整 **Domain BGM** 音量（設為 **0%** 會靜音音樂並保留音效）。
+- 各技能的獨立過場開關（`atomicCutscene`、`fugaCutscene`、`gateCutscene`、`swordCutscene`、`iceCutscene`、`purpleCutscene`）可在 `config/godwand-client.json` 中調整。

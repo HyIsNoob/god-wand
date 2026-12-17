@@ -4,26 +4,26 @@ title: 'Điều khiển và lệnh'
 
 ## Điều khiển
 
-- **Giữ V:** Mở Bánh xe Kỹ năng nhiều trang (10 kỹ năng mỗi trang - Trang 2 bao gồm **Sword Rain**, **Ice Domain** và **Crimson Shrine**; cuộn, nhấp chuột `< / >`, hoặc nhấn `A`/`D`/`←`/`→`/`Tab` để chuyển trang). Bạn cũng có thể liên kết **Kỹ năng tiếp theo** và **Kỹ năng trước** trong Tùy chọn -> Điều khiển -> Liên kết phím -> God Wand (đối với bàn phím hoặc gamepad).
-- **Nhấp chuột phải:** Sử dụng kỹ năng đã chọn (chạm/hold tính phí; yêu cầu Silent Gate hoặc Sword Rain trong khi chờ đợi; giữ cho màu đỏ trong Purple cách thức; chặn lửa hoặc giữ một cú vô lê nhanh Block Dominion; giữ cho **Frost Aura** TRONG Ice Domain; **Lén lút + Nhấp chuột phải** diễn xuất hoặc kết thúc Ice Domain).
-- **Nhấp chuột trái:**
-  - TRONG **Purple**: giữ cho Xanh; giữ cùng với Nhấp chuột phải cho Purple quả cầu.
-  - TRONG **Block Dominion**: `Shift + Left-Click` bật nó lên/off; Nhấp chuột trái để nâng một khối, kéo tối đa 24 khối khỏi mặt đất/walls/pillars (nhắm vào không trung) hoặc bẫy mob trong Monolith Cage (8 khối).
-  - TRONG **Ice Domain**: Nhấp chuột trái khởi chạy **Frost Lance**; `Sneak + Left-Click` kích hoạt **Slash** (hoặc Nhấp chuột trái trong khi giữ Frost Aura).
-  - Với **Crimson Shrine**: chuột trái để **Cleave** (giữ để lướt); giữ chuột phải để chém chuỗi **Rend**; giữ cả hai rồi thả khi tụ đầy để tung **World Slash**; `Shift + chuột phải` mở hoặc đóng miếu.
-  - Với **Purple**: `Shift + chuột phải` mở hoặc đóng **Event Horizon**.
-  - Ở tất cả các chế độ khác: tấn công cận chiến thông thường gây 5 sát thương.
-- **Nhấn đúp Space (Block Dominion, 6+ khối):** Trải hoặc gấp Block Wings (`Shift + Space` di chuột/Glide, `Ctrl` hoặc `Space` tăng cường, `Shift + Right-Click` mưa rơi xuống, nhìn thẳng xuống trong khi bay để lặn sao băng).
-- **Nhấn đúp Shift (Block Dominion, hơn 4 khối):** Tăng, dừng hoặc thu hồi tạm thời **Sky Pillar** (4–48 khối). Nhấn `Space` nhảy ra ngoài, hoặc `Double-tap Space` để gọi lại tất cả các khối trụ thẳng vào Block Wings.
-- **K:** Mở menu cài đặt 4 tab (hình cây đũa phép, **VFX Chất lượng đầy đủ/Lite**, Đoạn cắt cảnh, Camera di chuyển trên băng, Âm lượng âm thanh kỹ năng, Kỹ năng HUD, Hướng dẫn điều khiển, Tay trần, Độ giật màu đỏ, Purple: Ngôi thứ ba, hiệu ứng hình ảnh, cộng với trực tiếp OP Điều chỉnh máy chủ cấp 4).
-- **Shift:** Hình thức cầu tạm tại Spatial Path; Hủy bỏ Silent Gate trong khi hình thành, Sword Rain trong khi chờ đợi hoặc sạc Đỏ; kết hợp với Click chuột phải để cast/end Ice Domain hoặc Nhấp chuột trái để Slash.
-- **Esc hoặc F5 trong một đoạn cắt cảnh:** Bỏ qua camera đoạn cắt cảnh (`Esc` cũng hủy bỏ Sword Rain trong khi chờ đợi).
+- **Giữ V:** Mở Bánh xe Kỹ năng 2 trang (Trang 2 gồm **Sword Rain**, **Ice Domain** và **Crimson Shrine**; cuộn chuột, bấm `< / >` hoặc nhấn `A`/`D`/`←`/`→`/`Tab` để đổi trang). Bạn cũng có thể gán phím **Kỹ năng tiếp theo / trước** trong phần Cài đặt phím của Minecraft.
+- **Chuột phải:** Thi triển hoặc tụ kỹ năng đang chọn (ra lệnh cho Silent Gate / Sword Rain khi đang chờ; giữ để tụ **Red** ở Purple; bắn đơn hoặc giữ để bắn liên thanh ở Block Dominion; giữ để dùng **Frost Aura** ở Ice Domain; giữ để chém chuỗi **Rend** ở Crimson Shrine).
+- **Chuột trái:**
+  - **Crimson Shrine:** **Cleave** (giữ để lướt); giữ **Chuột trái + Chuột phải** rồi thả khi tụ đầy để tung **World Slash**.
+  - **Ice Domain:** **Frost Lance**; **Shift + Chuột trái** để chém **Slash** (hoặc bấm Chuột trái khi đang giữ Frost Aura).
+  - **Purple:** Giữ để gọi **Blue**; giữ **Chuột trái + Chuột phải** để bắn **Hollow Purple**.
+  - **Block Dominion:** **Shift + Chuột trái** để bật/tắt; Chuột trái vào block để nhấc lên, bấm vào không khí để hút tối đa 24 block xung quanh, hoặc bấm vào mob để nhốt vào **Monolith Cage** (tốn 8 block).
+  - **Kỹ năng khác:** Đánh cận chiến thường (5 sát thương).
+- **Shift + Chuột phải:** Mở hoặc đóng **Crimson Shrine**, **Event Horizon** (ở chế độ Purple), hoặc **Ice Domain**; thả mưa block khi đang bay bằng Block Wings.
+- **Nhấn đúp Space (Block Dominion, từ 6 block):** Mở hoặc thu **Block Wings** (`Shift + Space` đổi giữa Lơ lửng/Lướt, giữ `Ctrl` hoặc `Space` để tăng tốc, nhìn thẳng xuống khi bay để lao **Meteor Dive**).
+- **Nhấn đúp Shift (Block Dominion, từ 4 block):** Dựng, dừng hoặc thu hồi **Sky Pillar** (nhấn `Space` để bật nhảy, hoặc **nhấn đúp Space** để gom cả cột thành Block Wings).
+- **K:** Mở menu cài đặt 4 tab (skin trượng, **VFX Quality: Full / Lite**, cắt cảnh, âm lượng **Domain BGM** & âm thanh kỹ năng, HUD, bảng hướng dẫn và cài đặt máy chủ trực tiếp cho quản trị viên).
+- **Shift:** Tạo cầu tạm khi bật Spatial Path; hủy Silent Gate lúc đang mở, hủy Sword Rain khi đang chờ hoặc hủy tụ Red.
+- **Esc hoặc F5:** Bỏ qua góc quay cắt cảnh đang phát (`Esc` cũng hủy Sword Rain khi đang chờ).
 
 ## Lệnh quản trị
 
-- `/godwand lock <skill>` (OP Cấp độ 2): Khóa cây đũa phép vào một kỹ năng (`spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`).
-- `/godwand unlock` (OP Cấp độ 2): Mở khóa cây đũa phép đang cầm.
-- `/godwand reset_cooldowns [players]` (OP Cấp 4): Xóa tất cả thời gian hồi chiêu của kỹ năng ngay lập tức.
-- `/godwand config status` / `/godwand config reload` (OP Cấp 4): Hiển thị cài đặt máy chủ trực tiếp hiện tại hoặc tải lại `config/godwand-server.json` mà không cần khởi động lại.
-- `/godwand config <terrainDamage|pvp|allowUnbreakable|landingCooldown> <true|false>` (OP cấp 4): Bật/tắt trực tiếp các tùy chọn máy chủ chính và lưu vào `godwand-server.json`.
-- `/godwand config spellTargets <no_pets|all|hostile>` | `damageMultiplier <0..100>` | `cooldownMultiplier <0..100>` | `wingMaxSeconds <0..3600>` | `skill <enable|disable> <skill>` (OP cấp 4): Điều chỉnh mục tiêu, hệ số, bộ hẹn giờ Block Wings hoặc bật/tắt kỹ năng trực tiếp.
+- `/godwand lock <skill>` (OP 2): Khóa cây trượng đang cầm vào một kỹ năng (`spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`).
+- `/godwand unlock` (OP 2): Mở khóa cây trượng đang cầm.
+- `/godwand reset_cooldowns [players]` (OP 4): Xóa toàn bộ thời gian hồi chiêu ngay lập tức.
+- `/godwand config status` / `/godwand config reload` (OP 4): Xem cấu hình máy chủ hiện tại hoặc tải lại `config/godwand-server.json` mà không cần khởi động lại.
+- `/godwand config <terrainDamage|pvp|allowUnbreakable|landingCooldown> <true|false>` (OP 4): Bật/tắt nhanh các tùy chọn máy chủ chính.
+- `/godwand config spellTargets <no_pets|all|hostile>` | `damageMultiplier <0..100>` | `cooldownMultiplier <0..100>` | `wingMaxSeconds <0..3600>` | `wingMaxSpeed <20..100>` | `skill <enable|disable> <skill>` (OP 4): Chỉnh mục tiêu, hệ số sát thương/hồi chiêu, giới hạn thời gian & tốc độ bay Block Wings, hoặc bật/tắt từng kỹ năng trực tiếp.
