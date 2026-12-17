@@ -25,10 +25,13 @@ public final class HorizonRoom {
     private final Set<UUID> members=new LinkedHashSet<>();
     ServerLevel world;
     Vec3 center;
+    private boolean casterInRoom;
     HorizonRoom(ServerLevel home,Vec3 anchor){this.home=home;this.anchor=anchor;}
 
     // A private cell per cast. Avoid reusing a cell while a previous projectile is still alive.
     private Vec3 reserved;
+    boolean hasReserved(){return reserved!=null&&world!=null;}
+    boolean isCasterInRoom(){return casterInRoom;}
     boolean occupies(Vec3 at){return at.equals(center)||at.equals(reserved);}
     // Enqueue the arrival floor during the cutscene. No synchronous chunk loads.
     void prepare(){
@@ -135,6 +138,53 @@ public final class HorizonRoom {
                 new AABB(center,center).inflate(36)))projectile.discard();
         poses.clear();
         members.clear();
+        casterInRoom=false;
+    }
+    private boolean safeEnter(LivingEntity e){
+        try{
+            return enter(e);
+        }catch(Throwable t){
+            net.godwand.neoforge.DomainSkills.data.apply(e).remove(RETURN);
+            return false;
+        }
+    }
+    boolean openForEntity(LivingEntity caster,java.util.function.Predicate<LivingEntity> targetFilter){
+        if(reserved==null||world==null||caster==null||!caster.isAlive()||caster.isRemoved())return false;
+        center=reserved;
+        casterInRoom=false;
+        try{
+            var group=home.getEntitiesOfClass(LivingEntity.class,new AABB(anchor,anchor).inflate(VoidDomain.RADIUS),
+                e->(e instanceof ServerPlayer||e instanceof Mob)&&e.isAlive()&&!e.isSpectator()
+                    &&e!=caster&&VoidDomain.inside(e.position(),anchor)
+                    &&(targetFilter==null||targetFilter.test(e)));
+            // Modded companions (e.g. Touhou Little Maid) may override changeDimension and return null;
+            // keep the room active with casterInRoom=false instead of aborting or casting to ServerPlayer.
+            casterInRoom=safeEnter(caster);
+            for(var e:group){
+                if(e.level()==home&&e.isAlive())safeEnter(e);
+            }
+            releaseFloor();
+            return true;
+        }catch(Throwable t){
+            close();
+            center=null;
+            casterInRoom=false;
+            return false;
+        }
+    }
+    List<LivingEntity> liveTargets(UUID ownerId,java.util.function.Predicate<LivingEntity> filter){
+        if(center==null||world==null)return List.of();
+        List<LivingEntity> out=new ArrayList<>();
+        for(UUID id:members){
+            if(ownerId!=null&&ownerId.equals(id))continue;
+            Entity e=world.getEntity(id);
+            if(e instanceof LivingEntity living&&member(living)&&living.isAlive()&&!living.isRemoved()
+                    &&VoidDomain.inside(living.position(),center)
+                    &&(filter==null||filter.test(living))){
+                out.add(living);
+            }
+        }
+        return List.copyOf(out);
     }
     public static boolean denyTravel(Entity entity,ResourceKey<Level> destination){
         return (entity.level().dimension()==KEY||destination==KEY)&&!transit.contains(entity.getUUID());

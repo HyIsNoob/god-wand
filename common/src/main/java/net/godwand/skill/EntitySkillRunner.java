@@ -59,10 +59,34 @@ public final class EntitySkillRunner {
     public static void clearAllTasks() {
         ACTIVE.clear();
         ICE_DOMAINS.clear();
+        net.godwand.neoforge.crimson.CrimsonEntitySupport.clearAll();
     }
 
     public static boolean hasActiveIceDomain(UUID casterId) {
         return casterId != null && ICE_DOMAINS.containsKey(casterId);
+    }
+
+    public static boolean hasActiveCrimsonShrine(UUID casterId) {
+        return net.godwand.neoforge.crimson.CrimsonEntitySupport.hasActiveDomain(casterId);
+    }
+
+    public static boolean closeCrimsonShrine(UUID casterId) {
+        boolean closed = net.godwand.neoforge.crimson.CrimsonEntitySupport.closeDomain(casterId);
+        if (closed && casterId != null) {
+            ChanneledTask task = ACTIVE.get(casterId);
+            if (task instanceof EntityCrimsonOpenTask) ACTIVE.remove(casterId);
+        }
+        return closed;
+    }
+
+    public static boolean cancelEventHorizonOpen(UUID casterId) {
+        if (casterId == null) return false;
+        ChanneledTask task = ACTIVE.get(casterId);
+        if (task instanceof EntityEventHorizonOpenTask) {
+            ACTIVE.remove(casterId);
+            return true;
+        }
+        return false;
     }
 
     static boolean iceTimeHeld(Entity e) {
@@ -100,6 +124,7 @@ public final class EntitySkillRunner {
 
     public static void tick(ServerLevel world) {
         long now = world.getGameTime();
+        net.godwand.neoforge.crimson.CrimsonEntitySupport.tick(world);
         if (!ICE_DOMAINS.isEmpty()) {
             for (var it = ICE_DOMAINS.values().iterator(); it.hasNext(); ) {
                 EntityIceDomain dom = it.next();
@@ -142,8 +167,9 @@ public final class EntitySkillRunner {
             case FUGA -> startChanneled(caster, new EntityFugaTask(world, caster, targetPos, options.allowTerrainDamage()));
             case SILENT_GATE -> startChanneled(caster, new EntitySilentGateTask(world, caster, targetPos, targetEntity, options.allowTerrainDamage()));
             case SWORD_RAIN -> startChanneled(caster, new EntitySwordRainTask(world, caster, targetPos, targetEntity, options.allowTerrainDamage()));
-            case PURPLE -> startPurple(world, caster, targetPos, options);
-            case CRIMSON_SHRINE -> false; case ICE_DOMAIN -> startIceDomain(world, caster, targetPos, options);
+            case PURPLE -> startPurple(world, caster, targetPos, targetEntity, options);
+            case CRIMSON_SHRINE -> startCrimsonShrine(world, caster, targetPos, targetEntity, options);
+            case ICE_DOMAIN -> startIceDomain(world, caster, targetPos, options);
             case SPATIAL_PATH -> false;
         };
     }
@@ -154,13 +180,49 @@ public final class EntitySkillRunner {
         return true;
     }
 
-    private static boolean startPurple(ServerLevel world, LivingEntity caster, Vec3 targetPos, CastOptions options) {
+    private static boolean startPurple(ServerLevel world, LivingEntity caster, Vec3 targetPos,
+                                       LivingEntity targetEntity, CastOptions options) {
+        if (options.subAction() == CastOptions.PURPLE_EVENT_HORIZON) {
+            return startEventHorizon(world, caster, targetPos, options);
+        }
+        net.godwand.neoforge.voidsky.VoidDomain.PurpleRoute route =
+                net.godwand.neoforge.voidsky.VoidDomain.routeForPurple(caster.getUUID(), targetEntity, targetPos);
+        ServerLevel targetWorld = route != null ? route.world() : world;
+        Vec3 effectiveTarget = route != null ? route.aimPos() : targetPos;
+        Vec3 originOverride = route != null ? route.castOrigin() : null;
         return switch (options.subAction()) {
-            case CastOptions.PURPLE_RED -> startChanneled(caster, new EntityRedTask(world, caster, targetPos, options.allowTerrainDamage()));
-            case CastOptions.PURPLE_NUKE -> startChanneled(caster, new EntityPurpleNukeTask(world, caster, targetPos, options.allowTerrainDamage()));
-            case CastOptions.PURPLE_SMALL -> startChanneled(caster, new EntitySmallPurpleTask(world, caster, targetPos, options.allowTerrainDamage()));
-            case CastOptions.PURPLE_BLUE -> startChanneled(caster, new EntityBlueTask(world, caster, targetPos, options.allowTerrainDamage()));
-            default -> startChanneled(caster, new EntityPurpleShotTask(world, caster, targetPos, options.allowTerrainDamage()));
+            case CastOptions.PURPLE_RED -> startChanneled(caster, new EntityRedTask(targetWorld, caster, effectiveTarget, originOverride, options.allowTerrainDamage()));
+            case CastOptions.PURPLE_NUKE -> startChanneled(caster, new EntityPurpleNukeTask(targetWorld, caster, effectiveTarget, options.allowTerrainDamage()));
+            case CastOptions.PURPLE_SMALL -> startChanneled(caster, new EntitySmallPurpleTask(targetWorld, caster, effectiveTarget, options.allowTerrainDamage()));
+            case CastOptions.PURPLE_BLUE -> startChanneled(caster, new EntityBlueTask(targetWorld, caster, effectiveTarget, options.allowTerrainDamage()));
+            default -> startChanneled(caster, new EntityPurpleShotTask(targetWorld, caster, effectiveTarget, originOverride, options.allowTerrainDamage()));
+        };
+    }
+
+    private static boolean startEventHorizon(ServerLevel world, LivingEntity caster, Vec3 targetPos, CastOptions options) {
+        if (ACTIVE.containsKey(caster.getUUID())) return false;
+        if (net.godwand.neoforge.voidsky.VoidDomain.hasActiveDomain(caster.getUUID())) return false;
+        if (!net.godwand.neoforge.voidsky.VoidDomain.castAsEntity(world, caster, targetPos, options.allowTerrainDamage())) return false;
+        ACTIVE.put(caster.getUUID(), new EntityEventHorizonOpenTask(world, caster));
+        return true;
+    }
+
+    private static boolean startCrimsonShrine(ServerLevel world, LivingEntity caster, Vec3 targetPos,
+                                              LivingEntity targetEntity, CastOptions options) {
+        if (ACTIVE.containsKey(caster.getUUID())) return false;
+        return switch (options.subAction()) {
+            case CastOptions.CRIMSON_REND -> startChanneled(caster, new EntityCrimsonRendTask(
+                    new net.godwand.neoforge.crimson.CrimsonEntitySupport.RendTask(world, caster, targetPos, targetEntity, options.allowTerrainDamage())));
+            case CastOptions.CRIMSON_CLEAVE -> startChanneled(caster, new EntityCrimsonCleaveTask(
+                    new net.godwand.neoforge.crimson.CrimsonEntitySupport.CleaveTask(world, caster, targetPos, targetEntity, options.allowTerrainDamage())));
+            case CastOptions.CRIMSON_WORLD_SLASH -> startChanneled(caster, new EntityCrimsonWorldSlashTask(
+                    new net.godwand.neoforge.crimson.CrimsonEntitySupport.WorldSlashTask(world, caster, targetPos, targetEntity, options.allowTerrainDamage())));
+            default -> {
+                var dom = net.godwand.neoforge.crimson.CrimsonEntitySupport.startDomain(world, caster, targetPos, options.allowTerrainDamage());
+                if (dom == null) yield false;
+                ACTIVE.put(caster.getUUID(), new EntityCrimsonOpenTask(dom));
+                yield true;
+            }
         };
     }
 
@@ -694,27 +756,33 @@ public final class EntitySkillRunner {
         final LivingEntity caster;
         final boolean allowTerrain;
         final Vec3 target;
+        final Vec3 originOverride;
         int age;
         boolean fired;
         Vec3 pos, dir;
         double flown;
         final Set<UUID> struck = new HashSet<>();
 
-        EntityPurpleShotTask(ServerLevel world, LivingEntity caster, Vec3 target, boolean allowTerrain) {
+        EntityPurpleShotTask(ServerLevel world, LivingEntity caster, Vec3 target, Vec3 originOverride, boolean allowTerrain) {
             this.world = world;
             this.caster = caster;
             this.target = target;
+            this.originOverride = originOverride;
             this.allowTerrain = allowTerrain;
-            Vec3 eye = caster.getEyePosition();
+            Vec3 eye = originEye();
             Services.NETWORK.sendToNearby(world, eye, 256,
                     new BlueRedPayload(BlueRedPayload.SHOT_START, caster.getId(), -1, 0, eye.x, eye.y, eye.z, 0, 0, 0, 0));
+        }
+
+        private Vec3 originEye() {
+            return originOverride != null ? originOverride : caster.getEyePosition();
         }
 
         @Override public ServerLevel world() { return world; }
 
         @Override
         public void cancel(ServerLevel world) {
-            Vec3 at = pos != null ? pos : caster.getEyePosition();
+            Vec3 at = pos != null ? pos : originEye();
             Services.NETWORK.sendToNearby(world, at, 256,
                     new BlueRedPayload(BlueRedPayload.SHOT_END, caster.getId(), -1, 0, at.x, at.y, at.z, 0, 0, 0, 1));
         }
@@ -723,11 +791,14 @@ public final class EntitySkillRunner {
         public boolean tick(ServerLevel world, long now) {
             var cfg = GodWandConfig.SERVER;
             if (!fired) {
-                if (!caster.isAlive() || caster.level() != world) { cancel(world); return false; }
+                boolean valid = caster.isAlive() && !caster.isRemoved()
+                        && (originOverride == null ? caster.level() == world
+                        : net.godwand.neoforge.voidsky.VoidDomain.hasActiveDomain(caster.getUUID()));
+                if (!valid) { cancel(world); return false; }
                 age++;
                 if (age >= BlueRedRules.SHOT_FORM) {
                     fired = true;
-                    Vec3 eye = caster.getEyePosition();
+                    Vec3 eye = originEye();
                     Vec3 delta = target.subtract(eye);
                     dir = delta.lengthSqr() < 1e-4 ? caster.getLookAngle().normalize() : delta.normalize();
                     pos = eye.add(dir.scale(BlueRedRules.SHOT_AHEAD));
@@ -777,26 +848,32 @@ public final class EntitySkillRunner {
         final LivingEntity caster;
         final boolean allowTerrain;
         final Vec3 target;
+        final Vec3 originOverride;
         int chargeAge, flightAge;
         boolean fired;
         Vec3 origin, dir;
         final Set<UUID> struck = new HashSet<>();
 
-        EntityRedTask(ServerLevel world, LivingEntity caster, Vec3 target, boolean allowTerrain) {
+        EntityRedTask(ServerLevel world, LivingEntity caster, Vec3 target, Vec3 originOverride, boolean allowTerrain) {
             this.world = world;
             this.caster = caster;
             this.target = target;
+            this.originOverride = originOverride;
             this.allowTerrain = allowTerrain;
-            Vec3 eye = caster.getEyePosition();
+            Vec3 eye = originEye();
             Services.NETWORK.sendToNearby(world, eye, 256,
                     new BlueRedPayload(BlueRedPayload.RED_CHARGE, caster.getId(), -1, 0, eye.x, eye.y, eye.z, 0, 0, 0, 0));
+        }
+
+        private Vec3 originEye() {
+            return originOverride != null ? originOverride : caster.getEyePosition();
         }
 
         @Override public ServerLevel world() { return world; }
 
         @Override
         public void cancel(ServerLevel world) {
-            Vec3 eye = caster.getEyePosition();
+            Vec3 eye = originEye();
             Services.NETWORK.sendToNearby(world, eye, 256,
                     new BlueRedPayload(BlueRedPayload.RED_CANCEL, caster.getId(), -1, 0, eye.x, eye.y, eye.z, 0, 0, 0, 0));
         }
@@ -805,11 +882,14 @@ public final class EntitySkillRunner {
         public boolean tick(ServerLevel world, long now) {
             var cfg = GodWandConfig.SERVER;
             if (!fired) {
-                if (!caster.isAlive() || caster.level() != world) { cancel(world); return false; }
+                boolean valid = caster.isAlive() && !caster.isRemoved()
+                        && (originOverride == null ? caster.level() == world
+                        : net.godwand.neoforge.voidsky.VoidDomain.hasActiveDomain(caster.getUUID()));
+                if (!valid) { cancel(world); return false; }
                 chargeAge++;
                 if (chargeAge >= Math.max(10, BlueRedRules.RED_MIN_CHARGE + 6)) {
                     fired = true;
-                    Vec3 eye = caster.getEyePosition();
+                    Vec3 eye = originEye();
                     Vec3 delta = target.subtract(eye);
                     dir = delta.lengthSqr() < 1e-4 ? caster.getLookAngle().normalize() : delta.normalize();
                     origin = eye.add(dir.scale(1.5));
@@ -1337,5 +1417,86 @@ public final class EntitySkillRunner {
             double end = Math.max(IceDomainSequence.SLASH_CLICK + 12, IceDomainSequence.SLASH_CUT + IceDomainSequence.SLASH_RUN + 2);
             return t <= end;
         }
+    }
+
+    // =========================================================================
+    // 7. EVENT HORIZON & CRIMSON SHRINE WRAPPERS (Entity Caster)
+    // =========================================================================
+    private static final class EntityEventHorizonOpenTask implements ChanneledTask {
+        final ServerLevel world;
+        final UUID casterId;
+
+        EntityEventHorizonOpenTask(ServerLevel world, LivingEntity caster) {
+            this.world = world;
+            this.casterId = caster.getUUID();
+        }
+
+        @Override public ServerLevel world() { return world; }
+
+        @Override
+        public void cancel(ServerLevel world) {
+            net.godwand.neoforge.voidsky.VoidDomain.closeByUuid(casterId);
+        }
+
+        @Override
+        public boolean tick(ServerLevel world, long now) {
+            return net.godwand.neoforge.voidsky.VoidDomain.isEntityOpening(casterId);
+        }
+    }
+
+    private static final class EntityCrimsonOpenTask implements ChanneledTask {
+        final net.godwand.neoforge.crimson.CrimsonEntitySupport.EntityShrineDomain domain;
+
+        EntityCrimsonOpenTask(net.godwand.neoforge.crimson.CrimsonEntitySupport.EntityShrineDomain domain) {
+            this.domain = domain;
+        }
+
+        @Override public ServerLevel world() { return domain.world; }
+
+        @Override
+        public void cancel(ServerLevel world) {
+            net.godwand.neoforge.crimson.CrimsonEntitySupport.cancelOpen(domain);
+        }
+
+        @Override
+        public boolean tick(ServerLevel world, long now) {
+            return net.godwand.neoforge.crimson.CrimsonEntitySupport.tickOpen(domain);
+        }
+    }
+
+    private static final class EntityCrimsonRendTask implements ChanneledTask {
+        final net.godwand.neoforge.crimson.CrimsonEntitySupport.RendTask task;
+
+        EntityCrimsonRendTask(net.godwand.neoforge.crimson.CrimsonEntitySupport.RendTask task) {
+            this.task = task;
+        }
+
+        @Override public ServerLevel world() { return task.world; }
+        @Override public void cancel(ServerLevel world) {}
+        @Override public boolean tick(ServerLevel world, long now) { return task.tick(); }
+    }
+
+    private static final class EntityCrimsonCleaveTask implements ChanneledTask {
+        final net.godwand.neoforge.crimson.CrimsonEntitySupport.CleaveTask task;
+
+        EntityCrimsonCleaveTask(net.godwand.neoforge.crimson.CrimsonEntitySupport.CleaveTask task) {
+            this.task = task;
+        }
+
+        @Override public ServerLevel world() { return task.world; }
+        @Override public void cancel(ServerLevel world) {}
+        @Override public boolean tick(ServerLevel world, long now) { return task.tick(); }
+    }
+
+    private static final class EntityCrimsonWorldSlashTask implements ChanneledTask {
+        final net.godwand.neoforge.crimson.CrimsonEntitySupport.WorldSlashTask task;
+
+        EntityCrimsonWorldSlashTask(net.godwand.neoforge.crimson.CrimsonEntitySupport.WorldSlashTask task) {
+            this.task = task;
+        }
+
+        @Override public ServerLevel world() { return task.world; }
+        @Override public void cancel(ServerLevel world) { task.cancel(); }
+        @Override public boolean tick(ServerLevel world, long now) { return task.tick(); }
     }
 }

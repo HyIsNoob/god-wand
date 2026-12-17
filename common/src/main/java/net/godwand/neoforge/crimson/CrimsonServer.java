@@ -492,5 +492,69 @@ public final class CrimsonServer {
     public static void logout(ServerPlayer player){
         var s=states.remove(player.getUUID());if(s!=null)s.discard();
     }
-    public static void stopped(){states.clear();planes.clear();}
+    public static void stopped(){states.clear();planes.clear();CrimsonEntitySupport.clearAll();}
+    public static boolean hasActiveDomain(UUID id){
+        if(id==null)return false;
+        var s=states.get(id);
+        return s!=null&&(s.opening()||s.active());
+    }
+    public static boolean closeDomain(UUID id){
+        if(id==null)return false;
+        var s=states.get(id);
+        if(s==null||(!s.opening()&&!s.active()))return false;
+        cancelDomain(s.p);
+        return true;
+    }
+    public static boolean isServerPvpAllowed(ServerLevel level){
+        return level.getServer()==null||level.getServer().isPvpAllowed();
+    }
+    static void applyShrineBuffs(LivingEntity entity){
+        entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,25,0,true,false));
+        entity.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,25,0,true,false));
+    }
+    static void markVelocity(Entity entity){
+        entity.hurtMarked=true;
+    }
+    static int invulnTime(LivingEntity entity){
+        return entity.invulnerableTime;
+    }
+    public static boolean validEntityTarget(ServerLevel level,LivingEntity caster,LivingEntity e){
+        if(e==null||caster==null||!e.isAlive()||e.isRemoved()||e.level()!=level||SpellDamage.isCaster(e,caster)
+                ||e instanceof ArmorStand||e.isSpectator()||e.isInvulnerable())return false;
+        if(e.isAlliedTo(caster)&&(caster.getTeam()==null||!caster.getTeam().isAllowFriendlyFire()))return false;
+        if(caster instanceof OwnableEntity own){
+            LivingEntity owner=own.getOwner();
+            if(owner!=null){
+                if(SpellDamage.isCaster(e,owner))return false;
+                if(e.isAlliedTo(owner)&&(owner.getTeam()==null||!owner.getTeam().isAllowFriendlyFire()))return false;
+                if(e instanceof Player q&&owner instanceof ServerPlayer sp&&!sp.canHarmPlayer(q))return false;
+            }
+        }
+        if(e instanceof Player q){
+            if(q.isCreative())return false;
+            if(!isServerPvpAllowed(level))return false;
+            if(caster instanceof ServerPlayer sp&&!sp.canHarmPlayer(q))return false;
+            if(!GodWandConfig.SERVER.pvp)return false;
+        }
+        return SpellDamage.affects(e,caster);
+    }
+    public static boolean applyEntityHit(ServerLevel level,LivingEntity target,LivingEntity caster,float damage){
+        var source=caster instanceof ServerPlayer sp?sp.damageSources().playerAttack(sp):level.damageSources().mobAttack(caster);
+        if(!(target instanceof Mob m)||!protectedAI(m))return SpellDamage.hurt(target,source,damage);
+        var prior=protectedMotion.get();
+        protectedMotion.set(target);
+        boolean localHover=m instanceof EnderDragon d&&d.getDragonFight()==null
+                &&d.level().dimension()!=net.minecraft.world.level.Level.END
+                &&d.getPhaseManager().getCurrentPhase().getPhase()==EnderDragonPhase.HOVERING;
+        try{
+            boolean hit=SpellDamage.hurt(target,source,damage);
+            if(hit&&localHover&&m.isAlive()&&m instanceof EnderDragon dragon
+                    &&dragon.getPhaseManager().getCurrentPhase().getPhase()==EnderDragonPhase.TAKEOFF)
+                dragon.getPhaseManager().setPhase(EnderDragonPhase.HOVERING);
+            return hit;
+        }finally{if(prior==null)protectedMotion.remove();else protectedMotion.set(prior);}
+    }
+    static void broadcastFx(ServerLevel level,Fx fx){
+        for(var q:level.players())if(q.distanceToSqr(fx.pos())<65536)net.godwand.platform.Services.NETWORK.sendToPlayer(q,fx);
+    }
 }

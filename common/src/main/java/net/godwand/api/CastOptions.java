@@ -18,6 +18,7 @@ public record CastOptions(int chargeLevel, boolean allowTerrainDamage, boolean s
     public static final int PURPLE_NUKE = 2;
     public static final int PURPLE_SMALL = 3;
     public static final int PURPLE_BLUE = 4;
+    public static final int PURPLE_EVENT_HORIZON = 5;
 
     /** Block Dominion sub-actions ({@link GodWandSkill#BLOCK_DOMINION}). */
     public static final int DOMINION_VOLLEY = 0;
@@ -28,6 +29,12 @@ public record CastOptions(int chargeLevel, boolean allowTerrainDamage, boolean s
     public static final int ICE_LANCE = 1;
     public static final int ICE_AURA = 2;
     public static final int ICE_SLASH = 3;
+
+    /** Crimson Shrine sub-actions ({@link GodWandSkill#CRIMSON_SHRINE}). */
+    public static final int CRIMSON_DOMAIN_CAST = 0;
+    public static final int CRIMSON_REND = 1;
+    public static final int CRIMSON_CLEAVE = 2;
+    public static final int CRIMSON_WORLD_SLASH = 3;
 
     private static final CastOptions DEFAULTS = new CastOptions(2, true, true, 0);
     private static final CastOptions SAFE_DEFAULTS = new CastOptions(2, false, true, 0);

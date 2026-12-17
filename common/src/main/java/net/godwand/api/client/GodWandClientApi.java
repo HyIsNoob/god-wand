@@ -64,7 +64,10 @@ public final class GodWandClientApi {
         ICE_DOMAIN_CAST,
         ICE_DOMAIN_DIVE,
         ICE_DOMAIN_AURA,
-        ICE_DOMAIN_SLASH
+        ICE_DOMAIN_SLASH,
+        CRIMSON_SHRINE_OPEN,
+        CRIMSON_SHRINE_ATTACK,
+        EVENT_HORIZON_OPEN
     }
 
     /** Immutable snapshot of an entity's current God Wand cast & animation state. */
@@ -109,36 +112,53 @@ public final class GodWandClientApi {
 
     /** True when any God Wand directed cutscene currently owns the local camera. */
     public static boolean isCutsceneActive() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return false;
         return AtomicCinematic.active()
                 || FugaCinematic.active()
                 || SilentGateCinematic.active()
                 || SwordRainCinematic.active()
                 || IceDomainCinematic.active()
-                || PurpleCinematic.active();
+                || PurpleCinematic.active()
+                || net.godwand.neoforge.client.crimson.CrimsonClient.isOpeningCameraActive()
+                || net.godwand.neoforge.client.voidsky.VoidClient.isCameraHijacked();
     }
 
-    /** Alias for {@link #isCutsceneActive()}; third-person/shoulder camera mods should yield control while true. */
+    /** True when any God Wand cutscene or directed shoulder/skill camera currently controls the local camera; camera mods should yield control while true. */
     public static boolean isCameraHijacked() {
-        return isCutsceneActive() || IceDomainCinematic.hidesHand();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return false;
+        return isCutsceneActive()
+                || IceDomainCinematic.hidesHand()
+                || net.godwand.neoforge.client.crimson.CrimsonClient.isCameraHijacked()
+                || net.godwand.neoforge.client.voidsky.VoidClient.isCameraHijacked();
     }
 
     /** True when the local player's movement input is locked by an active God Wand cast/cutscene. */
     public static boolean isMovementLocked() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return false;
         return AtomicCinematic.movementLocked()
                 || FugaCinematic.movementLocked()
                 || SilentGateCinematic.movementLocked()
                 || SwordRainCinematic.movementLocked()
                 || IceDomainCinematic.movementLocked()
-                || PurpleCinematic.movementLocked();
+                || PurpleCinematic.movementLocked()
+                || net.godwand.neoforge.client.crimson.CrimsonClient.isMovementLocked()
+                || net.godwand.neoforge.client.voidsky.VoidClient.isMovementLocked();
     }
 
     /** True when the local player's look rotation is locked by an active God Wand cutscene. */
     public static boolean isRotationLocked() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return false;
         return FugaCinematic.rotationLocked()
                 || SilentGateCinematic.rotationLocked()
                 || SwordRainCinematic.rotationLocked()
                 || IceDomainCinematic.rotationLocked()
-                || PurpleCinematic.active();
+                || PurpleCinematic.active()
+                || net.godwand.neoforge.client.crimson.CrimsonClient.isRotationLocked()
+                || net.godwand.neoforge.client.voidsky.VoidClient.isRotationLocked();
     }
 
     /**
@@ -146,28 +166,41 @@ public final class GodWandClientApi {
      * so shoulders/arms do not clip into a God Wand cutscene or shoulder-blended camera.
      */
     public static boolean shouldHideFirstPersonBody() {
-        return isCutsceneActive() || IceDomainCinematic.hidesHand() || net.godwand.client.BlueRedHand.isLocalFirstPersonClaspActive();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return false;
+        return isCameraHijacked()
+                || net.godwand.client.BlueRedHand.isLocalFirstPersonClaspActive()
+                || net.godwand.neoforge.client.crimson.CrimsonClient.shouldHideFirstPersonBody()
+                || net.godwand.neoforge.client.voidsky.VoidClient.shouldHideFirstPersonBody();
     }
 
     /** True when God Wand is hiding the local first-person held hand/item. */
     public static boolean shouldHideFirstPersonHand() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return false;
         return isCutsceneActive()
                 || IceDomainCinematic.hidesHand()
                 || FugaRenderer.localFrame(0) != null
-                || AtomicRenderer.localFrame(0) != null;
+                || AtomicRenderer.localFrame(0) != null
+                || net.godwand.neoforge.client.crimson.CrimsonClient.hidesFirstPersonHand()
+                || net.godwand.neoforge.client.voidsky.VoidClient.hidesFirstPersonHand();
     }
 
-    /** True when third-person held item rendering should be hidden on {@code entity} (e.g. holding the temporary Ice Slash katana). */
+    /** True when third-person held item rendering should be hidden on {@code entity} (e.g. Ice Slash katana or bare-hand domain seals). */
     public static boolean shouldHideHeldItem(LivingEntity entity) {
-        return entity != null && IceDomainCinematic.isHoldingIceSword(entity.getId());
+        if (entity == null) return false;
+        int id = entity.getId();
+        return IceDomainCinematic.isHoldingIceSword(id)
+                || net.godwand.neoforge.client.crimson.CrimsonClient.isHandSealActive(id)
+                || net.godwand.neoforge.client.voidsky.VoidClient.isHandSealActive(id);
     }
 
     /**
-     * True when the local player is actively aiming or charging a God Wand skill outside a hijacked cutscene.
+     * True when the local player is actively aiming or charging a God Wand skill outside a hijacked camera.
      * Useful for third-person camera mods (Better Third Person, Shoulder Surfing) to enable crosshair-aligned aiming.
      */
     public static boolean isThirdPersonAimActive() {
-        if (isCutsceneActive()) return false;
+        if (isCameraHijacked()) return false;
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.player == null) return false;
         EntityCastState state = getEntityCastState(mc.player, 0f);
@@ -189,7 +222,10 @@ public final class GodWandClientApi {
         if (pose == null) pose = SwordRainCinematic.camera(partialTick, pos, yaw, pitch);
         if (pose == null) pose = IceDomainCinematic.camera(partialTick, pos, yaw, pitch);
         if (pose == null) pose = PurpleCinematic.camera(partialTick, pos, yaw, pitch);
-        return pose == null ? null : new CameraPose(pose.position(), pose.yaw(), pose.pitch());
+        if (pose != null) return new CameraPose(pose.position(), pose.yaw(), pose.pitch());
+        CameraPose crimson = net.godwand.neoforge.client.crimson.CrimsonClient.activeCameraPose(partialTick);
+        if (crimson != null) return crimson;
+        return net.godwand.neoforge.client.voidsky.VoidClient.activeCameraPose(partialTick);
     }
 
     /** True if {@code entity} currently has Block Dominion active on the client. */
@@ -255,6 +291,12 @@ public final class GodWandClientApi {
 
         EntityCastState ice = IceDomainCinematic.entityCastState(id, partialTick, isLocal);
         if (ice != null) return ice;
+
+        EntityCastState crimson = net.godwand.neoforge.client.crimson.CrimsonClient.entityCastState(id, partialTick, isLocal);
+        if (crimson != null) return crimson;
+
+        EntityCastState horizon = net.godwand.neoforge.client.voidsky.VoidClient.entityCastState(id, partialTick, isLocal);
+        if (horizon != null) return horizon;
 
         // 2. Blue / Red / Hollow Purple state
         if (BlueRedRenderer.isChargingShot(id)) {

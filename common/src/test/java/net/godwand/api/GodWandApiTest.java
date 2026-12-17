@@ -20,12 +20,12 @@ class GodWandApiTest {
 
     @Test
     void skillEnumMatchesAllWandModes() {
-        assertEquals(4, GodWandApi.API_VERSION);
+        assertEquals(5, GodWandApi.API_VERSION);
         assertEquals(GodWandItem.TOTAL_MODES, GodWandSkill.values().length);
         for (int m = 0; m < GodWandItem.TOTAL_MODES; m++) {
             GodWandSkill s = GodWandSkill.fromMode(m);
             assertEquals(m, s.modeId());
-            if (m == GodWandItem.MODE_SPATIAL_PATH || m == GodWandItem.MODE_CRIMSON_SHRINE) {
+            if (m == GodWandItem.MODE_SPATIAL_PATH) {
                 assertFalse(s.supportsEntityCast(), s + " should not be entity-castable");
             } else {
                 assertTrue(s.supportsEntityCast(), s + " should be entity-castable");
@@ -36,18 +36,39 @@ class GodWandApiTest {
     }
 
     @Test
-    void iceDomainOptionsAndClientCastPosesMatchExpectedIndices() {
+    void iceDomainAndV5DomainOptionsAndClientCastPosesMatchExpectedIndices() {
         assertEquals(0, CastOptions.ICE_DOMAIN_CAST);
         assertEquals(1, CastOptions.ICE_LANCE);
         assertEquals(2, CastOptions.ICE_AURA);
         assertEquals(3, CastOptions.ICE_SLASH);
+
+        assertEquals(0, CastOptions.PURPLE_SHOT);
+        assertEquals(1, CastOptions.PURPLE_RED);
+        assertEquals(2, CastOptions.PURPLE_NUKE);
+        assertEquals(3, CastOptions.PURPLE_SMALL);
+        assertEquals(4, CastOptions.PURPLE_BLUE);
+        assertEquals(5, CastOptions.PURPLE_EVENT_HORIZON);
+
+        assertEquals(0, CastOptions.CRIMSON_DOMAIN_CAST);
+        assertEquals(1, CastOptions.CRIMSON_REND);
+        assertEquals(2, CastOptions.CRIMSON_CLEAVE);
+        assertEquals(3, CastOptions.CRIMSON_WORLD_SLASH);
 
         assertEquals(16, GodWandClientApi.CastPose.BLOCK_DOMINION_FLYING.ordinal());
         assertEquals(17, GodWandClientApi.CastPose.ICE_DOMAIN_CAST.ordinal());
         assertEquals(18, GodWandClientApi.CastPose.ICE_DOMAIN_DIVE.ordinal());
         assertEquals(19, GodWandClientApi.CastPose.ICE_DOMAIN_AURA.ordinal());
         assertEquals(20, GodWandClientApi.CastPose.ICE_DOMAIN_SLASH.ordinal());
+        assertEquals(21, GodWandClientApi.CastPose.CRIMSON_SHRINE_OPEN.ordinal());
+        assertEquals(22, GodWandClientApi.CastPose.CRIMSON_SHRINE_ATTACK.ordinal());
+        assertEquals(23, GodWandClientApi.CastPose.EVENT_HORIZON_OPEN.ordinal());
         assertFalse(GodWandClientApi.shouldHideHeldItem(null));
+
+        assertFalse(GodWandApi.hasActiveCrimsonShrine(null));
+        assertFalse(GodWandApi.hasActiveEventHorizon(null));
+        assertTrue(GodWandApi.getEventHorizonTargets(null).isEmpty());
+        assertFalse(GodWandApi.closeCrimsonShrine(null));
+        assertFalse(GodWandApi.closeEventHorizon(null));
     }
 
     @Test

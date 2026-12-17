@@ -29,6 +29,8 @@ final class CrimsonTerrain {
     private final ArrayDeque<Entry> fieldQueue=new ArrayDeque<>();
     private Barrage barrage;
     private Vec3 bladeNormal=Vec3.ZERO;
+    private net.minecraft.world.entity.LivingEntity actor;
+    private boolean allowTerrain=true;
     // A deck of slanting cuts. Each four-block height band has its own
     // direction. At a given y the skew is constant, so the shuffled chords
     // still cover every voxel once, with no outward-moving edge.
@@ -142,8 +144,19 @@ final class CrimsonTerrain {
     void clearDomain(){barrage=null;fieldQueue.clear();}
     void clear(){clearDomain();queue.clear();plane=null;}
     boolean empty(){return barrage==null&&fieldQueue.isEmpty()&&plane==null&&queue.isEmpty();}
+    static CrimsonTerrain forEntity(ServerLevel level,net.minecraft.world.entity.LivingEntity entity,boolean allowTerrain){
+        return new CrimsonTerrain(level,entity,allowTerrain);
+    }
+    private CrimsonTerrain(ServerLevel level,net.minecraft.world.entity.LivingEntity entity,boolean allowTerrain){
+        player=entity instanceof ServerPlayer sp?sp:null;
+        actor=entity;
+        world=level;
+        this.allowTerrain=allowTerrain;
+    }
+    private net.minecraft.world.entity.LivingEntity owner(){return actor!=null?actor:player;}
+    void setAllowTerrain(boolean allow){this.allowTerrain=allow;}
     private boolean enabled(int skill){
-        return BUDGET.get()>0&&PRESET.get()!=Terrain.COSMETIC&&player.mayBuild()&&
+        return allowTerrain&&BUDGET.get()>0&&PRESET.get()!=Terrain.COSMETIC&&(player==null||player.mayBuild())&&
             GodWandConfig.SERVER.terrain(switch(skill){
                 case 0 -> REND.get()&&GodWandConfig.SERVER.rendTerrain;
                 case 1 -> CLEAVE.get()&&GodWandConfig.SERVER.cleaveTerrain;
@@ -186,7 +199,7 @@ final class CrimsonTerrain {
                        !world.hasChunkAt(BlockPos.containing(prev.x,prev.y,at.z)))break;
                     var hit=world.clip(new net.minecraft.world.level.ClipContext(prev,at,
                         net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                        net.minecraft.world.level.ClipContext.Fluid.NONE,player));
+                        net.minecraft.world.level.ClipContext.Fluid.NONE,owner()));
                     if(hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK){
                         if(i==0)reach=Math.min(length,origin.distanceTo(hit.getLocation())+.06);
                         contacts.add(hit.getBlockPos());
@@ -205,7 +218,7 @@ final class CrimsonTerrain {
             if(Vec3.atCenterOf(pos).distanceToSqr(origin)<9)continue;
             for(int j=-spread;j<=spread;j++){
                 var chip=BlockPos.containing(Vec3.atCenterOf(pos).add(normal.scale(j)));
-                if(chip.getY()<Math.floor(player.getY())&&dir.y>-.2)continue;
+                if(chip.getY()<Math.floor(owner().getY())&&dir.y>-.2)continue;
                 if(!contacts.contains(chip)&&!world.isOutsideBuildHeight(chip)&&world.hasChunkAt(chip)&&!world.isEmptyBlock(chip))
                     chips.add(chip);
             }
@@ -261,7 +274,7 @@ final class CrimsonTerrain {
     }
     void domain(Vec3 centre,int r,int tick){
         if(!enabled(3)){clearDomain();return;}
-        if(tick==0)barrage=new Barrage(centre,r,player.getUUID().getLeastSignificantBits()^world.getGameTime());
+        if(tick==0)barrage=new Barrage(centre,r,owner().getUUID().getLeastSignificantBits()^world.getGameTime());
         if(barrage==null)return;
         var b=barrage;
         int quota=b.deck.length*switch(PRESET.get()){
@@ -326,6 +339,7 @@ final class CrimsonTerrain {
     }
     void tick(int now){
         if(!GodWandConfig.SERVER.terrainDamage||PRESET.get()==Terrain.COSMETIC||BUDGET.get()==0){clear();return;}
+        if(!allowTerrain){clear();return;}
         advance(now);
         if(!enabled(3))clearDomain();
         // One edit pool per tick. Extra burst capacity cannot spill into Shrine.
@@ -347,18 +361,18 @@ final class CrimsonTerrain {
             else if((entry=fieldQueue.pollFirst())==null)break;
             var pos=entry.pos;
             if(!enabled(entry.skill)||world.isOutsideBuildHeight(pos)||!world.getWorldBorder().isWithinBounds(pos)||
-                    !world.hasChunkAt(pos)||!world.mayInteract(player,pos))continue;
+                    !world.hasChunkAt(pos)||(player!=null&&!world.mayInteract(player,pos)))continue;
             var state=world.getBlockState(pos);
             if(entry.skill==MASONRY&&!stone(state))continue;
             if((entry.skill==3&&soil(state))||!material(state,PRESET.get(),entry.skill>=3)||state.getDestroySpeed(world,pos)<0)continue;
-            if(!net.godwand.neoforge.DomainSkills.breakCheck.allow(world,pos,state,player))continue;
+            if(player!=null&&!net.godwand.neoforge.DomainSkills.breakCheck.allow(world,pos,state,player))continue;
             // A break callback can change server settings during this very tick.
-            if(!GodWandConfig.SERVER.terrainDamage){clear();return;}
+            if(!allowTerrain||!GodWandConfig.SERVER.terrainDamage){clear();return;}
             if(!enabled(entry.skill)||world.getBlockState(pos)!=state)continue;
             if(state.hasBlockEntity()){
                 // Use vanilla removal for inventory callbacks. Portable storage packs items in the drop.
                 if(!world.destroyBlock(pos,DROPS.get()||state.getBlock() instanceof ShulkerBoxBlock
-                        ||state.getBlock() instanceof DecoratedPotBlock,player))continue;
+                        ||state.getBlock() instanceof DecoratedPotBlock,owner()))continue;
             }else if(!DROPS.get()){
                 if(!world.setBlock(pos,Blocks.AIR.defaultBlockState(),3))continue;
                 // The silent bulk path samples a few actual materials. destroyBlock
@@ -369,14 +383,14 @@ final class CrimsonTerrain {
                             pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5,5,.26,.24,.26,.085);
                     chips++;
                 }
-            }else if(!world.destroyBlock(pos,DROPS.get(),player))continue;
+            }else if(!world.destroyBlock(pos,DROPS.get(),owner()))continue;
             // Only confirmed Shrine removals seed a plume. Sample two separated
             // sites per flush, even when several hundred blocks are removed.
             if(entry.skill>=3 && fractures<2 && (firstBreak==null || firstBreak.distSqr(pos)>64)){
                 firstBreak=pos;
                 fractures++;
                 Vec3 point=Vec3.atCenterOf(pos);
-                var fx=new CrimsonNet.Fx(CrimsonNet.Kind.FRACTURE,player.getId(),point,Vec3.ZERO,
+                var fx=new CrimsonNet.Fx(CrimsonNet.Kind.FRACTURE,owner().getId(),point,Vec3.ZERO,
                     0,0,pos.hashCode() ^ (int)world.getGameTime(),0);
                 for(var viewer:world.players())if(viewer.distanceToSqr(point)<128*128)
                     net.godwand.platform.Services.NETWORK.sendToPlayer(viewer,fx);

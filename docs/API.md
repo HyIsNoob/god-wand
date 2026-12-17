@@ -1,6 +1,6 @@
-# God Wand 1.10.0 · Addon API 4
+# God Wand 1.10.0 · Addon API 5
 
-Install matching God Wand builds on server and clients. Use the matching loader and Minecraft version at compile time. The public types below live in `net.godwand.api`. `GodWandApi.API_VERSION` is 4.
+Install matching God Wand builds on server and clients. Use the matching loader and Minecraft version at compile time. Server public types live in `net.godwand.api`, client-only types in `net.godwand.api.client`. `GodWandApi.API_VERSION` is `5` (fully backwards-compatible with API v3/v4).
 
 ## Per-player access
 
@@ -33,8 +33,83 @@ GodWandApi.registerCastListener(listener);
 GodWandApi.unregisterCastListener(listener);
 ```
 
-The callback runs synchronously on commitment. A charged attack counts on fire. Individual activations such as Ice follow-ups report their parent skill. Damage ticks and denied inputs do not count. For player input, target is a point one unit along the eye direction. For entity casts it is the supplied target. Keep listeners short and handle your own exceptions.
+The callback runs synchronously on commitment. A charged attack counts on fire. Individual activations such as Ice, Purple, and Crimson Shrine sub-actions report their parent skill. Damage ticks and denied inputs do not count. For player input, target is a point one unit along the eye direction. For entity casts it is the supplied target. Keep listeners short and handle your own exceptions.
 
-## Client Block Wings state
+## Companion / LivingEntity Cast API (API 5)
 
-Client-only addons can query `GodWandClientApi.getLocalBlockWingsState()` (in `net.godwand.api.client`) to inspect the local player's current synchronized Block Wings flight mode (`INACTIVE`, `HOVER`, or `GLIDE_MACH`) without touching internal renderers. Returns `INACTIVE` when grounded, in a cutscene, or without a recent state update.
+Any server-side `LivingEntity` (such as a Touhou Little Maid or custom companion) can invoke God Wand skills through `GodWandApi.castAsEntity(...)`. All skills except `SPATIAL_PATH` support entity casting (`skill.supportsEntityCast() == true`), including **`CRIMSON_SHRINE`** and **`PURPLE`** (with **Event Horizon**).
+
+### Sub-Action IDs (`CastOptions`)
+
+| Skill | Constant | ID | Notes |
+|---|---|---:|---|
+| `CRIMSON_SHRINE` | `CastOptions.CRIMSON_DOMAIN_CAST` | `0` | Opens Crimson Shrine (ultimate). Rejected (`false`) if already active. |
+| `CRIMSON_SHRINE` | `CastOptions.CRIMSON_REND` | `1` | 5-step Rend combo toward target; works inside and outside Shrine. |
+| `CRIMSON_SHRINE` | `CastOptions.CRIMSON_CLEAVE` | `2` | Collision-checked dash + Cleave shot (+ pursuit / domain chain). |
+| `CRIMSON_SHRINE` | `CastOptions.CRIMSON_WORLD_SLASH` | `3` | Self-charged World Slash then 192-block release; uses Shrine token when active. |
+| `PURPLE` | `CastOptions.PURPLE_SHOT` | `0` | Hollow Purple beam shot (unchanged). |
+| `PURPLE` | `CastOptions.PURPLE_RED` | `1` | Reversal Red projectile + blast (unchanged). |
+| `PURPLE` | `CastOptions.PURPLE_NUKE` | `2` | Full Hollow Purple detonation (unchanged). |
+| `PURPLE` | `CastOptions.PURPLE_SMALL` | `3` | Small Purple burst (unchanged). |
+| `PURPLE` | `CastOptions.PURPLE_BLUE` | `4` | Lapse Blue gravity orb (unchanged). |
+| `PURPLE` | `CastOptions.PURPLE_EVENT_HORIZON` | `5` | Opens Event Horizon (ultimate). Rejected (`false`) if already active or overlapping. |
+| `ICE_DOMAIN` | `CastOptions.ICE_DOMAIN_CAST` / `ICE_LANCE` / `ICE_AURA` / `ICE_SLASH` | `0..3` | Unchanged from API v4. |
+
+### Domain Lifecycle & Closing
+
+- `GodWandApi.hasActiveCrimsonShrine(LivingEntity caster)` — `true` from successful Shrine opening until the Shrine finishes/closes.
+- `GodWandApi.hasActiveEventHorizon(LivingEntity caster)` — `true` from successful Event Horizon opening until the domain finishes/closes.
+- `GodWandApi.isEntityCasting(LivingEntity caster)` — `true` only while opening/channeling or executing an individual sub-move. Once opening finishes, `isEntityCasting` returns `false` while `hasActiveCrimsonShrine` / `hasActiveEventHorizon` stays `true`, allowing follow-up casts.
+- `GodWandApi.cancelEntityCast(LivingEntity caster)` cancels the current channeling task (including an in-progress domain opening). To **actively close an already-open domain**, call `GodWandApi.closeCrimsonShrine(caster)` or `GodWandApi.closeEventHorizon(caster)`.
+
+### Event Horizon Cross-Dimension Routing (Modded Companions)
+
+Some modded companions (such as Touhou Little Maid) override `Entity#changeDimension` and may return `null`. God Wand never assumes a companion enters `HorizonRoom` and never casts to `ServerPlayer`:
+
+1. Eligible hostile targets (filtered by `DamageFilter`, PvP, team/ally, and owner protection **before** transfer) are moved into `HorizonRoom` and locked in stasis.
+2. If the companion stays outside in its home dimension, the domain remains active and `GodWandApi.getEventHorizonTargets(caster)` returns the live targets held inside its room.
+3. Pass any returned target directly to `GodWandApi.castAsEntity(caster, GodWandSkill.PURPLE, roomTarget, opts)` (or pass its position inside the room). God Wand automatically routes the `PURPLE` sub-action into `caster`'s `HorizonRoom` and permits `caster`'s damage across the room boundary while keeping outsiders blocked.
+
+```java
+// Crimson Shrine: open domain (no terrain griefing), then follow up with Rend/Cleave/World Slash
+CastOptions noTerrain = CastOptions.safeDefaults();
+if (!GodWandApi.hasActiveCrimsonShrine(maid) && !GodWandApi.isEntityCasting(maid)) {
+    GodWandApi.castAsEntity(maid, GodWandSkill.CRIMSON_SHRINE, enemy,
+            noTerrain.withSubAction(CastOptions.CRIMSON_DOMAIN_CAST));
+} else if (!GodWandApi.isEntityCasting(maid)) {
+    GodWandApi.castAsEntity(maid, GodWandSkill.CRIMSON_SHRINE, enemy,
+            noTerrain.withSubAction(CastOptions.CRIMSON_WORLD_SLASH));
+}
+
+// Event Horizon: open domain, then route Purple follow-ups onto trapped room targets
+if (!GodWandApi.hasActiveEventHorizon(maid) && !GodWandApi.isEntityCasting(maid)) {
+    GodWandApi.castAsEntity(maid, GodWandSkill.PURPLE, enemy,
+            noTerrain.withSubAction(CastOptions.PURPLE_EVENT_HORIZON));
+} else if (GodWandApi.hasActiveEventHorizon(maid) && !GodWandApi.isEntityCasting(maid)) {
+    List<LivingEntity> trapped = GodWandApi.getEventHorizonTargets(maid);
+    if (!trapped.isEmpty()) {
+        GodWandApi.castAsEntity(maid, GodWandSkill.PURPLE, trapped.get(0),
+                noTerrain.withSubAction(CastOptions.PURPLE_SHOT));
+    }
+}
+```
+
+## Client Animation, Camera & Block Wings API (`GodWandClientApi`)
+
+Client-only addons can query `net.godwand.api.client.GodWandClientApi`:
+
+### `CastPose` Additions (Ordinals 0–20 Unchanged)
+
+| `CastPose` | Ordinal | `GodWandSkill` | `phase` |
+|---|---:|---|---|
+| `CRIMSON_SHRINE_OPEN` | `21` | `CRIMSON_SHRINE` | `0` raising hands/seal (`< 17t`), `1` holding seal (`17–93t`), `2` opening & lowering hands (`93–100t`) |
+| `CRIMSON_SHRINE_ATTACK` | `22` | `CRIMSON_SHRINE` | `0` Rend, `1` Cleave, `2` World Slash charge, `3` World Slash release (`ageTicks` resets on `2 → 3`) |
+| `EVENT_HORIZON_OPEN` | `23` | `PURPLE` | `0` raising hand (`< 16t`), `1` holding sign (`16–78t`), `2` lowering hand (`78–112t`) |
+
+### Camera & Visibility Flags
+
+- `isCameraHijacked()` — `true` while any cutscene or directed shoulder/skill camera (including Crimson Shrine open/pullback, Cleave shoulder, World Slash camera, and Event Horizon portrait) controls the local camera. `isThirdPersonAimActive()` always returns `false` while `isCameraHijacked()` is `true`.
+- `EntityCastState#cutsceneForLocalPlayer()` — reflects local camera ownership; poses still report when cutscenes are disabled or skipped while the animation continues.
+- `shouldHideFirstPersonBody()` / `shouldHideFirstPersonHand()` — matches vanilla/mod first-person body and hand hiding (including Event Horizon framing/reveal and Crimson Shrine detached/bare-hand states).
+- `shouldHideHeldItem(LivingEntity entity)` — per-caster third-person held item hiding during Ice Slash katana and Crimson Shrine / Event Horizon bare-hand seals.
+- `getLocalBlockWingsState()` — returns the local player's synchronized Block Wings flight mode (`INACTIVE`, `HOVER`, or `GLIDE_MACH`).

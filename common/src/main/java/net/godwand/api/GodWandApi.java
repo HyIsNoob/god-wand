@@ -22,7 +22,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public final class GodWandApi {
     /** Monotonically increasing API revision for addon compatibility checks. */
-    public static final int API_VERSION = 4;
+    public static final int API_VERSION = 5;
 
     @FunctionalInterface
     public interface DamageFilter {
@@ -152,14 +152,15 @@ public final class GodWandApi {
         if (caster == null || !caster.isAlive() || skill == null || !skill.supportsEntityCast() || targetPos == null) return false;
         if (!(caster.level() instanceof ServerLevel level)) return false;
         if (!isSkillEnabled(skill)) return false;
-        if (!GodWandConfig.SERVER.isDimensionAllowed(dimensionId(level))) return false;
+        if (level.dimension() != net.godwand.neoforge.voidsky.HorizonRoom.KEY
+                && !GodWandConfig.SERVER.isDimensionAllowed(dimensionId(level))) return false;
         CastOptions opts = options == null ? CastOptions.defaults() : options;
         boolean started = EntitySkillRunner.cast(level, caster, skill, targetPos, targetEntity, opts);
         if (started) notifySkillCast(level, caster, skill, targetPos);
         return started;
     }
 
-    /** True if {@code caster} currently has an active channeled/staged entity cast in progress (Atomic, Fuga, Silent Gate, Sword Rain, Purple, or Ice Domain sub-moves). */
+    /** True if {@code caster} currently has an active channeled/staged entity cast in progress (Atomic, Fuga, Silent Gate, Sword Rain, Purple, Ice Domain, or Crimson Shrine sub-moves/openings). */
     public static boolean isEntityCasting(LivingEntity caster) {
         return caster != null && EntitySkillRunner.isCasting(caster.getUUID());
     }
@@ -168,6 +169,42 @@ public final class GodWandApi {
     public static boolean hasActiveIceDomain(LivingEntity caster) {
         return caster != null && (net.godwand.skill.IceDomainManager.casting(caster.getUUID())
                 || EntitySkillRunner.hasActiveIceDomain(caster.getUUID()));
+    }
+
+    /** True if {@code caster} currently has a live Crimson Shrine domain up (from opening until close/end, for both players and companions). */
+    public static boolean hasActiveCrimsonShrine(LivingEntity caster) {
+        return caster != null && (net.godwand.neoforge.crimson.CrimsonServer.hasActiveDomain(caster.getUUID())
+                || EntitySkillRunner.hasActiveCrimsonShrine(caster.getUUID()));
+    }
+
+    /** True if {@code caster} currently has a live Event Horizon domain up (from opening until close/end, for both players and companions). */
+    public static boolean hasActiveEventHorizon(LivingEntity caster) {
+        return caster != null && net.godwand.neoforge.voidsky.VoidDomain.hasActiveDomain(caster.getUUID());
+    }
+
+    /**
+     * Returns living targets currently held inside {@code caster}'s active Event Horizon room
+     * (empty if none or if {@code caster} has no active Event Horizon). Safe to call even when
+     * {@code caster} remained outside the room (e.g. companions whose {@code changeDimension} returns {@code null});
+     * pass any returned target to {@link #castAsEntity(LivingEntity, GodWandSkill, LivingEntity, CastOptions)}
+     * with {@link GodWandSkill#PURPLE} to route follow-up Purple attacks into the room.
+     */
+    public static List<LivingEntity> getEventHorizonTargets(LivingEntity caster) {
+        return caster == null ? List.of() : net.godwand.neoforge.voidsky.VoidDomain.roomTargets(caster.getUUID());
+    }
+
+    /** Explicitly closes an active Crimson Shrine domain owned by {@code caster} (player or companion). */
+    public static boolean closeCrimsonShrine(LivingEntity caster) {
+        if (caster == null) return false;
+        boolean closed = EntitySkillRunner.closeCrimsonShrine(caster.getUUID());
+        return net.godwand.neoforge.crimson.CrimsonServer.closeDomain(caster.getUUID()) || closed;
+    }
+
+    /** Explicitly closes an active Event Horizon domain owned by {@code caster} (player or companion) and returns all held entities safely. */
+    public static boolean closeEventHorizon(LivingEntity caster) {
+        if (caster == null) return false;
+        boolean cancelledOpen = EntitySkillRunner.cancelEventHorizonOpen(caster.getUUID());
+        return net.godwand.neoforge.voidsky.VoidDomain.closeByUuid(caster.getUUID()) || cancelledOpen;
     }
 
     /** Cancels any active channeled/staged entity cast started via {@link #castAsEntity} for {@code caster}. */

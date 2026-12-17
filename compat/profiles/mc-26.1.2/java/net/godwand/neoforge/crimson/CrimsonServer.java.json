@@ -36,6 +36,10 @@
     {
       "before": "        if(a==0)GodWandAdvancements.award(p,\"use_12\");\n        if(t>=domainEnd){end();return;}\n        if(a%20==0&&inside(p.position())){\n            p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,25,0,true,false));\n            p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,25,0,true,false));\n        }\n        if(a%10==0)cutTargets();\n        terrain.domain(centre,radius,a);\n",
       "after": "        if(a==0)GodWandAdvancements.award(p,\"use_12\");\n        if(t>=domainEnd){end();return;}\n        if(a%20==0&&inside(p.position())){\n            p.addEffect(new MobEffectInstance(MobEffects.SPEED,25,0,true,false));\n            p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE,25,0,true,false));\n        }\n        if(a%10==0)cutTargets();\n        terrain.domain(centre,radius,a);\n"
+    },
+    {
+      "before": "    public static boolean isServerPvpAllowed(ServerLevel level){\n        return level.getServer()==null||level.getServer().isPvpAllowed();\n    }\n    static void applyShrineBuffs(LivingEntity entity){\n        entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,25,0,true,false));\n        entity.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,25,0,true,false));\n    }\n",
+      "after": "    public static boolean isServerPvpAllowed(ServerLevel level){\n        return level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.PVP);\n    }\n    static void applyShrineBuffs(LivingEntity entity){\n        entity.addEffect(new MobEffectInstance(MobEffects.SPEED,25,0,true,false));\n        entity.addEffect(new MobEffectInstance(MobEffects.RESISTANCE,25,0,true,false));\n    }\n"
     }
   ]
 }

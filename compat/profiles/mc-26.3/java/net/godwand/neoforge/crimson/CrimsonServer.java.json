@@ -48,6 +48,10 @@
     {
       "before": "                    if(p.distanceTo(locked)<2.8)cleave();\n                    else{\n                        p.setDeltaMovement(locked.position().subtract(p.position()).normalize().scale(1.25));\n                        p.hurtMarked=true;\n                    }\n                }\n                if(held&&now()-press>=34)cleave();\n",
       "after": "                    if(p.distanceTo(locked)<2.8)cleave();\n                    else{\n                        p.setDeltaMovement(locked.position().subtract(p.position()).normalize().scale(1.25));\n                        p.syncVelocity=true;\n                    }\n                }\n                if(held&&now()-press>=34)cleave();\n"
+    },
+    {
+      "before": "    public static boolean isServerPvpAllowed(ServerLevel level){\n        return level.getServer()==null||level.getServer().isPvpAllowed();\n    }\n    static void applyShrineBuffs(LivingEntity entity){\n        entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,25,0,true,false));\n        entity.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,25,0,true,false));\n    }\n    static void markVelocity(Entity entity){\n        entity.hurtMarked=true;\n    }\n    static int invulnTime(LivingEntity entity){\n        return entity.invulnerableTime;\n    }\n",
+      "after": "    public static boolean isServerPvpAllowed(ServerLevel level){\n        return level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.PVP);\n    }\n    static void applyShrineBuffs(LivingEntity entity){\n        entity.addEffect(new MobEffectInstance(MobEffects.SPEED,25,0,true,false));\n        entity.addEffect(new MobEffectInstance(MobEffects.RESISTANCE,25,0,true,false));\n    }\n    static void markVelocity(Entity entity){\n        entity.syncVelocity=true;\n    }\n    static int invulnTime(LivingEntity entity){\n        return entity.getInvulnerableTime();\n    }\n"
     }
   ]
 }

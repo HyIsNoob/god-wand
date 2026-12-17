@@ -66,12 +66,12 @@ public final class CrimsonClient {
             steps=shrine?new Vec3[4]:null;
             field=shrine?new CrimsonField(31*fx.source()+fx.pos().hashCode()):null;
             birth=shrine?new int[4]:null;
-            if((f.kind()==CONTACT||f.kind()==CLEAVE&&f.data()>=0)&&mc.player.distanceToSqr(f.pos())<64*64){
+            if((f.kind()==CONTACT||f.kind()==CLEAVE&&f.data()>=0)&&mc!=null&&mc.level!=null&&mc.player!=null&&mc.player.distanceToSqr(f.pos())<64*64){
                 var ground=mc.level.clip(new ClipContext(f.pos(),f.pos().add(0,-3.6,0),
                         ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,mc.player));
                 if(ground.getType()==HitResult.Type.BLOCK)floor=ground.getLocation();
             }
-            if(f.kind()==REND){
+            if(f.kind()==REND&&mc!=null&&mc.level!=null&&mc.player!=null){
                 double length=rendRange(f.data());
                 var r=mc.level.clip(new ClipContext(f.pos(),f.pos().add(f.look().scale(length)),
                         ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,mc.player));
@@ -81,10 +81,11 @@ public final class CrimsonClient {
         double age(float partial){return frameTick-start+partial;}
     }
     private static void reset(){
-        motion=null;lens=1;detached=false;armDomain=null;lastEye=null;world=mc.level;frameTick=sent=scroll=tap=0;
+        motion=null;lens=1;detached=false;armDomain=null;lastEye=null;world=mc==null?null:mc.level;frameTick=sent=scroll=tap=0;
         lastContact=null;lastAccent=lastFlurry=-100;flurryIndex=0;domains.clear();charges.clear();poses.clear();cues.clear();
         reload();
     }
+    public static void disconnect(){reset();}
     public static void reload(){
         if(slash!=null)slash.close();
         if(scene!=null)scene.close();
@@ -173,13 +174,13 @@ public final class CrimsonClient {
                 if(mine(f))angle=f.data();
             }
             case COOLDOWN -> {} // Reserved wire ID. SkillCooldownPayload owns all timers.
-            case CANCEL -> {charges.remove(id);poses.remove(id);}
+            case CANCEL -> {charges.remove(id);poses.remove(id);if(mine(f))detached=false;}
             case CLEAR -> {
                 domains.remove(id);charges.remove(id);poses.remove(id);
-                if(mine(f))lastContact=null;
+                if(mine(f)){lastContact=null;detached=false;}
                 cues.removeIf(x->x.f.source()==id);
             }
-            case CLOSE -> {if(d!=null&&d.close<0){d.close=frameTick;closeSound(d);}}
+            case CLOSE -> {if(d!=null&&d.close<0){d.close=frameTick;closeSound(d);if(mine(f)&&d.age(0)<ACTIVE+48)detached=false;}}
             case RELEASE -> {
                 charges.remove(id);poses.put(id,c);add(c);
                 if(d!=null&&f.data()==1)d.token=false;
@@ -260,7 +261,7 @@ public final class CrimsonClient {
         if(mc.player==null||mc.level==null)return;
         if(!mc.player.isAlive()){
             domains.remove(mc.player.getId());charges.remove(mc.player.getId());poses.remove(mc.player.getId());
-            sent=0;
+            detached=false;sent=0;
         }
         boolean shift=mc.options.keyShift.isDown();
         if(casting()){
@@ -295,6 +296,10 @@ public final class CrimsonClient {
         cues.removeIf(c->c.age(0)>(c.f.kind()==BARRAGE||c.f.kind()==PURSUIT?10:38));
         charges.values().removeIf(c->c.age(0)>185);
         poses.values().removeIf(c->c.age(0)>switch(c.f.kind()){case OPEN -> ACTIVE-1; case CHARGE -> 185; default -> 16;});
+        if(mc.level!=null){
+            poses.entrySet().removeIf(e->{var ent=mc.level.getEntity(e.getKey());return ent!=null&&!ent.isAlive();});
+            charges.entrySet().removeIf(e->{var ent=mc.level.getEntity(e.getKey());return ent!=null&&!ent.isAlive();});
+        }
         domains.values().removeIf(d->d.age(0)>d.f.end()+DISSOLVE||d.close>=0&&frameTick-d.close>=DISSOLVE);
         Cue closest=primaryDomain();
         if(closest!=null&&closest.close<0&&closest.age(0)<closest.f.end()
@@ -911,5 +916,162 @@ public final class CrimsonClient {
         if(s>0)renderer.renderRightHand(stack,e.getMultiBufferSource(),e.getPackedLight(),mc.player);
         else renderer.renderLeftHand(stack,e.getMultiBufferSource(),e.getPackedLight(),mc.player);
         stack.popPose();
+    }
+    private static boolean localLive(){
+        return mc!=null&&mc.player!=null&&mc.level!=null&&world==mc.level&&mc.player.isAlive();
+    }
+    public static boolean isOpeningCameraActive(){
+        if(!localLive()||!GodWandConfig.CLIENT.crimsonCutscene)return false;
+        int id=mc.player.getId();
+        Cue c=poses.get(id);
+        Cue d=domains.get(id);
+        if(c!=null&&c.f.kind()==OPEN&&d!=null&&d.close<0){
+            double t=c.age(0);
+            return t>=4.0&&t<ACTIVE;
+        }
+        if(c==null&&d!=null&&d.f.kind()==OPEN&&d.close<0){
+            double t=d.age(0);
+            boolean thirdField=t>=ACTIVE&&mc.options!=null&&!mc.options.getCameraType().isFirstPerson();
+            return !thirdField&&t>=ACTIVE&&t<ACTIVE+48;
+        }
+        return false;
+    }
+    public static boolean isCleaveCameraActive(){
+        if(!localLive()||!GodWandConfig.CLIENT.cleaveShoulder||mc.options==null||!mc.options.getCameraType().isFirstPerson())return false;
+        Cue c=poses.get(mc.player.getId());
+        return c!=null&&c.f.kind()==CLEAVE_SHOT&&c.age(0)>=0&&c.age(0)<15.4;
+    }
+    public static boolean isWorldSlashCameraActive(){
+        if(!localLive()||!GodWandConfig.CLIENT.crimsonShoulder)return false;
+        int id=mc.player.getId();
+        Cue c=poses.get(id);
+        if(c==null)return false;
+        if(c.f.kind()==CHARGE)return charges.containsKey(id)&&c.age(0)>=0&&c.age(0)<=185.0;
+        if(c.f.kind()==RELEASE)return c.age(0)>=0&&c.age(0)<11.9;
+        return false;
+    }
+    public static boolean isCameraHijacked(){
+        return isOpeningCameraActive()||isCleaveCameraActive()||isWorldSlashCameraActive();
+    }
+    public static boolean isMovementLocked(){
+        if(!localLive())return false;
+        int id=mc.player.getId();
+        Cue d=domains.get(id);
+        return (d!=null&&d.close<0&&d.age(0)<ACTIVE)||charges.containsKey(id);
+    }
+    public static boolean isRotationLocked(){
+        return isOpeningCameraActive();
+    }
+    public static boolean shouldHideFirstPersonBody(){
+        return isCameraHijacked();
+    }
+    public static boolean hidesFirstPersonHand(){
+        if(!localLive())return false;
+        if(isCameraHijacked()||detached)return true;
+        if(selected()&&GodWandConfig.CLIENT.bareHand&&!mc.player.isInvisible()){
+            return poses.get(mc.player.getId())!=null;
+        }
+        return false;
+    }
+    public static boolean isHandSealActive(int entityId){
+        if(mc!=null&&mc.level!=null&&world!=mc.level)return false;
+        Cue c=poses.get(entityId);
+        if(c==null||c.f.kind()!=OPEN)return false;
+        Cue d=domains.get(entityId);
+        if(d!=null&&d.close>=0)return false;
+        double t=c.age(0);
+        return t>=0.0&&t<ACTIVE;
+    }
+    public static net.godwand.api.client.GodWandClientApi.EntityCastState entityCastState(int id,float partialTick,boolean isLocal){
+        if(mc!=null&&mc.level!=null&&world!=mc.level)return null;
+        Cue c=poses.get(id);
+        if(c==null)return null;
+        double t=c.age(partialTick);
+        if(t<0.0)t=0.0;
+        var kind=c.f.kind();
+        if(kind==OPEN){
+            Cue d=domains.get(id);
+            if((d!=null&&d.close>=0)||t>=ACTIVE)return null;
+            int phase=t<17.0?0:(t<93.0?1:2);
+            boolean cam=isLocal&&isOpeningCameraActive();
+            return new net.godwand.api.client.GodWandClientApi.EntityCastState(
+                    net.godwand.api.GodWandSkill.CRIMSON_SHRINE,
+                    net.godwand.api.client.GodWandClientApi.CastPose.CRIMSON_SHRINE_OPEN,
+                    phase,(float)t,true,cam);
+        }
+        if(kind==REND){
+            int step=c.f.data()%10;
+            double maxAge=step==4?11.0:9.0;
+            if(t>maxAge)return null;
+            return new net.godwand.api.client.GodWandClientApi.EntityCastState(
+                    net.godwand.api.GodWandSkill.CRIMSON_SHRINE,
+                    net.godwand.api.client.GodWandClientApi.CastPose.CRIMSON_SHRINE_ATTACK,
+                    0,(float)t,true,false);
+        }
+        if(kind==CLEAVE_SHOT){
+            if(t>15.5)return null;
+            boolean cam=isLocal&&isCleaveCameraActive();
+            return new net.godwand.api.client.GodWandClientApi.EntityCastState(
+                    net.godwand.api.GodWandSkill.CRIMSON_SHRINE,
+                    net.godwand.api.client.GodWandClientApi.CastPose.CRIMSON_SHRINE_ATTACK,
+                    1,(float)t,true,cam);
+        }
+        if(kind==CHARGE){
+            if(!charges.containsKey(id)||t>185.0)return null;
+            boolean cam=isLocal&&isWorldSlashCameraActive();
+            return new net.godwand.api.client.GodWandClientApi.EntityCastState(
+                    net.godwand.api.GodWandSkill.CRIMSON_SHRINE,
+                    net.godwand.api.client.GodWandClientApi.CastPose.CRIMSON_SHRINE_ATTACK,
+                    2,(float)t,true,cam);
+        }
+        if(kind==RELEASE){
+            if(t>15.8)return null;
+            boolean cam=isLocal&&isWorldSlashCameraActive();
+            return new net.godwand.api.client.GodWandClientApi.EntityCastState(
+                    net.godwand.api.GodWandSkill.CRIMSON_SHRINE,
+                    net.godwand.api.client.GodWandClientApi.CastPose.CRIMSON_SHRINE_ATTACK,
+                    3,(float)t,true,cam);
+        }
+        return null;
+    }
+    public static net.godwand.api.client.GodWandClientApi.CameraPose activeCameraPose(float partialTick){
+        if(!isCameraHijacked())return null;
+        boolean prevDetached=detached;
+        double prevLens=lens;
+        CrimsonMotion prevMotion=motion;
+        try{
+            Vec3 eye=mc.player.getEyePosition(partialTick);
+            View v=camera(mc.player,partialTick,eye,mc.player.getViewYRot(partialTick),mc.player.getViewXRot(partialTick),0f);
+            return v!=null&&v.detached()?new net.godwand.api.client.GodWandClientApi.CameraPose(v.pos(),v.yaw(),v.pitch()):null;
+        }finally{
+            detached=prevDetached;
+            lens=prevLens;
+            motion=prevMotion;
+        }
+    }
+    // Deterministic headless test helpers (package/test-only state inspection without needing a live GL window).
+    public static void testReset(){
+        reset();
+    }
+    public static void testSeed(Fx fx,int tick){
+        frameTick=tick;
+        Cue c=new Cue(fx);
+        int id=fx.source();
+        switch(fx.kind()){
+            case OPEN -> {domains.put(id,c);poses.put(id,c);}
+            case CHARGE -> {charges.put(id,c);poses.put(id,c);}
+            case RELEASE -> {charges.remove(id);poses.put(id,c);}
+            case REND,CLEAVE_SHOT -> poses.put(id,c);
+            case CANCEL -> {charges.remove(id);poses.remove(id);detached=false;}
+            case CLEAR -> {domains.remove(id);charges.remove(id);poses.remove(id);detached=false;}
+            case CLOSE -> {var d=domains.get(id);if(d!=null&&d.close<0)d.close=tick;detached=false;}
+            default -> {}
+        }
+    }
+    public static void testAdvanceTick(int tick){
+        frameTick=tick;
+        charges.values().removeIf(c->c.age(0)>185);
+        poses.values().removeIf(c->c.age(0)>switch(c.f.kind()){case OPEN -> ACTIVE-1; case CHARGE -> 185; default -> 16;});
+        domains.values().removeIf(d->d.age(0)>d.f.end()+DISSOLVE||d.close>=0&&frameTick-d.close>=DISSOLVE);
     }
 }

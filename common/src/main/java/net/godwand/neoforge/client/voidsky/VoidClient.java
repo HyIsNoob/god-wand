@@ -116,8 +116,10 @@ public final class VoidClient {
         if(level!=mc.level){HorizonSound.reset();level=mc.level;images.clear();bursts.clear();pending=null;portrait=held=normalUse=false;clock=until=0;}
     }
     public static void disconnect(){
-        HorizonSound.reset();
+        if(mc!=null)HorizonSound.reset();
         inRoom=false;transferUntil=0;revealStart=-1;
+        level=null;images.clear();bursts.clear();pending=null;portrait=held=normalUse=false;clock=until=0;
+        net.godwand.neoforge.client.crimson.CrimsonClient.disconnect();
         net.godwand.skill.SkillAccess.receive(null);
     }
     // Minecraft renders once before assigning mc.level. Select the screen from
@@ -214,6 +216,13 @@ public final class VoidClient {
             }
         }
         images.values().removeIf(i->i.age(0)>i.data.end()+FADE||i.closed>=0&&clock-i.closed>=FADE);
+        if(mc.player!=null&&!mc.player.isAlive()){
+            images.remove(mc.player.getId());
+            portrait=false;
+        }
+        if(mc.level!=null){
+            images.entrySet().removeIf(e->{var ent=mc.level.getEntity(e.getKey());return ent!=null&&!ent.isAlive();});
+        }
     }
     public static Vec3 openingAxis(int id){
         var image=images.get(id);
@@ -271,6 +280,7 @@ public final class VoidClient {
     public static void pose(PlayerModel<?> model,LivingEntity actor,float dt){
         var i=images.get(actor.getId());
         if(i==null||i.closed>=0||i.age(dt)>OPEN||PurpleCinematic.active())return;
+        if(net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPose(actor))return;
         float k=smooth((i.age(dt)-3)/13)*(1-smooth((i.age(dt)-78)/24));
         boolean right=actor.getMainArm()==HumanoidArm.RIGHT;
         var arm=right?model.rightArm:model.leftArm;
@@ -361,5 +371,75 @@ public final class VoidClient {
         var stack=e.getItemStack();
         if(stack.getItem() instanceof net.godwand.item.GodWandItem&&net.godwand.item.GodWandItem.getSkillMode(stack)==8)
             e.getToolTip().add(Component.literal("\u00A7bShift + RMB  \u00A7fEvent Horizon"));
+    }
+    private static boolean localLive(){
+        return mc!=null&&mc.player!=null&&mc.level!=null&&level==mc.level&&mc.player.isAlive();
+    }
+    public static boolean isCameraHijacked(){
+        if(!localLive())return false;
+        Image i=own();
+        if(i==null||i.closed>=0||!GodWandConfig.CLIENT.purpleCutscene||PurpleCinematic.active())return false;
+        float t=i.age(0);
+        return t>=4f&&t<OPEN-2;
+    }
+    public static boolean isMovementLocked(){
+        if(!localLive())return false;
+        if(heldStill())return true;
+        Image i=own();
+        return i!=null&&i.closed<0&&i.age(0)<OPEN;
+    }
+    public static boolean isRotationLocked(){
+        return isCameraHijacked()||heldStill();
+    }
+    public static boolean shouldHideFirstPersonBody(){
+        return isCameraHijacked()||revealing();
+    }
+    public static boolean hidesFirstPersonHand(){
+        if(mc==null||mc.player==null||mc.level==null||level!=mc.level)return false;
+        return framing()||revealing();
+    }
+    public static boolean isHandSealActive(int entityId){
+        if(mc!=null&&mc.level!=null&&level!=mc.level)return false;
+        Image i=images.get(entityId);
+        if(i==null||i.closed>=0||PurpleCinematic.active())return false;
+        float t=i.age(0);
+        return t>=0f&&t<OPEN;
+    }
+    public static net.godwand.api.client.GodWandClientApi.EntityCastState entityCastState(int id,float partialTick,boolean isLocal){
+        if(mc!=null&&mc.level!=null&&level!=mc.level)return null;
+        Image i=images.get(id);
+        if(i==null||i.closed>=0||PurpleCinematic.active())return null;
+        float t=i.age(partialTick);
+        if(t<0f||t>=OPEN)return null;
+        int phase=t<16f?0:(t<78f?1:2);
+        boolean cam=isLocal&&isCameraHijacked();
+        return new net.godwand.api.client.GodWandClientApi.EntityCastState(
+                net.godwand.api.GodWandSkill.PURPLE,
+                net.godwand.api.client.GodWandClientApi.CastPose.EVENT_HORIZON_OPEN,
+                phase,t,true,cam);
+    }
+    public static net.godwand.api.client.GodWandClientApi.CameraPose activeCameraPose(float partialTick){
+        if(!isCameraHijacked())return null;
+        boolean prevPortrait=portrait;
+        try{
+            View v=portrait(mc.player,partialTick);
+            return v==null?null:new net.godwand.api.client.GodWandClientApi.CameraPose(v.pos(),v.yaw(),v.pitch());
+        }finally{
+            portrait=prevPortrait;
+        }
+    }
+    // Deterministic headless test helpers.
+    public static void testReset(){
+        level=null;inRoom=false;transferUntil=0;revealStart=-1;
+        images.clear();bursts.clear();pending=null;portrait=held=normalUse=false;clock=until=0;
+    }
+    public static void testSeed(Sky skyPacket,int tick){
+        clock=tick;
+        if(skyPacket.age()<0)images.remove(skyPacket.owner());
+        else images.put(skyPacket.owner(),new Image(skyPacket));
+    }
+    public static void testAdvanceTick(int tick){
+        clock=tick;
+        images.values().removeIf(i->i.age(0)>i.data.end()+FADE||i.closed>=0&&clock-i.closed>=FADE);
     }
 }
