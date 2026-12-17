@@ -29,7 +29,7 @@ abstract class DomainProjectionMixin {
     @Inject(method="renderLevel",at=@At("HEAD"))
     private void domain$frame(com.mojang.blaze3d.resource.GraphicsResourceAllocator allocator,DeltaTracker timer,boolean outline,net.minecraft.client.renderer.state.level.CameraRenderState state,org.joml.Matrix4fc view,com.mojang.blaze3d.buffers.GpuBufferSlice fog,org.joml.Vector4f color,boolean sky,net.minecraft.client.renderer.chunk.ChunkSectionsToRender chunks,CallbackInfo ci){
         VoidClient.beginFrame();
-        DomainEvents.projection.set(state.projectionMatrix);
+        // DomainEvents.projection is captured in GameRendererMixin after bobView/bobHurt are applied.
     }
 }
 
