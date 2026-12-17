@@ -34,3 +34,7 @@ GodWandApi.unregisterCastListener(listener);
 ```
 
 The callback runs synchronously on commitment. A charged attack counts on fire. Individual activations such as Ice follow-ups report their parent skill. Damage ticks and denied inputs do not count. For player input, target is a point one unit along the eye direction. For entity casts it is the supplied target. Keep listeners short and handle your own exceptions.
+
+## Client Block Wings state
+
+Client-only addons can query `GodWandClientApi.getLocalBlockWingsState()` (in `net.godwand.api.client`) to inspect the local player's current synchronized Block Wings flight mode (`INACTIVE`, `HOVER`, or `GLIDE_MACH`) without touching internal renderers. Returns `INACTIVE` when grounded, in a cutscene, or without a recent state update.

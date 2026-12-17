@@ -119,4 +119,20 @@ class GodWandApiTest {
         assertFalse(GodWandClientApi.shouldSuppressVanillaPoseById(-1));
         assertFalse(GodWandClientApi.shouldSuppressVanillaPoseById(42));
     }
+
+    @Test
+    void clientBlockWingsStateApiContractExistsAndDefaultsInactive() throws NoSuchMethodException {
+        assertArrayEquals(
+                new GodWandClientApi.BlockWingsState[]{
+                        GodWandClientApi.BlockWingsState.INACTIVE,
+                        GodWandClientApi.BlockWingsState.HOVER,
+                        GodWandClientApi.BlockWingsState.GLIDE_MACH
+                },
+                GodWandClientApi.BlockWingsState.values());
+        var query = GodWandClientApi.class.getMethod("getLocalBlockWingsState");
+        assertTrue(Modifier.isPublic(query.getModifiers()));
+        assertTrue(Modifier.isStatic(query.getModifiers()));
+        assertEquals(GodWandClientApi.BlockWingsState.class, query.getReturnType());
+        assertEquals(GodWandClientApi.BlockWingsState.INACTIVE, GodWandClientApi.getLocalBlockWingsState());
+    }
 }

@@ -32,6 +32,16 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Only load this class on the client side.
  */
 public final class GodWandClientApi {
+    /** Stable local Block Wings state for client integrations. */
+    public enum BlockWingsState {
+        /** No current, trustworthy Block Wings flight state. */
+        INACTIVE,
+        /** Block Wings flight is active in free-flight hover mode. */
+        HOVER,
+        /** Block Wings flight is active in Glide/Mach mode. */
+        GLIDE_MACH
+    }
+
     /** High-level animation/pose state of any entity wielding or casting God Wand skills. */
     public enum CastPose {
         NONE,
@@ -85,6 +95,17 @@ public final class GodWandClientApi {
     private static final List<PoseSuppressionPredicate> POSE_SUPPRESSORS = new CopyOnWriteArrayList<>();
 
     private GodWandClientApi() {}
+
+    /**
+     * Returns the local player's synchronized Block Wings flight mode. Returns {@link BlockWingsState#INACTIVE}
+     * if the player/world or a recent synchronized state is unavailable, the player is grounded, or Block Wings
+     * flight is inactive. This client-only query exposes no renderer or mutable state.
+     */
+    public static BlockWingsState getLocalBlockWingsState() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null || mc.level == null || mc.player.onGround()) return BlockWingsState.INACTIVE;
+        return BlockDominionRenderer.localBlockWingsState();
+    }
 
     /** True when any God Wand directed cutscene currently owns the local camera. */
     public static boolean isCutsceneActive() {

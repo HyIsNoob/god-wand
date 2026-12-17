@@ -475,6 +475,19 @@ public final class BlockDominionRenderer {
         return f != null && f.glideMode;
     }
 
+    /** Client API backing query; returns only a recent synchronized flight mode. */
+    public static net.godwand.api.client.GodWandClientApi.BlockWingsState localBlockWingsState() {
+        ClientFormation f = localFormation();
+        Minecraft mc = Minecraft.getInstance();
+        if (f == null || mc == null || mc.level == null || f.mode != BlockDominionRules.Mode.MANUAL
+                || !f.flying || f.hiddenInCutscene || mc.level.getGameTime() - f.lastUpdateTick > 100L) {
+            return net.godwand.api.client.GodWandClientApi.BlockWingsState.INACTIVE;
+        }
+        return f.glideMode
+                ? net.godwand.api.client.GodWandClientApi.BlockWingsState.GLIDE_MACH
+                : net.godwand.api.client.GodWandClientApi.BlockWingsState.HOVER;
+    }
+
     public static boolean isLocalStowed() {
         ClientFormation f = localFormation();
         return f != null && f.stowed;
