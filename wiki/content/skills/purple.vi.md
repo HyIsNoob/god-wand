@@ -23,7 +23,7 @@ Hai quả cầu, một quả trong mỗi tay:
 
 ## Event Horizon (Mới trong 1.10.0)
 
-- **Shift + chuột phải** khi cầm Purple sẽ mở một lãnh địa đóng. Sau đoạn cắt cảnh, bạn và kẻ địch trong bán kính 32 block bị kéo vào một không gian hư vô riêng.
+- **Shift + chuột phải** khi cầm Purple sẽ mở một lãnh địa đóng. Sau đoạn cắt cảnh, bạn và kẻ địch trong bán kính ngang 48 block (cao tới 40 block phía trên và 16 block phía dưới, nên boss bay trên đầu cũng bị bắt) bị kéo vào một không gian hư vô riêng.
 - Bên trong, kẻ địch không thể di chuyển, tấn công, dùng vật phẩm hay dùng kỹ năng trong `horizonDomainTicks` (20 giây / 400 tick). Bạn vẫn dùng Blue, Red và Hollow Purple lên chúng như bình thường.
 - Bản thân lãnh địa không gây sát thương (`horizonDamage` = 0 mỗi giây) và không phá block. Bạn không bị khóa. Mọi người trở về chỗ cũ khi hết giờ, khi bạn ấn lại **Shift + chuột phải**, hoặc khi bạn chết hay rời đi.
 - Hồi chiêu: `horizonCooldownTicks` (90 giây / 1800 tick). Chỉnh âm lượng nhạc bằng **Domain BGM** trong `K`.

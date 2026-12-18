@@ -1,0 +1,9 @@
+{
+  "reason": "Minecraft 26.3 API adapter: shouldRender gained a trailing float",
+  "changes": [
+    {
+      "before": "double x,double y,double z,CallbackInfoReturnable<Boolean> cir){",
+      "after": "double x,double y,double z,float partial,CallbackInfoReturnable<Boolean> cir){"
+    }
+  ]
+}

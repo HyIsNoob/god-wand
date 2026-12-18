@@ -23,3 +23,7 @@ Desert Behemoths' worm segments are Entity subclasses rather than LivingEntity. 
 - Build and unit checks do not establish real gameplay compatibility. Owner tests with the specific boss-mod versions are required before claiming those combinations are verified.
 
 Sources inspected: https://github.com/lender544/new1.20.1 , https://github.com/frozenhamburgers/desert-behemoths-sandworms and the official https://modrinth.com/mod/crackers-wither-storm-mod 4.2.1 release. Third-party source was used for API analysis only; no third-party implementation is bundled in God Wand.
+
+## Event Horizon capture (1.10.3)
+
+Event Horizon pulls every living target in a 48-block horizontal cylinder, 40 blocks up and 16 down from the cast point, into the room. It no longer asks the entity whether it accepts dimension travel (`canChangeDimensions` / `canTeleport`). Vanilla Wither on 1.20.1 and many modded bosses refuse portals there, and that refusal used to keep them out. The room moves targets itself and returns them to their saved position. A boss whose own `changeDimension` refuses the move, or a loader travel event cancelled by another mod, still stays behind.

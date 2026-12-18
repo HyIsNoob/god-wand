@@ -59,16 +59,16 @@ public final class HorizonRoom {
     boolean open(ServerPlayer owner){
         if(reserved==null)return false;
         center=reserved;
-        var group=home.getEntitiesOfClass(LivingEntity.class,new AABB(anchor,anchor).inflate(VoidDomain.RADIUS),
+        var group=home.getEntitiesOfClass(LivingEntity.class,VoidDomain.captureBox(anchor),
             e->eligible(e)
-                &&VoidDomain.inside(e.position(),anchor));
+                &&VoidDomain.capturable(e.position(),anchor));
         if(!enter(owner)){center=null;return false;}
         for(var e:group)if(e!=owner&&e.level()==home)safeEnter(e);
         releaseFloor();
         return true;
     }
     private boolean enter(LivingEntity e){
-        if(net.godwand.neoforge.DomainSkills.data.apply(e).contains(RETURN)||!e.canChangeDimensions(home,world))return false;
+        if(net.godwand.neoforge.DomainSkills.data.apply(e).contains(RETURN))return false; // no portal-permission gate: bosses (Wither, modded) refuse portals, not this room
         Vec3 pos=e.position();
         var tag=new CompoundTag();
         tag.putString("level",home.dimension().location().toString());
@@ -76,6 +76,11 @@ public final class HorizonRoom {
         tag.putDouble("x",pos.x);tag.putDouble("y",pos.y);tag.putDouble("z",pos.z);
         net.godwand.neoforge.DomainSkills.data.apply(e).put(RETURN,tag);
         Vec3 dest=center.add(pos.subtract(anchor).multiply(.94,0,.94));
+        if(dest.distanceToSqr(center)>30*30)dest=center.add(dest.subtract(center).normalize().scale(30)); // same rim contain() uses
+        if(pos.y-anchor.y>3&&dest.distanceToSqr(center)<16){ // a flier straight overhead would land on the caster
+            double a=dest.distanceToSqr(center)>1e-4?Math.atan2(dest.z-center.z,dest.x-center.x):e.getId()*2.39996;
+            dest=center.add(Math.cos(a)*4,0,Math.sin(a)*4);
+        }
         UUID id=e.getUUID();
         Entity moved=transfer(e,world,dest);
         if(moved==null){net.godwand.neoforge.DomainSkills.data.apply(e).remove(RETURN);return false;}
@@ -176,9 +181,9 @@ public final class HorizonRoom {
         center=reserved;
         casterInRoom=false;
         try{
-            var group=home.getEntitiesOfClass(LivingEntity.class,new AABB(anchor,anchor).inflate(VoidDomain.RADIUS),
+            var group=home.getEntitiesOfClass(LivingEntity.class,VoidDomain.captureBox(anchor),
                 e->eligible(e)
-                    &&e!=caster&&VoidDomain.inside(e.position(),anchor)
+                    &&e!=caster&&VoidDomain.capturable(e.position(),anchor)
                     &&(targetFilter==null||targetFilter.test(e)));
             // Modded companions (e.g. Touhou Little Maid) may override changeDimension and return null;
             // keep the room active with casterInRoom=false instead of aborting or casting to ServerPlayer.

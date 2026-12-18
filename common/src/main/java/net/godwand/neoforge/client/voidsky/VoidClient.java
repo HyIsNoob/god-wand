@@ -272,10 +272,25 @@ public final class VoidClient {
         double kick=impulse(t-52)+.63*impulse(t-61)+.88*impulse(t-74)+1.12*impulse(t-85)+.76*impulse(t-95)+2.12*impulse(t-102);
         double beat=.45*sin(t*1.69)+.31*sin(t*2.76+.5)+1.9*kick;
         double bank=-6.3*lead+1.53*sin(PI*widen)-.72*sin(PI*face);
+        shotPos=pos;shotEye=eye;shotFeet=entity.getPosition(dt);
         portrait=true;
         return new View(pos,(float)(pan+drive*beat*.68),
             (float)(tilt+drive*(.46*sin(2.13*t)+.23*sin(1.29*t)-2.37*kick)),
             (float)(bank+drive*beat*.97));
+    }
+    private static Vec3 shotPos,shotEye,shotFeet;
+    // Directed close-up only: skip entities between the cinematic camera and the caster, so a mob in
+    // front (or a surrounding crowd) cannot hide the face and the raised arm. Gameplay view is untouched.
+    public static boolean hidesFromPortrait(Entity e){
+        var p=mc.player;
+        if(!portrait||p==null||shotPos==null||e==p||e.level()!=p.level()||p.hasPassenger(e)||e.hasPassenger(p))return false;
+        var box=e.getBoundingBox().inflate(.25);
+        if(box.contains(shotPos))return true;
+        Vec3 side=new Vec3(shotEye.z-shotPos.z,0,shotPos.x-shotEye.x).normalize().scale(.45);
+        Vec3 mid=shotFeet.add(shotEye).scale(.5);
+        for(Vec3 to:new Vec3[]{shotEye.add(0,.25,0),mid,shotFeet,mid.add(side),mid.subtract(side)})
+            if(box.clip(shotPos,to).isPresent())return true;
+        return false;
     }
     private static double impulse(double ticks){
         return ticks<0?0:sin(ticks*1.54)*exp(-ticks*.28);

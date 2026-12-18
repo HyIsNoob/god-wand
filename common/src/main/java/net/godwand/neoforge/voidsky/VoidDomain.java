@@ -204,6 +204,16 @@ public final class VoidDomain {
     public static boolean inside(Vec3 point,Vec3 center){
         return point.distanceToSqr(center)<=RADIUS*RADIUS;
     }
+    // Pull-in reach at the moment the room opens: a cylinder, so a Wither hovering overhead is caught.
+    // The room itself stays RADIUS; HorizonRoom.enter folds wider offsets back inside it.
+    public static final int CAPTURE_RADIUS=48, CAPTURE_UP=40, CAPTURE_DOWN=16;
+    public static boolean capturable(Vec3 point,Vec3 anchor){
+        double dx=point.x-anchor.x, dy=point.y-anchor.y, dz=point.z-anchor.z;
+        return dy>=-CAPTURE_DOWN&&dy<=CAPTURE_UP&&dx*dx+dz*dz<=CAPTURE_RADIUS*CAPTURE_RADIUS;
+    }
+    static AABB captureBox(Vec3 a){
+        return new AABB(a.x-CAPTURE_RADIUS,a.y-CAPTURE_DOWN,a.z-CAPTURE_RADIUS,a.x+CAPTURE_RADIUS,a.y+CAPTURE_UP,a.z+CAPTURE_RADIUS);
+    }
     public static boolean live(long age,int end){return age>=OPEN&&age<end;}
     private record Field(ServerPlayer owner,ServerLevel level,Vec3 center,Vec3 axis,long born,int end,HorizonRoom room){
         long age(){return level.getGameTime()-born;}

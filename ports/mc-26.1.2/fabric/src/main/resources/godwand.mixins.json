@@ -54,6 +54,7 @@
     "CrimsonRollMixin",
     "AtomicCameraMixin",
     "IceCasterLightMixin",
+    "VoidPortraitCullMixin",
     "IceTimeChillMixin",
     "IceTimeClientMixin",
     "IceTimeRenderMixin",

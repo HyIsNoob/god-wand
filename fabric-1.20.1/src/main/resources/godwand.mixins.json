@@ -60,6 +60,7 @@
     "PostEffectProcessorAccessor",
     "AtomicCameraMixin",
     "IceCasterLightMixin",
+    "VoidPortraitCullMixin",
     "IceTimeChillMixin",
     "IceTimeClientMixin",
     "IceTimeRenderMixin",

@@ -48,6 +48,19 @@ class HorizonTest {
         assertFalse(HorizonRoom.eligible(stand));
     }
 
+    @Test void captureReachIsACylinderWiderThanTheRoom(){
+        var a=new Vec3(100,64,100);
+        assertTrue(VoidDomain.capturable(a.add(0,30,0),a));      // Wither hovering overhead
+        assertTrue(VoidDomain.capturable(a.add(0,40,0),a));
+        assertFalse(VoidDomain.capturable(a.add(0,40.5,0),a));
+        assertTrue(VoidDomain.capturable(a.add(47.9,0,0),a));    // horizontal rim
+        assertTrue(VoidDomain.capturable(a.add(30,35,20),a));    // outside the old 32 sphere
+        assertFalse(VoidDomain.capturable(a.add(36,0,36),a));    // just past 48
+        assertTrue(VoidDomain.capturable(a.add(0,-16,0),a));
+        assertFalse(VoidDomain.capturable(a.add(0,-16.5,0),a));
+        assertTrue(VoidDomain.captureBox(a).contains(a.add(47,39,-47)));
+    }
+
     @Test void recallOnlyTridents(){
         Projectile p=mock(Projectile.class,withSettings().extraInterfaces(VoidDomain.Returnable.class));
         assertTrue(VoidDomain.recall(p));
