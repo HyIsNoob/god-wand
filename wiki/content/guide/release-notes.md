@@ -2,6 +2,13 @@
 title: 'Release notes'
 ---
 
+## 1.10.3
+
+- Event Horizon reaches much farther: 48 blocks around you, 40 above and 16 below. Withers and bosses from other mods are pulled in too.
+- The opening cutscene no longer lets nearby mobs block your view of the caster.
+- Fixed a grey band of clouds inside both domains with Embeddium/Sodium on Fast graphics.
+- New optional **Primary / Secondary skill keys** in Controls: use them instead of Left/Right-click while holding the wand. Hold both for two-button skills.
+
 ## 1.10.2
 
 - Fixed clouds showing through Event Horizon and Crimson Shrine.

@@ -2,6 +2,13 @@
 title: 'Ghi chú phát hành'
 ---
 
+## 1.10.3
+
+- Event Horizon kéo xa hơn nhiều: 48 block xung quanh, 40 block phía trên và 16 block phía dưới. Wither và boss của mod khác cũng bị kéo vào.
+- Cutscene mở lãnh địa không còn bị mob đứng gần che mất người thi triển.
+- Sửa dải mây xám trong hai lãnh địa khi dùng Embeddium/Sodium với đồ hoạ Fast.
+- Thêm **Phím skill chính / phụ** (tuỳ chọn) trong Cài đặt phím: dùng thay Chuột trái/phải khi cầm gậy. Giữ cả hai để dùng skill cần hai nút.
+
 ## 1.10.2
 
 - Sửa lỗi mây xuyên qua Event Horizon và Crimson Shrine.
