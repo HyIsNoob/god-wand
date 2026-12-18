@@ -54,6 +54,7 @@
     "CrimsonPoseMixin",
     "CrimsonRollMixin",
     "DomainCloudStatusMixin",
+    "DomainCloudPassMixin",
     "GameRendererMixin",
     "MinecraftClientMixin",
     "SoundSystemMixin",

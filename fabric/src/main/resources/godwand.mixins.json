@@ -58,6 +58,7 @@
     "AtomicToastMixin",
     "AtomicKeyboardMixin",
     "DomainCloudStatusMixin",
+    "DomainCloudPassMixin",
     "GameRendererMixin",
     "MinecraftClientMixin",
     "SoundSystemMixin",
