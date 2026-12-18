@@ -23,6 +23,8 @@
   "key.godwand.config": "神之杖设置",
   "key.godwand.next_skill": "下一个技能",
   "key.godwand.prev_skill": "上一个技能",
+  "key.godwand.primary": "主技能键（左键）",
+  "key.godwand.secondary": "副技能键（右键）",
   "skin.godwand.auto": "自动（按技能主题）",
   "skin.godwand.default": "魔导科技法杖",
   "skin.godwand.aqua_heartia": "水之心",

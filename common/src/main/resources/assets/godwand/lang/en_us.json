@@ -6,6 +6,8 @@
   "entity.godwand.dominion_block": "Dominion Block",
   "itemGroup.godwand.tab": "God Wand",
   "key.godwand.skill_wheel": "Skill wheel",
+  "key.godwand.primary": "Primary skill key (left click)",
+  "key.godwand.secondary": "Secondary skill key (right click)",
   "key.categories.godwand": "God Wand",
   "gui.godwand.keep": "Keep current skill",
   "gui.godwand.release": "Release %s to select",

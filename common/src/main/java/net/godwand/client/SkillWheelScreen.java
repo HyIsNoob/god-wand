@@ -23,6 +23,11 @@ public final class SkillWheelScreen extends Screen {
             InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.categories.godwand");
     public static final KeyMapping PREV_SKILL = new KeyMapping("key.godwand.prev_skill",
             InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.categories.godwand");
+    // Unbound by default: stand-ins for left/right click while holding the wand; both held = both buttons.
+    public static final KeyMapping PRIMARY = new KeyMapping("key.godwand.primary",
+            InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.categories.godwand");
+    public static final KeyMapping SECONDARY = new KeyMapping("key.godwand.secondary",
+            InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.categories.godwand");
     private static final net.minecraft.resources.ResourceLocation ART = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("godwand", "textures/gui/skill_wheel.png");
     private static final net.minecraft.resources.ResourceLocation SECTORS = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("godwand", "textures/gui/skill_sectors.png");
     private static final double SECTOR = Math.PI * 2 / SkillWheelSelection.PAGE_SIZE;

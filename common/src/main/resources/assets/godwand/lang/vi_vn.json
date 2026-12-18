@@ -1,4 +1,6 @@
 {
+  "key.godwand.primary": "Phím skill chính (chuột trái)",
+  "key.godwand.secondary": "Phím skill phụ (chuột phải)",
   "message.godwand.skill_not_unlocked": "%s chưa được mở khóa",
   "gui.godwand.config.domain_bgm": "Nhạc lãnh địa: %s%%",
   "guide.godwand.hold": "Hold",

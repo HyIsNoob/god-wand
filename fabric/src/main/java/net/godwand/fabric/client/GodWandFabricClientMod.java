@@ -86,6 +86,8 @@ public class GodWandFabricClientMod implements ClientModInitializer {
         KeyBindingHelper.registerKeyBinding(SkillWheelScreen.OPEN);
         KeyBindingHelper.registerKeyBinding(SkillWheelScreen.OPEN_CONFIG);
         KeyBindingHelper.registerKeyBinding(SkillWheelScreen.NEXT_SKILL);
+        KeyBindingHelper.registerKeyBinding(SkillWheelScreen.PRIMARY);
+        KeyBindingHelper.registerKeyBinding(SkillWheelScreen.SECONDARY);
         KeyBindingHelper.registerKeyBinding(SkillWheelScreen.PREV_SKILL);
         GodWandItemRenderer itemRenderer = new GodWandItemRenderer();
         BuiltinItemRendererRegistry.INSTANCE.register(GodWandMod.GOD_WAND_ITEM, itemRenderer::render);

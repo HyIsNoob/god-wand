@@ -5,6 +5,7 @@ title: '控制與指令'
 ## 控制
 
 - **按住 V：** 開啟兩頁技能輪盤（第 2 頁包含 **Sword Rain**、**Ice Domain** 與 **Crimson Shrine**；滾輪、點擊 `< / >`，或按 `A`/`D`/`←`/`→`/`Tab` 切換頁面）。也可在 Minecraft 按鍵設定中綁定**下一個 / 上一個技能**。
+- **主技能鍵 / 副技能鍵（可選）：** 在 Minecraft 按鍵設定中綁定後，手持法杖時可用按鍵代替滑鼠。主技能鍵等同左鍵，副技能鍵等同右鍵，同時按住兩鍵即可施放需要雙鍵的技能。
 - **右鍵：** 施放或蓄力目前技能（等待時啟動 Silent Gate 或 Sword Rain；Purple 中按住施放 **Red**；Block Dominion 中單發或按住連射方塊；Ice Domain 中按住施放 **Frost Aura**；Crimson Shrine 中按住施放 **Rend** 連斬）。
 - **左鍵：**
   - **Crimson Shrine：** **Cleave**（按住可衝刺）；同時按住**左鍵 + 右鍵**並於蓄滿後放開施放 **World Slash**。

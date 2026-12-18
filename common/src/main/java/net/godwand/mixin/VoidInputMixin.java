@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class VoidInputMixin {
     @Inject(method="handleKeybinds",at=@At("HEAD"),cancellable=true)
     private void godwand$lock(CallbackInfo ci){
+        net.godwand.client.WandKeys.mirror((net.minecraft.client.Minecraft)(Object)this);
         if(VoidClient.heldStill()){
             // Discard queued clicks instead of firing them all when time resumes.
             net.minecraft.client.KeyMapping.releaseAll();

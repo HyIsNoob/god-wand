@@ -5,6 +5,7 @@ title: 'Controls and commands'
 ## Controls
 
 - **Hold V:** Open the 2-page Skill Wheel (Page 2 holds **Sword Rain**, **Ice Domain**, and **Crimson Shrine**; scroll, click `< / >`, or press `A`/`D`/`←`/`→`/`Tab` to switch pages). You can also bind **Next skill** and **Previous skill** in Minecraft Controls.
+- **Primary / Secondary skill key (optional):** Bind these in Minecraft Controls to use keys instead of the mouse while holding the wand. Primary acts as Left-click, Secondary as Right-click, and holding both works for two-button skills.
 - **Right-click:** Cast or charge the selected skill (command Silent Gate or Sword Rain while waiting; hold for **Red** in Purple; shoot or hold for a volley in Block Dominion; hold for **Frost Aura** in Ice Domain; hold for the **Rend** combo in Crimson Shrine).
 - **Left-click:**
   - **Crimson Shrine:** **Cleave** (hold to dash); hold **Left-click + Right-click** and release at full charge for **World Slash**.

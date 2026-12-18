@@ -57,6 +57,8 @@ public class GodWandForgeClientMod {
             event.register(SkillWheelScreen.OPEN);
             event.register(SkillWheelScreen.OPEN_CONFIG);
             event.register(SkillWheelScreen.NEXT_SKILL);
+            event.register(SkillWheelScreen.PRIMARY);
+            event.register(SkillWheelScreen.SECONDARY);
             event.register(SkillWheelScreen.PREV_SKILL);
         }
 

@@ -42,6 +42,7 @@
     "GatePoseMixin",
     "IceCasterLightMixin",
     "VoidPortraitCullMixin",
+    "KeyMappingAccessor",
     "IceTimeChillMixin",
     "IceTimeClientMixin",
     "IceTimeRenderMixin",

@@ -5,6 +5,7 @@ title: 'Điều khiển và lệnh'
 ## Điều khiển
 
 - **Giữ V:** Mở Bánh xe Kỹ năng 2 trang (Trang 2 gồm **Sword Rain**, **Ice Domain** và **Crimson Shrine**; cuộn chuột, bấm `< / >` hoặc nhấn `A`/`D`/`←`/`→`/`Tab` để đổi trang). Bạn cũng có thể gán phím **Kỹ năng tiếp theo / trước** trong phần Cài đặt phím của Minecraft.
+- **Phím skill chính / phụ (tuỳ chọn):** Gán trong Cài đặt phím của Minecraft để dùng phím thay chuột khi cầm gậy. Phím chính thay Chuột trái, phím phụ thay Chuột phải, giữ cả hai để dùng các skill cần hai nút.
 - **Chuột phải:** Thi triển hoặc tụ kỹ năng đang chọn (ra lệnh cho Silent Gate / Sword Rain khi đang chờ; giữ để tụ **Red** ở Purple; bắn đơn hoặc giữ để bắn liên thanh ở Block Dominion; giữ để dùng **Frost Aura** ở Ice Domain; giữ để chém chuỗi **Rend** ở Crimson Shrine).
 - **Chuột trái:**
   - **Crimson Shrine:** **Cleave** (giữ để lướt); giữ **Chuột trái + Chuột phải** rồi thả khi tụ đầy để tung **World Slash**.
