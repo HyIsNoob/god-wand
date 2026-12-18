@@ -1,0 +1,13 @@
+{
+  "reason": "ResourceKey identifier and modern dimension-set check",
+  "changes": [
+    {
+      "before": "        if (!key.location().toString().equals(\"godwand:horizon\") || !stem.type().is(BuiltinDimensionTypes.OVERWORLD)\n",
+      "after": "        if (!key.identifier().toString().equals(\"godwand:horizon\") || !stem.type().is(BuiltinDimensionTypes.OVERWORLD)\n"
+    },
+    {
+      "before": "        ((WorldDimensions)(Object)this).levels().forEach(key -> keys.add(key.location().toString()));\n",
+      "after": "        ((WorldDimensions)(Object)this).levels().forEach(key -> keys.add(key.identifier().toString()));\n"
+    }
+  ]
+}

@@ -2,6 +2,13 @@
 title: 'Ghi chú phát hành'
 ---
 
+## 1.10.1
+
+- Hiệu ứng chiêu đã hiện lại khi bật shader pack. Sửa lỗi sai màu, kẹt màn hình lóe sáng và màn hình đen ở The End.
+- Mob không còn biến mất trong hai lãnh địa. Đinh ba Loyalty quay về đúng cách. Kẻ địch bất động thêm 5 giây sau khi Event Horizon kết thúc.
+- Crimson Shrine phá được End Crystal và tạo vết chém tự nhiên hơn trên địa hình. Rương, máy móc và trứng rồng vẫn được bảo vệ.
+- Sửa cảnh báo mở world do Event Horizon gây ra và cải thiện tương thích Block Wings với addon animation và camera.
+
 ## 1.10.0
 
 - **Kỹ năng mới #13 — Crimson Shrine (Trang 2):** Giữ **chuột phải** để chém chuỗi Rend, **chuột trái** để Cleave, hoặc giữ cả hai rồi thả khi tụ đầy để tung World Slash. **Shift + chuột phải** mở miếu — một lãnh địa mở ngập tràn nhát chém.

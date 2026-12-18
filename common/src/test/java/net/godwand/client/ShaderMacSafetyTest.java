@@ -20,6 +20,30 @@ class ShaderMacSafetyTest {
             "program/godwand_dominion_fx.fsh"
     );
 
+    @Test void coreAttributeOrderMatchesVertexBuffers() throws IOException {
+        try (var files = Files.list(SHADERS.resolve("core"))) {
+            for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
+                var attributes = com.google.gson.JsonParser.parseString(Files.readString(file))
+                        .getAsJsonObject().getAsJsonArray("attributes");
+                var expected = file.endsWith("godwand_crimson_field.json")
+                        ? List.of("Position", "Color") : List.of("Position", "UV0", "Color");
+                assertNotNull(attributes, file.toString());
+                assertEquals(expected, attributes.asList().stream().map(e -> e.getAsString()).toList(), file.toString());
+            }
+        }
+    }
+
+    @Test void gojoVariantsDoNotCompileIceLoops() throws IOException {
+        String full = Files.readString(SHADERS.resolve("core/godwand_bluered.fsh"));
+        String reduced = full.replaceAll("(?s)#ifndef GODWAND_GOJO_ONLY.*?#endif", "");
+        assertTrue(full.contains("eLake("));
+        assertFalse(reduced.contains("eLake("));
+        assertTrue(reduced.contains("effect == 25"));
+        assertTrue(reduced.contains("mat2 rot("));
+        assertTrue(Files.readString(SHADERS.resolve("core/godwand_gojo.fsh")).contains("#define GODWAND_GOJO_ONLY"));
+        assertFalse(Files.readString(SHADERS.resolve("core/godwand_gojo_lite.fsh")).contains("eLake("));
+    }
+
     @Test void noPowSquareCallsInAnyShader() throws IOException {
         Pattern powSquare = Pattern.compile("\\bpow\\s*\\([^;\\n]*,\\s*2\\.0\\s*\\)");
         try (var paths = Files.walk(SHADERS)) {

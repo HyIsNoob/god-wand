@@ -65,6 +65,12 @@ float ridge(float n) { return 1.0 - abs(n * 2.0 - 1.0); }
 float sq(float x) { return x * x; }
 float safePow(float x, float y) { return !(x > 0.0) ? 0.0 : pow(x, y); }
 
+mat2 rot(float a) {
+    float c = cos(a), s = sin(a);
+    return mat2(c, -s, s, c);
+}
+
+#ifndef GODWAND_GOJO_ONLY
 // Tileable (period 1 in p): lattice ids wrapped by the cell count, so a pattern runs on seamlessly from one tile to the next.
 float hashP(vec2 c, float per, float s) { return hash(vec3(mod(c, per), s)); }
 
@@ -118,10 +124,7 @@ vec2 vorP(vec2 p, float n, float s) {
     return vec2(sqrt(d1), sqrt(d2));
 }
 
-mat2 rot(float a) {
-    float c = cos(a), s = sin(a);
-    return mat2(c, -s, s, c);
-}
+
 
 float flakeEase(float x) { x = clamp(x, 0.0, 1.0); return 1.0 - (1.0 - x) * (1.0 - x) * (1.0 - x); }
 
@@ -194,6 +197,7 @@ vec3 eLake(vec2 p, float fw) {
     return c;
 }
 
+#endif
 void main() {
     if (texCoord0.y < 2.0) {
         vec4 c = texture(Sampler0, texCoord0) * vertexColor;
@@ -576,6 +580,7 @@ void main() {
         float lit = smoothstep(edge - 0.2, edge, d) * smoothstep(-0.2, 0.8, q.x - q.y);
         col = mix(tint * 0.12, mix(tint, vec3(1.0), 0.4), lit * 0.8);
         a = inside;
+#ifndef GODWAND_GOJO_ONLY
     } else if (effect == 18 || effect == 19) {
         if (ColorModulator.r < 0.001 && ColorModulator.g < 0.001 && ColorModulator.b < 0.001 && ColorModulator.a > 0.5) {
             fragColor = vec4(1.0);
@@ -868,6 +873,7 @@ void main() {
         float v = safePow(1.0 - d, 2.2) * (0.55 + 0.65 * n) + exp(-d * d * 30.0) * 0.6;
         col = mix(tint, vec3(1.0), exp(-d * d * 18.0));
         a = clamp(v, 0.0, 1.0);
+#endif
     } else if (effect == 8) {
         // NEBULA: the void behind the merge, dark smoke drifting, red on the left, blue on the right, violet between.
         // Darker (owner, 2026-11-18): near black, long streaks of smoke drifting sideways, red on one side, blue on the other, a violet seam.

@@ -224,7 +224,7 @@ public final class CrimsonServer {
     private LivingEntity target(double reach){
         var at=p.getEyePosition();var d=p.getLookAngle();
         double best=Double.MAX_VALUE;LivingEntity found=null;
-        for(var e:level.getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(reach),this::valid)){
+        for(var e:SpellDamage.collectLivingTargets(level,p.getBoundingBox().inflate(reach),this::valid)){
             Vec3 rel=e.getBoundingBox().getCenter().subtract(at);
             double z=rel.dot(d),off=rel.subtract(d.scale(z)).length();
             if(z<0||z>reach||off>e.getBbWidth()*.6+.9+z*.07||!p.hasLineOfSight(e))continue;
@@ -260,6 +260,7 @@ public final class CrimsonServer {
             fx(CLEAVE,obstacle.getLocation(),s.face,23,2,-1);
             return;
         }
+        cleaveExtras(level,p,s.from,s.at,terrain);
         terrain.grid(s.at,s.face,s.size,now());
         var hit=s.target;
         if(hit==null||!valid(hit)||!hit.getBoundingBox().inflate(.92).contains(s.at)){
@@ -274,7 +275,7 @@ public final class CrimsonServer {
         }
         if(active()){
             int n=0;
-            for(var e:level.getEntitiesOfClass(LivingEntity.class,hit.getBoundingBox().inflate(10),this::valid)){
+            for(var e:SpellDamage.collectLivingTargets(level,hit.getBoundingBox().inflate(10),this::valid)){
                 if(e==hit||!inside(e.position())||!hit.hasLineOfSight(e))continue;
                 mark(e,TARGET);hurt(e,GodWandConfig.SERVER.chainDamage);if(++n==6)break;
             }
@@ -348,13 +349,41 @@ public final class CrimsonServer {
     private void mark(LivingEntity e,Kind k){
         fx(k,e.getBoundingBox().getCenter(),p.getLookAngle(),23,max(.8f,e.getBbWidth()*1.3f),e.getId());
     }
+    static void extras(ServerLevel level,LivingEntity caster,AABB box,double raw,boolean terrainEnabled,java.util.function.Predicate<Entity> intersects){
+        float damage=(float)(raw*GodWandConfig.skillDamageMultiplier(MODE,1));
+        if(!(damage>0))return;
+        var source=caster instanceof ServerPlayer sp?sp.damageSources().playerAttack(sp):level.damageSources().mobAttack(caster);
+        // Vanilla suppresses secondary crystal explosions for explosion damage.
+        // Preserve caster attribution while respecting the skill's terrain switch.
+        var crystalSource=terrainEnabled?source:level.damageSources().explosion(null,caster);
+        for(var crystal:level.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class,box)){
+            if(crystal.isAlive()&&!crystal.isInvulnerable()&&intersects.test(crystal))SpellDamage.hurt(crystal,crystalSource,damage);
+        }
+        SpellDamage.hurtExtras(level,box,source,e->intersects.test(e)?damage:0);
+    }
+    static void cleaveExtras(ServerLevel level,LivingEntity caster,Vec3 from,Vec3 to,CrimsonTerrain terrain){
+        extras(level,caster,new AABB(from,to).inflate(1),GodWandConfig.SERVER.cleaveDamage,terrain!=null&&terrain.enabled(1),
+            e->e.getBoundingBox().inflate(.9).clip(from,to).isPresent()||e.getBoundingBox().inflate(.9).contains(to));
+    }
+    static boolean onPlane(Vec3 rel,Vec3 dir,Vec3 u,Vec3 normal,double reach,double half,double r,boolean world){
+        double z=rel.dot(dir);
+        return z>=-r&&z<=reach+r&&abs(rel.dot(u))<=half+r&&abs(rel.dot(normal))<=r+(world?.95:.46);
+    }
+    static void strikeExtras(ServerLevel level,LivingEntity caster,AABB box,Vec3 start,Vec3 dir,Vec3 u,Vec3 normal,
+                             double reach,double half,boolean world,int stage,boolean domain,CrimsonTerrain terrain){
+        var cfg=GodWandConfig.SERVER;
+        double raw=world?cfg.worldSlashDamage:stage==4?cfg.rendFinalDamage:domain?cfg.rendDomainDamage:cfg.rendDamage;
+        extras(level,caster,box,raw,terrain!=null&&terrain.enabled(world?2:0),e->onPlane(e.getBoundingBox().getCenter().subtract(start),dir,u,normal,
+            reach,half,max(e.getBbWidth(),e.getBbHeight())*.55,world)&&(world||caster.hasLineOfSight(e)));
+    }
     private void strike(Cut cut){
         var start=cut.from;var d=cut.forward;var u=axis(d,cut.angle);var normal=u.cross(d);
         double reach=cut.world?192:rendRange(cut.stage);
         double half=cut.width/2;
         int contacts=0;
         var box=new AABB(start,start.add(d.scale(reach))).inflate(half+2);
-        for(var e:level.getEntitiesOfClass(LivingEntity.class,box,this::valid)){
+        strikeExtras(level,p,box,start,d,u,normal,reach,half,cut.world,cut.stage,active(),terrain);
+        for(var e:SpellDamage.collectLivingTargets(level,box,this::valid)){
             var rel=e.getBoundingBox().getCenter().subtract(start);
             double z=rel.dot(d),r=max(e.getBbWidth(),e.getBbHeight())*.55;
             if(z< -r||z>reach+r||abs(rel.dot(u))>half+r||abs(rel.dot(normal))>r+(cut.world?.95:.46))continue;
@@ -381,7 +410,8 @@ public final class CrimsonServer {
     private void cutTargets(){
         int sent=0;
         var box=new AABB(centre.add(-radius,-50,-radius),centre.add(radius,100,radius));
-        for(var e:level.getEntitiesOfClass(LivingEntity.class,box,x->inside(x.position())&&valid(x))){
+        extras(level,p,box,GodWandConfig.SERVER.shrineDamage,terrain.enabled(3),e->inside(e.position()));
+        for(var e:SpellDamage.collectLivingTargets(level,box,x->inside(x.position())&&valid(x))){
             // One damage event funds a burst. Respect immunity, PvP, cancellation and resistance.
             if(!hurt(e,GodWandConfig.SERVER.shrineDamage))continue;
             Vec3 away=e.position().subtract(centre).multiply(1,0,1);

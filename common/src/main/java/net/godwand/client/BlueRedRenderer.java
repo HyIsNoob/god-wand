@@ -322,7 +322,6 @@ public final class BlueRedRenderer {
     }
 
     public static void tick(Minecraft client) {
-        GodWandPrewarm.tick(client);
         if (client.level == null) { reset(); return; }
         if (client.isPaused()) return;
         clock++;

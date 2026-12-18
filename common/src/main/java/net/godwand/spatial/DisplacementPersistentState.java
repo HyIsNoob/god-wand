@@ -63,7 +63,12 @@ public class DisplacementPersistentState extends SavedData {
 
                 CompoundTag beNbt = recNbt.contains("blockEntity", Tag.TAG_COMPOUND) ? recNbt.getCompound("blockEntity") : null;
                 String worldKeyStr = recNbt.getString("worldKey");
-                ResourceKey<Level> wKey = worldKeyStr.isEmpty() ? Level.OVERWORLD : ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(worldKeyStr));
+                var dimensionId = worldKeyStr.isEmpty() ? null : ResourceLocation.tryParse(worldKeyStr);
+                if (!worldKeyStr.isEmpty() && dimensionId == null) {
+                    net.godwand.GodWandMod.LOGGER.warn("Skipped displaced block with invalid dimension at {}", pos);
+                    continue;
+                }
+                ResourceKey<Level> wKey = dimensionId == null ? Level.OVERWORLD : ResourceKey.create(Registries.DIMENSION, dimensionId);
                 boolean isFullCube = recNbt.getBoolean("isFullCube");
 
                 DisplacedBlockRecord record = new DisplacedBlockRecord(

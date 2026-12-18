@@ -7,6 +7,11 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TerrainOptionsTest {
+    @Test void masterTerrainSwitchOverridesCrimson(){
+        var cfg=new GodWandConfig.Server();
+        cfg.terrainDamage=false;
+        assertFalse(cfg.terrain(true));
+    }
     @org.junit.jupiter.api.BeforeAll
     static void bootstrap() {
         net.minecraft.SharedConstants.tryDetectVersion();

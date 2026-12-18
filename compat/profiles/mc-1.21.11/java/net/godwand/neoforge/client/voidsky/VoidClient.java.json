@@ -2,6 +2,10 @@
   "reason": "Modern client rendering and input API",
   "changes": [
     {
+      "before": "        // Fabulous finishes its transparency composite after the translucent stage.\n        // Draw at level end while entity depth is still available, before the hand pass.\n        if(net.minecraft.client.Minecraft.useShaderTransparency()){\n            if(late)render(e,false,true);\n            return;\n        }\n",
+      "after": ""
+    },
+    {
       "before": "import net.godwand.neoforge.voidsky.VoidDomain.Sky;\nimport net.minecraft.client.Minecraft;\nimport net.minecraft.client.model.PlayerModel;\nimport net.minecraft.network.chat.Component;\nimport net.minecraft.world.entity.*;\n",
       "after": "import net.godwand.neoforge.voidsky.VoidDomain.Sky;\nimport net.minecraft.client.Minecraft;\nimport net.minecraft.client.model.player.PlayerModel;\nimport net.minecraft.network.chat.Component;\nimport net.minecraft.world.entity.*;\n"
     },
@@ -22,8 +26,8 @@
       "after": "    }\n    public static boolean hideToasts(){\n        long now=net.minecraft.util.Util.getMillis();\n        return framing()||(inRoom&&(revealStart<0 ? now<transferUntil : now-revealStart<1150));\n    }\n    private static boolean revealing(){\n        return inRoom&&revealStart>=0&&arrivalMillis<820 && net.minecraft.util.Util.getMillis()-revealStart<1800;\n    }\n    // Camera impulses follow the same presentation clock as the expanding shell.\n"
     },
     {
-      "before": "        pending=null;\n        if(frame==null||mc.level!=level||mc.player==null)return;\n        mc.getMainRenderTarget().bindWrite(true);\n        render(frame,false,true);\n        composited=true;\n",
-      "after": "        pending=null;\n        if(frame==null||mc.level!=level||mc.player==null)return;\n        render(frame,false,true);\n        composited=true;\n"
+      "before": "        pending=null;\n        if(frame==null||mc.level!=level||mc.player==null)return;\n        mc.getMainRenderTarget().bindWrite(true);\n        render(frame,false,true);\n",
+      "after": "        pending=null;\n        if(frame==null||mc.level!=level||mc.player==null)return;\n        render(frame,false,true);\n"
     },
     {
       "before": "        if(level!=mc.level&&mc.level!=null){\n            boolean next=mc.level.dimension()==net.godwand.neoforge.voidsky.HorizonRoom.KEY;\n            if(next!=inRoom)transferUntil=net.minecraft.Util.getMillis()+2500L;\n            revealStart=-1;\n            inRoom=next;\n",

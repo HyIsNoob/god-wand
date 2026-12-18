@@ -63,7 +63,7 @@ vec3 wakeAt(vec2 p,vec4 stamp){
     return vec3(q/max(r,.06)*sin(phase*15.)*crest,crest);
 }
 vec3 lake(vec3 w,vec3 ray,vec2 p,vec3 red,float t){
-    float dist=length(w);
+    float dist=length(w-Unclip[2].xyz/Unclip[2].w);
     float r=length(p);
     float ring=mod(max(t-2.6,0.)*15.,34.);
     float pulse=exp(-abs(r-ring)*1.18)*smoothstep(1.,6.,ring);
@@ -256,7 +256,7 @@ vec3 opening(vec3 col,vec3 w,vec3 ray,float age,vec3 axis,float upward){
         return image;
     }
     float clear=smoothstep(48.,55.,age);
-    float ground=(1.-smoothstep(.015,.21,abs(rel.y)))*smoothstep(43.85,47.,age)*smoothstep(.72,.95,upward);
+    float ground=(smoothstep(-50.,-46.,rel.y)*(1.-smoothstep(6.,12.,rel.y)))*smoothstep(43.85,47.,age)*smoothstep(.72,.95,upward);
     vec3 stage=mix(voidCol,col,max(clear,ground));
     if(age<45.3){
         float tPlane=-Center.y/max(.0001,-ray.y);
@@ -285,8 +285,9 @@ vec2 skyCut(vec3 ray,vec3 side,float tick,float grain){
     // Project the sightline onto a shared dome over the shrine. The crest
     // travels from its crown towards the horizon, with the wake inside it.
     float dome=max(96.,Center.w+48.);
-    float alongRay=dot(Front.xyz,ray);
-    vec3 offset=ray*alongRay-Front.xyz;
+    vec3 domeCenter=Front.xyz-Unclip[2].xyz/Unclip[2].w;
+    float alongRay=dot(domeCenter,ray);
+    vec3 offset=ray*alongRay-domeCenter;
     vec3 cap=(offset+ray*sqrt(max(0.,dome*dome-dot(offset,offset))))/dome;
     float spread=length(cap-vec3(0.,1.,0.))*(1.+.18*dot(cap,lateral));
     float u=(slot-start)/(start==13.?9.6:13.8);
@@ -347,10 +348,16 @@ void main(){
     float t=Beat.x*.05;
     float depth=texture(Depth,at).r;
     vec4 h=Unclip*vec4(at*2.-1.,depth*2.-1.,1.);
-    vec3 w=h.xyz/max(.00001,h.w), ray=normalize(w);
+    vec3 w=h.xyz/max(.00001,h.w);
+    // The inverse clip Z column is the perspective eye (including view bob).
+    // Subtracting it gives the near-to-far direction, even with reverse Z.
+    vec3 cameraOffset=Unclip[2].xyz/Unclip[2].w;
+    vec3 ray=normalize(w-cameraOffset);
     vec3 rel=w-Center.xyz;
     vec3 obj=w-Base.xyz;
-    vec3 col=texture(Scene,at).rgb;
+    vec4 original=texture(Scene,at);
+    vec3 col=original.rgb;
+    float coverage=step(.001,original.a)*(1.-step(.999,original.a));
     float r=length(rel.xz),radius=Center.w;
     float inside=1.-smoothstep(radius*.84,radius+5.,r);
     float power=Base.w;
@@ -364,12 +371,12 @@ void main(){
     if(depth>=.99999){
         vec3 sky=vec3(.006,.002,.009);
         if(fire>0.)sky=mix(sky,furnaceSky(ray,t,red,shock),fire);
-        col=mix(col,sky,night);
+        col=mix(col,sky,night*(1.-coverage));
     }else{
         float lum=dot(col,vec3(.299,.587,.114));
         col=mix(col,col*vec3(.75,.38,.52)+vec3(.06,.035,.068)*lum,night*.82);
         // Stronger light on upward planes and distant silhouettes, keeping mobs legible.
-        float distanceMask=smoothstep(8.,52.,length(w));
+        float distanceMask=smoothstep(8.,52.,length(w-cameraOffset));
         col+=night*fire*red*(.04+.22*shock)*(.19+lum)*(.52*upward+distanceMask);
         float dist=length(obj-vec3(0.,14.,0.));
         float mask=1.-smoothstep(18.,32.,dist);
@@ -378,8 +385,8 @@ void main(){
         float throat=exp(-length(obj-(normalize(Center.xyz-Base.xyz)*10.+vec3(0.,15.,0.)))*.17);
         col+=red*throat*(.22+Beat.y)*power;
         // Keep walls, creatures and props intact. The optical surface does not change blocks.
-        float terrace=smoothstep(-50.,-46.,rel.y)*(1.-smoothstep(.08,.30,rel.y));
-        float ground=terrace*inside*smoothstep(.72,.95,upward)*smoothstep(.001,.035,-ray.y);
+        float terrace=smoothstep(-50.,-46.,rel.y)*(1.-smoothstep(6.,12.,rel.y));
+        float ground=(1.-coverage)*terrace*inside*smoothstep(.72,.95,upward)*smoothstep(.001,.035,-ray.y);
         if(rel.y<-.3)ground*=.82;
         if(ground>.001){
             float clock=Beat.x;
@@ -423,11 +430,11 @@ void main(){
     }
     // A smoke front behind the caster blooms outwards, then retreats to the roof.
     if(t<4.95&&Sun.w>0.){
-        vec3 target=Center.xyz+vec3(0.,1.05,0.);
+        vec3 target=Center.xyz-cameraOffset+vec3(0.,1.05,0.);
         vec3 direction=normalize(Base.xyz-Center.xyz);
         float denom=dot(ray,direction);
         float travel=(dot(target,direction)+.86)/max(denom,.001);
-        if(denom>.01&&travel>0.&&travel<length(w)){
+        if(denom>.01&&travel>0.&&travel<length(w-cameraOffset)){
             vec3 relSmoke=travel*ray-target;
             vec2 uv=vec2(dot(relSmoke,vec3(-direction.z,0.,direction.x)),relSmoke.y);
             vec2 wind=vec2(.18,-.83)*t;
@@ -445,15 +452,15 @@ void main(){
     // Project the tangent of a sphere rooted at the jaws. Once it passes
     // the camera there is no back-facing ring to shrink into the frame.
     if(Front.w>0. && night>.01){
-        float along=dot(Front.xyz,ray);
-        float range=length(Front.xyz);
-        vec3 gap=ray*along-Front.xyz;
+        float along=dot(Front.xyz-cameraOffset,ray);
+        float range=length(Front.xyz-cameraOffset);
+        vec3 gap=cameraOffset+ray*along-Front.xyz;
         float r=length(gap);
         float edge=r-Front.w;
         float fade=smoothstep(0.,3.,Front.w)*(1.-smoothstep(.66,.94,Front.w/max(.1,range)));
         fade*=1.-smoothstep(37.,59.,Front.w);
         float depth=along-sqrt(max(0.,Front.w*Front.w-r*r));
-        if(along>0. && fade>0. && abs(edge)<11. && depth<length(w)+.2){
+        if(along>0. && fade>0. && abs(edge)<11. && depth<length(w-cameraOffset)+.2){
             vec3 unit=gap/max(.01,r);
             vec2 drift=vec2(unit.x+unit.z*.63,unit.y-unit.z*.4);
             // Wide transparent gusts with narrow, intermittent pressure filaments.
@@ -473,7 +480,7 @@ void main(){
     // Low, rolling black banks at the far shore instead of a bright, empty horizon.
     if(night>.01){
         float horizon=1.-smoothstep(.015,.3,abs(ray.y));
-        float mist=horizon*smoothstep(25.,87.,length(w))*night;
+        float mist=horizon*smoothstep(25.,87.,length(w-cameraOffset))*night;
         if(mist>.001){
             vec2 p=vec2(ray.x*3.+ray.z*2.,ray.y*6.);
             float f=cloud(p+vec2(.081*t,-.18*t));

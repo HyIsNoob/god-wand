@@ -30,7 +30,7 @@ public final class CrimsonClient {
     private static final String[] REND_SOUNDS={"rend","rend_b","rend_c","rend_d","rend_end"};
     private static final String[] FLURRIES={"wave","wave_b","wave_c"};
     private static CrimsonScene scene;
-    private static boolean detached;
+    private static boolean detached,skipShoulder;
     private static Object world;
     private static boolean shiftWasDown;
     private static int angleKey,repeatAt;
@@ -56,7 +56,7 @@ public final class CrimsonClient {
         final int[] birth;
         int step;
         void footprint(Vec3 p,int tick){
-            if(abs(p.y-f.pos().y)>.33||p.distanceToSqr(f.pos())>f.width()*f.width())return;
+            if(p.y-f.pos().y>12||p.y-f.pos().y< -50||p.distanceToSqr(f.pos())>f.width()*f.width())return;
             if(lastFoot!=null&&lastFoot.distanceToSqr(p)<.49)return;
             steps[step]=lastFoot=p;birth[step]=tick;step=(step+1)%4;
         }
@@ -81,11 +81,12 @@ public final class CrimsonClient {
         double age(float partial){return frameTick-start+partial;}
     }
     private static void reset(){
+        beginFrame();
         motion=null;lens=1;detached=false;armDomain=null;lastEye=null;world=mc==null?null:mc.level;frameTick=sent=scroll=tap=0;
         lastContact=null;lastAccent=lastFlurry=-100;flurryIndex=0;domains.clear();charges.clear();poses.clear();cues.clear();
         reload();
     }
-    public static void disconnect(){reset();}
+    public static void disconnect(){reset();world=null;}
     public static void reload(){
         if(slash!=null)slash.close();
         if(scene!=null)scene.close();
@@ -164,7 +165,7 @@ public final class CrimsonClient {
             }
             case CHARGE -> {
                 charges.put(id,c);poses.put(id,c);
-                if(mine(f))angle=c.plane;
+                if(mine(f)){angle=c.plane;skipShoulder=false;}
                 voice(c,f.data()==worldCharge(true)?"world_short":"world_charge",.69f,true,false,false);
             }
             case READY -> {} // The charge track already cues the release.
@@ -325,7 +326,28 @@ public final class CrimsonClient {
     }
     // Use the same field for visible foreground cuts, audio and proximity recoil.
     // Other clients see the seal on the caster, with normal depth testing and their own camera.
+    private static RenderLevelStageEvent pendingFrame;
+    private static boolean afterComposite;
+
+    public static void beginFrame(){
+        pendingFrame=null;
+        afterComposite=false;
+    }
+
+    public static void composite(){
+        afterComposite=true;
+        var frame=pendingFrame;
+        pendingFrame=null;
+        if(frame==null||mc.level==null||mc.level!=world||mc.player==null)return;
+        mc.getMainRenderTarget().bindWrite(true);
+        drawFrame(frame);
+        drawSignal(frame);
+    }
+
     public static void signal(RenderLevelStageEvent e){
+        if(!net.godwand.client.BlueRedRenderer.shaderPackDeferred())drawSignal(e);
+    }
+    private static void drawSignal(RenderLevelStageEvent e){
         if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL||mc.level==null||mc.player==null)return;
         if(domains.isEmpty()&&!net.godwand.neoforge.client.voidsky.VoidClient.present())return;
         float dt=e.partial();
@@ -358,6 +380,18 @@ public final class CrimsonClient {
         if(mc.level!=world||mc.player==null)return;
         boolean early=e.getStage()==RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS;
         if(!early&&e.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL)return;
+        if(net.godwand.client.BlueRedRenderer.shaderPackDeferred()){
+            if(!afterComposite&&(!domains.isEmpty()||!charges.isEmpty()||!cues.isEmpty()
+                    ||net.godwand.neoforge.client.voidsky.VoidClient.present())){
+                pendingFrame=new RenderLevelStageEvent(RenderLevelStageEvent.Stage.AFTER_LEVEL,e.getCamera(),
+                        new org.joml.Matrix4f(e.getModelViewMatrix()),new org.joml.Matrix4f(e.getProjectionMatrix()),e.partial());
+            }
+            return;
+        }
+        drawFrame(e);
+    }
+    private static void drawFrame(RenderLevelStageEvent e){
+        boolean early=e.getStage()==RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS;
         if(domains.isEmpty()&&charges.isEmpty()&&cues.isEmpty())return;
         if(slash==null)slash=new CrimsonSlash();
         if(scene==null)scene=new CrimsonScene();
@@ -367,7 +401,7 @@ public final class CrimsonClient {
         for(int owner:domains.keySet()){
             if(net.godwand.client.FugaRenderer.frameFor(owner,partial)!=null){fire=true;break;}
         }
-        if(early!=fire)return;
+        if(!afterComposite&&early!=fire)return;
         // Pick a single environment from the viewer's position, independent of packet order.
         // Render the other meshes first so depth, flashes and grading include both shrines.
         Cue primary=primaryDomain();
@@ -706,7 +740,7 @@ public final class CrimsonClient {
                         .add(0,(-.24+.88*track)*k,0);
                 aim=eye.add(f.scale(3.9+4.6*track)).add(0,(.03-.51*track)*k,0);
                 framing=1-.047*k+.077*follow;
-            }else if((cue.f.kind()==CHARGE||cue.f.kind()==RELEASE)&&cfg.crimsonShoulder){
+            }else if((cue.f.kind()==CHARGE||cue.f.kind()==RELEASE)&&cfg.crimsonShoulder&&!skipShoulder){
                 boolean release=cue.f.kind()==RELEASE;
                 double u=release?1:min(1,t/cue.f.data());
                 double k=release?1-ease(6.38,11.9,t):ease(0,min(14,cue.f.data()*.48),t);
@@ -815,6 +849,7 @@ public final class CrimsonClient {
             twist=sign*(1.04*pull-1.87*drive)*k;
             var brace=sign>0?m.leftArm:m.rightArm;
             brace.xRot=(float)((-.81*pull+1.35*drive)*k);
+            brace.yRot=0;
             brace.zRot=(float)(sign*(.43*pull+.28*drive)*k);
             bend=(-.24*pull+.81*drive-.17*sweep)*k;
             stance=(.27+.42*pull-.21*drive)*k;
@@ -841,19 +876,9 @@ public final class CrimsonClient {
     private static double flashHand(double t,double duration){
         return ease(0,duration*.22,t)*(1-ease(duration*.22,duration,t));
     }
-    public static void hand(RenderHandEvent e){
-        if(detached){e.setCanceled(true);return;}
-        if(!selected()||!GodWandConfig.CLIENT.bareHand||mc.player.isInvisible())return;
-        var c=poses.get(mc.player.getId());
-        boolean shrine=c!=null&&c.f.kind()==OPEN;
-        if(e.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND){
-            if(shrine)e.setCanceled(true);
-            return;
-        }
-        if(!(mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer renderer))return;
-        e.setCanceled(true);
-        int s=mc.player.getMainArm()==HumanoidArm.RIGHT?1:-1;
-        double t=c==null?100:c.age(e.getPartialTick());
+    private record HandMotion(double dx,double dy,double dz,double twist,double tilt){}
+    private static HandMotion handMotion(Cue c,float partial){
+        double t=c==null?100:c.age(partial);
         double dx=0,dy=0,dz=0,twist=0,tilt=0;
         if(c!=null){
             if(c.f.kind()==OPEN){
@@ -870,7 +895,7 @@ public final class CrimsonClient {
                 double q=charge?ease(0,6,t):1-ease(8.6,15.6,t);
                 double pull=charge?drawBack(t/c.f.data()):1,sweep=charge?0:worldSweep(t);
                 // Keep the drawn-back fist in frame even without the shoulder camera.
-                double a=toRadians(c.tilt(e.getPartialTick())),snap=sin(PI*sweep);
+                double a=toRadians(c.tilt(partial)),snap=sin(PI*sweep);
                 dx=(.075*pull-(.21+.64*cos(a))*sweep)*q;
                 dy=(.19-.11*pull+.21*snap+.25*sweep+(.08*pull-.31*sweep)*sin(a))*q;
                 dz=(-.16+.26*pull-.57*sweep-.19*snap)*q;
@@ -899,6 +924,37 @@ public final class CrimsonClient {
                 tilt=7*pull+10*drive-9*recoil;
             }
         }
+        return new HandMotion(dx,dy,dz,twist,tilt);
+    }
+    public static boolean singleHand(){
+        if(mc==null||mc.player==null||detached||!selected()||!GodWandConfig.CLIENT.bareHand||mc.player.isInvisible())return false;
+        var c=poses.get(mc.player.getId());
+        return c==null||c.f.kind()!=OPEN;
+    }
+    public static void animateHand(com.mojang.blaze3d.vertex.PoseStack stack,float partial){
+        var c=poses.get(mc.player.getId());
+        if(c==null)return;
+        var m=handMotion(c,partial);
+        int side=mc.player.getMainArm()==HumanoidArm.RIGHT?1:-1;
+        stack.translate(side*m.dx,m.dy,m.dz);
+        stack.mulPose(Axis.ZP.rotationDegrees((float)(side*m.twist)));
+        stack.mulPose(Axis.XP.rotationDegrees((float)m.tilt));
+    }
+    public static void hand(RenderHandEvent e){
+        if(detached){e.setCanceled(true);return;}
+        if(!selected()||!GodWandConfig.CLIENT.bareHand||mc.player.isInvisible())return;
+        var c=poses.get(mc.player.getId());
+        boolean shrine=c!=null&&c.f.kind()==OPEN;
+        if(!shrine)return;
+        if(e.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND){
+            if(shrine)e.setCanceled(true);
+            return;
+        }
+        if(!(mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer renderer))return;
+        e.setCanceled(true);
+        int s=mc.player.getMainArm()==HumanoidArm.RIGHT?1:-1;
+        var m=handMotion(c,e.getPartialTick());
+        double dx=m.dx,dy=m.dy,dz=m.dz,twist=m.twist,tilt=m.tilt;
         if(shrine)drawArm(e,renderer,-s,dx,dy,dz,twist,tilt);
         drawArm(e,renderer,s,dx,dy,dz,twist,tilt);
     }
@@ -941,8 +997,15 @@ public final class CrimsonClient {
         Cue c=poses.get(mc.player.getId());
         return c!=null&&c.f.kind()==CLEAVE_SHOT&&c.age(0)>=0&&c.age(0)<15.4;
     }
+    public static boolean escapeShoulder(){
+        if(!isWorldSlashCameraActive())return false;
+        skipShoulder=true;
+        detached=false;
+        lens=1;
+        return true;
+    }
     public static boolean isWorldSlashCameraActive(){
-        if(!localLive()||!GodWandConfig.CLIENT.crimsonShoulder)return false;
+        if(skipShoulder||!localLive()||!GodWandConfig.CLIENT.crimsonShoulder)return false;
         int id=mc.player.getId();
         Cue c=poses.get(id);
         if(c==null)return false;

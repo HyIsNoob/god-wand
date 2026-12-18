@@ -235,7 +235,6 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             }
             net.godwand.client.AtomicPostFx.capture(context.matrixStack().last().pose(), context.projectionMatrix(), tickDelta);
             GodWandPostFxManager.onWorldRender(context.matrixStack().last().pose(), context.projectionMatrix(), tickDelta);
-            GodWandPostFxManager.renderAfterWorld();
         });
 
         HudRenderCallback.EVENT.register(CustomImpactFrameOverlay::render);

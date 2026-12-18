@@ -223,7 +223,16 @@ public final class SilentGateCinematic {
         var shots = SilentGateRenderer.shots(frame.casterId());
         Vec3 focus = directing() && frame.commandAge() >= 0 ? focus(client, frame, shots) : null;
         // One ground function per level, so the shot lift below can be cached against it.
-        if (liveLevel != level) { liveLevel = level; liveGround = (x, z) -> level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)); }
+        if (liveLevel != level) {
+            liveLevel = level;
+            liveGround = (x, z) -> {
+                int bx = Mth.floor(x), bz = Mth.floor(z);
+                if (!level.getChunkSource().hasChunk(bx >> 4, bz >> 4)) return Double.NEGATIVE_INFINITY;
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, bx, bz);
+                // Empty columns in the End report the world's lower bound, not a surface.
+                return surfaceHeight(y, level.isInWorldBounds(new net.minecraft.core.BlockPos(bx, y - 1, bz)));
+            };
+        }
         var shot = cameraFor(frame, feet, yaw, pitch, directing(), shots, liveGround, focus);
         // The camera keeps its path through blocks (owner, 2026-11-14) and past the loaded chunks: the far shots (the orbit reaches 184 blocks out) fell back to
         // the shoulder at a render distance of 8 and showed as a stray shot before the bloom (owner, 2026-11-15). Gate, sky and circles need no chunks.
@@ -543,6 +552,10 @@ public final class SilentGateCinematic {
      *  it (being pushed about by the terrain was what the owner disliked before). At most 60 blocks. */
     private static net.minecraft.world.level.Level liveLevel;
     private static ToDoubleBiFunction<Double, Double> liveGround;
+
+    static double surfaceHeight(int height, boolean hasSurface) {
+        return hasSurface ? height : Double.NEGATIVE_INFINITY;
+    }
     private static long liftCast = Long.MIN_VALUE; private static int liftCut = -1; private static Object liftGround; private static double liftValue;
     static double shotLift(Cut c, Rig g) {
         double lift = 0;

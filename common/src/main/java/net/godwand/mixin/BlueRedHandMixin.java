@@ -31,7 +31,8 @@ public abstract class BlueRedHandMixin {
         if (player == null || player.isInvisible() || stack.isEmpty()) return stack;
         if (stack.getItem() instanceof GodWandItem
                 && stack == player.getMainHandItem()
-                && net.godwand.client.BlueRedHand.bareHand(player)) {
+                && (net.godwand.client.BlueRedHand.bareHand(player)
+                    || net.godwand.neoforge.client.crimson.CrimsonClient.singleHand())) {
             return ItemStack.EMPTY;
         }
         return stack;
@@ -40,6 +41,10 @@ public abstract class BlueRedHandMixin {
     @Inject(method = "renderArmWithItem", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER, ordinal = 0))
     private void godwand$bareHandPose(AbstractClientPlayer player, float partial, float pitch, InteractionHand hand, float swing, ItemStack stack,
                                       float equipped, PoseStack pose, MultiBufferSource buffer, int light, CallbackInfo ci) {
+        if (hand == InteractionHand.MAIN_HAND && net.godwand.neoforge.client.crimson.CrimsonClient.singleHand()) {
+            net.godwand.neoforge.client.crimson.CrimsonClient.animateHand(pose, partial);
+            return;
+        }
         if (hand != InteractionHand.MAIN_HAND || player.isInvisible() || !net.godwand.client.BlueRedHand.bareHand(player)) return;
         if (player.getOffhandItem().isEmpty() && net.godwand.client.BlueRedHand.hasOffhandClasp(player, partial)) {
             pose.pushPose();

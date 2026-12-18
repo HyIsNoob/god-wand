@@ -3,6 +3,8 @@
   "package": "net.godwand.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "HorizonStabilityMixin",
+    "HorizonTridentMixin",
     "VoidBarrierMixin",
     "VoidPacketMixin",
     "VoidMobMixin",

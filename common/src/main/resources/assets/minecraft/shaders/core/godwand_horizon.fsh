@@ -322,9 +322,12 @@ void main(){
     float z=texture(Depth,at).r;
     vec4 v=Unclip*vec4(at*2.-1.,z*2.-1.,1.);
     vec3 w=v.xyz/max(.000001,v.w);
-    vec3 ray=normalize(w);
+    // The inverse clip Z column is the perspective eye (including view bob).
+    // Subtracting it gives the near-to-far direction, even with reverse Z.
+    vec3 cameraOffset=Unclip[2].xyz/Unclip[2].w;
+    vec3 ray=normalize(w-cameraOffset);
     vec3 rel=w-Origin.xyz;
-    float dist=length(w);
+    float dist=length(w-cameraOffset);
     float ratio=float(textureSize(Scene,0).x)/float(textureSize(Scene,0).y);
     vec2 p=(at-.5)*vec2(ratio,1.);
     bool intro=Axis.w>.5;
@@ -332,16 +335,16 @@ void main(){
     float arrival=1.-veil;
     // Trace the near surface against the real world depth. Foreground terrain remains visible.
     float radius=32.;
-    if(abs(Axis.z)<.5 && length(Origin.xyz)>radius){
+    if(abs(Axis.z)<.5 && length(Origin.xyz-cameraOffset)>radius){
         float shell=radius*smoothstep(38.,112.,age);
-        float proj=dot(Origin.xyz,ray);
-        vec3 offset=Origin.xyz-proj*ray;
+        float proj=dot(Origin.xyz-cameraOffset,ray);
+        vec3 offset=Origin.xyz-cameraOffset-proj*ray;
         float impact=length(offset);
         float hit=proj-sqrt(max(0.,shell*shell-impact*impact));
         float cover=1.-smoothstep(shell-.07,shell+.07,impact);
         if(hit<=0.||hit>dist||shell<=.02)cover=0.;
         float edge=exp(-abs(shell-impact)*3.9);
-        vec3 n=normalize(hit*ray-Origin.xyz);
+        vec3 n=normalize(cameraOffset+hit*ray-Origin.xyz);
         float f=noise(n.xy*12.+n.z*7.+t*.21);
         vec3 wall=vec3(.002,.005,.009)+vec3(.008,.025,.045)*f*f;
         wall+=ice*((.17+.42*f)*edge+.072*exp(-abs(shell-impact)*.55));
@@ -364,7 +367,7 @@ void main(){
         // physical barrier: carry the reflection beyond the rim, fading into sky.
         bool arena=Axis.z<-.5 && ray.y<0. && rel.y<.055;
         // Intersect the real floor plane even before its chunk supplies depth.
-        vec2 pool=ray.xz*(Origin.y/min(-.0001,ray.y))-Origin.xz;
+        vec2 pool=cameraOffset.xz+ray.xz*((Origin.y-cameraOffset.y)/min(-.0001,ray.y))-Origin.xz;
         float shore=length(pool);
         float rings=0.,slope=0.;
         vec2 deflection=vec2(0.);
@@ -412,7 +415,7 @@ void main(){
             dir=normalize(dir);
         }
         vec3 sky=universe(dir,t,reveal);
-        float remote=z>.999985?1.:smoothstep(8.,23.,dist)*(1.-.63*shell*smoothstep(.03,.35,-rel.y));
+        float remote=z>.999985?1.:smoothstep(33.,54.,length(rel))*(1.-.63*shell*smoothstep(.03,.35,-rel.y));
         float lum=dot(col,vec3(.27,.63,.10));
         vec3 world=mix(vec3(lum),col,.37)*vec3(.51,.72,.87)+ice*(.084+.15*lum);
         world=mix(world,sky,remote);
@@ -431,7 +434,9 @@ void main(){
             world=world*(1.-.38*max(0.,-slope))+mix(ice,silver,.77)*rings;
         }else world=mix(world,mirror,floorMask*(1.-smoothstep(-.22,.24,waterLine)));
         float open=smoothstep(79.,110.,age);
-        col=mix(col,world,open);
+        // Some translucent layers leave coverage in Scene but no main-target depth.
+        float coverage=step(.001,original.a)*(1.-step(.999,original.a));
+        col=mix(col,world,open*(1.-coverage));
         // Keep the established ice palette on the background, before spell rendering.
         float gray=dot(col,vec3(.24,.64,.12));
         vec3 cold=mix(vec3(.51,.75,.93),vec3(.98,1.,1.),smoothstep(.12,1.,gray))*gray;

@@ -21,6 +21,7 @@ import java.util.Map;
 public final class BlockDominionPose {
     private static final class PoseState {
         float pitchDeg, prevPitchDeg;
+        float travel = 1f, prevTravel = 1f;
         float rollDeg, prevRollDeg;
         float glideWeight, prevGlideWeight;
         float hoverWeight, prevHoverWeight;
@@ -56,6 +57,10 @@ public final class BlockDominionPose {
                                   boolean volleyCharging, boolean meteorDive, long nowTick) {
         if (entity == null) return;
         PoseState st = STATES.computeIfAbsent(entity.getId(), k -> new PoseState());
+        st.prevTravel = st.travel;
+        var cast = flying || volleyCharging
+                ? net.godwand.api.client.GodWandClientApi.activeSkillPose(entity, 0f, false) : null;
+        st.travel = approachTravel(st.travel, flightWeight(cast));
         st.prevPitchDeg = st.pitchDeg;
         st.prevRollDeg = st.rollDeg;
         st.prevGlideWeight = st.glideWeight;
@@ -150,13 +155,38 @@ public final class BlockDominionPose {
         boolean volleyCharging = BlockDominionRenderer.isEntityVolleyCharging(entityId);
         if (!wingFlying && !volleyCharging) return false;
         var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc != null && mc.level != null && mc.level.getEntity(entityId) instanceof LivingEntity caster
+                && net.godwand.api.client.GodWandClientApi.activeSkillPose(caster, 0f, false) != null) return false;
         boolean isLocal = mc != null && mc.player != null && mc.player.getId() == entityId;
         return shouldOverrideCutscenePose(wingFlying, volleyCharging, isLocal,
                 net.godwand.api.client.GodWandClientApi.isCutsceneActive(),
                 net.godwand.api.client.GodWandClientApi.isMovementLocked());
     }
 
-    /** Scales aerodynamic body pitch down while vanilla swimming pitch is active so they never stack upside down. */
+    // Ease the whole rig and wing attachment points together, independently of FPS.
+    static float approachTravel(float current, float target) {
+        return current + Mth.clamp(target - current, -.34f, .20f);
+    }
+
+    private static float flightWeight(int id, float partial) {
+        PoseState st = STATES.get(id);
+        return st == null ? 1f : Mth.lerp(partial, st.prevTravel, st.travel);
+    }
+
+    static float flightWeight(net.godwand.api.client.GodWandClientApi.EntityCastState attack) {
+        if (attack == null) return 1f;
+        float t = attack.ageTicks();
+        if (attack.pose() == net.godwand.api.client.GodWandClientApi.CastPose.ICE_DOMAIN_SLASH)
+            return 1f - (float) IceSlashPose.rig(t).weight();
+        if (attack.pose() != net.godwand.api.client.GodWandClientApi.CastPose.CRIMSON_SHRINE_ATTACK)
+            return 0f;
+        return switch (attack.phase()) {
+            case 2 -> 1f - Mth.clamp(t / 6f, 0f, 1f);
+            case 3 -> Mth.clamp((t - 8.6f) / 7f, 0f, 1f);
+            default -> 0f;
+        };
+    }
+
     static float effectiveBodyPitch(float pitchDeg, float swimAmount) {
         return pitchDeg * (1.0f - Mth.clamp(swimAmount, 0.0f, 1.0f));
     }
@@ -164,19 +194,19 @@ public final class BlockDominionPose {
     /** Returns the smooth interpolated forward body pitch in degrees (10 rocket climb -> 82 horizontal Glide -> 162 Meteor Dive). */
     public static float bodyPitchDegrees(int entityId, float partialTick) {
         PoseState st = STATES.get(entityId);
-        return st == null ? 0f : Mth.lerp(partialTick, st.prevPitchDeg, st.pitchDeg);
+        return st == null ? 0f : Mth.lerp(partialTick, st.prevPitchDeg, st.pitchDeg) * flightWeight(entityId, partialTick);
     }
 
     /** Returns the smooth interpolated turn bank roll in degrees for syncing horizontal wings with the player body. */
     public static float bodyRollDegrees(int entityId, float partialTick) {
         PoseState st = STATES.get(entityId);
-        return st == null ? 0f : Mth.lerp(partialTick, st.prevRollDeg, st.rollDeg);
+        return st == null ? 0f : Mth.lerp(partialTick, st.prevRollDeg, st.rollDeg) * flightWeight(entityId, partialTick);
     }
 
     /** Returns smooth aerodynamic Glide/Climb/Dive blend (0 = upright Hover arch, 1 = sleek aerodynamic swept wings). */
     public static float glideWeight(int entityId, float partialTick) {
         PoseState st = STATES.get(entityId);
-        return st == null ? 0f : Mth.clamp(Mth.lerp(partialTick, st.prevGlideWeight, st.glideWeight), 0f, 1f);
+        return st == null ? 0f : Mth.clamp(Mth.lerp(partialTick, st.prevGlideWeight, st.glideWeight), 0f, 1f) * flightWeight(entityId, partialTick);
     }
 
     /** Returns smooth Sovereign Idle Hover Perch blend (0 = active flight/hover, 1 = perched upright atop floating pedestal). */
@@ -200,10 +230,10 @@ public final class BlockDominionPose {
         PoseState st = STATES.get(entity.getId());
         if (st == null) return;
 
-        float glide = Mth.lerp(partialTick, st.prevGlideWeight, st.glideWeight);
-        float hover = Mth.lerp(partialTick, st.prevHoverWeight, st.hoverWeight);
-        float perch = Mth.lerp(partialTick, st.prevPerchWeight, st.perchWeight);
-        float land = Mth.lerp(partialTick, st.prevLandWeight, st.landWeight);
+        float glide = glideWeight(entity.getId(), partialTick);
+        float hover = Mth.lerp(partialTick, st.prevHoverWeight, st.hoverWeight) * flightWeight(entity.getId(), partialTick);
+        float perch = Mth.lerp(partialTick, st.prevPerchWeight, st.perchWeight) * flightWeight(entity.getId(), partialTick);
+        float land = Mth.lerp(partialTick, st.prevLandWeight, st.landWeight) * flightWeight(entity.getId(), partialTick);
         float total = Math.max(Math.max(glide, hover), Math.max(perch, land));
         if (total < 0.01f) return;
 
@@ -216,8 +246,8 @@ public final class BlockDominionPose {
             return;
         }
 
-        float pitch = effectiveBodyPitch(Mth.lerp(partialTick, st.prevPitchDeg, st.pitchDeg), entity.getSwimAmount(partialTick));
-        float roll = Mth.lerp(partialTick, st.prevRollDeg, st.rollDeg);
+        float pitch = effectiveBodyPitch(bodyPitchDegrees(entity.getId(), partialTick), entity.getSwimAmount(partialTick));
+        float roll = bodyRollDegrees(entity.getId(), partialTick);
 
         // Weightless vertical hover float (synchronized with active wingbeats when Idle Hover Perch is OFF)
         boolean activeBeats = BlockDominionRenderer.isActiveHoverBeatsVisual(entity.getId());
@@ -256,13 +286,7 @@ public final class BlockDominionPose {
                                      ModelPart rightLeg, ModelPart leftLeg,
                                      ModelPart hat) {
         if (entity == null || net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPose(entity)) return;
-        if (!shouldOverrideCutscenePose(entity.getId())
-                && (AtomicRenderer.frameFor(entity.getId(), partialTick) != null
-                || FugaRenderer.frameFor(entity.getId(), partialTick) != null
-                || SilentGateRenderer.frame(entity.getId(), partialTick) != null
-                || SwordRainRenderer.frame(entity.getId(), partialTick) != null)) {
-            return;
-        }
+        if (net.godwand.api.client.GodWandClientApi.activeSkillPose(entity, partialTick, false) != null) return;
 
         BlockDominionBrain.FormationKind form = BlockDominionRenderer.formationOf(entity.getId());
         if (form == BlockDominionBrain.FormationKind.VOLLEY_FAN
@@ -287,10 +311,10 @@ public final class BlockDominionPose {
         PoseState st = STATES.get(entity.getId());
         if (st == null) return;
 
-        float glide = Mth.lerp(partialTick, st.prevGlideWeight, st.glideWeight);
-        float hover = Mth.lerp(partialTick, st.prevHoverWeight, st.hoverWeight);
-        float perch = Mth.lerp(partialTick, st.prevPerchWeight, st.perchWeight);
-        float land = Mth.lerp(partialTick, st.prevLandWeight, st.landWeight);
+        float glide = glideWeight(entity.getId(), partialTick);
+        float hover = Mth.lerp(partialTick, st.prevHoverWeight, st.hoverWeight) * flightWeight(entity.getId(), partialTick);
+        float perch = Mth.lerp(partialTick, st.prevPerchWeight, st.perchWeight) * flightWeight(entity.getId(), partialTick);
+        float land = Mth.lerp(partialTick, st.prevLandWeight, st.landWeight) * flightWeight(entity.getId(), partialTick);
         if (glide < 0.02f && hover < 0.02f && perch < 0.02f && land < 0.02f) return;
 
         float t = entity.tickCount + partialTick;

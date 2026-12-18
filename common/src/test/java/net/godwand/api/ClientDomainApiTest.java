@@ -102,6 +102,58 @@ class ClientDomainApiTest {
     }
 
     @Test
+    void activeSpellsWinOverFlightAndReturnControlOnExpiry() {
+        int id = 208;
+        LivingEntity caster = mockEntity(id);
+        try (var flight = mockStatic(net.godwand.client.BlockDominionPose.class);
+             var gojo = mockStatic(net.godwand.client.BlueRedRenderer.class);
+             var wand = mockStatic(GodWandApi.class)) {
+            flight.when(() -> net.godwand.client.BlockDominionPose.shouldOverrideCutscenePose(id)).thenReturn(true);
+            for (GodWandSkill skill : GodWandSkill.values()) {
+                if (skill == GodWandSkill.BLOCK_DOMINION) continue;
+                when(caster.isUsingItem()).thenReturn(true);
+                when(caster.getUseItem()).thenReturn(ItemStack.EMPTY);
+                wand.when(() -> GodWandApi.isGodWand(ItemStack.EMPTY)).thenReturn(true);
+                wand.when(() -> GodWandApi.getSkill(ItemStack.EMPTY)).thenReturn(skill);
+                var state = GodWandClientApi.getEntityCastState(caster, .5f);
+                assertEquals(CastPose.CHARGING_GENERIC, state.pose());
+                assertEquals(skill, state.skill());
+            }
+            when(caster.isUsingItem()).thenReturn(false);
+            gojo.when(() -> net.godwand.client.BlueRedRenderer.hasActiveBlue(id)).thenReturn(true);
+            assertEquals(CastPose.BLUE_HOLD, GodWandClientApi.getEntityCastState(caster, 0).pose());
+            gojo.when(() -> net.godwand.client.BlueRedRenderer.isChargingRed(id)).thenReturn(true);
+            assertEquals(CastPose.RED_CHARGE, GodWandClientApi.getEntityCastState(caster, 0).pose());
+            gojo.when(() -> net.godwand.client.BlueRedRenderer.isChargingShot(id)).thenReturn(true);
+            assertEquals(CastPose.PURPLE_SHOT, GodWandClientApi.getEntityCastState(caster, 0).pose());
+            gojo.reset();
+            CrimsonClient.testSeed(new CrimsonNet.Fx(CrimsonNet.Kind.OPEN, id, Vec3.ZERO, new Vec3(0,0,1), 0f,80f,36,0), 10);
+            GodWandConfig.CLIENT.crimsonCutscene = false;
+            assertEquals(CastPose.CRIMSON_SHRINE_OPEN, GodWandClientApi.getEntityCastState(caster, .5f).pose());
+            CrimsonClient.testAdvanceTick(10 + CrimsonNet.ACTIVE);
+            assertEquals(CastPose.BLOCK_DOMINION_FLYING, GodWandClientApi.getEntityCastState(caster, .5f).pose());
+        }
+    }
+
+    @Test
+    void worldSlashOverridesWingsUntilCancelled() {
+        int id = 209;
+        LivingEntity caster = mockEntity(id);
+        try (var flight = org.mockito.Mockito.mockStatic(net.godwand.client.BlockDominionPose.class)) {
+            flight.when(() -> net.godwand.client.BlockDominionPose.shouldOverrideCutscenePose(id)).thenReturn(true);
+            for (var kind : new CrimsonNet.Kind[]{CrimsonNet.Kind.CHARGE, CrimsonNet.Kind.RELEASE, CrimsonNet.Kind.CANCEL}) {
+                CrimsonClient.testSeed(new CrimsonNet.Fx(kind, id, Vec3.ZERO, new Vec3(0,0,1), 0f,80f,36,0), 10);
+                var state = GodWandClientApi.getEntityCastState(caster, .5f);
+                if (kind == CrimsonNet.Kind.CANCEL) assertEquals(CastPose.BLOCK_DOMINION_FLYING, state.pose());
+                else {
+                    assertEquals(CastPose.CRIMSON_SHRINE_ATTACK, state.pose());
+                    assertEquals(kind == CrimsonNet.Kind.CHARGE ? 2 : 3, state.phase());
+                }
+            }
+        }
+    }
+
+    @org.junit.jupiter.api.Test
     void crimsonShrineAttackPhasesAndWorldSlashChargeToReleaseResetAge() {
         int id = 201;
         LivingEntity caster = mockEntity(id);

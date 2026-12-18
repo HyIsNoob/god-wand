@@ -11,6 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class VoidCompositeMixin {
     @Inject(method="renderAfterWorld",at=@At("HEAD"))
     private static void godwand$horizon(CallbackInfo ci){
+        net.godwand.client.GodWandPrewarm.render(net.minecraft.client.Minecraft.getInstance());
         VoidClient.composite();
+        net.godwand.neoforge.client.crimson.CrimsonClient.composite();
     }
 }

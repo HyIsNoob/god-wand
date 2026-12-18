@@ -6,6 +6,8 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "HorizonLevelMixin",
+    "HorizonStabilityMixin",
+    "HorizonTridentMixin",
     "VoidBarrierMixin",
     "VoidPacketMixin",
     "VoidMobMixin",

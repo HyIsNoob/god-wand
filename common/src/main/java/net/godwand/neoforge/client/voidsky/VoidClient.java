@@ -96,14 +96,14 @@ public final class VoidClient {
     private static boolean composited;
     private record Burst(net.minecraft.world.phys.Vec3 center,int start){}
     private static final List<Burst> bursts=new ArrayList<>();
-    public static void beginFrame(){arenaDrawn=false;pending=null;composited=false;}
+    public static void beginFrame(){net.godwand.neoforge.client.crimson.CrimsonClient.beginFrame();arenaDrawn=false;pending=null;composited=false;}
     public static void composite(){
+        composited=true;
         var frame=pending;
         pending=null;
         if(frame==null||mc.level!=level||mc.player==null)return;
         mc.getMainRenderTarget().bindWrite(true);
         render(frame,false,true);
-        composited=true;
     }
     private static boolean inRoom;
     private static void world(){
@@ -304,10 +304,14 @@ public final class VoidClient {
         if(!early&&!late&&!particles)return;
         if(mc.player==null||(images.isEmpty()&&bursts.isEmpty())||level!=mc.level||PurpleCinematic.active())return;
         if(net.godwand.client.BlueRedRenderer.shaderPackDeferred()){
-            // AFTER_LEVEL is dispatched by GameRenderer *after* renderAfterWorld.
-            // Capture within LevelRenderer. Iris can skip the translucent block stage.
-            if(!late)pending=e;
-            else if(!composited){pending=e;composite();}
+            // Some loaders dispatch both stages before Iris finishes. Only the final hook drains the frame.
+            if(!composited)pending=e;
+            return;
+        }
+        // Fabulous finishes its transparency composite after the translucent stage.
+        // Draw at level end while entity depth is still available, before the hand pass.
+        if(net.minecraft.client.Minecraft.useShaderTransparency()){
+            if(late)render(e,false,true);
             return;
         }
         if(!particles)render(e,early,false);

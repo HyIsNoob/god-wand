@@ -60,10 +60,10 @@ public final class HorizonRoom {
         if(reserved==null)return false;
         center=reserved;
         var group=home.getEntitiesOfClass(LivingEntity.class,new AABB(anchor,anchor).inflate(VoidDomain.RADIUS),
-            e->(e instanceof ServerPlayer||e instanceof Mob)&&e.isAlive()&&!e.isSpectator()
+            e->eligible(e)
                 &&VoidDomain.inside(e.position(),anchor));
         if(!enter(owner)){center=null;return false;}
-        for(var e:group)if(e!=owner&&e.level()==home)enter(e);
+        for(var e:group)if(e!=owner&&e.level()==home)safeEnter(e);
         releaseFloor();
         return true;
     }
@@ -124,18 +124,41 @@ public final class HorizonRoom {
         Entity back=transfer(e,level,dest);
         if(back!=null)net.godwand.neoforge.DomainSkills.data.apply(back).remove(RETURN);
     }
+    static boolean eligible(LivingEntity e){
+        return e.isAlive()&&!e.isSpectator()
+            &&!(e instanceof net.minecraft.world.entity.decoration.ArmorStand)
+            &&(!(e instanceof net.minecraft.world.entity.player.Player)||e instanceof ServerPlayer);
+    }
+
+    void contain(Mob mob){
+        if(center==null||!members.contains(mob.getUUID())||VoidDomain.inside(mob.position(),center)||!member(mob))return;
+        Vec3 delta=mob.position().subtract(center).multiply(1,0,1);
+        mob.setPos(center.add(delta.normalize().scale(Math.min(30,delta.length()))));
+        mob.setDeltaMovement(Vec3.ZERO);
+    }
+
     void close(){
         releaseFloor();
         if(center==null)return;
         for(UUID id:members){
             Entity e=world.getEntity(id);
-            if(e!=null&&member(e))restore(e);
+            if(e!=null&&member(e)){
+                boolean captured=poses.containsKey(e);
+                restore(e);
+                if(captured&&home.getEntity(id) instanceof Mob mob)VoidDomain.stun(mob);
+            }
         }
         // Return loot from dead targets instead of leaving it in an unloaded cell.
         for(var e:world.getEntitiesOfClass(Entity.class,new AABB(center,center).inflate(36),
                 e->e instanceof ItemEntity||e instanceof ExperienceOrb))transfer(e,home,anchor.add(0,.35,0));
         for(var projectile:world.getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class,
-                new AABB(center,center).inflate(36)))projectile.discard();
+                new AABB(center,center).inflate(36))){
+            if(VoidDomain.recall(projectile)){
+                Vec3 dest=anchor.add(projectile.position().subtract(center));
+                home.getChunkAt(net.minecraft.core.BlockPos.containing(dest));
+                transfer(projectile,home,dest);
+            }else projectile.discard();
+        }
         poses.clear();
         members.clear();
         casterInRoom=false;
@@ -154,7 +177,7 @@ public final class HorizonRoom {
         casterInRoom=false;
         try{
             var group=home.getEntitiesOfClass(LivingEntity.class,new AABB(anchor,anchor).inflate(VoidDomain.RADIUS),
-                e->(e instanceof ServerPlayer||e instanceof Mob)&&e.isAlive()&&!e.isSpectator()
+                e->eligible(e)
                     &&e!=caster&&VoidDomain.inside(e.position(),anchor)
                     &&(targetFilter==null||targetFilter.test(e)));
             // Modded companions (e.g. Touhou Little Maid) may override changeDimension and return null;

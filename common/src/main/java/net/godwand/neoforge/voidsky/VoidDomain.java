@@ -122,7 +122,21 @@ public final class VoidDomain {
         }
         return false;
     }
+    private static final Map<Mob,Long> stunnedUntil=new WeakHashMap<>();
+    static void stun(Mob mob){
+        stunnedUntil.put(mob,mob.level().getGameTime()+100);
+        mob.setDeltaMovement(Vec3.ZERO);
+    }
+    public static boolean stunned(Entity e){
+        if(!(e instanceof Mob mob)||e.level().isClientSide)return false;
+        Long until=stunnedUntil.get(mob);
+        if(until==null)return false;
+        if(mob.level().getGameTime()<until)return true;
+        stunnedUntil.remove(mob);
+        return false;
+    }
     public static boolean locked(Entity e){
+        if(stunned(e))return true;
         if(e==null||e.level().isClientSide||(fields.isEmpty()&&entityFields.isEmpty())||!(e instanceof LivingEntity living))return false;
         for(var f:fields.values())if(live(f.age(),f.end)&&(e instanceof Mob||f.room.member(e))&&f.affects(living))return true;
         for(var f:entityFields.values())if(live(f.age(),f.end)&&(e instanceof Mob||f.room.member(e))&&f.affects(living))return true;
@@ -155,6 +169,8 @@ public final class VoidDomain {
     public static boolean before(Entity entity){
         if(entity.level().isClientSide||(fields.isEmpty()&&entityFields.isEmpty()))return false;
         if(entity instanceof Mob m&&m.level().dimension()==HorizonRoom.KEY){
+            for(var field:fields.values())field.room.contain(m);
+            for(var field:entityFields.values())field.room.contain(m);
             boolean applied=false;
             for(var f:fields.values())if(live(f.age(),f.end)&&f.affects(m)){
                 f.room.poses.computeIfAbsent(m,Pose::new).apply(m);
@@ -169,11 +185,22 @@ public final class VoidDomain {
             }
         }
         if(entity instanceof Projectile p&&blocked(p,p.position().add(p.getDeltaMovement()))){
+            if(recall(p))return false;
             p.discard();
             return true;
         }
         return false;
     }
+    public interface Returnable { void godwand$recall(); }
+
+    // Let vanilla Loyalty handle owner lookup, pickup permissions and full inventories.
+    static boolean recall(Projectile p){
+        if(!(p instanceof Returnable trident))return false;
+        trident.godwand$recall();
+        p.setDeltaMovement(Vec3.ZERO);
+        return true;
+    }
+
     public static boolean inside(Vec3 point,Vec3 center){
         return point.distanceToSqr(center)<=RADIUS*RADIUS;
     }
@@ -193,7 +220,7 @@ public final class VoidDomain {
                     ||e.isAlliedTo(owner)||!inside(e.position(),room.center))return false;
             if(e instanceof Player q) {
                 if(q.isCreative()||!owner.canHarmPlayer(q)||!level.getServer().isPvpAllowed())return false;
-            }else if(!(e instanceof Mob))return false;
+            }else if(!(e instanceof Mob)&&!room.member(e))return false;
             return SpellDamage.affects(e,owner);
         }
         boolean tick(){
@@ -297,7 +324,7 @@ public final class VoidDomain {
             LivingEntity live=liveOwner();
             if(live==null||room.center==null||room.world==null||e==null||e.level()!=room.world
                     ||!inside(e.position(),room.center))return false;
-            if(!(e instanceof Player)&&!(e instanceof Mob))return false;
+            if(!(e instanceof Player)&&!(e instanceof Mob)&&!room.member(e))return false;
             return net.godwand.neoforge.crimson.CrimsonServer.validEntityTarget(room.world,live,e);
         }
         boolean tick(){
@@ -313,8 +340,7 @@ public final class VoidDomain {
             }
             if(!opened&&t>=OPEN){
                 final LivingEntity opener=live;
-                if(!room.openForEntity(opener,e->(e instanceof ServerPlayer||e instanceof Mob)
-                        &&net.godwand.neoforge.crimson.CrimsonServer.validEntityTarget(level,opener,e))){
+                if(!room.openForEntity(opener,e->net.godwand.neoforge.crimson.CrimsonServer.validEntityTarget(level,opener,e))){
                     finish();
                     return false;
                 }
@@ -470,5 +496,5 @@ public final class VoidDomain {
         for(var f:List.copyOf(entityFields.values()))f.finish();
         entityFields.clear();
     }
-    public static void stop(){fields.clear();entityFields.clear();requests.clear();restrained.clear();}
+    public static void stop(){fields.clear();entityFields.clear();requests.clear();restrained.clear();stunnedUntil.clear();}
 }

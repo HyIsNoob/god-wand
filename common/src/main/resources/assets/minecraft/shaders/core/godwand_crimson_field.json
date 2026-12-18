@@ -2,6 +2,7 @@
   "vertex": "godwand_crimson_field",
   "fragment": "godwand_crimson_field",
   "samplers": [],
+  "attributes": ["Position", "Color"],
   "uniforms": [
     {
       "name": "ModelViewMat",

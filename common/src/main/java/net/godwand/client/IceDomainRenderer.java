@@ -398,7 +398,7 @@ public final class IceDomainRenderer {
             GateAtlas.bind();
             RenderSystem.defaultBlendFunc();
             float sheetSeconds = (float) (now / 20.0 % 3600.0);
-            if (!LIVE_SHEETS.isEmpty()) BlueRedShader.bind(sheetSeconds);
+            if (!LIVE_SHEETS.isEmpty()) BlueRedShader.bindIce(sheetSeconds);
             for (Sheet s : LIVE_SHEETS) {
                 if (s.hasPrev) {
                     gpuDraw(s.prev, 0, shifted(pose, s.prevEye, eye));
@@ -417,7 +417,7 @@ public final class IceDomainRenderer {
             // The ice material (glass petals, crystal stem): the VFX shader builds its look per pixel.
             float seconds = (float) (now / 20.0 % 3600.0);
             if (ICE_FX.rec.quads[0] > 0 || !LIVE_CRYSTALS.isEmpty()) {
-                BlueRedShader.bind(seconds);
+                BlueRedShader.bindIce(seconds);
                 for (CrystalCache cc : LIVE_CRYSTALS) gpuDraw(cc.fx.rec, 0, shifted(pose, cc.eye, eye));
                 if (ICE_FX.rec.quads[0] > 0) {
                     BufferBuilder b = begin();
@@ -473,7 +473,7 @@ public final class IceDomainRenderer {
             for (FieldCache f : LIVE_FIELDS) gpuDraw(f.rec, 1, shifted(pose, f.eye, eye));
             if (ICE_FX.rec.quads[1] > 0 || !LIVE_CRYSTALS.isEmpty()) {
                 // Its light, added (the shader gives straight alpha: source alpha, one).
-                BlueRedShader.bind(seconds);
+                BlueRedShader.bindIce(seconds);
                 RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
                 for (CrystalCache cc : LIVE_CRYSTALS) gpuDraw(cc.fx.rec, 1, shifted(pose, cc.eye, eye));
                 if (ICE_FX.rec.quads[1] > 0) {

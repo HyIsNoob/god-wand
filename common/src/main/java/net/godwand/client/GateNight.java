@@ -69,6 +69,7 @@ final class GateNight {
 
     /** Once per client tick, {@code k} the deepest night of any cast in range (0: none, the true time is put back). */
     static void tick(ClientLevel level, double k) {
+        if (level.dimensionType().hasFixedTime()) { reset(); return; }
         var data = level.getLevelData();
         long now = data.getDayTime();
         if (truth < 0) { if (k <= 0) return; truth = now; }
@@ -83,7 +84,7 @@ final class GateNight {
     static void frame(float partial) {
         var client = net.minecraft.client.Minecraft.getInstance();
         var level = client.level;
-        if (truth < 0 || level == null) return;
+        if (truth < 0 || level == null || level.dimensionType().hasFixedTime()) return;
         var data = level.getLevelData();
         long now = data.getDayTime();
         truth = follow(truth, written, now);

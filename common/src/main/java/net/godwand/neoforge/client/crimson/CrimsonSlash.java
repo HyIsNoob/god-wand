@@ -322,9 +322,7 @@ final class CrimsonSlash {
         int w=main.width,h=main.height;
         if(copy==null)copy=new TextureTarget(w,h,true,Minecraft.ON_OSX);
         if(w!=copy.width||h!=copy.height)copy.resize(w,h,Minecraft.ON_OSX);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,main.frameBufferId);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,copy.frameBufferId);
-        GL30.glBlitFramebuffer(0,0,w,h,0,0,w,h,GL11.GL_COLOR_BUFFER_BIT|GL11.GL_DEPTH_BUFFER_BIT,GL11.GL_NEAREST);
+        CrimsonScene.copyScene(main,copy,GL11.GL_COLOR_BUFFER_BIT|GL11.GL_DEPTH_BUFFER_BIT);
         main.bindWrite(false);
         RenderSystem.disableDepthTest();
         RenderSystem.disableBlend();

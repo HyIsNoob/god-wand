@@ -12,6 +12,7 @@
       "name": "Mirror"
     }
   ],
+  "attributes": ["Position", "UV0", "Color"],
   "uniforms": [
     {
       "name": "Unclip",

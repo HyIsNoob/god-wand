@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.1]
+
+- Restored missing spell effects with shader packs and fixed wrong colors, stuck impact flashes, and black screens in the End.
+- Fixed mobs vanishing inside Crimson Shrine and Event Horizon. Loyalty tridents return properly, and enemies stay frozen for five seconds after Event Horizon ends.
+- Crimson Shrine can break End Crystals and cut into terrain more naturally. Chests, machines and the dragon egg remain protected.
+- Fixed the experimental-world warning caused by Event Horizon and improved Block Wings compatibility with animation and camera add-ons.
+
 ## [1.10.0]
 
 ### New

@@ -2,6 +2,13 @@
 title: 'Release notes'
 ---
 
+## 1.10.1
+
+- Restored missing spell effects with shader packs and fixed wrong colors, stuck impact flashes, and black screens in the End.
+- Fixed mobs vanishing inside both domains. Loyalty tridents return properly, and enemies stay frozen for five seconds after Event Horizon ends.
+- Crimson Shrine can break End Crystals and carve more natural cuts into terrain. Chests, machines and the dragon egg stay protected.
+- Fixed the world warning caused by Event Horizon and improved Block Wings support for animation and camera add-ons.
+
 ## 1.10.0
 
 - **New Skill #13 — Crimson Shrine (Page 2):** Hold **Right-click** for a Rend combo, **Left-click** for Cleave, or hold both and release at full charge for World Slash. **Sneak + Right-click** opens the shrine, a huge open domain full of slashes.

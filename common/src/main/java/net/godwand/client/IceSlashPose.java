@@ -183,7 +183,7 @@ public final class IceSlashPose {
         // eyes down on the hilt while readying, up for the cut
         double ready = IceDomainDraw.smooth((t - 6.0) / 5.0) * (1.0 - IceDomainDraw.smooth((t - swingStart() + 1.0) / 1.0));
         head.xRot += (float) (0.3 * ready * w);
-        CastPoseLock.capture(rightArm, leftArm);
+        CastPoseLock.capture(rightArm, leftArm, head);
     }
 
     static Vec3 toBody(Vec3 v, double rel) {

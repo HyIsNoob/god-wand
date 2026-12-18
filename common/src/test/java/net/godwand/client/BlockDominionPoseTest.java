@@ -5,6 +5,33 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BlockDominionPoseTest {
+    @org.junit.jupiter.api.Test void worldSlashOwnsTheGlideAngleThroughRelease() {
+        var pose=net.godwand.api.client.GodWandClientApi.CastPose.CRIMSON_SHRINE_ATTACK;
+        for(int phase:new int[]{2,3}){
+            var attack=new net.godwand.api.client.GodWandClientApi.EntityCastState(null,pose,phase,7f,true,false);
+            org.junit.jupiter.api.Assertions.assertEquals(0f,BlockDominionPose.flightWeight(attack));
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(1f,BlockDominionPose.flightWeight(null));
+    }
+    @Test
+    void castingSuppressesGlideAcrossSkillsAndEasesBackOverFiveTicks() {
+        for (var pose : net.godwand.api.client.GodWandClientApi.CastPose.values()) {
+            if (pose.name().startsWith("BLOCK_DOMINION") || switch (pose) {
+                case NONE, HOLDING_WAND, ICE_DOMAIN_SLASH -> true;
+                default -> false;
+            }) continue;
+            var cast = new net.godwand.api.client.GodWandClientApi.EntityCastState(null, pose, 0, 10f, true, false);
+            assertEquals(0f, BlockDominionPose.flightWeight(cast), pose.name());
+        }
+        float travel = 1f;
+        for (int i=0; i<3; i++) travel = BlockDominionPose.approachTravel(travel, 0f);
+        assertEquals(0f, travel);
+        for (int i=1; i<=5; i++) {
+            travel = BlockDominionPose.approachTravel(travel, 1f);
+            assertEquals(i / 5f, travel, 1e-5f);
+        }
+    }
+
     @Test
     void cutscenePoseHandoverRequiresFlightAndReleasedLocalControl() {
         assertFalse(BlockDominionPose.shouldOverrideCutscenePose(false, false, true, false, false),

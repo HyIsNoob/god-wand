@@ -9,6 +9,7 @@
       "name": "Depth"
     }
   ],
+  "attributes": ["Position", "UV0", "Color"],
   "uniforms": [
     { "name": "TransitClock", "type": "float", "count": 1, "values": [0] },
     {

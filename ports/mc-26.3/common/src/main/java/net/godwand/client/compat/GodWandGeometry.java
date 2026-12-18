@@ -179,19 +179,27 @@ public final class GodWandGeometry {
     /** Queues geometry inside the level pass; Iris' final pass would overwrite it, so draw after the level finishes. */
     public static void deferFlush() { deferredView = new Matrix4f(RenderSystem.getModelViewMatrixCopy()); }
     public static void deferFlush(org.joml.Matrix4fc view) { deferredView = new Matrix4f(view); }
-    public static void flushDeferred() {
+    private static net.minecraft.client.renderer.ProjectionMatrixBuffer worldProjection;
+
+    public static void flushDeferred() { flushDeferred(null); }
+    public static void flushDeferred(Matrix4f projection) {
         if (deferredView == null) return;
         var view = deferredView;
         deferredView = null;
-        flush(view);
+        flush(view, projection);
     }
 
     public static void flush() { flush(RenderSystem.getModelViewMatrixCopy()); }
-    public static void flush(org.joml.Matrix4fc view) {
+    public static void flush(org.joml.Matrix4fc view) { flush(view, null); }
+    private static void flush(org.joml.Matrix4fc view, Matrix4f projection) {
         if (PENDING.isEmpty()) return;
         var client = Minecraft.getInstance();
         var target = client.gameRenderer.mainRenderTarget();
         var device = RenderSystem.getDevice();
+        // Iris may already have switched the live projection to a fullscreen pass.
+        if (projection != null && worldProjection == null)
+            worldProjection = new net.minecraft.client.renderer.ProjectionMatrixBuffer("God Wand world");
+        var projectionSlice = projection == null ? RenderSystem.getProjectionMatrixBuffer() : worldProjection.getBuffer(projection);
         int n = PENDING.size();
         int byteCount = 0;
         for (Draw draw : PENDING) if (draw.mesh != null) byteCount += draw.mesh.vertexBuffer().remaining();
@@ -233,7 +241,7 @@ public final class GodWandGeometry {
             var encoder = device.createCommandEncoder();
             try (var pass = encoder.createRenderPass(() -> "God Wand procedural geometry", target.getColorTextureView(), Optional.empty(),
                     target.getDepthTextureView(), OptionalDouble.empty())) {
-                pass.setUniform("Projection", RenderSystem.getProjectionMatrixBuffer());
+                pass.setUniform("Projection", projectionSlice);
                 for (int i = 0; i < n; i++) {
                     Draw draw = PENDING.get(i);
                     pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline(draw.key)));

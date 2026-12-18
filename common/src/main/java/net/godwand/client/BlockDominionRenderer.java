@@ -483,7 +483,7 @@ public final class BlockDominionRenderer {
                 || !f.flying || f.hiddenInCutscene || mc.level.getGameTime() - f.lastUpdateTick > 100L) {
             return net.godwand.api.client.GodWandClientApi.BlockWingsState.INACTIVE;
         }
-        return f.glideMode
+        return (f.glideMode || f.boosting)
                 ? net.godwand.api.client.GodWandClientApi.BlockWingsState.GLIDE_MACH
                 : net.godwand.api.client.GodWandClientApi.BlockWingsState.HOVER;
     }

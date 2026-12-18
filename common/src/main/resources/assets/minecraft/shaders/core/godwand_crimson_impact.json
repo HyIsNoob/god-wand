@@ -12,6 +12,7 @@
       "name": "FarLight"
     }
   ],
+  "attributes": ["Position", "UV0", "Color"],
   "uniforms": [
     {"name":"Draw","type":"float","count":1,"values":[0]},
     {

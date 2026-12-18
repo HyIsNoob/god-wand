@@ -15,14 +15,15 @@ import org.joml.Matrix4f;
 public final class GodWandPrewarm {
     private GodWandPrewarm() {}
 
-    private static Object world;
+    private static java.lang.ref.WeakReference<Object> world = new java.lang.ref.WeakReference<>(null);
     private static int step = -1;
     private static boolean drawnOnce;
 
-    public static void tick(Minecraft client) {
-        if (client.level == null || client.player == null) { world = null; return; }
-        if (client.level != world) { world = client.level; step = 0; }
-        if (step < 0) return;
+    public static void render(Minecraft client) {
+        if (client.level == null || client.player == null) { world.clear(); return; }
+        if (client.level != world.get()) { world = new java.lang.ref.WeakReference<>(client.level); step = 0; }
+        if (step < 0 || client.player.tickCount < 10 || client.getWindow().getWidth() <= 0
+                || client.getWindow().getHeight() <= 0 || AtomicPostFx.inShadowPass()) return;
         try {
             switch (step++) {
                 case 0 -> {

@@ -244,6 +244,14 @@ public final class GodWandClientApi {
         return mc == null || mc.player == null ? EntityCastState.IDLE : getEntityCastState(mc.player, partialTick);
     }
 
+    public static EntityCastState attackPose(int id, float partial, boolean local) {
+        var crimson = net.godwand.neoforge.client.crimson.CrimsonClient.entityCastState(id, partial, local);
+        if (crimson != null && crimson.pose() == CastPose.CRIMSON_SHRINE_ATTACK) return crimson;
+        var ice = IceDomainCinematic.entityCastState(id, partial, local);
+        return ice != null && ice.pose() == CastPose.ICE_DOMAIN_SLASH
+                && ice.ageTicks() < net.godwand.skill.IceDomainSequence.SLASH_CLICK + 22 ? ice : null;
+    }
+
     /**
      * Queries the current God Wand cast & animation state for any {@link LivingEntity} on the client
      * (works for the local player, multiplayer players, and NPC/companion casters such as Touhou Little Maids).
@@ -254,12 +262,48 @@ public final class GodWandClientApi {
         Minecraft mc = Minecraft.getInstance();
         boolean isLocal = mc != null && mc.player != null && mc.player.getId() == id;
 
-        // 0. Active Block Dominion flight / volley takes over once the player has regained control after a cutscene
+        EntityCastState cast = activeSkillPose(entity, partialTick, isLocal);
+        if (cast != null) return cast;
+
+        // Flight is a fallback. Camera ownership does not end a cast.
         if (net.godwand.client.BlockDominionPose.shouldOverrideCutscenePose(id)) {
             CastPose pose = BlockDominionRenderer.isEntityVolleyCharging(id)
                     ? CastPose.BLOCK_DOMINION_VOLLEY : CastPose.BLOCK_DOMINION_FLYING;
             return new EntityCastState(GodWandSkill.BLOCK_DOMINION, pose, 1, 0f, true, false);
         }
+
+        // Preserve the full Ice VFX timeline for grounded addon consumers.
+        EntityCastState tail = IceDomainCinematic.entityCastState(id, partialTick, isLocal);
+        if (tail != null) return tail;
+
+        // 3. Block Dominion active formation / volley / wings
+        if (BlockDominionRenderer.isEntityActive(id)) {
+            CastPose pose = BlockDominionRenderer.isEntityVolleyCharging(id)
+                    ? CastPose.BLOCK_DOMINION_VOLLEY
+                    : (BlockDominionRenderer.isEntityWingFlying(id) ? CastPose.BLOCK_DOMINION_FLYING : CastPose.BLOCK_DOMINION_IDLE);
+            boolean activeCast = pose != CastPose.BLOCK_DOMINION_IDLE;
+            return new EntityCastState(GodWandSkill.BLOCK_DOMINION, pose, activeCast ? 1 : 0, 0f, activeCast, false);
+        }
+
+        // 4. Generic wand hold or right-click charge (Singularity, Earth Drill, Supernova, Stone Cannon)
+        ItemStack held = entity.getMainHandItem();
+        if (!GodWandApi.isGodWand(held)) held = entity.getOffhandItem();
+        if (GodWandApi.isGodWand(held)) {
+            GodWandSkill skill = GodWandApi.getSkill(held);
+            boolean charging = entity.isUsingItem() && GodWandApi.isGodWand(entity.getUseItem());
+            float useTicks = charging ? (float) entity.getTicksUsingItem() + partialTick : 0f;
+            return new EntityCastState(skill, charging ? CastPose.CHARGING_GENERIC : CastPose.HOLDING_WAND,
+                    charging ? 1 : 0, useTicks, charging, false);
+        }
+
+        return EntityCastState.IDLE;
+    }
+
+    /** Per-caster animation before applying travel or idle poses. Never queries wing state. */
+    public static EntityCastState activeSkillPose(LivingEntity entity, float partialTick, boolean isLocal) {
+        int id = entity.getId();
+        EntityCastState attack = attackPose(id, partialTick, isLocal);
+        if (attack != null) return attack;
 
         // 1. Channeled / staged cinematic skills (highest priority)
         AtomicRenderer.Frame atomic = AtomicRenderer.frameFor(id, partialTick);
@@ -290,7 +334,8 @@ public final class GodWandClientApi {
         }
 
         EntityCastState ice = IceDomainCinematic.entityCastState(id, partialTick, isLocal);
-        if (ice != null) return ice;
+        // Ice ribbons linger well after the sword has been sheathed.
+        if (ice != null && ice.pose() != CastPose.ICE_DOMAIN_SLASH) return ice;
 
         EntityCastState crimson = net.godwand.neoforge.client.crimson.CrimsonClient.entityCastState(id, partialTick, isLocal);
         if (crimson != null) return crimson;
@@ -310,27 +355,13 @@ public final class GodWandClientApi {
             return new EntityCastState(GodWandSkill.PURPLE, CastPose.BLUE_HOLD, 0, 0f, true, isLocal && PurpleCinematic.active());
         }
 
-        // 3. Block Dominion active formation / volley / wings
-        if (BlockDominionRenderer.isEntityActive(id)) {
-            CastPose pose = BlockDominionRenderer.isEntityVolleyCharging(id)
-                    ? CastPose.BLOCK_DOMINION_VOLLEY
-                    : (BlockDominionRenderer.isEntityWingFlying(id) ? CastPose.BLOCK_DOMINION_FLYING : CastPose.BLOCK_DOMINION_IDLE);
-            boolean activeCast = pose != CastPose.BLOCK_DOMINION_IDLE;
-            return new EntityCastState(GodWandSkill.BLOCK_DOMINION, pose, activeCast ? 1 : 0, 0f, activeCast, false);
+        if (entity.isUsingItem() && GodWandApi.isGodWand(entity.getUseItem())) {
+            GodWandSkill skill = GodWandApi.getSkill(entity.getUseItem());
+            if (skill != GodWandSkill.BLOCK_DOMINION)
+                return new EntityCastState(skill, CastPose.CHARGING_GENERIC, 1,
+                        entity.getTicksUsingItem() + partialTick, true, false);
         }
-
-        // 4. Generic wand hold or right-click charge (Singularity, Earth Drill, Supernova, Stone Cannon)
-        ItemStack held = entity.getMainHandItem();
-        if (!GodWandApi.isGodWand(held)) held = entity.getOffhandItem();
-        if (GodWandApi.isGodWand(held)) {
-            GodWandSkill skill = GodWandApi.getSkill(held);
-            boolean charging = entity.isUsingItem() && GodWandApi.isGodWand(entity.getUseItem());
-            float useTicks = charging ? (float) entity.getTicksUsingItem() + partialTick : 0f;
-            return new EntityCastState(skill, charging ? CastPose.CHARGING_GENERIC : CastPose.HOLDING_WAND,
-                    charging ? 1 : 0, useTicks, charging, false);
-        }
-
-        return EntityCastState.IDLE;
+        return null;
     }
 
     /** Registers a predicate that can suppress God Wand's built-in vanilla {@code PlayerModel} pose lock. */

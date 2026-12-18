@@ -93,7 +93,12 @@ final class VoidSky {
         try{
             RenderSystem.disableDepthTest();RenderSystem.depthMask(false);RenderSystem.disableBlend();
             shader.setSampler("Scene",copy.getColorTextureId());
-            shader.setSampler("Depth",copy.getDepthTextureId());
+            // Fabulous clears main depth when compositing transparency. The translucent
+            // target still holds the opaque world and living entities from this frame.
+            var opaque=Minecraft.useShaderTransparency()&&!net.godwand.client.BlueRedRenderer.shaderPackDeferred()
+                    ?mc.levelRenderer.getTranslucentTarget():null;
+            shader.setSampler("Depth",opaque!=null&&opaque.width==copy.width&&opaque.height==copy.height
+                    ?opaque.getDepthTextureId():copy.getDepthTextureId());
             shader.safeGetUniform("Time").set(-1f,0f,0f,target.width/(float)Math.max(1,target.height));
             drawQuad();
             return true;
@@ -128,7 +133,12 @@ final class VoidSky {
             var center=(portrait?player.getEyePosition(dt):sky.center()).subtract(e.getCamera().getPosition());
             var axis=portrait?net.minecraft.world.phys.Vec3.directionFromRotation(0,player.getViewYRot(dt)):sky.axis();
             shader.setSampler("Scene",copy.getColorTextureId());
-            shader.setSampler("Depth",copy.getDepthTextureId());
+            // Fabulous clears main depth when compositing transparency. The translucent
+            // target still holds the opaque world and living entities from this frame.
+            var opaque=Minecraft.useShaderTransparency()&&!net.godwand.client.BlueRedRenderer.shaderPackDeferred()
+                    ?mc.levelRenderer.getTranslucentTarget():null;
+            shader.setSampler("Depth",opaque!=null&&opaque.width==copy.width&&opaque.height==copy.height
+                    ?opaque.getDepthTextureId():copy.getDepthTextureId());
             shader.safeGetUniform("Unclip").set(new Matrix4f(e.getProjectionMatrix()).mul(e.getModelViewMatrix()).invert());
             shader.safeGetUniform("Origin").set((float)center.x,(float)center.y,(float)center.z,weight);
             var caster=mc.level.getEntity(sky.owner());

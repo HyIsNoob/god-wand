@@ -30,6 +30,16 @@ class SilentGateCinematicTest {
         return new SilentGatePayload(1, startedAt, startedAt, phase, 4, 70, 8, 0f, 7L, 48, 200, shots, hits);
     }
 
+    @Test void voidColumnsDoNotPullTheBarrageCameraBelowTheEndIsland() {
+        var shot = frame(2, 490, 10, 200);
+        var voidRig = new SilentGateCinematic.Rig(shot,
+                (x, z) -> SilentGateCinematic.surfaceHeight(0, false), List.of(), null);
+        assertEquals(PLAYER.y, voidRig.fieldY());
+        assertEquals(PLAYER, voidRig.above(PLAYER, 100));
+        // A real surface at y=0 in a dimension with a lower build limit is still valid.
+        assertEquals(0, SilentGateCinematic.surfaceHeight(0, true));
+    }
+
     @BeforeEach void clean() { SilentGateRenderer.reset(); }
 
     private static final Vec3 DOOR = SilentGateSequence.doorCenter(PLAYER, 0f);

@@ -1,0 +1,9 @@
+{
+  "reason": "Arrow package moved",
+  "changes": [
+    {
+      "before": "projectile.ThrownTrident",
+      "after": "projectile.arrow.ThrownTrident"
+    }
+  ]
+}

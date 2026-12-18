@@ -6,6 +6,7 @@
       "name": "Scene"
     }
   ],
+  "attributes": ["Position", "UV0", "Color"],
   "uniforms": [
     {
       "name": "Step",

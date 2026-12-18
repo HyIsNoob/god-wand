@@ -9,6 +9,8 @@
     "HorizonKnockbackMixin",
     "HorizonLevelMixin",
     "HorizonPlayerMixin",
+    "HorizonStabilityMixin",
+    "HorizonTridentMixin",
     "VoidBarrierMixin",
     "VoidPacketMixin",
     "VoidMobMixin",

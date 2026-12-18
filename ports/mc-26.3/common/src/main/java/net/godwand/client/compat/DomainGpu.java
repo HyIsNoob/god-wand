@@ -71,6 +71,13 @@ public final class DomainGpu {
     }
 
     public static RenderTarget main() { return Minecraft.getInstance().gameRenderer.mainRenderTarget(); }
+    public static boolean ready() {
+        var client = Minecraft.getInstance();
+        if (client.level == null || client.player == null || client.gameRenderer == null) return false;
+        var target = main();
+        return target != null && target.width > 0 && target.height > 0 && target.getColorTexture() != null
+                && target.getDepthTexture() != null && !pipelines.isEmpty();
+    }
     public static TextureTarget target(int w, int h, boolean depth) {
         return new TextureTarget("God Wand domains", w, h, main().getColorTexture().getFormat(), depth ? main().getDepthTexture().getFormat() : null);
     }
@@ -142,7 +149,12 @@ public final class DomainGpu {
         }
         private void submit(Program program, boolean write, boolean add) {
             var target = output == null ? main() : output;
-            var pipeline = Objects.requireNonNull(pipelines.get(key(program.name, topology == PrimitiveTopology.TRIANGLES, write, add)));
+            var pipeline = pipelines.get(key(program.name, topology == PrimitiveTopology.TRIANGLES, write, add));
+            if (pipeline == null || target == null || target.getColorTextureView() == null
+                    || (target.hasDepth() && target.getDepthTextureView() == null)) return;
+            // Missing shaders must not substitute Minecraft's error pipeline over the entire world.
+            var compiled = RenderSystem.getCompiledPipelineNullable(pipeline);
+            if (compiled == null) return;
             var indices = RenderSystem.getSequentialBuffer(topology);
             var index = indices.getBuffer(count);
             var device = RenderSystem.getDevice();
@@ -152,7 +164,7 @@ public final class DomainGpu {
                     ? cmd.createRenderPass(() -> program.name, target.getColorTextureView(), Optional.empty(),
                             target.getDepthTextureView(), OptionalDouble.empty())
                     : cmd.createRenderPass(() -> program.name, target.getColorTextureView(), Optional.empty())) {
-                pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
+                pass.setPipeline(compiled);
                 pass.setUniform("DomainData", uniforms.slice());
                 program.textures.forEach((name, texture) -> {
                     boolean linear = name.endsWith("Light") || program.name.endsWith("_bloom");

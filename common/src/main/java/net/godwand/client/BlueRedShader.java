@@ -16,19 +16,43 @@ public final class BlueRedShader {
     private BlueRedShader() {}
     private static ShaderInstance shader;
     private static boolean failed;
+    private static ShaderInstance ice;
+    private static boolean iceFailed;
+
+    static void bindIce(float seconds) {
+        if (ice == null && !iceFailed) {
+            try {
+                ice = new ShaderInstance(Minecraft.getInstance().getResourceManager(), "godwand_bluered", DefaultVertexFormat.POSITION_TEX_COLOR);
+            } catch (Exception error) {
+                iceFailed = true;
+                GodWandMod.LOGGER.warn("Ice shader unavailable", error);
+            }
+        }
+        if (ice == null) { bind(seconds); return; }
+        ice.safeGetUniform("VfxTime").set(seconds);
+        RenderSystem.setShader(() -> ice);
+    }
+
+    private static String gojoProgram() {
+        // Keep the large procedural branches off GL 3.3 drivers, including Sandy Bridge.
+        return org.lwjgl.opengl.GL.getCapabilities().OpenGL40 ? "godwand_gojo" : "godwand_gojo_lite";
+    }
 
     public static void reload() {
         if (shader != null) {
             try { shader.close(); } catch (Exception ignored) {}
         }
         shader = null;
+        if (ice != null) ice.close();
+        ice = null;
+        iceFailed = false;
         failed = false;
     }
 
     static void bind(float seconds) {
         if (shader == null && !failed) {
             try {
-                shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), "godwand_bluered", DefaultVertexFormat.POSITION_TEX_COLOR);
+                shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), gojoProgram(), DefaultVertexFormat.POSITION_TEX_COLOR);
             } catch (Exception error) {
                 failed = true;
                 GodWandMod.LOGGER.warn("God Wand: Blue/Red VFX shader unavailable, using the vanilla one", error);

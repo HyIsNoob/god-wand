@@ -12,7 +12,7 @@ This mod contains intense flashing lights and visual effects that may trigger se
 
 ## Authorized China Edition Port
 
-I authorize **Mailegebai** to develop, publish, and monetize a port of **God Wand** for the **NetEase-operated Minecraft China Edition**, subject to the terms agreed between us. Included 1.8.x!
+I authorize **Mailegebai** to develop, publish, and monetize a port of **God Wand** for the **NetEase-operated Minecraft China Edition**, subject to the terms agreed between us. Included 1.10.x!
 
 Original mod by **hyisnoob**. China Edition port by **Mailegebai**.
 
@@ -86,24 +86,26 @@ Press **K** (or use in-game server commands) to customize everything anytime:
 
 ## Controls
 
-| Key                                  | Action                                                                                                                                    |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| <strong>Hold V</strong>              | Open Skill Wheel (switch pages with scroll, <code>&lt; / &gt;</code>, <code>A</code>/<code>D</code>, or <code>Tab</code>) |
-| <strong>Right-click</strong>         | Cast / charge skill (command Silent Gate or Sword Rain; hold for <strong>Frost Aura</strong> or the <strong>Rend</strong> combo)                                             |
+| Key                                  | Action                                                                                                                                                                               |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| <strong>Hold V</strong>              | Open Skill Wheel (switch pages with scroll, <code>&amp;amp;amp;lt; / &amp;amp;amp;gt;</code>, <code>A</code>/<code>D</code>, or <code>Tab</code>)                                    |
+| <strong>Right-click</strong>         | Cast / charge skill (command Silent Gate or Sword Rain; hold for <strong>Frost Aura</strong> or the <strong>Rend</strong> combo)                                                     |
 | <strong>Left-click</strong>          | <strong>Frost Lance</strong> (Ice Domain) · <strong>Blue</strong> (Purple) · <strong>Lift / Cage</strong> (Block Dominion) · <strong>Cleave</strong> (Crimson Shrine) · Melee attack |
-| <strong>Sneak + Left-click</strong>  | <strong>Slash</strong> (Ice Domain) · <strong>Toggle Block Dominion</strong>                                                              |
-| <strong>Sneak + Right-click</strong> | Open or close <strong>Ice Domain</strong>, <strong>Event Horizon</strong> or <strong>Crimson Shrine</strong> · Orbital Volley while flying with Block Wings                                                    |
-| <strong>2x Space / 2x Shift</strong> | Spread <strong>Block Wings</strong> / raise <strong>Sky Pillar</strong> (Block Dominion)                                                  |
-| <strong>K</strong>                   | Settings menu (wand style, <strong>VFX Quality Full / Lite</strong>, cutscenes, HUD, sound &amp; server balance)                          |
-| <strong>Esc or F5</strong>           | Skip active cutscene camera (<code>Shift</code> / <code>Esc</code> also cancels waiting skills)                                           |
+| <strong>Sneak + Left-click</strong>  | <strong>Slash</strong> (Ice Domain) · <strong>Toggle Block Dominion</strong>                                                                                                         |
+| <strong>Sneak + Right-click</strong> | Open or close <strong>Ice Domain</strong>, <strong>Event Horizon</strong> or <strong>Crimson Shrine</strong> · Orbital Volley while flying with Block Wings                          |
+| <strong>2x Space / 2x Shift</strong> | Spread <strong>Block Wings</strong> / raise <strong>Sky Pillar</strong> (Block Dominion)                                                                                             |
+| <strong>K</strong>                   | Settings menu (wand style, <strong>VFX Quality Full / Lite</strong>, cutscenes, HUD, sound &amp; server balance)                                                                     |
+| <strong>Esc or F5</strong>           | Skip active cutscene camera (<code>Shift</code> / <code>Esc</code> also cancels waiting skills)                                                                                      |
 
 ## Crafting
 
 ![](https://media.forgecdn.net/attachments/description/1760928/description_8208b3e1-3e1d-45e6-b10e-ee5fe57d59cc.png)
 
-## Official Addon
+## Official Addons
 
 *   **[God Wand: Touhou Little Maid Compat](https://www.curseforge.com/minecraft/mc-mods/god-wand-touhou-little-maid-compat)** _(Forge 1.20.1 & NeoForge 1.21.1)_ — Let your Touhou Little Maid wield a God Wand with Escalate, Chaos, and Follow wand modes, chat bubbles, optional PvP retaliation, and terrain damage off by default.
+*   **[God Wand: Animation & Camera Compat](https://www.curseforge.com/minecraft/mc-mods/god-wand-animation-camera-compat)** _(Forge 1.20.1 & NeoForge 1.21.1 / 26.3)_ — Cast God Wand spells alongside Better Combat, Shoulder Surfing Reloaded, and Better Third Person, with third-person aiming that keeps the original cutscene camera, spell animations for Yes Steve Model, and a temporary vanilla model swap during casts and wing flight.
+*   **[God Wand: Do a Barrel Roll Compat](https://www.curseforge.com/minecraft/mc-mods/god-wand-do-a-barrel-roll-compat)** _(Fabric, Forge & NeoForge, 1.20.1 – 26.3; requires God Wand 1.10.1+)_ by **KingIronMan2011** — Client-side addon that brings Do a Barrel Roll's flight camera and steering to Block Dominion Wings in Glide/Mach flight, while God Wand keeps control of speed and physics.
 
 ## Supported Versions
 
@@ -120,7 +122,7 @@ Please follow the bundled music terms. You must not extract the music from God W
 
 ## Contributors & Community Thanks
 
-*   [KingIronMan2011](https://github.com/KingIronMan2011) — 26.1.2 port, shader fixes, mod icon & build improvements, Wiki and Discord Server Helper!
-*   **Entity_972**, **phoenixminecraft908**, and everyone across Discord, CurseForge, GitHub, and TikTok!
+*   [KingIronMan2011](https://github.com/KingIronMan2011) — 26.1.2 port, shader fixes, mod icon & build improvements, Wiki, Addons and Discord Server Helper!
+*   **Entity\_972**, **phoenixminecraft908**, and everyone across Discord, CurseForge, GitHub, and TikTok!
 
 Created and maintained by **hyisnoob**. Join our [Discord](https://discord.gg/YdGpmXz7zu) or share ideas at [hyisnoob.featurebase.app](https://hyisnoob.featurebase.app/). **Modpacks are welcome.**

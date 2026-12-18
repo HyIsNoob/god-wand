@@ -1,0 +1,13 @@
+{
+  "reason": "ResourceKey identifier and modern dimension-set check",
+  "changes": [
+    {
+      "before": "        if (!key.location().toString().equals(\"godwand:horizon\") || !stem.type().is(BuiltinDimensionTypes.OVERWORLD)\n",
+      "after": "        if (!key.identifier().toString().equals(\"godwand:horizon\") || !stem.type().is(BuiltinDimensionTypes.OVERWORLD)\n"
+    },
+    {
+      "before": "    // Older versions also mark the whole registry experimental purely by counting dimensions.\n    @Redirect(method = \"bake\", at = @At(value = \"INVOKE\",\n            target = \"Lcom/mojang/serialization/Lifecycle;experimental()Lcom/mojang/serialization/Lifecycle;\", remap = false),\n            require = 0)\n    private Lifecycle godwand$dimensionCount(Registry<LevelStem> loaded) {\n        Set<String> keys = new HashSet<>();\n        loaded.keySet().forEach(id -> keys.add(id.toString()));\n        ((WorldDimensions)(Object)this).levels().forEach(key -> keys.add(key.location().toString()));\n        return keys.equals(Set.of(\"minecraft:overworld\", \"minecraft:the_nether\", \"minecraft:the_end\", \"godwand:horizon\"))\n                ? Lifecycle.stable() : Lifecycle.experimental();\n    }\n}\n",
+      "after": "}\n"
+    }
+  ]
+}

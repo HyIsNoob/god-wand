@@ -53,7 +53,7 @@ void main(){
         float lum=dot(col,vec3(.299,.587,.114));
         float rim=smoothstep(.033,.19,length(vec2(dFdx(lum),dFdy(lum))));
         float block=hash(floor(gl_FragCoord.x*.4)+floor(gl_FragCoord.y*.4)*251.);
-        float tone=smoothstep(.10,.235,lum+block*.04);
+        float tone=smoothstep(.10,.58,lum+block*.04);
         float dark=1.-smoothstep(.03,.135,lum);
         vec3 ink=mix(black,red,tone);
         float stroke=slit(d,.0025)+slit(d-.013,.0008)*step(.1,abs(u));
@@ -82,7 +82,8 @@ void main(){
         }
         ink=mix(ink,paper,min(1.,rim*.87+stroke+streak*.85));
         ink*=.9+.1*block;
-        col=mix(col,ink,g);
+        // Preserve scene contrast even at the peak of an impact.
+        col=mix(col,ink,min(g,.76));
     }
     if(Radiance>.001 && g<.99){
         vec3 closeLight=texture(NearLight,uv).rgb;

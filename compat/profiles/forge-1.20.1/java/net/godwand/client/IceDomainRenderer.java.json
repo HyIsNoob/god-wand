@@ -16,6 +16,10 @@
     {
       "before": "            BufferBuilder b = begin();\n            rec.replay(layer, b, new Matrix4f());\n            MeshData mesh = b.build();\n            g.empty[layer] = mesh == null;\n",
       "after": "            BufferBuilder b = begin();\n            rec.replay(layer, b, new Matrix4f());\n            BufferBuilder.RenderedBuffer mesh = b.endOrDiscardIfEmpty();\n            g.empty[layer] = mesh == null;\n"
+    },
+    {
+      "before": "                BlueRedShader.bindIce(seconds);\n                RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);\n",
+      "after": "                BlueRedShader.bindIce(seconds);\n                BlueRedShader.iceLight(seconds);\n                RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);\n"
     }
   ]
 }

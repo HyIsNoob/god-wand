@@ -17,6 +17,26 @@ import static java.lang.Math.*;
 import static net.godwand.neoforge.client.crimson.CrimsonSlash.ease;
 
 final class CrimsonScene {
+    // Shader packs may leave a scissor rectangle or a separate read target bound.
+    static void copyScene(RenderTarget src, RenderTarget dst, int mask){
+        int read=GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int draw=GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        boolean crop=GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        boolean srgb=GL11.glIsEnabled(GL30.GL_FRAMEBUFFER_SRGB);
+        try{
+            if(crop)GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            if(srgb)GL11.glDisable(GL30.GL_FRAMEBUFFER_SRGB);
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,src.frameBufferId);
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,dst.frameBufferId);
+            GL30.glBlitFramebuffer(0,0,src.width,src.height,0,0,dst.width,dst.height,mask,GL11.GL_NEAREST);
+        }finally{
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,draw);
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,read);
+            if(srgb)GL11.glEnable(GL30.GL_FRAMEBUFFER_SRGB);
+            if(crop)GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        }
+    }
+
     private final Minecraft mc=Minecraft.getInstance();
     private final BoneHillModel model=new BoneHillModel();
     private TextureTarget mirror,copy;
@@ -82,9 +102,7 @@ final class CrimsonScene {
         try{
             if(copy==null)copy=new TextureTarget(w,h,true,Minecraft.ON_OSX);
             if(copy.width!=w||copy.height!=h)copy.resize(w,h,Minecraft.ON_OSX);
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,target.frameBufferId);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,copy.frameBufferId);
-            GL30.glBlitFramebuffer(0,0,w,h,0,0,w,h,GL11.GL_COLOR_BUFFER_BIT,GL11.GL_NEAREST);
+            CrimsonScene.copyScene(target,copy,GL11.GL_COLOR_BUFFER_BIT);
             target.bindWrite(false);
             RenderSystem.disableDepthTest();RenderSystem.depthMask(false);
             RenderSystem.disableBlend();RenderSystem.disableCull();
@@ -192,13 +210,16 @@ final class CrimsonScene {
                 int w=target.width,h=target.height;
                 if(copy==null)copy=new TextureTarget(w,h,true,Minecraft.ON_OSX);
                 if(copy.width!=w||copy.height!=h)copy.resize(w,h,Minecraft.ON_OSX);
-                GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,target.frameBufferId);
-                GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,copy.frameBufferId);
-                GL30.glBlitFramebuffer(0,0,w,h,0,0,w,h,GL11.GL_COLOR_BUFFER_BIT|GL11.GL_DEPTH_BUFFER_BIT,GL11.GL_NEAREST);
+                CrimsonScene.copyScene(target,copy,GL11.GL_COLOR_BUFFER_BIT|GL11.GL_DEPTH_BUFFER_BIT);
                 target.bindWrite(true);
                 RenderSystem.disableDepthTest();RenderSystem.depthMask(false);
                 shader.setSampler("Scene",copy.getColorTextureId());
-                shader.setSampler("Depth",copy.getDepthTextureId());
+                // Fabulous clears main depth when compositing transparency. The translucent
+                // target still holds the opaque world and living entities from this frame.
+                var opaque=Minecraft.useShaderTransparency()&&!net.godwand.client.BlueRedRenderer.shaderPackDeferred()
+                        ?mc.levelRenderer.getTranslucentTarget():null;
+                shader.setSampler("Depth",opaque!=null&&opaque.width==copy.width&&opaque.height==copy.height
+                        ?opaque.getDepthTextureId():copy.getDepthTextureId());
                 shader.setSampler("Mirror",mirrorVisible?mirror.getColorTextureId():copy.getColorTextureId());
                 Matrix4f clip=new Matrix4f(proj).mul(view);
                 shader.safeGetUniform("Clip").set(clip);

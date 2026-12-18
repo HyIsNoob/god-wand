@@ -858,6 +858,11 @@ public final class IceDomainCinematic {
     }
 
     public static boolean escape() {
+        if (slashCam && slashMine != null && slashWeight > 0) {
+            slashCam = false;
+            slashWeight = 0;
+            return true;
+        }
         if (!active()) return false;
         skipped = true;
         return true;

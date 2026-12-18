@@ -143,6 +143,7 @@ public final class CrimsonEntitySupport {
         double half = width / 2.0;
         int contacts = 0;
         AABB box = new AABB(start, start.add(dir.scale(reach))).inflate(half + 2.0);
+        CrimsonServer.strikeExtras(level,caster,box,start,dir,u,normal,reach,half,worldSlash,stage,inDomain,terrain);
         for (LivingEntity e : SpellDamage.collectLivingTargets(level, box, t -> CrimsonServer.validEntityTarget(level, caster, t))) {
             Vec3 rel = e.getBoundingBox().getCenter().subtract(start);
             double z = rel.dot(dir);
@@ -319,6 +320,7 @@ public final class CrimsonEntitySupport {
         private void cutTargets(int now) {
             int sent = 0;
             AABB box = new AABB(centre.add(-radius, -50, -radius), centre.add(radius, 100, radius));
+            CrimsonServer.extras(world,caster,box,GodWandConfig.SERVER.shrineDamage,terrain!=null&&terrain.enabled(3),e->CrimsonNet.inside(e.position(),centre,radius));
             for (LivingEntity e : SpellDamage.collectLivingTargets(world, box,
                     x -> CrimsonNet.inside(x.position(), centre, radius) && CrimsonServer.validEntityTarget(world, caster, x))) {
                 if (!hurtEntity(world, caster, e, GodWandConfig.SERVER.shrineDamage)) continue;
@@ -446,7 +448,7 @@ public final class CrimsonEntitySupport {
             Vec3 d = aimDir(caster, at, aimPos, null);
             double best = Double.MAX_VALUE;
             LivingEntity found = null;
-            for (LivingEntity e : world.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(CrimsonServer.CLEAVE_RANGE),
+            for (LivingEntity e : SpellDamage.collectLivingTargets(world, caster.getBoundingBox().inflate(CrimsonServer.CLEAVE_RANGE),
                     t -> CrimsonServer.validEntityTarget(world, caster, t))) {
                 Vec3 rel = e.getBoundingBox().getCenter().subtract(at);
                 double z = rel.dot(d);
@@ -532,6 +534,7 @@ public final class CrimsonEntitySupport {
                 terrain.tick(now);
                 if (!terrain.empty()) TERRAIN_JOBS.add(new BackgroundTerrain(world, terrain));
             }
+            CrimsonServer.cleaveExtras(world,caster,shotOrigin,shotAt,terrain);
             LivingEntity hit = locked;
             if (hit == null || !CrimsonServer.validEntityTarget(world, caster, hit)
                     || !hit.getBoundingBox().inflate(1.35).contains(shotAt)) {

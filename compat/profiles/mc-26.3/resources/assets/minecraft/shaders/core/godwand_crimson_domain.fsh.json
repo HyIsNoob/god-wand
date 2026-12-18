@@ -10,8 +10,8 @@
       "after": "        if(any(lessThan(uv,vec2(.002)))||any(greaterThan(uv,vec2(.998))))break;\n        float z=texture(Depth,uv).r;\n        vec4 pos=Unclip*vec4(uv*2.-1.,z,1.);\n        vec3 hit=pos.xyz/max(.00001,pos.w);\n        float residual=length(q)-length(hit);\n"
     },
     {
-      "before": "    float t=Beat.x*.05;\n    float depth=texture(Depth,at).r;\n    vec4 h=Unclip*vec4(at*2.-1.,depth*2.-1.,1.);\n    vec3 w=h.xyz/max(.00001,h.w), ray=normalize(w);\n    vec3 rel=w-Center.xyz;\n",
-      "after": "    float t=Beat.x*.05;\n    float depth=texture(Depth,at).r;\n    vec4 h=Unclip*vec4(at*2.-1.,depth,1.);\n    vec3 w=h.xyz/max(.00001,h.w), ray=normalize(w);\n    vec3 rel=w-Center.xyz;\n"
+      "before": "    float t=Beat.x*.05;\n    float depth=texture(Depth,at).r;\n    vec4 h=Unclip*vec4(at*2.-1.,depth*2.-1.,1.);\n    vec3 w=h.xyz/max(.00001,h.w);\n    // The inverse clip Z column is the perspective eye (including view bob).\n    // Subtracting it gives the near-to-far direction, even with reverse Z.\n    vec3 cameraOffset=Unclip[2].xyz/Unclip[2].w;\n    vec3 ray=normalize(w-cameraOffset);\n    vec3 rel=w-Center.xyz;\n",
+      "after": "    float t=Beat.x*.05;\n    float depth=texture(Depth,at).r;\n    vec4 h=Unclip*vec4(at*2.-1.,depth,1.);\n    vec3 w=h.xyz/max(.00001,h.w);\n    // The inverse clip Z column is the perspective eye (including view bob).\n    // Subtracting it gives the near-to-far direction, even with reverse Z.\n    vec3 cameraOffset=Unclip[2].xyz/Unclip[2].w;\n    vec3 ray=normalize(w-cameraOffset);\n    vec3 rel=w-Center.xyz;\n"
     },
     {
       "before": "    float fire=smoothstep(4.83,5.22,t)*(1.-smoothstep(0.,35.,Beat.z));\n    float shock=surge(t)*fire;\n    if(depth>=.99999){\n        vec3 sky=vec3(.006,.002,.009);\n        if(fire>0.)sky=mix(sky,furnaceSky(ray,t,red,shock),fire);\n",
