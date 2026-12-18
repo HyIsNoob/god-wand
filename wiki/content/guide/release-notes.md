@@ -2,6 +2,11 @@
 title: 'Release notes'
 ---
 
+## 1.10.2
+
+- Fixed clouds showing through Event Horizon and Crimson Shrine.
+- Event Horizon now shatters on expiry without briefly exposing the bedrock floor.
+
 ## 1.10.1
 
 - Restored missing spell effects with shader packs and fixed wrong colors, stuck impact flashes, and black screens in the End.

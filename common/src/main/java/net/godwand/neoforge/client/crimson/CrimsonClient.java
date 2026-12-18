@@ -363,6 +363,16 @@ public final class CrimsonClient {
             scene.signal(e,p,age,dt,cold);
         }
     }
+    /** True when the shrine replaces the local viewer's sky. */
+    public static boolean hidesWorldClouds() {
+        if (!GodWandConfig.CLIENT.postEffects || mc.player == null || mc.level != world) return false;
+        Cue domain = primaryDomain();
+        if (domain == null || !CrimsonNet.inside(mc.player.position(), domain.f.pos(), domain.f.width())) return false;
+        double age = domain.age(0);
+        double closingAge = domain.close >= 0 ? frameTick - domain.close : age - domain.f.end();
+        return age >= 39 && closingAge < CrimsonNet.DISSOLVE;
+    }
+
     private static Cue primaryDomain(){
         Cue primary=null;
         double best=Double.POSITIVE_INFINITY;

@@ -1,0 +1,9 @@
+{
+  "reason": "Renamed effective cloud status getter",
+  "changes": [
+    {
+      "before": "method = \"getCloudsType\"",
+      "after": "method = \"getCloudStatus\""
+    }
+  ]
+}

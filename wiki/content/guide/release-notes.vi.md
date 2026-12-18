@@ -2,6 +2,11 @@
 title: 'Ghi chú phát hành'
 ---
 
+## 1.10.2
+
+- Sửa lỗi mây xuyên qua Event Horizon và Crimson Shrine.
+- Event Horizon vỡ liền mạch khi hết giờ, không còn lộ sàn bedrock giữa lúc chuyển cảnh.
+
 ## 1.10.1
 
 - Hiệu ứng chiêu đã hiện lại khi bật shader pack. Sửa lỗi sai màu, kẹt màn hình lóe sáng và màn hình đen ở The End.

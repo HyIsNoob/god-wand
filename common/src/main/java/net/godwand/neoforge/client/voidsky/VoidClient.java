@@ -48,7 +48,10 @@ public final class VoidClient {
         int closed=-1;
         Image(Sky s){data=s;born=clock-s.age();}
         float age(float dt){return clock-born+dt;}
-        float fade(float dt){return closed<0?1:1-smooth((clock-closed+dt)/FADE);}
+        float fade(float dt){
+            return closed < 0 ? expiryOpacity(age(dt), data.end(), inRoom)
+                    : 1-smooth((clock-closed+dt)/FADE);
+        }
     }
     static float smooth(float k){k=max(0,min(1,k));return k*k*(3-2*k);}
     public static void reload(){sky.close();}
@@ -215,7 +218,7 @@ public final class VoidClient {
                 break;
             }
         }
-        images.values().removeIf(i->i.age(0)>i.data.end()+FADE||i.closed>=0&&clock-i.closed>=FADE);
+        images.values().removeIf(i->i.fade(0)<=0);
         if(mc.player!=null&&!mc.player.isAlive()){
             images.remove(mc.player.getId());
             portrait=false;
@@ -316,6 +319,11 @@ public final class VoidClient {
         }
         if(!particles)render(e,early,false);
     }
+    // The timer can reach zero before the server's dimension change arrives.
+    static float expiryOpacity(float age,int end,boolean pocket){
+        return pocket ? 1f : 1-smooth((age-end)/FADE);
+    }
+
     private static void render(RenderLevelStageEvent e,boolean early,boolean deferred){
         if(!early&&!bursts.isEmpty()){
             float partial=e.partial();
@@ -338,9 +346,14 @@ public final class VoidClient {
         boolean movie=nearest==me&&GodWandConfig.CLIENT.purpleCutscene&&nearest.closed<0;
         if(!deferred&&early!=(inner&&!(movie&&t<OPEN-2)))return;
         float weight=nearest.fade(dt)*(1-smooth((float)(best-160)/32));
-        if(nearest.closed<0)weight*=1-smooth((t-nearest.data.end())/FADE);
         if(weight>0)sky.render(e,nearest.data,t,weight,movie,movie&&portrait);
     }
+    /** The pocket has its own sky and should never inherit the Overworld's cloud layer. */
+    public static boolean hidesWorldClouds() {
+        return GodWandConfig.CLIENT.postEffects && mc.level != null && mc.player != null
+                && mc.level.dimension() == net.godwand.neoforge.voidsky.HorizonRoom.KEY;
+    }
+
     public static boolean present(){return !images.isEmpty();}
     public static float signal(int id,float dt){
         var image=images.get(id);
@@ -444,6 +457,6 @@ public final class VoidClient {
     }
     public static void testAdvanceTick(int tick){
         clock=tick;
-        images.values().removeIf(i->i.age(0)>i.data.end()+FADE||i.closed>=0&&clock-i.closed>=FADE);
+        images.values().removeIf(i->i.fade(0)<=0);
     }
 }

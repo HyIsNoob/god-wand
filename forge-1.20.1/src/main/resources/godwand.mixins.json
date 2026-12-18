@@ -46,6 +46,7 @@
     "DistantCloudMixin",
     "CloudOrderMixin",
     "LoginReadMixin",
+    "DomainCloudStatusMixin",
     "GameRendererMixin",
     "MinecraftClientMixin",
     "SoundSystemMixin",
