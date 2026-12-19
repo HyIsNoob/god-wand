@@ -122,9 +122,12 @@ final class VoidSky {
         try{
             if(copy==null)copy=new TextureTarget(w,h,true,Minecraft.ON_OSX);
             if(copy.width!=w||copy.height!=h)copy.resize(w,h,Minecraft.ON_OSX);
+            net.godwand.client.SceneCopy.matchStencil(target,copy);
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,target.frameBufferId);
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,copy.frameBufferId);
-            GL30.glBlitFramebuffer(0,0,w,h,0,0,w,h,GL11.GL_COLOR_BUFFER_BIT|GL11.GL_DEPTH_BUFFER_BIT,GL11.GL_NEAREST);
+            // Colour and depth apart: if the depth copy is refused, the colour still lands.
+            GL30.glBlitFramebuffer(0,0,w,h,0,0,w,h,GL11.GL_COLOR_BUFFER_BIT,GL11.GL_NEAREST);
+            GL30.glBlitFramebuffer(0,0,w,h,0,0,w,h,GL11.GL_DEPTH_BUFFER_BIT,GL11.GL_NEAREST);
             target.bindWrite(true);
             RenderSystem.disableDepthTest();RenderSystem.depthMask(false);RenderSystem.disableCull();RenderSystem.disableBlend();
             // The close-up follows a moving or sneaking caster. The sky stays fixed at the cast point.

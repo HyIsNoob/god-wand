@@ -19,6 +19,7 @@ import static net.godwand.neoforge.client.crimson.CrimsonSlash.ease;
 final class CrimsonScene {
     // Shader packs may leave a scissor rectangle or a separate read target bound.
     static void copyScene(RenderTarget src, RenderTarget dst, int mask){
+        if((mask&GL11.GL_DEPTH_BUFFER_BIT)!=0)net.godwand.client.SceneCopy.matchStencil(src,dst);
         int read=GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int draw=GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         boolean crop=GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
@@ -28,7 +29,9 @@ final class CrimsonScene {
             if(srgb)GL11.glDisable(GL30.GL_FRAMEBUFFER_SRGB);
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,src.frameBufferId);
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,dst.frameBufferId);
-            GL30.glBlitFramebuffer(0,0,src.width,src.height,0,0,dst.width,dst.height,mask,GL11.GL_NEAREST);
+            // Colour and depth apart: if the depth copy is refused, the colour still lands.
+            if((mask&GL11.GL_COLOR_BUFFER_BIT)!=0)GL30.glBlitFramebuffer(0,0,src.width,src.height,0,0,dst.width,dst.height,GL11.GL_COLOR_BUFFER_BIT,GL11.GL_NEAREST);
+            if((mask&GL11.GL_DEPTH_BUFFER_BIT)!=0)GL30.glBlitFramebuffer(0,0,src.width,src.height,0,0,dst.width,dst.height,GL11.GL_DEPTH_BUFFER_BIT,GL11.GL_NEAREST);
         }finally{
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,draw);
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,read);
