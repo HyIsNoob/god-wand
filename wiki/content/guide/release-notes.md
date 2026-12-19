@@ -2,6 +2,12 @@
 title: 'Release notes'
 ---
 
+## 1.10.4
+
+- Fixed Cleave and Rend turning the screen grey, Event Horizon freezing on an old frame, and mobs or surrounding blocks disappearing inside both domains in modpacks with Create or other stencil-enabled mods.
+- Fixed Blue, Red, and Hollow Purple clashing with or vanishing behind Event Horizon when using shader packs on 1.21.11, 26.1.2, and 26.3.
+- Fixed Hollow Purple staying stuck in midair forever when fired across very long distances or into unloaded chunks.
+
 ## 1.10.3
 
 - Event Horizon reaches much farther: 48 blocks around you, 40 above and 16 below. Withers and bosses from other mods are pulled in too.

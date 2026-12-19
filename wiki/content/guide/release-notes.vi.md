@@ -2,6 +2,12 @@
 title: 'Ghi chú phát hành'
 ---
 
+## 1.10.4
+
+- Sửa lỗi Cleave/Rend phủ xám màn hình, Event Horizon kẹt ảnh cũ, và mob hoặc block xung quanh biến mất trong hai lãnh địa khi chơi cùng Create hoặc các mod dùng stencil.
+- Sửa lỗi Blue, Red và Hollow Purple bị mất hoặc che lệch khi dùng chung với Event Horizon lúc bật shader trên 1.21.11, 26.1.2 và 26.3.
+- Sửa lỗi Hollow Purple kẹt mãi trên không khi bắn quá xa hoặc bay vào chunk chưa tải.
+
 ## 1.10.3
 
 - Event Horizon kéo xa hơn nhiều: 48 block xung quanh, 40 block phía trên và 16 block phía dưới. Wither và boss của mod khác cũng bị kéo vào.

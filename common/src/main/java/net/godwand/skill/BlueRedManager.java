@@ -244,7 +244,11 @@ public final class BlueRedManager {
 
     private static void endRed(Red red, Vec3 at) {
         REDS.remove(red);
-        send(red.level, at, event(BlueRedPayload.RED_END, red.shooter, at, red.dir));
+        var payload = event(BlueRedPayload.RED_END, red.shooter, at, red.dir);
+        send(red.level, at, payload);
+        if (red.shooter.level() != red.level || red.shooter.position().distanceToSqr(at) > 250.0 * 250.0) {
+            sendToOwnerIfOnline(red.shooter, payload);
+        }
     }
 
     /** Red through an unready Blue: Blue bursts outward and is gone; Red flies on. */
@@ -350,7 +354,9 @@ public final class BlueRedManager {
         if (!s.fired && s.blueUsed) SkillCooldowns.start(s.owner, GodWandItem.MODE_BLUE_RED, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_BLUE_RED, 1));
         var payload = new BlueRedPayload(BlueRedPayload.SHOT_END, s.owner.getId(), -1, 0, at.x, at.y, at.z, 0, 0, 0, calledOff ? 1 : 0);
         send(s.level, at, payload);
-        if (calledOff) sendToOwnerIfOnline(s.owner, payload);
+        if (calledOff || s.owner.level() != s.level || s.owner.position().distanceToSqr(at) > 250.0 * 250.0) {
+            sendToOwnerIfOnline(s.owner, payload);
+        }
     }
 
     /** One tick of the shot: gathering (called off if its caster can no longer hold it), or flying: it erases a tunnel and hurts and throws

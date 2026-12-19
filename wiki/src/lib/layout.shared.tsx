@@ -17,7 +17,7 @@ export function baseOptions(
   return {
     nav: {
       title: appName,
-      url: locale === i18n.defaultLanguage ? '/' : `/${locale}`,
+      url: `/${locale}`,
     },
     githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`,
   };

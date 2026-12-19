@@ -122,7 +122,7 @@ final class VoidSky {
         try{
             if(copy==null)copy=new TextureTarget(w,h,true,Minecraft.ON_OSX);
             if(copy.width!=w||copy.height!=h)copy.resize(w,h,Minecraft.ON_OSX);
-            net.godwand.client.SceneCopy.matchStencil(target,copy);
+            net.godwand.client.SceneCopy.matchDepth(target,copy,target.getDepthTextureId(),copy.frameBufferId,copy.getDepthTextureId(),w,h);
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,target.frameBufferId);
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,copy.frameBufferId);
             // Colour and depth apart: if the depth copy is refused, the colour still lands.

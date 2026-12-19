@@ -2,6 +2,12 @@
 title: '發行說明'
 ---
 
+## 1.10.4
+
+- 修復在安裝 Create 或其他啟用 stencil 模組的整合包中，Cleave／Rend 畫面變灰、Event Horizon 卡在舊畫面，以及兩個領域內的生物或周圍方塊消失的問題。
+- 修復在 1.21.11、26.1.2 與 26.3 開啟光影時，於 Event Horizon 內施放 Blue、Red 或 Hollow Purple 出現遮擋錯誤或球體消失的問題。
+- 修復 Hollow Purple 射程過遠或飛入未載入區塊時永遠停在半空中的問題。
+
 ## 1.10.3
 
 - Event Horizon 的範圍大幅擴大：周圍 48 格、上方 40 格、下方 16 格。凋零怪與其他模組的 Boss 也會被拉入。

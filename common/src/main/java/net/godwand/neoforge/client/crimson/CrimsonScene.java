@@ -19,7 +19,7 @@ import static net.godwand.neoforge.client.crimson.CrimsonSlash.ease;
 final class CrimsonScene {
     // Shader packs may leave a scissor rectangle or a separate read target bound.
     static void copyScene(RenderTarget src, RenderTarget dst, int mask){
-        if((mask&GL11.GL_DEPTH_BUFFER_BIT)!=0)net.godwand.client.SceneCopy.matchStencil(src,dst);
+        if((mask&GL11.GL_DEPTH_BUFFER_BIT)!=0)net.godwand.client.SceneCopy.matchDepth(src,dst,src.getDepthTextureId(),dst.frameBufferId,dst.getDepthTextureId(),dst.width,dst.height);
         int read=GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int draw=GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         boolean crop=GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);

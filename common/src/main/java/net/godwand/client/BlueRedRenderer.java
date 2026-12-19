@@ -75,6 +75,16 @@ public final class BlueRedRenderer {
         return false;
     }
 
+    static boolean shouldExpireFlyingShot(ShotView v, double now) {
+        if (v == null || v.fired < 0 || v.ended >= 0) return false;
+        double maxFlight = BlueRedRules.shotRange(v.power) / BlueRedRules.SHOT_SPEED;
+        return now - v.fired > maxFlight + 10.0;
+    }
+
+    static boolean shouldExpireStaleBlue(double lastAt, double goneAt, double now) {
+        return goneAt < 0 && now - lastAt > 60.0;
+    }
+
     static ShotView trackShotStart(int ownerId, double now) {
         ShotView v = new ShotView(ownerId, now);
         SHOTS.put(ownerId, v);
@@ -380,6 +390,9 @@ public final class BlueRedRenderer {
             }
         }
         // Blue's dust: shed every tick off its skin; it stays where it was shed.
+        for (BlueView v : BLUES.values()) {
+            if (shouldExpireStaleBlue(v.at, v.goneAt, clock)) v.goneAt = clock;
+        }
         BLUES.values().removeIf(v -> v.goneAt >= 0 && clock - v.goneAt > BlueRedDraw.VANISH_TICKS + 2);
         for (BlueView v : BLUES.values()) {
             v.puffs.removeIf(q -> clock - q.born() > BlueRedDraw.PUFF_LIFE);
@@ -448,6 +461,11 @@ public final class BlueRedRenderer {
                 if (shouldPruneChargingShot(v, clock, ownerPresent, ownerAlive, ownerIsLocal, localHoldsBlueRed)) {
                     it.remove();
                     BlueRedSounds.end(v.ownerId);
+                }
+            } else if (shouldExpireFlyingShot(v, clock)) {
+                v.ended = clock;
+                if (v.origin != null && v.dir != null) {
+                    v.end = v.origin.add(v.dir.scale(BlueRedRules.shotRange(v.power)));
                 }
             }
         }
