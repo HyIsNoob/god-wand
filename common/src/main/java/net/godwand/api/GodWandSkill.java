@@ -20,7 +20,8 @@ public enum GodWandSkill {
     BLOCK_DOMINION(GodWandItem.MODE_BLOCK_DOMINION, true),
     SWORD_RAIN(GodWandItem.MODE_SWORD_RAIN, true),
     ICE_DOMAIN(GodWandItem.MODE_ICE_DOMAIN, true),
-    CRIMSON_SHRINE(GodWandItem.MODE_CRIMSON_SHRINE, true);
+    CRIMSON_SHRINE(GodWandItem.MODE_CRIMSON_SHRINE, true),
+    KI(GodWandItem.MODE_KI, false);
 
     private static final GodWandSkill[] BY_MODE = values();
 

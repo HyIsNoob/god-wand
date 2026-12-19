@@ -49,7 +49,9 @@ public class GodWandItem extends Item {
     public static final int MODE_BLOCK_DOMINION = 9;
     public static final int MODE_SWORD_RAIN = 10;
     public static final int MODE_ICE_DOMAIN = 11;
-    public static final int MODE_CRIMSON_SHRINE = 12; public static final int TOTAL_MODES = 13;
+    public static final int MODE_CRIMSON_SHRINE = 12;
+    /** 1.12.0 ki kit. Becomes 14 when 1.11.0 (mode 13) is merged. */
+    public static final int MODE_KI = 13; public static final int TOTAL_MODES = 14;
 
     /** Client-only hook registered by BlockDominionInput so common GodWandItem never references client classes on dedicated servers. */
     public static volatile java.util.function.BooleanSupplier clientCanUseBlockDominion = () -> false;
@@ -116,6 +118,7 @@ public class GodWandItem extends Item {
             if (mode == MODE_ATOMIC) user.displayClientMessage(Component.literal("§dI am Atomic"), true);
             if (mode == MODE_BLUE_RED) user.displayClientMessage(Component.literal("§5Purple"), true);
             if (mode == MODE_BLOCK_DOMINION) user.displayClientMessage(Component.literal("§eBlock Dominion"), true);
+            if (mode == MODE_KI) user.displayClientMessage(Component.translatable("skill.godwand." + MODE_KI), true);
             switch (mode) {
                 case MODE_SPATIAL_PATH -> {
                     user.displayClientMessage(Component.literal("§bSpatial Path"), true);
@@ -152,7 +155,7 @@ public class GodWandItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
 
-        if (currentMode == MODE_CRIMSON_SHRINE) return InteractionResultHolder.fail(stack); // NORMAL RIGHT CLICK: Execute Current Selected Skill
+        if (currentMode == MODE_CRIMSON_SHRINE || currentMode == MODE_KI) return InteractionResultHolder.fail(stack); // NORMAL RIGHT CLICK: Execute Current Selected Skill
         if (!world.isClientSide() && user instanceof ServerPlayer serverPlayer) {
             if (currentMode == MODE_ARCANE_ORB && ShockwaveSlicer.hasActiveTask(serverPlayer)) {
                 boolean snapped = ShockwaveSlicer.triggerEarlySnap(serverPlayer);
@@ -577,7 +580,7 @@ public class GodWandItem extends Item {
             case MODE_BLUE_RED -> tooltip.add(Component.literal("§5Purple §7(Hold left: §9Blue§7 - Hold right: §cRed§7)"));
             case MODE_BLOCK_DOMINION -> tooltip.add(Component.literal("§eBlock Dominion §7(Shift+LMB: Mode - LMB: Lift - RMB: Fire)"));
         }
-        if (mode == MODE_CRIMSON_SHRINE) tooltip.add(Component.translatable("tooltip.godwand.crimson")); super.appendHoverText(stack, context, tooltip, type);
+        if (mode == MODE_CRIMSON_SHRINE || mode == MODE_KI) tooltip.add(Component.translatable(mode == MODE_KI ? "tooltip.godwand.ki" : "tooltip.godwand.crimson")); super.appendHoverText(stack, context, tooltip, type);
     }
 }
 

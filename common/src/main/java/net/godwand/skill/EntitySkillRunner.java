@@ -170,7 +170,7 @@ public final class EntitySkillRunner {
             case PURPLE -> startPurple(world, caster, targetPos, targetEntity, options);
             case CRIMSON_SHRINE -> startCrimsonShrine(world, caster, targetPos, targetEntity, options);
             case ICE_DOMAIN -> startIceDomain(world, caster, targetPos, options);
-            case SPATIAL_PATH -> false;
+            case SPATIAL_PATH, KI -> false;
         };
     }
 

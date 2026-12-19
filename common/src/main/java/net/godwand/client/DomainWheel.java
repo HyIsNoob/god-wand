@@ -47,6 +47,7 @@ final class DomainWheel {
             g.fill(x-48,-37,x+48,34,row==2?0xe0201c2c:0xc00b0b16);
             g.fill(x-48,33,x+48,34,tint);
             if(id==GodWandItem.MODE_CRIMSON_SHRINE)CrimsonIcon.draw(g,x-20,-32,row);
+            else if(id==GodWandItem.MODE_KI)CrimsonIcon.drawKi(g,x-20,-32,row);
             else g.blit(ART,x-20,-32,id*40f,row*40f,40,40,480,120);
             int remain=(int)Math.ceil(28*SkillCooldownClient.fraction(id));
             if(remain>0)g.fill(x-14,6,x-14+remain,8,0xffefa842);

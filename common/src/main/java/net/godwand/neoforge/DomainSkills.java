@@ -14,15 +14,18 @@ public final class DomainSkills {
     public static java.util.function.Function<net.minecraft.world.entity.Entity, net.minecraft.nbt.CompoundTag> data;
     public static void tick(net.minecraft.server.MinecraftServer server) {
         CrimsonServer.post();
+        net.godwand.skill.KiServer.tick(server);
         VoidDomain.tick();
         net.godwand.neoforge.voidsky.HorizonRoom.recover(server);
     }
     public static void logout(ServerPlayer player) {
         CrimsonServer.logout(player);
+        net.godwand.skill.KiServer.logout(player);
         VoidDomain.leave(player);
     }
     public static void stop() {
         CrimsonServer.stopped();
+        net.godwand.skill.KiServer.stopped();
         VoidDomain.stop();
     }
     private DomainSkills() {}

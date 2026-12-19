@@ -269,7 +269,7 @@ public final class SkillWheelScreen extends Screen {
             int x = (int) Math.round(Math.cos(angle) * 82) - 20;
             int y = (int) Math.round(Math.sin(angle) * 82) - 20;
             if (!gated && (disabled >> mode & 1) != 0) { DomainWheel.lock(context,x,y); continue; } int row = mode == hovered ? 2 : mode == current ? 1 : 0;
-            if (mode == GodWandItem.MODE_CRIMSON_SHRINE) net.godwand.neoforge.client.crimson.CrimsonIcon.draw(context,x,y,row); else context.blit(ART, x, y, mode * 40f, row * 40f, 40, 40, 480, 120);
+            if (mode == GodWandItem.MODE_CRIMSON_SHRINE) net.godwand.neoforge.client.crimson.CrimsonIcon.draw(context,x,y,row); else if (mode == GodWandItem.MODE_KI) net.godwand.neoforge.client.crimson.CrimsonIcon.drawKi(context,x,y,row); else context.blit(ART, x, y, mode * 40f, row * 40f, 40, 40, 480, 120);
             if (gated) {
                 context.fill(x + 2, y + 2, x + 38, y + 38, 0xBB36383E);
                 context.fill(x + 15, y + 18, x + 25, y + 26, 0xFFE9EDF2);

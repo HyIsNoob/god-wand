@@ -59,6 +59,7 @@ public final class CrimsonServer {
         net.godwand.platform.Services.NETWORK.sendToPlayer(p,new Fx(k,p.getId(),p.position(),p.getLookAngle(),angle,0,data,0));
     }
     public static void input(ServerPlayer p,int bits,int wheel){
+        if(KiServer.input(p,bits))return;
         if(bits!=8&&!net.godwand.skill.SkillAccess.request(p,MODE))return;
         if(bits==9){cancelDomain(p);return;}
         if(bits==10){net.godwand.neoforge.voidsky.VoidDomain.close(p);return;}
@@ -197,7 +198,7 @@ public final class CrimsonServer {
             ||m.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
     }
     public static boolean preventImpulse(LivingEntity entity){
-        return entity==protectedMotion.get();
+        return entity==protectedMotion.get()||KiServer.steady(entity);
     }
     static boolean applyHit(LivingEntity e,ServerPlayer caster,float damage){
         var source=caster.damageSources().playerAttack(caster);
@@ -515,6 +516,7 @@ public final class CrimsonServer {
     }
     public static boolean damage(LivingEntity entity,net.minecraft.world.damagesource.DamageSource source){
         if(!(entity instanceof ServerPlayer player))return false;
+        if(KiServer.damage(player,source))return true;
         var s=states.get(player.getUUID());
         return s!=null&&s.p==player&&s.level==player.level()&&(s.charge>=0||s.opening())
                 &&!source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);

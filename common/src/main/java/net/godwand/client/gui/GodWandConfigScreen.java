@@ -496,6 +496,11 @@ public class GodWandConfigScreen extends Screen {
         addClientToggle(colRight, colWidth, "gui.godwand.config.crimson_shoulder",
                 () -> GodWandConfig.CLIENT.crimsonShoulder, v -> GodWandConfig.CLIENT.crimsonShoulder = v);
         addRowGap();
+        addClientToggle(colLeft, colWidth, "gui.godwand.config.ki_cutscene",
+                () -> GodWandConfig.CLIENT.kiCutscene, v -> GodWandConfig.CLIENT.kiCutscene = v);
+        addClientToggle(colRight, colWidth, "gui.godwand.config.instinct_first_person",
+                () -> GodWandConfig.CLIENT.instinctCamera == 1, v -> GodWandConfig.CLIENT.instinctCamera = v ? 1 : 0);
+        addRowGap();
         addClientToggle(colLeft, colWidth, "gui.godwand.config.cleave_shoulder",
                 () -> GodWandConfig.CLIENT.cleaveShoulder, v -> GodWandConfig.CLIENT.cleaveShoulder = v);
         addRowGap();
@@ -626,6 +631,12 @@ public class GodWandConfigScreen extends Screen {
         addCutDamage(colLeft, colWidth, "gui.godwand.config.chainDamage", serverDraft.chainDamage, 0, 5000, .1f, "", v -> serverDraft.chainDamage = v);
         addCutDamage(colRight, colWidth, "gui.godwand.config.worldSlashDamage", serverDraft.worldSlashDamage, 0, 50000, .1f, "", v -> serverDraft.worldSlashDamage = v);
         addRowGap();
+        addCutDamage(colLeft, colWidth, "gui.godwand.config.kiBeamDamage", serverDraft.kiBeamDamage, 0, 5000, .1f, "", v -> serverDraft.kiBeamDamage = v);
+        addCutDamage(colRight, colWidth, "gui.godwand.config.kiBombDamage", serverDraft.kiBombDamage, 0, 50000, .1f, "", v -> serverDraft.kiBombDamage = v);
+        addRowGap();
+        addServerToggle(colLeft, colWidth, "gui.godwand.config.instinctDodgePlayers", () -> serverDraft.instinctDodgePlayers, v -> serverDraft.instinctDodgePlayers = v);
+        addIntSlider(colRight, colWidth, "gui.godwand.config.kiTeleportRange", serverDraft.kiTeleportRange, 16, 256, 1, v -> serverDraft.kiTeleportRange = v);
+        addRowGap();
         addSection("gui.godwand.config.section.iceKit");
         addServerToggle(colLeft, colWidth, "gui.godwand.config.ice_moves_without_domain",
                 () -> serverDraft.iceMovesWithoutDomain, v -> serverDraft.iceMovesWithoutDomain = v);
@@ -656,6 +667,9 @@ public class GodWandConfigScreen extends Screen {
         addRowGap();
         addServerToggle(colLeft, colWidth, "gui.godwand.config.worldSlashTerrain", () -> serverDraft.worldSlashTerrain, v -> serverDraft.worldSlashTerrain = v);
         addServerToggle(colRight, colWidth, "gui.godwand.config.shrineTerrain", () -> serverDraft.shrineTerrain, v -> serverDraft.shrineTerrain = v);
+        addRowGap();
+        addServerToggle(colLeft, colWidth, "gui.godwand.config.kiBeamTerrain", () -> serverDraft.kiBeamTerrain, v -> serverDraft.kiBeamTerrain = v);
+        addServerToggle(colRight, colWidth, "gui.godwand.config.kiBombTerrain", () -> serverDraft.kiBombTerrain, v -> serverDraft.kiBombTerrain = v);
         addRowGap();
         addServerToggle(colLeft, colWidth, "gui.godwand.config.terrain.earth_drill",
                 () -> serverDraft.earthDrillTerrainDamage, v -> serverDraft.earthDrillTerrainDamage = v);
@@ -755,6 +769,12 @@ public class GodWandConfigScreen extends Screen {
         addIntSlider(colRight, colWidth, "gui.godwand.config.time.horizon", serverDraft.horizonDomainTicks/20, 5, 360, 1, v -> serverDraft.horizonDomainTicks = v*20);
         addRowGap();
         addIntSlider(colLeft, colWidth, "gui.godwand.config.time.shrine", serverDraft.shrineDomainTicks/20, 5, 360, 1, v -> serverDraft.shrineDomainTicks = v*20);
+        addIntSlider(colRight, colWidth, "gui.godwand.config.time.instinct", serverDraft.instinctTicks/20, 5, 600, 1, v -> serverDraft.instinctTicks = v*20);
+        addRowGap();
+        addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.instinct",
+                serverDraft.instinctCooldownTicks, 600, v -> serverDraft.instinctCooldownTicks = v);
+        addSecondsSlider(colRight, colWidth, "gui.godwand.config.cd.ki_bomb",
+                serverDraft.kiBombCooldownTicks, 600, v -> serverDraft.kiBombCooldownTicks = v);
         addRowGap();
         addSection("gui.godwand.config.section.single");
         addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.spatial_path",
@@ -1026,6 +1046,8 @@ public class GodWandConfigScreen extends Screen {
             GodWandConfig.CLIENT.iceMoveCameras = def.iceMoveCameras;
             GodWandConfig.CLIENT.crimsonCutscene = def.crimsonCutscene;
             GodWandConfig.CLIENT.crimsonShoulder = def.crimsonShoulder;
+            GodWandConfig.CLIENT.kiCutscene = def.kiCutscene;
+            GodWandConfig.CLIENT.instinctCamera = def.instinctCamera;
             GodWandConfig.CLIENT.cleaveShoulder = def.cleaveShoulder;
             GodWandConfig.CLIENT.cameraShake = def.cameraShake;
             GodWandConfig.CLIENT.bloomStrength = def.bloomStrength;
@@ -1071,6 +1093,10 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.chainDamage = def.chainDamage;
                     serverDraft.worldSlashDamage = def.worldSlashDamage;
                     serverDraft.shrineDamage = def.shrineDamage;
+                    serverDraft.kiBeamDamage = def.kiBeamDamage;
+                    serverDraft.kiBombDamage = def.kiBombDamage;
+                    serverDraft.instinctDodgePlayers = def.instinctDodgePlayers;
+                    serverDraft.kiTeleportRange = def.kiTeleportRange;
                     serverDraft.horizonDamage = def.horizonDamage;
                     serverDraft.fugaDamage = def.fugaDamage;
                     serverDraft.gateBeamDamage = def.gateBeamDamage;
@@ -1097,6 +1123,8 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.cleaveTerrain = def.cleaveTerrain;
                     serverDraft.worldSlashTerrain = def.worldSlashTerrain;
                     serverDraft.shrineTerrain = def.shrineTerrain;
+                    serverDraft.kiBeamTerrain = def.kiBeamTerrain;
+                    serverDraft.kiBombTerrain = def.kiBombTerrain;
                     serverDraft.fugaTerrainDamage = def.fugaTerrainDamage;
                     serverDraft.gateTerrainDamage = def.gateTerrainDamage;
                     serverDraft.swordTerrainDamage = def.swordTerrainDamage;
@@ -1125,6 +1153,9 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.iceDomainTicks = def.iceDomainTicks;
                     serverDraft.horizonDomainTicks = def.horizonDomainTicks;
                     serverDraft.shrineDomainTicks = def.shrineDomainTicks;
+                    serverDraft.instinctTicks = def.instinctTicks;
+                    serverDraft.instinctCooldownTicks = def.instinctCooldownTicks;
+                    serverDraft.kiBombCooldownTicks = def.kiBombCooldownTicks;
                     serverDraft.worldCooldownTicks = def.worldCooldownTicks;
                     serverDraft.rendCooldownTicks = def.rendCooldownTicks;
                     serverDraft.cleaveCooldownTicks = def.cleaveCooldownTicks;

@@ -370,6 +370,18 @@ final class CrimsonScene {
         finish();
     }
     private void uniform(String key,Vec3 p,float w){shader.safeGetUniform(key).set((float)p.x,(float)p.y,(float)p.z,w);}
+    // Ki kit (1.12.0): world-space colour quads through this scene's own buffer and finish().
+    interface Painter { void paint(CrimsonScene scene); }
+    private boolean additive;
+    Vec3 eye(){return eye;}
+    void kit(RenderLevelStageEvent e,boolean glow,Painter body){
+        matrices(e);begin();body.paint(this);
+        additive=glow;
+        try{finish();}finally{additive=false;}
+    }
+    void quad(Vec3 a,Vec3 b,Vec3 c,Vec3 d,int ca,int cb,int cc,int cd){
+        vertex(a.subtract(eye),ca);vertex(b.subtract(eye),cb);vertex(c.subtract(eye),cc);vertex(d.subtract(eye),cd);
+    }
     private void begin(){lines=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_COLOR);}
     private void stroke(Vec3 a,Vec3 b,double radius,int rgb,double alpha){
         if(alpha<.003||radius<=0)return;
@@ -423,13 +435,16 @@ final class CrimsonScene {
         boolean write=GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK),cull=GL11.glIsEnabled(GL11.GL_CULL_FACE);
         boolean test=GL11.glIsEnabled(GL11.GL_DEPTH_TEST),blend=GL11.glIsEnabled(GL11.GL_BLEND);
         RenderSystem.disableCull();RenderSystem.enableDepthTest();RenderSystem.depthMask(false);
-        RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();
+        RenderSystem.enableBlend();
+        if(additive)RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
+        else RenderSystem.defaultBlendFunc();
         if(strokes==null)strokes=new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
         try{
             strokes.bind();strokes.upload(mesh);
             strokes.drawWithShader(view,proj,program==null?GameRenderer.getPositionColorShader():program);
         }finally{
             VertexBuffer.unbind();BufferUploader.invalidate();
+            if(additive)RenderSystem.defaultBlendFunc();
             if(!blend)RenderSystem.disableBlend();if(cull)RenderSystem.enableCull();
             if(!test)RenderSystem.disableDepthTest();RenderSystem.depthMask(write);
         }

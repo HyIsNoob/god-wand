@@ -30,6 +30,9 @@ public final class GodWandConfig {
         public boolean fugaCutscene = true;
         public boolean gateCutscene = true;
         public boolean swordCutscene = true;
+        /** 0: third person while the dodge state is on; 1: first person, the camera tilts toward each dodge. */
+        public int instinctCamera = 0;
+        public boolean kiCutscene = true;
         public boolean crimsonCutscene = true, crimsonShoulder = true, cleaveShoulder = true; public boolean iceCutscene = true;
         /** Ice Domain's moves get short camera shots (the frost aura framed from outside when its hold starts standing still). */
         public boolean iceMoveCameras = true;
@@ -80,7 +83,7 @@ public final class GodWandConfig {
     }
 
     /** Each skill's name in commands and settings, by its mode number. */
-    public static final String[] SKILL_IDS = {"spatial_path", "singularity", "earth_drill", "supernova", "stone_cannon", "atomic", "fuga", "silent_gate", "purple", "block_dominion", "sword_rain", "ice_domain", "crimson_shrine"};
+    public static final String[] SKILL_IDS = {"spatial_path", "singularity", "earth_drill", "supernova", "stone_cannon", "atomic", "fuga", "silent_gate", "purple", "block_dominion", "sword_rain", "ice_domain", "crimson_shrine", "ki"};
 
     /** Resolves a skill name from config or commands (accepts canonical IDs, display names, spaces, hyphens, or godwand: prefix). */
     public static int resolveSkillMode(String raw) {
@@ -184,6 +187,17 @@ public final class GodWandConfig {
         public boolean fugaSlowness = true;
         public boolean fugaTerrainDamage = true;
         public int fugaTerrainRadius = (int)net.godwand.skill.FugaSequence.RADIUS;
+
+        public float kiBeamDamage = 60;
+        public boolean kiBeamTerrain = true;
+        public int kiTeleportRange = 96;
+        public int instinctTicks = 1200;
+        public int instinctCooldownTicks = 1200;
+        public boolean instinctDodgePlayers = true;
+        public float kiBombDamage = 1200;
+        public int kiBombRadius = 20;
+        public boolean kiBombTerrain = true;
+        public int kiBombCooldownTicks = 1800;
 
         public int gateCooldownTicks = 1200;
         public float gateBeamDamage = 80;
@@ -297,6 +311,13 @@ public final class GodWandConfig {
         horizonCooldownTicks=Mth.clamp(horizonCooldownTicks,0,72000);
         horizonDomainTicks=Mth.clamp(horizonDomainTicks,100,7200);
         shrineDomainTicks=Mth.clamp(shrineDomainTicks,100,7200);
+        kiBeamDamage=finiteClamp(kiBeamDamage,0,50000,60);
+        kiTeleportRange=Mth.clamp(kiTeleportRange,8,256);
+        instinctTicks=Mth.clamp(instinctTicks,100,72000);
+        instinctCooldownTicks=Mth.clamp(instinctCooldownTicks,0,72000);
+        kiBombDamage=finiteClamp(kiBombDamage,0,50000,1200);
+        kiBombRadius=Mth.clamp(kiBombRadius,4,48);
+        kiBombCooldownTicks=Mth.clamp(kiBombCooldownTicks,0,72000);
         worldCooldownTicks=Mth.clamp(worldCooldownTicks,-1,72000);
         rendCooldownTicks=Mth.clamp(rendCooldownTicks,0,1200);
         cleaveCooldownTicks=Mth.clamp(cleaveCooldownTicks,0,1200);

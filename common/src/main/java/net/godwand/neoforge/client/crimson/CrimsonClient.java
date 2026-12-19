@@ -148,6 +148,7 @@ public final class CrimsonClient {
     public static void receive(Fx f){
         if(world!=mc.level)reset();
         if(mc.level==null||mc.player==null)return;
+        if(f.kind().ordinal()>=KI_TELEPORT.ordinal()){KiClient.receive(f);return;}
         int id=f.source();
         var d=domains.get(id);
         if(f.kind()==FRACTURE){
@@ -223,10 +224,12 @@ public final class CrimsonClient {
             }
         }
     }
-    private static boolean selected(){return mc.player!=null&&CrimsonServer.equipped(mc.player)&&net.godwand.skill.SkillAccess.allows(mc.player,CrimsonServer.MODE);}
+    private static boolean selected(){return mc.player!=null&&(CrimsonServer.equipped(mc.player)&&net.godwand.skill.SkillAccess.allows(mc.player,CrimsonServer.MODE)
+            ||net.godwand.skill.KiServer.equipped(mc.player)&&net.godwand.skill.SkillAccess.allows(mc.player,net.godwand.skill.KiServer.MODE));}
     public static void interact(InputEvent e){
-        if(mc.player!=null&&CrimsonServer.equipped(mc.player)&&(e.isAttack()||e.isUseItem())){
-            if(!net.godwand.skill.SkillAccess.request(mc.player,CrimsonServer.MODE)){
+        boolean ki=mc.player!=null&&net.godwand.skill.KiServer.equipped(mc.player);
+        if(mc.player!=null&&(CrimsonServer.equipped(mc.player)||ki)&&(e.isAttack()||e.isUseItem())){
+            if(!net.godwand.skill.SkillAccess.request(mc.player,ki?net.godwand.skill.KiServer.MODE:CrimsonServer.MODE)){
                 e.setCanceled(true);return;
             }
             e.setCanceled(true);
@@ -286,6 +289,7 @@ public final class CrimsonClient {
             net.godwand.platform.Services.NETWORK.sendToServer(new Input(!live&&sent!=0?8:keys,scroll));
         }
         sent=keys;scroll=0;
+        KiClient.tick();
         if(mc.isPaused())return;
         frameTick++;
         if(lastContact!=null&&(!mc.player.isAlive()||lastContact.age(0)>9))lastContact=null;
@@ -390,6 +394,7 @@ public final class CrimsonClient {
         if(mc.level!=world||mc.player==null)return;
         boolean early=e.getStage()==RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS;
         if(!early&&e.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL)return;
+        if(!early&&KiClient.active()){if(scene==null)scene=new CrimsonScene();KiClient.render(e,scene);}
         if(net.godwand.client.BlueRedRenderer.shaderPackDeferred()){
             if(!afterComposite&&(!domains.isEmpty()||!charges.isEmpty()||!cues.isEmpty()
                     ||net.godwand.neoforge.client.voidsky.VoidClient.present())){
@@ -565,6 +570,7 @@ public final class CrimsonClient {
         if(framing())e.setCanceled(true);
     }
     public static void hud(net.minecraft.client.gui.GuiGraphics graphics){
+        KiClient.hud(graphics);
         if(mc.player==null||mc.options.hideGui||
                 !GodWandConfig.CLIENT.skillHud)return;
         int id=mc.player.getId();var c=charges.get(id);var d=domains.get(id);
@@ -631,6 +637,8 @@ public final class CrimsonClient {
 
     public static View camera(Entity entity,float delta,Vec3 vanilla,float yaw,float pitch,float roll){
         detached=false;lens=1;motion=null;
+        var ki=KiClient.camera(entity,delta,vanilla,yaw,pitch,roll);
+        if(ki!=null){detached=ki.detached();return ki;}
         if(mc.player!=entity||mc.level==null||world!=mc.level||!entity.isAlive())return null;
         var cue=poses.get(entity.getId());
         if(cue==null&&domains.isEmpty()&&lastContact==null)return null;
@@ -788,6 +796,7 @@ public final class CrimsonClient {
     }
     // Rotate the model, armour and item together about the hips. Leave physics and aim alone.
     public static void flip(AbstractClientPlayer p,PoseStack stack,float partial){
+        KiClient.flip(p,stack,partial);
         Cue c=poses.get(p.getId());
         if(c==null||c.f.kind()!=CLEAVE_SHOT||p.isPassenger()||p.isFallFlying()||p.isSwimming()
                 ||!p.isAlive()||net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPose(p))return;
@@ -814,6 +823,7 @@ public final class CrimsonClient {
     static double worldSweep(double t){return .046*ease(0,1.36,t)+.945*ease(1.36,2.32,t)+.24*ease(2.18,3.51,t)-.231*ease(3.51,7.45,t);}
     static double sweepAngle(double pull,double sweep){return .31+2.07*pull-3.62*sweep;}
     public static void pose(PlayerModel<?> m,LivingEntity entity,float partial){
+        KiClient.pose(m,entity,partial);
         var c=poses.get(entity.getId());
         if(c==null||net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPose(entity))return;
         double t=c.age(partial);

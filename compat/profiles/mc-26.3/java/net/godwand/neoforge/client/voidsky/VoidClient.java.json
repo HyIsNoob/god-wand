@@ -10,8 +10,8 @@
       "after": "import net.godwand.neoforge.voidsky.VoidDomain.Sky;\nimport net.minecraft.client.Minecraft;\nimport net.minecraft.client.model.player.PlayerModel;\nimport net.minecraft.network.chat.Component;\nimport net.minecraft.world.entity.*;\n"
     },
     {
-      "before": "        if(!heldStill())return;\n        var in=e.getInput();\n        in.leftImpulse=in.forwardImpulse=0;\n        in.up=in.down=in.left=in.right=in.jumping=in.shiftKeyDown=false;\n    }\n    private static boolean held,portrait,normalUse;\n",
-      "after": "        if(!heldStill())return;\n        var in=e.getInput();\n        in.keyPresses=net.minecraft.world.entity.player.Input.EMPTY;\n    }\n    private static boolean held,portrait,normalUse;\n"
+      "before": "        if(!heldStill()&&!net.godwand.neoforge.client.crimson.KiClient.frozen())return;\n        var in=e.getInput();\n        in.leftImpulse=in.forwardImpulse=0;\n        in.up=in.down=in.left=in.right=in.jumping=in.shiftKeyDown=false;\n    }\n    private static boolean held,portrait,normalUse;\n",
+      "after": "        if(!heldStill()&&!net.godwand.neoforge.client.crimson.KiClient.frozen())return;\n        var in=e.getInput();\n        in.keyPresses=net.minecraft.world.entity.player.Input.EMPTY;\n    }\n    private static boolean held,portrait,normalUse;\n"
     },
     {
       "before": "    static float smooth(float k){k=max(0,min(1,k));return k*k*(3-2*k);}\n    public static void reload(){sky.close();}\n    public static void register(RegisterShadersEvent event){sky.register(event);}\n    private static long transferUntil;\n    private static long revealStart=-1;\n",

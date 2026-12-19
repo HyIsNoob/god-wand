@@ -34,7 +34,7 @@ public final class VoidClient {
         return false;
     }
     public static void movement(MovementInputUpdateEvent e){
-        if(!heldStill())return;
+        if(!heldStill()&&!net.godwand.neoforge.client.crimson.KiClient.frozen())return;
         var in=e.getInput();
         in.leftImpulse=in.forwardImpulse=0;
         in.up=in.down=in.left=in.right=in.jumping=in.shiftKeyDown=false;
