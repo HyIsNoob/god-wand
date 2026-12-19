@@ -370,7 +370,17 @@ public final class CrimsonClient {
         if (domain == null || !CrimsonNet.inside(mc.player.position(), domain.f.pos(), domain.f.width())) return false;
         double age = domain.age(0);
         double closingAge = domain.close >= 0 ? frameTick - domain.close : age - domain.f.end();
-        return age >= 39 && closingAge < CrimsonNet.DISSOLVE;
+        return coversSky(age, closingAge, mine(domain.f) && GodWandConfig.CLIENT.crimsonCutscene);
+    }
+
+    static boolean coversSky(double age, double closingAge, boolean localCutscene) {
+        // The caster sees a black backdrop before the shared sky appears.
+        return age >= (localCutscene ? 0 : 39) && closingAge < CrimsonNet.DISSOLVE;
+    }
+
+    static boolean showShoulderBody(double distanceSquared) {
+        // Keep the lens moving, but stop rendering the head before it fills the view.
+        return distanceSquared > 1.45 * 1.45;
     }
 
     private static Cue primaryDomain(){
@@ -772,7 +782,9 @@ public final class CrimsonClient {
                 if(ray.getType()!=HitResult.Type.MISS)at=ray.getLocation().lerp(eye,.12);
                 double minDistance=cue.f.kind()==OPEN?1.05:.37;
                 if(at.distanceToSqr(eye)>minDistance*minDistance){
-                    pos=at;detached=true;lens*=framing;
+                    pos=at;
+                    detached=cue.f.kind()!=CLEAVE_SHOT||showShoulderBody(at.distanceToSqr(eye));
+                    lens*=framing;
                     Vec3 look=aim.subtract(at);
                     yaw=(float)toDegrees(atan2(-look.x,look.z));
                     pitch=(float)-toDegrees(atan2(look.y,look.horizontalDistance()));

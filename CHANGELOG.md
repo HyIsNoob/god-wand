@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.5]
+
+- Fixed clouds showing through Supernova and the Crimson Shrine intro.
+- Fixed a startup crash with Legends Mod on Forge 1.20.1.
+- Improved Cleave, Rend and domain visuals on 1.21.11. Fixed the camera clipping into your head after Rend.
+- Added German translations and updated the wand description to include all 13 spells.
+
 ## [1.10.4]
 
 - Fixed Cleave and Rend turning the screen grey, Event Horizon freezing on an old frame, and mobs or surrounding blocks disappearing inside both domains in modpacks with Create or other stencil-enabled mods.

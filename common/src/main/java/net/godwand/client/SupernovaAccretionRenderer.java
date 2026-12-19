@@ -72,9 +72,19 @@ public final class SupernovaAccretionRenderer {
         charging = false;
         chargeTicks = Math.max(0, chargeTicks - 8);
     }
+    static boolean hidesClouds() {
+        var level = Minecraft.getInstance().level;
+        return (level != null && level == chargeWorld && (chargeTicks > 0 || previousChargeTicks > 0))
+                || skyVisible(skyAge(0));
+    }
+
+    static boolean skyVisible(double age) {
+        return age >= 0 && (SupernovaSequence.skyScale(age) > .001 || SupernovaSequence.skyPulseStrength(age) > .001);
+    }
+
     public static SkyFrame skyFrame(float delta) {
         double age = skyAge(delta);
-        if (age >= 0 && (SupernovaSequence.skyScale(age) > .001 || SupernovaSequence.skyPulseStrength(age) > .001))
+        if (skyVisible(age))
             return new SkyFrame(center, SupernovaSequence.skyScale(age), SupernovaSequence.skyCollapse(age),
                     SupernovaSequence.skyPulseRadius(age), SupernovaSequence.skyPulseStrength(age), (float)age + SupernovaSequence.CHARGE_TICKS);
         float ticks = previousChargeTicks + (chargeTicks - previousChargeTicks) * delta;

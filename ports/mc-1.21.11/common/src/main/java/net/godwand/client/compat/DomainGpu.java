@@ -22,6 +22,7 @@ public final class DomainGpu {
     private static final Map<String, RenderPipeline> pipelines = new HashMap<>();
     private static final Map<String, Integer> offsets = new HashMap<>();
     private static RenderTarget output;
+    private static RenderPipeline snapshot;
     private static boolean additive;
     private static Program current;
     private static final Program color = new Program("domain_color"), atlas = new Program("domain_atlas");
@@ -45,6 +46,14 @@ public final class DomainGpu {
         pipeline("godwand_crimson_scene", true, false, false, false, 0, "Scene", "Depth");
         pipeline("godwand_horizon", true, false, false, false, 0, "Scene", "Depth");
         pipelines.values().forEach(register);
+        snapshot = RenderPipeline.builder()
+                .withLocation(Identifier.fromNamespaceAndPath("godwand", "domains/snapshot"))
+                .withVertexShader("core/godwand_snapshot").withFragmentShader("core/godwand_snapshot")
+                .withSampler("LiveColor").withSampler("LiveDepth")
+                .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
+                .withCull(false).withoutBlend().withDepthWrite(true)
+                .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST).build();
+        register.accept(snapshot);
     }
 
     private static void pipeline(String name, boolean uv, boolean triangles, boolean test, boolean write,
@@ -80,11 +89,19 @@ public final class DomainGpu {
         atlas.setSampler("Sampler0", Minecraft.getInstance().getTextureManager().getTexture(id).getTextureView());
     }
     public static void tint(float r,float g,float b,float a) { atlas.safeGetUniform("Tint").set(r,g,b,a); }
-    public static void copy(RenderTarget from, RenderTarget to, boolean depth) {
+    public static void snapshot(RenderTarget from, RenderTarget to) {
+        // A framebuffer blit can silently leave the previous scene in the reusable target.
+        // Sample the current views, including when a mod supplies a different depth format.
+        // The destination always has depth. Clear it for LEQUAL so every pixel is replaced.
         var cmd = RenderSystem.getDevice().createCommandEncoder();
-        cmd.copyTextureToTexture(from.getColorTexture(), to.getColorTexture(), 0, 0, 0, 0, 0, from.width, from.height);
-        if (depth) cmd.copyTextureToTexture(from.getDepthTexture(), to.getDepthTexture(), 0, 0, 0, 0, 0, from.width, from.height);
-
+        var nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+        try (var pass = cmd.createRenderPass(() -> "God Wand live scene", to.getColorTextureView(),
+                OptionalInt.empty(), to.getDepthTextureView(), OptionalDouble.of(1.0))) {
+            pass.setPipeline(snapshot);
+            pass.bindTexture("LiveColor", from.getColorTextureView(), nearest);
+            pass.bindTexture("LiveDepth", from.getDepthTextureView(), nearest);
+            pass.draw(0, 3);
+        }
     }
     public static void clear(RenderTarget mirror) {
         var cmd = RenderSystem.getDevice().createCommandEncoder();

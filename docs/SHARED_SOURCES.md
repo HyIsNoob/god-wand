@@ -53,3 +53,10 @@ Inspect the JSON diff before accepting it. Do not regenerate every adapter to hi
 ## Verification limits
 
 A successful aggregate build proves generation, Java/API compilation, automated tests and packaging for ten targets. It does not prove visual equality under shaderpacks, FPS, all boss-mod internals or multiplayer behavior. Fabric and NeoForge 1.21.11 and 26.1.2 are included.
+
+## Sky effects and scene capture
+
+- Register every sky replacement in `SkyCloudPolicy.hidden()`. Use the local viewer, current level and the actual visible interval, including charge, cancellation and fade. Keep normal clouds for effects that only draw in front of the sky. Never save or change the user’s cloud option. Several casts may overlap.
+- The effective cloud getter covers vanilla and replacement renderers. Keep the early render pass guard on 1.20.1 and 1.21.1, and the Distant Horizons hook on Forge. A post effect that reads sky depth can still show cloud-shaped holes even after reordering draw calls.
+- Test looking up from below the cloud layer with Fast, Fancy and Off, including Embeddium or Sodium. Check an overlapping cast, cancellation, expiry and a world change. Clouds must return only after the last sky replacement ends. Verify the saved video option stays unchanged.
+- On 1.21.11 sample the current color and depth views into a separate target. Preserve RGB even when scene alpha is zero. Check Cleave, Rend and both domains while rotating the camera, with and without Iris. Compare the frame before, during and after a cast.

@@ -1,4 +1,4 @@
-# God Wand 1.10.4
+# God Wand 1.10.5
 
 One wand with thirteen skills — open the **Crimson Shrine**, trap enemies in **Event Horizon**, freeze time in **Ice Domain**, rain 1,200 golden swords in **Sword Rain**, soar on **Block Wings**, unleash **Hollow Purple**, or tunnel straight through mountains.
 
@@ -6,16 +6,16 @@ One wand with thirteen skills — open the **Crimson Shrine**, trap enemies in *
 
 | Minecraft | Loader | Java | Installable file |
 | --- | --- | --- | --- |
-| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.10.4.jar` |
-| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.10.4.jar` |
-| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.10.4.jar` |
-| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.10.4.jar` |
-| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.10.4.jar` |
-| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.10.4.jar` |
-| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.10.4.jar` |
-| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.10.4.jar` |
-| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.10.4.jar` |
-| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.10.4.jar` |
+| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.10.5.jar` |
+| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.10.5.jar` |
+| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.10.5.jar` |
+| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.10.5.jar` |
+| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.10.5.jar` |
+| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.10.5.jar` |
+| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.10.5.jar` |
+| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.10.5.jar` |
+| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.10.5.jar` |
+| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.10.5.jar` |
 
 Install the JAR matching your exact Minecraft version and loader on both client and server (Fabric on `1.21.11`, `26.1.2`, and `26.3` supports Fabric Loader `>=0.19.3`).
 

@@ -2,6 +2,13 @@
 title: 'Ghi chú phát hành'
 ---
 
+## 1.10.5
+
+- Sửa lỗi mây xuyên qua Supernova và cảnh mở đầu Crimson Shrine.
+- Sửa lỗi văng game khi khởi động cùng Legends Mod trên Forge 1.20.1.
+- Cải thiện hình ảnh Cleave, Rend và các lãnh địa trên 1.21.11. Sửa lỗi đầu nhân vật che góc nhìn sau Rend.
+- Thêm tiếng Đức và cập nhật mô tả gậy cho đủ 13 chiêu.
+
 ## 1.10.4
 
 - Sửa lỗi Cleave/Rend phủ xám màn hình, Event Horizon kẹt ảnh cũ, và mob hoặc block xung quanh biến mất trong hai lãnh địa khi chơi cùng Create hoặc các mod dùng stencil.

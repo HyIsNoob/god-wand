@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class DomainCloudPassMixin {
     @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
     private void godwand$noRoomClouds(CallbackInfo ci) {
-        if (net.godwand.neoforge.client.voidsky.VoidClient.hidesWorldClouds()
-                || net.godwand.neoforge.client.crimson.CrimsonClient.hidesWorldClouds()) ci.cancel();
+        if (net.godwand.client.SkyCloudPolicy.hidden()) ci.cancel();
     }
 }

@@ -130,9 +130,9 @@ public final class SwordRainRenderer {
         return c == null ? null : frameOf(player.getId(), c, steadyNow(player.getId(), c.startedAt, world.getGameTime() + partial, partial));
     }
 
-    /** Also mask third-party clouds for exactly the lifetime of the vanilla cloud override. */
+    /** Used by the shared cloud policy for vanilla and replacement renderers. */
     public static boolean hidesClouds() {
-        return savedClouds != null;
+        return skyActive;
     }
     public static boolean active() { return !CASTS.isEmpty() || !PLANTED.isEmpty() || !STUCK.isEmpty(); }
 
@@ -188,8 +188,8 @@ public final class SwordRainRenderer {
         STUCK.removeIf(s -> world.getEntity(s.entity()) == null || now - s.tick() > PLANTED_FADE);
         SwordRainSoundscape.tick(client, frames(0));
         GateNight.tick(world, Math.max(Math.max(SilentGateRenderer.night(client, 0), night(client, 0)), IceDomainCinematic.night(client, 0)));
-        vanillaClouds(client, CASTS.values().stream().anyMatch(c -> c.anchor.distanceToSqr(client.player.position()) < 600 * 600
-                && (c.attackAt < 0 || world.getGameTime() - c.attackAt < FINISH_TO + END_TICKS)));  // not while only the blades remain
+        skyActive = CASTS.values().stream().anyMatch(c -> c.anchor.distanceToSqr(client.player.position()) < 600 * 600
+                && (c.attackAt < 0 || world.getGameTime() - c.attackAt < FINISH_TO + END_TICKS));  // not while only the blades remain
     }
 
     /** Swords whose land was blown away under them (開天's fissure, the blasts) drop to the ground now there instead of hanging in the air
@@ -244,17 +244,12 @@ public final class SwordRainRenderer {
     }
 
     /** While a cast is near this viewer the game's own blocky clouds are put away (the storm is our own), and put back after. */
-    private static net.minecraft.client.CloudStatus savedClouds;
-    private static void vanillaClouds(Minecraft client, boolean cast) {
-        var option = client.options.cloudStatus();
-        if (cast && savedClouds == null) { savedClouds = option.get(); option.set(net.minecraft.client.CloudStatus.OFF); }
-        else if (!cast && savedClouds != null) { option.set(savedClouds); savedClouds = null; }
-    }
+    private static boolean skyActive;
 
     public static void reset() {
         SwordRainDraw.clearSkyCache();
         CASTS.clear(); CLOCKS.clear(); PLANTED.clear(); STUCK.clear(); world = null; bloom = null; deferred = null; SwordRainSoundscape.reset();
-        if (savedClouds != null) vanillaClouds(Minecraft.getInstance(), false);
+        skyActive = false;
     }
 
     // ---- world pass ----

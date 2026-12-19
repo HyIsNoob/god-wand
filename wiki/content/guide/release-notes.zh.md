@@ -2,6 +2,13 @@
 title: '發行說明'
 ---
 
+## 1.10.5
+
+- 修復雲層穿透 Supernova 和 Crimson Shrine 開場動畫的問題。
+- 修復 Forge 1.20.1 與 Legends Mod 一起使用時的啟動崩潰問題。
+- 改善 1.21.11 上 Cleave、Rend 和領域的畫面效果。修復 Rend 結束時角色頭部擋住視線的問題。
+- 新增德文翻譯，並更新魔杖說明，列出全部 13 種法術。
+
 ## 1.10.4
 
 - 修復在安裝 Create 或其他啟用 stencil 模組的整合包中，Cleave／Rend 畫面變灰、Event Horizon 卡在舊畫面，以及兩個領域內的生物或周圍方塊消失的問題。

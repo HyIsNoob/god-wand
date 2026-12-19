@@ -932,7 +932,7 @@ public final class IceDomainCinematic {
             }
         }
         FROZEN.values().removeIf(fv -> now - fv.frozenAt() > fv.durationTicks() + 40);
-        clouds(client, !CASTS.isEmpty());
+        skyActive = !CASTS.isEmpty();
         // A dive's strike shakes whoever is near, by distance (the large tier: it is a blow from the sky).
         for (Dive d : DIVES) {
             long hit = d.startedAt() + IceDomainSequence.DIVE_HIT;
@@ -1465,24 +1465,12 @@ public final class IceDomainCinematic {
         }
     }
 
-    private static net.minecraft.client.CloudStatus savedClouds;
-
-    /** Vanilla clouds draw through the domain's sky: hidden while a domain is up, the player's own setting put back after. */
-    private static void clouds(Minecraft client, boolean hide) {
-        var opt = client.options.cloudStatus();
-        if (hide && savedClouds == null) {
-            savedClouds = opt.get();
-            opt.set(net.minecraft.client.CloudStatus.OFF);
-        } else if (!hide && savedClouds != null) {
-            opt.set(savedClouds);
-            savedClouds = null;
-        }
-    }
+    private static boolean skyActive;
 
     public static void reset() {
         rainVanilla = Integer.MIN_VALUE;
         CLOCK_OFFSET.clear();
-        clouds(Minecraft.getInstance(), false);
+        skyActive = false;
         CASTS.clear();
         IceAuraSounds.reset();
         BARE.clear();
@@ -1500,8 +1488,8 @@ public final class IceDomainCinematic {
         heldParticleCount = heldParticlePrune = 0;
     }
 
-    /** Also mask third-party clouds for exactly the lifetime of the vanilla cloud override. */
+    /** Used by the shared cloud policy for vanilla and replacement renderers. */
     public static boolean hidesClouds() {
-        return savedClouds != null;
+        return skyActive;
     }
 }

@@ -563,7 +563,7 @@ public final class SilentGateRenderer {
         SilentGateSoundscape.tick(client, frames(0));
         // The cast brings its own night (this viewer's sky only; the server's clock is never touched).
         GateNight.tick(world, night(client, 0));
-        vanillaClouds(client, CASTS.values().stream().anyMatch(c -> c.anchor != null && c.anchor.distanceToSqr(client.player.position()) < RENDER_RANGE * RENDER_RANGE));
+        skyActive = CASTS.values().stream().anyMatch(c -> c.anchor != null && c.anchor.distanceToSqr(client.player.position()) < RENDER_RANGE * RENDER_RANGE);
     }
 
     /** How deep the night is for this viewer at {@code partial}: the deepest of any cast in range. */
@@ -575,22 +575,17 @@ public final class SilentGateRenderer {
     }
     /** The cast replaces the sky with its own vortex, so vanilla clouds are switched off while one is in range and put back after. */
     private static final double RENDER_RANGE = 600;
-    private static net.minecraft.client.CloudStatus savedClouds;
-    static void vanillaClouds(Minecraft client, boolean cast) {
-        var option = client.options.cloudStatus();
-        if (cast && savedClouds == null) { savedClouds = option.get(); option.set(net.minecraft.client.CloudStatus.OFF); }
-        else if (!cast && savedClouds != null) { option.set(savedClouds); savedClouds = null; }
-    }
+    private static boolean skyActive;
     public static void reset() {
         // Only a real change of world forgets the clock: with no gate cast yet there is no world here, and forgetting it every tick made a Sword
         // Rain night take its own night for the true time (owner, 2026-11-26: the sky did not come back smoothly).
         if (world != null) GateNight.reset();
         CASTS.clear(); LATEST.clear(); CLOSED.clear(); CLOCKS.clear(); world = null; SilentGateSoundscape.reset();
-        if (savedClouds != null) vanillaClouds(Minecraft.getInstance(), false);
+        skyActive = false;
     }
 
-    /** Also mask third-party clouds for exactly the lifetime of the vanilla cloud override. */
+    /** Used by the shared cloud policy for vanilla and replacement renderers. */
     public static boolean hidesClouds() {
-        return savedClouds != null;
+        return skyActive;
     }
 }

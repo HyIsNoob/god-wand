@@ -1,8 +1,6 @@
 package net.godwand.mixin;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.godwand.neoforge.client.crimson.CrimsonClient;
-import net.godwand.neoforge.client.voidsky.VoidClient;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Options;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,7 +15,7 @@ abstract class DomainCloudStatusMixin {
     private void godwand$hideDomainClouds(CallbackInfoReturnable<CloudStatus> result) {
         // The video option is read separately and remains untouched.
         if (result.getReturnValue() != CloudStatus.OFF && RenderSystem.isOnRenderThread()
-                && (VoidClient.hidesWorldClouds() || CrimsonClient.hidesWorldClouds())) {
+                && net.godwand.client.SkyCloudPolicy.hidden()) {
             result.setReturnValue(CloudStatus.OFF);
         }
     }

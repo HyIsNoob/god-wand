@@ -29,6 +29,13 @@ public final class IceTimeDome {
         return e.level().isClientSide ? net.godwand.client.IceDomainCinematic.timeFactor(e) : IceDomainManager.timeFactor(e);
     }
 
+    /** Preserve the gravity computed by the projectile and other mods. Full stops skip the tick. */
+    public static float throwableGravity(float gravity, double factor) {
+        if (!(factor > 0 && factor < 1)) return gravity;
+        double speed = Math.max(.02, factor);
+        return (float) (gravity * speed * speed);
+    }
+
     /** A projectile's own record of the speed it flew at before slowed time took it, and the factor applied (mixin side). */
     public interface Paced {
         void godwand$pace();
