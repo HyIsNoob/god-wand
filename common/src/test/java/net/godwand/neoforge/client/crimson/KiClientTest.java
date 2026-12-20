@@ -14,6 +14,23 @@ class KiClientTest {
                 new Vec3(2, 0, 80), 0, 20, KiServer.BOMB_IMPACT, age, KiServer.BOMB_THROW));
     }
 
+    @Test void drawFollowsBothChargeTimesAndReleasesWithoutASnap() {
+        for (int boosted : new int[] {0, 1}) {
+            int full = KiServer.CHARGE_FULL / (1 + boosted);
+            var charge = new KiClient.Cue(new Fx(Kind.KI_CHARGE, 42, Vec3.ZERO, Vec3.ZERO,
+                    0, boosted, full, 0, 0));
+            assertEquals(0, KiClient.waveDraw(charge, 0));
+            assertEquals(1, KiClient.waveDraw(charge, full * 3));
+            for (float power : new float[] {.25f, .5f, 1f}) {
+                var shot = new KiClient.Cue(new Fx(Kind.KI_BEAM, 42, Vec3.ZERO, Vec3.ZERO,
+                        power, 3, 50, 0, boosted));
+                assertEquals(KiClient.waveDraw(charge, full * power), KiClient.waveDraw(shot, 0), 1e-6);
+                assertTrue(KiClient.waveDraw(shot, 1) > KiClient.waveDraw(shot, 2));
+                assertEquals(0, KiClient.waveDraw(shot, 2.5));
+            }
+        }
+    }
+
     @Test void joiningMidFlightKeepsTheClockAndSeed() {
         var live = sphere(0);
         var replay = sphere(207);

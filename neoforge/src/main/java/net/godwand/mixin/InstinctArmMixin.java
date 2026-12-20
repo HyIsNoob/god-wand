@@ -19,7 +19,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 
-/** Bend only the skin and sleeve during the power-up. The vanilla parts, held items
+/** Bend only the skin and sleeve during the power-up and beam draw. The vanilla parts, held items
  * and shared player renderer are left intact for subsequent draws. */
 @Mixin(PlayerModel.class)
 abstract class InstinctArmMixin {
@@ -45,7 +45,7 @@ abstract class InstinctArmMixin {
             godwand$headZ = model.head.z;
             godwand$bodyZ = model.body.z;
         }
-        godwand$bend = godwand$shifted ? KiClient.elbow(player, pt) : 0;
+        godwand$bend = KiClient.elbow(player, pt);
     }
 
     @Inject(method = "bodyParts", at = @At("RETURN"), cancellable = true)

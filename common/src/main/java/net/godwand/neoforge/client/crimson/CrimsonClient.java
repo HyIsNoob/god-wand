@@ -971,8 +971,12 @@ public final class CrimsonClient {
             if(e.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND)return;
             if(!(mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer arms))return;
             double gather=KiClient.wavePose(e.getPartialTick()), thrust=KiClient.thrust(e.getPartialTick());
-            for(int side : new int[]{-1,1})
-                drawArm(e,arms,side,-.13*gather+.02*thrust,.26*gather-.06*thrust,-.23*gather-.23*thrust,-4*gather+11*thrust,5*gather);
+            double draw=gather-thrust, pull=KiClient.wavePull(e.getPartialTick());
+            for(int side : new int[]{-1,1}){
+                double reach=side*(.055*draw+.317*pull);
+                drawArm(e,arms,side,-.14*gather-.046*draw+reach,.26*gather-.149*thrust-.056*pull-side*.055*draw,
+                        -.24*gather-.17*thrust+.09*pull,-5*draw+11*thrust-side*10*pull,5*gather);
+            }
             return;
         }
         if(!shrine)return;

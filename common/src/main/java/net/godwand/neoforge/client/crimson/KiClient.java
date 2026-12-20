@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import net.godwand.client.DomainEvents.RenderLevelStageEvent;
 import net.godwand.config.GodWandConfig;
 import net.godwand.neoforge.crimson.CrimsonNet.Fx;
+import net.godwand.neoforge.crimson.CrimsonNet.Kind;
 import net.godwand.skill.KiServer;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -205,9 +206,23 @@ public final class KiClient {
         return shot == null ? 0 : 1 - ease(shot.f.data() - 3, shot.f.data() + 5, shot.age(pt));
     }
 
+    // Use the power in the release packet so a late observer sees the same draw.
+    static double waveDraw(Cue cue, double age) {
+        boolean fired = cue.f.kind() == Kind.KI_BEAM;
+        double power = fired ? cue.f.angle() : age / cue.f.data();
+        return ease(0, .85, power) * (fired ? 1 - ease(0, 2.5, age) : 1);
+    }
+
+    static double wavePull(float pt) {
+        var charge = charges.get(mc.player.getId());
+        if (charge != null) return waveDraw(charge, charge.age(pt));
+        var shot = beams.get(mc.player.getId());
+        return shot == null ? 0 : waveDraw(shot, shot.age(pt));
+    }
+
     static double thrust(float pt) {
         var shot = beams.get(mc.player.getId());
-        return shot == null ? 0 : ease(0, 4, shot.age(pt)) * wavePose(pt);
+        return shot == null ? 0 : ease(0, 2.5, shot.age(pt)) * wavePose(pt);
     }
 
     private static Cue localInstinct() { return mc.player == null ? null : instincts.get(mc.player.getId()); }
@@ -437,17 +452,22 @@ public final class KiClient {
             kind = time < KiServer.BOMB_IMPACT ? 1 : 2;
         } else if (shot != null || charge != null) {
             time = shot != null ? shot.age(pt) : charge.age(pt);
-            kind = shot != null ? 3 : 4;
-            if (shot != null) {
+            if (shot != null && time >= 2) {
+                kind = 3;
                 Vec3 dir = mc.player.getViewVector(pt);
                 Vec3 muzzle = muzzle(mc.player, pt);
                 Vec3 end = beamEnd(mc.player, muzzle, dir, shot.f.end() == 1 ? 240 : 160);
                 center = first ? nearMuzzle(mc.player, pt) : muzzle;
-                axis = center.vectorTo(end).scale(ease(0, 2.5, time));
-                radius = shot.f.width() * ease(0, 3, time) * (1 - ease(shot.f.data() - 6, shot.f.data() + 4, time));
+                axis = center.vectorTo(end).scale(ease(2, 5, time));
+                radius = shot.f.width() * (1 - ease(shot.f.data() - 6, shot.f.data() + 4, time));
             } else {
-                center = chargingPoint(mc.player, pt, first);
-                radius = min(1, time / charge.f.data());
+                kind = 4;
+                radius = shot == null ? min(1, time / charge.f.data()) : shot.f.angle();
+                center = chargingPoint(mc.player, pt, first, radius);
+                if (shot != null) {
+                    center = center.lerp(first ? nearMuzzle(mc.player, pt) : muzzle(mc.player, pt), ease(0, 2.5, time));
+                    time = radius * (shot.f.end() == 1 ? KiServer.CHARGE_FULL / 2 : KiServer.CHARGE_FULL) + time;
+                }
             }
             motion = (first ? -1 : 1) * ((shot != null ? shot.f.end() == 1 : charge.f.width() > 0) ? 2 : 1);
         } else if (motion == 0 && (ins == null || age >= KiServer.CUTSCENE && aura == 0)) return false;
@@ -475,11 +495,14 @@ public final class KiClient {
         });
     }
 
-    private static Vec3 chargingPoint(Player p, float pt, boolean first) {
+    private static Vec3 chargingPoint(Player p, float pt, boolean first, double power) {
         Vec3 dir = p.getViewVector(pt);
         Vec3 right = Vec3.directionFromRotation(0, p.getViewYRot(pt) + 90);
-        return p.getEyePosition(pt).add(dir.scale(first ? .77 : .52))
-                .add(dir.cross(right).scale(first ? .19 : .51));
+        double pull = ease(0, .85, power);
+        if (first) return p.getEyePosition(pt).add(dir.scale(.84 - .11 * pull))
+                .add(right.scale(.06 + .19 * pull)).add(dir.cross(right).scale(.19 + .065 * pull));
+        return p.getEyePosition(pt).add(Vec3.directionFromRotation(0, p.getViewYRot(pt)).scale(.49 - .17 * pull))
+                .add(right.scale(.28 + .29 * pull)).add(0, -.42 - .15 * pull, 0);
     }
 
     private static Vec3 muzzle(Player p, float pt) {
@@ -489,37 +512,29 @@ public final class KiClient {
     private static Vec3 nearMuzzle(Player p, float pt) {
         Vec3 dir = p.getViewVector(pt);
         Vec3 across = Vec3.directionFromRotation(0, p.getViewYRot(pt) + 90);
-        return p.getEyePosition(pt).add(dir.scale(.62)).add(dir.cross(across).scale(.53));
+        return p.getEyePosition(pt).add(dir.scale(.62)).add(dir.cross(across).scale(.382));
     }
 
     private static void charge(CrimsonScene s, Cue c, float pt) {
         if (!(mc.level.getEntity(c.f.source()) instanceof Player p)) return;
         double t = c.age(pt), full = c.f.data(), k = min(1, t / full);
+        if (lit && mine(c.f)) return;
         boolean boost = c.f.width() > 0;
         int outer = boost ? 0xa9c4ff : 0x2f8dff, mid = boost ? 0xd8ecff : 0x8fd3ff;
-        Vec3 at = chargingPoint(p, pt, p == mc.player && mc.options.getCameraType().isFirstPerson());
+        Vec3 at = chargingPoint(p, pt, p == mc.player && mc.options.getCameraType().isFirstPerson(), k);
         double r = (.15 + .45 * k) * (boost ? 1.25 : 1);
         double step = floor(k * 4), flash = k < 1 ? max(0, 1 - (k * 4 - step) * 6) : .4 + .3 * sin(t * 1.7);
         if (p == mc.player && mc.options.getCameraType().isFirstPerson()) {
             r *= .34;
         }
-        if (!lit || !mine(c.f)) {
-            for (int i = 0; i < 3; i++) {
-                double a = i * PI * 2 / 3;
-                arc(s, at, new Vec3(cos(a), .55, sin(a)).normalize(), r * (1.2 + .3 * flash),
-                        a + t * .26, 4, .11 * r, mid, .9);
-            }
-            disc(s, at, r * 3.2, outer, .35 + .25 * flash);
-            disc(s, at, r * 1.6, mid, .8);
-            disc(s, at, r * .8, 0xffffff, 1);
+        for (int i = 0; i < 3; i++) {
+            double a = i * PI * 2 / 3;
+            arc(s, at, new Vec3(cos(a), .55, sin(a)).normalize(), r * (1.2 + .3 * flash),
+                    a + t * .26, 4, .11 * r, mid, .9);
         }
-        var rand = new Random(c.seed);
-        for (int i = 0; i < 14; i++) {
-            Vec3 d = new Vec3(rand.nextGaussian(), rand.nextGaussian(), rand.nextGaussian()).normalize();
-            double phase = (t * (.07 + .05 * rand.nextDouble()) + rand.nextDouble()) % 1;
-            Vec3 a = at.add(d.scale(2.4 * (1 - phase))), b = at.add(d.scale(2.4 * (1 - phase) + .5));
-            ribbon(s, b, a, .03, .015, mid, 0, .7 * phase);
-        }
+        disc(s, at, r * 3.2, outer, .35 + .25 * flash);
+        disc(s, at, r * 1.6, mid, .8);
+        disc(s, at, r * .8, 0xffffff, 1);
     }
 
     private static Vec3 beamEnd(Player p, Vec3 from, Vec3 dir, double range) {
@@ -528,6 +543,7 @@ public final class KiClient {
     }
     private static void beam(CrimsonScene s, Cue c, float pt) {
         if (!(mc.level.getEntity(c.f.source()) instanceof Player p)) return;
+        if (lit && mine(c.f)) return;
         double t = c.age(pt), life = c.f.data();
         boolean boost = c.f.end() == 1;
         Vec3 dir = p.getViewVector(pt), from = muzzle(p, pt);
@@ -548,37 +564,6 @@ public final class KiClient {
         // The core expands beyond the hands. Bound the near glow by its angle at the eye.
         double base = min(r, first ? .14 : .52);
         double spread = min(r, base + .19 * from.distanceTo(tip));
-        if (lit && mine(c.f)) {
-            // Keep trailing vortex filaments outside the core, with alternating chirality.
-            for (int lane = 0; lane < 5; lane++) {
-                Vec3 last = null;
-                double reach = min(from.distanceTo(tip), 36);
-                double intensity = fade * (first ? .42 : .88);
-                for (int i = 0; i <= 54; i++) {
-                    double u = i / 54., z = u * reach;
-                    double a = lane * 2.4 + (lane % 2 == 0 ? 1 : -1) * (z * .46 - t * .39);
-                    double width = min(r, base + z * (first ? .112 : .225) / (1 + z * .047));
-                    double rad = width * (1.22 + .32 * sin(a * .73));
-                    Vec3 next = from.add(dir.scale(z)).add(side.scale(rad * cos(a))).add(vertical.scale(rad * sin(a)));
-                    double w = width * .044 * sin(PI * u);
-                    if (last != null) ribbon(s, last, next, w, w, lane < 3 ? mid : 0xffffff, intensity, intensity);
-                    last = next;
-                }
-            }
-            // The shader supplies the body. Peel thin sheets of compressed air off it.
-            for (int i = 0; i < 32; i++) {
-                double a = 2.4 * i + t * .067;
-                Vec3 radial = side.scale(cos(a)).add(vertical.scale(sin(a)));
-                double u = (i * .618 + t * .068) % 1;
-                double z = (.055 + .945 * u) * min(32, from.distanceTo(tip));
-                double near = base + min(r, z * .21 / (1 + z * .045));
-                Vec3 pt0 = from.add(dir.scale(z)).add(radial.scale(near * (.83 + .34 * sin(i))));
-                double alpha = sin(PI * u) * fade;
-                ribbon(s, pt0, pt0.add(dir.scale(1.5 + u * 7)).add(radial.scale(.7 * near)),
-                        .036 * near, 0, i % 3 == 0 ? 0xffffff : mid, alpha, 0);
-            }
-            return;
-        }
         ribbon(s, from, tip, base * 1.8, spread * 1.8, outer, .46 * fade, .44 * fade);
         ribbon(s, from, tip, base, spread, mid, .76 * fade, .84 * fade);
         ribbon(s, from, tip, base * .43, spread * .43, 0xffffff, fade, fade);
@@ -721,6 +706,7 @@ public final class KiClient {
             }
         }
         if (GodWandConfig.CLIENT.liteVfx) return;
+        if (charges.containsKey(p.getId()) || beams.containsKey(p.getId())) return;
         Flow wind = flow(c, p, pt);
         // The low jets fan out in all directions and curl upwards as they dissipate.
         for (int i = 0; i < 48; i++) {
@@ -1036,18 +1022,24 @@ public final class KiClient {
                 return look(clear(p, subject, at).add(sin(t * 3.1) * .12 * quake, cos(t * 2.7) * .12 * quake, 0), target.add(0, 14, 0), sin(t * 2) * 3 * quake, true);
             }
         }
-        // Shoulder clearance while charging. Keep free aim and the vanilla pitch.
+        // Keep the aiming direction under player control during the shoulder shot.
         if (mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
             Cue charge = charges.get(p.getId()), shot = beams.get(p.getId());
             if (charge != null || shot != null) {
-                double weight = shot == null ? ease(0, 8, charge.age(pt))
-                        : 1 - ease(shot.f.data() - 5, shot.f.data() + 5, shot.age(pt));
+                double t = shot != null ? shot.age(pt) : charge.age(pt);
+                double weight = shot == null ? ease(0, 14, t) : 1 - ease(shot.f.data() - 4, shot.f.data() + 6, t);
+                double power = shot != null ? shot.f.angle() : min(1, t / charge.f.data());
+                double surge = shot == null ? 0 : ease(1, 13, t);
+                double kick = shot == null ? 0 : ease(1, 4, t) * (1 - ease(4, 14, t)) * shake;
+                Vec3 eye = p.getEyePosition(pt), dir = p.getViewVector(pt);
                 Vec3 side = Vec3.directionFromRotation(0, yaw + 90);
-                double surge = shot == null ? 0 : ease(0, 6, shot.age(pt));
-                Vec3 offset = vanilla.add(side.scale((3.5 + .64 * surge) * weight))
-                        .add(0, (.56 + .58 * surge) * weight, 0);
-                Vec3 target = p.getEyePosition(pt).add(p.getViewVector(pt).scale(12));
-                return look(clear(p, p.getEyePosition(pt), offset), target, 0, true);
+                // Slide out past the elbow as the hands draw back. Open the frame on release.
+                double pull = ease(0, 1, power) * (1 - surge);
+                Vec3 offset = eye.add(side.scale(3.45 - 1.13 * pull + 2.62 * surge + .67 * kick))
+                        .add(dir.scale(-1.96 + .64 * pull - 1.88 * surge - kick))
+                        .add(0, -.12 - .21 * pull + 1.23 * surge + .09 * kick * sin(t * 2.7), 0);
+                Vec3 target = eye.add(dir.scale(1.45 - .92 * pull + 4.25 * surge)).add(0, -.54 * weight * (1 - surge), 0);
+                return look(clear(p, eye, vanilla.lerp(offset, weight)), target, -2.4 * kick, true);
             }
         }
         // First-person option: tilt toward each dodge.
@@ -1073,7 +1065,13 @@ public final class KiClient {
      * keeps the original arm mesh so its sleeves cannot intersect a bent elbow. */
     public static float elbow(LivingEntity entity, float pt) {
         Cue cue = instincts.get(entity.getId());
-        if (!inCut(cue, pt) || !entity.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty()) return 0;
+        if (cue == null && !charges.containsKey(entity.getId()) && !beams.containsKey(entity.getId())) return 0;
+        if (!entity.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty()) return 0;
+        var charge = charges.get(entity.getId());
+        if (charge != null) return (float) (ease(0, 7, charge.age(pt)) * (1.1 + .62 * ease(0, charge.f.data(), charge.age(pt))));
+        var beam = beams.get(entity.getId());
+        if (beam != null) return (float) ((1.1 + .62 * beam.f.angle()) * (1 - ease(0, 2.5, beam.age(pt))));
+        if (!inCut(cue, pt)) return 0;
         double t = cue.age(pt);
         double coil = ease(5, 34, t) * (1 - ease(59, 65, t));
         double drive = ease(60, 68, t) * (1 - ease(106, 136, t));
@@ -1109,15 +1107,34 @@ public final class KiClient {
         var beam = beams.get(id);
         var charge = charges.get(id);
         if (beam != null || charge != null) {
-            double k = beam != null ? 1 : min(1, charge.age(pt) / 4);
-            if (beam != null) {
-                m.rightArm.xRot = m.leftArm.xRot = (float) (-PI / 2 + m.head.xRot);
-                m.rightArm.yRot = (float) (-.18 + m.head.yRot); m.leftArm.yRot = (float) (.18 + m.head.yRot);
-            } else {
-                m.rightArm.xRot = (float) (-.5 * k); m.leftArm.xRot = (float) (-.5 * k);
-                m.rightArm.yRot = (float) (-.55 * k); m.leftArm.yRot = (float) (.25 * k);
-                m.rightArm.zRot = (float) (.25 * k); m.leftArm.zRot = (float) (.05 * k);
-            }
+            // The hand renderer calls setupAnim again and resets only the arm.
+            // Its sleeve must stay in the same local space as the vanilla hand.
+            if (entity == mc.player && mc.options.getCameraType().isFirstPerson()) return;
+            double t = beam != null ? beam.age(pt) : charge.age(pt);
+            float weight = (float) (beam == null ? ease(0, 7, t) : 1 - ease(beam.f.data() - 3, beam.f.data() + 5, t));
+            float push = beam == null ? 0 : (float) ease(0, 2.5, t);
+            float pull = (float) (beam == null ? ease(0, charge.f.data(), t) : beam.f.angle()) * (1 - push);
+            float brace = weight * (1 - push);
+            float drive = weight * push;
+            float twist = .41f * brace + .53f * pull;
+            m.body.yRot = twist;
+            m.body.xRot = weight * .12f;
+            m.rightArm.x = -5 * (float) cos(twist);
+            m.leftArm.x = -m.rightArm.x;
+            m.rightArm.z = 5 * (float) sin(twist);
+            m.leftArm.z = -m.rightArm.z;
+            m.rightArm.y = 2 + 1.25f * brace;
+            m.leftArm.y = 2 + .45f * brace;
+            m.rightArm.xRot = -.87f * brace + drive * ((float) (-PI / 2) + m.head.xRot);
+            m.leftArm.xRot = m.rightArm.xRot - .48f * brace;
+            m.rightArm.yRot = -.18f * brace + .6f * pull + drive * (m.head.yRot - .28f);
+            m.leftArm.yRot = 1.21f * brace + .35f * pull + drive * (m.head.yRot + .28f);
+            m.rightArm.zRot = .37f * brace;
+            m.leftArm.zRot = -.12f * brace;
+            m.rightLeg.zRot = .32f * weight;
+            m.leftLeg.zRot = -.32f * weight;
+            m.rightLeg.xRot = .28f * weight;
+            m.leftLeg.xRot = -.28f * weight;
             return;
         }
         var ins = instincts.get(id);
@@ -1211,7 +1228,7 @@ public final class KiClient {
         var ch = charges.get(mc.player.getId());
         if (ch != null && GodWandConfig.CLIENT.skillHud) {
             int level = (int) min(10, ch.age(pt) * 10 / ch.f.data());
-            int x = g.guiWidth() / 2 - 29, y = g.guiHeight() / 2 - 22;
+            int x = g.guiWidth() / 2 - 29, y = g.guiHeight() - 55;
             g.fill(x - 2, y - 2, x + 61, y + 5, 0xb0101734);
             for (int i = 0; i < 10; i++) {
                 int color = i >= level ? 0x80405b83 : level == 10 ? 0xfff3ffff
