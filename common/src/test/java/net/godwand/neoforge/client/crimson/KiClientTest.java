@@ -31,6 +31,14 @@ class KiClientTest {
         }
     }
 
+    @Test void beamArmsCatchTheRecoilThenSettleAtFullReach() {
+        assertEquals(0, KiClient.armDrive(0));
+        assertEquals(1, KiClient.armDrive(2.5));
+        assertTrue(KiClient.armDrive(4) < .94);
+        assertTrue(KiClient.armDrive(7) > 1);
+        assertEquals(1, KiClient.armDrive(21), .001);
+    }
+
     @Test void waveTailTravelsForThreeTicksThenTheImpactDecaysForSix() {
         for (int life : new int[]{21, 33, 50}) {
             assertEquals(0, KiClient.waveExit(0, life));

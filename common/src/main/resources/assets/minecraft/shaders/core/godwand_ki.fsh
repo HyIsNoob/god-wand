@@ -162,10 +162,10 @@ vec3 kiLight(vec3 col,vec3 ray,float farZ,vec3 center,float radius,float time,
             float delta=abs(y-path);
             arc+=taper*(glow(delta*52.)+.39*glow(delta*12.));
         }
-        float lane=a*8./6.283185;
+        float lane=a*5./6.283185;
         float u=fract(time*.127+hash(vec2(floor(lane),4.)));
         float blade=glow((fract(lane)-.5)*68.)*glow((r-4.8+4.*u)*1.75);
-        arc+=blade*sin(u*3.14159);
+        arc+=.44*blade*sin(u*3.14159);
     }
     float dist=r-.052*fan;
     vec3 orb=mix(white,cyan,smoothstep(.36,.75,dist));
@@ -183,7 +183,7 @@ vec3 gatherWave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     float strength=smoothstep(0.,6.,time);
     // A short contraction before each swell, then a slower sustained pulse at full charge.
     float phase=fract(p*4.);
-    float pulse=p<1.?exp(-phase*7.):.38*exp(-fract(time*.16667)*6.);
+    float pulse=p<1.?exp(-phase*7.)-.58*smoothstep(.74,1.,phase):.32*sin(time*.48)+.12*sin(time*.87);
     float radius=(first?.133:.368)*(.29+.71*p)*(1.+.087*pulse)*(silver?1.04:1.);
     vec3 hue=silver?vec3(.27,.46,1.):vec3(.03,.43,1.);
     float compress=Vector.x;
@@ -199,12 +199,13 @@ vec3 gatherWave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     float r=length(uv);
     if(r<8. && dot(ray,Orb.xyz)<farZ+radius){
         // Offset the intake strokes in time. Their pointed ends all meet at the palms.
-        float sector=atan(uv.y,uv.x+.0001)*3.81972+.16*sin(r*.68+time*.124);
+        float sector=atan(uv.y,uv.x+.0001)*2.22817+.13*sin(r*.68+time*.124);
         float id=floor(sector);
         float u=fract(time*(.073+.05*hash(vec2(id,1.)))+hash(vec2(id,2.)));
-        float tail=sat((r-.86-3.58*(1.-u))/1.43);
+        float tail=sat((r-.74-2.72*(1.-u))/(.62+.52*u));
         float stroke=glow((fract(sector)-.18-.64*hash(vec2(id,13.)))*19./(.16+tail));
-        float intake=stroke*sin(tail*3.14159)*sin(u*3.14159)*(.06+.56*hash(vec2(id,9.)));
+        float packet=smoothstep(.12,.81,noise(vec2(id*.84,time*.073)));
+        float intake=stroke*sin(tail*3.14159)*sin(u*3.14159)*(.09+.76*packet);
         col+=strength*(.3+.7*p)*(hue+vec3(.44,.64,.73))*intake*.81;
     }
     return kiLight(col,ray,farZ,Orb.xyz,radius,time,p,strength,true,silver);
@@ -271,7 +272,16 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     vec3 axis=Vector.xyz/max(.0001,len);
     float proj=dot(ray,axis);
     float blast=exp(-max(0.,time-2.)*.38);
-    col=pressureDust(col,ray,farZ,Actor.xyz,time-2.,6.1,(first?.32:.71)*gain,light);
+    // Keep the pressure low and out to the flanks. Leave the caster silhouette clear.
+    float footDepth=dot(ray,Actor.xyz);
+    float gap=length(ray*footDepth-Actor.xyz);
+    float footMask=first?smoothstep(.02,.38,-ray.y):smoothstep(.39,1.58,gap);
+    float flank=dot(cross(axis,vec3(0.,1.,0.)),ray);
+    float lag=smoothstep(-.23,.22,flank);
+    float residue=.18*(1.-smoothstep(10.+lag*3.,18.+lag*2.,time));
+    float dustWeight=footMask*(first?.19*(1.-smoothstep(6.,13.,time)):
+            .29*(1.-smoothstep(6.,13.,time))+residue);
+    col=pressureDust(col,ray,farZ,Actor.xyz,time-2.,5.4,dustWeight*gain,light);
     col*=1.-.27*blast;
     float oz=dot(Orb.xyz,ray);
     // Minimise squared ray distance divided by the squared local stream radius.
@@ -291,7 +301,11 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     float d=length(ray*z-point)/radius;
     float terrain=length(world-Orb.xyz-axis*clamp(dot(world-Orb.xyz,axis),0.,len));
     float radialDistance=length(world-Orb.xyz);
-    float pressure=glow((radialDistance-max(0.,time-2.)*1.37)*2.6);
+    float pressure=glow((radialDistance-max(0.,time-2.)*1.37)*3.6);
+    if(kick>.01 && radialDistance<11.){
+        float wind=noise((world.xz-Actor.xz)*1.72);
+        pressure*=.25+.96*smoothstep(.19,.73,wind);
+    }
     float trail=clamp(dot(world-Orb.xyz,axis),0.,len);
     if(terrain<scale*2.9 && trail>.2 && trail<len && abs(world.y-Actor.y)<.6){
         float side=dot(world-Orb.xyz,cross(axis,vec3(0.,1.,0.)));
@@ -342,7 +356,7 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
         float v=1.42*progress-track;
         float head=smoothstep(-.03,.018,v)*(1.-smoothstep(.018,.28,v));
         float launch=1.-smoothstep(3.,7.,time);
-        float width=.34+.116*head+.18*launch;
+        float width=.34+.116*head+(silver?.045:.14)*launch;
         float hot=1.-smoothstep(width,width+.077,d);
         vec3 body=mix(deep*.39,light,1.-smoothstep(width+.045,.84,d));
         body=mix(body,white*1.16,hot);
@@ -359,14 +373,16 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     }
     vec3 tip=Orb.xyz+Vector.xyz;
     float hit=1.-smoothstep(silver?238.:158.,silver?240.:160.,len);
-    float cap=min(scale*(silver?.89:1.21),len*(first?.109:.164));
+    float cap=min(scale*(silver?.81:1.21),len*(first?.102:.158));
     if(len>1.){
         float pulse=.84+.12*exp(-fract(time*.2)*6.)+.44*smoothstep(.29,.77,endPhase);
         // Let the contact flare spill over the struck surface, including sloped terrain.
         float contact=hit*gain*smoothstep(4.,7.,time)*(silver?.58:.95);
         if(contact>.01){
             float age=mod(time-4.,21.);
-            col=pressureDust(col,ray,farZ,tip,age,cap*2.65,.91*contact,light);
+            // Backscatter toward the source so a wall doesn't bisect the plume.
+            vec3 vent=tip-axis*min(len*.14,cap*1.33)*smoothstep(0.,6.,age);
+            col=pressureDust(col,ray,farZ,vent,age,cap*2.12,.77*contact,light);
         }
         float dist=length(world-tip)/max(.1,cap);
         if(contact>.0 && dist<4.){
@@ -386,12 +402,12 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
         }
         // The leading edge has a hot point. Reserve broad illumination for contact.
         if(contact>.01){
-            col=kiLight(col,ray,farZ,tip,cap*pulse,time,hit,(silver?.29:.43)*contact,false,silver);
+            col=kiLight(col,ray,farZ,tip,cap*pulse,time,hit,(silver?.16:.39)*contact,false,silver);
         }
         float zHit=dot(tip,ray);
         if(!first && time<6.3 && zHit>0. && zHit-cap<farZ){
             float r=length(ray*zHit-tip)/max(.01,cap);
-            float flash=(1.-smoothstep(4.,6.3,time))*smoothstep(-cap,0.,farZ-zHit);
+            float flash=(1.-smoothstep(4.,6.3,time))*smoothstep(-cap,0.,farZ-zHit)*(silver?.65:1.);
             col+=flash*(white*glow(r*2.4)*1.44+light*glow(r*1.49)*.83);
         }
         if(contact>.0 && zHit>0. && zHit-2.*cap<farZ && cap>.01){
@@ -412,13 +428,28 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     if(silver && len>1. && cap>.01){
         float zHit=dot(tip,ray);
         float r=length(ray*zHit-tip)/cap;
-        float region=smoothstep(.12,.79,r)*(1.-smoothstep(1.25,2.61,r));
+        float core=1.-smoothstep(.03,.38,d);
+        float region=(1.-.84*core)*smoothstep(.09,.67,r)*(1.-smoothstep(1.25,2.61,r));
         region*=smoothstep(-cap,0.,farZ-zHit)*smoothstep(0.,cap,zHit);
         vec3 excess=max(col-vec3(.59,.72,.94),vec3(0.));
         vec3 silverLight=col-excess+excess/(1.+excess*vec3(4.4,3.9,.52));
         col=mix(col,silverLight,region*gain);
     }
-    return kiLight(col,ray,farZ,Orb.xyz,base*(1.06+.43*kick),time,kick,gain*(1.-smoothstep(0.,.25,tailPhase)),false,silver);
+    col=kiLight(col,ray,farZ,Orb.xyz,base*(1.06+.43*kick),time,kick,gain*(1.-smoothstep(0.,.25,tailPhase)),false,silver);
+    // Limit summed radiance only around the silver discharge. Preserve a slender hot spine.
+    if(silver && gain>.001){
+        float toCore=length(ray*oz-Orb.xyz)/base;
+        float halo=1.-smoothstep(1.,3.4,min(d,toCore));
+        float spine=1.-smoothstep(.09,.33,d);
+        float weight=gain*halo*(.42+.52*kick)*(1.-.8*spine);
+        vec3 excess=max(col-vec3(.48,.63,.86),vec3(0.));
+        col+=weight*(excess/(1.+excess*vec3(3.1,3.4,5.))-excess);
+        // Carry a narrow highlight through the last section of the column.
+        float bridge=smoothstep(.67,.92,s/max(.01,len))*smoothstep(-radius,0.,farZ-z);
+        bridge*=gain*(1.-smoothstep(.71,1.,tailPhase))*smoothstep(0.,.3,z);
+        col+=white*bridge*glow(d*5.2)*.37;
+    }
+    return col;
 }
 
 // Integrate a rising column around the body. Each sample uses the same world-space
