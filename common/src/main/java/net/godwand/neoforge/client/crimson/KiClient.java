@@ -112,6 +112,8 @@ public final class KiClient {
     private static final Map<Integer, Cue> charges = new HashMap<>(), beams = new HashMap<>(), instincts = new HashMap<>(),
             bombs = new HashMap<>(), dodges = new HashMap<>();
     private static final List<Cue> marks = new ArrayList<>();
+    private record Afterglow(Vec3 at, int start, double size, int tint) {}
+    private static Afterglow embers;
     private static CameraType savedCamera;
 
     private KiClient() {}
@@ -119,6 +121,7 @@ public final class KiClient {
     // ---------------------------------------------------------------- state
 
     static void reset() {
+        embers = null;
         charges.clear(); beams.clear(); instincts.clear(); bombs.clear(); dodges.clear(); marks.clear();
         world = mc == null ? null : mc.level;
         restoreCamera();
@@ -191,7 +194,7 @@ public final class KiClient {
     }
 
     public static boolean active() {
-        return !charges.isEmpty() || !beams.isEmpty() || !instincts.isEmpty() || !bombs.isEmpty() || !marks.isEmpty();
+        return embers != null || !charges.isEmpty() || !beams.isEmpty() || !instincts.isEmpty() || !bombs.isEmpty() || !marks.isEmpty();
     }
 
     static boolean castingWave() {
@@ -264,6 +267,15 @@ public final class KiClient {
         if (world != mc.level) reset();
         if (mc.player == null || mc.level == null || mc.isPaused()) return;
         clock++;
+        if (embers != null && clock - embers.start >= 18) embers = null;
+        Cue wave = beams.get(mc.player.getId());
+        if (wave != null && wave.age(0) == wave.f.data() && !GodWandConfig.CLIENT.liteVfx) {
+            Vec3 origin = muzzle(mc.player, 1);
+            double range = wave.f.end() == 1 ? 240 : 160;
+            Vec3 hit = beamEnd(mc.player, origin, mc.player.getViewVector(1), range);
+            if (hit.distanceTo(origin) < range - .05)
+                embers = new Afterglow(hit, clock, wave.f.width(), wave.f.end() == 1 ? 0xbbceff : 0x54caff);
+        }
         charges.values().removeIf(c -> c.age(0) > 20 * 30 || gone(c));
         beams.values().removeIf(c -> c.age(0) > c.f.data() + 6 || gone(c));
         instincts.values().removeIf(c -> !alive(c) || gone(c));
@@ -460,7 +472,8 @@ public final class KiClient {
                 kind = 3;
                 Vec3 dir = mc.player.getViewVector(pt);
                 Vec3 muzzle = muzzle(mc.player, pt);
-                Vec3 end = beamEnd(mc.player, muzzle, dir, shot.f.end() == 1 ? 240 : 160);
+                Vec3 end = time >= shot.f.data() && embers != null ? embers.at
+                        : beamEnd(mc.player, muzzle, dir, shot.f.end() == 1 ? 240 : 160);
                 center = first ? nearMuzzle(mc.player, pt) : muzzle;
                 axis = center.vectorTo(end).scale(ease(2, 5, time));
                 radius = shot.f.width();
@@ -478,6 +491,11 @@ public final class KiClient {
             // Keep the view and variant in the integer part. The next nine ticks
             // clear the beam from the hands outward, then let the strike fade.
             if (kind == 3) motion += copySign(.4 * waveExit(time, shot.f.data()), motion);
+        } else if (embers != null && motion == 0 && !cutscene()) {
+            kind = 5;
+            center = embers.at;
+            radius = embers.size;
+            time = clock + pt - embers.start;
         } else if (motion == 0 && (ins == null || age >= KiServer.CUTSCENE && aura == 0)) return false;
         return light.draw(e, actor, age, aura, center, radius, time, kind, axis, motion, flow(ins, mc.player, pt));
     }
@@ -497,6 +515,7 @@ public final class KiClient {
         });
         scene.kit(e, true, s -> {
             eye = s.eye();
+            if (embers != null) trailingLight(s, embers, pt);
             for (var c : charges.values()) charge(s, c, pt);
             for (var c : beams.values()) beam(s, c, pt);
             for (var c : instincts.values()) instinct(s, c, pt);
@@ -528,7 +547,10 @@ public final class KiClient {
     private static void charge(CrimsonScene s, Cue c, float pt) {
         if (!(mc.level.getEntity(c.f.source()) instanceof Player p)) return;
         double t = c.age(pt), full = c.f.data(), k = min(1, t / full);
-        if (lit && mine(c.f)) return;
+        if (lit && mine(c.f)) {
+            waveAir(s, c, p, pt, false);
+            return;
+        }
         boolean boost = c.f.width() > 0;
         int outer = boost ? 0xa9c4ff : 0x2f8dff, mid = boost ? 0xd8ecff : 0x8fd3ff;
         Vec3 at = chargingPoint(p, pt, p == mc.player && mc.options.getCameraType().isFirstPerson(), k);
@@ -555,6 +577,7 @@ public final class KiClient {
         if (!(mc.level.getEntity(c.f.source()) instanceof Player p)) return;
         double t = c.age(pt), life = c.f.data();
         if (lit && mine(c.f)) {
+            waveAir(s, c, p, pt, true);
             if (t < 3 || t >= life || mc.options.getCameraType().isFirstPerson()) return;
             Vec3 axis = p.getViewVector(pt);
             Vec3 origin = muzzle(p, pt);
@@ -563,7 +586,7 @@ public final class KiClient {
             double cycle = (t - 3) / 7.;
             double u = cycle - floor(cycle);
             double dist = 1.3 + min(19, reach) * u;
-            double size = min(c.f.width() * .62, .38 + .31 * dist) * (1.18 + .38 * u);
+            double size = min(c.f.width() * .62, .38 + .17 * dist) * (1.18 + .38 * u);
             double fade = sin(PI * u) * (1 - ease(reach - 2, reach, dist)) * (1 - ease(life - 4, life, t));
             if (fade <= .01) return;
             Vec3 center = origin.add(axis.scale(dist));
@@ -658,11 +681,105 @@ public final class KiClient {
         }
     }
 
-    // A few loose stones lift under sustained pressure and scatter on release.
-    // They are render geometry only, with no block or entity changes.
+    // Short-lived fragments follow a ballistic path. Sample the same path a
+    // fraction of a tick behind the head so the streak follows its velocity.
+    private static void spark(CrimsonScene s, Vec3 pos, Vec3 velocity, double size, double strength, int tint) {
+        double distance = pos.distanceTo(eye);
+        strength *= ease(.7, 1.8, distance);
+        if (strength < .015) return;
+        Vec3 tail = pos.subtract(velocity);
+        ribbon(s, tail, pos, 0, size * 1.7, tint, 0, strength * .64);
+        ribbon(s, tail, pos, 0, size * .57, 0xecffff, 0, strength);
+        disc(s, pos, size * 2.8, tint, strength * .29);
+        disc(s, pos, size * .76, 0xf2ffff, strength);
+    }
+
+    private static void trailingLight(CrimsonScene s, Afterglow glow, float pt) {
+        double t = clock + pt - glow.start;
+        Random rng = new Random(glow.start);
+        for (int i = 0; i < 52; i++) {
+            double a = i * 2.39996;
+            double u = t / (9 + rng.nextDouble() * 9);
+            double speed = glow.size * (.64 + rng.nextDouble() * 1.5);
+            double lift = 2.6 + rng.nextDouble() * 4;
+            if (u >= 1) continue;
+            Vec3 lateral = new Vec3(cos(a), 0, sin(a)).scale(speed);
+            Vec3 pos = glow.at.add(lateral.scale(.39 + u)).add(0, lift * u - 3.4 * u * u, 0);
+            spark(s, pos, lateral.add(0, lift - 6.8 * u, 0).scale(.079), .153, 1 - u * u, glow.tint);
+        }
+    }
+
+    private static void waveAir(CrimsonScene s, Cue cue, Player p, float pt, boolean firing) {
+        double t = cue.age(pt);
+        boolean first = mc.options.getCameraType().isFirstPerson();
+        boolean silver = firing ? cue.f.end() == 1 : cue.f.width() > 0;
+        int tint = silver ? 0xaabfff : 0x3ebaff;
+        double power = firing ? cue.f.angle() : min(1, t / cue.f.data());
+        Vec3 dir = p.getViewVector(pt);
+        Vec3 right = Vec3.directionFromRotation(0, p.getViewYRot(pt) + 90);
+        Vec3 up = right.cross(dir);
+        Vec3 source = firing ? muzzle(p, pt) : chargingPoint(p, pt, first, power);
+        Random rand = new Random(cue.seed);
+        if (!firing) {
+            for (int i = 0; i < 62; i++) {
+                double a = i * 2.39996;
+                double u = (rand.nextDouble() + t / (10 + 14 * rand.nextDouble())) % 1;
+                double span = (first ? 1.2 : 2.8) * (.43 + .74 * rand.nextDouble());
+                double size = (.009 + .031 * pow(rand.nextDouble(), 3)) * (first ? .47 : 1);
+                Vec3 radial = right.scale(cos(a)).add(up.scale(sin(a)));
+                Vec3 drift = dir.scale(rand.nextDouble() * 1.7 - .49).add(radial.cross(dir).scale(.44));
+                Vec3 point = source.add(radial.scale(span * (1 - u * u))).add(drift.scale(span * u * (1 - u)));
+                Vec3 speed = drift.scale(1 - 2 * u).subtract(radial.scale(2 * u)).scale(span * .061);
+                spark(s, point, speed, size, sin(PI * u) * ease(0, .44, power), tint);
+            }
+            return;
+        }
+        if (t < 2) return;
+        if (p.onGround() && t < 17) {
+            Vec3 foot = p.getPosition(pt);
+            for (int i = 0; i < 66; i++) {
+                double u = (t - 2 - rand.nextDouble() * 3) / (7 + 5 * rand.nextDouble());
+                double reach = rand.nextDouble() * 6 + 2;
+                double side = (i % 2 == 0 ? 1 : -1) * (.4 + rand.nextDouble());
+                double rise = .17 + rand.nextDouble() * .61;
+                Vec3 drift = right.scale(side).add(right.cross(UP).scale(.8 - 1.6 * rand.nextDouble()));
+                if (u <= 0 || u >= 1) continue;
+                Vec3 pos = foot.add(drift.scale(.51 + u * reach)).add(0, .05 + rise * u, 0);
+                double opacity = sin(PI * u) * ease(1., 2., eye.distanceTo(pos));
+                disc(s, pos, (.17 + u * .64) * rise, 0xbfe8ff, .44 * opacity);
+                ribbon(s, pos.subtract(drift.scale(.78)), pos, 0, .14 * rise, tint, 0, .54 * opacity);
+            }
+            rand = new Random(cue.seed);
+        }
+        double range = silver ? 240 : 160;
+        Vec3 target = beamEnd(p, source, dir, range);
+        double len = source.distanceTo(target);
+        double fade = 1 - ease(cue.f.data() - 2, cue.f.data() + 5, t);
+        for (int i = 0; i < 156; i++) {
+            double a = i * 2.39996;
+            double life = 6 + 12 * rand.nextDouble();
+            double u = (rand.nextDouble() + (t - 2) / life) % 1;
+            double travel = 2 + rand.nextDouble() * 8;
+            double size = .016 + .058 * pow(rand.nextDouble(), 3);
+            Vec3 radial = right.scale(cos(a)).add(up.scale(sin(a)));
+            boolean contact = i >= 92;
+            if (contact && (t < 5 || len >= range - .05)) continue;
+            double extent = contact ? min(cue.f.width(), len * .14) : .38;
+            Vec3 origin = contact ? target : source;
+            Vec3 push = radial.scale(travel * (contact ? 1.45 : .63))
+                    .add(dir.scale(contact ? -travel * .72 : travel * (i % 3 == 0 ? -.58 : 1.35)));
+            if (contact) push = push.add(0, 2.4, 0);
+            Vec3 point = origin.add(radial.scale(extent * .64)).add(push.scale(u)).add(0, -3.2 * u * u, 0);
+            Vec3 speed = push.add(0, -6.4 * u, 0).scale(.72 / life);
+            double birth = ease(0, 2, t - (contact ? 5 : 2) - u * life);
+            spark(s, point, speed, size * (contact ? 2.6 : 1), fade * birth * (1 - u * u), tint);
+        }
+    }
+
+    // Loose stones lift under sustained pressure and scatter on release.
     private static void waveDebris(CrimsonScene s, float pt) {
         Player p = mc.player;
-        if (!p.onGround()) return;
+        if (!p.onGround() || mc.options.getCameraType().isFirstPerson()) return;
         Cue shot = beams.get(p.getId());
         Cue cue = shot != null ? shot : charges.get(p.getId());
         double t = cue.age(pt);
@@ -1096,7 +1213,7 @@ public final class KiClient {
             }
         }
         // Keep the aiming direction under player control during the shoulder shot.
-        if (mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
+        if (mc.options.getCameraType() != CameraType.THIRD_PERSON_FRONT) {
             Cue charge = charges.get(p.getId()), shot = beams.get(p.getId());
             if (charge != null || shot != null) {
                 double t = shot != null ? shot.age(pt) : charge.age(pt);
@@ -1104,6 +1221,19 @@ public final class KiClient {
                 double power = shot != null ? shot.f.angle() : min(1, t / charge.f.data());
                 double surge = shot == null ? 0 : ease(3, 14, t);
                 double kick = shot == null ? 0 : ease(2.6, 5, t) * (1 - ease(5, 14, t)) * shake;
+                // Build up pressure, kick on launch and absorb the returning impulse.
+                double launch = shot == null ? 0 : max(0, t - 2);
+                double hit = shot == null ? 0 : ease(0, .72, launch) * exp(-.26 * launch);
+                double load = shot == null ? .36 * power * power + .32 * CrimsonMotion.chargeBeat(power) : .43 + .61 * exp(-.12 * launch);
+                double rumble = shake * weight * (load + 1.95 * hit);
+                double dx = rumble * (.62 * sin(1.56 * t) + .36 * sin(2.46 * t + .87));
+                double dy = rumble * (.83 * sin(1.97 * t + .44) + .33 * sin(2.64 * t))
+                        - 3.35 * shake * hit * cos(.81 * launch - .77);
+                double bank = rumble * .63 * sin(t * 1.22);
+                if (mc.options.getCameraType().isFirstPerson()) {
+                    return new CrimsonClient.View(vanilla, (float) (yaw + dx * .61),
+                            (float) (pitch + dy * .72), (float) (roll + bank), false);
+                }
                 Vec3 eye = p.getEyePosition(pt), dir = p.getViewVector(pt);
                 Vec3 side = Vec3.directionFromRotation(0, yaw + 90);
                 // Slide out past the elbow as the hands draw back. Open the frame on release.
@@ -1112,7 +1242,9 @@ public final class KiClient {
                         .add(dir.scale(-1.96 + .64 * pull - 1.88 * surge - kick))
                         .add(0, -.12 - .21 * pull + 1.23 * surge + .09 * kick * sin(t * 2.7), 0);
                 Vec3 target = eye.add(dir.scale(1.45 - .92 * pull + 4.25 * surge)).add(0, -.54 * weight * (1 - surge), 0);
-                return look(clear(p, eye, vanilla.lerp(offset, weight)), target, -2.4 * kick, true);
+                CrimsonClient.View view = look(clear(p, eye, vanilla.lerp(offset, weight)), target, -2.4 * kick, true);
+                return new CrimsonClient.View(view.pos(), (float) (view.yaw() + dx),
+                        (float) (view.pitch() + dy), (float) (view.roll() + bank), true);
             }
         }
         // First-person option: tilt toward each dodge.

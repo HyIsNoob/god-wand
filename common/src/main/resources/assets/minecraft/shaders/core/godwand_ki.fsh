@@ -193,7 +193,7 @@ vec3 gatherWave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     float light=glow(d/(.55+1.4*p));
     float u=fract(time*.059);
     float band=glow((d-1.-(1.-u)*4.)*6.)*sin(3.14159*u);
-    col+=hue*strength*(light*(.11+.24*p+.021*pulse)+.49*band*p);
+    col+=hue*strength*(light*(.11+.24*p+.021*pulse)+.21*band*p);
     vec3 delta=ray*dot(ray,Orb.xyz)-Orb.xyz;
     vec2 uv=tangent(delta,Orb.xyz)/radius;
     float r=length(uv);
@@ -204,7 +204,7 @@ vec3 gatherWave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
         float u=fract(time*(.073+.05*hash(vec2(id,1.)))+hash(vec2(id,2.)));
         float tail=sat((r-.86-3.58*(1.-u))/1.43);
         float stroke=glow((fract(sector)-.5)*15./(.22+tail));
-        float intake=stroke*sin(tail*3.14159)*sin(u*3.14159);
+        float intake=stroke*sin(tail*3.14159)*sin(u*3.14159)*(.22+.58*hash(vec2(id,9.)));
         col+=strength*(.3+.7*p)*(hue+vec3(.44,.64,.73))*intake*.81;
     }
     return kiLight(col,ray,farZ,Orb.xyz,radius,time,p,strength,true,silver);
@@ -212,6 +212,38 @@ vec3 gatherWave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
 
 // Vector.w packs the exit fraction after the signed view / variant code.
 float waveExit(){return sat(fract(abs(Vector.w))*2.5);}
+
+// Backlit vapour rolls off the ground where the pressure front passes.
+// Project the dust onto a low plane, then lift the turbulent rim in ray space.
+vec3 pressureDust(vec3 col,vec3 ray,float farZ,vec3 center,float age,float reach,float strength,vec3 tint){
+    if(age<=0. || strength<.001) return col;
+    float z=dot(center,ray);
+    if(z<=0.) return col;
+    float u=1.-exp(-age*.126);
+    float radius=reach*(.11+.89*u);
+    vec3 v=ray*z-center;
+    if(length(v)>radius*1.8) return col;
+    vec2 side=normalize(vec2(-center.z,center.x)+vec2(.0001));
+    float x=dot(v.xz,side)/radius;
+    if(abs(x)>1.48) return col;
+    float along=sqrt(max(0.,1.-x*x))*radius;
+    float depth=z-along;
+    if(depth>farZ+1. || depth<.15) return col;
+    vec3 p=ray*depth-center;
+    float height=.16+radius*.17;
+    float y=p.y/height;
+    if(y<-.54 || y>2.65) return col;
+    vec2 uv=vec2(x*6.,y*1.4-age*.074);
+    float cloud=flow(uv+flow(uv*.64));
+    float face=flow(uv*2.7+cloud*2.);
+    float h=y-.84*cloud-.42*face;
+    float opacity=(1.-smoothstep(.31,.93,abs(h)))*smoothstep(-.5,.18,y);
+    opacity*=smoothstep(-.7,.2+radius*.28,farZ-depth)*(1.-smoothstep(.97,1.42,abs(x)));
+    float rim=glow((h-.43)*9.);
+    vec3 gas=mix(vec3(.043,.067,.13),tint,cloud*.49+face*.26);
+    gas+=vec3(.63,.81,1.)*rim*(.36+.5*face);
+    return mix(col,gas,opacity*strength*(1.-smoothstep(7.,24.,age)));
+}
 
 vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     float scale=Orb.w, len=length(Vector.xyz);
@@ -225,9 +257,12 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     float gain=sat(scale*1.55)*(1.-smoothstep(.33,1.,endPhase));
     float kick=1.-smoothstep(3.,11.,time);
     float base=first?.135:.38;
-    float slope=(first?.102:.31)*(silver?1.12:1.);
+    float slope=(first?.093:.17)*(silver?1.055:1.);
     vec3 axis=Vector.xyz/max(.0001,len);
     float proj=dot(ray,axis);
+    float blast=exp(-max(0.,time-2.)*.38);
+    if(!first) col=pressureDust(col,ray,farZ,Actor.xyz,time-2.,6.7,.64*gain,light);
+    col*=1.-.27*blast;
     float oz=dot(Orb.xyz,ray);
     // Minimise squared ray distance divided by the squared local stream radius.
     // The throat opens as a cone, then meets a constant-radius column.
@@ -246,10 +281,28 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     float d=length(ray*z-point)/radius;
     float terrain=length(world-Orb.xyz-axis*clamp(dot(world-Orb.xyz,axis),0.,len));
     float pressure=glow((length(world-Orb.xyz)-max(0.,time-2.)*1.37)*2.6);
-    col+=gain*(1.-tailPhase)*light*(glow(terrain/(1.+.53*scale))*.48+pressure*kick*.69);
+    float shadeCaster=1.-.72*(1.-smoothstep(.44,.91,length((world-Actor.xyz).xz)));
+    col+=gain*(1.-tailPhase)*shadeCaster*light*(glow(terrain/(1.+.53*scale))*.48+pressure*kick*.69);
     if(z>0. && z-radius<farZ && d<3.6){
         float along=s/max(.001,len);
         float vis=gain*smoothstep(-radius,0.,farZ-z)*smoothstep(-.08,.0,along-1.09*tailPhase);
+        // Entrained air streams outwards and trails behind the driven core.
+        if(d>.83){
+            vec2 radial=tangent(ray*z-point,axis);
+            float side=smoothstep(-.92,.92,radial.y);
+            float airPos=clamp(-B/A,0.,len);
+            vec2 q=vec2(.39*airPos-time*.23,2.32*d-time*.12+side*3.);
+            float gust=flow(q);
+            float torn=flow(q*2.4+gust*1.6);
+            float h=d-1.09-(gust-.38)*1.32-(torn-.5)*.42;
+            float veil=glow(h*3.9)*smoothstep(.32,.72,torn);
+            float edge=glow((h-.11)*22.)*smoothstep(.38,.7,gust);
+            float drift=smoothstep(.79,1.13,d)*(1.-smoothstep(1.6,2.36,d));
+            drift*=smoothstep(0.,1.45,airPos)*smoothstep(0.,3.4,len-airPos);
+            vec3 mist=light*veil*.68+white*(edge*.56+veil*.37);
+            col=mix(col,vec3(.057,.123,.24),vis*drift*veil*.45);
+            col+=vis*drift*mist;
+        }
         // Short compressed wavefronts cross the column in order, with a sharp
         // leading edge and a broad indigo shadow behind it.
         float age=max(0.,time-2.);
@@ -258,8 +311,8 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
         float v=1.42*progress-track;
         float head=smoothstep(-.03,.018,v)*(1.-smoothstep(.018,.28,v));
         float launch=1.-smoothstep(3.,7.,time);
-        float width=.44+.125*head+.16*launch;
-        float hot=1.-smoothstep(width,width+.045,d);
+        float width=.37+.095*head+.15*launch;
+        float hot=1.-smoothstep(width,width+.077,d);
         vec3 body=mix(deep*.39,light,1.-smoothstep(width+.045,.84,d));
         body=mix(body,white*1.16,hot);
         body+=white*.56*glow((d-width-.09)*66.);
@@ -279,7 +332,12 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     if(len>1.){
         float pulse=.84+.12*exp(-fract(time*.2)*6.)+.44*smoothstep(.29,.77,endPhase);
         // Let the contact flare spill over the struck surface, including sloped terrain.
-        float contact=hit*gain*smoothstep(3.,6.,time);
+        float contact=hit*gain*smoothstep(4.,7.,time)*(silver?.58:.95);
+        if(contact>.01){
+            float age=time-4.;
+            col=pressureDust(col,ray,farZ,tip,age,cap*2.9,.94*contact,light);
+            if(age>12.) col=pressureDust(col,ray,farZ,tip,mod(age-12.,17.),cap*2.1,.74*contact,light);
+        }
         float dist=length(world-tip)/max(.1,cap);
         if(contact>.0 && dist<4.){
             float u=endPhase>.33?(endPhase-.33)/.67:fract((time-4.)*.092);
@@ -288,7 +346,10 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
             float front=glow((w-.69-u*2.67)*29.)*(1.-u);
             col+=contact*(deep*(wash+front)+light*(.56*wash+.55*front)+white*(.54*front+glow(w*1.85)));
         }
-        col=kiLight(col,ray,farZ,tip,cap*pulse,time,hit,(.41+.24*hit)*gain,false,silver);
+        // The leading edge has a hot point. Reserve broad illumination for contact.
+        if(contact>.01){
+            col=kiLight(col,ray,farZ,tip,cap*pulse,time,hit,(silver?.29:.43)*contact,false,silver);
+        }
         float zHit=dot(tip,ray);
         if(contact>.0 && zHit>0. && zHit-2.*cap<farZ && cap>.01){
             vec3 plane=(ray*zHit-tip)/cap;
@@ -296,13 +357,23 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
             if(r<3.2){
                 vec2 xy=tangent(plane,tip);
                 float a=atan(xy.y,xy.x+.00001);
-                float spikes=lances(a,r,31.,floor(time*.72));
-                float rays=lances(a+.8,r*.75,17.,floor(time*.42));
+                float spikes=lances(a,r,21.,floor(time*.4));
+                float rays=lances(a+.8,r*.75,11.,floor(time*.26));
                 float vis=smoothstep(-1.7,.0,(farZ-zHit)/cap)*contact;
-                float decay=1.-smoothstep(.9,3.2,r);
+                float decay=(1.-smoothstep(.9,3.2,r))*(silver?.59:.83);
                 col+=vis*decay*(white*(.8*spikes+.48*rays)+light*(.55*glow((r-.68)*4.)+.43*rays));
             }
         }
+    }
+    // Roll off overlapping glows while preserving the white axis and the skin.
+    if(silver && len>1. && cap>.01){
+        float zHit=dot(tip,ray);
+        float r=length(ray*zHit-tip)/cap;
+        float region=smoothstep(.12,.79,r)*(1.-smoothstep(1.25,2.61,r));
+        region*=smoothstep(-cap,0.,farZ-zHit)*smoothstep(0.,cap,zHit);
+        vec3 excess=max(col-vec3(.59,.72,.94),vec3(0.));
+        vec3 silverLight=col-excess+excess/(1.+excess*vec3(4.4,3.9,.52));
+        col=mix(col,silverLight,region*gain);
     }
     return kiLight(col,ray,farZ,Orb.xyz,base*(1.06+.43*kick),time,kick,gain*(1.-smoothstep(0.,.25,tailPhase)),false,silver);
 }
@@ -379,6 +450,36 @@ float edging(float mask,float scale) {
     float neighbors=silhouette(at+du)+silhouette(at-du)+silhouette(at+dv)+silhouette(at-dv);
     return sat(abs(4.*mask-neighbors));
 }
+vec3 afterglow(vec3 col,vec3 ray,float farZ,float time){
+    // The last contact stays in world space as the camera returns to the shoulder.
+    {
+        bool finished=State.y==5.;
+        float age=finished?time:waveExit()*9.-3.;
+        vec3 pos=finished?Orb.xyz:Orb.xyz+Vector.xyz;
+        float envelope=smoothstep(0.,5.,age)*(1.-smoothstep(9.,18.,age));
+        float radius=min(length(pos)*.23,Orb.w*1.62);
+        if(radius>.05 && envelope>.001){
+            float z=dot(ray,pos);
+            vec3 delta=ray*z-pos;
+            if(z>0. && length(delta)<radius*2.65 && farZ>z-radius*1.5){
+                vec2 uv=tangent(delta,pos)/radius;
+                uv.y-=.13+age*.043;
+                vec2 q=uv*vec2(1.07,1.68);
+                float f=flow(q*2.5+vec2(age*.032,-age*.049));
+                float g=flow(q*6.3+f*2.6);
+                float r=length(q)-.64*(f-.41)-.26*(g-.5);
+                float cover=1.-smoothstep(.37,1.24,r);
+                float occlusion=smoothstep(-1.5,-.04,(farZ-z)/radius);
+                vec3 haze=mix(vec3(.07,.088,.145),vec3(.47,.59,.73),.68*f+.32*g);
+                haze+=ice*(glow((r-.68)*8.)*.24+glow(r*2.5)*.63)*(1.-age/18.);
+                col=mix(col,haze,cover*occlusion*envelope*.89);
+            }
+            col=pressureDust(col,ray,farZ,pos,age,radius*1.96,envelope*.63,ice);
+        }
+    }
+    return col;
+}
+
 void main(){
     vec3 src=texture(Scene,at).rgb;
     float depth=State.w>.5 ? texture(Depth,at).r : 1.;
@@ -453,6 +554,8 @@ void main(){
     float y=delta.y;
     float visible=smoothstep(-.41,.05,farZ-along);
     float release=smoothstep(61.,65.,t)*(1.-smoothstep(84.,126.,t));
+    // Once the beam clears, composite the distant smoke behind the caster.
+    if(State.y==5.) col=afterglow(col,ray,farZ,time);
     float force=State.z*(1.-.68*max(charge,fire));
     float height=1.+Lean.y;
     float body=actorMask(local);
@@ -652,5 +755,7 @@ void main(){
         col+=ice*impact*(glow(waveDist*.48)+.52*glow(length(world-Orb.xyz)*.04));
     }
     if(fire>0.) col=wave(col,ray,farZ,world,time);
+    if(State.y==3. && waveExit()>.333 && length(Vector.xyz)<(abs(Vector.w)>1.5?238.:158.))
+        col=afterglow(col,ray,farZ,time);
     fragColor=vec4(col,1.);
 }
