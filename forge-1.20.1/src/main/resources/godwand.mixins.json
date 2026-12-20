@@ -11,6 +11,7 @@
     "VoidBarrierMixin",
     "VoidPacketMixin",
     "VoidMobMixin",
+    "CataclysmHorizonMixin",
     "EntityMixin",
     "LivingEntityMixin",
     "BlockDominionFlightExhaustionMixin",

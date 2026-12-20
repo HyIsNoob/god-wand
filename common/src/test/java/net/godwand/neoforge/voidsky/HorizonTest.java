@@ -11,6 +11,27 @@ class HorizonTest {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
     }
+    @Test void bossHomeIsDeferredOnlyDuringTicketedHorizonTravel(){
+        var mob=mock(net.minecraft.world.entity.Mob.class);
+        var level=mock(net.minecraft.server.level.ServerLevel.class);
+        when(mob.level()).thenReturn(level);
+        when(level.dimension()).thenReturn(HorizonRoom.KEY);
+        var previous=net.godwand.neoforge.DomainSkills.data;
+        var data=new net.minecraft.nbt.CompoundTag();
+        try {
+            net.godwand.neoforge.DomainSkills.data=e->data;
+            assertFalse(HorizonRoom.deferBossHome(mob));
+            var ticket=new net.minecraft.nbt.CompoundTag();
+            ticket.putUUID("session",java.util.UUID.randomUUID());
+            data.put("godwand_horizon_return",ticket);
+            assertTrue(HorizonRoom.deferBossHome(mob));
+            when(level.dimension()).thenReturn(net.minecraft.world.level.Level.NETHER);
+            assertFalse(HorizonRoom.deferBossHome(mob));
+        } finally {
+            net.godwand.neoforge.DomainSkills.data=previous;
+        }
+    }
+
     @Test void stunExpiresAfterOneHundredTicks(){
         var mob=mock(net.minecraft.world.entity.Mob.class);
         var level=mock(net.minecraft.server.level.ServerLevel.class);

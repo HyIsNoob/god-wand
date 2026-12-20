@@ -214,6 +214,9 @@ public final class HorizonRoom {
         }
         return List.copyOf(out);
     }
+    public static boolean deferBossHome(Entity boss){
+        return boss.level().dimension()==KEY && session(boss)!=null;
+    }
     public static boolean denyTravel(Entity entity,ResourceKey<Level> destination){
         return (entity.level().dimension()==KEY||destination==KEY)&&!transit.contains(entity.getUUID());
     }

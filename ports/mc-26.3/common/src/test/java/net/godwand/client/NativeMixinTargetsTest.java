@@ -30,6 +30,15 @@ class NativeMixinTargetsTest {
                 int end=all.indexOf("@Mixin(",pos);
                 source=all.substring(0,all.indexOf("@Mixin("))+all.substring(all.lastIndexOf("@Mixin(",pos),end<0?all.length():end);
             }
+            // Cataclysm is optional and its boss classes are absent from the vanilla test classpath.
+            if (entry.getAsString().equals("CataclysmHorizonMixin")) {
+                assertTrue(source.contains("@Pseudo"));
+                assertTrue(source.contains("com.github.L_Ender.cataclysm.entity.AnimationMonster.BossMonsters.LLibrary_Boss_Monster"));
+                assertTrue(source.contains("com.github.L_Ender.cataclysm.entity.InternalAnimationMonster.IABossMonsters.IABoss_monster"));
+                assertTrue(source.contains("ReturnToHome()V"));
+                assertTrue(source.contains("require = 0"));
+                continue;
+            }
             if(source.contains("@Pseudo") && source.contains("net.irisshaders.")) continue;
             var target=Pattern.compile("@Mixin\\(\\s*(?:value\\s*=\\s*)?([\\w.]+)\\.class").matcher(source);
             assertTrue(target.find(),entry.toString());

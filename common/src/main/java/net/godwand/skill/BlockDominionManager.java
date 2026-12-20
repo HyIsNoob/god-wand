@@ -940,11 +940,12 @@ public final class BlockDominionManager {
             handleReleaseCutscene(player);
             return;
         }
-        if (!SkillAccess.request(player, GodWandItem.MODE_BLOCK_DOMINION)) return;
+        // The client sends its Auto-Defense preference on every join; that is a setting, not a cast, so no lock check or message.
         if (player != null && payload.action() == BlockDominionInputPayload.ACTION_SET_AUTO_DEFENSE) {
             setAutoDefense(player, payload.autoDefenseEnabled());
             return;
         }
+        if (!SkillAccess.request(player, GodWandItem.MODE_BLOCK_DOMINION)) return;
         if (player == null || !player.isAlive() || player.isSpectator()) return;
         ServerLevel world = player.serverLevel();
         if (!GodWandConfig.SERVER.isDimensionAllowed(world.dimension().location().toString())) {

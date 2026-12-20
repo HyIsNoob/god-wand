@@ -2,6 +2,11 @@
 title: 'Ghi chú phát hành'
 ---
 
+## 1.10.6
+
+- Sửa lỗi boss Cataclysm biến mất sau khi dùng Event Horizon.
+- Sửa lỗi báo Block Dominion chưa mở khóa mỗi khi vào thế giới.
+
 ## 1.10.5
 
 - Sửa lỗi mây xuyên qua Supernova và cảnh mở đầu Crimson Shrine.

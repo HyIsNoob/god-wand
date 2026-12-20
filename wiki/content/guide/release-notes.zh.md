@@ -2,6 +2,11 @@
 title: '發行說明'
 ---
 
+## 1.10.6
+
+- 修復 Cataclysm 的頭目在 Event Horizon 結束後消失的問題。
+- 修復進入世界時誤顯示 Block Dominion 尚未解鎖的訊息。
+
 ## 1.10.5
 
 - 修復雲層穿透 Supernova 和 Crimson Shrine 開場動畫的問題。

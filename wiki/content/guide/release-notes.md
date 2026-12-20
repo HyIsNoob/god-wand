@@ -2,6 +2,11 @@
 title: 'Release notes'
 ---
 
+## 1.10.6
+
+- Fixed Cataclysm bosses disappearing after Event Horizon.
+- Fixed a false Block Dominion lock message when joining a world.
+
 ## 1.10.5
 
 - Fixed clouds showing through Supernova and the Crimson Shrine intro.
