@@ -164,13 +164,11 @@ vec3 kiLight(vec3 col,vec3 ray,float farZ,vec3 center,float radius,float time,
                  +white*(.86*arc+.29*flare+.21*seam+.48*glow(r*1.28)));
         return col;
     }
-    float dist=r-.052*fan;
-    vec3 orb=mix(white,cyan,smoothstep(.36,.75,dist));
-    orb=mix(orb,deep,smoothstep(.67,.87,dist));
-    col=mix(col,orb,vis*(1.-smoothstep(.988,1.015,dist)));
-    col+=vis*(deep*(.27*glow((r-.91)*2.93)+.17*glow(r*.51))+
-              cyan*(flare*.64+.37*glow((dist-.85)*6.))+white*(arc*1.32+seam*.38+.33*flare+
-              .84*glow((dist-1.)*68.)+.43*glow(r*1.2)));
+    // Add a soft source to the existing column. An opaque disc would cut
+    // through the beam and leave a dark annulus around the hands.
+    float heat=glow(r*1.37);
+    col+=vis*(white*(heat*1.38+.32*flare+.13*seam)+cyan*(.54*glow(r*.89)+.42*flare)
+              +deep*.22*glow(r*.53));
     return col;
 }
 
@@ -362,11 +360,11 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
         col=mix(col,body,vis*(1.-smoothstep(.69,1.19,x)));
         col+=vis*(deep*.37+light*.28)*glow((x-.69)*2.4);
         // A short fork rides each pressure pulse instead of tracing the full beam.
-        if(d>.61 && d<1.48){
+        if(s>base && d>.61 && d<1.48){
             float seed=floor(age*.43)+step(0.,tangent(ray*z-point,axis).x)*37.;
             float path=.96+.33*fracture(s*1.6,seed)+.15*fracture(s*5.3,seed+7.);
             float flicker=sin(fract(age*.43)*3.14159)*smoothstep(.46,.72,noise(vec2(.65*slip,seed)));
-            col+=vis*white*flicker*(glow((d-path)*51.)+.32*glow((d-path)*13.));
+            col+=vis*white*flicker*smoothstep(base,base*5.,s)*(glow((d-path)*51.)+.32*glow((d-path)*13.));
         }
         float crest=1.+1.84*max(0.,v);
         float taper=smoothstep(-.02,.018,v)*(1.-smoothstep(.06,.32,v));
@@ -375,20 +373,24 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
         float shock=glow((d-crest)*6.)*head;
         col+=vis*(white*(slash+echo*.76)+light*shock)*smoothstep(0.,.08,track);
     }
+    vec3 foreground=col;
     vec3 tip=Orb.xyz+Vector.xyz;
     float hit=1.-smoothstep(silver?238.:158.,silver?240.:160.,len);
     float cap=min(scale*(silver?.81:1.21),len*(first?.102:.158));
     if(len>1.){
         float pulse=.84+.12*exp(-fract(time*.2)*6.)+.44*smoothstep(.29,.77,endPhase);
         // Let the contact flare spill over the struck surface, including sloped terrain.
-        float contact=hit*gain*smoothstep(4.,7.,time)*(silver?.58:.95);
+        float depth=dot(tip,ray);
+        // Allow light on the actual receiving surface while blocking nearer silhouettes.
+        float dist=length(world-tip)/max(.1,cap);
+        float occlusion=max(1.-smoothstep(.38,1.21,dist),smoothstep(-.21*cap,-.01*cap,farZ-depth));
+        float contact=hit*gain*smoothstep(4.,7.,time)*(silver?.58:.95)*occlusion;
         if(contact>.01){
             float age=mod(time-4.,21.);
             // Backscatter toward the source so a wall doesn't bisect the plume.
             vec3 vent=tip-axis*min(len*.14,cap*1.33)*smoothstep(0.,6.,age);
             col=pressureDust(col,ray,farZ,vent,age,cap*2.12,.77*contact,light);
         }
-        float dist=length(world-tip)/max(.1,cap);
         if(contact>.0 && dist<4.){
             float u=endPhase>.33?(endPhase-.33)/.67:fract((time-4.)*.092);
             float w=dist;
@@ -412,7 +414,7 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
         float zHit=dot(tip,ray);
         if(!first && time<6.3 && zHit>0. && zHit-cap<farZ){
             float r=length(ray*zHit-tip)/max(.01,cap);
-            float flash=(1.-smoothstep(4.,6.3,time))*smoothstep(-cap,0.,farZ-zHit)*(silver?.65:1.);
+            float flash=(1.-smoothstep(4.,6.3,time))*occlusion*(silver?.65:1.);
             col+=flash*(white*glow(r*2.4)*1.44+light*glow(r*1.49)*.83);
         }
         if(contact>.0 && zHit>0. && zHit-2.*cap<farZ && cap>.01){
@@ -440,6 +442,10 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
         vec3 silverLight=col-excess+excess/(1.+excess*vec3(4.4,3.9,.52));
         col=mix(col,silverLight,region*gain);
     }
+    // Keep the distant impact behind the visible beam, including the first-person throat.
+    float cover=(1.-smoothstep(.53,1.16,d))*smoothstep(.0,.18,1.-s/max(.001,len));
+    cover*=smoothstep(-radius,0.,farZ-z)*smoothstep(0.,.05,z)*gain;
+    col=mix(col,foreground,cover*(1.-smoothstep(.0,.25,tailPhase)));
     col=kiLight(col,ray,farZ,Orb.xyz,base*(1.06+.43*kick),time,kick,gain*(1.-smoothstep(0.,.25,tailPhase)),false,silver);
     // Limit summed radiance only around the silver discharge. Preserve a slender hot spine.
     if(silver && gain>.001){

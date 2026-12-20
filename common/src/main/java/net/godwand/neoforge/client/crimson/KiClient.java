@@ -1285,7 +1285,17 @@ public final class KiClient {
                 }
                 Vec3 eye = p.getEyePosition(pt), dir = p.getViewVector(pt);
                 Vec3 side = Vec3.directionFromRotation(0, yaw + 90);
-                // Slide out past the elbow as the hands draw back. Open the frame on release.
+                // Cut on the hand thrust. Interpolating through the caster clips the face.
+                if (shot == null || t < 2) {
+                    double draw = ease(0, 1, power);
+                    Vec3 focus = eye.add(side.scale(.17 + .08 * draw)).add(0, -.46 + .13 * draw, 0);
+                    Vec3 front = eye.add(dir.scale(2.95 - 1.19 * draw)).add(side.scale(.48 + .11 * draw))
+                            .add(0, -.42 + .16 * draw, 0);
+                    CrimsonClient.View portrait = look(clear(p, eye, front), focus, 0, true);
+                    return new CrimsonClient.View(portrait.pos(), (float) (portrait.yaw() + dx),
+                            (float) (portrait.pitch() + dy), (float) (portrait.roll() + bank), true);
+                }
+                // Open the frame on release.
                 double pull = ease(0, 1, power) * (1 - surge);
                 Vec3 offset = eye.add(side.scale(3.45 - 1.13 * pull + 2.62 * surge + .61 * kick + .36 * surge * ease(14, 47, t)))
                         .add(dir.scale(-1.96 + .64 * pull - 1.88 * surge - 1.27 * kick - .34 * recoil))
@@ -1334,111 +1344,114 @@ public final class KiClient {
 
     public static void pose(PlayerModel<?> m, LivingEntity entity, float pt) {
         int id = entity.getId();
-        var dodge = dodges.get(id);
-        if (dodge != null && dodge.age(pt) < 9) {
-            float k = (float) sin(PI * dodge.age(pt) / 9);
-            float side = dodge.f.data() == 1 ? -1 : 1;
-            m.rightArm.zRot = .67f * k;
-            m.leftArm.zRot = -.67f * k;
-            m.rightLeg.xRot = side * .49f * k;
-            m.leftLeg.xRot = -side * .49f * k;
-            if (dodge.f.data() == 3) m.head.xRot = -.64f * k;
-            if (dodge.f.data() == 0) m.head.xRot = .43f * k;
-            return;
+        posed: {
+            var dodge = dodges.get(id);
+            if (dodge != null && dodge.age(pt) < 9) {
+                float k = (float) sin(PI * dodge.age(pt) / 9);
+                float side = dodge.f.data() == 1 ? -1 : 1;
+                m.rightArm.zRot = .67f * k;
+                m.leftArm.zRot = -.67f * k;
+                m.rightLeg.xRot = side * .49f * k;
+                m.leftLeg.xRot = -side * .49f * k;
+                if (dodge.f.data() == 3) m.head.xRot = -.64f * k;
+                if (dodge.f.data() == 0) m.head.xRot = .43f * k;
+                break posed;
+            }
+            var bomb = bombs.get(id);
+            if (bomb != null && bomb.age(pt) < KiServer.BOMB_THROW + 34) {
+                double t = bomb.age(pt);
+                double up = ease(0, 18, t) * (1 - ease(KiServer.BOMB_THROW - 4, KiServer.BOMB_THROW + 4, t));
+                double throwing = ease(KiServer.BOMB_THROW - 4, KiServer.BOMB_THROW + 6, t) * (1 - ease(KiServer.BOMB_THROW + 20, KiServer.BOMB_THROW + 34, t));
+                float x = (float) (-PI * up - 1.3 * throwing);
+                m.rightArm.xRot = x; m.leftArm.xRot = x;
+                m.rightArm.zRot = (float) (.18 * up); m.leftArm.zRot = (float) (-.18 * up);
+                m.rightArm.yRot = m.leftArm.yRot = 0;
+                if (up > .5) m.head.xRot = (float) (-.6 * up);
+                break posed;
+            }
+            var beam = beams.get(id);
+            var charge = charges.get(id);
+            if (beam != null || charge != null) {
+                // The hand renderer calls setupAnim again and resets only the arm.
+                // Its sleeve must stay in the same local space as the vanilla hand.
+                if (entity == mc.player && mc.options.getCameraType().isFirstPerson()) return;
+                double t = beam != null ? beam.age(pt) : charge.age(pt);
+                float weight = (float) (beam == null ? ease(0, 7, t) : 1 - ease(beam.f.data() - 3, beam.f.data() + 5, t));
+                float push = beam == null ? 0 : (float) ease(0, 2.5, t);
+                float pull = (float) (beam == null ? ease(0, charge.f.data(), t) : beam.f.angle()) * (1 - push);
+                float brace = weight * (1 - push);
+                float drive = weight * push;
+                float twist = .41f * brace + .53f * pull;
+                m.body.yRot = twist;
+                float snap = drive * (float) (1 - ease(4, 11, t));
+                float recoil = drive * (float) (push - armDrive(t));
+                m.body.xRot = weight * .12f + .11f * snap - .69f * recoil;
+                m.head.xRot += .09f * snap - .46f * recoil;
+                m.rightArm.x = -5 * (float) cos(twist);
+                m.leftArm.x = -m.rightArm.x;
+                m.rightArm.z = 5 * (float) sin(twist) + 7 * recoil;
+                m.leftArm.z = -5 * (float) sin(twist) + 7 * recoil;
+                m.rightArm.y = 2 + 1.25f * brace;
+                m.leftArm.y = 2 + .45f * brace;
+                m.rightArm.xRot = -.98f * brace + drive * ((float) (-PI / 2) + m.head.xRot);
+                m.leftArm.xRot = m.rightArm.xRot - .31f * brace;
+                m.rightArm.yRot = -.18f * brace + .6f * pull + drive * (m.head.yRot - .28f);
+                m.leftArm.yRot = 1.12f * brace + .29f * pull + drive * (m.head.yRot + .28f);
+                m.rightArm.zRot = .24f * brace;
+                m.leftArm.zRot = -.12f * brace;
+                m.rightLeg.zRot = .32f * weight;
+                m.leftLeg.zRot = -.32f * weight;
+                m.rightLeg.xRot = .31f * weight + .13f * snap;
+                m.leftLeg.xRot = -.32f * weight;
+                break posed;
+            }
+            var ins = instincts.get(id);
+            if (!inCut(ins, pt)) return;
+            double t = ins.age(pt);
+            float stance = (float) (ease(0, 13, t) * (1 - ease(185, 217, t)));
+            float brace = (float) (ease(3, 33, t) * (1 - ease(59, 65, t)));
+            float release = (float) (ease(59, 66, t) * (1 - ease(110, 137, t)));
+            float bow = (float) (ease(110, 130, t) * (1 - ease(140, 167, t)));
+            float tension = (float) ((.038 * sin(t * 1.41) + .016 * sin(t * 2.31)) * (brace + release));
+            float heave = (float) (sin((t - 65) * .31) * release);
+            float clench = (float) (ease(36, 55, t) * (1 - ease(59, 64, t)));
+            float recoil = (float) (ease(63, 70, t) * (1 - ease(71, 97, t)));
+            // Keep the boots planted. Pivot the torso around the hip, carry head and arms with it.
+            float lean = .34f * brace + .18f * clench - .18f * release + .038f * heave + .12f * bow;
+            float drop = (float) (12 * (1 - cos(lean))) + 1.35f * brace + .77f * clench + .14f * heave;
+            float reach = (float) (-12 * sin(lean));
+            m.body.xRot = lean;
+            m.body.y = drop;
+            m.body.z = reach;
+            m.head.y = drop;
+            m.head.z = reach;
+            m.head.xRot = .56f * brace + .18f * clench - .56f * release + .39f * bow + tension;
+            m.head.yRot = -.12f * brace;
+            // Correct for the tilted legs' projected height. The toe of either
+            // foot must stay on the ground when the torso snaps backwards.
+            float spread = .37f * stance + .06f * clench;
+            float settle = (float) (12 * (1 - cos(spread)) - 2 * sin(spread)) + .49f * stance;
+            m.rightLeg.y = m.leftLeg.y = 12 + settle;
+            // Overlap the inner top corners of the splayed legs with the belt.
+            float hip = settle + (float) (2.7 * sin(spread));
+            m.body.y += hip;
+            m.head.y += hip;
+            m.rightLeg.zRot = spread;
+            m.leftLeg.zRot = -spread;
+            m.rightLeg.xRot = m.leftLeg.xRot = 0;
+            float lift = 1.3f * brace + .76f * clench + .84f * release + .26f * heave;
+            float snap = (float) (ease(59, 64, t) * (1 - ease(65, 76, t)));
+            m.rightArm.y = m.leftArm.y = 2 + drop + hip - lift;
+            m.rightArm.z = m.leftArm.z = reach;
+            float draw = -.79f * brace - .34f * clench - .42f * release + .53f * snap - .19f * recoil;
+            m.rightArm.xRot = draw + tension;
+            m.leftArm.xRot = draw - .16f * release - tension;
+            m.rightArm.zRot = .115f * stance + .38f * brace + .30f * release + .22f * snap + tension;
+            m.leftArm.zRot = -m.rightArm.zRot;
+            m.rightArm.yRot = -.55f * brace - .46f * release;
+            m.leftArm.yRot = .55f * brace + .46f * release;
         }
-        var bomb = bombs.get(id);
-        if (bomb != null && bomb.age(pt) < KiServer.BOMB_THROW + 34) {
-            double t = bomb.age(pt);
-            double up = ease(0, 18, t) * (1 - ease(KiServer.BOMB_THROW - 4, KiServer.BOMB_THROW + 4, t));
-            double throwing = ease(KiServer.BOMB_THROW - 4, KiServer.BOMB_THROW + 6, t) * (1 - ease(KiServer.BOMB_THROW + 20, KiServer.BOMB_THROW + 34, t));
-            float x = (float) (-PI * up - 1.3 * throwing);
-            m.rightArm.xRot = x; m.leftArm.xRot = x;
-            m.rightArm.zRot = (float) (.18 * up); m.leftArm.zRot = (float) (-.18 * up);
-            m.rightArm.yRot = m.leftArm.yRot = 0;
-            if (up > .5) m.head.xRot = (float) (-.6 * up);
-            return;
-        }
-        var beam = beams.get(id);
-        var charge = charges.get(id);
-        if (beam != null || charge != null) {
-            // The hand renderer calls setupAnim again and resets only the arm.
-            // Its sleeve must stay in the same local space as the vanilla hand.
-            if (entity == mc.player && mc.options.getCameraType().isFirstPerson()) return;
-            double t = beam != null ? beam.age(pt) : charge.age(pt);
-            float weight = (float) (beam == null ? ease(0, 7, t) : 1 - ease(beam.f.data() - 3, beam.f.data() + 5, t));
-            float push = beam == null ? 0 : (float) ease(0, 2.5, t);
-            float pull = (float) (beam == null ? ease(0, charge.f.data(), t) : beam.f.angle()) * (1 - push);
-            float brace = weight * (1 - push);
-            float drive = weight * push;
-            float twist = .41f * brace + .53f * pull;
-            m.body.yRot = twist;
-            float snap = drive * (float) (1 - ease(4, 11, t));
-            float recoil = drive * (float) (push - armDrive(t));
-            m.body.xRot = weight * .12f + .11f * snap - .69f * recoil;
-            m.head.xRot += .09f * snap - .46f * recoil;
-            m.rightArm.x = -5 * (float) cos(twist);
-            m.leftArm.x = -m.rightArm.x;
-            m.rightArm.z = 5 * (float) sin(twist) + 7 * recoil;
-            m.leftArm.z = -5 * (float) sin(twist) + 7 * recoil;
-            m.rightArm.y = 2 + 1.25f * brace;
-            m.leftArm.y = 2 + .45f * brace;
-            m.rightArm.xRot = -.98f * brace + drive * ((float) (-PI / 2) + m.head.xRot);
-            m.leftArm.xRot = m.rightArm.xRot - .31f * brace;
-            m.rightArm.yRot = -.18f * brace + .6f * pull + drive * (m.head.yRot - .28f);
-            m.leftArm.yRot = 1.12f * brace + .29f * pull + drive * (m.head.yRot + .28f);
-            m.rightArm.zRot = .24f * brace;
-            m.leftArm.zRot = -.12f * brace;
-            m.rightLeg.zRot = .32f * weight;
-            m.leftLeg.zRot = -.32f * weight;
-            m.rightLeg.xRot = .31f * weight + .13f * snap;
-            m.leftLeg.xRot = -.32f * weight;
-            return;
-        }
-        var ins = instincts.get(id);
-        if (!inCut(ins, pt)) return;
-        double t = ins.age(pt);
-        float stance = (float) (ease(0, 13, t) * (1 - ease(185, 217, t)));
-        float brace = (float) (ease(3, 33, t) * (1 - ease(59, 65, t)));
-        float release = (float) (ease(59, 66, t) * (1 - ease(110, 137, t)));
-        float bow = (float) (ease(110, 130, t) * (1 - ease(140, 167, t)));
-        float tension = (float) ((.038 * sin(t * 1.41) + .016 * sin(t * 2.31)) * (brace + release));
-        float heave = (float) (sin((t - 65) * .31) * release);
-        float clench = (float) (ease(36, 55, t) * (1 - ease(59, 64, t)));
-        float recoil = (float) (ease(63, 70, t) * (1 - ease(71, 97, t)));
-        // Keep the boots planted. Pivot the torso around the hip, carry head and arms with it.
-        float lean = .34f * brace + .18f * clench - .18f * release + .038f * heave + .12f * bow;
-        float drop = (float) (12 * (1 - cos(lean))) + 1.35f * brace + .77f * clench + .14f * heave;
-        float reach = (float) (-12 * sin(lean));
-        m.body.xRot = lean;
-        m.body.y = drop;
-        m.body.z = reach;
-        m.head.y = drop;
-        m.head.z = reach;
-        m.head.xRot = .56f * brace + .18f * clench - .56f * release + .39f * bow + tension;
-        m.head.yRot = -.12f * brace;
-        // Correct for the tilted legs' projected height. The toe of either
-        // foot must stay on the ground when the torso snaps backwards.
-        float spread = .37f * stance + .06f * clench;
-        float settle = (float) (12 * (1 - cos(spread)) - 2 * sin(spread)) + .49f * stance;
-        m.rightLeg.y = m.leftLeg.y = 12 + settle;
-        // Overlap the inner top corners of the splayed legs with the belt.
-        float hip = settle + (float) (2.7 * sin(spread));
-        m.body.y += hip;
-        m.head.y += hip;
-        m.rightLeg.zRot = spread;
-        m.leftLeg.zRot = -spread;
-        m.rightLeg.xRot = m.leftLeg.xRot = 0;
-        float lift = 1.3f * brace + .76f * clench + .84f * release + .26f * heave;
-        float snap = (float) (ease(59, 64, t) * (1 - ease(65, 76, t)));
-        m.rightArm.y = m.leftArm.y = 2 + drop + hip - lift;
-        m.rightArm.z = m.leftArm.z = reach;
-        float draw = -.79f * brace - .34f * clench - .42f * release + .53f * snap - .19f * recoil;
-        m.rightArm.xRot = draw + tension;
-        m.leftArm.xRot = draw - .16f * release - tension;
-        m.rightArm.zRot = .115f * stance + .38f * brace + .30f * release + .22f * snap + tension;
-        m.leftArm.zRot = -m.rightArm.zRot;
-        m.rightArm.yRot = -.55f * brace - .46f * release;
-        m.leftArm.yRot = .55f * brace + .46f * release;
+        // All Ki poses must carry the outer skin layers with their parent parts.
         m.hat.copyFrom(m.head);
         m.jacket.copyFrom(m.body);
         m.rightSleeve.copyFrom(m.rightArm);
