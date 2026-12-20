@@ -972,7 +972,7 @@ public final class CrimsonClient {
             if(!(mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer arms))return;
             double gather=KiClient.wavePose(e.getPartialTick()), thrust=KiClient.thrust(e.getPartialTick());
             for(int side : new int[]{-1,1})
-                drawArm(e,arms,side,-.19*gather+.07*thrust,.13*gather+.07*thrust,-.23*gather-.23*thrust,-7*gather+14*thrust,5*gather);
+                drawArm(e,arms,side,-.13*gather+.02*thrust,.26*gather-.06*thrust,-.23*gather-.23*thrust,-4*gather+11*thrust,5*gather);
             return;
         }
         if(!shrine)return;
