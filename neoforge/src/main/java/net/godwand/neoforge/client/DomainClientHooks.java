@@ -2,6 +2,7 @@ package net.godwand.neoforge.client;
 
 import net.godwand.client.DomainEvents;
 import net.godwand.neoforge.client.crimson.CrimsonClient;
+import net.godwand.neoforge.client.crimson.KiClient;
 import net.godwand.neoforge.client.voidsky.VoidClient;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -63,6 +64,11 @@ public final class DomainClientHooks {
         if(e.getStage()==RenderLevelStageEvent.Stage.AFTER_LEVEL)CrimsonClient.signal(frame(e));
     }
     @SubscribeEvent public static void hud(RenderGuiEvent.Pre e){
+        if(KiClient.cutscene()){
+            KiClient.hud(e.getGuiGraphics());
+            e.setCanceled(true);
+            return;
+        }
         var guard=new DomainEvents.Cancel();VoidClient.hud(guard);CrimsonClient.cinematic(guard);
         if(guard.canceled)e.setCanceled(true);
     }

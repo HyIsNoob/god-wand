@@ -55,7 +55,15 @@ public final class KiServer {
     private Vec3 bombCenter, bombTarget;
     private int[][] bombCells;
 
-    private KiServer(ServerPlayer player) { p = player; level = player.serverLevel(); }
+    private static Vec3 normal(net.minecraft.core.Direction face) {
+        return new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());
+    }
+
+    private static void syncVelocity(Entity entity) {
+        entity.hurtMarked = true;
+    }
+
+    private KiServer(ServerPlayer player) { p = player; level = (ServerLevel) player.level(); }
     private int now() { return level.getServer().getTickCount(); }
 
     public static boolean equipped(Player p) {
@@ -120,10 +128,53 @@ public final class KiServer {
 
     // ---------------------------------------------------------------- fx
 
+    // Keep the original cue (including its facing and anchor) independent of later casts.
+    // Entity IDs change on reconnect. Only a new observer needs a replay.
+    private static final class Broadcast {
+        final Fx cue;
+        final int start;
+        final Set<Integer> viewers = new HashSet<>();
+        Broadcast(Fx cue, int start) { this.cue = cue; this.start = start; }
+    }
+    private final Map<Kind, Broadcast> running = new EnumMap<>(Kind.class);
+
+    private boolean nearby(ServerPlayer viewer, Vec3 at) {
+        return viewer == p || viewer.distanceToSqr(at) < 160 * 160 || viewer.distanceToSqr(p) < 160 * 160;
+    }
+
     private void fx(Kind k, Vec3 at, Vec3 look, float angle, float width, int data, int end) {
         var f = new Fx(k, p.getId(), at, look, angle, width, data, 0, end);
-        for (var q : level.players()) if (q == p || q.distanceToSqr(at) < 160 * 160 || q.distanceToSqr(p) < 160 * 160)
+        if (k == Kind.KI_CANCEL || k == Kind.KI_BEAM) running.remove(Kind.KI_CHARGE);
+        if (k == Kind.KI_BOMB_HIT) running.remove(Kind.KI_BOMB);
+        Broadcast active = switch (k) {
+            case KI_CHARGE, KI_BEAM, KI_INSTINCT, KI_BOMB -> new Broadcast(f, now());
+            default -> null;
+        };
+        if (active != null) running.put(k, active);
+        for (var q : level.players()) if (nearby(q, at)) {
             net.godwand.platform.Services.NETWORK.sendToPlayer(q, f);
+            if (active != null) active.viewers.add(q.getId());
+        }
+    }
+
+    private void syncObservers(int t) {
+        if (running.isEmpty() || t % 5 != 0) return;
+        if (charge < 0) running.remove(Kind.KI_CHARGE);
+        if (beamStart < 0) running.remove(Kind.KI_BEAM);
+        if (instinct < 0) running.remove(Kind.KI_INSTINCT);
+        if (bomb < 0) running.remove(Kind.KI_BOMB);
+        for (var b : running.values()) {
+            Fx f = b.cue;
+            for (var q : level.players()) {
+                if (q == p) continue;
+                if (!nearby(q, f.pos())) { b.viewers.remove(q.getId()); continue; }
+                if (!b.viewers.add(q.getId())) continue;
+                int data = f.kind() == Kind.KI_INSTINCT ? instinctEnd - b.start - CUTSCENE : f.data();
+                var replay = new Fx(f.kind(), f.source(), f.pos(), f.look(), f.angle(), f.width(),
+                        data, t - b.start, f.end());
+                net.godwand.platform.Services.NETWORK.sendToPlayer(q, replay);
+            }
+        }
     }
 
     // ---------------------------------------------------------------- LMB: teleport
@@ -152,7 +203,7 @@ public final class KiServer {
         }
         if (to == null) {
             Vec3 spot = block.getType() == HitResult.Type.BLOCK
-                    ? block.getLocation().add(Vec3.atLowerCornerOf(((net.minecraft.world.phys.BlockHitResult) block).getDirection().getNormal()).scale(.6))
+                    ? block.getLocation().add(normal(((net.minecraft.world.phys.BlockHitResult) block).getDirection()).scale(.6))
                     : reach;
             to = free(spot.subtract(0, block.getType() == HitResult.Type.BLOCK ? 0 : p.getEyeHeight(), 0));
             for (double back = 1; to == null && back < range; back += 1.5) to = free(spot.subtract(look.scale(back)));
@@ -162,7 +213,7 @@ public final class KiServer {
         p.connection.teleport(to.x, to.y, to.z, yaw, pitch);
         p.fallDistance = 0;
         p.setDeltaMovement(Vec3.ZERO);
-        p.hurtMarked = true;
+        syncVelocity(p);
         SkillCooldowns.start(p, SkillCooldownState.KI_TELEPORT, instinctOn() ? 4 : 8);
         fx(Kind.KI_TELEPORT, to, from, yaw, 0, hit != null ? hit.getEntity().getId() : -1, 0);
     }
@@ -223,7 +274,7 @@ public final class KiServer {
                 if (c.distanceTo(from.add(dir.scale(along))) > r + e.getBbWidth() * .5 + .3) continue;
                 if (SpellDamage.hurt(e, src, (float) beamDamage)) {
                     e.setDeltaMovement(e.getDeltaMovement().add(dir.scale(.6 + beamPower)));
-                    e.hurtMarked = true;
+                    syncVelocity(e);
                 }
             }
             if (hit.getType() == HitResult.Type.BLOCK) {
@@ -306,7 +357,7 @@ public final class KiServer {
         if (velocity.lengthSqr() > 0) {
             pendingVelocity = velocity;
             p.setDeltaMovement(velocity);
-            p.hurtMarked = true;
+            syncVelocity(p);
         }
         Vec3 look = from == null ? face : from.subtract(p.getEyePosition());
         fx(Kind.KI_DODGE, pos, look, p.getYRot(), 0, type, 0);
@@ -356,7 +407,7 @@ public final class KiServer {
                 if (SpellDamage.hurt(e, src, damage * (float) (d < radius ? 1 : .5))) {
                     Vec3 away = e.position().subtract(bombTarget);
                     e.setDeltaMovement(away.lengthSqr() < 1e-3 ? new Vec3(0, 1.5, 0) : away.normalize().scale(1.6).add(0, .8, 0));
-                    e.hurtMarked = true;
+                    syncVelocity(e);
                 }
             }
             bombCells = BlueEater.sphere(radius);
@@ -389,7 +440,7 @@ public final class KiServer {
         if (pendingVelocity != null) {
             // Override the explosion push that lands after the cancelled hurt in the same tick.
             p.setDeltaMovement(pendingVelocity);
-            p.hurtMarked = true;
+            syncVelocity(p);
             pendingVelocity = null;
         }
         if (instinct >= 0 && t >= instinctEnd + FADE) {
@@ -398,6 +449,7 @@ public final class KiServer {
             SkillCooldowns.start(p, MODE, cd == 0 ? 0 : Math.min(SkillCooldownState.MAX_TICKS, GodWandConfig.cooldownTicks(cd)));
         }
         if (bomb >= 0) bombTick(t);
+        syncObservers(t);
         return charge >= 0 || beamStart >= 0 || instinct >= 0 || bomb >= 0 || equipped(p) || keys != 0;
     }
 

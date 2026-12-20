@@ -86,8 +86,9 @@ public final class CrimsonClient {
         lastContact=null;lastAccent=lastFlurry=-100;flurryIndex=0;domains.clear();charges.clear();poses.clear();cues.clear();
         reload();
     }
-    public static void disconnect(){reset();world=null;}
+    public static void disconnect(){KiClient.reset();reset();world=null;}
     public static void reload(){
+        if(KiClient.light!=null)KiClient.light.close();
         if(slash!=null)slash.close();
         if(scene!=null)scene.close();
         slash=null;scene=null;
@@ -394,9 +395,8 @@ public final class CrimsonClient {
         if(mc.level!=world||mc.player==null)return;
         boolean early=e.getStage()==RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS;
         if(!early&&e.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL)return;
-        if(!early&&KiClient.active()){if(scene==null)scene=new CrimsonScene();KiClient.render(e,scene);}
         if(net.godwand.client.BlueRedRenderer.shaderPackDeferred()){
-            if(!afterComposite&&(!domains.isEmpty()||!charges.isEmpty()||!cues.isEmpty()
+            if(!afterComposite&&(KiClient.active()||!domains.isEmpty()||!charges.isEmpty()||!cues.isEmpty()
                     ||net.godwand.neoforge.client.voidsky.VoidClient.present())){
                 pendingFrame=new RenderLevelStageEvent(RenderLevelStageEvent.Stage.AFTER_LEVEL,e.getCamera(),
                         new org.joml.Matrix4f(e.getModelViewMatrix()),new org.joml.Matrix4f(e.getProjectionMatrix()),e.partial());
@@ -407,6 +407,7 @@ public final class CrimsonClient {
     }
     private static void drawFrame(RenderLevelStageEvent e){
         boolean early=e.getStage()==RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS;
+        if(!early&&KiClient.active()){if(scene==null)scene=new CrimsonScene();KiClient.render(e,scene);}
         if(domains.isEmpty()&&charges.isEmpty()&&cues.isEmpty())return;
         if(slash==null)slash=new CrimsonSlash();
         if(scene==null)scene=new CrimsonScene();
@@ -965,6 +966,15 @@ public final class CrimsonClient {
         if(!selected()||!GodWandConfig.CLIENT.bareHand||mc.player.isInvisible())return;
         var c=poses.get(mc.player.getId());
         boolean shrine=c!=null&&c.f.kind()==OPEN;
+        if(KiClient.castingWave() && !shrine){
+            e.setCanceled(true);
+            if(e.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND)return;
+            if(!(mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer arms))return;
+            double gather=KiClient.wavePose(e.getPartialTick()), thrust=KiClient.thrust(e.getPartialTick());
+            for(int side : new int[]{-1,1})
+                drawArm(e,arms,side,-.19*gather+.07*thrust,.13*gather+.07*thrust,-.23*gather-.23*thrust,-7*gather+14*thrust,5*gather);
+            return;
+        }
         if(!shrine)return;
         if(e.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND){
             if(shrine)e.setCanceled(true);

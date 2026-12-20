@@ -163,6 +163,7 @@ public class GodWandNeoForgeClientMod {
 
         @SubscribeEvent
         public static void onHorizonShader(net.neoforged.neoforge.client.event.RegisterShadersEvent event) {
+            net.godwand.neoforge.client.crimson.KiLight.install();
             net.godwand.neoforge.client.voidsky.VoidClient.register(new net.godwand.client.DomainEvents.RegisterShadersEvent(event.getResourceProvider(),event::registerShader));
         }
 
