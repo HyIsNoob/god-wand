@@ -582,6 +582,21 @@ public final class KiClient {
             Vec3 axis = p.getViewVector(pt);
             Vec3 origin = muzzle(p, pt);
             double reach = origin.distanceTo(beamEnd(p, origin, axis, c.f.end() == 1 ? 240 : 160));
+            if (t < 8) {
+                Vec3 side = Vec3.directionFromRotation(0, p.getViewYRot(pt) + 90);
+                Vec3 vertical = side.cross(axis);
+                double advance = min(23, reach * ease(2, 5, t));
+                double burst = ease(2.5, 3.8, t) * (1 - ease(4, 8, t));
+                for (int i = 0; i < 9; i++) {
+                    double a = i * 2.39996;
+                    Vec3 ray = side.scale(cos(a)).add(vertical.scale(sin(a)));
+                    double r = min(c.f.width() * .75, .38 + advance * .17);
+                    Vec3 head = origin.add(axis.scale(advance)).add(ray.scale(.46 * r));
+                    Vec3 tail = origin.add(axis.scale(advance * (.34 + .25 * sin(7 * a)))).add(ray.scale(1.57 * r));
+                    ribbon(s, tail, head, .012, .22 * r, 0x4595ff, 0, burst * .79);
+                    ribbon(s, tail, head, .008, .06 * r, 0xdcffff, 0, burst);
+                }
+            }
             // Two broken compression fronts peel off the edges in the plane normal to firing.
             double cycle = (t - 3) / 7.;
             double u = cycle - floor(cycle);
@@ -704,7 +719,7 @@ public final class KiClient {
             double lift = 2.6 + rng.nextDouble() * 4;
             if (u >= 1) continue;
             Vec3 lateral = new Vec3(cos(a), 0, sin(a)).scale(speed);
-            Vec3 pos = glow.at.add(lateral.scale(.39 + u)).add(0, lift * u - 3.4 * u * u, 0);
+            Vec3 pos = glow.at.add(lateral.scale(.39 + u)).add(0, .15 * speed + lift * u - 3.4 * u * u, 0);
             spark(s, pos, lateral.add(0, lift - 6.8 * u, 0).scale(.079), .153, 1 - u * u, glow.tint);
         }
     }
@@ -737,7 +752,7 @@ public final class KiClient {
         if (t < 2) return;
         if (p.onGround() && t < 17) {
             Vec3 foot = p.getPosition(pt);
-            for (int i = 0; i < 66; i++) {
+            for (int i = 0; i < 49; i++) {
                 double u = (t - 2 - rand.nextDouble() * 3) / (7 + 5 * rand.nextDouble());
                 double reach = rand.nextDouble() * 6 + 2;
                 double side = (i % 2 == 0 ? 1 : -1) * (.4 + rand.nextDouble());
@@ -746,7 +761,7 @@ public final class KiClient {
                 if (u <= 0 || u >= 1) continue;
                 Vec3 pos = foot.add(drift.scale(.51 + u * reach)).add(0, .05 + rise * u, 0);
                 double opacity = sin(PI * u) * ease(1., 2., eye.distanceTo(pos));
-                disc(s, pos, (.17 + u * .64) * rise, 0xbfe8ff, .44 * opacity);
+                disc(s, pos, (.11 + u * .48) * rise, 0xcfe6ff, .23 * opacity);
                 ribbon(s, pos.subtract(drift.scale(.78)), pos, 0, .14 * rise, tint, 0, .54 * opacity);
             }
             rand = new Random(cue.seed);
@@ -756,7 +771,7 @@ public final class KiClient {
         double len = source.distanceTo(target);
         double fade = 1 - ease(cue.f.data() - 2, cue.f.data() + 5, t);
         for (int i = 0; i < 156; i++) {
-            double a = i * 2.39996;
+            double a = i * 2.39996 + .53 * rand.nextDouble();
             double life = 6 + 12 * rand.nextDouble();
             double u = (rand.nextDouble() + (t - 2) / life) % 1;
             double travel = 2 + rand.nextDouble() * 8;
@@ -772,7 +787,9 @@ public final class KiClient {
             Vec3 point = origin.add(radial.scale(extent * .64)).add(push.scale(u)).add(0, -3.2 * u * u, 0);
             Vec3 speed = push.add(0, -6.4 * u, 0).scale(.72 / life);
             double birth = ease(0, 2, t - (contact ? 5 : 2) - u * life);
-            spark(s, point, speed, size * (contact ? 2.6 : 1), fade * birth * (1 - u * u), tint);
+            double burst = 1 + (contact ? 1.15 : .78) * (1 - ease(5, 14, t));
+            spark(s, point, speed.scale(burst), size * (contact ? 2.6 : 1) * sqrt(burst),
+                    fade * birth * (1 - u * u), tint);
         }
     }
 
@@ -1223,13 +1240,18 @@ public final class KiClient {
                 double kick = shot == null ? 0 : ease(2.6, 5, t) * (1 - ease(5, 14, t)) * shake;
                 // Build up pressure, kick on launch and absorb the returning impulse.
                 double launch = shot == null ? 0 : max(0, t - 2);
-                double hit = shot == null ? 0 : ease(0, .72, launch) * exp(-.26 * launch);
-                double load = shot == null ? .36 * power * power + .32 * CrimsonMotion.chargeBeat(power) : .43 + .61 * exp(-.12 * launch);
-                double rumble = shake * weight * (load + 1.95 * hit);
-                double dx = rumble * (.62 * sin(1.56 * t) + .36 * sin(2.46 * t + .87));
+                double hit = shot == null ? 0 : ease(0, .82, launch) * exp(-.26 * launch) * (.48 + .52 * power);
+                double rebound = shot == null ? 0 : max(0, t - 5);
+                double impact = sin(1.08 * rebound) * exp(-.39 * rebound) * power;
+                double load = shot == null ? .27 * power * power + .41 * CrimsonMotion.chargeBeat(power)
+                        : .24 + .56 * exp(-.12 * launch) + .18 * power * pow(sin(.46 * launch), 4);
+                double rumble = shake * weight * (load + 1.72 * hit);
+                double dx = rumble * (.52 * sin(1.56 * t) + .31 * sin(2.46 * t + .87));
                 double dy = rumble * (.83 * sin(1.97 * t + .44) + .33 * sin(2.64 * t))
-                        - 3.35 * shake * hit * cos(.81 * launch - .77);
-                double bank = rumble * .63 * sin(t * 1.22);
+                        - 3.92 * shake * hit * cos(.81 * launch - .77);
+                dx += shake * .93 * impact;
+                dy += shake * 1.96 * impact;
+                double bank = rumble * .52 * sin(t * 1.22) - shake * .81 * impact;
                 if (mc.options.getCameraType().isFirstPerson()) {
                     return new CrimsonClient.View(vanilla, (float) (yaw + dx * .61),
                             (float) (pitch + dy * .72), (float) (roll + bank), false);
@@ -1238,7 +1260,7 @@ public final class KiClient {
                 Vec3 side = Vec3.directionFromRotation(0, yaw + 90);
                 // Slide out past the elbow as the hands draw back. Open the frame on release.
                 double pull = ease(0, 1, power) * (1 - surge);
-                Vec3 offset = eye.add(side.scale(3.45 - 1.13 * pull + 2.62 * surge + .67 * kick))
+                Vec3 offset = eye.add(side.scale(3.45 - 1.13 * pull + 2.62 * surge + .84 * kick + .36 * surge * ease(14, 47, t)))
                         .add(dir.scale(-1.96 + .64 * pull - 1.88 * surge - kick))
                         .add(0, -.12 - .21 * pull + 1.23 * surge + .09 * kick * sin(t * 2.7), 0);
                 Vec3 target = eye.add(dir.scale(1.45 - .92 * pull + 4.25 * surge)).add(0, -.54 * weight * (1 - surge), 0);
