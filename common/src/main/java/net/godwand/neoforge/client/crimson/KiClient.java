@@ -43,6 +43,7 @@ public final class KiClient {
         long seed;
         Trail trail;
         Fx pendingImpact;
+        List<Fragment> fragments;
         Cue(Fx f) { this.f = f; start = clock - f.age(); seed = f.source() * 31L + f.pos().hashCode(); }
         double age(float pt) { return clock - start + pt; }
     }
@@ -323,6 +324,8 @@ public final class KiClient {
         }
         for (var c : bombs.values()) {
             double t = c.age(0);
+            if (t >= KiServer.BOMB_THROW && t < KiServer.BOMB_IMPACT && c.fragments == null
+                    && !GodWandConfig.CLIENT.liteVfx) c.fragments = sampleFragments(c);
             if (c.pendingImpact != null && t >= KiServer.BOMB_IMPACT) {
                 impact(new Cue(c.pendingImpact));
                 c.pendingImpact = null;
@@ -532,7 +535,10 @@ public final class KiClient {
                 if (!lit || !mine(c.f)) cracks(s, c, pt);
                 if (!GodWandConfig.CLIENT.liteVfx) rubble(s, c, pt);
             }
-            for (var c : bombs.values()) if (!lit || !mine(c.f)) sphere(s, c, pt);
+            for (var c : bombs.values()) {
+                if (!lit || !mine(c.f)) sphere(s, c, pt);
+                if (c.fragments != null) fragments(s, c, pt);
+            }
         });
         scene.kit(e, true, s -> {
             eye = s.eye();
@@ -872,14 +878,20 @@ public final class KiClient {
 
     private static void chip(CrimsonScene s, Vec3 pos, Vec3 out, double angle, double size,
                              double aspect, double alpha, boolean dim) {
+        chip(s, pos, out, angle, size, aspect, alpha, dim ? 0x37435e : 0x92c1ff,
+                dim ? 0x344060 : 0x5256a9, 0x0c0d21);
+    }
+
+    private static void chip(CrimsonScene s, Vec3 pos, Vec3 out, double angle, double size,
+                             double aspect, double alpha, int top, int side, int bottom) {
         Vec3 x = out.scale(cos(angle)).add(UP.scale(sin(angle))).scale(size);
         Vec3 z = out.cross(UP).scale(size * .86);
         Vec3 h = UP.scale(cos(angle)).subtract(out.scale(sin(angle))).scale(size * (aspect));
         Vec3 a0 = pos.subtract(x).subtract(z), b0 = pos.subtract(x).add(z);
         Vec3 c0 = pos.add(x).add(z), d0 = pos.add(x).subtract(z);
-        int glint = argb(dim ? 0x37435e : 0x92c1ff, alpha);
-        int blue = argb(dim ? 0x344060 : 0x5256a9, alpha);
-        int dark = argb(0x0c0d21, alpha);
+        int glint = argb(top, alpha);
+        int blue = argb(side, alpha);
+        int dark = argb(bottom, alpha);
         s.quad(a0.subtract(h), b0.subtract(h), c0.subtract(h), d0.subtract(h), blue, blue, dark, dark);
         s.quad(a0.add(h), b0.add(h), c0.add(h), d0.add(h), glint, glint, blue, blue);
         s.quad(a0.add(h), b0.add(h), b0.subtract(h), a0.subtract(h), glint, glint, blue, blue);
@@ -1110,7 +1122,7 @@ public final class KiClient {
                 if (!GodWandConfig.CLIENT.liteVfx) {
                     // Fragments leave the rim on separate arcs, then fall back as the light fades.
                     Random rand = new Random(c.seed);
-                    for (int i = 0; i < 94; i++) {
+                    for (int i = 0; i < 51; i++) {
                         double a = i * 2.39996, speed = .45 + rand.nextDouble() * .94;
                         double rise = .44 + 1.88 * rand.nextDouble(), dt = t - 6 * rand.nextDouble();
                         if (dt < 0 || dt > 39) continue;
@@ -1125,7 +1137,7 @@ public final class KiClient {
                 // Fade on the same clock even after the post pass releases the camera.
                 if (mine(c.f)) k *= .35 * (1 - ease(11, 29, t));
                 double grow = ease(0, 12, t);
-                double rays = k * (1 - ease(4, 12, t));
+                double rays = k * (1 - ease(2, 7, t)) * .53;
                 for (int i = 0; i < 24; i++) {
                     double angle = i * PI / 12 + .09 * sin(i * 8.9), v = .3 + .7 * abs(sin(i * 13.3));
                     Vec3 dir = new Vec3(cos(angle), v * 1.6, sin(angle));
@@ -1141,6 +1153,52 @@ public final class KiClient {
                 ribbon(s, at, at.add(0, 90 * grow, 0), r * .5, r * .1, 0xbfe0ff, .6 * k, 0);
             }
             default -> {}
+        }
+    }
+
+    private record Fragment(Vec3 start, Vec3 radial, double speed, double rise, double delay,
+                            double size, double spin, int color) {}
+
+    // Sample intact material while the sphere is airborne. Never modify the level here.
+    private static List<Fragment> sampleFragments(Cue c) {
+        var result = new ArrayList<Fragment>();
+        var random = new Random(c.seed);
+        Vec3 target = c.f.look();
+        double radius = c.f.width();
+        for (int i = 0; i < 330; i++) {
+            double a = i * 2.39996, r = (.22 + random.nextDouble() * .72) * radius;
+            Vec3 out = new Vec3(cos(a), 0, sin(a));
+            Vec3 offset = target.add(out.scale(r));
+            BlockPos pos = BlockPos.containing(offset.add(0, random.nextDouble() * radius * .56, 0));
+            if (!mc.level.hasChunkAt(pos)) continue;
+            for (int j = 0; j < 20 && mc.level.isEmptyBlock(pos); j++) pos = pos.below();
+            var state = mc.level.getBlockState(pos);
+            Vec3 start = Vec3.atCenterOf(pos);
+            if (state.isAir() || !state.getFluidState().isEmpty() || start.distanceTo(target) > radius) continue;
+            int color = state.getMapColor(mc.level, pos).col;
+            double size = .20 + .86 * pow(random.nextDouble(), 2);
+            result.add(new Fragment(start, out, .31 + .78 * random.nextDouble(),
+                    1.44 + random.nextDouble() * 1.69 - .36 * size, r*.34 + random.nextDouble()*3.,
+                    size, .12 + random.nextDouble()*.29, color == 0 ? 0x887869 : color));
+        }
+        return result;
+    }
+
+    private static void fragments(CrimsonScene s, Cue c, float pt) {
+        double t = c.age(pt) - KiServer.BOMB_IMPACT;
+        if (t < 0 || t > 51) return;
+        for (Fragment piece : c.fragments) {
+            double u = t - piece.delay;
+            if (u <= 0 || u >= 40) continue;
+            // Render only where the server actually removed the original block.
+            if (!mc.level.isEmptyBlock(BlockPos.containing(piece.start))) continue;
+            Vec3 pos = piece.start.add(piece.radial.scale(piece.speed * u * (1 - .008*u)))
+                    .add(0, u * (piece.rise - .067 * u), 0);
+            double alpha = ease(0, 2, u) * (1 - ease(28, 40, u)) * ease(1, 5, pos.distanceTo(eye));
+            int tint = piece.color;
+            int shade = (tint >> 1) & 0x7f7f7f;
+            chip(s, pos, piece.radial, piece.spin * u, piece.size, .76, alpha,
+                    tint, shade + ((shade >> 1) & 0x3f3f3f), shade);
         }
     }
 
@@ -1178,6 +1236,16 @@ public final class KiClient {
         Vec3 base = c.f.pos().subtract(0, KiServer.BOMB_HEIGHT, 0);
         double cast = t - KiServer.BOMB_THROW;
         if (cast > 0) {
+            if (cast < 14) {
+                Vec3 feet = mc.level.getEntity(c.f.source()) instanceof Player p ? p.getPosition(pt) : base;
+                for (int i = 0; i < (lite ? 8 : 38); i++) {
+                    double a = i*2.39996, u = (cast - 1.8*(1+sin(i*3.7)))/10.;
+                    if (u < 0 || u >= 1) continue;
+                    Vec3 out = new Vec3(cos(a),0,sin(a));
+                    Vec3 edge = feet.add(out.scale(.55 + (3.6 + 2*cos(i))*u)).add(0,.08+u*(1-u)*(.92+sin(a)),0);
+                    ribbon(s, edge, edge.subtract(out.scale(.13+.95*u)), .062, 0, 0xc7efff, sin(PI*u), 0);
+                }
+            }
             if (cast < 13) {
                 double gust = ease(0, 13, cast);
                 for (int i = 0; i < 8; i++) {
@@ -1229,7 +1297,8 @@ public final class KiClient {
             arc(s, foot.add(0,.065,0), UP, 1.44 + .43 * sin(t*.11+i), a, 1.23, .085, 0x6aedff, lift*.71);
         }
         if (t < 8 || c.sources == null) return;
-        double on = ease(8, 27, t) * (1 - ease(KiServer.BOMB_THROW - 10, KiServer.BOMB_THROW, t));
+        double on = ease(8, 27, t) * (1 - ease(151, 177, t));
+        if (on <= 0) return;
         var rand = new Random(c.seed);
         List<Vec3> from = new ArrayList<>(Arrays.asList(c.sources));
         for (var e : mc.level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(48, 60, 48),
@@ -1242,23 +1311,32 @@ public final class KiClient {
             boolean living = index++ >= c.sources.length;
             if (lite && !living && index % 3 != 0) continue;
             Vec3 delta = at.subtract(src);
-            double bend = .18 + .41 * rand.nextDouble();
+            double bend = .27 + .63 * rand.nextDouble();
             Vec3 ctrl = src.lerp(at, .09).add(delta.cross(UP).scale(bend)).add(0, 10 + rand.nextDouble() * 13, 0);
             double phase = (t / (39 + rand.nextDouble() * 36) + rand.nextDouble()) % 1;
-            double u = .29 * phase + .71 * phase * phase;
+            double u = .19 * phase + .81 * phase * phase;
             double size = (living ? 1.14 : .48 + .46 * rand.nextDouble());
             int color = living ? 0xffe99b : src.y > base.y + 1.5 ? 0x65ffbd : 0x51cfff;
             double strength = on * ease(0, .16, phase) * (1 - ease(.87, 1, phase));
+            double tail = .026 + .13 * pow(.5 + .5 * sin(index * 3.85), 2);
             Vec3 head = bez(src, ctrl, at, u);
             disc(s, src, size * .8, color, .56 * on * (1 - phase));
-            disc(s, head, 1.38 * size, color, .52 * strength);
+            disc(s, head, 1.12 * size, color, .44 * strength);
+            if (!lite && index % 3 != 0) {
+                for (int j = 0; j < 4; j++) {
+                    double a = 2.4*j + .094*t + index;
+                    Vec3 speck = head.add(cos(a)*.56, -.3*j, sin(a)*.56);
+                    chip(s, speck, new Vec3(cos(a),0,sin(a)), a, .045+.017*j, 1.14,
+                            strength*.86, 0xffffff, color, color);
+                }
+            }
             disc(s, head, .44 * size, color, strength);
             disc(s, head, .22 * size, 0xffffff, strength);
             Vec3 prev = head;
             for (int j = 1; j <= 10; j++) {
                 double f = j * .1;
-                Vec3 next = bez(src, ctrl, at, max(0, u - f * (.06 + .24 * phase)));
-                double w = size * (1.1 - f);
+                Vec3 next = bez(src, ctrl, at, max(0, u - f * tail * (.42 + .58*phase)));
+                double w = size * (1.1 - f) * (.52 + .48 * sin(PI * phase));
                 ribbon(s, prev, next, .48*w, .42*w, color, .56*strength*(1.1-f), .56*strength*(1-f));
                 ribbon(s, prev, next, .087*w, .076*w, 0xeaffff, strength*(1.1-f), strength*(1-f));
                 prev = next;
@@ -1346,25 +1424,28 @@ public final class KiClient {
             double pull = ease(18, 75, t), turn = ease(18, 150, t);
             // Follow the same side of the throwing arm throughout the shot.
             double wind = ease(134, 181, t), swing = ease(-4, 4, cast);
-            double angle = .31 + 1.63 * turn - 1.22 * wind;
+            double angle = .24 + .63 * turn - .21 * wind;
             Vec3 orbit = fwd.scale(cos(angle)).add(right.scale(sin(angle)));
-            double close = 3.1 + .94 * swing;
-            double wide = 3.6 + 32 * pull + 7 * ease(76, 130, t);
-            double height = .54 + 6 * pull + 9 * ease(87, 137, t);
+            double close = 3.64 + .32 * swing;
+            double wide = 3.6 + 24 * pull + 9 * ease(76, 130, t);
+            double height = .54 + 1.3 * pull + 1.8 * ease(87, 137, t);
             Vec3 windup = foot.add(orbit.scale(wide + (close - wide) * wind))
-                    .add(0, height + (.49 + .55 * swing - height) * wind, 0);
-            double lift = .49 * pull + .31 * ease(93, 135, t);
+                    .add(0, height + (.21 + .28 * swing - height) * wind, 0);
+            double lift = .37 * pull + .16 * ease(93, 135, t);
             Vec3 hands = chest.lerp(sphere, lift * (1 - wind)).add(0,
-                    .46 * ease(3, 22, t) + .21 * wind - .82 * swing, 0);
-            double launch = ease(-5, 14, cast), flight = ease(8, 36, cast);
+                    .46 * ease(3, 22, t) + .29 * wind - .76 * swing, 0);
+            double launch = ease(5, 18, cast), flight = ease(10, 36, cast);
             double shock = ease(-1, 6, hit), rise = ease(5, 32, hit);
-            double slam = shake * sin(max(0, cast + 1) * .83) * exp(-max(0, cast + 1)*.31);
+            double slam = shake * sin(max(0, cast + 1) * .97) * exp(-max(0, cast + 1)*.28);
             double kick = shake * sin(max(0, hit)*1.14) * exp(-max(0, hit)*.19);
-            Vec3 focus = sphere.lerp(target, .46 * ease(1, 12, cast) * (1 - flight))
+            Vec3 focus = sphere.lerp(target, .23 * ease(5, 15, cast) * (1 - flight))
                     .add(0, 4 * flight + 6 * shock - 15 * rise, 0);
-            Vec3 lens = sphere.add(right.scale(54 - 12 * flight + 12 * shock - 17 * rise))
-                    .add(fwd.scale(17 - 40 * flight - 7 * shock - 5 * rise))
-                    .add(0, -5 + 23 * flight + 5 * shock + 23 * rise, 0);
+            // Keep the side view anchored by the caster as the ball passes overhead.
+            // Let the projectile cross the frame before tracking its descent.
+            Vec3 bankView = foot.add(right.scale(15)).add(fwd.scale(14)).add(0, 10, 0);
+            Vec3 rimView = target.add(right.scale(34 - 15 * rise))
+                    .add(fwd.scale(-46 - 3 * rise)).add(0, 24 + 21 * rise, 0);
+            Vec3 lens = bankView.lerp(rimView, ease(-4, 13, hit));
             // Raise the sight line over the crater rim, then tilt down to show the excavation.
             Vec3 pivot = chest.lerp(sphere.add(0, 8 * flight, 0), launch);
             Vec3 at = clear(p, pivot, windup.lerp(lens, launch))
@@ -1495,23 +1576,32 @@ public final class KiClient {
                 double cast = t - KiServer.BOMB_THROW;
                 float lift = (float) ease(1, 24, t);
                 float wind = (float) ease(-26, -5, cast);
-                float slam = (float) ease(-3, 3, cast);
+                float slam = (float) ease(-3, 2, cast);
                 float follow = (float) (ease(0, 5, cast) * (1 - ease(5, 15, cast)));
                 float settle = (float) (1 - ease(10, 34, cast));
                 float strain = (float) (.039 * sin(.19*t) + .022 * sin(.44*t)) * (1 - slam);
                 float spread = (float) (.93 * sin(PI*lift) + .28 * lift - .16 * wind + strain);
-                float raise = (-3.02f * lift - .34f * wind + 2.24f * slam + .38f * follow) * settle;
+                float raise = (-3.02f * lift - .34f * wind + 2.31f * slam + .52f * follow) * settle;
                 m.rightArm.xRot = raise - strain * lift;
                 m.leftArm.xRot = raise + strain * lift;
                 m.rightArm.zRot = -spread * settle; m.leftArm.zRot = spread * settle;
                 m.rightArm.yRot = -.18f * slam * settle; m.leftArm.yRot = -m.rightArm.yRot;
-                m.body.xRot = (-.12f * lift - .12f * wind + .68f * slam + .19f * follow) * settle;
+                m.body.xRot = (-.12f * lift - .12f * wind + .87f * slam + .29f * follow) * settle;
                 m.head.xRot += (-.7f * lift + .69f * wind + .33f * slam) * settle;
                 m.rightLeg.zRot = .21f * lift * settle;
                 m.leftLeg.zRot = -.26f * lift * settle;
                 m.leftLeg.xRot = -.26f * lift * settle;
                 m.rightLeg.xRot = (.14f * lift + .26f * slam) * settle;
-                m.rightArm.z = m.leftArm.z = -2.4f * follow;
+                // Move the shoulders with the pitched torso, bracing over the forward foot.
+                float brace = settle * (.46f * slam + .54f * follow);
+                m.body.y = 2.3f * brace;
+                m.body.z = -5.7f * brace;
+                m.head.y = 3.1f * brace;
+                m.head.z = -5.9f * brace;
+                m.rightArm.y = m.leftArm.y = 2 + 2.5f * brace;
+                m.rightArm.z = m.leftArm.z = -5.1f * brace;
+                m.leftLeg.xRot -= .32f * brace;
+                m.rightLeg.xRot += .21f * brace;
                 m.head.xRot += .16f * follow;
                 break posed;
             }
