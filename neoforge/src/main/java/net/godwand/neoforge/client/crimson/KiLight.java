@@ -30,7 +30,7 @@ public final class KiLight implements KiClient.LightPass {
     }
 
     @Override public boolean draw(RenderLevelStageEvent e, Vec3 actor, double age, double aura,
-                                  Vec3 center, double radius, double time, int kind, Vec3 axis, double motion) {
+                                  Vec3 center, double radius, double time, int kind, Vec3 axis, double motion, KiClient.Flow flow) {
         var mc = Minecraft.getInstance();
         var target = mc.getMainRenderTarget();
         int w = target.width, h = target.height;
@@ -73,6 +73,9 @@ public final class KiLight implements KiClient.LightPass {
             shader.safeGetUniform("Orb").set((float)b.x, (float)b.y, (float)b.z, (float)radius);
             shader.safeGetUniform("State").set((float)time, (float)kind, (float)aura, stencil ? 0f : 1f);
             shader.safeGetUniform("Vector").set((float)axis.x, (float)axis.y, (float)axis.z, (float)motion);
+            Vec3 drag = flow.drag(), tilt = flow.tilt();
+            shader.safeGetUniform("Wake").set((float)drag.x, (float)drag.y, (float)drag.z, (float)flow.landing());
+            shader.safeGetUniform("Lean").set((float)tilt.x, (float)tilt.y, (float)tilt.z, (float)flow.spin());
             RenderSystem.setShader(() -> shader);
             var quad = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             quad.addVertex(-1,-1,0).setUv(0,0).setColor(-1);

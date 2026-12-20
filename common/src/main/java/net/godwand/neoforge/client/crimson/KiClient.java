@@ -39,9 +39,75 @@ public final class KiClient {
         int fade = -1;
         Vec3[] sources;
         long seed;
+        Trail trail;
         Cue(Fx f) { this.f = f; start = clock - f.age(); seed = f.source() * 31L + f.pos().hashCode(); }
         double age(float pt) { return clock - start + pt; }
     }
+    /** Sample displacement once per tick, not per frame. Recent travel pulls the
+     * lower strands, the slower history keeps the crest moving after a stop. */
+    static final class Trail {
+        Vec3 last, previous = Vec3.ZERO, drag = Vec3.ZERO;
+        double landing, previousLanding;
+        boolean falling;
+
+        void advance(Vec3 pos, boolean grounded) {
+            Vec3 step = last == null ? Vec3.ZERO : pos.subtract(last);
+            last = pos;
+            if (step.lengthSqr() > 4) {
+                previous = drag = Vec3.ZERO;
+                landing = previousLanding = 0;
+                falling = false;
+                return;
+            }
+            previous = drag;
+            Vec3 target = step.scale(-3.25);
+            if (target.lengthSqr() > 1.69) target = target.normalize().scale(1.3);
+            drag = drag.lerp(target, .34);
+            previousLanding = landing;
+            landing = falling && grounded ? 1 : landing * .76;
+            falling = !grounded && step.y < -.13;
+        }
+
+        Vec3 offset(float pt) {
+            return previous.lerp(drag, pt);
+        }
+    }
+
+    /** World-space displacement at shoulder height, plus the rotation of the flow. */
+    public record Flow(Vec3 drag, Vec3 tilt, double spin, double landing) {
+        static final Flow STILL = new Flow(Vec3.ZERO, Vec3.ZERO, 0, 0);
+    }
+
+    private static Flow flow(Cue c, Player player, float pt) {
+        if (c == null || c.trail == null || inCut(c, pt)) return Flow.STILL;
+        var trail = c.trail;
+        var dodge = dodges.get(player.getId());
+        Vec3 tilt = Vec3.ZERO;
+        double spin = 0;
+        if (dodge != null && dodge.age(pt) < 9) {
+            double t = dodge.age(pt), k = sin(PI * t / 9);
+            Vec3 front = Vec3.directionFromRotation(0, player.yBodyRot);
+            Vec3 right = new Vec3(-front.z, 0, front.x);
+            int type = dodge.f.data();
+            double angle = toRadians(switch (type) {
+                case 0 -> -38;
+                case 1 -> -24;
+                case 2 -> 24;
+                case 3 -> 49;
+                default -> 0;
+            }) * k;
+            Vec3 direction = type == 1 || type == 2 ? right : front;
+            tilt = direction.scale(sin(angle)).add(0, cos(angle) - 1, 0);
+            if (type == 4) spin = 2 * PI * ease(0, 9, t);
+            if (type == 5) {
+                double flip = 2 * PI * ease(0, 9, t);
+                tilt = front.scale(.36 * sin(flip)).add(0, -.31 * k, 0);
+            }
+        }
+        return new Flow(trail.offset(pt), tilt, spin,
+                trail.previousLanding + pt * (trail.landing - trail.previousLanding));
+    }
+
     private static final Map<Integer, Cue> charges = new HashMap<>(), beams = new HashMap<>(), instincts = new HashMap<>(),
             bombs = new HashMap<>(), dodges = new HashMap<>();
     private static final List<Cue> marks = new ArrayList<>();
@@ -199,6 +265,8 @@ public final class KiClient {
         for (var c : instincts.values()) {
             Entity e = mc.level.getEntity(c.f.source());
             if (!(e instanceof Player p)) continue;
+            if (c.trail == null) c.trail = new Trail();
+            c.trail.advance(p.position(), p.onGround());
             double t = c.age(0);
             if ((int) t == 2) sound(p.position(), SoundEvents.DRAGON_FIREBALL_EXPLODE, .8f, .6f);
             if ((int) t == 44) sound(p.position(), SoundEvents.BEACON_POWER_SELECT, 1.2f, .5f);
@@ -328,7 +396,7 @@ public final class KiClient {
     /** Optional world-depth lighting supplied by the loader. */
     public interface LightPass {
         boolean draw(RenderLevelStageEvent e, Vec3 actor, double age, double aura,
-                     Vec3 center, double radius, double time, int kind, Vec3 axis, double motion);
+                     Vec3 center, double radius, double time, int kind, Vec3 axis, double motion, Flow flow);
         void close();
     }
     public static LightPass light;
@@ -383,7 +451,7 @@ public final class KiClient {
             }
             motion = (first ? -1 : 1) * ((shot != null ? shot.f.end() == 1 : charge.f.width() > 0) ? 2 : 1);
         } else if (motion == 0 && (ins == null || age >= KiServer.CUTSCENE && aura == 0)) return false;
-        return light.draw(e, actor, age, aura, center, radius, time, kind, axis, motion);
+        return light.draw(e, actor, age, aura, center, radius, time, kind, axis, motion, flow(ins, mc.player, pt));
     }
     public static void render(RenderLevelStageEvent e, CrimsonScene scene) {
         if (mc.level == null || mc.player == null || world != mc.level) return;
@@ -631,6 +699,18 @@ public final class KiClient {
         boolean detailed = lit && mine(c.f);
         if (!detailed) flames(s, p, pt, t, a, rand);
         double peak = ease(61, 67, t) * (1 - ease(99, 122, t));
+        // Air streams skim the floor towards the stance, then reverse at release.
+        if (t > 16 && t < 62 && !GodWandConfig.CLIENT.liteVfx) {
+            double pull = ease(16, 38, t) * (1 - ease(57, 62, t));
+            for (int i = 0; i < 36; i++) {
+                double u = (i * .618 + t * (.037 + .003 * (i % 5))) % 1;
+                double angle = 2.4 * i + .52 * u;
+                Vec3 out = new Vec3(cos(angle), 0, sin(angle));
+                Vec3 tip = foot.add(out.scale(.46 + 4 * (1 - u))).add(0, .065 + .29 * pow(u, 6), 0);
+                Vec3 tail = tip.add(out.scale(.72)).add(out.cross(UP).scale(.21));
+                ribbon(s, tip, tail, .036, 0, 0xa6dcff, .82 * pull * sin(PI * u), 0);
+            }
+        }
         if (t >= 62 && t < 88) {
             double u = (t - 62) / 26;
             double r = .64 + 14 * (1 - pow(1 - u, 2));
@@ -641,24 +721,42 @@ public final class KiClient {
             }
         }
         if (GodWandConfig.CLIENT.liteVfx) return;
+        Flow wind = flow(c, p, pt);
+        // The low jets fan out in all directions and curl upwards as they dissipate.
+        for (int i = 0; i < 48; i++) {
+            double u = (t * (.018 + .004 * (i % 5)) + i * .618) % 1;
+            double angle = i * 2.4 + .65 * u + wind.spin();
+            Vec3 dir = new Vec3(cos(angle), 0, sin(angle));
+            double span = 1.23 + .97 * abs(sin(i * 11.)) + peak;
+            double h = .06 + u * u * (.18 + .81 * abs(cos(i * 8.7)));
+            Vec3 q = foot.add(dir.scale(.46 + span * u * (1 + .29 * wind.landing())))
+                    .add(0, h, 0).add(wind.drag().scale(.76 * u));
+            if (eye.distanceToSqr(q) < .64) continue;
+            Vec3 tangent = dir.scale(.31).add(dir.cross(UP).scale(.19 * u)).add(0, .45 * u * u, 0);
+            double power = a * sin(PI * u) * (p.onGround() ? 1 : .28);
+            ribbon(s, q, q.subtract(tangent), .018, .004, 0xb6f2ff, power * .83, 0);
+            ribbon(s, q, q.subtract(tangent.scale(1.43)), .11, .026, 0x438cff, power * .29, 0);
+            disc(s, q, .032, 0xd5f5ff, power);
+        }
         // Dust climbs into the updraft. Offset its path in depth so the lens passes between motes.
         Vec3 view = eye.subtract(foot).multiply(1, 0, 1).normalize();
-        int count = inCut(c, pt) ? 108 : 40;
+        int count = inCut(c, pt) ? 128 : 72;
         for (int i = 0; i < count; i++) {
             double speed = .009 + rand.nextDouble() * .022;
             double u = (rand.nextDouble() + t * speed) % 1;
-            double angle = i * 2.4 + u * .59;
+            double angle = i * 2.4 + u * .59 + wind.spin();
             Vec3 out = new Vec3(cos(angle), 0, sin(angle));
-            double dist = (.46 + rand.nextDouble() * (i < 40 ? .77 : 2.8)) * (1 + peak * u);
+            double dist = (.46 + rand.nextDouble() * (i < 72 ? 1.09 : 2.8)) * (1 + peak * u);
             double y = u * (1.9 + rand.nextDouble() * 1.68 + peak * 5);
             double size = .008 + rand.nextDouble() * .015;
             if (out.dot(view) > .71 && y > .7 || out.dot(view) > .92) continue;
-            Vec3 q = foot.add(out.scale(dist + .09 * sin(angle + 5 * u))).add(0, y, 0);
+            Vec3 q = foot.add(out.scale(dist + .09 * sin(angle + 5 * u))).add(0, y, 0)
+                    .add(wind.tilt().scale(min(1.35, y))).add(wind.drag().scale(1.4 * u));
             if (eye.distanceToSqr(q) < .36) continue;
-            double power = a * sin(PI * u) * (i < 40 ? 1 : 1 - ease(174, 213, t));
+            double power = a * sin(PI * u) * (i < 72 ? 1 : 1 - ease(174, 213, t));
             disc(s, q, size * 4, 0x4497ff, power * .41);
             disc(s, q, size, 0xf5ffff, power);
-            ribbon(s, q, q.add(out.scale(-.025 * peak)).add(0, -(.04 + speed * 2 + .43 * peak), 0),
+            ribbon(s, q, q.add(out.scale(-.025 * peak)).add(wind.drag().scale(.21)).add(0, -(.04 + speed * 2 + .43 * peak), 0),
                     size * .61, 0, 0xbceaff, power, 0);
         }
     }
@@ -742,20 +840,27 @@ public final class KiClient {
             case KI_DODGE -> {
                 double k = 1 - ease(0, 9, t);
                 Vec3 mid = at.add(0, c.f.data() == 3 ? .5 : 1, 0);
-                ring(s, mid, new Vec3(0, 1, 0), .6 + t * .32, .07, 0xffffff, .9 * k);
                 Vec3 look = c.f.look().lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : c.f.look().normalize();
-                ring(s, mid.add(look.scale(.4)), look, .35 + t * .25, .05, 0xdfe9ff, .7 * k);
-                Vec3 axis = look.add(0, .33, 0).normalize();
-                arc(s, mid, axis, .51 + t * .23, t * .55, 4.5, .14, 0xffffff, k);
-                arc(s, mid, axis, .66 + t * .24, PI + t * .55, 3.7, .08, 0x9defff, k);
-                // Streaks left behind the move.
-                var e = mc.level.getEntity(c.f.source());
-                Vec3 now = e == null ? at : e.getPosition(pt);
-                Vec3 run = at.subtract(now);
-                if (run.lengthSqr() < .01) run = look.scale(-.6);
-                for (int i = 0; i < 5; i++) {
-                    Vec3 o = now.add(0, .25 + i * .35, 0);
-                    ribbon(s, o, o.add(run.scale(1.4 + .3 * i)), .05, 0, 0xffffff, .7 * k, 0);
+                Vec3 axis = c.f.data() == 3 ? UP : look;
+                ring(s, mid, axis, .39 + t * .23, .038, 0xffffff, .84 * k);
+                arc(s, mid, axis, .47 + t * .24, t * .41, 3.6, .077, 0xe6fbff, k);
+                var entity = mc.level.getEntity(c.f.source());
+                if (!(entity instanceof Player p)) return;
+                Flow wind = flow(instincts.get(p.getId()), p, pt);
+                Vec3 now = p.getPosition(pt);
+                for (int i = 0; i < 6; i++) {
+                    double h = .24 + i * .23;
+                    Vec3 start = at.add(0, h, 0);
+                    Vec3 end = now.add(0, h, 0).add(wind.tilt().scale(h));
+                    if (start.distanceToSqr(end) < .003) continue;
+                    Vec3 control = start.lerp(end, .5).add(wind.drag().scale(.23)).add(0, .08 * sin(i), 0);
+                    Vec3 prev = start;
+                    for (int n = 1; n <= 6; n++) {
+                        double u = n / 6.;
+                        Vec3 next = bez(start, control, end, u);
+                        ribbon(s, prev, next, .055 * (1 - u), .045 * (1 - u), 0xc9f4ff, .83 * k, .74 * k);
+                        prev = next;
+                    }
                 }
             }
             case KI_BOMB_HIT -> {
@@ -865,16 +970,16 @@ public final class KiClient {
             if (t < 61) {
                 // A three-quarter push in. Keep both hands in frame as they pull together.
                 double u = ease(0, 60, t);
-                yawOffset = -.87 + .68 * u;
-                range = 3.4 - 1.66 * u;
+                yawOffset = -1.08 + .59 * u;
+                range = 3.24 - 1.29 * u;
                 height = .47 + .69 * u;
-                focus = .92 + .19 * u - .071 * ease(48, 61, t);
+                focus = .93 + .09 * u - .12 * ease(38, 61, t);
                 bank = -1.8 * u;
             } else if (t < 123) {
                 // Release from below shoulder height, exposing the split in the sky.
-                double u = 1 - pow(1 - ease(61, 102, t), 2);
-                yawOffset = .43 - .91 * ease(61, 127, t);
-                range = 2.5 + 3.1 * u - 1.2 * ease(99, 123, t);
+                double u = 1 - pow(1 - ease(64, 101, t), 2);
+                yawOffset = .65 - 1.12 * ease(61, 127, t);
+                range = 2.24 + 2.87 * u - 1.4 * ease(99, 123, t);
                 height = .58 + .67 * ease(94, 123, t);
                 focus = 1.08 + .95 * u - .85 * ease(96, 123, t);
                 bank = 1.6 * (1 - u);
@@ -888,9 +993,10 @@ public final class KiClient {
                 focus = 1.34 + .19 * arc - .46 * pull;
                 bank = 0;
             }
-            double impulse = ease(60, 63, t) * (1 - ease(64, 82, t)) * shake;
+            double impulse = (.22 * ease(29, 54, t) + 1.16 * ease(60, 63, t)) * (1 - ease(65, 89, t)) * shake;
             Vec3 dir = fwd.scale(cos(yawOffset)).add(right.scale(sin(yawOffset)));
-            Vec3 lens = foot.add(dir.scale(range)).add(0, height + .044 * impulse * sin(t * 1.71), 0);
+            Vec3 lens = foot.add(dir.scale(range)).add(right.scale(.025 * impulse * sin(t * 1.23)))
+                    .add(0, height + .036 * impulse * sin(t * 1.71), 0);
             Vec3 subject = foot.add(0, focus, 0);
             return look(clear(p, subject, lens), subject, bank, true);
         }
@@ -959,6 +1065,21 @@ public final class KiClient {
 
     // ---------------------------------------------------------------- poses
 
+    public static boolean poweringUp(LivingEntity entity, float pt) {
+        return inCut(instincts.get(entity.getId()), pt);
+    }
+
+    /** Rotation between upper arm and forearm, in radians. A rigid chestplate
+     * keeps the original arm mesh so its sleeves cannot intersect a bent elbow. */
+    public static float elbow(LivingEntity entity, float pt) {
+        Cue cue = instincts.get(entity.getId());
+        if (!inCut(cue, pt) || !entity.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty()) return 0;
+        double t = cue.age(pt);
+        double coil = ease(5, 34, t) * (1 - ease(59, 65, t));
+        double drive = ease(60, 68, t) * (1 - ease(106, 136, t));
+        return (float) ((1.49 + .46 * ease(41, 56, t)) * coil + 1.54 * drive);
+    }
+
     public static void pose(PlayerModel<?> m, LivingEntity entity, float pt) {
         int id = entity.getId();
         var dodge = dodges.get(id);
@@ -1002,39 +1123,48 @@ public final class KiClient {
         var ins = instincts.get(id);
         if (!inCut(ins, pt)) return;
         double t = ins.age(pt);
-        float stance = (float) (ease(0, 17, t) * (1 - ease(185, 217, t)));
-        float brace = (float) (ease(3, 51, t) * (1 - ease(59, 66, t)));
+        float stance = (float) (ease(0, 13, t) * (1 - ease(185, 217, t)));
+        float brace = (float) (ease(3, 33, t) * (1 - ease(59, 65, t)));
         float release = (float) (ease(59, 66, t) * (1 - ease(110, 137, t)));
         float bow = (float) (ease(110, 130, t) * (1 - ease(140, 167, t)));
-        float tension = (float) (.027 * sin(t * 1.53) * (brace + release));
-        float clench = (float) (ease(46, 58, t) * (1 - ease(60, 64, t)));
+        float tension = (float) ((.038 * sin(t * 1.41) + .016 * sin(t * 2.31)) * (brace + release));
+        float heave = (float) (sin((t - 65) * .31) * release);
+        float clench = (float) (ease(36, 55, t) * (1 - ease(59, 64, t)));
         float recoil = (float) (ease(63, 70, t) * (1 - ease(71, 97, t)));
         // Keep the boots planted. Pivot the torso around the hip, carry head and arms with it.
-        float lean = .29f * brace + .115f * clench - .105f * release + .12f * bow;
-        float drop = (float) (12 * (1 - cos(lean))) + 1.1f * brace;
+        float lean = .34f * brace + .18f * clench - .18f * release + .038f * heave + .12f * bow;
+        float drop = (float) (12 * (1 - cos(lean))) + 1.35f * brace + .77f * clench + .14f * heave;
         float reach = (float) (-12 * sin(lean));
         m.body.xRot = lean;
         m.body.y = drop;
         m.body.z = reach;
         m.head.y = drop;
         m.head.z = reach;
-        m.head.xRot = .47f * brace - .34f * release + .39f * bow + tension;
+        m.head.xRot = .56f * brace + .18f * clench - .56f * release + .39f * bow + tension;
         m.head.yRot = -.12f * brace;
-        m.rightLeg.zRot = .22f * stance;
-        m.leftLeg.zRot = -.22f * stance;
-        m.rightLeg.xRot = -.18f * stance;
-        m.leftLeg.xRot = .18f * stance;
-        float lift = 1.18f * brace + .61f * clench + .77f * release;
+        // Correct for the tilted legs' projected height. The toe of either
+        // foot must stay on the ground when the torso snaps backwards.
+        float spread = .37f * stance + .06f * clench;
+        float settle = (float) (12 * (1 - cos(spread)) - 2 * sin(spread)) + .49f * stance;
+        m.rightLeg.y = m.leftLeg.y = 12 + settle;
+        // Overlap the inner top corners of the splayed legs with the belt.
+        float hip = settle + (float) (2.7 * sin(spread));
+        m.body.y += hip;
+        m.head.y += hip;
+        m.rightLeg.zRot = spread;
+        m.leftLeg.zRot = -spread;
+        m.rightLeg.xRot = m.leftLeg.xRot = 0;
+        float lift = 1.3f * brace + .76f * clench + .84f * release + .26f * heave;
         float snap = (float) (ease(59, 64, t) * (1 - ease(65, 76, t)));
-        m.rightArm.y = m.leftArm.y = 2 + drop - lift;
+        m.rightArm.y = m.leftArm.y = 2 + drop + hip - lift;
         m.rightArm.z = m.leftArm.z = reach;
-        float draw = -.81f * brace - .44f * clench - .48f * release + .57f * snap - .22f * recoil;
+        float draw = -.79f * brace - .34f * clench - .42f * release + .53f * snap - .19f * recoil;
         m.rightArm.xRot = draw + tension;
         m.leftArm.xRot = draw - .16f * release - tension;
-        m.rightArm.zRot = .13f * stance + .29f * brace + .39f * release + .16f * snap + tension;
+        m.rightArm.zRot = .115f * stance + .38f * brace + .30f * release + .22f * snap + tension;
         m.leftArm.zRot = -m.rightArm.zRot;
-        m.rightArm.yRot = -.47f * brace - .27f * release;
-        m.leftArm.yRot = .47f * brace + .19f * release;
+        m.rightArm.yRot = -.55f * brace - .46f * release;
+        m.leftArm.yRot = .55f * brace + .46f * release;
         m.hat.copyFrom(m.head);
         m.jacket.copyFrom(m.body);
         m.rightSleeve.copyFrom(m.rightArm);

@@ -6,6 +6,8 @@ uniform vec4 Actor; // relative feet, instinct clock
 uniform vec4 Orb;   // relative source, radius
 uniform vec4 State; // cast clock, kind, aura, depth available
 uniform vec4 Vector; // beam span or dodge direction, signed view mode or motion impulse
+uniform vec4 Wake; // lagged displacement, landing impulse
+uniform vec4 Lean; // shoulder offset, spin angle
 in vec2 at;
 out vec4 fragColor;
 
@@ -152,35 +154,69 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
 }
 
 
-// A single torn sheet of light. Distance and billow are in blocks, not screen pixels.
-vec3 plume(vec2 p,float seed,float clock,float base,float height,float width,float bend) {
-    float h=p.y/height;
-    if(h<0. || h>1.2) return vec3(0.);
-    float wave=sin(h*6.-clock*.16+seed)+.53*sin(h*13.-clock*.24+2.1*seed);
-    float spine=base+bend*h+.16*wave*h+.09*sin(h*3.14);
-    float x=(p.x-spine)/width;
-    if(abs(x)>3.4) return vec3(0.);
-    vec2 uv=vec2(2.6*x+seed,h*5.-clock*.17);
-    float f=flow(uv*.77);
-    float fiber=flow(vec2(uv.x*2.1+f*3.,uv.y*1.1));
-    float tip=h+.32*(f-.5)+.18*(fiber-.5);
-    float taper=.16+.86*sin(2.85*sat(h));
-    float sd=abs(x+.32*(f-.5))-.59*taper-.51*(f-.54)-.32*(fiber-.5)+1.4*max(0.,h-.72);
-    float gate=smoothstep(-.04,.16,h)*(1.-smoothstep(.8,1.03,tip));
-    gate*=.24+.76*smoothstep(.32,.57,.67*f+.33*fiber);
-    float lobe=1.-smoothstep(-.28,.07,sd);
-    float edge=glow(23.*(sd+.06));
-    float hair=glow((fiber-.46)*35.)*glow(sd*2.);
-    vec3 cold=mix(vec3(.18,.055,.79),vec3(.025,.4,1.),smoothstep(.24,.54,f));
-    vec3 tint=mix(cold,vec3(.43,.86,1.),lobe);
-    return gate*(tint*(.33*glow(sd*1.9)+.56*lobe)+
-                 vec3(.76,.93,1.)*(.77*edge+.46*hair+.38*lobe*sat(fiber*2.-.3)));
+// Integrate a rising column around the body. Each sample uses the same world-space
+// current so the front wisps and the crown flow into one another as the camera moves.
+vec3 current(vec3 p,float t,float wake) {
+    float h=p.y;
+    if(h<-.05 || h>3.4) return vec3(0.);
+    float u=sat(h/2.7);
+    float rise=h*1.34-t*.109;
+    vec2 drift=vec2(sin(3.7*h-t*.18),cos(3.2*h-t*.15));
+    p.xz-=drift*(.018+.098*u*u);
+    float a=.39*h-t*.036-Lean.w;
+    vec2 q=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xz;
+    float r=length(q);
+    if(r>1.22) return vec3(0.);
+    float eddy=noise(q*3.+vec2(rise,-rise*.46));
+    float f=flow(q*6.1+vec2(eddy*1.7,rise));
+    float grain=noise(q*15.+vec2(rise,eddy*4.));
+    float radius=.53+.09*(1.-smoothstep(.0,.81,h))-.22*smoothstep(1.27,2.83,h);
+    float d=r-radius-.38*(f-.5)-.2*(eddy-.5);
+    float cap=(1.-smoothstep(1.79,2.81,h+.28*r-1.13*(f-.43)))*smoothstep(.0,.24,h)*(1.-smoothstep(1.,1.22,r));
+    // Break the surface into narrow upcurrents with independent, intermittent crests.
+    float strand=noise(q*10.+vec2(.48*rise,eddy*.86));
+    float gap=.21+.79*smoothstep(.28,.63,strand);
+    float filament=glow((strand-.63)*32.)*glow(d*7.)*smoothstep(.11,.58,h);
+    float heat=glow(d*9.)*(.11+.89*smoothstep(.33,.72,f));
+    float veil=(1.-smoothstep(-.29,.14,d))*(.15+.38*eddy);
+    float edge=glow((d+.036)*37.)*smoothstep(.28,.59,grain);
+    float thread=glow((f-.55)*44.)*glow(d*5.);
+    vec3 base=mix(vec3(.115,.06,.62),vec3(.02,.51,1.),smoothstep(.22,.76,eddy));
+    vec3 silver=vec3(.76,.94,1.);
+    return cap*(gap*(base*(veil+.74*heat)+silver*(.45*heat+.72*edge+.39*thread))
+                +vec3(.17,.53,1.)*filament*.58)*(1.+.19*wake);
+}
+
+// Wind leaving the base travels outward before it curls up. This samples world
+// space, so an advancing ripple can spill over a step instead of following the lens.
+vec3 outflow(vec3 p,float t,float wake) {
+    float r=length(p.xz);
+    if(r<.23 || r>4.8) return vec3(0.);
+    float a=atan(p.z,p.x+.0001);
+    float front=r-.091*t;
+    vec2 dir=p.xz/r;
+    float fold=flow(dir*4.3+vec2(front*.8,front*.47));
+    float gust=flow(vec2(7.*a+.73*r+fold,front*1.46+fold));
+    float ripple=glow(sin(front*2.43+fold*3.4)*6.7);
+    float radial=glow((gust-.55)*26.);
+    float boundary=(1.-smoothstep(1.25,3.55+wake,r+1.18*(fold-.47)))*(1.-smoothstep(4.3,4.8,r));
+    float strength=boundary*smoothstep(.23,.62,r)*(.65+.35*fold);
+    vec3 gas=mix(vec3(.12,.15,.63),vec3(.045,.56,1.),gust);
+    return strength*(gas*(.28+.58*gust+radial*.42)+vec3(.48,.86,1.)*ripple*(.19+.58*gust));
+}
+
+// The crown is open above the skin. Low ceilings and leaves are not
+// part of the caster even if the camera sees them immediately above the head.
+float actorMask(vec3 p) {
+    float vertical=step(.035,p.y)*(1.-smoothstep(1.86,1.97,p.y));
+    float width=1.04-.36*smoothstep(1.37,1.86,p.y)*(1.-smoothstep(.05,.2,length(Lean.xyz)));
+    return vertical*(1.-smoothstep(width-.36,width,length(p.xz)));
 }
 
 float silhouette(vec2 uv) {
     vec4 q=Unclip*vec4(uv*2.-1.,texture(Depth,uv).r*2.-1.,1.);
     vec3 p=q.xyz/max(q.w,.00001)-Actor.xyz;
-    return step(.035,p.y)*step(p.y,2.13)*(1.-smoothstep(.67,1.04,length(p.xz)));
+    return actorMask(p);
 }
 
 // Cool silver edge on the actual player silhouette, including the gap under the arms.
@@ -206,7 +242,7 @@ void main(){
     float charge=State.y==4. ? sat(Orb.w) : 0.;
     vec3 local=world-Actor.xyz;
     float d=length(local.xz);
-    float person=(1.-smoothstep(.35,.68,d))*step(.02,local.y)*step(local.y,2.12);
+    float person=actorMask(local);
     float shade=max(max(intro*.78,surge*.77),max(impact*.8,fire*.48+charge*.24));
     float vignette=dot(at-.5,at-.5);
     float luma=dot(src,vec3(.25,.65,.1));
@@ -238,13 +274,15 @@ void main(){
         col+=vec3(.48,.94,1.)*(-move)*(line+.48*glow(4.*(r-.49)));
     }
     // Reproject neighboring depth samples to leave a silver impression of the dodging body.
-    if(move>0. && State.w>.5 && person<=.8){
+    if(move>0. && State.w>.5 && person<=.8 && length(Wake.xyz-Lean.xyz)>.06){
         for(int i=1;i<=3;i++){
-            vec2 uv=at-Vector.xy*float(i)*vec2(.028,.05)*move;
+            vec2 right=normalize(vec2(-Actor.z,Actor.x)+.00001);
+            vec2 past=vec2(dot(Wake.xz-Lean.xz,right),Wake.y-Lean.y);
+            vec2 uv=at-past*float(i)*vec2(.022,.044)*move;
             if(any(lessThan(uv,vec2(0.))) || any(greaterThan(uv,vec2(1.)))) continue;
             vec4 wp=Unclip*vec4(uv*2.-1.,texture(Depth,uv).r*2.-1.,1.);
             vec3 lp=wp.xyz/max(wp.w,.00001)-Actor.xyz;
-            if(length(lp.xz)<.66 && lp.y>.05 && lp.y<2.1){
+            if(actorMask(lp)>.66){
                 col+=vec3(.54,.81,1.)*move*(.42-.09*float(i))*(.7+texture(Scene,uv).b);
             }
         }
@@ -263,8 +301,8 @@ void main(){
     float visible=smoothstep(-.41,.05,farZ-along);
     float release=smoothstep(61.,65.,t)*(1.-smoothstep(84.,126.,t));
     float force=State.z;
-    float height=1.+min(0.,Vector.y)*max(0.,move)*.37;
-    float body=(1.-smoothstep(.67,1.04,d))*step(.035,local.y)*step(local.y,2.13);
+    float height=1.+Lean.y;
+    float body=actorMask(local);
     // The face catches light from the rising field, with a cooler shadow under the chin.
     if(intro>.0 && body>0.) {
         float side=dot(local.xz,vec2(-toward.y,toward.x));
@@ -292,25 +330,30 @@ void main(){
             col=mix(col,nebula*.63,quiet*.96);
         }
         if(y>-.2 && y<25. && abs(x)<12. && release>0.) {
-            // The shock separates into two ragged crests. Leave the body dark between them.
+            // A single rotating updraft with a jagged moving front, driven from the ground.
             float h=max(0.,y);
-            float side=sign(x);
-            // The outer sheets lag behind the primary jet, then tear away at different heights.
-            float lag=1.5*(1.-side);
-            float expansion=smoothstep(62.+lag,79.+lag,t);
-            float shear=.048*sin(h*.94-t*.14)+.039*side;
-            float spread=1.+(.135+.066*expansion+shear)*h;
-            vec2 q=vec2(abs(x)/spread,h);
-            vec3 flame=plume(q,13.+side,t*1.3,.65,12.+2.*side,.8,.54);
-            float crest=smoothstep(62.+lag,71.+lag,t);
-            flame+=crest*plume(q,7.-side,t*1.12,1.19+.47*expansion,6.1-2.3*side,.8,.48);
-            float spray=smoothstep(67.-lag,79.-lag,t)*(1.-smoothstep(94.,114.,t));
-            flame+=spray*plume(q,31.+2.*side,t,1.98+.62*expansion,3.62+1.55*side,.54,1.47);
-            float f=flow(vec2(x*1.9,h*.35-t*.18));
-            float corona=glow((q.x-1.)*1.23)*(.38+.62*f);
-            col=mix(col,vec3(.016,.03,.13),release*vis*corona*.91);
-            col+=release*vis*(flame*vec3(.72,.86,1.)+corona*vec3(.14,.22,.73))*smoothstep(-.18,.21,y);
-            col+=release*vis*ice*glow(x*1.41)*glow((h-2.)*.21);
+            float lift=(t-61.)*.84;
+            float front=1.-smoothstep(lift-2.,lift+1.,h);
+            float turn=t*.16-h*.63;
+            float radius=1.43+.51*sin(h*.66-t*.17)+.18*h;
+            float lateral=x+.21*sin(turn);
+            float f=flow(vec2(lateral*1.63+.18*sin(turn),h*.42-t*.154));
+            float g=flow(vec2(lateral*4.7+f*2.1,h*.72-t*.23));
+            float z=abs(lateral)/radius+.53*(f-.5)+.18*(g-.5);
+            float core=1.-smoothstep(.27,1.17,z);
+            float rim=glow((z-.91)*24.);
+            float sparks=glow((g-.55)*36.)*glow((z-.81)*3.6);
+            float curl=glow((x-radius*sin(turn))*9.)*smoothstep(-.54,.91,cos(turn));
+            vec3 gas=mix(vec3(.11,.028,.72),vec3(.025,.52,1.),f);
+            gas*=core*(.8+g)+.58*glow((z-1.)*3.);
+            gas+=vec3(.66,.91,1.)*(rim+.67*sparks+curl*.84+.93*core*smoothstep(.3,.71,f));
+            float weight=release*vis*front*smoothstep(-.09,.15,y);
+            col=mix(col,vec3(.021,.018,.103),weight*.78*sat(gas.b));
+            col+=weight*gas;
+            // Secondary pressure front travelling up and away, never pinned to the shoulders.
+            float rho=length(vec2(x,h*.57));
+            float wave=glow((rho-(t-62.)*.43)*6.);
+            col+=wave*ice*release*vis*(.33+.7*g);
         }
         if(abs(local.y)<.022) {
             float radial=length(local.xz);
@@ -318,36 +361,78 @@ void main(){
             float spokes=flow(vec2(a*26.,radial*.49-t*.08));
             float crack=glow((spokes-.62)*40.)*smoothstep(.34,.71,spokes);
             float ring=glow((radial-.8-max(t-62.,0.)*.84)*4.)*burst;
+            float suction=smoothstep(13.,36.,t)*(1.-smoothstep(56.,62.,t));
+            float lane=flow(vec2(a*9.,radial*.48+t*.118));
+            float ripples=glow(8.*sin(radial*3.3+t*.52+lane));
+            col+=vec3(.17,.49,1.)*suction*glow(radial*.48)*(ripples*.58+lane*.44);
             col+=ice*(ring*.98+release*glow(radial*.28)*(.38+crack));
         }
         col+=vec3(.4,.71,1.)*burst*.64*(1.-body)*glow(length(screen)*3.);
         col*=1.-.046*collapse*body;
     }
-    if(force>.001 && along>0. && abs(x)<2.9 && y>-.7 && y<4.8) {
-        float duck=move>0.?move:0.;
-        float drift=duck*Vector.x*.48*sat(y/1.36);
-        vec2 p=vec2(x-drift,y/height);
-        float side=sign(p.x);
-        p.x=abs(p.x);
-        float pulse=1.+.057*sin(t*.143)+.031*sin(t*.307);
-        float unfold=smoothstep(152.,189.,t);
-        float stride=(.78+release*.29+.11*unfold)*(.46+.54*height);
-        p/=vec2(stride,pulse);
+    if(force>.001 && abs(local.y)<.35 && d<4.8) {
+        vec3 ground=local;
+        ground.xz-=Wake.xz*smoothstep(.24,2.58,d)*.78;
+        ground.xz/=1.+.19*Wake.w;
+        col+=force*outflow(ground,t,release)*glow(local.y*9.)*(1.-body);
+        col+=ice*force*Wake.w*glow((d-.64-(1.-Wake.w)*2.6)*7.)*glow(local.y*12.)*(1.-body);
+    }
+    if(force>.001 && along>0. && abs(x)<2.9 && y>-1.5 && y<5.3) {
+        float speed=sat(length(Wake.xyz));
+        vec2 sideAxis=vec2(-toward.y,toward.x);
+        float drift=dot(sideAxis,Lean.xz*clamp(y/height,0.,1.42)+Wake.xz*smoothstep(.1,2.7,y)*.78);
+        float pulse=1.+.035*sin(t*.143)+.018*sin(t*.307);
         float foot=glow(d*1.9)*step(abs(local.y),.022);
-        float falloff=1.-smoothstep(1.85,3.24,p.y);
-        float halo=glow((p.x-.37)*2.82)*falloff*smoothstep(-.16,.18,p.y);
-        float f=flow(vec2(p.x*5.2+side*17.,p.y*1.22-t*.084));
-        vec3 light=plume(p,11.+side,t,.16,2.78+side*.17,.28,.01);
-        light+=plume(p,23.-side,t*.93,.33,2.22-side*.24,.24,.09);
-        light+=plume(p,19.+side*3.,t*1.09,.48,1.87+side*.24,.18,.29);
-        light+=plume(p-vec2(.0,.39),7.+side,t*.83,.43,1.88-side*.31,.13,.24);
-        float gain=force*vis*(.68+.32*height);
-        // Soft toe contact grounds the player even during the peak of the updraft.
-        col*=1.-.78*foot*force;
-        float lum=max(light.b,halo*.88);
-        col=mix(col,vec3(.012,.027,.105),gain*sat(lum)*.94);
-        col+=gain*(light*vec3(.74,.78,.91)+vec3(.056,.21,.78)*halo*(.31+.38*f));
-        col+=gain*vec3(.51,.86,1.)*halo*glow((f-.48)*16.)*.29;
+        float crop=(1.-smoothstep(1.75,2.87,abs(x)))*smoothstep(-1.46,-.27,y)
+                     *(1.-smoothstep(3.48,5.25,y));
+        float gain=force*(.68+.32*height)*crop;
+        float extent=(.62+.38*height)*pulse*(1.09+.09*sin(t*.24)+.14*release+.14*Wake.w-.09*speed);
+        float center=dot(Actor.xyz+vec3(0,1,0),ray);
+        vec3 light=vec3(0.);
+        if(gain>.0001 && center>0.) {
+            // Keep the region in front of the face transparent, including the portrait.
+            for(int i=0;i<8;i++){
+                float dist=center+(float(i)-3.5)*.286;
+                if(dist<.04 || dist>farZ+.12) continue;
+                vec3 p=ray*dist-Actor.xyz;
+                float level=max(0.,p.y)/height;
+                // Attach the lower edge to the stance. The turbulent tips lag behind
+                // horizontally and stretch or compress with vertical motion.
+                float history=smoothstep(.06,2.68,level);
+                p.xz-=Lean.xz*min(1.42,level)+Wake.xz*history*.78;
+                p.y-=Wake.y*history*.54;
+                p.xz/=extent;
+                p.y/=height*pulse*(1.07-.10*speed-.12*Wake.w);
+                float front=1.-smoothstep(farZ-.12,farZ+.12,dist);
+                float clearFace=1.-body*smoothstep(.45,1.33,p.y);
+                float alpha=front*mix(1.,.32*clearFace,body)*smoothstep(.04,.43,dist);
+                light+=current(p,t,release)*alpha;
+                // Detached wisps ride a wider, slower helix and fade as they rise.
+                float r=length(p.xz);
+                if(p.y>.0 && p.y<3.92 && r<1.86) {
+                    float h=p.y;
+                    float sweep=h*.54-t*.058-Lean.w;
+                    vec2 twist=mat2(cos(sweep),sin(sweep),-sin(sweep),cos(sweep))*p.xz;
+                    float grain=noise(twist*4.+vec2(h*.86-t*.077,h*.67));
+                    float crest=noise(twist*9.+vec2(grain*1.76,h*1.91-t*.156));
+                    float field=.69*grain+.31*crest;
+                    float plume=glow((r-.87-(field-.5)*.76)*4.8);
+                    float steam=smoothstep(.41,.83,field)*plume;
+                    float thread=glow((field-.62)*53.)*plume;
+                    float cap=(1.-smoothstep(1.3,3.91,h+.59*r-1.1*(field-.5)))*smoothstep(0.,.27,h);
+                    float curl=glow((r-.96-.32*sin(h*2.8-t*.31+grain))*8.);
+                    light+=alpha*cap*(1.-smoothstep(1.4,1.86,r))*(vec3(.085,.48,1.)*steam*(.83+.74*curl)
+                            +vec3(.47,.87,1.)*thread*.45);
+                }
+            }
+        }
+        float halo=glow((x-drift)*1.14)*smoothstep(-.16,.18,y)*(1.-smoothstep(1.21,3.,y/height));
+        col*=1.-.75*foot*force;
+        col=mix(col,vec3(.009,.018,.094),gain*vis*sat(light.b*.83)*.94);
+        vec3 auraLight=light*vec3(.56,.47,.47);
+        // Compress highlights before they clip to white around the head and hands.
+        auraLight=auraLight/(1.+auraLight*vec3(.31,.17,.14));
+        col+=gain*(auraLight+vec3(.064,.21,.51)*halo*vis);
         col+=ice*foot*force*.52*smoothstep(.21,.6,d);
         if(abs(local.y)<.024) {
             float vapor=flow(local.xz*vec2(4.,3.)+vec2(.05*t,.024*t));

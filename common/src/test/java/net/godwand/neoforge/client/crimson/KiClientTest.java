@@ -39,4 +39,34 @@ class KiClientTest {
         assertEquals(0, last, 1e-6);
         assertEquals(c.f.look(), KiClient.bombAt(c, KiServer.BOMB_IMPACT + 10));
     }
+
+    @Test void wakeLagsThenSettlesAndResetsOnTeleport() {
+        var trail = new KiClient.Trail();
+        trail.advance(Vec3.ZERO, true);
+        Vec3 step = new Vec3(.25, 0, 0);
+        trail.advance(step, true);
+        assertEquals(Vec3.ZERO, trail.offset(0));
+        assertTrue(trail.offset(.5f).x < 0);
+        var moving = trail.offset(1);
+        trail.advance(step, true);
+        assertEquals(moving, trail.offset(0));
+        assertTrue(trail.offset(1).x > moving.x);
+        for (int tick = 0; tick < 20; tick++) trail.advance(step, true);
+        assertTrue(trail.offset(1).length() < .001);
+        trail.advance(new Vec3(40, 10, 0), true);
+        assertEquals(Vec3.ZERO, trail.offset(.5f));
+    }
+
+    @Test void landingPulseRequiresDescentAndDecays() {
+        var trail = new KiClient.Trail();
+        trail.advance(Vec3.ZERO, true);
+        trail.advance(new Vec3(0, .4, 0), false);
+        assertTrue(trail.offset(1).y < 0);
+        trail.advance(new Vec3(0, .2, 0), false);
+        assertEquals(0, trail.landing);
+        trail.advance(Vec3.ZERO, true);
+        assertEquals(1, trail.landing);
+        trail.advance(Vec3.ZERO, true);
+        assertTrue(trail.landing > 0 && trail.landing < 1);
+    }
 }

@@ -8,6 +8,8 @@
     {"name":"Actor","type":"float","count":4,"values":[0,0,0,0]},
     {"name":"Orb","type":"float","count":4,"values":[0,0,0,0]},
     {"name":"Vector","type":"float","count":4,"values":[0,0,0,0]},
+    {"name":"Wake","type":"float","count":4,"values":[0,0,0,0]},
+    {"name":"Lean","type":"float","count":4,"values":[0,0,0,0]},
     {"name":"State","type":"float","count":4,"values":[0,0,0,0]}
   ]
 }
