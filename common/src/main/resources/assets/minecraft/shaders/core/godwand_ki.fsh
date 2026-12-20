@@ -106,8 +106,27 @@ vec3 sun(vec3 n,float time,float r) {
     return col;
 }
 
+// Straight facets with a short hold give the discharge a sharp, stepped silhouette.
+float fracture(float x,float seed){
+    float i=floor(x);
+    return mix(hash(vec2(i,seed)),hash(vec2(i+1.,seed)),fract(x))-.5;
+}
+
+// Each lance has a different reach. Its angular width tapers to a sharp tip.
+float lances(float angle,float radius,float count,float seed){
+    float cell=angle*count/6.283185;
+    vec2 key=vec2(mod(floor(cell),count),seed);
+    float reach=.82+2.37*hash(key);
+    float width=.038+.135*hash(key+7.);
+    float offset=abs(fract(cell)-.21-.58*hash(key+4.));
+    float edge=offset/width+radius/reach;
+    float core=1.-smoothstep(.73,1.08,edge);
+    float halo=glow(edge*1.4);
+    return (core*.79+halo*.46)*(1.-smoothstep(.52,reach+.16,radius));
+}
+
 // The same light is compressed between the palms and released at the wavefront.
-// Angular wedges narrow as they grow. Two offset crescents sweep inwards.
+// Faceted spokes and electrical forks break up the edge.
 vec3 kiLight(vec3 col,vec3 ray,float farZ,vec3 center,float radius,float time,
              float power,float intensity,bool collecting,bool silver){
     float z=dot(center,ray);
@@ -122,45 +141,38 @@ vec3 kiLight(vec3 col,vec3 ray,float farZ,vec3 center,float radius,float time,
     vec3 deep=silver?vec3(.14,.23,.93):vec3(.025,.235,1.);
     vec3 cyan=silver?vec3(.37,.76,1.):vec3(.05,.81,1.);
     vec3 white=vec3(.85,.99,1.);
-    float beat=.5+.5*sin(time*.52);
-    float spin=time*.026+.095*sin(time*.14);
-    float petals=sin(5.*(a+spin)+.42*sin(3.*a-spin)+.093*sin(r*.86-time*.41));
-    float fan=glow(petals*(3.8+r*1.42));
-    float blade=glow(petals*(23.+r*6.));
-    float rays=glow(r*(.64-.36*power))*(.12+.88*pow(.5+.5*cos(7.*a+time*.23),2.));
-    float seam=glow(uv.y*35.)*glow(uv.x*.32);
-    float flare=(fan*(.56+.6*beat)+blade*.61)*rays*(.35+power);
-    float rim=1.+.031*sin(3.*a+time*.39)+.023*sin(7.*a-time*.57);
+    float frame=floor(time*.68);
+    float burst=exp(-fract(time*.16667)*5.);
+    float fan=lances(a,r,19.,frame);
+    float spear=lances(a+.23+time*.019,r*.63,12.,floor(time*.24));
+    float seam=glow(uv.y*41.)*glow(uv.x*.26);
+    float flare=(fan+1.4*spear)*(.74+.43*burst)*(.47+.62*power);
     float arc=0.;
-    for(int i=0;i<2;i++){
-        float j=float(i);
-        float u=fract(time*.076+.5*j);
-        float sweep=a*(1.-2.*j)+time*.26+u*2.4;
-        float edge=rim+.12+(collecting?(1.-u)*(1.-u)*2.75:u*1.8)+.13*cos(sweep);
-        float taper=pow(.5+.5*cos(sweep),3.);
-        arc+=glow((r-edge)*32./(.26+taper))*sin(3.14159*u)*taper;
-    }
-    if(collecting && r>.84){
-        // Three staggered, curved streams. The tails narrow and fade before reaching the eye.
-        float curl=0.;
+    if(collecting && r>.7 && r<5.){
+        // Broken electrical forks span the gap between the core and incoming sparks.
         for(int i=0;i<3;i++){
-            float j=float(i);
-            float u=fract(time*(.052+.006*j)+j*.33);
-            float head=.81+5.3*(1.-u)*(1.-u);
-            float trail=sat((r-head)/2.35);
-            float path=a+j*2.094+time*.087-.42*r-.62*sin(.86*r-time*.15+j);
-            float width=sin(3.14159*trail);
-            float ink=glow(sin(path)*r*13./(.21+width));
-            curl+=ink*width*smoothstep(0.,.5,cos(path))*sin(3.14159*u);
+            float seed=frame+float(i)*53.;
+            float dir=2.0944*float(i)+time*.068+.32*hash(vec2(seed,1.));
+            vec2 n=vec2(cos(dir),sin(dir));
+            float x=dot(uv,n);
+            float y=dot(uv,vec2(-n.y,n.x));
+            float path=.74*fracture(x*2.7,seed)+.26*fracture(x*7.,seed+1.);
+            float extent=1.8+2.23*hash(vec2(seed,2.));
+            float taper=smoothstep(.65,.9,x)*(1.-smoothstep(.98,extent,x));
+            float delta=abs(y-path);
+            arc+=taper*(glow(delta*52.)+.39*glow(delta*12.));
         }
-        col+=vis*(.34+.66*power)*(white*curl+deep*curl*.64);
+        float lane=a*8./6.283185;
+        float u=fract(time*.127+hash(vec2(floor(lane),4.)));
+        float blade=glow((fract(lane)-.5)*68.)*glow((r-4.8+4.*u)*1.75);
+        arc+=blade*sin(u*3.14159);
     }
-    float dist=r/rim;
+    float dist=r-.105*fan;
     vec3 orb=mix(white,cyan,smoothstep(.61,.92,dist));
     orb=mix(orb,deep,smoothstep(.87,.98,dist));
     col=mix(col,orb,vis*(1.-smoothstep(.988,1.015,dist)));
     col+=vis*(deep*(.45*glow((r-.91)*2.93)+.17*glow(r*.51))+
-              cyan*(flare*.84+.37*glow((dist-.85)*6.))+white*(arc*1.09+seam*.38+
+              cyan*(flare*.64+.37*glow((dist-.85)*6.))+white*(arc*1.32+seam*.38+.33*flare+
               .84*glow((dist-1.)*68.)+.43*glow(r*1.2)));
     return col;
 }
@@ -171,7 +183,7 @@ vec3 gatherWave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     float strength=smoothstep(0.,6.,time);
     // A short contraction before each swell, then a slower sustained pulse at full charge.
     float phase=fract(p*4.);
-    float pulse=p<1.?sin(phase*6.283185):.43*sin(time*.56);
+    float pulse=p<1.?exp(-phase*7.):.38*exp(-fract(time*.16667)*6.);
     float radius=(first?.133:.368)*(.29+.71*p)*(1.+.087*pulse)*(silver?1.04:1.);
     vec3 hue=silver?vec3(.27,.46,1.):vec3(.03,.43,1.);
     float d=length(world-Orb.xyz);
@@ -192,7 +204,7 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     float gain=sat(scale*1.55);
     float kick=1.-smoothstep(3.,11.,time);
     float base=first?.135:.38;
-    float slope=(first?.112:.265)*(silver?1.12:1.);
+    float slope=(first?.095:.201)*(silver?1.12:1.);
     vec3 axis=Vector.xyz/max(.0001,len);
     float proj=dot(ray,axis);
     float oz=dot(Orb.xyz,ray);
@@ -201,12 +213,12 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     float A=max(.000001,1.-proj*proj);
     float B=dot(Orb.xyz,axis)-oz*proj;
     float C=max(0.,dot(Orb.xyz,Orb.xyz)-oz*oz);
-    float neck=clamp((scale-base)/slope,0.,len);
+    float neck=clamp((scale*.83-base)/slope,0.,len);
     float s=clamp((slope*C-base*B)/max(.000001,base*A-slope*B),0.,neck);
     if (-B/A>neck) s=min(-B/A,len);
     vec3 point=Orb.xyz+axis*s;
     float z=dot(point,ray);
-    float radius=min(scale,base+slope*s);
+    float radius=min(scale*.83,base+slope*s);
     float d=length(ray*z-point)/radius;
     float terrain=length(world-Orb.xyz-axis*clamp(dot(world-Orb.xyz,axis),0.,len));
     float pressure=glow((length(world-Orb.xyz)-max(0.,time-2.)*1.37)*2.6);
@@ -214,60 +226,65 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     if(z>0. && z-radius<farZ && d<3.6){
         float vis=gain*smoothstep(-radius,0.,farZ-z);
         vec2 uv=tangent(ray*z-point,axis)/radius;
-        float a=atan(uv.y,uv.x+.00001);
-        float travel=s-time*1.91;
-        float swell=sin(travel*.67+1.3*sin(travel*.31));
-        float stroke=sin(4.*a+.21*s-.36*time+.56*sin(travel*.37));
-        float wall=d-.036*swell-.041*stroke-.017*sin(travel*1.74+3.*a);
-        float hot=1.-smoothstep(.55,.71,wall);
-        float edge=glow((wall-.95)*13.);
-        vec3 body=mix(deep,light,1.-smoothstep(.68,.91,wall));
-        body=mix(body,white,hot);
-        body+=white*.39*glow((wall-.69)*29.);
-        col=mix(col,body,(1.-smoothstep(.987,1.028,wall))*vis);
-        // Broad pressure fronts and long brush strokes shear away from the core.
-        float u=fract(travel*.094);
-        float crest=1.02+.69*(1.-u)+.094*sin(3.*a+time*.28);
-        float shock=glow((d-crest)*26.)*sin(u*3.14159);
-        float sweep=.5+.5*sin(2.*a+.27*s-time*.36);
-        float blade=glow((d-1.29-.19*sin(.34*travel+2.*a))*13.)*sweep;
-        blade*=smoothstep(.16,.84,sin(.46*travel+a));
-        float trim=glow((wall-1.015)*57.);
-        float slit=glow((d-1.18-.21*stroke)*33.)*pow(.5+.5*cos(2.*a+travel*.46),3.);
-        col+=vis*(deep*.48*glow((d-.96)*3.)+light*(.24*edge+.14*glow((d-.92)*6.))+
-                  white*(.71*trim+.91*slit+.68*shock+.19*hot));
-        col+=vis*blade*(light+.36*white);
+        // Keep the energy column rigid. Only the light and discharges travel.
+        float frame=floor(time*.72);
+        float travel=s-time*2.37;
+        float u=fract(travel*.078);
+        float shock=exp(-9.*(1.-u))*smoothstep(0.,.07,1.-u);
+        float hot=1.-smoothstep(.58,.635,d);
+        vec3 body=mix(deep*.53,light,1.-smoothstep(.64,.86,d));
+        body=mix(body,white*1.3,hot);
+        body+=white*(.86*glow((d-.71)*61.)+.35*shock);
+        col=mix(col,body,vis*(1.-smoothstep(.91,.96,d)));
+        float edge=glow((d-.94)*59.);
+        col+=vis*(deep*.68*glow((d-.93)*3.2)+light*.42*glow((d-.91)*9.)+white*.79*edge);
+        if(d>.58){
+            float side=step(0.,uv.x);
+            float sparks=0.;
+            for(int i=0;i<6;i++){
+                float j=float(i);
+                float seed=side*17.+j;
+                float v=fract((s-time*(1.42+.24*j))*.054+hash(vec2(seed,4.)));
+                float radial=.72+.14*j+.095*hash(vec2(seed,1.));
+                float tail=smoothstep(.11,.76,v)*(1.-smoothstep(.76,.82,v));
+                sparks+=glow((d-radial)*52./(.33+tail))*tail;
+            }
+            float seed=frame+17.*side;
+            float path=1.13+.44*fracture(travel*.71,seed)+.19*fracture(travel*2.2,seed+12.);
+            float spark=glow((d-path)*63.)*smoothstep(.19,.83,fract(travel*.063+side*.5));
+            float jet=glow((d-1.-(1.-u)*.87)*32.)*sin(3.14159*u);
+            vis*=smoothstep(0.,max(.2,radius),len-s);
+            col+=vis*(white*(sparks+spark+.52*jet)+light*(sparks*.53+shock*glow((d-1.)*3.)));
+        }
     }
     vec3 tip=Orb.xyz+Vector.xyz;
     float hit=1.-smoothstep(silver?238.:158.,silver?240.:160.,len);
-    float cap=min(scale*(silver?1.09:1.28),len*(first?.109:.164));
+    float cap=min(scale*(silver?.89:1.21),len*(first?.109:.164));
     if(len>1.){
-        float pulse=1.+.075*sin(time*.63);
+        float pulse=.84+.12*exp(-fract(time*.2)*6.);
         // Let the contact flare spill over the struck surface, including sloped terrain.
         float contact=hit*gain*smoothstep(3.,6.,time);
         float dist=length(world-tip)/max(.1,cap);
         if(contact>.0 && dist<4.){
             float u=fract((time-4.)*.092);
-            float w=dist-.065*sin(dot(world-tip,vec3(1.4,.8,1.1))+time*.35);
+            float w=dist;
             float wash=glow((w-.84)*2.4);
-            float front=glow((w-.69-u*2.67)*22.)*sin(u*3.14159);
+            float front=glow((w-.69-u*2.67)*29.)*(1.-u);
             col+=contact*(deep*(wash+front)+light*(.56*wash+.55*front)+white*(.54*front+glow(w*1.85)));
         }
-        col=kiLight(col,ray,farZ,tip,cap*pulse,time,hit,(.42+.31*hit)*gain,false,silver);
+        col=kiLight(col,ray,farZ,tip,cap*pulse,time,hit,(.41+.24*hit)*gain,false,silver);
         float zHit=dot(tip,ray);
         if(contact>.0 && zHit>0. && zHit-2.*cap<farZ && cap>.01){
             vec3 plane=(ray*zHit-tip)/cap;
             float r=length(plane);
-            if(r<2.55){
+            if(r<3.2){
                 vec2 xy=tangent(plane,tip);
                 float a=atan(xy.y,xy.x+.00001);
-                float petals=sin(6.*a+.8*sin(3.*a+.23*time)+r*.62);
-                float blades=glow(petals*(2.2+4.*r));
-                float front=r-.17*blades-.071*sin(8.*a-time*.49);
-                float rim=glow((front-.92)*26.);
-                float wake=glow((r-1.2)*2.12)*(1.-smoothstep(1.2,2.55,r));
+                float spikes=lances(a,r,31.,floor(time*.72));
+                float rays=lances(a+.8,r*.75,17.,floor(time*.42));
                 float vis=smoothstep(-1.7,.0,(farZ-zHit)/cap)*contact;
-                col+=vis*(white*(.76*rim+.55*blades*wake)+light*wake*(.17+.9*blades));
+                float decay=1.-smoothstep(.9,3.2,r);
+                col+=vis*decay*(white*(1.24*spikes+.7*rays)+light*(.55*glow((r-.68)*4.)+.43*rays));
             }
         }
     }
