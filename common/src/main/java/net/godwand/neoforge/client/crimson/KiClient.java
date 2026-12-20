@@ -537,7 +537,7 @@ public final class KiClient {
         if (first) return p.getEyePosition(pt).add(dir.scale(.84 - .11 * pull))
                 .add(right.scale(.06 + .14 * pull)).add(dir.cross(right).scale(.135 + .009 * pull));
         return p.getEyePosition(pt).add(Vec3.directionFromRotation(0, p.getViewYRot(pt)).scale(.49 - .17 * pull))
-                .add(right.scale(.26 + .22 * pull)).add(0, -.42 - .10 * pull, 0);
+                .add(right.scale(.26 + .22 * pull)).add(0, -.55 + .045 * pull, 0);
     }
 
     private static Vec3 muzzle(Player p, float pt) {
@@ -1165,6 +1165,15 @@ public final class KiClient {
 
     // ---------------------------------------------------------------- camera
 
+    // Keep the lens outside the player while moving between opposite sides of the cast.
+    // A short charge turns back from the angle already reached instead of snapping to front.
+    static double waveOrbit(double held, double release) {
+        double front = PI + (.29 - PI) * ease(0, 23, held);
+        // Lead the blast just enough to keep the near edge of the beam off the lens.
+        double turn = .145 * ease(0, 4, release) + .855 * ease(0, 12, release);
+        return front + (2.11 - front) * turn;
+    }
+
     private static CrimsonClient.View look(Vec3 from, Vec3 at, double roll, boolean detached) {
         Vec3 d = at.subtract(from);
         float yaw = (float) toDegrees(atan2(-d.x, d.z)), pitch = (float) -toDegrees(atan2(d.y, d.horizontalDistance()));
@@ -1285,23 +1294,22 @@ public final class KiClient {
                 }
                 Vec3 eye = p.getEyePosition(pt), dir = p.getViewVector(pt);
                 Vec3 side = Vec3.directionFromRotation(0, yaw + 90);
-                // Cut on the hand thrust. Interpolating through the caster clips the face.
-                if (shot == null || t < 2) {
-                    double draw = ease(0, 1, power);
-                    Vec3 focus = eye.add(side.scale(.17 + .08 * draw)).add(0, -.46 + .13 * draw, 0);
-                    Vec3 front = eye.add(dir.scale(2.95 - 1.19 * draw)).add(side.scale(.48 + .11 * draw))
-                            .add(0, -.42 + .16 * draw, 0);
-                    CrimsonClient.View portrait = look(clear(p, eye, front), focus, 0, true);
-                    return new CrimsonClient.View(portrait.pos(), (float) (portrait.yaw() + dx),
-                            (float) (portrait.pitch() + dy), (float) (portrait.roll() + bank), true);
-                }
-                // Open the frame on release.
-                double pull = ease(0, 1, power) * (1 - surge);
-                Vec3 offset = eye.add(side.scale(3.45 - 1.13 * pull + 2.62 * surge + .61 * kick + .36 * surge * ease(14, 47, t)))
-                        .add(dir.scale(-1.96 + .64 * pull - 1.88 * surge - 1.27 * kick - .34 * recoil))
-                        .add(0, -.12 - .21 * pull + 1.23 * surge + .09 * kick * sin(t * 2.7), 0);
-                Vec3 target = eye.add(dir.scale(1.45 - .92 * pull + 4.25 * surge)).add(0, -.54 * weight * (1 - surge), 0);
-                CrimsonClient.View view = look(clear(p, eye, vanilla.lerp(offset, weight)), target, -2.4 * kick, true);
+                double held = shot == null ? t : power * KiServer.CHARGE_FULL / (1 + shot.f.end());
+                double release = shot == null ? 0 : t;
+                double enter = ease(0, 23, held);
+                double draw = ease(0, 1, power);
+                double arc = waveOrbit(held, release);
+                double reveal = ease(0, 11, release);
+                double close = enter * (1 - reveal);
+                double range = 4 - close * (1.03 + 1.05 * draw) + 3.34 * surge
+                        + .71 * kick + .32 * surge * ease(14, 47, t) + .2 * recoil;
+                Vec3 offset = eye.add(side.scale(range * sin(arc))).add(dir.scale(range * cos(arc)))
+                        .add(0, -close * (.42 - .16 * draw) + 1.11 * surge, 0);
+                Vec3 target = eye.add(side.scale(.22 * close)).add(dir.scale(.56 * reveal + 5.14 * surge))
+                        .add(0, -(.51 - .14 * draw) * close - .33 * reveal * (1 - surge), 0);
+                double blend = shot == null ? ease(0, 6, t) : 1 - ease(shot.f.data() - 10, shot.f.data() + 6, t);
+                CrimsonClient.View view = look(clear(p, eye, vanilla.lerp(offset, blend)),
+                        eye.add(dir).lerp(target, blend), -1.64 * kick, true);
                 return new CrimsonClient.View(view.pos(), (float) (view.yaw() + dx),
                         (float) (view.pitch() + dy), (float) (view.roll() + bank), true);
             }
@@ -1378,31 +1386,37 @@ public final class KiClient {
                 double t = beam != null ? beam.age(pt) : charge.age(pt);
                 float weight = (float) (beam == null ? ease(0, 7, t) : 1 - ease(beam.f.data() - 3, beam.f.data() + 5, t));
                 float push = beam == null ? 0 : (float) ease(0, 2.5, t);
-                float pull = (float) (beam == null ? ease(0, charge.f.data(), t) : beam.f.angle()) * (1 - push);
+                double power = beam == null ? min(1, t / charge.f.data()) : beam.f.angle();
+                float pull = (float) ease(0, 1, power) * (1 - push);
                 float brace = weight * (1 - push);
                 float drive = weight * push;
-                float twist = .41f * brace + .53f * pull;
+                float settle = beam == null ? (float) ease(3, 14, t) : weight;
+                float twist = .36f * brace + .55f * pull + .09f * drive;
                 m.body.yRot = twist;
                 float snap = drive * (float) (1 - ease(4, 11, t));
                 float recoil = drive * (float) (push - armDrive(t));
                 m.body.xRot = weight * .12f + .11f * snap - .69f * recoil;
-                m.head.xRot += .09f * snap - .46f * recoil;
+                m.head.xRot += .09f * snap - .46f * recoil + .17f * brace - .11f * pull;
+                m.head.yRot += .16f * (brace - pull);
                 m.rightArm.x = -5 * (float) cos(twist);
                 m.leftArm.x = -m.rightArm.x;
                 m.rightArm.z = 5 * (float) sin(twist) + 7 * recoil;
                 m.leftArm.z = -5 * (float) sin(twist) + 7 * recoil;
                 m.rightArm.y = 2 + 1.25f * brace;
                 m.leftArm.y = 2 + .45f * brace;
-                m.rightArm.xRot = -.98f * brace + drive * ((float) (-PI / 2) + m.head.xRot);
-                m.leftArm.xRot = m.rightArm.xRot - .31f * brace;
-                m.rightArm.yRot = -.18f * brace + .6f * pull + drive * (m.head.yRot - .28f);
-                m.leftArm.yRot = 1.12f * brace + .29f * pull + drive * (m.head.yRot + .28f);
+                m.rightArm.xRot = -1.27f * brace + .23f * pull + drive * ((float) (-PI / 2) + m.head.xRot);
+                m.leftArm.xRot = m.rightArm.xRot - .23f * brace - .06f * pull;
+                m.rightArm.yRot = -.26f * brace + .68f * pull + drive * (m.head.yRot - .28f);
+                m.leftArm.yRot = .95f * brace + .46f * pull + drive * (m.head.yRot + .28f);
                 m.rightArm.zRot = .24f * brace;
                 m.leftArm.zRot = -.12f * brace;
-                m.rightLeg.zRot = .32f * weight;
-                m.leftLeg.zRot = -.32f * weight;
-                m.rightLeg.xRot = .31f * weight + .13f * snap;
-                m.leftLeg.xRot = -.32f * weight;
+                // Rear heel takes the load first. Keep the planted foot quiet on release.
+                m.rightLeg.zRot = .19f * weight + .07f * settle;
+                m.leftLeg.zRot = -.14f * weight - .04f * settle;
+                m.rightLeg.xRot = .35f * weight + .045f * snap;
+                m.leftLeg.xRot = -.23f * settle;
+                m.rightLeg.yRot = .21f * settle;
+                m.leftLeg.yRot = -.08f * settle;
                 break posed;
             }
             var ins = instincts.get(id);

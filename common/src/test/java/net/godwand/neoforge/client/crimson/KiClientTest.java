@@ -31,6 +31,20 @@ class KiClientTest {
         }
     }
 
+    @Test void cameraContinuesFromTheCurrentChargeAngleOnRelease() {
+        assertEquals(Math.PI, KiClient.waveOrbit(0, 0));
+        assertEquals(.29, KiClient.waveOrbit(30, 0), 1e-6);
+        for (double held : new double[]{6, 14, 30, 60}) {
+            double last = KiClient.waveOrbit(held, 0);
+            for (int t = 1; t <= 12; t++) {
+                double now = KiClient.waveOrbit(held, t);
+                assertTrue(Math.abs(now - last) < .23);
+                last = now;
+            }
+            assertEquals(2.11, last, 1e-6);
+        }
+    }
+
     @Test void beamArmsCatchTheRecoilThenSettleAtFullReach() {
         assertEquals(0, KiClient.armDrive(0));
         assertEquals(1, KiClient.armDrive(2.5));
