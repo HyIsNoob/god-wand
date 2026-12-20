@@ -151,6 +151,45 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     return col;
 }
 
+
+// A single torn sheet of light. Distance and billow are in blocks, not screen pixels.
+vec3 plume(vec2 p,float seed,float clock,float base,float height,float width,float bend) {
+    float h=p.y/height;
+    if(h<0. || h>1.2) return vec3(0.);
+    float wave=sin(h*6.-clock*.16+seed)+.53*sin(h*13.-clock*.24+2.1*seed);
+    float spine=base+bend*h+.16*wave*h+.09*sin(h*3.14);
+    float x=(p.x-spine)/width;
+    if(abs(x)>3.4) return vec3(0.);
+    vec2 uv=vec2(2.6*x+seed,h*5.-clock*.17);
+    float f=flow(uv*.77);
+    float fiber=flow(vec2(uv.x*2.1+f*3.,uv.y*1.1));
+    float tip=h+.32*(f-.5)+.18*(fiber-.5);
+    float taper=.16+.86*sin(2.85*sat(h));
+    float sd=abs(x+.32*(f-.5))-.59*taper-.51*(f-.54)-.32*(fiber-.5)+1.4*max(0.,h-.72);
+    float gate=smoothstep(-.04,.16,h)*(1.-smoothstep(.8,1.03,tip));
+    gate*=.24+.76*smoothstep(.32,.57,.67*f+.33*fiber);
+    float lobe=1.-smoothstep(-.28,.07,sd);
+    float edge=glow(23.*(sd+.06));
+    float hair=glow((fiber-.46)*35.)*glow(sd*2.);
+    vec3 cold=mix(vec3(.18,.055,.79),vec3(.025,.4,1.),smoothstep(.24,.54,f));
+    vec3 tint=mix(cold,vec3(.43,.86,1.),lobe);
+    return gate*(tint*(.33*glow(sd*1.9)+.56*lobe)+
+                 vec3(.76,.93,1.)*(.77*edge+.46*hair+.38*lobe*sat(fiber*2.-.3)));
+}
+
+float silhouette(vec2 uv) {
+    vec4 q=Unclip*vec4(uv*2.-1.,texture(Depth,uv).r*2.-1.,1.);
+    vec3 p=q.xyz/max(q.w,.00001)-Actor.xyz;
+    return step(.035,p.y)*step(p.y,2.13)*(1.-smoothstep(.67,1.04,length(p.xz)));
+}
+
+// Cool silver edge on the actual player silhouette, including the gap under the arms.
+float edging(float mask,float scale) {
+    vec2 du=vec2(1.,0.)*scale/vec2(textureSize(Scene,0));
+    vec2 dv=vec2(0.,1.)*scale/vec2(textureSize(Scene,0));
+    float neighbors=silhouette(at+du)+silhouette(at-du)+silhouette(at+dv)+silhouette(at-dv);
+    return sat(abs(4.*mask-neighbors));
+}
 void main(){
     vec3 src=texture(Scene,at).rgb;
     float depth=State.w>.5 ? texture(Depth,at).r : 1.;
@@ -159,8 +198,8 @@ void main(){
     vec3 ray=normalize(world);
     float farZ=length(world), t=Actor.w, time=State.x;
     float intro=smoothstep(-.5,8.,t)*(1.-smoothstep(198.,223.,t));
-    float rise=smoothstep(32.,80.,t)*(1.-smoothstep(115.,137.,t));
-    float portrait=smoothstep(129.,155.,t)*(1.-smoothstep(192.,205.,t));
+    float rise=smoothstep(59.,66.,t)*(1.-smoothstep(90.,118.,t));
+    float portrait=smoothstep(109.,127.,t)*(1.-smoothstep(164.,200.,t));
     float surge=State.y==1. ? smoothstep(0.,140.,time) : 0.;
     float impact=State.y==2. ? 1.-smoothstep(238.,260.,time) : 0.;
     float fire=State.y==3. ? sat(Orb.w) : 0.;
@@ -174,11 +213,11 @@ void main(){
     vec3 night=mix(src,vec3(luma),.66)*vec3(.21,.28,.56)+vec3(.014,.012,.053);
     vec3 col=mix(src,night,sat(shade*(1.14+vignette*.7))*(1.-person*.69));
     col*=1.-vignette*shade;
-    if(intro>0. && abs(local.y)<.16 && d<6.5) {
+    if(intro>0. && abs(local.y)<.022 && d<6.5) {
         vec2 g=local.xz;
         float edge=flow(g*1.7);
         vec2 cell=stone(g*(1.15+.15*d)+.21*noise(g*6.)+.06*noise(g*21.));
-        float area=(1.-smoothstep(2.7,5.6,d+edge*1.6))*intro;
+        float area=(1.-smoothstep(2.7,5.6,d+edge*1.6))*intro*smoothstep(1.+d*3.,15.+d*3.,t);
         float split=1.-smoothstep(.009,.048,cell.x);
         float rim=glow(58.*(cell.x-.07));
         vec3 rock=vec3(.14,.16,.24)*(.62+cell.y*.68+edge*.4)*(.45+src.g);
@@ -215,61 +254,109 @@ void main(){
                     mix(vec3(.46,.32,1.),vec3(.03,.78,1.),max(surge,impact)));
     }
 
-    float along=dot(Actor.xyz+vec3(0,1,0),ray);
+    // Work on a vertical plane through the caster so a low camera cannot shear off the tips.
+    vec2 toward=normalize(Actor.xz+vec2(.00001));
+    float along=length(Actor.xz)/max(.0001,dot(toward,ray.xz));
     vec3 delta=ray*along-Actor.xyz;
-    float x=length(delta.xz);
+    float x=dot(delta.xz,vec2(-toward.y,toward.x));
     float y=delta.y;
-    float visibility=smoothstep(-.48,.12,farZ-along)*step(.1,along);
-    if(intro>0.){
-        float r=length(delta-vec3(0,.67,0));
-        float shell=(1.-smoothstep(42.,65.,t))*visibility;
-        float sp=.93+.065*sin(t*.28);
-        col+=shell*(ice*glow(6.*(r-sp))*.5+vec3(.8,.93,1.)*glow((r-sp)*85.));
-        col+=glow(r*1.7)*vec3(.7,.79,1.)*.55*shell;
-        if(portrait>.0){
-            float f=flow(at*vec2(17.,4.)-vec2(0,t*.067));
-            col=mix(col,col*vec3(.22,.26,.64)+ice*f*.15,portrait*(1.-person));
-            col+=ice*portrait*.75*pow(sat(f+.18),5.)*(1.-person);
-        }
-        if(rise>.001 && along>0.){
-            // Torn vertical curtain. Width flares at the base and high above the caster.
-            float h=max(0.,y);
-            float a=dot(delta.xz,normalize(vec2(ray.z,-ray.x)+.00001));
-            float v=visibility*rise*smoothstep(-.12,.3,y);
-            vec2 uv=vec2(a*1.65,h*.37-t*.092);
-            float f=flow(uv);
-            float b=flow(uv*vec2(3.3,2.)+f);
-            float width=.81+1.42*glow(h*.69)+h*.16;
-            float outer=abs(a)/width+.68*(f-.5)+.26*(b-.5);
-            vec3 tint=mix(vec3(.28,.045,1.),vec3(.02,.64,1.),smoothstep(.28,.69,f));
-            float ribbon=glow((outer-1.17)*16.)+.55*glow((outer-1.41)*35.);
-            col+=v*(tint*(glow((outer-1.)*2.4)+.54*glow(outer))+
-                       vec3(.73,.94,1.)*(ribbon+.44*glow((b-.54)*23.)*glow(outer)));
-            float flash=1.-smoothstep(61.,78.,t);
-            col+=ice*v*glow(a*3.)*flash*1.6;
-            col+=vec3(.43,.32,1.)*rise*glow(d*.46)*step(abs(local.y),.23);
-        }
+    float visible=smoothstep(-.41,.05,farZ-along);
+    float release=smoothstep(61.,65.,t)*(1.-smoothstep(84.,126.,t));
+    float force=State.z;
+    float height=1.+min(0.,Vector.y)*max(0.,move)*.37;
+    float body=(1.-smoothstep(.67,1.04,d))*step(.035,local.y)*step(local.y,2.13);
+    // The face catches light from the rising field, with a cooler shadow under the chin.
+    if(intro>.0 && body>0.) {
+        float side=dot(local.xz,vec2(-toward.y,toward.x));
+        float key=smoothstep(-.33,.36,side+.16*(local.y-1.));
+        float fill=(.36+.64*key)*(.33+.67*smoothstep(.54,1.43,local.y));
+        vec3 skin=src*(1.06+fill*.56)+vec3(.075,.148,.255)*fill;
+        col=mix(col,skin,body*intro*(.58+.36*portrait));
     }
-    if(State.z>.001 && along>0. && x<3. && y>-.8 && y<4.) {
-        float u=sat(y/2.6);
-        float a=dot(delta.xz,normalize(vec2(ray.z,-ray.x)+.00001));
-        vec2 uv=vec2(a*7.,y*1.81-t*.106);
-        float f=flow(uv+vec2(.74*noise(uv*.71),0));
-        float g=flow(uv*2.12+vec2(f,t*.037));
-        float width=(.51+.24*sin(u*3.14))*(.29+f*1.26);
-        float cap=smoothstep(-.11,.2,y)*(1.-smoothstep(.44+f*.45,1.09,u))*step(y,2.85);
-        float border=x-width*(1.-.62*pow(u,3.));
-        float v=cap*State.z*visibility*(1.-smoothstep(.76,1.17,x))*(1.-person*.78);
-        vec3 hue=mix(vec3(.36,.078,1.),vec3(.06,.72,1.),smoothstep(.31,.67,g));
-        col+=v*hue*(glow(border*5.)*.87+glow((border+.11)*12.)*.6);
-        col+=v*vec3(.82,.95,1.)*(glow((border+.085)*36.)+.7*glow((border+.24+g*.13)*54.));
-        col+=v*ice*pow(sat(f*g*2.1),3.)*glow(x*.94);
-        col+=State.z*ice*glow(d*1.7)*.42*step(abs(local.y),.22);
-        if(person>.1){
-            vec2 stepUV=vec2(2.)/vec2(textureSize(Scene,0));
-            float dz=max(texture(Depth,at+vec2(stepUV.x,0)).r,texture(Depth,at-vec2(stepUV.x,0)).r);
-            dz=max(dz,texture(Depth,at+vec2(0,stepUV.y)).r);
-            col+=vec3(.72,.89,1.)*State.z*smoothstep(.0004,.003,dz-depth);
+    float vis=visible*(1.-body);
+    if(intro>.001) {
+        float burst=smoothstep(59.,63.,t)*(1.-smoothstep(64.,77.,t));
+        float collapse=smoothstep(107.,124.,t)*(1.-smoothstep(143.,165.,t));
+        // In the quiet beat the cloud field dissolves to specks suspended behind the skin.
+        float quiet=portrait*(1.-body)*smoothstep(.0,.28,farZ-along);
+        if(quiet>.001) {
+            vec2 p=screen*vec2(1.,.62);
+            float cloud=flow(p*4.5+vec2(.1,-t*.009));
+            float mist=flow(p*10.+cloud*1.85-vec2(0,t*.013));
+            vec2 grid=screen*52.+vec2(.025,-.052)*t;
+            float id=hash(floor(grid));
+            float dust=glow(length(fract(grid)-.5)*26.)*smoothstep(.915,1.,id);
+            vec3 nebula=mix(vec3(.004,.009,.04),vec3(.16,.32,.69),cloud*mist);
+            nebula+=vec3(.19,.38,.89)*glow((mist-.52)*9.)*cloud*cloud;
+            nebula+=ice*dust*1.46;
+            col=mix(col,nebula*.63,quiet*.96);
+        }
+        if(y>-.2 && y<25. && abs(x)<12. && release>0.) {
+            // The shock separates into two ragged crests. Leave the body dark between them.
+            float h=max(0.,y);
+            float side=sign(x);
+            // The outer sheets lag behind the primary jet, then tear away at different heights.
+            float lag=1.5*(1.-side);
+            float expansion=smoothstep(62.+lag,79.+lag,t);
+            float shear=.048*sin(h*.94-t*.14)+.039*side;
+            float spread=1.+(.135+.066*expansion+shear)*h;
+            vec2 q=vec2(abs(x)/spread,h);
+            vec3 flame=plume(q,13.+side,t*1.3,.65,12.+2.*side,.8,.54);
+            float crest=smoothstep(62.+lag,71.+lag,t);
+            flame+=crest*plume(q,7.-side,t*1.12,1.19+.47*expansion,6.1-2.3*side,.8,.48);
+            float spray=smoothstep(67.-lag,79.-lag,t)*(1.-smoothstep(94.,114.,t));
+            flame+=spray*plume(q,31.+2.*side,t,1.98+.62*expansion,3.62+1.55*side,.54,1.47);
+            float f=flow(vec2(x*1.9,h*.35-t*.18));
+            float corona=glow((q.x-1.)*1.23)*(.38+.62*f);
+            col=mix(col,vec3(.016,.03,.13),release*vis*corona*.91);
+            col+=release*vis*(flame*vec3(.72,.86,1.)+corona*vec3(.14,.22,.73))*smoothstep(-.18,.21,y);
+            col+=release*vis*ice*glow(x*1.41)*glow((h-2.)*.21);
+        }
+        if(abs(local.y)<.022) {
+            float radial=length(local.xz);
+            float a=atan(local.z,local.x+.00001);
+            float spokes=flow(vec2(a*26.,radial*.49-t*.08));
+            float crack=glow((spokes-.62)*40.)*smoothstep(.34,.71,spokes);
+            float ring=glow((radial-.8-max(t-62.,0.)*.84)*4.)*burst;
+            col+=ice*(ring*.98+release*glow(radial*.28)*(.38+crack));
+        }
+        col+=vec3(.4,.71,1.)*burst*.64*(1.-body)*glow(length(screen)*3.);
+        col*=1.-.046*collapse*body;
+    }
+    if(force>.001 && along>0. && abs(x)<2.9 && y>-.7 && y<4.8) {
+        float duck=move>0.?move:0.;
+        float drift=duck*Vector.x*.48*sat(y/1.36);
+        vec2 p=vec2(x-drift,y/height);
+        float side=sign(p.x);
+        p.x=abs(p.x);
+        float pulse=1.+.057*sin(t*.143)+.031*sin(t*.307);
+        float unfold=smoothstep(152.,189.,t);
+        float stride=(.78+release*.29+.11*unfold)*(.46+.54*height);
+        p/=vec2(stride,pulse);
+        float foot=glow(d*1.9)*step(abs(local.y),.022);
+        float falloff=1.-smoothstep(1.85,3.24,p.y);
+        float halo=glow((p.x-.37)*2.82)*falloff*smoothstep(-.16,.18,p.y);
+        float f=flow(vec2(p.x*5.2+side*17.,p.y*1.22-t*.084));
+        vec3 light=plume(p,11.+side,t,.16,2.78+side*.17,.28,.01);
+        light+=plume(p,23.-side,t*.93,.33,2.22-side*.24,.24,.09);
+        light+=plume(p,19.+side*3.,t*1.09,.48,1.87+side*.24,.18,.29);
+        light+=plume(p-vec2(.0,.39),7.+side,t*.83,.43,1.88-side*.31,.13,.24);
+        float gain=force*vis*(.68+.32*height);
+        // Soft toe contact grounds the player even during the peak of the updraft.
+        col*=1.-.78*foot*force;
+        float lum=max(light.b,halo*.88);
+        col=mix(col,vec3(.012,.027,.105),gain*sat(lum)*.94);
+        col+=gain*(light*vec3(.74,.78,.91)+vec3(.056,.21,.78)*halo*(.31+.38*f));
+        col+=gain*vec3(.51,.86,1.)*halo*glow((f-.48)*16.)*.29;
+        col+=ice*foot*force*.52*smoothstep(.21,.6,d);
+        if(abs(local.y)<.024) {
+            float vapor=flow(local.xz*vec2(4.,3.)+vec2(.05*t,.024*t));
+            col+=force*ice*glow((d-.63)*5.)*(.09+.36*vapor);
+        }
+        if(State.w>.5 && (body>.0 || vis>.0) && abs(x)<1.5 && y<2.36){
+            float edge=edging(body,1.6);
+            float rim=edging(body,5.);
+            col+=force*smoothstep(.04,.21,y)*(vec3(.86,.97,1.)*edge*.87+ice*rim*.34);
         }
     }
     if(State.y==1. || State.y==4.){
