@@ -535,9 +535,9 @@ public final class KiClient {
         Vec3 right = Vec3.directionFromRotation(0, p.getViewYRot(pt) + 90);
         double pull = ease(0, .85, power);
         if (first) return p.getEyePosition(pt).add(dir.scale(.84 - .11 * pull))
-                .add(right.scale(.06 + .19 * pull)).add(dir.cross(right).scale(.19 + .065 * pull));
+                .add(right.scale(.06 + .14 * pull)).add(dir.cross(right).scale(.135 + .009 * pull));
         return p.getEyePosition(pt).add(Vec3.directionFromRotation(0, p.getViewYRot(pt)).scale(.49 - .17 * pull))
-                .add(right.scale(.28 + .29 * pull)).add(0, -.42 - .15 * pull, 0);
+                .add(right.scale(.26 + .22 * pull)).add(0, -.42 - .10 * pull, 0);
     }
 
     private static Vec3 muzzle(Player p, float pt) {
@@ -547,7 +547,7 @@ public final class KiClient {
     private static Vec3 nearMuzzle(Player p, float pt) {
         Vec3 dir = p.getViewVector(pt);
         Vec3 across = Vec3.directionFromRotation(0, p.getViewYRot(pt) + 90);
-        return p.getEyePosition(pt).add(dir.scale(.62)).add(dir.cross(across).scale(.382));
+        return p.getEyePosition(pt).add(dir.scale(.62)).add(dir.cross(across).scale(.246));
     }
 
     private static void charge(CrimsonScene s, Cue c, float pt) {
@@ -560,7 +560,7 @@ public final class KiClient {
         boolean boost = c.f.width() > 0;
         int outer = boost ? 0xa9c4ff : 0x2f8dff, mid = boost ? 0xd8ecff : 0x8fd3ff;
         Vec3 at = chargingPoint(p, pt, p == mc.player && mc.options.getCameraType().isFirstPerson(), k);
-        double r = (.15 + .45 * k) * (boost ? 1.25 : 1);
+        double r = (.09 + .16 * k) * (boost ? 1.04 : 1);
         double step = floor(k * 4), flash = k < 1 ? max(0, 1 - (k * 4 - step) * 6) : .4 + .3 * sin(t * 1.7);
         if (p == mc.player && mc.options.getCameraType().isFirstPerson()) {
             r *= .34;
@@ -1322,9 +1322,9 @@ public final class KiClient {
         if (cue == null && !charges.containsKey(entity.getId()) && !beams.containsKey(entity.getId())) return 0;
         if (!entity.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty()) return 0;
         var charge = charges.get(entity.getId());
-        if (charge != null) return (float) (ease(0, 7, charge.age(pt)) * (1.1 + .62 * ease(0, charge.f.data(), charge.age(pt))));
+        if (charge != null) return (float) (ease(0, 7, charge.age(pt)) * (1.04 + .39 * ease(0, charge.f.data(), charge.age(pt))));
         var beam = beams.get(entity.getId());
-        if (beam != null) return (float) ((1.1 + .62 * beam.f.angle()) * (1 - ease(0, 2.5, beam.age(pt))));
+        if (beam != null) return (float) ((1.04 + .39 * beam.f.angle()) * (1 - ease(0, 2.5, beam.age(pt))));
         if (!inCut(cue, pt)) return 0;
         double t = cue.age(pt);
         double coil = ease(5, 34, t) * (1 - ease(59, 65, t));
@@ -1382,11 +1382,11 @@ public final class KiClient {
             m.leftArm.z = -5 * (float) sin(twist) + 7 * recoil;
             m.rightArm.y = 2 + 1.25f * brace;
             m.leftArm.y = 2 + .45f * brace;
-            m.rightArm.xRot = -.87f * brace + drive * ((float) (-PI / 2) + m.head.xRot);
-            m.leftArm.xRot = m.rightArm.xRot - .48f * brace;
+            m.rightArm.xRot = -.98f * brace + drive * ((float) (-PI / 2) + m.head.xRot);
+            m.leftArm.xRot = m.rightArm.xRot - .31f * brace;
             m.rightArm.yRot = -.18f * brace + .6f * pull + drive * (m.head.yRot - .28f);
-            m.leftArm.yRot = 1.21f * brace + .35f * pull + drive * (m.head.yRot + .28f);
-            m.rightArm.zRot = .37f * brace;
+            m.leftArm.yRot = 1.12f * brace + .29f * pull + drive * (m.head.yRot + .28f);
+            m.rightArm.zRot = .24f * brace;
             m.leftArm.zRot = -.12f * brace;
             m.rightLeg.zRot = .32f * weight;
             m.leftLeg.zRot = -.32f * weight;

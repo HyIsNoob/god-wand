@@ -971,11 +971,15 @@ public final class CrimsonClient {
             if(e.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND)return;
             if(!(mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer arms))return;
             double gather=KiClient.wavePose(e.getPartialTick()), thrust=KiClient.thrust(e.getPartialTick());
+            // Lift only the block light on the two palms as the charge builds.
+            int block=Math.max(e.getPackedLight() & 240, (int)(15*gather)<<4);
+            var palms=new RenderHandEvent(e.getHand(),e.getPoseStack(),e.getMultiBufferSource(),
+                    (e.getPackedLight() & ~240) | block,e.getPartialTick());
             double draw=gather-thrust, pull=KiClient.wavePull(e.getPartialTick());
             for(int side : new int[]{-1,1}){
-                double reach=side*(.055*draw+.317*pull);
-                drawArm(e,arms,side,-.14*gather-.046*draw+reach,.26*gather-.149*thrust-.056*pull-side*.055*draw,
-                        -.24*gather-.17*thrust+.09*pull,-5*draw+11*thrust-side*10*pull,5*gather);
+                double reach=side*(.055*draw+.219*pull);
+                drawArm(palms,arms,side,-.17*gather-.091*draw+reach,.26*gather-.149*thrust-.02*pull-side*.039*draw,
+                        -.24*gather-.17*thrust+.04*pull,9*draw+12*thrust-side*6*pull,5*gather);
             }
             return;
         }

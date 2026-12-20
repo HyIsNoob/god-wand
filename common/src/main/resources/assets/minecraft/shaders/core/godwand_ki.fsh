@@ -148,24 +148,21 @@ vec3 kiLight(vec3 col,vec3 ray,float farZ,vec3 center,float radius,float time,
     float seam=glow(uv.y*41.)*glow(uv.x*.26);
     float flare=(fan+1.4*spear)*(.74+.43*burst)*(.47+.62*power)*(collecting?.34:.56);
     float arc=0.;
-    if(collecting && r>.7 && r<5.){
-        // Broken electrical forks span the gap between the core and incoming sparks.
-        for(int i=0;i<3;i++){
-            float seed=frame+float(i)*53.;
-            float dir=2.0944*float(i)+time*.068+.32*hash(vec2(seed,1.));
-            vec2 n=vec2(cos(dir),sin(dir));
-            float x=dot(uv,n);
-            float y=dot(uv,vec2(-n.y,n.x));
-            float path=.74*fracture(x*2.7,seed)+.26*fracture(x*7.,seed+1.);
-            float extent=1.8+2.23*hash(vec2(seed,2.));
-            float taper=smoothstep(.65,.9,x)*(1.-smoothstep(.98,extent,x));
-            float delta=abs(y-path);
-            arc+=taper*(glow(delta*52.)+.39*glow(delta*12.));
+    if(collecting){
+        // Crawl along the surface in short broken runs, never past the wrists.
+        if(r>.72 && r<1.8){
+            float seed=floor(time*.35);
+            float phase=fract(time*.35);
+            float path=1.14+.29*fracture(uv.x*6.+uv.y*4.,seed)+.12*fracture(uv.y*14.-uv.x*11.,seed+4.);
+            float gap=smoothstep(.39,.69,noise(uv*2.8+vec2(seed,phase*.72)));
+            arc=gap*sin(phase*3.14159)*(glow((r-path)*59.)+.38*glow((r-path)*17.));
         }
-        float lane=a*5./6.283185;
-        float u=fract(time*.127+hash(vec2(floor(lane),4.)));
-        float blade=glow((fract(lane)-.5)*68.)*glow((r-4.8+4.*u)*1.75);
-        arc+=.44*blade*sin(u*3.14159);
+        float edge=r-.032*fan;
+        vec3 core=mix(white*1.24,cyan,smoothstep(.42,1.04,edge));
+        col=mix(col,core,vis*(1.-smoothstep(.67,1.31,edge)));
+        col+=vis*(deep*.31*glow(r*.46)+cyan*(.43*glow(r*.85)+flare*.49)
+                 +white*(.86*arc+.29*flare+.21*seam+.48*glow(r*1.28)));
+        return col;
     }
     float dist=r-.052*fan;
     vec3 orb=mix(white,cyan,smoothstep(.36,.75,dist));
@@ -184,16 +181,16 @@ vec3 gatherWave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     // A short contraction before each swell, then a slower sustained pulse at full charge.
     float phase=fract(p*4.);
     float pulse=p<1.?exp(-phase*7.)-.58*smoothstep(.74,1.,phase):.32*sin(time*.48)+.12*sin(time*.87);
-    float radius=(first?.133:.368)*(.29+.71*p)*(1.+.087*pulse)*(silver?1.04:1.);
+    float radius=(first?.094:.221)*(.29+.71*p)*(1.+.087*pulse)*(silver?1.04:1.);
     vec3 hue=silver?vec3(.27,.46,1.):vec3(.03,.43,1.);
     float compress=Vector.x;
     radius*=1.-.44*compress;
-    col*=1.-.66*compress;
+    col*=1.-.32*compress;
     float d=length(world-Orb.xyz);
     float light=glow(d/(.55+1.4*p));
     float u=fract(time*.059);
     float band=glow((d-1.-(1.-u)*4.)*6.)*sin(3.14159*u);
-    col+=hue*strength*(light*(.11+.24*p+.021*pulse)+.21*band*p);
+    col+=hue*strength*(light*(.09+.18*p+.021*pulse)+.21*band*p);
     vec3 delta=ray*dot(ray,Orb.xyz)-Orb.xyz;
     vec2 uv=tangent(delta,Orb.xyz)/radius;
     float r=length(uv);
@@ -267,7 +264,7 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     float tailPhase=min(1.,endPhase*3.);
     float gain=sat(scale*1.55)*(1.-smoothstep(.33,1.,endPhase));
     float kick=1.-smoothstep(3.,11.,time);
-    float base=first?.135:.38;
+    float base=first?.083:.29;
     float slope=(first?.093:.17)*(silver?1.055:1.);
     vec3 axis=Vector.xyz/max(.0001,len);
     float proj=dot(ray,axis);
@@ -348,22 +345,29 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
             col=mix(col,vec3(.048,.102,.23),opacity);
             col+=vis*drift*mist;
         }
-        // Short compressed wavefronts cross the column in order, with a sharp
-        // leading edge and a broad indigo shadow behind it.
+        // Pulses move down a continuous hot column.
         float age=max(0.,time-2.);
         float progress=fract(age/7.+.053*sin(age*.54));
         float track=s/min(32.,max(.01,len));
         float v=1.42*progress-track;
         float head=smoothstep(-.03,.018,v)*(1.-smoothstep(.018,.28,v));
         float launch=1.-smoothstep(3.,7.,time);
-        float width=.34+.116*head+(silver?.045:.14)*launch;
-        float hot=1.-smoothstep(width,width+.077,d);
-        vec3 body=mix(deep*.39,light,1.-smoothstep(width+.045,.84,d));
-        body=mix(body,white*1.16,hot);
-        body+=white*.56*glow((d-width-.09)*66.);
-        col=mix(col,body,vis*(1.-smoothstep(.92,.96,d)));
-        col+=vis*(deep*.49*glow((d-.91)*3.1)+light*.52*glow((d-.92)*21.)+
-                  white*.76*glow((d-.96)*64.));
+        float slip=s-time*1.27;
+        float ripple=noise(vec2(slip*.49,time*.13))-.5;
+        float width=.35+.089*head+(silver?.03:.106)*launch+.048*ripple;
+        float x=d/(1.+.104*ripple);
+        float hot=1.-smoothstep(width-.05,width+.29,x);
+        vec3 body=mix(light,white*(silver?1.04:1.15),hot);
+        body=mix(body,deep+.21*light,smoothstep(.49,1.15,x));
+        col=mix(col,body,vis*(1.-smoothstep(.69,1.19,x)));
+        col+=vis*(deep*.37+light*.28)*glow((x-.69)*2.4);
+        // A short fork rides each pressure pulse instead of tracing the full beam.
+        if(d>.61 && d<1.48){
+            float seed=floor(age*.43)+step(0.,tangent(ray*z-point,axis).x)*37.;
+            float path=.96+.33*fracture(s*1.6,seed)+.15*fracture(s*5.3,seed+7.);
+            float flicker=sin(fract(age*.43)*3.14159)*smoothstep(.46,.72,noise(vec2(.65*slip,seed)));
+            col+=vis*white*flicker*(glow((d-path)*51.)+.32*glow((d-path)*13.));
+        }
         float crest=1.+1.84*max(0.,v);
         float taper=smoothstep(-.02,.018,v)*(1.-smoothstep(.06,.32,v));
         float slash=glow((d-crest)*24.)*taper;
@@ -397,7 +401,8 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
         float punch=max(0.,time-4.4);
         if(contact>.01 && punch<12.){
             float shockRadius=.27+2.92*(1.-exp(-punch*.27));
-            float edge=glow((dist-shockRadius)*17.);
+            float grain=noise((world-tip).xy*1.3+(world-tip).z*.82);
+            float edge=glow((dist-shockRadius+.13*(grain-.5))*17.)*smoothstep(.13,.62,grain);
             col+=contact*mix(white,light,.4)*edge*(1.-smoothstep(2.,12.,punch));
         }
         // The leading edge has a hot point. Reserve broad illumination for contact.
@@ -759,6 +764,12 @@ void main(){
         float halo=glow((x-drift)*1.14)*smoothstep(-.16,.18,y)*(1.-smoothstep(1.21,3.,y/height));
         col*=1.-.75*foot*force;
         col=mix(col,vec3(.009,.018,.094),gain*vis*sat(light.b*.83)*.94);
+        if(charge+fire>0.){
+            // Smaller stepped tongues on the character's 1/16 block grid.
+            vec2 cell=floor(vec2(x,y)*16.)/16.;
+            float flame=noise(cell*vec2(6.,3.)-vec2(0.,t*.14));
+            light*=mix(1.,.38+.69*smoothstep(.32,.69,flame),max(charge,fire));
+        }
         vec3 auraLight=light*vec3(.56,.47,.47);
         // Compress highlights before they clip to white around the head and hands.
         auraLight=auraLight/(1.+auraLight*vec3(.31,.17,.14));
@@ -773,6 +784,11 @@ void main(){
             float rim=edging(body,5.);
             col+=force*smoothstep(.04,.21,y)*(vec3(.86,.97,1.)*edge*.87+ice*rim*.34);
         }
+    }
+    if((charge+fire)>0. && Vector.w>0.){
+        // Preserve the skin texels under the blue bounce from the palms.
+        float fill=person*(charge+fire)*glow(length(world-Orb.xyz)*1.16);
+        col+=fill*(src*vec3(.59,.83,1.)+vec3(.05,.11,.14));
     }
     if(State.y==4.) col=gatherWave(col,ray,farZ,world,time);
     if(State.y==1.){
