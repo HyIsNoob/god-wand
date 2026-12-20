@@ -799,56 +799,85 @@ void main(){
     if(State.y==4.) col=gatherWave(col,ray,farZ,world,time);
     if(State.y==1.){
         float radius=max(.1,Orb.w);
+        float lift=smoothstep(6.,27.,time);
+        float launch=smoothstep(184.,191.,time)*(1.-smoothstep(191.,202.,time));
         float z=dot(Orb.xyz,ray);
         vec3 plane=(ray*z-Orb.xyz)/radius;
         float r=length(plane);
-        if(z>0. && z-radius<farZ && r<6.){
-            float visible=smoothstep(-radius,0.,farZ-z);
+        vec3 cyan=vec3(.065,.81,1.);
+        vec3 snow=vec3(.81,.99,1.);
+        float beat=.56+.44*sin(time*.21+1.17*sin(time*.098));
+        // Cold uplight on the casting circle, warm skin highlights beneath the palms.
+        float ground=glow(d*.38)*glow(local.y*12.);
+        float swirl=noise(local.xz*2.3+time*.062);
+        float ripple=glow((d-3.8*fract(1.-time*.052)-swirl*.24)*12.);
+        col+=lift*(1.-smoothstep(190.,210.,time))*(ground*(ice*.38+cyan*ripple*1.2)
+                 +person*(src*.44+vec3(.09,.22,.35))*smoothstep(.24,2.,local.y));
+        float spill=glow(length(world-Orb.xyz)/(radius*1.54));
+        col+=ice*spill*(.56+.39*beat+launch);
+        if(z>0. && z-radius<farZ && r<5.){
+            float visibility=smoothstep(-radius,0.,farZ-z);
             vec2 xy=tangent(plane,Orb.xyz);
+            vec2 polar=xy/max(.001,length(xy));
             float a=atan(xy.y,xy.x+.00001);
-            float flare=flow(vec2(a*12.+r*.83,r*.74-time*.048));
-            float rays=pow(sat(1.37*flare),6.);
-            vec3 hue=vec3(.035,.85,.91);
-            float edge=glow((r-.99)*4.);
-            float light=glow((r-.97)*1.26);
-            col+=hue*(.65*edge+.34*light+rays*light*.64)*visible;
+            float curl=flow(polar*4.+vec2(r*2.2-time*.064,time*.014));
+            float fire=flow(polar*13.+vec2(r*4.-time*.17,curl*3.));
+            float crest=r-1.-.21*(curl-.36)-.14*(fire-.43);
+            float veil=glow(crest*6.)*smoothstep(.19,.81,fire);
+            float jets=pow(sat(curl*.78+fire*.91),5.)*glow((r-1.)*2.9);
+            // A sharper windward rim forms as the sphere falls.
+            float nose=smoothstep(.07,.84,dot(plane,Vector.xyz))*smoothstep(190.,215.,time);
+            jets+=nose*glow(crest*9.)*.84;
+            float rays=lances(a,r*.73,32.,3.)*glow((r-1.)*1.26);
+            float push=glow((r-.98-2.6*fract(time/41.))*19.)*smoothstep(.38,.82,curl);
+            col+=visibility*(1.-.77*person)*(ice*(.27*glow((r-.97)*1.8)+.86*jets+.58*veil)
+                    +cyan*(.44*glow(crest*11.)+.6*push+jets*.49)
+                    +snow*(veil*.59+rays*(.38+.86*launch)+glow((r-1.)*58.)*.91));
             if(r<1. && z-radius*sqrt(1.-r*r)<farZ){
                 vec3 n=plane-ray*sqrt(1.-r*r);
                 vec3 plasma=sun(n,time,r);
-                col=plasma;
+                float cloud=flow(n.xz*4.6+vec2(n.y*2.-time*.018,n.y*3.7+time*.021));
+                float lightning=glow((cloud-.53)*72.)*smoothstep(.38,.74,fire);
+                float core=1.-smoothstep(.12,.97,r+.25*(cloud-.5));
+                col=plasma*vec3(.58,.67,1.06)+ice*.24+cyan*.12;
+                col+=snow*(core*(.39+.19*beat)+lightning*.91+.44*glow((r-.975)*25.)+launch*.49);
             }
         }
-        float spill=glow(length(world-Orb.xyz)/radius*1.15);
-        col+=ice*spill*1.13;
+        col+=launch*vec3(.065,.14,.22)*(.42+.58*glow(length(at-.5)*4.));
     }
     if(impact>0.){
         float hit=max(0.,time-226.);
-        float radius=1.+27.*(1.-exp(-hit*.17));
-        vec3 center=Orb.xyz+vec3(0.,.14*hit,0.);
+        float shock=1.-exp(-hit*.19);
+        float radius=6.+22.*shock;
+        vec3 center=Orb.xyz+vec3(0.,.21*hit,0.);
         float z=dot(center,ray);
         vec3 plane=(ray*z-center)/radius;
         vec2 xy=tangent(plane,center);
         float r=length(plane);
-        if(z>0. && r<2.7){
-            float visible=smoothstep(-radius*.5,0.,farZ-z+radius*sqrt(max(0.,1.-r*r)));
+        float flash=exp(-.54*hit);
+        float reach=length(world-Orb.xyz);
+        float front=4.+hit*2.42;
+        col+=impact*ice*(glow((reach-front)*.85)*1.57+.63*glow(reach*.035));
+        if(z>0. && r<3.8){
+            float visible=smoothstep(-radius*.38,0.,farZ-z+radius*sqrt(max(0.,1.-r*r)));
             float strength=impact*visible;
-            float f=flow(xy*4.-vec2(0.,hit*.067));
-            float g=flow(xy*13.+3.*f-hit*.064);
-            float front=r+.34*(f-.5)+.14*(g-.5);
-            float shock=glow((r-1.5)*21.);
-            vec3 gas=mix(vec3(.035,.048,.36),vec3(.04,.88,1.),smoothstep(.28,.73,g));
-            gas+=vec3(.42,.93,1.)*glow(18.*(g-.52));
-            gas=mix(gas,vec3(1.,1.,.95),1.-smoothstep(.38,1.,front));
-            float turbulence=flow(xy*6.+f+vec2(0.,-hit*.061));
-            float crown=glow((front-.79)*4.);
-            gas=mix(gas,vec3(.035,.065,.21),smoothstep(.38,.73,turbulence)*crown);
-            gas+=vec3(.11,.62,1.)*glow((turbulence-.56)*31.)*crown;
-            col=mix(col,gas,(1.-smoothstep(.95,1.01,front))*strength);
-            col+=vec3(.08,.8,1.)*(glow((front-1.)*7.)+shock*.76)*strength;
-            col+=vec3(.74,.96,1.)*strength*(glow((front-.98)*57.)+glow(xy.x*10.)+glow(xy.y*23.)*glow(xy.x*.73));
+            float a=atan(xy.y,xy.x+.0001);
+            float f=flow(xy*3.6-vec2(0.,hit*.077));
+            float g=flow(xy*10.+2.*f-hit*.058);
+            float contour=r+.38*(f-.5)+.17*(g-.5);
+            float heat=1.-smoothstep(.16,.92,contour);
+            float crack=glow((g-.52)*33.);
+            vec3 gas=mix(vec3(.022,.071,.29),vec3(.02,.63,1.),smoothstep(.29,.73,g));
+            gas+=vec3(.35,.93,1.)*crack;
+            gas=mix(gas,vec3(1.,1.,.96),heat);
+            col=mix(col,gas,(1.-smoothstep(.92,1.09,contour))*strength);
+            float jet=lances(a,r*.84,29.,17.)*(1.-smoothstep(5.,23.,hit));
+            float pillar=glow(xy.x*(10.+12.*g))*smoothstep(-.16,.26,xy.y)*(1.-smoothstep(1.1,3.,r));
+            float blast=glow((contour-.97)*9.)+.55*glow((r-1.47)*22.);
+            col+=strength*(ice*(blast+.63*glow(xy.x*3.6)*glow(r*.69))
+                      +vec3(.7,.97,1.)*(jet+pillar*2.2+glow((contour-.96)*42.)+.48*glow(xy.y*38.)*glow(xy.x*.81)));
         }
-        float waveDist=abs(length(world-Orb.xyz)-hit*1.6);
-        col+=ice*impact*(glow(waveDist*.48)+.52*glow(length(world-Orb.xyz)*.04));
+        col+=flash*vec3(.58,.82,1.)*glow(length(at-.5)*1.84);
     }
     if(fire>0.) col=wave(col,ray,farZ,world,time);
     if(State.y==3. && waveExit()>.333 && length(Vector.xyz)<(abs(Vector.w)>1.5?238.:158.))

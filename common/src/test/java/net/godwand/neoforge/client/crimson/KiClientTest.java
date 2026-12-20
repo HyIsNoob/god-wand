@@ -71,6 +71,14 @@ class KiClientTest {
         assertEquals(KiClient.bombAt(live, 207.5), KiClient.bombAt(replay, replay.age(.5f)));
     }
 
+    @Test void sphereClearsTheLaunchAndDropsOnTheFinalApproach() {
+        var c = sphere(0);
+        int halfway = KiServer.BOMB_THROW + KiServer.BOMB_FLIGHT / 2;
+        assertTrue(KiClient.bombAt(c, halfway).y > c.f.pos().lerp(c.f.look(), .5).y);
+        assertTrue(KiClient.bombAt(c, KiServer.BOMB_THROW + .01).distanceTo(c.f.pos()) < .001);
+        assertTrue(KiClient.bombAt(c, KiServer.BOMB_IMPACT - 1).y > c.f.look().y);
+    }
+
     @Test void sphereGrowsThenReachesTheMarkedTargetWithoutOvershoot() {
         var c = sphere(0);
         for (int t = 1; t <= KiServer.BOMB_THROW; t++) {
