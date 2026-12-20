@@ -14,6 +14,21 @@ class KiClientTest {
                 new Vec3(2, 0, 80), 0, 20, KiServer.BOMB_IMPACT, age, KiServer.BOMB_THROW));
     }
 
+    @Test void heldBombWaitsForConfirmationEvenOnLateReplay() {
+        var cue = new KiClient.Cue(new Fx(Kind.KI_BOMB, 42, new Vec3(2, 30, -3),
+                new Vec3(2, 0, 80), KiServer.GATHERING, 34, KiServer.BOMB_IMPACT,
+                KiServer.BOMB_IMPACT + 100, KiServer.BOMB_THROW));
+        assertEquals(KiServer.BOMB_AIM, cue.age(.5f));
+        assertEquals(KiClient.bombAt(sphere(0), KiServer.BOMB_AIM), KiClient.bombAt(cue, cue.age(0)));
+        assertEquals(KiServer.BOMB_AIM + .5, sphere(KiServer.BOMB_AIM).age(.5f));
+    }
+
+    @Test void sphereTerrainVolumeScalesSeparatelyFromDamage() {
+        assertEquals(34, KiServer.terrainRadius(20));
+        for (int r = 4; r <= 48; r++)
+            assertEquals(r * Math.cbrt(5), KiServer.terrainRadius(r), .5);
+    }
+
     @Test void drawFollowsBothChargeTimesAndReleasesWithoutASnap() {
         for (int boosted : new int[] {0, 1}) {
             int full = KiServer.CHARGE_FULL / (1 + boosted);

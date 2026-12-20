@@ -54,6 +54,8 @@
   "gui.godwand.config.crimson_shoulder": "World Slash camera",
   "skill.godwand.12": "Crimson Shrine",
   "skill.godwand.13": "Radiant Ki",
+  "hud.godwand.ki.select": "Ngắm khối xa chỗ đáp (tối đa 200 m)  ·  %2$s s",
+  "hud.godwand.ki.throw": "RMB ném  ·  %1$s m  ·  %2$s s",
   "tooltip.godwand.ki": "LMB Thuấn Bộ  ·  RMB Sóng Khí  ·  Hai nút Bản Năng Bạc  ·  Shift + RMB Quả Cầu Thế Giới",
   "tooltip.godwand.crimson": "RMB Rend  ·  LMB Cleave  ·  Both World Slash  ·  Shift + RMB Shrine",
   "advancements.godwand.use_12.title": "The Crimson Moon",

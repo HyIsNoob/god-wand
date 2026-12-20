@@ -51,7 +51,12 @@ public final class KiServer {
     private int lastDodge = -100, dodgeIndex;
     private Vec3 pendingVelocity;
     private Vec3 anchor;
+    public static final int BOMB_AIM = 164, AIM_LIMIT = 400;
+    public static final float GATHERING = -1, DISMISSED = -2;
     private int bomb = -1, bombCursor;
+    private boolean gathering;
+    private double liftHeight;
+    private int craterRadius;
     private Vec3 bombCenter, bombTarget;
     private int[][] bombCells;
 
@@ -98,7 +103,19 @@ public final class KiServer {
         keys = bits & 3;
         boolean shift = (bits & 4) != 0;
         if (awaitUp) { if (keys == 0) awaitUp = false; return; }
-        if (locked() || p.isPassenger() || IceDomainManager.frozen(p)) { awaitUp = keys != 0; dropCharge(); return; }
+        if (gathering && t - bomb >= BOMB_AIM && old == 0 && keys == 1
+                && !p.isPassenger() && !IceDomainManager.frozen(p)) {
+            Vec3 target = bombAim(p, anchor, craterRadius);
+            if (target != null) {
+                gathering = false;
+                bombTarget = target;
+                bomb = t - BOMB_AIM;
+                sendBomb(0, BOMB_AIM);
+            }
+            awaitUp = true;
+            return;
+        }
+        if (locked() || bomb >= 0 && t - bomb < BOMB_IMPACT || p.isPassenger() || IceDomainManager.frozen(p)) { awaitUp = keys != 0; dropCharge(); return; }
         if (keys == 3) {
             teleAt = -1;
             dropCharge();
@@ -119,7 +136,7 @@ public final class KiServer {
     /** No input while a cutscene of this kit plays. */
     private boolean locked() {
         int t = now();
-        return instinct >= 0 && t - instinct < CUTSCENE || bomb >= 0 && t - bomb < BOMB_THROW;
+        return instinct >= 0 && t - instinct < CUTSCENE || bomb >= 0 && (gathering || t - bomb < BOMB_THROW);
     }
     private boolean instinctOn() {
         int t = now();
@@ -371,32 +388,115 @@ public final class KiServer {
 
     // ---------------------------------------------------------------- Shift+RMB: gathered sphere
 
+    /** Same block ray on both sides. The server always recomputes it on confirmation. */
+    public static Vec3 bombAim(Player player, Vec3 launch, double radius) {
+        Vec3 eye = player.getEyePosition();
+        // Do not generate distant chunks when aiming at the horizon.
+        Vec3 look = player.getLookAngle();
+        int range = 0;
+        while (range < 200 && player.level().hasChunkAt(BlockPos.containing(eye.add(look.scale(range + 1))))) range++;
+        var hit = player.level().clip(new ClipContext(eye, eye.add(look.scale(range)),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        return hit.getType() == HitResult.Type.MISS || eye.distanceToSqr(hit.getLocation()) < 24 * 24
+                || launch.distanceToSqr(hit.getLocation()) <= (radius + 2) * (radius + 2)
+                ? null : hit.getLocation();
+    }
+
+    public static int terrainRadius(int radius) {
+        return (int) Math.round(radius * Math.cbrt(5));
+    }
+
+    private void sendBomb(float phase, int age) {
+        var cue = new Fx(Kind.KI_BOMB, p.getId(), bombCenter, bombTarget, phase, craterRadius,
+                BOMB_IMPACT, age, BOMB_THROW);
+        var active = new Broadcast(cue, now() - age);
+        var prior = running.remove(Kind.KI_BOMB);
+        if (phase != DISMISSED) running.put(Kind.KI_BOMB, active);
+        for (var q : level.players()) {
+            if (!nearby(q, bombCenter) && (prior == null || !prior.viewers.contains(q.getId()))) continue;
+            net.godwand.platform.Services.NETWORK.sendToPlayer(q, cue);
+            active.viewers.add(q.getId());
+        }
+    }
+
     private void startBomb() {
         if (bomb >= 0 || instinct >= 0 && now() - instinct < CUTSCENE || !SkillCooldowns.ready(p, SkillCooldownState.KI_BOMB)) return;
         dropCharge();
         bomb = now();
         anchor = p.position();
-        Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
-        var hit = level.clip(new ClipContext(eye, eye.add(look.scale(200)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-        Vec3 target = hit.getType() == HitResult.Type.MISS ? eye.add(look.multiply(1, 0, 1).normalize().scale(80)) : hit.getLocation();
-        if (hit.getType() == HitResult.Type.MISS) {
-            var ground = level.clip(new ClipContext(target, target.subtract(0, 160, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-            if (ground.getType() != HitResult.Type.MISS) target = ground.getLocation();
-        }
-        // Too close to throw at: aim further along the look.
-        if (target.distanceTo(anchor) < 24) target = anchor.add(look.multiply(1, 0, 1).normalize().scale(40));
-        bombTarget = target;
-        Vec3 flat = look.multiply(1, 0, 1).lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, p.getYRot()) : look.multiply(1, 0, 1).normalize();
-        bombCenter = anchor.add(0, BOMB_HEIGHT, 0).add(flat.scale(-3));
+        gathering = true;
+        liftHeight = 0;
+        while (liftHeight < 12 && level.noCollision(p, p.getBoundingBox().move(0, liftHeight + .5, 0)))
+            liftHeight += .5;
+        bombTarget = anchor.add(Vec3.directionFromRotation(0, p.getYRot()).scale(80));
+        bombCenter = anchor.add(0, BOMB_HEIGHT, 0);
+        craterRadius = terrainRadius(GodWandConfig.SERVER.kiBombRadius);
+        if (GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.kiBombTerrain)) BlueEater.prepare(craterRadius);
         bombCells = null;
         bombCursor = 0;
         int cd = GodWandConfig.SERVER.kiBombCooldownTicks;
         SkillCooldowns.start(p, SkillCooldownState.KI_BOMB, cd == 0 ? 0 : Math.min(SkillCooldownState.MAX_TICKS, GodWandConfig.cooldownTicks(cd)));
         SkillAccess.cast(p, MODE);
-        fx(Kind.KI_BOMB, bombCenter, bombTarget, 0, GodWandConfig.SERVER.kiBombRadius, BOMB_IMPACT, BOMB_THROW);
+        sendBomb(GATHERING, 0);
     }
+    private void moveCaster(Vec3 seat) {
+        // Preserve mouse look even when a correction arrives during targeting.
+        p.connection.teleport(seat.x, seat.y, seat.z, p.getYRot(), p.getXRot(),
+                EnumSet.of(net.minecraft.world.entity.RelativeMovement.X_ROT, net.minecraft.world.entity.RelativeMovement.Y_ROT));
+        p.setDeltaMovement(Vec3.ZERO);
+        p.fallDistance = 0;
+    }
+
+    // Keep the centre-out ordering within each section and visit the closest
+    // sections first. A section then receives its changes together instead of
+    // queuing another light/mesh rebuild for every thin shell of the explosion.
+    static int[][] craterOrder(int[][] cells, BlockPos center, int radius) {
+        int side = 2 + radius / 8;
+        int[] counts = new int[side * side * side];
+        int[] order = new int[counts.length];
+        int groups = 0;
+        int x = radius + ((center.getX() - radius) & 15);
+        int y = radius + ((center.getY() - radius) & 15);
+        int z = radius + ((center.getZ() - radius) & 15);
+        for (int[] cell : cells) {
+            int group = ((((cell[0] + x) >> 4) * side + ((cell[1] + y) >> 4)) * side + ((cell[2] + z) >> 4));
+            if (counts[group]++ == 0) order[groups++] = group;
+        }
+        int offset = 0;
+        for (int i = 0; i < groups; i++) {
+            int group = order[i], size = counts[group];
+            counts[group] = offset;
+            offset += size;
+        }
+        int[][] result = new int[cells.length][];
+        for (int[] cell : cells) {
+            int group = ((((cell[0] + x) >> 4) * side + ((cell[1] + y) >> 4)) * side + ((cell[2] + z) >> 4));
+            result[counts[group]++] = cell;
+        }
+        return result;
+    }
+
     private void bombTick(int t) {
         int age = t - bomb;
+        if (gathering && (!equipped(p) || age >= BOMB_AIM + AIM_LIMIT || p.isPassenger() || p.isSpectator())) {
+            sendBomb(DISMISSED, 0);
+            gathering = false;
+            bomb = -1;
+            if (p.isAlive() && !p.isPassenger() && p.distanceToSqr(anchor) < 16 * 16
+                    && level.noCollision(p, p.getBoundingBox().move(anchor.subtract(p.position()))))
+                moveCaster(anchor);
+            return;
+        }
+        if (gathering || age < BOMB_IMPACT) {
+            double u = gathering ? (age - 10) / 64. : (BOMB_IMPACT - age) / 30.;
+            u = Mth.clamp(u, 0, 1);
+            Vec3 seat = anchor.add(0, liftHeight * u * u * (3 - 2 * u), 0);
+            if (p.distanceToSqr(seat) > .0025 || age % 24 == 0) {
+                if (level.noCollision(p, p.getBoundingBox().move(seat.subtract(p.position())))) moveCaster(seat);
+            }
+            p.fallDistance = 0;
+            if (gathering) return;
+        }
         if (age == BOMB_IMPACT) {
             int radius = GodWandConfig.SERVER.kiBombRadius;
             var src = level.damageSources().indirectMagic(p, p);
@@ -410,13 +510,13 @@ public final class KiServer {
                     syncVelocity(e);
                 }
             }
-            bombCells = BlueEater.sphere(radius);
-            fx(Kind.KI_BOMB_HIT, bombTarget, Vec3.ZERO, 0, radius, 0, 0);
+            bombCells = GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.kiBombTerrain) ? craterOrder(BlueEater.sphere(craterRadius), BlockPos.containing(bombTarget), craterRadius) : null;
+            fx(Kind.KI_BOMB_HIT, bombTarget, Vec3.ZERO, 0, craterRadius, 0, 0);
         }
         if (bombCells != null) {
             bombCursor = BlueEater.carveFrom(level, bombTarget, bombCells, bombCursor, 30_000, System.nanoTime() + 12_000_000L,
                     GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.kiBombTerrain), 6000);
-            if (bombCursor >= bombCells.length) { bombCells = null; bomb = -1; }
+            if (bombCursor >= bombCells.length || !GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.kiBombTerrain)) { bombCells = null; bomb = -1; }
         } else if (age > BOMB_IMPACT) bomb = -1;
     }
 
@@ -429,11 +529,15 @@ public final class KiServer {
     private boolean update() {
         if (p.hasDisconnected() || p.isRemoved() || p.level() != level) return false;
         int t = now();
-        if (!p.isAlive()) { charge = -1; beamStart = -1; if (instinct >= 0 && t < instinctEnd) instinctEnd = t; if (bomb >= 0 && t - bomb < BOMB_IMPACT) bomb = -1; }
+        if (!p.isAlive()) { charge = -1; beamStart = -1; if (instinct >= 0 && t < instinctEnd) instinctEnd = t; if (bomb >= 0 && (gathering || t - bomb < BOMB_IMPACT)) {
+                sendBomb(DISMISSED, 0);
+                gathering = false;
+                bomb = -1;
+            } }
         if (teleAt >= 0 && keys == 2 && t - teleAt >= 3) { teleAt = -1; awaitUp = true; teleport(); }
         if (charge >= 0 && (!equipped(p) || t - charge > 20 * 30)) dropCharge();
         if (beamStart >= 0) beamTick(t);
-        if (locked() && anchor != null && p.position().distanceToSqr(anchor) > .04) {
+        if (bomb < 0 && locked() && anchor != null && p.position().distanceToSqr(anchor) > .04) {
             p.connection.teleport(anchor.x, anchor.y, anchor.z, p.getYRot(), p.getXRot());
             p.setDeltaMovement(Vec3.ZERO);
         }

@@ -316,6 +316,8 @@
   "gui.godwand.config.crimson_shoulder": "世界斩镜头",
   "skill.godwand.12": "绯红神龛",
   "skill.godwand.13": "光辉之气",
+  "hud.godwand.ki.select": "瞄准远离落脚点的方块（最远200米）  ·  %2$s秒",
+  "hud.godwand.ki.throw": "右键投掷  ·  %1$s米  ·  %2$s秒",
   "tooltip.godwand.ki": "左键 瞬步  ·  右键 气功波  ·  双键 银之本能  ·  潜行+右键 世界之球",
   "tooltip.godwand.crimson": "右键 斩击  ·  左键 切割  ·  双键 世界斩  ·  潜行+右键 领域",
   "advancements.godwand.use_12.title": "血月初升",

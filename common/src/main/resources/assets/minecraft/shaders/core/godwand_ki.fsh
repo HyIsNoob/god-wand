@@ -576,7 +576,7 @@ void main(){
     float rise=smoothstep(59.,66.,t)*(1.-smoothstep(90.,118.,t));
     float portrait=smoothstep(109.,127.,t)*(1.-smoothstep(164.,200.,t));
     float surge=State.y==1. ? smoothstep(0.,140.,time) : 0.;
-    float impact=State.y==2. ? 1.-smoothstep(237.,260.,time) : 0.;
+    float impact=State.y==2. ? 1.-smoothstep(246.,291.,time) : 0.;
     float fire=State.y==3. ? sat(Orb.w)*(1.-smoothstep(.05,1.,waveExit())) : 0.;
     float charge=State.y==4. ? sat(Orb.w) : 0.;
     vec3 local=world-Actor.xyz;
@@ -825,7 +825,9 @@ void main(){
             col+=fall*vec3(.23,.72,1.)*(.69*rim+.47*glow(groundRange/radius));
         }
         if(z>0. && z-radius<farZ && r<5.){
-            float visibility=smoothstep(-radius,0.,farZ-z);
+            float visibility=smoothstep(-radius,0.,farZ-z)*smoothstep(0.,radius*.81,z);
+            float aim=smoothstep(140.,161.,time)*(1.-smoothstep(164.,181.,time));
+            visibility*=1.-aim*.97;
             vec2 xy=tangent(plane,Orb.xyz);
             vec2 polar=xy/max(.001,length(xy));
             float a=atan(xy.y,xy.x+.00001);
@@ -861,7 +863,7 @@ void main(){
     if(State.y==2. && time<272.){
         float hit=max(0.,time-226.);
         float shock=1.-exp(-hit*.19);
-        float radius=14.+17.*shock;
+        float radius=14.+(max(23.,Orb.w*1.13)-14.)*shock;
         vec3 center=Orb.xyz+vec3(0.,2.+.24*hit,0.);
         float z=dot(center,ray);
         vec3 plane=(ray*z-center)/radius;
@@ -873,7 +875,7 @@ void main(){
         col+=impact*ice*(glow((reach-front)*.85)*1.57+.63*glow(reach*.035));
         if(z>0. && r<3.8){
             float visible=smoothstep(-radius*.38,0.,farZ-z+radius*sqrt(max(0.,1.-r*r)));
-            float strength=impact*visible;
+            float strength=impact*visible*(1.-smoothstep(14.,30.,hit));
             float a=atan(xy.y,xy.x+.0001);
             float f=flow(xy*3.6-vec2(0.,hit*.077));
             float g=flow(xy*10.+2.*f-hit*.058);
@@ -906,6 +908,34 @@ void main(){
             col=pressureDust(col,ray,farZ,Orb.xyz-flank*spread*.85+vec3(0.,age*.18,0.),age*.39,13.,dust*.74,ice);
         }
         col+=flash*vec3(.18,.36,.51)*glow(length(at-.5)*1.84);
+    }
+    // Suspended pulverised rock. Dust hangs in the hollow as the excavation
+    // progresses, with a lower rolling front and finer grains catching the light.
+    if(State.y==2. && time<307.){
+        float age=time-226.;
+        float spread=max(6.,Orb.w)*(1.-exp(-age*.22));
+        vec3 center=Orb.xyz+vec3(0.,min(9.,age*.19)-3.,0.);
+        float z=dot(center,ray);
+        vec3 offset=(ray*z-center)/max(1.,spread);
+        float r=length(offset);
+        if(z>0. && r<1.68 && farZ>z-spread*1.38){
+            vec2 uv=tangent(offset,center);
+            float fine=flow(uv*9.+vec2(.017*age,-.041*age));
+            float plume=flow(uv*3.2+vec2(fine,-age*.021));
+            float edge=r+.32*(plume-.5)+.17*(fine-.5);
+            float envelope=smoothstep(3.,15.,age)*(1.-smoothstep(38.,78.,age));
+            float depthMask=smoothstep(-1.1,.24,(farZ-z)/max(1.,spread));
+            float density=(1.-smoothstep(.71,1.34,edge))*(.37+.58*plume);
+            float scatter=glow((edge-.9)*5.)*fine;
+            vec3 ash=mix(vec3(.085,.106,.16),vec3(.49,.51,.52),plume*.7+fine*.3);
+            ash+=ice*(scatter*.34+.21*glow(r*2.))*exp(-age*.032);
+            float thick=envelope*density*depthMask;
+            // Unmeshed sections have no depth. Keep a dense, uneven back wall
+            // through the last wave of client chunk rebuilds.
+            float back=smoothstep(4.,14.,age)*(1.-smoothstep(65.,81.,age))
+                      *(1.-smoothstep(.96,1.32,edge))*smoothstep(1.,1.42,(farZ-z)/max(1.,spread));
+            col=mix(col,ash,max(thick,back));
+        }
     }
     if(fire>0.) col=wave(col,ray,farZ,world,time);
     if(State.y==3. && waveExit()>.333 && length(Vector.xyz)<(abs(Vector.w)>1.5?238.:158.))
