@@ -1,7 +1,7 @@
 {
   "message.godwand.skill_not_unlocked": "%s: Not unlocked yet",
   "item.godwand.god_wand": "God Wand",
-  "item.godwand.god_wand.desc": "Spatial Path | Singularity | Earth Drill | Supernova | Stone Cannon | I am Atomic | Fuga | Silent Gate | Purple | Block Dominion | Sword Rain | Ice Domain | Crimson Shrine",
+  "item.godwand.god_wand.desc": "Spatial Path | Singularity | Earth Drill | Supernova | Stone Cannon | I am Atomic | Fuga | Silent Gate | Purple | Block Dominion | Sword Rain | Ice Domain | Crimson Shrine | Enuma Elish",
   "entity.godwand.stone_cannon": "Stone Cannon",
   "entity.godwand.dominion_block": "Dominion Block",
   "itemGroup.godwand.tab": "God Wand",
@@ -302,5 +302,19 @@
   "skill.godwand.12": "Crimson Shrine",
   "tooltip.godwand.crimson": "RMB Rend  ·  LMB Cleave  ·  Both World Slash  ·  Shift + RMB Shrine",
   "advancements.godwand.use_12.title": "The Crimson Moon",
-  "advancements.godwand.use_12.description": "Open the Crimson Shrine"
+  "advancements.godwand.use_12.description": "Open the Crimson Shrine",
+  "item.godwand.ea": "Ea",
+  "skin.godwand.ea": "Ea",
+  "skill.godwand.13": "Enuma Elish",
+  "message.godwand.enuma_ready": "Right-click to activate",
+  "message.godwand.enuma_use": "%s to activate",
+  "tooltip.godwand.enuma": "Enuma Elish",
+  "gui.godwand.config.enuma_camera": "Enuma Elish camera",
+  "gui.godwand.config.enuma_damage": "Damage per hit",
+  "gui.godwand.config.enuma_final_damage": "Collapse damage",
+  "gui.godwand.config.enuma_length": "Range (blocks)",
+  "gui.godwand.config.enuma_width": "Max width (blocks)",
+  "gui.godwand.config.terrain.enuma": "Enuma Elish",
+  "gui.godwand.config.enuma_budget": "Ea blocks/tick",
+  "gui.godwand.config.cd.enuma": "Cooldown"
 }

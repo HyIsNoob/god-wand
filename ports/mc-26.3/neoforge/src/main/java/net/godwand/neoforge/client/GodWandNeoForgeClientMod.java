@@ -81,6 +81,8 @@ public class GodWandNeoForgeClientMod {
                 (payload, context) -> context.enqueueWork(() -> net.godwand.client.SwordRainRenderer.receive(payload)));
         registrar.playToClient(net.godwand.network.IceDomainPayload.ID, net.godwand.network.IceDomainPayload.CODEC,
                 (payload, context) -> context.enqueueWork(() -> net.godwand.client.IceDomainCinematic.onPayload(payload)));
+        registrar.playToClient(net.godwand.network.EaFramePayload.ID, net.godwand.network.EaFramePayload.CODEC,
+                (payload, context) -> context.enqueueWork(() -> net.godwand.enuma.EaClient.receive(payload)));
         registrar.playToClient(net.godwand.network.BlueRedPayload.ID, net.godwand.network.BlueRedPayload.CODEC,
                 (payload, context) -> context.enqueueWork(() -> net.godwand.client.BlueRedRenderer.receive(payload)));
         registrar.playToClient(net.godwand.network.BlockDominionStatePayload.ID, net.godwand.network.BlockDominionStatePayload.CODEC,
@@ -234,6 +236,7 @@ public class GodWandNeoForgeClientMod {
             net.godwand.client.SilentGateCinematic.tick(client);
             net.godwand.client.SwordRainCinematic.tick(client);
             net.godwand.client.IceDomainCinematic.tick(client);
+            net.godwand.enuma.EaClient.tick(client);
             net.godwand.client.BlueRedInput.tick(client);
             net.godwand.client.BlueRedRenderer.tick(client);
             net.godwand.client.BlockDominionInput.tick(client);
@@ -262,6 +265,7 @@ public class GodWandNeoForgeClientMod {
             net.godwand.client.SilentGateCinematic.reset();
             net.godwand.client.SwordRainCinematic.reset();
             net.godwand.client.IceDomainCinematic.reset();
+            net.godwand.enuma.EaClient.reset();
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.BlockDominionInput.reset();

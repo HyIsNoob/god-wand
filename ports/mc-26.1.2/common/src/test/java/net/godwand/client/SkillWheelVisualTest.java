@@ -38,7 +38,7 @@ class SkillWheelVisualTest {
                 assertEquals(0,image.getRGB(mode*224+112,112)>>>24);
                 for(int y=0;y<224;y+=2)for(int x=0;x<224;x+=2) {
                     if((image.getRGB(mode*224+x,y)>>>24)==0)continue;
-                    assertEquals(SkillWheelSelection.idAt(mode,13),SkillWheelSelection.modeAt(x-111,y-111));
+                    assertEquals(SkillWheelSelection.idAt(mode,14),SkillWheelSelection.modeAt(x-111,y-111));
                     double radius=Math.hypot(x-111,y-111);
                     assertTrue(radius>=48&&radius<=112);cells++;
                 }

@@ -760,6 +760,7 @@ public final class BlueRedRenderer {
     }
 
     public static void render(PoseStack pose, Camera camera, float partial) {
+        if (EaPortable.active()) EaVolume.prepare(pose,camera,partial);
         // The bars follow the frame's real projection (owner's play-test, 2026-11-19: with another FOV they shrank onto the screen).
         float m11 = RenderSystem.getProjectionMatrix().m11();
         if (m11 > 1e-3f) barsTan = 1 / m11;
@@ -778,7 +779,7 @@ public final class BlueRedRenderer {
     private static Deferred deferred;
 
     public static boolean hasActiveVisuals() {
-        return !(BLUES.isEmpty() && CHARGES.isEmpty() && FLIGHTS.isEmpty() && BURSTS.isEmpty() && FIZZLES.isEmpty()
+        return EaPortable.active() || !(BLUES.isEmpty() && CHARGES.isEmpty() && FLIGHTS.isEmpty() && BURSTS.isEmpty() && FIZZLES.isEmpty()
                 && PURPLES.isEmpty() && AFTERMATHS.isEmpty() && SMALLS.isEmpty() && SHOTS.isEmpty() && IMPACTS.isEmpty());
     }
 
@@ -805,7 +806,7 @@ public final class BlueRedRenderer {
     }
 
     private static void draw(PoseStack pose, Camera camera, float partial) {
-        if (BLUES.isEmpty() && CHARGES.isEmpty() && FLIGHTS.isEmpty() && BURSTS.isEmpty() && FIZZLES.isEmpty() && PURPLES.isEmpty() && AFTERMATHS.isEmpty() && SMALLS.isEmpty() && SHOTS.isEmpty() && IMPACTS.isEmpty()) return;
+        if (!hasActiveVisuals()) return;
         RenderSystem.enableBlend(); RenderSystem.enableDepthTest(); RenderSystem.depthFunc(515); RenderSystem.depthMask(false); RenderSystem.disableCull();
         RenderSystem.colorMask(true, true, true, true); RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         BlueRedAtlas.bind(); BlueRedShader.bind((float) (((clock + partial) / 20.0) % 3600));
@@ -953,6 +954,6 @@ public final class BlueRedRenderer {
             BlueRedDraw.purpleAftermath(c, p.pos(), after);
             BlueRedDraw.groundAt = null;
         }
-        return c.quads;
+        return c.quads + EaPortable.emit(v, m, eye, look, layer, partial);
     }
 }

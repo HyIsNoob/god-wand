@@ -9,13 +9,13 @@ class CrimsonTest {
     @Test void slotLayoutPreservesIceAndSeparatesRed(){
         assertEquals(11,GodWandItem.MODE_ICE_DOMAIN);
         assertEquals(12,GodWandItem.MODE_CRIMSON_SHRINE);
-        assertEquals(13,GodWandItem.TOTAL_MODES);
-        assertEquals(13,SkillCooldownState.RED_SLOT);
+        assertEquals(14,GodWandItem.TOTAL_MODES);
+        assertEquals(14,SkillCooldownState.RED_SLOT);
         var timers=new SkillCooldownState();
         timers.set(12,3600,3600,400);
         timers.set(SkillCooldownState.RED_SLOT,50,50,400);
         assertEquals(3549,timers.remaining(12,451));
-        assertEquals(0,timers.remaining(13,451));
+        assertEquals(0,timers.remaining(SkillCooldownState.RED_SLOT,451));
     }
     @Test void localResourcesMatchManifest()throws Exception{
         try(var f=getClass().getResourceAsStream("/assets/godwand/crimson/formation_clips.json")){

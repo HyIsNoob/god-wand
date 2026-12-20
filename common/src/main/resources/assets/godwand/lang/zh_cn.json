@@ -1,7 +1,7 @@
 {
   "message.godwand.skill_not_unlocked": "%s 尚未解锁",
   "item.godwand.god_wand": "神之杖",
-  "item.godwand.god_wand.desc": "空间之径 | 奇点 | 大地钻击 | 超新星 | 石炮 | 吾即原子 | Fuga（开） | 静默之门 | 紫 | 方块支配 | 万剑 | 冰域 | 绯红神龛",
+  "item.godwand.god_wand.desc": "空间之径 | 奇点 | 大地钻击 | 超新星 | 石炮 | 吾即原子 | Fuga（开） | 静默之门 | 紫 | 方块支配 | 万剑 | 冰域 | 绯红神龛 | Enuma Elish",
   "entity.godwand.stone_cannon": "石炮",
   "entity.godwand.dominion_block": "支配方块",
   "itemGroup.godwand.tab": "神之杖",
@@ -302,5 +302,19 @@
   "skill.godwand.12": "绯红神龛",
   "tooltip.godwand.crimson": "右键 斩击  ·  左键 切割  ·  双键 世界斩  ·  潜行+右键 领域",
   "advancements.godwand.use_12.title": "血月初升",
-  "advancements.godwand.use_12.description": "展开绯红神龛"
+  "advancements.godwand.use_12.description": "展开绯红神龛",
+  "item.godwand.ea": "乖离剑 Ea",
+  "skin.godwand.ea": "乖离剑 Ea",
+  "skill.godwand.13": "天地乖离开辟之星",
+  "message.godwand.enuma_ready": "右键释放",
+  "message.godwand.enuma_use": "按 %s 释放",
+  "tooltip.godwand.enuma": "天地乖离开辟之星",
+  "gui.godwand.config.enuma_camera": "天地乖离开辟之星镜头",
+  "gui.godwand.config.enuma_damage": "每次伤害",
+  "gui.godwand.config.enuma_final_damage": "坍缩伤害",
+  "gui.godwand.config.enuma_length": "射程（格）",
+  "gui.godwand.config.enuma_width": "最大宽度（格）",
+  "gui.godwand.config.terrain.enuma": "天地乖离开辟之星",
+  "gui.godwand.config.enuma_budget": "乖离剑每刻方块数",
+  "gui.godwand.config.cd.enuma": "冷却时间"
 }

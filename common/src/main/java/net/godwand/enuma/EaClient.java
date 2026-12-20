@@ -1,0 +1,185 @@
+package net.godwand.enuma;
+
+import net.godwand.client.SkillCooldownClient;
+
+import net.godwand.item.GodWandItem;
+import net.godwand.network.EaFramePayload;
+import net.godwand.network.EaInputPayload;
+import net.godwand.platform.Services;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
+import java.util.*;
+
+/** Local controls and remote casts share no camera state. Snapshots also work without entity tracking. */
+public final class EaClient {
+    private static final Map<Integer,Live> live = new HashMap<>();
+    private static final List<EaView> views = new ArrayList<>();
+    private static final Collection<EaView> visible = Collections.unmodifiableList(views);
+    private static Object level, player;
+    private static int ticks, serial, sent;
+    /** Client tick counter, advanced in step with the view's age (camera clock). */
+    public static int ticks() { return ticks; }
+    private static boolean charging, consumed, tapped, firing, sneaking, cancelTap;
+    public static void cancelTap() { if (charging) cancelTap = true; }
+    private static int started;
+
+    // A complete tap may occur between two client ticks.
+    public static void tap() { tapped = true; }
+
+    public static boolean rotationLocked() {
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || mc.player != player) return false;
+        Live liveCast = live.get(mc.player.getId());
+        if (liveCast == null) return charging;
+        var f = liveCast.frame;
+        return f.cancel() < 0 && (firing || f.release() >= 0 || f.age() < EaClock.READY);
+    }
+    private EaClient() {}
+    private static java.util.function.BooleanSupplier available = () -> (net.godwand.skill.SkillAccess.clientDomain() & (1 << GodWandItem.MODE_ENUMA_ELISH)) != 0;
+    public static void setPermission(java.util.function.BooleanSupplier test) { available = test; }
+    // Keep the view 76 ticks past the cast so the storm pass can finish its authored
+    // fades (sky tint, dusk grade, Fade 180-196) instead of snapping to daylight.
+    static final int TAIL = 76;
+    public static Collection<EaView> casts() { return visible; }
+    public static boolean locked() {
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || mc.player != player) return false;
+        Live state = live.get(mc.player.getId());
+        return state != null && state.frame.cancel() < 0;
+    }
+    public static boolean armed(Minecraft mc) {
+        if (mc.player == null || !mc.player.isAlive() || mc.player.isSpectator()) return false;
+        var wand = mc.player.getMainHandItem();
+        return (wand.getItem() instanceof GodWandItem && GodWandItem.getSkillMode(wand) == GodWandItem.MODE_ENUMA_ELISH)
+                && available.getAsBoolean()
+                && (net.godwand.item.WandSkillLock.disabledMask(wand) & (1 << GodWandItem.MODE_ENUMA_ELISH)) == 0;
+    }
+    private static class Live {
+        EaFramePayload frame;
+        int received;
+        final EaAudio sound = new EaAudio();
+        boolean ready;
+        Vec3 pedestal;
+        EaView view(Minecraft mc) {
+            var f = frame;
+            int dt = Math.min(6,ticks-received);
+            Vec3 origin = new Vec3(f.x(),f.y(),f.z());
+            Vec3 dir = new Vec3(f.dx(),f.dy(),f.dz()).normalize();
+            var actor = mc.level.getEntity(f.owner());
+            if (f.release() < 0 && actor != null) {
+                origin = actor.getEyePosition();
+                dir = actor.getLookAngle();
+            }
+            if(pedestal==null) {
+                double yaw=actor instanceof net.minecraft.world.entity.LivingEntity p ?
+                        Math.toRadians(p == mc.player ? p.getYRot() : p.yBodyRot) : Math.atan2(-dir.x,dir.z);
+                pedestal=origin.add(-.48*Math.sin(yaw),-1.54,.48*Math.cos(yaw));
+            }
+            return new EaView(f.owner(),f.seed(),origin,dir,f.length(),f.width(),f.age()<EaClock.READY ? Math.min(EaClock.READY-1,f.age()+dt) : f.age()+dt,
+                    f.release()<0 ? -1 : f.release()+dt, f.cancel()<0 ? -1 : f.cancel()+dt,pedestal);
+        }
+    }
+    private static void ensureWorld(Minecraft mc) {
+        if (mc.level != level || mc.player != player) {
+            reset();
+            level = mc.level;
+            player = mc.player;
+            consumed = mc.options.keyUse.isDown();
+        }
+    }
+    public static void receive(EaFramePayload packet) {
+        var mc = Minecraft.getInstance();
+        ensureWorld(mc);
+        if (level == null || player == null) return;
+        int id = packet.owner();
+        var state = live.get(id);
+        if (packet.age() < 0) {
+            if (state != null && state.frame.seed() == packet.seed()) {
+                live.remove(id);
+                if (id == mc.player.getId()) charging = firing = false;
+                state.sound.stop();
+                views.removeIf(v -> v.ownerId() == id);
+            }
+            return;
+        }
+        if (state == null || state.frame.seed() != packet.seed()) {
+            if (state != null) state.sound.stop();
+            state = new Live();
+            live.put(id,state);
+        }
+        // Keep the local tick phase across small heartbeat jitter. Re-anchor on
+        // release, cancellation or material drift, never delay a server edge.
+        int drift = state.frame == null ? 0 : state.frame.age()+ticks-state.received-packet.age();
+        if (state.frame == null || Math.abs(drift)>1 ||
+                (packet.release()>=0)!=(state.frame.release()>=0) ||
+                (packet.cancel()>=0)!=(state.frame.cancel()>=0)) drift=0;
+        state.frame = packet;
+        state.received = ticks-drift;
+        if (id == mc.player.getId()) {
+            state.ready = packet.age() >= EaClock.READY && packet.release() < 0 && packet.cancel() < 0;
+            if (packet.release() >= 0 || packet.cancel() >= 0) charging = firing = false;
+        }
+    }
+    private static void send(int action) {
+        Services.NETWORK.sendToServer(new EaInputPayload(serial,action));
+        sent = ticks;
+    }
+    public static void tick(Minecraft mc) {
+        ensureWorld(mc);
+        if (mc.player == null || mc.level == null || mc.getConnection() == null) { reset(); return; }
+        if (!mc.isPaused()) ticks++;
+        boolean down = mc.options.keyUse.isDown();
+        boolean sneak = mc.options.keyShift.isDown();
+        boolean cancel = cancelTap || (sneak && !sneaking);
+        sneaking = sneak;
+        cancelTap = false;
+        boolean valid = mc.screen == null && mc.isWindowActive() && !mc.isPaused() && armed(mc);
+        boolean click = !consumed && (tapped || down);
+        tapped = false;
+        Live local = live.get(mc.player.getId());
+        if (charging) {
+            if (cancel || !valid || local == null && ticks-started > 40) {
+                send(3);
+                charging = false;
+            } else if (click && local != null && local.ready) {
+                send(2);
+                charging = false;
+                firing = true;
+            } else if (ticks-sent >= 5) send(1);
+        } else if (click && valid && local == null && SkillCooldownClient.canUse(GodWandItem.MODE_ENUMA_ELISH)) {
+            serial++;
+            charging = true;
+            firing = false;
+            started = ticks;
+            send(0);
+        }
+        consumed = down;
+        views.clear();
+        for (var iterator = live.values().iterator(); iterator.hasNext();) {
+            Live s = iterator.next();
+            EaView view = s.view(mc);
+            if (ticks-s.received > 50 || view.cancelAge() >= 12 || view.releaseAge() >= EaClock.FINISH+EaClock.WINDUP+TAIL ||
+                    view.ownerId() == mc.player.getId() && !mc.player.isAlive()) {
+                s.sound.stop();
+                iterator.remove();
+                if (view.ownerId() == mc.player.getId()) charging = firing = false;
+            } else {
+                if (view.ownerId()==mc.player.getId() && view.cancelAge()<0) {
+                    // A standing player can normally turn the head independently of
+                    // the torso. The sword socket and the gate use body yaw.
+                    mc.player.yBodyRot = mc.player.getYRot();
+                    mc.player.yBodyRotO = mc.player.yRotO;
+                }
+                views.add(view);
+                if (!mc.isPaused()) s.sound.update(view);
+            }
+        }
+    }
+    public static void reset() {
+        live.values().forEach(s -> s.sound.stop());
+        live.clear();
+        views.clear();
+        level = player = null;
+        charging = consumed = tapped = firing = sneaking = cancelTap = false;
+    }
+}

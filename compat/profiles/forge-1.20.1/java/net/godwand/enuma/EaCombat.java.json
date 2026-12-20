@@ -1,0 +1,9 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "ResourceLocation.fromNamespaceAndPath(\"c\",\"bosses\")",
+      "after": "new ResourceLocation(\"c\",\"bosses\")"
+    }
+  ]
+}

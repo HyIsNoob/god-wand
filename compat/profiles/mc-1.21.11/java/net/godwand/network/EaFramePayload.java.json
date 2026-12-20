@@ -1,0 +1,9 @@
+{
+  "reason": "Version-specific payload API",
+  "changes": [
+    {
+      "before": "import net.minecraft.resources.ResourceLocation;\n\npublic record EaFramePayload(int owner, long seed, int age, int release, int cancel, int length, int width, double x, double y, double z, float dx, float dy, float dz) implements CustomPacketPayload {\n    public static final Type<EaFramePayload> ID = new Type<>(ResourceLocation.fromNamespaceAndPath(\"godwand\", \"ea_frame\"));\n",
+      "after": "import net.minecraft.resources.Identifier;\n\npublic record EaFramePayload(int owner, long seed, int age, int release, int cancel, int length, int width, double x, double y, double z, float dx, float dy, float dz) implements CustomPacketPayload {\n    public static final Type<EaFramePayload> ID = new Type<>(Identifier.fromNamespaceAndPath(\"godwand\", \"ea_frame\"));\n"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "import net.minecraft.resources.ResourceLocation;",
+      "after": "import net.minecraft.resources.Identifier;"
+    },
+    {
+      "before": "ResourceLocation.fromNamespaceAndPath(\"c\",\"bosses\")",
+      "after": "Identifier.fromNamespaceAndPath(\"c\",\"bosses\")"
+    },
+    {
+      "before": "!level.getServer().isPvpAllowed()",
+      "after": "!level.isPvpAllowed()"
+    },
+    {
+      "before": "target.hurtMarked = true;",
+      "after": "target.syncVelocity = true;"
+    },
+    {
+      "before": "mob.getType().is(BOSSES)",
+      "after": "mob.typeHolder().is(BOSSES)"
+    }
+  ]
+}

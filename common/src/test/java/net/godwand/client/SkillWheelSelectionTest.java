@@ -2,7 +2,7 @@ package net.godwand.client;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 class SkillWheelSelectionTest {
- private static final int[] ORDER={0,1,2,4,3,5,6,7,10,9,11,8,12};
+ private static final int[] ORDER={0,1,2,4,3,5,6,7,10,9,11,8,12,13};
  @Test void tenCentersAndTheirBoundariesStaySelectable() {
   for(int mode=0;mode<10;mode++) {
    double a=-Math.PI/2+mode*Math.PI*2/10;
@@ -47,13 +47,13 @@ class SkillWheelSelectionTest {
  }
  @Test void cycleWrapsAndSkipsDisabledSkills() {
   for(int i=0;i<ORDER.length;i++){
-   assertEquals(ORDER[(i+1)%13],SkillWheelSelection.cycle(ORDER[i],1,0));
-   assertEquals(ORDER[(i+12)%13],SkillWheelSelection.cycle(ORDER[i],-1,0));
+   assertEquals(ORDER[(i+1)%ORDER.length],SkillWheelSelection.cycle(ORDER[i],1,0));
+   assertEquals(ORDER[(i+ORDER.length-1)%ORDER.length],SkillWheelSelection.cycle(ORDER[i],-1,0));
   }
   assertEquals(2,SkillWheelSelection.cycle(0,2,0));
   assertEquals(4,SkillWheelSelection.cycle(0,1,0b110));
   assertEquals(0,SkillWheelSelection.cycle(4,-1,0b110));
-  assertEquals(1,SkillWheelSelection.cycle(7,1,0b1111110000001));
+  assertEquals(1,SkillWheelSelection.cycle(7,1,0b11111110000001));
   assertEquals(4,SkillWheelSelection.cycle(4,1,~(1<<4)));
   assertEquals(4,SkillWheelSelection.cycle(4,-3,~(1<<4)));
   assertEquals(5,SkillWheelSelection.cycle(4,1,~(1<<5)));

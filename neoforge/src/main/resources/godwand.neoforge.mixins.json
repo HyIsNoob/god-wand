@@ -25,6 +25,7 @@
     "IceTimeArrowMixin"
   ],
   "client": [
+    "EaCameraMixin", "EaPoseMixin", "EaGripMixin", "SwordCosmeticMixin",
     "VoidInputMixin",
     "VoidMotionMixin",
     "VoidGuideMixin",

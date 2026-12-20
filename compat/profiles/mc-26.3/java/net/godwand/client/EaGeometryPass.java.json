@@ -1,0 +1,9 @@
+{
+  "reason": "Modern camera position",
+  "changes": [
+    {
+      "before": "mc.gameRenderer.getMainCamera().getPosition()",
+      "after": "mc.gameRenderer.mainCamera().position()"
+    }
+  ]
+}

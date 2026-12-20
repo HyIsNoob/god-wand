@@ -88,6 +88,7 @@ public final class CrimsonClient {
     }
     public static void disconnect(){reset();world=null;}
     public static void reload(){
+        net.godwand.client.EaPortable.release();
         if(slash!=null)slash.close();
         if(scene!=null)scene.close();
         slash=null;scene=null;
@@ -572,7 +573,7 @@ public final class CrimsonClient {
         return d!=null&&d.close<0&&d.age(0)<ACTIVE+48;
     }
     public static void cinematic(Cancel e){
-        if(framing())e.setCanceled(true);
+        if(framing() || net.godwand.client.EaPortable.hideHud())e.setCanceled(true);
     }
     public static void hud(net.minecraft.client.gui.GuiGraphics graphics){
         if(mc.player==null||mc.options.hideGui||
@@ -634,6 +635,7 @@ public final class CrimsonClient {
     public record View(Vec3 pos,float yaw,float pitch,float roll,boolean detached){}
 
     public static double lens(double fov,boolean configured){
+        if(configured)fov=net.godwand.client.EaPortable.lens(fov);
         if(configured&&lens!=1&&world==mc.level&&mc.player==mc.getCameraEntity())
             return Math.clamp(fov*lens,min(12.,fov),max(125.,fov));
         return fov;
@@ -641,6 +643,8 @@ public final class CrimsonClient {
 
     public static View camera(Entity entity,float delta,Vec3 vanilla,float yaw,float pitch,float roll){
         detached=false;lens=1;motion=null;
+        var ea=net.godwand.client.EaPortable.camera(entity,delta,vanilla,yaw,pitch,roll);
+        if(ea!=null)return ea;
         if(mc.player!=entity||mc.level==null||world!=mc.level||!entity.isAlive())return null;
         var cue=poses.get(entity.getId());
         if(cue==null&&domains.isEmpty()&&lastContact==null)return null;
@@ -963,7 +967,7 @@ public final class CrimsonClient {
         stack.mulPose(Axis.XP.rotationDegrees((float)m.tilt));
     }
     public static void hand(RenderHandEvent e){
-        if(detached){e.setCanceled(true);return;}
+        if(detached || net.godwand.client.EaPortable.hideHud()){e.setCanceled(true);return;}
         if(!selected()||!GodWandConfig.CLIENT.bareHand||mc.player.isInvisible())return;
         var c=poses.get(mc.player.getId());
         boolean shrine=c!=null&&c.f.kind()==OPEN;

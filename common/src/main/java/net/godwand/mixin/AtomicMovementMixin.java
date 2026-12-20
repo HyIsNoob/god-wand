@@ -17,7 +17,7 @@ public abstract class AtomicMovementMixin {
     private void godwand$atomicAnchor(ServerboundMovePlayerPacket packet,CallbackInfo ci) {
         // Ice Domain: a caster who left the cutscene with Esc walks off; the first step away lets them go (it was cancelled below, unseen)
         if(packet.hasPosition()) net.godwand.skill.IceDomainManager.noteStep(player,packet.getX(player.getX()),packet.getZ(player.getZ()));
-        if(net.godwand.skill.FugaManager.movementLocked(player)||net.godwand.skill.SilentGateManager.movementLocked(player)||net.godwand.skill.SwordRainManager.movementLocked(player)||net.godwand.skill.BlueRedManager.movementLocked(player)||net.godwand.skill.IceDomainManager.movementLocked(player)) {
+        if(net.godwand.enuma.EaServer.locked(player)||net.godwand.skill.FugaManager.movementLocked(player)||net.godwand.skill.SilentGateManager.movementLocked(player)||net.godwand.skill.SwordRainManager.movementLocked(player)||net.godwand.skill.BlueRedManager.movementLocked(player)||net.godwand.skill.IceDomainManager.movementLocked(player)) {
             if(packet.hasRotation()) {
                 float yaw=packet.getYRot(player.getYRot()),pitch=packet.getXRot(player.getXRot());
                 if(Float.isFinite(yaw)&&Float.isFinite(pitch)) {player.setYRot(net.minecraft.util.Mth.wrapDegrees(yaw));player.setXRot(net.minecraft.util.Mth.clamp(pitch,-90,90));}

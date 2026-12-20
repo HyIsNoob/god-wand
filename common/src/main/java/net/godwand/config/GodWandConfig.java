@@ -3,6 +3,7 @@ package net.godwand.config;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.godwand.GodWandMod;
+import net.godwand.item.SkillModes;
 import net.godwand.platform.Services;
 import net.minecraft.util.Mth;
 import java.io.IOException;
@@ -30,6 +31,7 @@ public final class GodWandConfig {
         public boolean fugaCutscene = true;
         public boolean gateCutscene = true;
         public boolean swordCutscene = true;
+        public boolean enumaCamera = true;
         public boolean crimsonCutscene = true, crimsonShoulder = true, cleaveShoulder = true; public boolean iceCutscene = true;
         /** Ice Domain's moves get short camera shots (the frost aura framed from outside when its hold starts standing still). */
         public boolean iceMoveCameras = true;
@@ -53,8 +55,8 @@ public final class GodWandConfig {
         public boolean bareHand = true;
         /** A fully charged Red throws its shooter back. */
         public boolean redRecoil = true;
-        public boolean cutscenes() { return atomicCutscene && fugaCutscene && gateCutscene && purpleCutscene && swordCutscene && iceCutscene && crimsonCutscene && crimsonShoulder && cleaveShoulder; }
-        public void cutscenes(boolean on) { atomicCutscene = fugaCutscene = gateCutscene = purpleCutscene = swordCutscene = iceCutscene = crimsonShoulder = cleaveShoulder = crimsonCutscene = on; }
+        public boolean cutscenes() { return atomicCutscene && fugaCutscene && gateCutscene && purpleCutscene && swordCutscene && iceCutscene && enumaCamera && crimsonCutscene && crimsonShoulder && cleaveShoulder; }
+        public void cutscenes(boolean on) { atomicCutscene = fugaCutscene = gateCutscene = purpleCutscene = swordCutscene = iceCutscene = crimsonShoulder = cleaveShoulder = enumaCamera = crimsonCutscene = on; }
         public float cameraShake = 1;
         public float bloomStrength = .85f;
         public int bloomDownsample = 4;
@@ -66,6 +68,7 @@ public final class GodWandConfig {
                 case 5 -> WandSkin.SHADOW_BLADE;
                 case 7 -> WandSkin.SILENT_WITCH;
                 case 9 -> WandSkin.COMMAND_STAFF;
+                case net.godwand.item.GodWandItem.MODE_ENUMA_ELISH -> WandSkin.FIST;
                 default -> WandSkin.DEFAULT;
             };
         }
@@ -80,7 +83,7 @@ public final class GodWandConfig {
     }
 
     /** Each skill's name in commands and settings, by its mode number. */
-    public static final String[] SKILL_IDS = {"spatial_path", "singularity", "earth_drill", "supernova", "stone_cannon", "atomic", "fuga", "silent_gate", "purple", "block_dominion", "sword_rain", "ice_domain", "crimson_shrine"};
+    public static final String[] SKILL_IDS = {"spatial_path", "singularity", "earth_drill", "supernova", "stone_cannon", "atomic", "fuga", "silent_gate", "purple", "block_dominion", "sword_rain", "ice_domain", "crimson_shrine", "enuma_elish"};
 
     /** Resolves a skill name from config or commands (accepts canonical IDs, display names, spaces, hyphens, or godwand: prefix). */
     public static int resolveSkillMode(String raw) {
@@ -102,6 +105,7 @@ public final class GodWandConfig {
             case "bluered", "blue", "red", "hollowpurple" -> 8;
             case "dominion", "blocks" -> 9;
             case "sword" -> 10;
+            case "ea" -> net.godwand.item.GodWandItem.MODE_ENUMA_ELISH;
             default -> -1;
         };
     }
@@ -127,12 +131,12 @@ public final class GodWandConfig {
             if (disabledSkills != null) {
                 for (String name : disabledSkills) {
                     int m = resolveSkillMode(name);
-                    if (m >= 0) mask |= 1 << m;
+                    if (SkillModes.available(m)) mask |= 1 << m;
                 }
             }
-            return mask == (1 << SKILL_IDS.length) - 1 ? 0 : mask;
+            return mask == SkillModes.MASK ? 0 : mask;
         }
-        public boolean skillDisabled(int mode) { return mode >= 0 && (disabledMask() >> mode & 1) != 0; }
+        public boolean skillDisabled(int mode) { return !SkillModes.available(mode) || (disabledMask() >> mode & 1) != 0; }
 
         public int spatialPathCooldownTicks = 20;
 
@@ -205,6 +209,14 @@ public final class GodWandConfig {
         public int swordSkySwords = 1200;  // owner, 2026-11-24: the wall was too crowded
         public boolean swordTerrainDamage = true;
         public int swordFissureLength = 160;
+
+        public int enumaCooldownTicks = 1800;
+        public int enumaLength = 240;
+        public int enumaWidth = 112;
+        public boolean enumaTerrain = true;
+        public int enumaTerrainBudget = 8192;
+        public float enumaDamage = 84;
+        public float enumaFinalDamage = 360;
 
         public int iceCooldownTicks = 2400;
         public int iceDomainRadiusBlocks = 160;   // (owner, 2026-12-06: much wider)
@@ -321,6 +333,12 @@ public final class GodWandConfig {
             swordSkySwords=Mth.clamp(swordSkySwords,500,1300);  // owner, 2026-11-24: fewer portals, further apart (a saved 1800 comes down too)
             swordFissureLength=Mth.clamp(swordFissureLength,8,160);
             iceCooldownTicks=Mth.clamp(iceCooldownTicks,0,72000);
+            enumaCooldownTicks=Mth.clamp(enumaCooldownTicks,0,72000);
+            enumaLength=Mth.clamp(enumaLength,16,400);
+            enumaWidth=Mth.clamp(enumaWidth,8,160);
+            enumaTerrainBudget=Mth.clamp(enumaTerrainBudget,0,65536);
+            enumaDamage=finiteClamp(enumaDamage,0,5000,84);
+            enumaFinalDamage=finiteClamp(enumaFinalDamage,0,50000,360);
             iceDomainRadiusBlocks=Mth.clamp(iceDomainRadiusBlocks,32,256);
             iceDomainTicks=Mth.clamp(iceDomainTicks,100,7200);
             iceFreezeTicks=Mth.clamp(iceFreezeTicks,40,2400);
@@ -560,7 +578,7 @@ public final class GodWandConfig {
     }
 
     /** Skill prefixes of the server file, in order; a blank line separates one skill's keys from the next. */
-    private static final String[] GROUPS = {"spatialPath", "singularity", "earthDrill", "stoneCannon", "supernova", "atomic", "fuga", "gate", "sword", "ice", "blue", "red", "purple", "smallPurple", "blockDominion", "dimension"};
+    private static final String[] GROUPS = {"spatialPath", "singularity", "earthDrill", "stoneCannon", "supernova", "atomic", "fuga", "gate", "sword", "enuma", "ice", "blue", "red", "purple", "smallPurple", "blockDominion", "dimension"};
     private static final java.util.regex.Pattern LIST = java.util.regex.Pattern.compile("\\[([^\\[\\]{}]*)\\]");
     private static final java.util.regex.Pattern KEY = java.util.regex.Pattern.compile("^  \"(\\w+)\":");
 
@@ -611,6 +629,7 @@ public final class GodWandConfig {
             case 9 -> SERVER.blockDominionCooldownTicks;
             case 10 -> SERVER.swordCooldownTicks;
             case 11 -> SERVER.iceCooldownTicks;
+            case net.godwand.item.GodWandItem.MODE_ENUMA_ELISH -> SERVER.enumaCooldownTicks;
             default -> 0;
         };
         return ticks==0?0:cooldownTicks(ticks);

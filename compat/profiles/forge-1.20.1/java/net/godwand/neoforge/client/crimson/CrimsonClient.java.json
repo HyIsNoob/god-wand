@@ -26,8 +26,8 @@
       "after": "    // Integral of a smooth speed ramp, with a constant-rate centre and zero\n    // acceleration at both joins. Avoid a speed spike halfway around the player.\n    private static double returnTurn(double t){\n        double u=net.minecraft.util.Mth.clamp((t-16)/32,0.,1.);\n        double edge=.24,x=min(u,1-u),k=x/edge;\n        double angle=(x<edge?edge*k*k*k*(1-.5*k):x-.5*edge)/(1-edge);\n        return u<.5?angle:1-angle;\n"
     },
     {
-      "before": "\n    public static double lens(double fov,boolean configured){\n        if(configured&&lens!=1&&world==mc.level&&mc.player==mc.getCameraEntity())\n            return Math.clamp(fov*lens,min(12.,fov),max(125.,fov));\n        return fov;\n    }\n\n",
-      "after": "\n    public static double lens(double fov,boolean configured){\n        if(configured&&lens!=1&&world==mc.level&&mc.player==mc.getCameraEntity())\n            return net.minecraft.util.Mth.clamp(fov*lens,min(12.,fov),max(125.,fov));\n        return fov;\n    }\n\n"
+      "before": "\n    public static double lens(double fov,boolean configured){\n        if(configured)fov=net.godwand.client.EaPortable.lens(fov);\n        if(configured&&lens!=1&&world==mc.level&&mc.player==mc.getCameraEntity())\n            return Math.clamp(fov*lens,min(12.,fov),max(125.,fov));\n        return fov;\n    }\n\n",
+      "after": "\n    public static double lens(double fov,boolean configured){\n        if(configured)fov=net.godwand.client.EaPortable.lens(fov);\n        if(configured&&lens!=1&&world==mc.level&&mc.player==mc.getCameraEntity())\n            return net.minecraft.util.Mth.clamp(fov*lens,min(12.,fov),max(125.,fov));\n        return fov;\n    }\n\n"
     },
     {
       "before": "                    framing=.71+.06*reveal-.035*push;\n                }else if(t>=29){\n                    t=stage(t);\n                    double q=clamp((t-29)/15.,0,1),fall=q*q;\n                    double hill=ease(47,71,t),roof=ease(54,88,t),bite=ease(82,101,t);\n                    double bank=ease(44,49,t);\n                    double z=2.44+.21*q+1.40*bank+2.74*hill+2.47*roof-9.7*bite;\n",

@@ -7,7 +7,7 @@ modId="godwand"
 version="${version}"
 displayName="God Wand"
 logoFile="assets/godwand/icon.png"
-description="Thirteen spells in one wand. Open the Crimson Shrine, command gravity, freeze time, and reshape the battlefield."
+description="Fourteen spells in one wand. Unleash Enuma Elish, open the Crimson Shrine, command gravity, freeze time, and reshape the battlefield."
 
 [[dependencies.godwand]]
     modId="neoforge"

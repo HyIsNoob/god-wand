@@ -1,0 +1,9 @@
+{
+  "reason": "Version-specific payload API",
+  "changes": [
+    {
+      "before": "import net.minecraft.network.RegistryFriendlyByteBuf;\nimport net.minecraft.network.codec.StreamCodec;\nimport net.minecraft.network.protocol.common.custom.CustomPacketPayload;\nimport net.minecraft.resources.ResourceLocation;\n\npublic record EaFramePayload(int owner, long seed, int age, int release, int cancel, int length, int width, double x, double y, double z, float dx, float dy, float dz) implements CustomPacketPayload {\n    public static final Type<EaFramePayload> ID = new Type<>(ResourceLocation.fromNamespaceAndPath(\"godwand\", \"ea_frame\"));\n    public static final StreamCodec<RegistryFriendlyByteBuf, EaFramePayload> CODEC =\n            StreamCodec.of((buf, packet) -> packet.write(buf), EaFramePayload::read);\n\n    public Type<EaFramePayload> type() { return ID; }\n\n",
+      "after": "import net.minecraft.resources.ResourceLocation;\n\npublic record EaFramePayload(int owner, long seed, int age, int release, int cancel, int length, int width, double x, double y, double z, float dx, float dy, float dz) implements GodWandPacket {\n    public static final ResourceLocation ID = new ResourceLocation(\"godwand\", \"ea_frame\");\n    public ResourceLocation getId() { return ID; }\n\n"
+    }
+  ]
+}

@@ -1,0 +1,236 @@
+package net.godwand.enuma;
+
+import net.godwand.config.GodWandConfig;
+import net.godwand.item.GodWandItem;
+import net.godwand.network.EaFramePayload;
+import net.godwand.network.EaInputPayload;
+import net.godwand.platform.Services;
+import net.godwand.skill.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import java.util.*;
+import java.util.function.Predicate;
+
+/** Authoritative cast. Packet serials pair edges, never define aim, location or elapsed time. */
+public final class EaServer {
+    // A cold renderer can stall the integrated client for a second. Silence can only cancel.
+    private static final int TIMEOUT = 40;
+    private static final int MODE = GodWandItem.MODE_ENUMA_ELISH;
+    private static final Map<UUID,EaServer> active = new LinkedHashMap<>();
+    private static final Map<ServerPlayer,Inputs> inputs = new WeakHashMap<>();
+    private static Predicate<ServerPlayer> eligible = p -> true;
+    public static void setPermission(Predicate<ServerPlayer> test) { eligible = test; }
+    private static final class Inputs {
+        int serial, tick, count;
+        boolean seen;
+    }
+    private final ServerLevel level;
+    private final ServerPlayer owner;
+    private final int serial;
+    private final long seed;
+    private final ItemStack wand;
+    private final Vec3 base;
+    private final float drawYaw, drawPitch;
+    private float fireYaw, firePitch;
+    private final EaClock clock;
+    private final EaCombat combat = new EaCombat();
+    private final EaTerrain terrain = new EaTerrain();
+    private final Set<ServerPlayer> viewers = Collections.newSetFromMap(new IdentityHashMap<>());
+    private int last;
+    private int length, width;
+    private boolean dig;
+    private Vec3 anchor, releaseFeet;
+    private EaGeometry shot;
+
+    private EaServer(ServerPlayer p, int serial) {
+        owner = p;
+        level = (ServerLevel)p.level();
+        wand = p.getMainHandItem();
+        this.serial = serial;
+        base = anchor = p.position();
+        drawYaw = p.getYRot();
+        drawPitch = p.getXRot();
+        seed = level.getRandom().nextLong();
+        last = now();
+        dig = canDig();
+        clock = new EaClock(last);
+        length = GodWandConfig.SERVER.enumaLength;
+        width = GodWandConfig.SERVER.enumaWidth;
+    }
+    private static boolean canDig() {
+        var cfg = GodWandConfig.SERVER;
+        return cfg.terrain(cfg.enumaTerrain) && cfg.enumaTerrainBudget > 0;
+    }
+    private int now() { return (int)level.getGameTime(); }
+    private static boolean allowed(ServerPlayer p) {
+        var cfg = GodWandConfig.SERVER;
+        return p.isAlive() && !p.hasDisconnected() && !p.isSpectator() && !p.isPassenger()
+                && !cfg.skillDisabled(MODE) && cfg.isDimensionAllowed(p.level().dimension().location().toString())
+                && eligible.test(p) && net.godwand.skill.SkillAccess.allows(p, MODE) && !IceDomainManager.frozen(p) && !IceDomainManager.movementLocked(p)
+                && !AtomicManager.movementLocked(p) && !FugaManager.movementLocked(p)
+                && !SilentGateManager.movementLocked(p) && !SwordRainManager.movementLocked(p)
+                && !BlueRedManager.movementLocked(p);
+    }
+    private static boolean holding(ServerPlayer p) {
+        var hand = p.getMainHandItem();
+        return !p.isUsingItem() && (hand.getItem() instanceof GodWandItem && GodWandItem.getSkillMode(hand) == MODE);
+    }
+    public static boolean locked(ServerPlayer p) {
+        EaServer s = active.get(p.getUUID());
+        return s != null && s.owner == p && s.level == p.level() && s.clock.cancelAge(s.now()) < 0;
+    }
+    public static void input(ServerPlayer p, EaInputPayload msg) {
+        int action = msg.action();
+        if (action < 0 || action > 3) return;
+        var in = inputs.computeIfAbsent(p,k -> new Inputs());
+        int now = (int)p.level().getGameTime();
+        if (in.tick != now) { in.tick = now; in.count = 0; }
+        if (++in.count > 6) return;
+        EaServer s = active.get(p.getUUID());
+        if (action == 0) {
+            if (in.seen && msg.serial() - in.serial <= 0) return;
+            in.serial = msg.serial();
+            in.seen = true;
+            if (s != null || !holding(p) || !allowed(p) || !SkillCooldowns.ready(p,MODE)) return;
+            s = new EaServer(p,msg.serial());
+            active.put(p.getUUID(),s);
+            s.broadcast(false);
+        } else if (s != null && s.owner == p && s.level == p.level() && s.serial == msg.serial()
+                && s.shot == null && s.clock.cancelAge(now) < 0) {
+            if (now - s.last > TIMEOUT || !allowed(p) || !holding(p) || p.getMainHandItem() != s.wand
+                    || p.position().distanceToSqr(s.anchor) > 4) {
+                s.end(true);
+            } else if (action == 1) s.last = now;
+            else if (action == 3 || s.clock.age(now) >= EaClock.READY) s.end(action == 3);
+        }
+    }
+    private void end(boolean abort) {
+        int now = now();
+        Vec3 dir = owner.getLookAngle().normalize();
+        if (!clock.end(now,abort || !(dir.lengthSqr() > .99))) return;
+        if (clock.releaseAge(now) == 0) {
+            net.godwand.skill.SkillAccess.cast(owner, MODE);
+            var cfg = GodWandConfig.SERVER;
+            length = cfg.enumaLength;
+            width = cfg.enumaWidth;
+            releaseFeet = owner.position();
+            fireYaw = owner.getYRot();
+            firePitch = owner.getXRot();
+            shot = new EaGeometry(owner.getEyePosition(),dir,length,width,seed);
+            dig &= canDig();
+        }
+        SkillCooldowns.start(owner,MODE,GodWandConfig.skillCooldownTicks(MODE,1));
+        broadcast(false);
+    }
+    private void broadcast(boolean stop) {
+        int now = now();
+        Vec3 o = shot == null ? owner.getEyePosition() : shot.origin();
+        Vec3 d = shot == null ? owner.getLookAngle() : shot.direction();
+        var packet = new EaFramePayload(owner.getId(),seed,stop ? -1 : clock.age(now),clock.releaseAge(now),
+                clock.cancelAge(now),length,width,o.x,o.y,o.z,(float)d.x,(float)d.y,(float)d.z);
+        if (!stop) for (ServerPlayer q : level.players()) {
+            double s = shot == null ? 0 : Math.min(length,Math.max(0,q.position().subtract(o).dot(d)));
+            if (q == owner || q.distanceToSqr(o.add(d.scale(s))) <= 192 * 192) viewers.add(q);
+            else if (viewers.remove(q)) Services.NETWORK.sendToPlayer(q,new EaFramePayload(owner.getId(),seed,
+                    -1,-1,-1,length,width,o.x,o.y,o.z,(float)d.x,(float)d.y,(float)d.z));
+        }
+        viewers.removeIf(q -> q.hasDisconnected() || q.level() != level);
+        for (var q : viewers) Services.NETWORK.sendToPlayer(q,packet);
+        if (stop) viewers.clear();
+    }
+    private static double smooth(double x) {
+        x = Math.min(1,Math.max(0,x));
+        return x*x*(3-2*x);
+    }
+    private boolean move(Vec3 next) {
+        Vec3 delta = next.subtract(owner.position());
+        if (delta.lengthSqr() > .000001) {
+            var box = owner.getBoundingBox().expandTowards(delta);
+            if (!level.getWorldBorder().isWithinBounds(box) || !level.noCollision(owner,box)) return false;
+            // 1.21.1 accepts absolute destinations, then subtracts the player's angles
+            // for relative packet fields. Preserve both axes (zero delta on the wire).
+            owner.connection.teleport(next.x,next.y,next.z,owner.getYRot(),owner.getXRot(),Set.of(
+                    net.minecraft.world.entity.RelativeMovement.Y_ROT, net.minecraft.world.entity.RelativeMovement.X_ROT));
+        }
+        anchor = next;
+        owner.setDeltaMovement(Vec3.ZERO);
+        owner.fallDistance = 0;
+        return true;
+    }
+    private boolean advance(int concurrent) {
+        int now = now(), age = clock.age(now), r = clock.stormAge(now);
+        if (clock.phase(now) == EaClock.Phase.DONE || owner.level() != level || !owner.isAlive()
+                || owner.hasDisconnected()) return false;
+        if (clock.cancelAge(now) >= 0) {
+            // Release movement immediately. Discard only the extra fall from the lift
+            // while still above the starting elevation and inside the lift column.
+            if (anchor.y > base.y && owner.getY() > base.y && owner.getY() <= anchor.y + .01
+                    && Math.abs(owner.getX()-base.x) < 2 && Math.abs(owner.getZ()-base.z) < 2)
+                owner.fallDistance = 0;
+            return true;
+        }
+        if (!allowed(owner) || owner.position().distanceToSqr(anchor) > 4) {
+            if (shot != null) return false;
+            end(true);
+            return true;
+        }
+        ((net.godwand.mixin.ServerGamePacketListenerAccessor)owner.connection).godwand$setAboveGroundTickCount(0);
+        if (shot != null || age < EaClock.READY) {
+            owner.setYRot(shot == null ? drawYaw : fireYaw);
+            owner.setXRot(shot == null ? drawPitch : firePitch);
+            owner.setYHeadRot(owner.getYRot());
+            owner.setYBodyRot(owner.getYRot());
+        }
+        dig &= canDig();
+        if (shot == null) {
+            if (now-last > TIMEOUT || !holding(owner) || owner.getMainHandItem() != wand) {
+                end(true);
+                return true;
+            }
+            double height = 5*smooth((age-190)/128.0);
+            if (!move(base.add(0,height,0))) move(anchor);
+            EaCombat.charge(level,owner,age);
+        } else {
+            // A firm shove back (about 3 b/s) and a damped settle; a 3-tick snap read as a camera pop.
+            double recoil = (.95*smooth((r-4)/6.0)-.3*smooth((r-10)/14.0))*(1-smooth((r-65-EaClock.HOLD)/30.0));
+            Vec3 rest = releaseFeet;
+            Vec3 next = rest.lerp(base,smooth((EaView.visualAge(r)-94-EaClock.HOLD)/25.0)).subtract(shot.direction().scale(recoil));
+            if (!move(next)) move(anchor);
+            if (r >= 4 && r < EaClock.COLLAPSE || r == EaClock.BURST) combat.tick(level,owner,r == EaClock.BURST ? shot.terrainEnvelope() : shot,r);
+            if (r >= 4 && r <= EaClock.COLLAPSE && owner.isAlive() && active.get(owner.getUUID()) == this)
+                terrain.tick(level,owner,shot,r,dig,concurrent);
+        }
+        if (age % 5 == 0 || r == 4 || r == EaClock.COLLAPSE || r == EaClock.BURST) broadcast(false);
+        return true;
+    }
+    public static void tick(ServerLevel level) {
+        if (active.isEmpty()) return;
+        var tasks = new ArrayList<EaServer>();
+        int count = 0;
+        for (var s : active.values()) if (s.level == level) {
+            tasks.add(s);
+            int r = s.clock.stormAge(s.now());
+            if (s.dig && r >= 4 && r < EaClock.COLLAPSE) count++;
+        }
+        if (tasks.size() > 1) Collections.rotate(tasks,(int)level.getGameTime());
+        for (var s : tasks) {
+            var key = s.owner.getUUID();
+            if (active.get(key) == s && !s.advance(Math.max(1,count)) && active.remove(key,s)) {
+                if (s.shot == null && s.clock.cancelAge(s.now()) < 0 && s.owner.isAlive()) s.end(true);
+                s.broadcast(true);
+            }
+        }
+    }
+    public static void onLeave(ServerPlayer p) {
+        EaServer s = active.get(p.getUUID());
+        if (s != null && s.owner == p) {
+            active.remove(p.getUUID());
+            if (s.shot == null && p.isAlive()) s.end(true);
+            s.broadcast(true);
+        }
+        inputs.remove(p);
+    }
+    public static void clearAll() { active.clear(); inputs.clear(); }
+}

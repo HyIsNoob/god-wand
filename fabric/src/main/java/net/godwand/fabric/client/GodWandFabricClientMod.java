@@ -108,6 +108,8 @@ public class GodWandFabricClientMod implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.FugaFxPayload.ID, (payload, context) ->
                 context.client().execute(() -> net.godwand.client.FugaRenderer.receive(payload)));
 
+        ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.EaFramePayload.ID, (payload, context) ->
+                context.client().execute(() -> net.godwand.enuma.EaClient.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.BlueRedPayload.ID, (payload, context) ->
                 context.client().execute(() -> net.godwand.client.BlueRedRenderer.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(net.godwand.network.BlockDominionStatePayload.ID, (payload, context) ->
@@ -224,6 +226,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.FugaRenderer.tick(client);
             net.godwand.client.SilentGateRenderer.tick(client);
             net.godwand.client.SwordRainRenderer.tick(client);
+            net.godwand.enuma.EaClient.tick(client);
             net.godwand.client.BlueRedInput.tick(client);
             net.godwand.client.BlueRedRenderer.tick(client);
             net.godwand.client.BlockDominionInput.tick(client);
@@ -249,6 +252,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.SilentGateRenderer.reset();
             net.godwand.client.SwordRainRenderer.reset();
             net.godwand.client.IceDomainRenderer.reset();
+            net.godwand.enuma.EaClient.reset();
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.BlockDominionInput.reset();
@@ -278,6 +282,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
             net.godwand.client.SilentGateRenderer.reset();
             net.godwand.client.SwordRainRenderer.reset();
             net.godwand.client.IceDomainRenderer.reset();
+            net.godwand.enuma.EaClient.reset();
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.BlockDominionInput.reset();

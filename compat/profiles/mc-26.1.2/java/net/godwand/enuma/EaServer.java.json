@@ -1,0 +1,13 @@
+{
+  "reason": "Minecraft API boundary",
+  "changes": [
+    {
+      "before": "p.level().dimension().location()",
+      "after": "p.level().dimension().identifier()"
+    },
+    {
+      "before": "            owner.connection.teleport(next.x,next.y,next.z,owner.getYRot(),owner.getXRot(),Set.of(\n                    net.minecraft.world.entity.RelativeMovement.Y_ROT, net.minecraft.world.entity.RelativeMovement.X_ROT));",
+      "after": "            owner.connection.teleport(next.x,next.y,next.z,owner.getYRot(),owner.getXRot());"
+    }
+  ]
+}

@@ -120,6 +120,7 @@ public final class GodWandClientApi {
                 || SwordRainCinematic.active()
                 || IceDomainCinematic.active()
                 || PurpleCinematic.active()
+                || net.godwand.enuma.EaClient.rotationLocked()
                 || net.godwand.neoforge.client.crimson.CrimsonClient.isOpeningCameraActive()
                 || net.godwand.neoforge.client.voidsky.VoidClient.isCameraHijacked();
     }
@@ -144,6 +145,7 @@ public final class GodWandClientApi {
                 || SwordRainCinematic.movementLocked()
                 || IceDomainCinematic.movementLocked()
                 || PurpleCinematic.movementLocked()
+                || net.godwand.enuma.EaClient.locked()
                 || net.godwand.neoforge.client.crimson.CrimsonClient.isMovementLocked()
                 || net.godwand.neoforge.client.voidsky.VoidClient.isMovementLocked();
     }
@@ -157,6 +159,7 @@ public final class GodWandClientApi {
                 || SwordRainCinematic.rotationLocked()
                 || IceDomainCinematic.rotationLocked()
                 || PurpleCinematic.active()
+                || net.godwand.enuma.EaClient.rotationLocked()
                 || net.godwand.neoforge.client.crimson.CrimsonClient.isRotationLocked()
                 || net.godwand.neoforge.client.voidsky.VoidClient.isRotationLocked();
     }
@@ -182,6 +185,7 @@ public final class GodWandClientApi {
                 || IceDomainCinematic.hidesHand()
                 || FugaRenderer.localFrame(0) != null
                 || AtomicRenderer.localFrame(0) != null
+                || net.godwand.enuma.EaClient.locked()
                 || net.godwand.neoforge.client.crimson.CrimsonClient.hidesFirstPersonHand()
                 || net.godwand.neoforge.client.voidsky.VoidClient.hidesFirstPersonHand();
     }

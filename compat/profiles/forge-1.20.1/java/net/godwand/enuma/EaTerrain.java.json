@@ -1,0 +1,13 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "ResourceLocation.fromNamespaceAndPath(\"godwand\",\"enuma_protected\")",
+      "after": "new ResourceLocation(\"godwand\",\"enuma_protected\")"
+    },
+    {
+      "before": "ResourceLocation.fromNamespaceAndPath(\"godwand\",\"crimson_protected\")",
+      "after": "new ResourceLocation(\"godwand\",\"crimson_protected\")"
+    }
+  ]
+}

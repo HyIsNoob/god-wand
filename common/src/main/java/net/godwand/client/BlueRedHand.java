@@ -31,7 +31,8 @@ public final class BlueRedHand {
     public static boolean bareHand(Player p) {
         var s = p.getMainHandItem();
         if (!(s.getItem() instanceof GodWandItem)) return false;
-        if (GodWandConfig.CLIENT.wandSkin == net.godwand.config.WandSkin.FIST) return true;
+        if (EaPortable.active() && EaPortable.cast(p.getId()) != null) return true;
+        if (GodWandConfig.CLIENT.getActiveSkin(GodWandItem.getSkillMode(s)) == net.godwand.config.WandSkin.FIST) return true;
         if (!GodWandConfig.CLIENT.bareHand) return false;
         int mode = GodWandItem.getSkillMode(s);
         return mode == GodWandItem.MODE_BLUE_RED || mode == GodWandItem.MODE_FUGA || mode == GodWandItem.MODE_SWORD_RAIN;
@@ -219,6 +220,7 @@ public final class BlueRedHand {
 
     /** Third person: Hollow Purple clasps both hands together in front of the chest then thrusts forward; Blue/Red points the main arm. */
     public static void thirdPerson(LivingEntity e, float partial, ModelPart rightArm, ModelPart leftArm, ModelPart head) {
+        if (EaPortable.active() && EaPortable.animate(e, partial, rightArm, leftArm)) return;
         IceSlashPose.apply(e, partial, rightArm, leftArm, head);   // the ice slash's draw and cut (shares this hook: no new mixin)
         if (!(e instanceof Player p) || !holds(p) || net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPose(e)) return;
         Motion m = motion(e.getId(), partial);

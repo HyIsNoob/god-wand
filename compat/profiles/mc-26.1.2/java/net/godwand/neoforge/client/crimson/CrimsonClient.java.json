@@ -30,8 +30,8 @@
       "after": "                }\n            }\n            if(start.distanceToSqr(e.getCamera().position())>65536)continue;\n            boolean screen=post&&(big||mine(f)&&f.kind()!=TARGET)&&t<30;\n            var type=big?CrimsonSlash.Shot.WORLD:grid?CrimsonSlash.Shot.CLEAVE:\n"
     },
     {
-      "before": "        if(framing())e.setCanceled(true);\n    }\n    public static void hud(net.minecraft.client.gui.GuiGraphics graphics){\n        if(mc.player==null||mc.options.hideGui||\n                !GodWandConfig.CLIENT.skillHud)return;\n",
-      "after": "        if(framing())e.setCanceled(true);\n    }\n    public static void hud(net.minecraft.client.gui.GuiGraphicsExtractor graphics){\n        if(mc.player==null||mc.options.hideGui||\n                !GodWandConfig.CLIENT.skillHud)return;\n"
+      "before": "        if(framing() || net.godwand.client.EaPortable.hideHud())e.setCanceled(true);\n    }\n    public static void hud(net.minecraft.client.gui.GuiGraphics graphics){\n        if(mc.player==null||mc.options.hideGui||\n                !GodWandConfig.CLIENT.skillHud)return;\n",
+      "after": "        if(framing() || net.godwand.client.EaPortable.hideHud())e.setCanceled(true);\n    }\n    public static void hud(net.minecraft.client.gui.GuiGraphicsExtractor graphics){\n        if(mc.player==null||mc.options.hideGui||\n                !GodWandConfig.CLIENT.skillHud)return;\n"
     },
     {
       "before": "            String caption=\"World Slash   \"+(angle>0?\"+\":\"\")+angle+\"°\";\n            g.fill(x-74,y-16,x+75,y-4,0xad100611);\n            g.drawCenteredString(mc.font,caption,x,y-14,0xfffff0dc);\n            g.drawCenteredString(mc.font,\"W / S or Scroll 15°   + Shift 5°\",x,y+7,0xffffb4ac);\n            double a=toRadians(angle);\n            for(int k=-11;k<=11;k++){\n",

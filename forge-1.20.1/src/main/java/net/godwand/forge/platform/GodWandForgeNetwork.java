@@ -35,7 +35,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class GodWandForgeNetwork {
-    private static final String PROTOCOL_VERSION = "1.10.0";
+    private static final String PROTOCOL_VERSION = "1.11.0";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(GodWandMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -123,6 +123,13 @@ public final class GodWandForgeNetwork {
                     handleSilentGate(payload);
                     ctx.get().setPacketHandled(true);
                 }).add();
+        CHANNEL.messageBuilder(net.godwand.network.EaFramePayload.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(net.godwand.network.EaFramePayload::write)
+                .decoder(net.godwand.network.EaFramePayload::read)
+                .consumerMainThread((payload, ctx) -> {
+                    handleEa(payload);
+                    ctx.get().setPacketHandled(true);
+                }).add();
         CHANNEL.messageBuilder(net.godwand.network.BlueRedPayload.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(net.godwand.network.BlueRedPayload::write)
                 .decoder(net.godwand.network.BlueRedPayload::read)
@@ -167,6 +174,14 @@ public final class GodWandForgeNetwork {
                 .consumerMainThread((payload,ctx) -> {
                     var player=ctx.get().getSender();
                     if(player!=null)ctx.get().enqueueWork(() -> net.godwand.skill.AtomicManager.releaseMovement(player,payload.startedAt()));
+                    ctx.get().setPacketHandled(true);
+                }).add();
+        CHANNEL.messageBuilder(net.godwand.network.EaInputPayload.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(net.godwand.network.EaInputPayload::write)
+                .decoder(net.godwand.network.EaInputPayload::read)
+                .consumerMainThread((payload,ctx) -> {
+                    var player=ctx.get().getSender();
+                    if(player!=null)ctx.get().enqueueWork(() -> net.godwand.enuma.EaServer.input(player,payload));
                     ctx.get().setPacketHandled(true);
                 }).add();
         CHANNEL.messageBuilder(net.godwand.network.BlueInputPayload.class, id++, NetworkDirection.PLAY_TO_SERVER)
@@ -290,6 +305,8 @@ public final class GodWandForgeNetwork {
     @OnlyIn(Dist.CLIENT)
     private static void handleSwordRain(net.godwand.network.SwordRainPayload payload) { net.godwand.client.SwordRainRenderer.receive(payload); }
     private static void handleIceDomain(net.godwand.network.IceDomainPayload payload) { net.godwand.client.IceDomainCinematic.onPayload(payload); }
+    @OnlyIn(Dist.CLIENT)
+    private static void handleEa(net.godwand.network.EaFramePayload payload) { net.godwand.enuma.EaClient.receive(payload); }
     @OnlyIn(Dist.CLIENT)
     private static void handleBlueRed(net.godwand.network.BlueRedPayload payload) { net.godwand.client.BlueRedRenderer.receive(payload); }
     @OnlyIn(Dist.CLIENT)

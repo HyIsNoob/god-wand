@@ -1,4 +1,9 @@
 {
+  "enuma.draw": {"sounds":["godwand:enuma/draw"]},
+  "enuma.hold": {"sounds":["godwand:enuma/hold"]},
+  "enuma.storm": {"sounds":["godwand:enuma/storm"]},
+  "enuma.collapse": {"sounds":["godwand:enuma/collapse"]},
+  "enuma.cancel": {"sounds":["godwand:enuma/cancel"]},
   "ice_domain_ambience": {
     "sounds": [{"name":"godwand:ice_domain_ambience","stream":true}]
   },

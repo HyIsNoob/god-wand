@@ -12,6 +12,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** On Blue/Red and Block Dominion, left click triggers skill input instead of attacking or mining. */
 @Mixin(Minecraft.class)
 public abstract class BlueRedAttackMixin {
+    @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
+    private void godwand$eaUse(CallbackInfo ci) {
+        if (net.godwand.enuma.EaClient.armed((Minecraft)(Object)this)) {
+            net.godwand.enuma.EaClient.tap();
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void godwand$blueInsteadOfAttack(CallbackInfoReturnable<Boolean> cir) {
         Minecraft client = (Minecraft) (Object) this;

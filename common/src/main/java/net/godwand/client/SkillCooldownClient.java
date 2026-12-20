@@ -64,7 +64,7 @@ public final class SkillCooldownClient {
         if(observer==null||client.screen!=null||client.options.hideGui||AtomicCinematic.active()||FugaCinematic.active()||SilentGateCinematic.active()||SwordRainCinematic.active()||SwordRainCinematic.quietHud()||PurpleCinematic.active())return;
         var stack=observer.getMainHandItem();if(!(stack.getItem() instanceof GodWandItem))stack=observer.getOffhandItem();
         if(!(stack.getItem() instanceof GodWandItem))return;
-        int mode=GodWandItem.getSkillMode(stack),left=shown(mode); if(mode==GodWandItem.MODE_CRIMSON_SHRINE)return;if(left==0)return;
+        int mode=GodWandItem.getSkillMode(stack),left=shown(mode); if(mode==GodWandItem.MODE_ENUMA_ELISH && net.godwand.enuma.EaClient.locked())return;if(mode==GodWandItem.MODE_CRIMSON_SHRINE)return;if(left==0)return;
         int x=graphics.guiWidth()/2,y=graphics.guiHeight()-84;
         if(mode==GodWandItem.MODE_ICE_DOMAIN){var ice=iceMoves();if(ice!=null){graphics.drawCenteredString(client.font,ice,x,y,0xFFFFFFFF);return;}}
         if(mode==GodWandItem.MODE_BLUE_RED) {

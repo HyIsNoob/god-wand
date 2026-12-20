@@ -5,7 +5,7 @@ import net.godwand.item.GodWandItem;
 public final class SkillWheelSelection {
     static final int PAGE_SIZE = 10;
     // Display positions only. Persisted IDs, masks, packets and atlas columns stay unchanged.
-    private static final int[] ORDER = {0,1,2,4,3,5,6,7,10,9,11,8,12};
+    private static final int[] ORDER = {0,1,2,4,3,5,6,7,10,9,11,8,12,13};
     public static int idAt(int position,int count){
         return count==ORDER.length && position>=0 && position<count ? ORDER[position] : position;
     }

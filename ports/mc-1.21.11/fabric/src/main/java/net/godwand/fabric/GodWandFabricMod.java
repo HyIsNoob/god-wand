@@ -53,6 +53,8 @@ public class GodWandFabricMod implements ModInitializer {
     @Override
     public void onInitialize() {
         DomainEvents.install();
+        net.godwand.enuma.EaTerrain.setBreakHook((level, owner, pos, state) ->
+                net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, owner, pos, state, null));
         GodWandConfig.loadServer(FabricLoader.getInstance().getConfigDir());
         ServerLifecycleEvents.SERVER_STARTING.register(server -> GodWandConfig.loadServer(FabricLoader.getInstance().getConfigDir()));
         net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> net.godwand.command.GodWandCommands.register(dispatcher));
@@ -93,6 +95,7 @@ public class GodWandFabricMod implements ModInitializer {
         PayloadTypeRegistry.playS2C().register(net.godwand.network.SilentGatePayload.ID, net.godwand.network.SilentGatePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(net.godwand.network.SwordRainPayload.ID, net.godwand.network.SwordRainPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(net.godwand.network.IceDomainPayload.ID, net.godwand.network.IceDomainPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(net.godwand.network.EaFramePayload.ID, net.godwand.network.EaFramePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(net.godwand.network.BlueRedPayload.ID, net.godwand.network.BlueRedPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(net.godwand.network.BlockDominionStatePayload.ID, net.godwand.network.BlockDominionStatePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(net.godwand.network.ServerConfigSyncPayload.ID, net.godwand.network.ServerConfigSyncPayload.CODEC);
@@ -107,9 +110,12 @@ public class GodWandFabricMod implements ModInitializer {
         PayloadTypeRegistry.playC2S().register(net.godwand.network.AtomicSkipPayload.ID, net.godwand.network.AtomicSkipPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(net.godwand.network.SilentGateCancelPayload.ID, net.godwand.network.SilentGateCancelPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(net.godwand.network.SwordRainCancelPayload.ID, net.godwand.network.SwordRainCancelPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(net.godwand.network.EaInputPayload.ID, net.godwand.network.EaInputPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(net.godwand.network.BlueInputPayload.ID, net.godwand.network.BlueInputPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(net.godwand.network.BlockDominionInputPayload.ID, net.godwand.network.BlockDominionInputPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(net.godwand.network.ServerConfigUpdatePayload.ID, net.godwand.network.ServerConfigUpdatePayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(net.godwand.network.EaInputPayload.ID, (payload, context) ->
+                context.server().execute(() -> net.godwand.enuma.EaServer.input(context.player(), payload)));
         ServerPlayNetworking.registerGlobalReceiver(net.godwand.network.BlueInputPayload.ID, (payload, context) ->
                 context.server().execute(() -> net.godwand.skill.BlueRedManager.input(context.player(), payload.held())));
         ServerPlayNetworking.registerGlobalReceiver(net.godwand.network.BlockDominionInputPayload.ID, (payload, context) ->
@@ -140,7 +146,10 @@ public class GodWandFabricMod implements ModInitializer {
                 FabricItemGroup.builder()
                         .icon(() -> new ItemStack(GodWandMod.GOD_WAND_ITEM))
                         .title(Component.translatable("itemGroup.godwand.tab"))
-                        .displayItems((displayContext, entries) -> entries.accept(GodWandMod.GOD_WAND_ITEM))
+                        .displayItems((displayContext, entries) -> {
+                    entries.accept(GodWandMod.GOD_WAND_ITEM);
+                    net.godwand.item.CosmeticSwords.presets(entries::accept);
+                })
                         .build()
         );
 
@@ -193,6 +202,7 @@ public class GodWandFabricMod implements ModInitializer {
             net.godwand.skill.SilentGateManager.tick(level);
             net.godwand.skill.SwordRainManager.tick(level);
             net.godwand.skill.IceDomainManager.tick(level);
+            net.godwand.enuma.EaServer.tick(level);
             net.godwand.skill.BlueRedManager.tick(level);
             net.godwand.skill.FugaManager.tick(level);
             SpatialBridge.tickWorld(level);
@@ -203,6 +213,7 @@ public class GodWandFabricMod implements ModInitializer {
                 net.godwand.skill.PlayerSkillPersistence.restoreOnJoin(handler.player));
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            net.godwand.enuma.EaServer.onLeave(handler.player);
             net.godwand.skill.PlayerSkillPersistence.saveOnDisconnect(handler.player);
             net.godwand.skill.BlueRedManager.onLeave(handler.player);
             net.godwand.skill.IceDomainManager.onLeave(handler.player);
@@ -212,6 +223,7 @@ public class GodWandFabricMod implements ModInitializer {
         });
 
         net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> {
+            net.godwand.enuma.EaServer.onLeave(player);
             net.godwand.skill.BlueRedManager.onLeave(player);
             net.godwand.skill.IceDomainManager.onLeave(player);
             net.godwand.skill.BlockDominionManager.onDimensionChange(player);
@@ -221,6 +233,7 @@ public class GodWandFabricMod implements ModInitializer {
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
             if (entity instanceof ServerPlayer player) {
                 net.godwand.skill.PlayerSkillPersistence.clearSaved(player);
+                net.godwand.enuma.EaServer.onLeave(player);
                 net.godwand.skill.BlueRedManager.onLeave(player);
                 net.godwand.skill.IceDomainManager.onLeave(player);
                 net.godwand.skill.BlockDominionManager.onLeave(player, true);
@@ -231,6 +244,7 @@ public class GodWandFabricMod implements ModInitializer {
 
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             if (alive) {
+                net.godwand.enuma.EaServer.onLeave(newPlayer);
                 net.godwand.skill.BlueRedManager.onLeave(newPlayer);
                 net.godwand.skill.IceDomainManager.onLeave(newPlayer);
                 net.godwand.skill.BlockDominionManager.onDimensionChange(newPlayer);
@@ -251,6 +265,7 @@ public class GodWandFabricMod implements ModInitializer {
             net.godwand.skill.SilentGateManager.clearAllTasks();
             net.godwand.skill.SwordRainManager.clearAllTasks();
             net.godwand.skill.IceDomainManager.clearAllTasks();
+            net.godwand.enuma.EaServer.clearAll();
             net.godwand.skill.BlueRedManager.clearAll();
             net.godwand.skill.BlockDominionManager.clearAll();
             for (ServerLevel level : server.getAllLevels()) {

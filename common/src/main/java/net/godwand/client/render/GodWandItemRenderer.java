@@ -88,29 +88,48 @@ public class GodWandItemRenderer {
         this.alastorWandModel = new AlastorWandModel(AlastorWandModel.getTexturedModelData().bakeRoot());
     }
 
+    public static boolean hidesWand(ItemStack stack, ItemDisplayContext mode) {
+        int currentMode = GodWandItem.getSkillMode(stack);
+        if(GodWandConfig.CLIENT.getActiveSkin(currentMode)==WandSkin.FIST && mode!=ItemDisplayContext.GUI && mode!=ItemDisplayContext.GROUND && mode!=ItemDisplayContext.FIXED)return true;
+        if(currentMode==GodWandItem.MODE_FUGA && mode!=ItemDisplayContext.GUI && mode!=ItemDisplayContext.GROUND && mode!=ItemDisplayContext.FIXED)return true;
+        // Purple is cast bare-handed in third person too (owner, 2026-11-21); the hotbar, the ground and item frames still show the wand.
+        if((currentMode==GodWandItem.MODE_BLUE_RED||currentMode==GodWandItem.MODE_SWORD_RAIN) && net.godwand.config.GodWandConfig.CLIENT.bareHand && mode!=ItemDisplayContext.GUI && mode!=ItemDisplayContext.GROUND && mode!=ItemDisplayContext.FIXED)return true;
+        if(currentMode==GodWandItem.MODE_SILENT_GATE && mode!=ItemDisplayContext.GUI && mode!=ItemDisplayContext.GROUND && mode!=ItemDisplayContext.FIXED && net.godwand.client.SilentGateRenderer.holdsWand())return true;
+        // the ice slash: the hand holds the ice sword, not the wand (owner, 2026-12-06)
+        if(net.godwand.client.IceSlashPose.hidesHeld()&&(mode==ItemDisplayContext.THIRD_PERSON_RIGHT_HAND||mode==ItemDisplayContext.THIRD_PERSON_LEFT_HAND))return true;
+        return false;
+    }
+
     public void render(ItemStack stack, ItemDisplayContext mode, PoseStack matrices,
                        MultiBufferSource vertexConsumers, int light, int overlay) {
+        WandSkin cosmetic = net.godwand.item.CosmeticSwords.skin(stack);
+        if (cosmetic != null) {
+            renderModel(stack, mode, matrices, vertexConsumers, light, overlay, cosmetic, 0, 0);
+            return;
+        }
+        if (hidesWand(stack, mode)) return;
+        int currentMode = GodWandItem.getSkillMode(stack);
+        renderModel(stack, mode, matrices, vertexConsumers, light, overlay,
+                GodWandConfig.CLIENT.getActiveSkin(currentMode), currentMode, getChargeRatio(Minecraft.getInstance(), stack));
+    }
+
+    public void renderModel(ItemStack stack, ItemDisplayContext mode, PoseStack matrices,
+                            MultiBufferSource vertexConsumers, int light, int overlay,
+                            WandSkin activeSkin, int currentMode, float chargeRatio) {
         Minecraft client = Minecraft.getInstance();
         float tickDelta = client.getTimer().getGameTimeDeltaPartialTick(false);
         float time = (client.player != null ? client.player.tickCount : 0) + tickDelta;
 
-        int currentMode = GodWandItem.getSkillMode(stack);
-        if(GodWandConfig.CLIENT.wandSkin==WandSkin.FIST && mode!=ItemDisplayContext.GUI && mode!=ItemDisplayContext.GROUND && mode!=ItemDisplayContext.FIXED)return;
-        if(currentMode==GodWandItem.MODE_FUGA && mode!=ItemDisplayContext.GUI && mode!=ItemDisplayContext.GROUND && mode!=ItemDisplayContext.FIXED)return;
-        // Purple is cast bare-handed in third person too (owner, 2026-11-21); the hotbar, the ground and item frames still show the wand.
-        if((currentMode==GodWandItem.MODE_CRIMSON_SHRINE||currentMode==GodWandItem.MODE_BLUE_RED||currentMode==GodWandItem.MODE_SWORD_RAIN) && net.godwand.config.GodWandConfig.CLIENT.bareHand && mode!=ItemDisplayContext.GUI && mode!=ItemDisplayContext.GROUND && mode!=ItemDisplayContext.FIXED)return;
-        if(currentMode==GodWandItem.MODE_SILENT_GATE && mode!=ItemDisplayContext.GUI && mode!=ItemDisplayContext.GROUND && mode!=ItemDisplayContext.FIXED && net.godwand.client.SilentGateRenderer.holdsWand())return;
-        // the ice slash: the hand holds the ice sword, not the wand (owner, 2026-12-06)
-        if(net.godwand.client.IceSlashPose.hidesHeld()&&(mode==ItemDisplayContext.THIRD_PERSON_RIGHT_HAND||mode==ItemDisplayContext.THIRD_PERSON_LEFT_HAND))return;
-        float chargeRatio = getChargeRatio(client, stack);
-
+        if (activeSkin == WandSkin.EA) {
+            EaDisplay.draw(mode, matrices, vertexConsumers.getBuffer(RenderType.entityCutoutNoCull(EaDisplay.ATLAS)), time, light, overlay);
+            return;
+        }
         matrices.pushPose();
 
         // Cancel out vanilla ItemRenderer's translate(-0.5, -0.5, -0.5)
         matrices.translate(0.5F, 0.5F, 0.5F);
 
         // Apply tailored transformation for each view mode
-        WandSkin activeSkin = GodWandConfig.CLIENT.getActiveSkin(currentMode);
         boolean swordView=activeSkin==WandSkin.SHADOW_BLADE;
         if(swordView&&(mode==ItemDisplayContext.THIRD_PERSON_RIGHT_HAND||mode==ItemDisplayContext.THIRD_PERSON_LEFT_HAND
                 ||mode==ItemDisplayContext.GUI||mode==ItemDisplayContext.FIXED)) applySwordDisplayTransform(matrices,mode);

@@ -174,6 +174,7 @@ public class GodWandForgeClientMod {
             net.godwand.client.SilentGateCinematic.tick(client);
             net.godwand.client.SwordRainCinematic.tick(client);
             net.godwand.client.IceDomainCinematic.tick(client);
+            net.godwand.enuma.EaClient.tick(client);
             net.godwand.client.BlueRedInput.tick(client);
             net.godwand.client.BlueRedRenderer.tick(client);
             net.godwand.client.BlockDominionInput.tick(client);
@@ -201,6 +202,7 @@ public class GodWandForgeClientMod {
             net.godwand.client.SilentGateCinematic.reset();
             net.godwand.client.SwordRainCinematic.reset();
             net.godwand.client.IceDomainCinematic.reset();
+            net.godwand.enuma.EaClient.reset();
             net.godwand.client.BlueRedInput.reset();
             net.godwand.client.BlueRedRenderer.reset();
             net.godwand.client.BlockDominionInput.reset();

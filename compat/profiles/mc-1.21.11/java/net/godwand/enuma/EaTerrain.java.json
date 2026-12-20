@@ -1,0 +1,17 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "import net.minecraft.resources.ResourceLocation;",
+      "after": "import net.minecraft.resources.Identifier;"
+    },
+    {
+      "before": "ResourceLocation.fromNamespaceAndPath(\"godwand\",\"enuma_protected\")",
+      "after": "Identifier.fromNamespaceAndPath(\"godwand\",\"enuma_protected\")"
+    },
+    {
+      "before": "ResourceLocation.fromNamespaceAndPath(\"godwand\",\"crimson_protected\")",
+      "after": "Identifier.fromNamespaceAndPath(\"godwand\",\"crimson_protected\")"
+    }
+  ]
+}

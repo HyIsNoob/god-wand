@@ -9,18 +9,18 @@ import static org.junit.jupiter.api.Assertions.*;
 class GodWandConfigTest {
     @TempDir Path directory;
 
-    @Test void blockDominionKeepsNineSwordRainTakesTenAndRedMovesToThirteen() {
+    @Test void blockDominionKeepsNineSwordRainTakesTenAndRedMovesToFourteen() {
         var previous=GodWandConfig.SERVER;
         try {
             GodWandConfig.SERVER=new GodWandConfig.Server();
             assertEquals("block_dominion",GodWandConfig.SKILL_IDS[9]);
             assertEquals("sword_rain",GodWandConfig.SKILL_IDS[10]);
             assertEquals("ice_domain",GodWandConfig.SKILL_IDS[11]);
-            assertEquals(13,GodWandConfig.SKILL_IDS.length);
+            assertEquals(14,GodWandConfig.SKILL_IDS.length);
             assertEquals("crimson_shrine",GodWandConfig.SKILL_IDS[12]);
             assertEquals(1200,GodWandConfig.skillCooldownTicks(10,1));
-            assertEquals(GodWandConfig.SERVER.redCooldownTicks,GodWandConfig.skillCooldownTicks(13,1));
-            assertEquals(13,net.godwand.skill.SkillCooldownState.RED_SLOT);
+            assertEquals(GodWandConfig.SERVER.redCooldownTicks,GodWandConfig.skillCooldownTicks(14,1));
+            assertEquals(14,net.godwand.skill.SkillCooldownState.RED_SLOT);
         } finally { GodWandConfig.SERVER=previous; }
     }
 
@@ -30,9 +30,9 @@ class GodWandConfigTest {
             GodWandConfig.SERVER=new GodWandConfig.Server();
             GodWandConfig.SERVER.cooldownMultiplier=1;
             assertEquals("ice_domain",GodWandConfig.SKILL_IDS[11]);
-            assertEquals(13,GodWandConfig.SKILL_IDS.length);
+            assertEquals(14,GodWandConfig.SKILL_IDS.length);
             assertEquals("crimson_shrine",GodWandConfig.SKILL_IDS[12]);
-            assertEquals(13,net.godwand.skill.SkillCooldownState.RED_SLOT);
+            assertEquals(14,net.godwand.skill.SkillCooldownState.RED_SLOT);
             assertEquals(2400,GodWandConfig.skillCooldownTicks(11,1));
         } finally { GodWandConfig.SERVER=previous; }
     }
@@ -183,8 +183,8 @@ class GodWandConfigTest {
         assertTrue(text.indexOf("earthDrillCooldownTicks") < text.indexOf("earthDrillTerrainDamage") && text.indexOf("earthDrillBlockLift") < text.indexOf("stoneCannonCooldownTicks"), "one skill's settings together");
         assertTrue(text.contains("\n\n  \"gateCooldownTicks\""), "a blank line before each skill");
         long lines = text.lines().count();
-        // 1.6.0 adds Purple and the safety switches; 1.7.0 adds Block Dominion; 1.9.0 the Ice Domain, 1.10 adds Shrine and Horizon settings.
-        assertTrue(lines < 155, "short: " + lines + " lines");
+        // 1.6.0 adds Purple and the safety switches; 1.7.0 adds Block Dominion; 1.9.0 the Ice Domain, 1.10 adds Shrine and Horizon settings, 1.11 adds Ea.
+        assertTrue(lines < 163, "short: " + lines + " lines");
         // A second load finds nothing to change.
         GodWandConfig.read(file, GodWandConfig.Server.class, new GodWandConfig.Server());
         assertEquals(text, Files.readString(file));

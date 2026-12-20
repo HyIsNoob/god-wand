@@ -20,7 +20,8 @@ public enum GodWandSkill {
     BLOCK_DOMINION(GodWandItem.MODE_BLOCK_DOMINION, true),
     SWORD_RAIN(GodWandItem.MODE_SWORD_RAIN, true),
     ICE_DOMAIN(GodWandItem.MODE_ICE_DOMAIN, true),
-    CRIMSON_SHRINE(GodWandItem.MODE_CRIMSON_SHRINE, true);
+    CRIMSON_SHRINE(GodWandItem.MODE_CRIMSON_SHRINE, true),
+    ENUMA_ELISH(GodWandItem.MODE_ENUMA_ELISH, false);
 
     private static final GodWandSkill[] BY_MODE = values();
 
@@ -32,7 +33,12 @@ public enum GodWandSkill {
         this.entityCastable = entityCastable;
     }
 
-    /** Internal GodWandItem skill mode index ({@code 0..11}). */
+    /** Whether this build includes the skill, independent of server configuration. */
+    public boolean isAvailable() {
+        return net.godwand.item.SkillModes.available(modeId);
+    }
+
+    /** Stable GodWandItem skill mode index. */
     public int modeId() {
         return modeId;
     }

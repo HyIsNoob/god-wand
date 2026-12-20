@@ -19,6 +19,9 @@ class WandSkinRenderTest {
     }
     @Test void everySkinRendersInEveryContext() throws Exception {
         var client=mock(Minecraft.class,RETURNS_DEEP_STUBS);
+        var glb=net.minecraft.resources.Identifier.fromNamespaceAndPath("godwand","enuma/ea.glb");
+        when(client.getResourceManager().open(glb)).thenAnswer(call ->
+            java.util.Objects.requireNonNull(getClass().getResourceAsStream("/assets/godwand/enuma/ea.glb")));
         var stack=mock(ItemStack.class);
         var previous=GodWandConfig.CLIENT;
         GodWandConfig.CLIENT=new GodWandConfig.Client();
@@ -35,6 +38,10 @@ class WandSkinRenderTest {
                 Object sink=java.lang.reflect.Proxy.newProxyInstance(buffers.getClassLoader(),new Class<?>[]{buffers},(proxy,method,args) -> mesh);
                 try { render.invoke(renderer,stack,context,new PoseStack(),sink,0,0); }
                 catch(java.lang.reflect.InvocationTargetException e) { fail(skin+" in "+context+": "+e.getCause(),e.getCause()); }
+                if (skin == WandSkin.EA) {
+                    assertEquals(4*net.godwand.client.enuma.EaBlade.TRIANGLES, mesh.vertices.size(), context.toString());
+                    for (float[] v : mesh.vertices) for (float n : v) assertTrue(Float.isFinite(n));
+                }
                 if (skin == WandSkin.DEFAULT) magitech.put(context, mesh.vertices.size());
                 if (skin == WandSkin.ALASTOR_WAND) {
                     assertFalse(mesh.vertices.isEmpty(), context.toString());

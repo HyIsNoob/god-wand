@@ -191,7 +191,7 @@ final class GateDraw {
         return d <= keep ? q : q.scale((keep + span * (1 - Math.exp(-(d - keep) / span))) / d);
     }
 
-    private static void vertex(Ctx c, Vec3 p, int color, double alpha, float u, float v) {
+    static void vertex(Ctx c, Vec3 p, int color, double alpha, float u, float v) {
         // pull() without its two Vec3s per vertex (the hot path): the same numbers.
         double qx = p.x - c.eye.x, qy = p.y - c.eye.y, qz = p.z - c.eye.z, keep = .7 * farPlane;
         double d2 = qx * qx + qy * qy + qz * qz;

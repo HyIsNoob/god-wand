@@ -25,6 +25,7 @@
     "IceTimeArrowMixin"
   ],
   "client": [
+    "SwordCosmeticMixin",
     "DomainProjectionMixin",
     "DomainFovMixin",
     "DomainHandMixin",

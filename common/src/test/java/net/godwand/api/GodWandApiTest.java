@@ -25,7 +25,7 @@ class GodWandApiTest {
         for (int m = 0; m < GodWandItem.TOTAL_MODES; m++) {
             GodWandSkill s = GodWandSkill.fromMode(m);
             assertEquals(m, s.modeId());
-            if (m == GodWandItem.MODE_SPATIAL_PATH) {
+            if (m == GodWandItem.MODE_SPATIAL_PATH || m == GodWandItem.MODE_ENUMA_ELISH) {
                 assertFalse(s.supportsEntityCast(), s + " should not be entity-castable");
             } else {
                 assertTrue(s.supportsEntityCast(), s + " should be entity-castable");

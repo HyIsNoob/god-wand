@@ -167,6 +167,7 @@ public final class EntitySkillRunner {
             case FUGA -> startChanneled(caster, new EntityFugaTask(world, caster, targetPos, options.allowTerrainDamage()));
             case SILENT_GATE -> startChanneled(caster, new EntitySilentGateTask(world, caster, targetPos, targetEntity, options.allowTerrainDamage()));
             case SWORD_RAIN -> startChanneled(caster, new EntitySwordRainTask(world, caster, targetPos, targetEntity, options.allowTerrainDamage()));
+            case ENUMA_ELISH -> false;
             case PURPLE -> startPurple(world, caster, targetPos, targetEntity, options);
             case CRIMSON_SHRINE -> startCrimsonShrine(world, caster, targetPos, targetEntity, options);
             case ICE_DOMAIN -> startIceDomain(world, caster, targetPos, options);
