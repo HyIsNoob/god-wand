@@ -31,6 +31,16 @@ class KiClientTest {
         }
     }
 
+    @Test void waveTailTravelsForThreeTicksThenTheImpactDecaysForSix() {
+        for (int life : new int[]{21, 33, 50}) {
+            assertEquals(0, KiClient.waveExit(0, life));
+            assertEquals(0, KiClient.waveExit(life - 3, life));
+            assertEquals(1. / 3, KiClient.waveExit(life, life), 1e-6);
+            assertEquals(1, KiClient.waveExit(life + 6, life));
+            assertEquals(1, KiClient.waveExit(life + 7, life));
+        }
+    }
+
     @Test void joiningMidFlightKeepsTheClockAndSeed() {
         var live = sphere(0);
         var replay = sphere(207);
