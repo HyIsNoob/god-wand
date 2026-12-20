@@ -77,6 +77,11 @@ class KiClientTest {
         assertTrue(KiClient.bombAt(c, halfway).y > c.f.pos().lerp(c.f.look(), .5).y);
         assertTrue(KiClient.bombAt(c, KiServer.BOMB_THROW + .01).distanceTo(c.f.pos()) < .001);
         assertTrue(KiClient.bombAt(c, KiServer.BOMB_IMPACT - 1).y > c.f.look().y);
+        // The lower edge should not disappear underground during the approach.
+        assertTrue(KiClient.bombAt(c, KiServer.BOMB_IMPACT - 5).y > c.f.look().y + KiServer.BOMB_SPHERE);
+        double earlyDrop = KiClient.bombAt(c, halfway).y - KiClient.bombAt(c, halfway + 1).y;
+        double finalDrop = KiClient.bombAt(c, KiServer.BOMB_IMPACT - 1).y - c.f.look().y;
+        assertTrue(finalDrop > earlyDrop * 2);
     }
 
     @Test void sphereGrowsThenReachesTheMarkedTargetWithoutOvershoot() {

@@ -32,6 +32,7 @@ import static java.lang.Math.*;
 public final class KiClient {
     private static final Minecraft mc = Minecraft.getInstance();
     private static int clock;
+    private static final int SPHERE_RECOVERY = 56;
     private static Object world;
 
     static final class Cue {
@@ -275,7 +276,7 @@ public final class KiClient {
     public static boolean cutscene() {
         if (!GodWandConfig.CLIENT.kiCutscene) return false;
         var b = localBomb();
-        return inCut(localInstinct(), 0) || b != null && b.age(0) < KiServer.BOMB_IMPACT + 34;
+        return inCut(localInstinct(), 0) || b != null && b.age(0) < KiServer.BOMB_IMPACT + SPHERE_RECOVERY;
     }
 
     public static void tick() {
@@ -294,7 +295,7 @@ public final class KiClient {
         charges.values().removeIf(c -> c.age(0) > 20 * 30 || gone(c));
         beams.values().removeIf(c -> c.age(0) > c.f.data() + 6 || gone(c));
         instincts.values().removeIf(c -> !alive(c) || gone(c));
-        bombs.values().removeIf(c -> c.age(0) > KiServer.BOMB_IMPACT + 40);
+        bombs.values().removeIf(c -> c.age(0) > KiServer.BOMB_IMPACT + SPHERE_RECOVERY + 2);
         dodges.values().removeIf(c -> c.age(0) > 12);
         marks.removeIf(c -> c.age(0) > (c.f.kind() == net.godwand.neoforge.crimson.CrimsonNet.Kind.KI_BOMB_HIT ? 60 : 16));
         // Third person for the dodge state when chosen; give the old view back when it ends.
@@ -480,7 +481,7 @@ public final class KiClient {
                 motion = -1 + ease(0, 8, mark.age(pt));
             }
         }
-        if (bomb != null && bomb.age(pt) < KiServer.BOMB_IMPACT + 34) {
+        if (bomb != null && bomb.age(pt) < KiServer.BOMB_IMPACT + SPHERE_RECOVERY) {
             time = bomb.age(pt);
             center = bombAt(bomb, time);
             radius = bombRadius(time);
@@ -1097,6 +1098,15 @@ public final class KiClient {
             }
             case KI_BOMB_HIT -> {
                 double r = c.f.width(), k = 1 - ease(10, 60, t);
+                if (t < 22) {
+                    double front = 1 - exp(-.16 * t);
+                    for (int i = 0; i < 15; i++) {
+                        double a = i * 2.39996;
+                        arc(s, at.add(0, .7 + 3 * front + sin(3*a), 0), UP,
+                                r * (.48 + (1.9 + .27*sin(a*4))*front), a, .24 + .36*abs(sin(a)),
+                                1.17 - .88*front, 0xaeeeff, (1-ease(5,22,t))*.88);
+                    }
+                }
                 if (!GodWandConfig.CLIENT.liteVfx) {
                     // Fragments leave the rim on separate arcs, then fall back as the light fades.
                     Random rand = new Random(c.seed);
@@ -1112,15 +1122,17 @@ public final class KiClient {
                         ribbon(s,node,node.subtract(velocity.scale(3)),.16,0,0xeeffff,heat,0);
                     }
                 }
-                if (lit && mine(c.f)) k *= .32;
+                // Fade on the same clock even after the post pass releases the camera.
+                if (mine(c.f)) k *= .35 * (1 - ease(11, 29, t));
                 double grow = ease(0, 12, t);
+                double rays = k * (1 - ease(4, 12, t));
                 for (int i = 0; i < 24; i++) {
                     double angle = i * PI / 12 + .09 * sin(i * 8.9), v = .3 + .7 * abs(sin(i * 13.3));
                     Vec3 dir = new Vec3(cos(angle), v * 1.6, sin(angle));
                     Vec3 root = at.add(dir.scale(r * .45 * grow));
                     Vec3 tip = at.add(dir.scale(r * (1.6 + v) * ease(0, 16, t)));
-                    ribbon(s, root, tip, r * .15, 0, 0x2454ff, .47 * k, 0);
-                    ribbon(s, root, tip, r * .032, 0, 0xaeffff, .64 * k, 0);
+                    ribbon(s, root, tip, r * .15, 0, 0x2454ff, .47 * rays, 0);
+                    ribbon(s, root, tip, r * .032, 0, 0xaeffff, .64 * rays, 0);
                 }
                 disc(s, at, r * (.6 + 1.2 * grow), 0x3389ff, .39 * k);
                 disc(s, at, r * (.3 + .7 * grow), 0xffffff, .45 * k);
@@ -1139,7 +1151,10 @@ public final class KiClient {
         double u = min(1, (t - KiServer.BOMB_THROW) / KiServer.BOMB_FLIGHT);
         // Accelerate out of the overhead hold. The apex delays the drop, keeping
         // the lower limb clear of the ground until the final approach.
-        return from.lerp(to, u * u * (1.6 - .6 * u)).add(0, 104 * u * u * (1 - u) * (1 - u), 0);
+        double travel = u * u * (1.85 - .85 * u);
+        // Keep the centre above the rim until the last few ticks, then drive it into the target.
+        double altitude = min(24, from.distanceTo(to) * .27) * u*u * (1 - u*u*u*u) * 1.94;
+        return from.lerp(to, travel).add(0, altitude, 0);
     }
     static double bombRadius(double t) {
         return KiServer.BOMB_SPHERE * (.034 + .22 * ease(13, 65, t)
@@ -1163,6 +1178,14 @@ public final class KiClient {
         Vec3 base = c.f.pos().subtract(0, KiServer.BOMB_HEIGHT, 0);
         double cast = t - KiServer.BOMB_THROW;
         if (cast > 0) {
+            if (cast < 13) {
+                double gust = ease(0, 13, cast);
+                for (int i = 0; i < 8; i++) {
+                    double a = i * .7854;
+                    arc(s, base.add(0, .12 + .62 * gust, 0), UP, 2 + gust*(9+sin(a*3)),
+                            a, .58, .18+.31*gust, 0xb2f6ff, sin(PI*gust)*.85);
+                }
+            }
             Vec3 path = c.f.look().subtract(c.f.pos()).normalize();
             Vec3 side = path.cross(UP);
             side = side.lengthSqr() < .001 ? new Vec3(1,0,0) : side.normalize();
@@ -1311,7 +1334,7 @@ public final class KiClient {
             return look(clear(p, subject, lens), subject, bank, true);
         }
         var bomb = localBomb();
-        if (cfg.kiCutscene && bomb != null && bomb.age(pt) < KiServer.BOMB_IMPACT + 34) {
+        if (cfg.kiCutscene && bomb != null && bomb.age(pt) < KiServer.BOMB_IMPACT + SPHERE_RECOVERY) {
             double t = bomb.age(pt);
             Vec3 foot = p.getPosition(pt), target = bomb.f.look();
             Vec3 toward = target.subtract(foot).multiply(1, 0, 1);
@@ -1319,37 +1342,50 @@ public final class KiClient {
             Vec3 sphere = bombAt(bomb, t);
             Vec3 chest = foot.add(0, 1.37, 0);
             double cast = t - KiServer.BOMB_THROW;
-            double pull = ease(18, 75, t);
-            if (t < 163) {
-                // Travel from the raised palms past the gathering streams into a low wide shot.
-                double turn = ease(18, 159, t);
-                double angle = .31 + 1.83 * turn;
-                double distance = 3.6 + 32 * pull + 7 * ease(76, 143, t);
-                Vec3 orbit = fwd.scale(cos(angle)).add(right.scale(sin(angle)));
-                Vec3 at = foot.add(orbit.scale(distance)).add(0, .54 + 6 * pull + 9 * ease(87, 163, t), 0);
-                double lift = .49 * pull + .31 * ease(93, 151, t);
-                Vec3 focus = chest.lerp(sphere, lift).add(0, .48 * ease(3, 22, t), 0);
-                return look(clear(p, chest, at), focus, -3.6 * sin(PI * turn), true);
-            }
-            if (cast < 4) {
-                // Cut back to the caster before the downswing.
-                double wind = ease(163, 186, t), slam = ease(-5, 4, cast);
-                Vec3 at = chest.add(fwd.scale(3.48 - 1.38 * wind + 1.2 * slam))
-                        .add(right.scale(1.86 + .74 * slam)).add(0, -.99 + .56 * slam, 0);
-                return look(clear(p, chest, at), chest.add(0, .52 + .19 * wind - .86 * slam, 0),
-                        shake * (2.8 * wind - 5.3 * slam), true);
-            }
-            double flight = ease(4, KiServer.BOMB_FLIGHT, cast);
             double hit = t - KiServer.BOMB_IMPACT;
-            double shock = ease(-2, 7, hit), fade = ease(2, 34, hit);
-            Vec3 aim = sphere.lerp(target, .17 + .23 * flight)
-                    .add(0, 4 * flight + (9 + 5 * fade) * shock, 0);
-            Vec3 at = sphere.add(right.scale(46 + 6 * flight + 12 * shock + 9 * fade))
-                    .add(fwd.scale(13 - 33 * flight - 12 * shock))
-                    .add(0, -6 + 28 * flight + 5 * shock + 8 * fade, 0);
-            double quake = shake * (1 - fade) * shock;
-            Vec3 lens = clear(p, aim, at).add(0, .58 * quake * sin(hit * 1.83), 0);
-            return look(lens, aim, 5 * sin(flight * PI) + 2.4 * quake * sin(hit * 1.26), true);
+            double pull = ease(18, 75, t), turn = ease(18, 150, t);
+            // Follow the same side of the throwing arm throughout the shot.
+            double wind = ease(134, 181, t), swing = ease(-4, 4, cast);
+            double angle = .31 + 1.63 * turn - 1.22 * wind;
+            Vec3 orbit = fwd.scale(cos(angle)).add(right.scale(sin(angle)));
+            double close = 3.1 + .94 * swing;
+            double wide = 3.6 + 32 * pull + 7 * ease(76, 130, t);
+            double height = .54 + 6 * pull + 9 * ease(87, 137, t);
+            Vec3 windup = foot.add(orbit.scale(wide + (close - wide) * wind))
+                    .add(0, height + (.49 + .55 * swing - height) * wind, 0);
+            double lift = .49 * pull + .31 * ease(93, 135, t);
+            Vec3 hands = chest.lerp(sphere, lift * (1 - wind)).add(0,
+                    .46 * ease(3, 22, t) + .21 * wind - .82 * swing, 0);
+            double launch = ease(-5, 14, cast), flight = ease(8, 36, cast);
+            double shock = ease(-1, 6, hit), rise = ease(5, 32, hit);
+            double slam = shake * sin(max(0, cast + 1) * .83) * exp(-max(0, cast + 1)*.31);
+            double kick = shake * sin(max(0, hit)*1.14) * exp(-max(0, hit)*.19);
+            Vec3 focus = sphere.lerp(target, .46 * ease(1, 12, cast) * (1 - flight))
+                    .add(0, 4 * flight + 6 * shock - 15 * rise, 0);
+            Vec3 lens = sphere.add(right.scale(54 - 12 * flight + 12 * shock - 17 * rise))
+                    .add(fwd.scale(17 - 40 * flight - 7 * shock - 5 * rise))
+                    .add(0, -5 + 23 * flight + 5 * shock + 23 * rise, 0);
+            // Raise the sight line over the crater rim, then tilt down to show the excavation.
+            Vec3 pivot = chest.lerp(sphere.add(0, 8 * flight, 0), launch);
+            Vec3 at = clear(p, pivot, windup.lerp(lens, launch))
+                    .add(right.scale(.42*kick)).add(0, .12*slam + 1.37*kick, 0);
+            double bank = -3.6 * sin(PI * turn) + 3.4 * sin(PI * launch) + 3.6 * kick - 2.6 * slam;
+            Vec3 aim = hands.lerp(focus, launch);
+            if (hit > 33) {
+                // Descend behind the caster while keeping the crater in frame. Blend
+                // back to the live aim, including any turn the player made in flight.
+                double back = ease(33, SPHERE_RECOVERY, hit);
+                Vec3 shoulder = vanilla.add(right.scale(4)).add(fwd.scale(-7)).add(0, 12, 0);
+                at = bez(at, shoulder, vanilla, back);
+                Vec3 look = vanilla.add(p.getViewVector(pt).scale(max(10, target.distanceTo(foot))));
+                aim = aim.lerp(look, ease(39, SPHERE_RECOVERY, hit));
+                bank *= 1 - back;
+                // Stop drawing the caster before the lens enters the head, including
+                // at fractional ticks immediately before the HUD comes back.
+                if (mc.options.getCameraType().isFirstPerson() && at.distanceToSqr(p.getEyePosition(pt)) < 1.44)
+                    return new CrimsonClient.View(vanilla, yaw, pitch, roll, false);
+            }
+            return look(at, aim, bank, true);
         }
         // Keep the aiming direction under player control during the shoulder shot.
         if (mc.options.getCameraType() != CameraType.THIRD_PERSON_FRONT) {
@@ -1459,21 +1495,24 @@ public final class KiClient {
                 double cast = t - KiServer.BOMB_THROW;
                 float lift = (float) ease(1, 24, t);
                 float wind = (float) ease(-26, -5, cast);
-                float slam = (float) ease(-5, 4, cast);
+                float slam = (float) ease(-3, 3, cast);
+                float follow = (float) (ease(0, 5, cast) * (1 - ease(5, 15, cast)));
                 float settle = (float) (1 - ease(10, 34, cast));
                 float strain = (float) (.039 * sin(.19*t) + .022 * sin(.44*t)) * (1 - slam);
                 float spread = (float) (.93 * sin(PI*lift) + .28 * lift - .16 * wind + strain);
-                float raise = (-3.02f * lift - .34f * wind + 2.24f * slam) * settle;
+                float raise = (-3.02f * lift - .34f * wind + 2.24f * slam + .38f * follow) * settle;
                 m.rightArm.xRot = raise - strain * lift;
                 m.leftArm.xRot = raise + strain * lift;
                 m.rightArm.zRot = -spread * settle; m.leftArm.zRot = spread * settle;
                 m.rightArm.yRot = -.18f * slam * settle; m.leftArm.yRot = -m.rightArm.yRot;
-                m.body.xRot = (-.12f * lift - .12f * wind + .68f * slam) * settle;
+                m.body.xRot = (-.12f * lift - .12f * wind + .68f * slam + .19f * follow) * settle;
                 m.head.xRot += (-.7f * lift + .69f * wind + .33f * slam) * settle;
                 m.rightLeg.zRot = .21f * lift * settle;
                 m.leftLeg.zRot = -.26f * lift * settle;
                 m.leftLeg.xRot = -.26f * lift * settle;
                 m.rightLeg.xRot = (.14f * lift + .26f * slam) * settle;
+                m.rightArm.z = m.leftArm.z = -2.4f * follow;
+                m.head.xRot += .16f * follow;
                 break posed;
             }
             var beam = beams.get(id);
@@ -1601,9 +1640,11 @@ public final class KiClient {
         float pt = lastPartial;
         double white = 0;
         for (var c : marks) if (c.f.kind() == net.godwand.neoforge.crimson.CrimsonNet.Kind.KI_BOMB_HIT
-                && c.f.pos().distanceTo(mc.player.position()) < 160) white = max(white, .24 * (1 - ease(0, 5, c.age(pt))));
+                && c.f.pos().distanceTo(mc.player.position()) < 160) white = max(white, .11 * (1 - ease(0, 5, c.age(pt))));
         if (cutscene()) {
-            int band = (int) (g.guiHeight() * .065);
+            Cue orb = localBomb();
+            double bars = orb == null ? 1 : 1 - ease(36, SPHERE_RECOVERY, orb.age(pt) - KiServer.BOMB_IMPACT);
+            int band = (int) (g.guiHeight() * .065 * bars);
             g.fill(0, 0, g.guiWidth(), band, 0xff030510);
             g.fill(0, g.guiHeight() - band, g.guiWidth(), g.guiHeight(), 0xff030510);
         }

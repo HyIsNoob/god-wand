@@ -576,7 +576,7 @@ void main(){
     float rise=smoothstep(59.,66.,t)*(1.-smoothstep(90.,118.,t));
     float portrait=smoothstep(109.,127.,t)*(1.-smoothstep(164.,200.,t));
     float surge=State.y==1. ? smoothstep(0.,140.,time) : 0.;
-    float impact=State.y==2. ? 1.-smoothstep(238.,260.,time) : 0.;
+    float impact=State.y==2. ? 1.-smoothstep(237.,260.,time) : 0.;
     float fire=State.y==3. ? sat(Orb.w)*(1.-smoothstep(.05,1.,waveExit())) : 0.;
     float charge=State.y==4. ? sat(Orb.w) : 0.;
     vec3 local=world-Actor.xyz;
@@ -605,7 +605,7 @@ void main(){
     vec2 screen=(at-.5)*vec2(float(textureSize(Scene,0).x)/float(textureSize(Scene,0).y),1.);
     float move=State.y==0. ? Vector.w : 0.;
     float warp=max(-move,max(fire*(.14+.68*(1.-smoothstep(0.,9.,time))),
-                      max(impact*(1.-smoothstep(228.,241.,time)),rise*.32)));
+                      max(impact*(1.-smoothstep(228.,235.,time)),rise*.32)));
     if(warp>.001) col=wind(col,screen,warp,max(time,t),move<0.?vec3(.78,1.,1.):ice);
     if(move<0.) {
         float r=length(screen);
@@ -800,7 +800,9 @@ void main(){
     if(State.y==1.){
         float radius=max(.1,Orb.w);
         float lift=smoothstep(6.,27.,time);
-        float launch=smoothstep(184.,191.,time)*(1.-smoothstep(191.,202.,time));
+        float launch=smoothstep(188.,192.,time)*(1.-smoothstep(192.,199.,time));
+        float compression=smoothstep(177.,188.,time)*(1.-smoothstep(188.,193.,time));
+        radius*=1.-.087*compression;
         float z=dot(Orb.xyz,ray);
         vec3 plane=(ray*z-Orb.xyz)/radius;
         float r=length(plane);
@@ -814,7 +816,14 @@ void main(){
         col+=lift*(1.-smoothstep(190.,210.,time))*(ground*(ice*.38+cyan*ripple*1.2)
                  +person*(src*.44+vec3(.09,.22,.35))*smoothstep(.24,2.,local.y));
         float spill=glow(length(world-Orb.xyz)/(radius*1.54));
-        col+=ice*spill*(.56+.39*beat+launch);
+        col+=ice*spill*(.56+.39*beat+launch)*(1.-.93*person);
+        // The incoming pressure front races across the terrain before the core lands.
+        float fall=smoothstep(215.,226.,time);
+        if(fall>0.){
+            float groundRange=length((world-Orb.xyz).xz);
+            float rim=glow((groundRange-radius*(.34+fall))*.96);
+            col+=fall*vec3(.23,.72,1.)*(.69*rim+.47*glow(groundRange/radius));
+        }
         if(z>0. && z-radius<farZ && r<5.){
             float visibility=smoothstep(-radius,0.,farZ-z);
             vec2 xy=tangent(plane,Orb.xyz);
@@ -830,7 +839,7 @@ void main(){
             jets+=nose*glow(crest*9.)*.84;
             float rays=lances(a,r*.73,32.,3.)*glow((r-1.)*1.26);
             float push=glow((r-.98-2.6*fract(time/41.))*19.)*smoothstep(.38,.82,curl);
-            col+=visibility*(1.-.77*person)*(ice*(.27*glow((r-.97)*1.8)+.86*jets+.58*veil)
+            col+=visibility*(1.-.93*person)*(ice*(.27*glow((r-.97)*1.8)+.86*jets+.58*veil)
                     +cyan*(.44*glow(crest*11.)+.6*push+jets*.49)
                     +snow*(veil*.59+rays*(.38+.86*launch)+glow((r-1.)*58.)*.91));
             if(r<1. && z-radius*sqrt(1.-r*r)<farZ){
@@ -843,20 +852,20 @@ void main(){
                 col+=snow*(core*(.39+.19*beat)+lightning*.91+.44*glow((r-.975)*25.)+launch*.49);
             }
         }
-        col+=launch*vec3(.065,.14,.22)*(.42+.58*glow(length(at-.5)*4.));
+        col+=launch*(1.-person)*vec3(.025,.069,.11)*(.42+.58*glow(length(at-.5)*4.));
     }
-    if(impact>0.){
+    if(State.y==2. && time<272.){
         float hit=max(0.,time-226.);
         float shock=1.-exp(-hit*.19);
-        float radius=6.+22.*shock;
-        vec3 center=Orb.xyz+vec3(0.,.21*hit,0.);
+        float radius=14.+17.*shock;
+        vec3 center=Orb.xyz+vec3(0.,2.+.24*hit,0.);
         float z=dot(center,ray);
         vec3 plane=(ray*z-center)/radius;
         vec2 xy=tangent(plane,center);
         float r=length(plane);
-        float flash=exp(-.54*hit);
+        float flash=exp(-.81*hit);
         float reach=length(world-Orb.xyz);
-        float front=4.+hit*2.42;
+        float front=11.+hit*2.42;
         col+=impact*ice*(glow((reach-front)*.85)*1.57+.63*glow(reach*.035));
         if(z>0. && r<3.8){
             float visible=smoothstep(-radius*.38,0.,farZ-z+radius*sqrt(max(0.,1.-r*r)));
@@ -865,19 +874,31 @@ void main(){
             float f=flow(xy*3.6-vec2(0.,hit*.077));
             float g=flow(xy*10.+2.*f-hit*.058);
             float contour=r+.38*(f-.5)+.17*(g-.5);
+            float breakUp=smoothstep(4.,21.,hit);
+            contour+=breakUp*(.16*sin(a*7.+f*4.)+.21*(g-.38));
             float heat=1.-smoothstep(.16,.92,contour);
             float crack=glow((g-.52)*33.);
             vec3 gas=mix(vec3(.022,.071,.29),vec3(.02,.63,1.),smoothstep(.29,.73,g));
             gas+=vec3(.35,.93,1.)*crack;
             gas=mix(gas,vec3(1.,1.,.96),heat);
-            col=mix(col,gas,(1.-smoothstep(.92,1.09,contour))*strength);
-            float jet=lances(a,r*.84,29.,17.)*(1.-smoothstep(5.,23.,hit));
+            col=mix(col,gas,(1.-smoothstep(.92,1.09,contour))*strength*(1.-breakUp*.95));
+            float jet=lances(a,r*.84,29.,17.)*(1.-smoothstep(3.,11.,hit));
             float pillar=glow(xy.x*(10.+12.*g))*smoothstep(-.16,.26,xy.y)*(1.-smoothstep(1.1,3.,r));
-            float blast=glow((contour-.97)*9.)+.55*glow((r-1.47)*22.);
+            float blast=glow((contour-.97)*9.)+.36*glow((r-1.47+.09*g)*22.)*smoothstep(.35,.67,f);
+            strength*=1.-.86*breakUp;
             col+=strength*(ice*(blast+.63*glow(xy.x*3.6)*glow(r*.69))
                       +vec3(.7,.97,1.)*(jet+pillar*2.2+glow((contour-.96)*42.)+.48*glow(xy.y*38.)*glow(xy.x*.81)));
         }
-        col+=flash*vec3(.58,.82,1.)*glow(length(at-.5)*1.84);
+        // Dust is pushed out from the rim in two rolling banks, clearing the centre.
+        if(hit>2. && hit<46.){
+            vec3 flank=normalize(cross(vec3(0.,1.,0.),center)+vec3(.00001,0.,0.));
+            float age=hit-2.;
+            float spread=10.+15.*(1.-exp(-age*.114));
+            float dust=smoothstep(0.,7.,age)*(1.-smoothstep(23.,44.,age));
+            col=pressureDust(col,ray,farZ,Orb.xyz+flank*spread,age*.31,15.,dust*.92,ice);
+            col=pressureDust(col,ray,farZ,Orb.xyz-flank*spread,age*.37,19.,dust*.87,ice);
+        }
+        col+=flash*vec3(.32,.62,.85)*glow(length(at-.5)*1.84);
     }
     if(fire>0.) col=wave(col,ray,farZ,world,time);
     if(State.y==3. && waveExit()>.333 && length(Vector.xyz)<(abs(Vector.w)>1.5?238.:158.))
