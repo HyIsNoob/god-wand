@@ -14,6 +14,18 @@ class KiClientTest {
                 new Vec3(2, 0, 80), 0, 20, KiServer.BOMB_IMPACT, age, KiServer.BOMB_THROW));
     }
 
+    @Test void stepEchoesSpaceOutAndStayOnTheTravelSegment() {
+        for (double distance : new double[]{.2, 2.25, 4.7, 8, 96, 256}) {
+            double last = 0;
+            for (int i = 0; i < 3; i++) {
+                double lag = KiClient.echoLag(distance, i);
+                assertTrue(lag > last && lag < distance);
+                last = lag;
+            }
+        }
+        assertEquals(KiClient.echoLag(96, 2), KiClient.echoLag(256, 2));
+    }
+
     @Test void heldBombWaitsForConfirmationEvenOnLateReplay() {
         var cue = new KiClient.Cue(new Fx(Kind.KI_BOMB, 42, new Vec3(2, 30, -3),
                 new Vec3(2, 0, 80), KiServer.GATHERING, 34, KiServer.BOMB_IMPACT,

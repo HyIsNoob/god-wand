@@ -609,8 +609,12 @@ void main(){
     if(warp>.001) col=wind(col,screen,warp,max(time,t),move<0.?vec3(.78,1.,1.):ice);
     if(move<0.) {
         float r=length(screen);
-        float line=glow((r-.12-(1.+move)*.69)*53.);
-        col+=vec3(.48,.94,1.)*(-move)*(line+.48*glow(4.*(r-.49)));
+        float a=atan(screen.y,screen.x+.00001);
+        float mask=smoothstep(.18,.57,r);
+        float seed=hash(vec2(floor(a*17.),.87));
+        float split=glow((fract(a*17.)-.5)*19.)*smoothstep(.24+.28*seed,.81,r);
+        float rush=glow((r-.26-(1.+move)*.62-.044*sin(a*9.))*22.);
+        col+=vec3(.42,.84,1.)*(-move)*mask*(.36*rush+split+.23*glow(5.*(r-.49)));
     }
     // Reproject neighboring depth samples to leave a silver impression of the dodging body.
     if(move>0. && State.w>.5 && person<=.8 && length(Wake.xyz-Lean.xyz)>.06){
