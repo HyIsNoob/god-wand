@@ -114,7 +114,7 @@ public final class KiClient {
         return switch (type) {
             case 0 -> front.scale(-.47*k).add(0,-.14*k,0);
             case 1, 2 -> new Vec3(-front.z,0,front.x).scale((type==1 ? -.36 : .36)*k).add(0,-.08*k,0);
-            case 3 -> front.scale(.27*k).add(0,-.39*k,0);
+            case 3 -> front.scale(.24*k).add(0,-.43*k,0);
             case 4 -> front.cross(UP).scale(.23*k).add(0,-.07*k,0);
             case 5 -> front.cross(UP).scale(-.24*k).subtract(front.scale(.18*k)).add(0,-.15*k,0);
             default -> Vec3.ZERO;
@@ -535,7 +535,7 @@ public final class KiClient {
 
     // ---------------------------------------------------------------- render
 
-    /** Set by the level pass of this frame; the HUD reads it (no portable timer API across 1.20.1â€“26.x). */
+    /** Set by the level pass of this frame; the HUD reads it (no portable timer API across 1.20.1Ã¢â‚¬â€œ26.x). */
     private static float lastPartial;
 
     /** Optional world-depth lighting supplied by the loader. */
@@ -562,15 +562,6 @@ public final class KiClient {
         Vec3 axis = Vec3.ZERO;
         double motion = 0;
         boolean first = mc.options.getCameraType().isFirstPerson();
-        Cue dodge = dodges.get(id);
-        if (dodge != null) {
-            double u = dodge.age(pt) / 11.;
-            if (u >= 0 && u < 1) {
-                motion = sin(PI * u);
-                int type = dodge.f.data();
-                axis = new Vec3(type == 1 ? -1 : type == 2 ? 1 : .08, type == 3 ? -1 : type == 5 ? -.18 : .25, 0);
-            }
-        }
         for (Cue mark : marks) {
             if (mine(mark.f) && mark.f.kind() == net.godwand.neoforge.crimson.CrimsonNet.Kind.KI_TELEPORT && mark.age(pt) < 8) {
                 motion = -(1 - ease(.3, 6.5, mark.age(pt))) * (first ? 1 : .57);
@@ -1124,22 +1115,23 @@ public final class KiClient {
     private static void silverFlames(CrimsonScene s, Vec3 foot, Flow wind, double t, double a, double energy) {
         Vec3 view = eye.subtract(foot).multiply(1,0,1).normalize();
         for (int i=0; i<22; i++) {
-            double phase = t*(.028+.009*sin(i*3.71)) + .618*i;
+            double phase = t*(.034+.012*sin(i*3.71)) + .618*i;
             double u = phase-floor(phase);
             double angle = i*2.4 + .17*sin(.073*t+i) + wind.spin();
             Vec3 out = new Vec3(cos(angle),0,sin(angle));
-            if (view.dot(out) > .34) continue;
-            double root = .29 + .69*(.5+.5*sin(i*9.3)) + .91*u*u;
+            double back = 1-ease(-.18,.36,view.dot(out));
+            if (back <= 0) continue;
+            double root = .18 + .67*(.5+.5*sin(i*9.3)) + 1.06*u*u;
             double flicker = .5+.5*sin(5.93*i+4.9*u+.056*t);
-            double span = (.64+.31*cos(i*7.45)+.32*energy+.32*flicker)*(.26+.74*sin(PI*u));
-            double gain = a*sin(PI*u)*(.74+.22*sin(i*12.42));
+            double span = (.62+.27*cos(i*7.45)+.16*energy+.29*flicker)*(.26+.74*sin(PI*u));
+            double gain = a*back*sin(PI*u)*(.74+.22*sin(i*12.42));
             Vec3 across = out.cross(UP);
             Vec3 prev = null;
             double old = 0;
             for (int j=0;j<=8;j++) {
                 double v = j/8., y = root+span*v;
-                double r = .46+.17*sin(i*8.3)+.22*sin(PI*v)-.15*v*v;
-                double whip = .17*sin(v*5.2-u*6.28+i)*v;
+                double r = .43+.18*sin(i*8.3)+.12*sin(PI*v)+.14*v*sin(6*v-5*u+i);
+                double whip = .23*sin(v*5.2-u*6.28+i)*v;
                 Vec3 q = foot.add(out.scale(r)).add(across.scale(whip)).add(0,y,0)
                         .add(wind.drag().scale(.48*y)).add(wind.tilt().scale(min(y,1.42)));
                 // Broaden the base and let occasional tips shed into the updraft.
@@ -1147,9 +1139,9 @@ public final class KiClient {
                 double neck = 1-shed*exp(-120*pow(v-.63+.24*u,2));
                 double w = sin(PI*pow(v,.59))*(1-.48*v)*(.91+.57*flicker)*neck;
                 if (prev!=null) {
-                    ribbon(s,prev,q,.24*old,.24*w,0x376cff,.45*gain,.45*gain);
-                    ribbon(s,prev,q,.118*old,.118*w,0x55bcff,.61*gain,.61*gain);
-                    ribbon(s,prev,q,.030*old,.030*w,0xd9f8ff,.62*gain,.62*gain);
+                    ribbon(s,prev,q,.28*old,.28*w,0x403fff,.43*gain,.43*gain);
+                    ribbon(s,prev,q,.14*old,.14*w,0x518aff,.55*gain,.55*gain);
+                    ribbon(s,prev,q,.064*old,.064*w,0xbafaff,.29*gain,.29*gain);
                 }
                 prev=q;
                 old=w;
@@ -1366,13 +1358,12 @@ public final class KiClient {
                 Vec3 axis = c.f.data() == 3 ? UP : look;
                 double sweep = .24 + .94*ease(0, 8, t);
                 double turn = t*.38 + c.f.data()*1.7;
-                ring(s, mid, axis, sweep, .016, 0xc5e6ff, .33*k);
-                arc(s, mid, axis, sweep, turn, 3.12, .043, 0xffffff, .77*k);
-                arc(s, mid, axis, sweep+.06, turn+3.64, 1.77, .032, 0x9eeaff, k);
+                arc(s, mid, axis, sweep, turn, 1.88, .033, 0xffffff, .55*k);
+                arc(s, mid, axis, sweep+.06, turn+3.64, .87, .024, 0x9eeaff, .48*k);
                 if (!GodWandConfig.CLIENT.liteVfx && k > 0) {
                     Vec3 tangent = axis.cross(abs(axis.y) > .9 ? new Vec3(1,0,0) : UP).normalize();
                     Vec3 normal = axis.cross(tangent);
-                    for (int j=0;j<14;j++) {
+                    for (int j=0;j<8;j++) {
                         double phi = j*2.4 + .37*c.f.data();
                         Vec3 radial = tangent.scale(cos(phi)).add(normal.scale(sin(phi)));
                         Vec3 end = mid.add(radial.scale(sweep*(1.1+.21*sin(j*7.1))));
@@ -1981,6 +1972,7 @@ public final class KiClient {
             var dodge = dodges.get(id);
             if (dodge != null && dodge.age(pt) < 12) {
                 blendDodgePose(m, dodge, pt);
+                joinDodgePose(m, dodge.age(pt));
                 break posed;
             }
             if (entity == mc.player && !mc.options.getCameraType().isFirstPerson()) {
@@ -2181,6 +2173,44 @@ public final class KiClient {
         }
     }
 
+    // Minecraft rotates the torso around its neck. Solve the neck from the
+    // final leg roots AFTER blending, or the belt tears open during a pivot.
+    static Vec3 neckFromHips(Vec3 hips, float pitch, float yaw, float roll) {
+        return hips.subtract(torsoOffset(0,12,pitch,yaw,roll));
+    }
+
+    private static Vec3 torsoOffset(float x, float y, float pitch, float yaw, float roll) {
+        var v = new org.joml.Vector3f(x,y,0).rotate(new org.joml.Quaternionf().rotationZYX(roll,yaw,pitch));
+        return new Vec3(v.x,v.y,v.z);
+    }
+
+    public static boolean dodging(LivingEntity entity, float pt) {
+        var cue = dodges.get(entity.getId());
+        return cue != null && cue.age(pt)<12;
+    }
+
+    private static void joinDodgePose(PlayerModel<?> m, double t) {
+        var b = m.body;
+        var l = m.leftLeg;
+        var r = m.rightLeg;
+        Vec3 hips = new Vec3((l.x+r.x)*.5, (l.y+r.y)*.5-.35, (l.z+r.z)*.5);
+        Vec3 neck = neckFromHips(hips,b.xRot,b.yRot,b.zRot);
+        float weight = (float)(1-ease(8,12,t));
+        b.x += (float)(neck.x-b.x)*weight;
+        b.y += (float)(neck.y-b.y)*weight;
+        b.z += (float)(neck.z-b.z)*weight;
+        m.head.x += (b.x-m.head.x)*weight;
+        m.head.y += (b.y-m.head.y)*weight;
+        m.head.z += (b.z-m.head.z)*weight;
+        for (int side=-1; side<=1; side+=2) {
+            var arm = side<0 ? m.rightArm : m.leftArm;
+            Vec3 shoulder = torsoOffset(side*5,2,b.xRot,b.yRot,b.zRot);
+            arm.x += (float)(b.x+shoulder.x-arm.x)*weight;
+            arm.y += (float)(b.y+shoulder.y-arm.y)*weight;
+            arm.z += (float)(b.z+shoulder.z-arm.z)*weight;
+        }
+    }
+
     private static void dodgePose(PlayerModel<?> m, int type, double t) {
         float k = (float)dodgeWeight(type, t);
         float trail = (float)dodgeWeight(type, t - .76);
@@ -2188,42 +2218,26 @@ public final class KiClient {
         if (type == 3) {
             // Fold at the hips. Move the shoulder anchors with the tilted torso,
             // and stagger the two straight Minecraft legs to keep a planted base.
-            float bend = 1.04f*k;
-            float drop = (float)(12 * (1 - cos(bend))) + 2.8f*k;
-            float reach = (float)(-12 * sin(bend)) + 2.1f*k;
+            float bend = 1.02f*k;
             m.body.xRot = bend;
-            m.body.yRot = -.28f*k;
-            m.body.z = reach;
-            m.body.y = drop;
-            m.head.z = reach;
-            m.head.y = drop;
-            m.head.xRot = m.head.xRot*(1-k) - .14f*k;
-            m.rightArm.y = 2 + drop - k;
-            m.leftArm.y = 2 + drop + k;
-            m.leftArm.z = reach + 1.45f*k;
-            m.rightArm.z = reach - 1.45f*k;
-            m.rightArm.xRot = 1.45f*trail;
-            m.leftArm.xRot = -1.23f*k;
-            m.rightArm.zRot = .38f*trail;
-            m.leftArm.zRot = -.31f*k;
-            m.leftLeg.xRot = -.65f*k;
-            m.rightLeg.xRot = .62f*k;
-            m.leftLeg.zRot = -.29f*k;
-            m.rightLeg.zRot = .34f*k;
-            m.leftLeg.z = m.rightLeg.z = 2.1f*k;
-            m.leftLeg.y = m.rightLeg.y = 12 + 2.8f*k;
+            m.body.yRot = -.09f*k;
+            m.head.xRot = m.head.xRot*(1-k) + .18f*k;
+            m.rightArm.xRot = .78f*trail;
+            m.leftArm.xRot = -.72f*k;
+            m.rightArm.zRot = .17f*trail;
+            m.leftArm.zRot = -.18f*k;
+            m.leftLeg.xRot = -.47f*k;
+            m.rightLeg.xRot = .52f*k;
+            m.leftLeg.zRot = -.16f*k;
+            m.rightLeg.zRot = .21f*k;
+            m.leftLeg.z = m.rightLeg.z = 3.65f*k;
+            m.leftLeg.y = m.rightLeg.y = 12 + 1.52f*k;
         } else if (type == 5) {
             // Sweep the rear shoulder out of reach, keeping the lead foot planted.
             m.head.yRot += .75f*k;
             m.head.zRot = .13f*k;
             m.body.xRot = .21f*k;
             m.body.yRot = -.34f*k;
-            m.head.z = m.body.z = -2.35f*k;
-            m.head.y = m.body.y = 1.65f*k;
-            m.rightArm.z = -4*k;
-            m.leftArm.z = -.7f*k;
-            m.rightArm.y = 2 + 2.1f*k;
-            m.leftArm.y = 2 + 1.1f*k;
             m.rightArm.xRot = -.92f*k;
             m.leftArm.xRot = .85f*trail;
             m.rightArm.zRot = .22f*k;
@@ -2238,26 +2252,26 @@ public final class KiClient {
             float twist = side * (type == 4 ? .21f : .34f)*k;
             if (type == 4) m.head.yRot -= .99f*k;
             m.body.yRot = twist;
-            m.rightArm.z = 5*twist;
-            m.leftArm.z = -5*twist;
             m.rightArm.zRot = .38f*trail;
-            m.leftArm.zRot = -.42f*k;
-            m.rightArm.xRot = .83f*side*trail;
-            m.leftArm.xRot = -.75f*side*k;
-            m.rightLeg.xRot = side*.41f*k;
-            m.leftLeg.xRot = -side*.39f*trail;
-            m.rightLeg.zRot = .32f*k;
-            m.leftLeg.zRot = -.34f*trail;
-            m.rightLeg.z = -1.46f*side*k;
-            m.leftLeg.z = 1.46f*side*k;
-            m.rightLeg.y = 12 + 1.38f*k;
-            m.leftLeg.y = 12 + 1.42f*trail;
-            m.head.z = -.84f*side*k;
-            m.head.y += .79f*k;
-            m.body.xRot = .15f*k;
+            m.leftArm.zRot = -.24f*k;
+            m.rightArm.xRot = .58f*side*trail;
+            m.leftArm.xRot = -.64f*side*k;
+            // Counterstep across the turn. A matching hip and shoulder turn
+            // projects both boots onto the same line in the front camera.
+            float step = type == 4 ? -1 : side;
+            m.rightLeg.xRot = step*.54f*k;
+            m.leftLeg.xRot = -step*.32f*trail;
+            m.rightLeg.zRot = .19f*k;
+            m.leftLeg.zRot = -.32f*trail;
+            m.rightLeg.z = .53f*step*k;
+            m.leftLeg.z = -.53f*step*k;
+            m.rightLeg.y = 12 + 1.75f*k;
+            m.leftLeg.y = 12 + 1.13f*trail;
+            m.body.xRot = (type == 4 ? .31f : .19f)*k;
+            m.body.zRot = (type == 0 ? 0 : .13f*side*k);
             m.head.zRot = .11f*side*k;
             if (type == 0) m.head.xRot = .43f*k;
-            if (type == 1 || type == 2) m.head.zRot = -.23f*side*k;
+            if (type == 1 || type == 2) m.head.zRot = .16f*side*k;
         }
     }
 
@@ -2268,12 +2282,12 @@ public final class KiClient {
         int type = d.f.data();
         double blend = d.previousDodge == null ? 1 : ease(0,3,t);
         double k = dodgeWeight(type, t) * blend;
-        double pitch = type == 0 ? 32*k : 0;
+        double pitch = type == 0 ? 23*k : 0;
         double roll = dodgeBank(type)*k;
         if (blend < 1) {
             int previous = d.previousDodge.f.data();
             double left = (1-blend)*dodgeWeight(previous,d.previousDodge.age(pt));
-            if (previous == 0) pitch += 32*left;
+            if (previous == 0) pitch += 23*left;
             roll += dodgeBank(previous)*left;
         }
         rotate(stack, Axis.ZP.rotationDegrees((float)roll));
@@ -2283,9 +2297,9 @@ public final class KiClient {
 
     private static double dodgeBank(int type) {
         return switch (type) {
-            case 1 -> 16;
-            case 2 -> -16;
-            case 4 -> 12;
+            case 1 -> 6;
+            case 2 -> -6;
+            case 4 -> 5;
             case 5 -> -13;
             default -> 0;
         };

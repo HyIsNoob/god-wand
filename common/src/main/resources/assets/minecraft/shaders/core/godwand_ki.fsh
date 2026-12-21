@@ -624,20 +624,6 @@ void main(){
         float rush=glow((r-.26-(1.+move)*.62-.044*sin(a*9.))*22.);
         col+=vec3(.42,.84,1.)*(-move)*mask*(.36*rush+split+.23*glow(5.*(r-.49)));
     }
-    // Reproject neighboring depth samples to leave a silver impression of the dodging body.
-    if(move>0. && State.w>.5 && person<=.8 && length(Wake.xyz-Lean.xyz)>.06){
-        for(int i=1;i<=3;i++){
-            vec2 right=normalize(vec2(-Actor.z,Actor.x)+.00001);
-            vec2 past=vec2(dot(Wake.xz-Lean.xz,right),Wake.y-Lean.y);
-            vec2 uv=at-past*float(i)*vec2(.022,.044)*move;
-            if(any(lessThan(uv,vec2(0.))) || any(greaterThan(uv,vec2(1.)))) continue;
-            vec4 wp=Unclip*vec4(uv*2.-1.,texture(Depth,uv).r*2.-1.,1.);
-            vec3 lp=wp.xyz/max(wp.w,.00001)-Actor.xyz;
-            if(actorMask(lp)>.66){
-                col+=vec3(.54,.81,1.)*move*(.42-.09*float(i))*(.7+texture(Scene,uv).b);
-            }
-        }
-    }
     if((State.y==2. ? depth>=.999999 : farZ>90.) && (intro+surge+impact)>.001){
         col=storm(col,ray,Actor.xyz,max(time,t),max(intro,max(surge,impact)),
                     mix(vec3(.46,.32,1.),vec3(.03,.78,1.),max(surge,impact)));
@@ -731,7 +717,7 @@ void main(){
         vec3 ground=local;
         ground.xz-=Wake.xz*smoothstep(.24,2.58,d)*.78;
         ground.xz/=1.+.19*Wake.w;
-        col+=force*(1.-.79*rest-.12*activeState)*outflow(ground,t,release)*glow(local.y*9.)*(1.-body);
+        col+=force*(1.-.18*rest-.74*activeState)*outflow(ground,t,release)*glow(local.y*9.)*(1.-body);
         col+=ice*force*Wake.w*glow((d-.64-(1.-Wake.w)*2.6)*7.)*glow(local.y*12.)*(1.-body);
     }
     if(force>.001 && along>0. && abs(x)<2.9 && y>-1.5 && y<5.3) {
@@ -742,7 +728,7 @@ void main(){
         float foot=glow(d*1.9)*step(abs(local.y),.022);
         float crop=(1.-smoothstep(1.75,2.87,abs(x)))*smoothstep(-1.46,-.27,y)
                      *(1.-smoothstep(3.48,5.25,y));
-        float gain=force*(.68+.32*height)*crop;
+        float gain=force*(.68+.32*height)*crop*(1.-activeState*(.24+.53*body));
         float extent=(.62+.38*height)*(1.-.09*activeState)*pulse*(1.09+.09*sin(t*.24)+.14*release+.14*Wake.w-.09*speed);
         extent*=1.-.16*rest;
         float center=dot(Actor.xyz+vec3(0,1,0),ray);
@@ -783,7 +769,7 @@ void main(){
                     float tongues=smoothstep(.34+.21*sat(h/3.),.79,field);
                     float steam=mix(smoothstep(.41,.83,field),tongues,activeState)*plume;
                     float thread=glow((field-.62)*53.)*plume;
-                    float cap=(1.-smoothstep(1.3,3.91,h+.59*r-1.1*(field-.5)))*smoothstep(0.,.27,h);
+                    float cap=(1.-smoothstep(1.3,3.91-.96*activeState,h+.59*r-1.1*(field-.5)))*smoothstep(0.,.27,h);
                     float curl=glow((r-.96-.32*sin(h*2.8-t*.31+grain))*8.);
                     light+=alpha*cap*(1.-.58*rest)*(1.-.42*activeState)*(1.-smoothstep(1.4,1.86,r))*(vec3(.085,.48,1.)*steam*(.83+.74*curl)
                             +vec3(.47,.87,1.)*thread*.45);
@@ -805,15 +791,15 @@ void main(){
         // Compress highlights before they clip to white around the head and hands.
         auraLight=auraLight/(1.+auraLight*vec3(.31,.17,.14));
         col+=gain*(auraLight+vec3(.064,.21,.51)*halo*vis);
-        col+=ice*foot*force*(1.-.68*rest)*.52*smoothstep(.21,.6,d);
+        col+=ice*foot*force*(1.-.18*rest-.58*activeState)*.52*smoothstep(.21,.6,d);
         if(abs(local.y)<.024) {
             float vapor=flow(local.xz*vec2(4.,3.)+vec2(.05*t,.024*t));
-            col+=force*ice*glow((d-.63)*5.)*(.09+.36*vapor);
+            col+=force*(1.-.84*activeState)*ice*glow((d-.63)*5.)*(.09+.36*vapor);
         }
         if(State.w>.5 && (body>.0 || vis>.0) && abs(x)<1.5 && y<2.36){
             float edge=edging(body,1.6);
             float rim=edging(body,5.);
-            col+=force*smoothstep(.04,.21,y)*(vec3(.86,.97,1.)*edge*.87+ice*rim*.34);
+            col+=force*(1.-.91*activeState)*smoothstep(.04,.21,y)*(vec3(.86,.97,1.)*edge*.87+ice*rim*.34);
         }
     }
     if((charge+fire)>0. && Vector.w>0.){

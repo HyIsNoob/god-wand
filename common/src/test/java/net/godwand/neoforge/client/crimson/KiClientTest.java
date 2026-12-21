@@ -20,6 +20,19 @@ class KiClientTest {
         assertTrue(KiClient.waveLift(.84) > KiClient.waveLift(.96));
     }
 
+    @Test void dodgeTorsoEndsAtTheBeltEvenDuringTwistedCrouches() {
+        Vec3 hips = new Vec3(0,14,1);
+        for (int i=0; i<=20; i++) {
+            float x=.91f*i/20, y=.34f-.62f*i/20;
+            float z = .13f*i/20;
+            Vec3 neck = KiClient.neckFromHips(hips,x,y,z);
+            double dx = 12*Math.sin(x)*Math.sin(y), dy = 12*Math.cos(x);
+            Vec3 belt = neck.add(dx*Math.cos(z)-dy*Math.sin(z), dx*Math.sin(z)+dy*Math.cos(z),
+                    12*Math.sin(x)*Math.cos(y));
+            assertEquals(0, hips.distanceTo(belt), .00001);
+        }
+    }
+
     @Test void dodgeClearsEarlyAndKeepsFacingTheAttacker() {
         for (int i=0; i<6; i++) {
             assertEquals(0, KiClient.dodgeWeight(i, 0));
