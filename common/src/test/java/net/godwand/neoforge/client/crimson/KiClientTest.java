@@ -50,6 +50,21 @@ class KiClientTest {
         assertEquals(1,KiClient.faceClearance(Vec3.ZERO,head,head.add(1,0,0)));
     }
 
+    @Test void instinctLensHasNoJumpAtReleaseOrPortraitAndLandsBehindPlayer() {
+        var previous = KiClient.instinctLens(0,true);
+        for (int frame=1;frame<=880;frame++) {
+            var next = KiClient.instinctLens(frame/4.,true);
+            assertTrue(Math.abs(next.range()-previous.range())<.056);
+            assertTrue(Math.abs(next.angle()-previous.angle())<.025);
+            assertTrue(Math.abs(next.height()-previous.height())<.03);
+            if (frame>=192*4 && frame<=203*4) assertTrue(next.height()>2.25);
+            previous = next;
+        }
+        assertEquals(Math.PI,previous.angle(),1e-6);
+        assertEquals(4,previous.range(),1e-6);
+        assertEquals(previous.focus(),previous.height(),1e-6);
+    }
+
     @Test void dodgeClearsEarlyAndKeepsFacingTheAttacker() {
         for (int i=0; i<6; i++) {
             assertEquals(0, KiClient.dodgeWeight(i, 0));
