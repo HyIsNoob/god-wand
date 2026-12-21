@@ -48,6 +48,8 @@ public final class KiClient {
         Vec3[] sources;
         long seed;
         Trail trail;
+        int orbitSide;
+        Cue previousDodge;
         Fx pendingImpact;
         List<Fragment> fragments;
         Cue(Fx f) { this.f = f; start = clock - f.age(); seed = f.source() * 31L + f.pos().hashCode(); }
@@ -94,31 +96,62 @@ public final class KiClient {
         static final Flow STILL = new Flow(Vec3.ZERO, Vec3.ZERO, 0, 0);
     }
 
+    // The evasive beat comes early. Hold clearance, then let weight settle back
+    // through the feet instead of reversing the whole pose at constant speed.
+    static double dodgeWeight(int type, double t) {
+        if (type == 5) return ease(0, 2.6, t) * (1 - ease(4.8, 11, t));
+        return ease(0, type == 3 ? 2.8 : 2.35, t) * (1 - ease(4.1, 10.5, t));
+    }
+
+    static double dodgeTurn(int type, double t) {
+        // Slip past the attack without turning our back on the attacker.
+        double angle = type == 4 ? 1.28 : type == 5 ? -.93 : 0;
+        return angle * ease(0, 3.4, t) * (1 - ease(4.2, 11, t));
+    }
+
+    private static Vec3 dodgeTilt(Vec3 front, int type, double t) {
+        double k = dodgeWeight(type, t);
+        return switch (type) {
+            case 0 -> front.scale(-.47*k).add(0,-.14*k,0);
+            case 1, 2 -> new Vec3(-front.z,0,front.x).scale((type==1 ? -.36 : .36)*k).add(0,-.08*k,0);
+            case 3 -> front.scale(.27*k).add(0,-.39*k,0);
+            case 4 -> front.cross(UP).scale(.23*k).add(0,-.07*k,0);
+            case 5 -> front.cross(UP).scale(-.24*k).subtract(front.scale(.18*k)).add(0,-.15*k,0);
+            default -> Vec3.ZERO;
+        };
+    }
+
+    private static double turnWithFollowThrough(Cue d, float pt) {
+        double t = d.age(pt), turn = dodgeTurn(d.f.data(), t);
+        Cue previous = d.previousDodge;
+        if (previous == null || t >= 3) return turn;
+        double last = dodgeTurn(previous.f.data(), previous.age(pt));
+        return last + (turn-last)*ease(0,3,t);
+    }
+
     private static Flow flow(Cue c, Player player, float pt) {
         if (c == null || c.trail == null || inCut(c, pt)) return Flow.STILL;
         var trail = c.trail;
         var dodge = dodges.get(player.getId());
         Vec3 tilt = Vec3.ZERO;
         double spin = 0;
-        if (dodge != null && dodge.age(pt) < 9) {
-            double t = dodge.age(pt), k = sin(PI * t / 9);
-            Vec3 front = Vec3.directionFromRotation(0, player.yBodyRot);
-            Vec3 right = new Vec3(-front.z, 0, front.x);
-            int type = dodge.f.data();
-            double angle = toRadians(switch (type) {
-                case 0 -> -38;
-                case 1 -> -24;
-                case 2 -> 24;
-                case 3 -> 49;
-                default -> 0;
-            }) * k;
-            Vec3 direction = type == 1 || type == 2 ? right : front;
-            tilt = direction.scale(sin(angle)).add(0, cos(angle) - 1, 0);
-            if (type == 4) spin = 2 * PI * ease(0, 9, t);
-            if (type == 5) {
-                double flip = 2 * PI * ease(0, 9, t);
-                tilt = front.scale(.36 * sin(flip)).add(0, -.31 * k, 0);
+        if (dodge != null && dodge.age(pt) < 12) {
+            double t = dodge.age(pt);
+            Vec3 front = Vec3.directionFromRotation(0, net.minecraft.util.Mth.rotLerp(pt, player.yBodyRotO, player.yBodyRot));
+            tilt = dodgeTilt(front, dodge.f.data(), t);
+            if (dodge.previousDodge != null && t < 3) {
+                Cue previous = dodge.previousDodge;
+                tilt = dodgeTilt(front, previous.f.data(), previous.age(pt)).lerp(tilt, ease(0,3,t));
             }
+            spin = turnWithFollowThrough(dodge, pt);
+        } else if (charges.containsKey(player.getId()) || beams.containsKey(player.getId())) {
+            // Follow the turning shoulders, not the camera orbit or a stale world direction.
+            Vec3 front = Vec3.directionFromRotation(0, net.minecraft.util.Mth.rotLerp(pt, player.yBodyRotO, player.yBodyRot));
+            var charge = charges.get(player.getId());
+            var beam = beams.get(player.getId());
+            double brace = beam != null ? 1-ease(0,3,beam.age(pt)) : ease(0,12,charge.age(pt));
+            spin = .84*brace;
+            tilt = front.scale(.075*brace);
         }
         return new Flow(trail.offset(pt), tilt, spin,
                 trail.previousLanding + pt * (trail.landing - trail.previousLanding));
@@ -135,7 +168,10 @@ public final class KiClient {
 
     // ---------------------------------------------------------------- state
 
+    private static int rearShoulder;
+
     static void reset() {
+        rearShoulder = 0;
         echoWide = echoSlim = null;
         embers = null;
         charges.clear(); beams.clear(); instincts.clear(); bombs.clear(); dodges.clear(); marks.clear();
@@ -171,7 +207,9 @@ public final class KiClient {
             case KI_CHARGE -> { charges.put(id, c); sound(f.pos(), SoundEvents.BEACON_POWER_SELECT, .8f, 1.6f); }
             case KI_CANCEL -> charges.remove(id);
             case KI_BEAM -> {
-                charges.remove(id); beams.put(id, c);
+                Cue charging = charges.remove(id);
+                if (charging != null) c.orbitSide = charging.orbitSide;
+                beams.put(id, c);
                 sound(f.pos(), SoundEvents.BEACON_ACTIVATE, 1.2f, .6f);
                 sound(f.pos(), SoundEvents.DRAGON_FIREBALL_EXPLODE, .5f, 1.8f);
             }
@@ -182,7 +220,15 @@ public final class KiClient {
             }
             case KI_INSTINCT -> { instincts.put(id, c); sound(f.pos(), SoundEvents.BEACON_ACTIVATE, 1f, .5f); }
             case KI_END -> { var i = instincts.get(id); if (i != null && i.fade < 0) i.fade = clock; }
-            case KI_DODGE -> { dodges.put(id, c); marks.add(c); sound(f.pos(), SoundEvents.PLAYER_ATTACK_SWEEP, .6f, 1.9f); }
+            case KI_DODGE -> {
+                Cue previous = dodges.put(id, c);
+                if (previous != null && previous.age(0) < 11) {
+                    previous.previousDodge = null;
+                    c.previousDodge = previous;
+                }
+                marks.add(c);
+                sound(f.pos(), SoundEvents.PLAYER_ATTACK_SWEEP, .6f, 1.9f);
+            }
             case KI_BOMB -> { c.sources = gather(f.pos()); bombs.put(id, c); sound(f.pos(), SoundEvents.BEACON_AMBIENT, 1.4f, .5f); }
             case KI_BOMB_HIT -> {
                 // The server can finish first when the client stalls loading terrain.
@@ -229,7 +275,7 @@ public final class KiClient {
         return embers != null || !charges.isEmpty() || !beams.isEmpty() || !instincts.isEmpty() || !bombs.isEmpty() || !marks.isEmpty();
     }
 
-    static boolean castingWave() {
+    public static boolean castingWave() {
         return mc.player != null && world == mc.level
                 && (charges.containsKey(mc.player.getId()) || beams.containsKey(mc.player.getId()));
     }
@@ -518,11 +564,11 @@ public final class KiClient {
         boolean first = mc.options.getCameraType().isFirstPerson();
         Cue dodge = dodges.get(id);
         if (dodge != null) {
-            double u = dodge.age(pt) / 9.;
+            double u = dodge.age(pt) / 11.;
             if (u >= 0 && u < 1) {
                 motion = sin(PI * u);
                 int type = dodge.f.data();
-                axis = new Vec3(type == 1 ? -1 : type == 2 ? 1 : .08, type == 3 ? -1 : type == 5 ? -.64 : .25, 0);
+                axis = new Vec3(type == 1 ? -1 : type == 2 ? 1 : .08, type == 3 ? -1 : type == 5 ? -.18 : .25, 0);
             }
         }
         for (Cue mark : marks) {
@@ -1019,6 +1065,9 @@ public final class KiClient {
         if (GodWandConfig.CLIENT.liteVfx) return;
         if (charges.containsKey(p.getId()) || beams.containsKey(p.getId())) return;
         Flow wind = flow(c, p, pt);
+        double energy = max(wind.landing(), min(1, wind.drag().length() + wind.tilt().length()*1.5));
+        double rest = ease(214, 237, t) * (1 - energy);
+        if (t > 211) silverFlames(s,foot,wind,t,a*ease(211,228,t),energy);
         // The low jets fan out in all directions and curl upwards as they dissipate.
         for (int i = 0; i < 48; i++) {
             double u = (t * (.018 + .004 * (i % 5)) + i * .618) % 1;
@@ -1030,7 +1079,7 @@ public final class KiClient {
                     .add(0, h, 0).add(wind.drag().scale(.76 * u));
             if (eye.distanceToSqr(q) < .64) continue;
             Vec3 tangent = dir.scale(.31).add(dir.cross(UP).scale(.19 * u)).add(0, .45 * u * u, 0);
-            double power = a * sin(PI * u) * (p.onGround() ? 1 : .28);
+            double power = a * sin(PI * u) * (p.onGround() ? 1 : .28) * (1 - rest*.79);
             ribbon(s, q, q.subtract(tangent), .018, .004, 0xb6f2ff, power * .83, 0);
             ribbon(s, q, q.subtract(tangent.scale(1.43)), .11, .026, 0x438cff, power * .29, 0);
             disc(s, q, .032, 0xd5f5ff, power);
@@ -1041,7 +1090,8 @@ public final class KiClient {
         for (int i = 0; i < count; i++) {
             double speed = .009 + rand.nextDouble() * .022;
             double u = (rand.nextDouble() + t * speed) % 1;
-            double angle = i * 2.4 + u * .59 + wind.spin();
+            double angle = i * 2.4 + u * .59 + wind.spin()
+                    + ease(212, 230, t) * .36*sin(i*9.7 + u*5.3);
             Vec3 out = new Vec3(cos(angle), 0, sin(angle));
             double dist = (.46 + rand.nextDouble() * (i < 72 ? 1.09 : 2.8)) * (1 + peak * u);
             double y = u * (1.9 + rand.nextDouble() * 1.68 + peak * 5);
@@ -1051,10 +1101,59 @@ public final class KiClient {
                     .add(wind.tilt().scale(min(1.35, y))).add(wind.drag().scale(1.4 * u));
             if (eye.distanceToSqr(q) < .36) continue;
             double power = a * sin(PI * u) * (i < 72 ? 1 : 1 - ease(174, 213, t));
+            if (t > 220) {
+                // Thin flecks lift out of the wake; a few catch the light broadside.
+                double glint = pow(.5 + .5*sin(12*u+i), 5);
+                Vec3 drift = wind.drag().scale(.14 + .33*u).add(out.cross(UP).scale(.06*cos(angle+u*5)));
+                Vec3 tail = q.add(drift).add(0, -.046-speed*3.7-.07*glint, 0);
+                power *= (.27 + .73*glint) * (1 - .44*rest);
+                ribbon(s, q, tail, size*3.1, .001, 0x3c92ff, power*.54, 0);
+                ribbon(s, q, tail, size*.91, .001, 0xe1fbff, power, 0);
+                if (glint > .55) disc(s, q, size*1.25, 0xf0ffff, power*(glint-.55)*2);
+                continue;
+            }
             disc(s, q, size * 4, 0x4497ff, power * .41);
             disc(s, q, size, 0xf5ffff, power);
             ribbon(s, q, q.add(out.scale(-.025 * peak)).add(wind.drag().scale(.21)).add(0, -(.04 + speed * 2 + .43 * peak), 0),
                     size * .61, 0, 0xbceaff, power, 0);
+        }
+    }
+
+    // Tapered curls break up the veil above the shoulders. Each draws its own
+    // rising tip and trailing hem, so the outline never becomes a flat cap.
+    private static void silverFlames(CrimsonScene s, Vec3 foot, Flow wind, double t, double a, double energy) {
+        Vec3 view = eye.subtract(foot).multiply(1,0,1).normalize();
+        for (int i=0; i<22; i++) {
+            double phase = t*(.028+.009*sin(i*3.71)) + .618*i;
+            double u = phase-floor(phase);
+            double angle = i*2.4 + .17*sin(.073*t+i) + wind.spin();
+            Vec3 out = new Vec3(cos(angle),0,sin(angle));
+            if (view.dot(out) > .34) continue;
+            double root = .29 + .69*(.5+.5*sin(i*9.3)) + .91*u*u;
+            double flicker = .5+.5*sin(5.93*i+4.9*u+.056*t);
+            double span = (.64+.31*cos(i*7.45)+.32*energy+.32*flicker)*(.26+.74*sin(PI*u));
+            double gain = a*sin(PI*u)*(.74+.22*sin(i*12.42));
+            Vec3 across = out.cross(UP);
+            Vec3 prev = null;
+            double old = 0;
+            for (int j=0;j<=8;j++) {
+                double v = j/8., y = root+span*v;
+                double r = .46+.17*sin(i*8.3)+.22*sin(PI*v)-.15*v*v;
+                double whip = .17*sin(v*5.2-u*6.28+i)*v;
+                Vec3 q = foot.add(out.scale(r)).add(across.scale(whip)).add(0,y,0)
+                        .add(wind.drag().scale(.48*y)).add(wind.tilt().scale(min(y,1.42)));
+                // Broaden the base and let occasional tips shed into the updraft.
+                double shed = ease(.54,.9,u)*ease(.36,.78,flicker);
+                double neck = 1-shed*exp(-120*pow(v-.63+.24*u,2));
+                double w = sin(PI*pow(v,.59))*(1-.48*v)*(.91+.57*flicker)*neck;
+                if (prev!=null) {
+                    ribbon(s,prev,q,.24*old,.24*w,0x376cff,.45*gain,.45*gain);
+                    ribbon(s,prev,q,.118*old,.118*w,0x55bcff,.61*gain,.61*gain);
+                    ribbon(s,prev,q,.030*old,.030*w,0xd9f8ff,.62*gain,.62*gain);
+                }
+                prev=q;
+                old=w;
+            }
         }
     }
 
@@ -1262,26 +1361,43 @@ public final class KiClient {
             case KI_TELEPORT -> stepTrails(s, c, t);
             case KI_DODGE -> {
                 double k = 1 - ease(0, 9, t);
-                Vec3 mid = at.add(0, c.f.data() == 3 ? .5 : 1, 0);
+                Vec3 mid = at.add(0, c.f.data() == 3 ? 1.52 : 1.14, 0);
                 Vec3 look = c.f.look().lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : c.f.look().normalize();
                 Vec3 axis = c.f.data() == 3 ? UP : look;
-                ring(s, mid, axis, .39 + t * .23, .038, 0xffffff, .84 * k);
-                arc(s, mid, axis, .47 + t * .24, t * .41, 3.6, .077, 0xe6fbff, k);
+                double sweep = .24 + .94*ease(0, 8, t);
+                double turn = t*.38 + c.f.data()*1.7;
+                ring(s, mid, axis, sweep, .016, 0xc5e6ff, .33*k);
+                arc(s, mid, axis, sweep, turn, 3.12, .043, 0xffffff, .77*k);
+                arc(s, mid, axis, sweep+.06, turn+3.64, 1.77, .032, 0x9eeaff, k);
+                if (!GodWandConfig.CLIENT.liteVfx && k > 0) {
+                    Vec3 tangent = axis.cross(abs(axis.y) > .9 ? new Vec3(1,0,0) : UP).normalize();
+                    Vec3 normal = axis.cross(tangent);
+                    for (int j=0;j<14;j++) {
+                        double phi = j*2.4 + .37*c.f.data();
+                        Vec3 radial = tangent.scale(cos(phi)).add(normal.scale(sin(phi)));
+                        Vec3 end = mid.add(radial.scale(sweep*(1.1+.21*sin(j*7.1))));
+                        Vec3 tail = end.add(axis.scale(.14+.22*cos(j))).subtract(radial.scale(.1+.16*k));
+                        ribbon(s,end,tail,.024,.001,0xc1faff,k*.92,0);
+                    }
+                }
                 var entity = mc.level.getEntity(c.f.source());
                 if (!(entity instanceof Player p)) return;
                 Flow wind = flow(instincts.get(p.getId()), p, pt);
                 Vec3 now = p.getPosition(pt);
-                for (int i = 0; i < 6; i++) {
-                    double h = .24 + i * .23;
-                    Vec3 start = at.add(0, h, 0);
-                    Vec3 end = now.add(0, h, 0).add(wind.tilt().scale(h));
+                Vec3 across = look.cross(UP).normalize();
+                for (int i = 0; i < 4; i++) {
+                    double phase = i*2.4+c.f.data();
+                    double h = .26 + i*.34+.13*sin(phase);
+                    Vec3 start = at.add(0,h+.18*cos(phase),0).lerp(now,.34*(1+sin(phase)));
+                    Vec3 end = now.add(0,h,0).add(wind.tilt().scale(h)).add(across.scale(.17*sin(phase)));
                     if (start.distanceToSqr(end) < .003) continue;
-                    Vec3 control = start.lerp(end, .5).add(wind.drag().scale(.23)).add(0, .08 * sin(i), 0);
+                    Vec3 control = start.lerp(end,.42).add(wind.drag().scale(.26)).add(0,.38*sin(phase)+.23*k,0);
                     Vec3 prev = start;
                     for (int n = 1; n <= 6; n++) {
                         double u = n / 6.;
                         Vec3 next = bez(start, control, end, u);
-                        ribbon(s, prev, next, .055 * (1 - u), .045 * (1 - u), 0xc9f4ff, .83 * k, .74 * k);
+                        double w = .017+.026*abs(sin(phase));
+                        ribbon(s,prev,next,w*sin(PI*(u-1./6)),w*sin(PI*u),0xc9f4ff,.74*k,.65*k);
                         prev = next;
                     }
                 }
@@ -1567,6 +1683,53 @@ public final class KiClient {
         return hit.getType() == HitResult.Type.MISS ? want : hit.getLocation().lerp(subject, .12);
     }
 
+    // Sample the camera boom, including its near plane. A single ray misses adjacent
+    // ledges and can put the lens between the skull and a solid wall.
+    private static double boomRoom(Entity p, Vec3 eye, Vec3 offset) {
+        double distance = offset.length();
+        if (distance < .001) return 1;
+        double room = 1;
+        for (int i = -1; i <= 1; i++) {
+            Vec3 start = eye.add(0, i * .21, 0);
+            Vec3 end = start.add(offset);
+            var hit = mc.level.clip(new ClipContext(start, end, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p));
+            if (hit.getType() != HitResult.Type.MISS)
+                room = min(room, max(0, (start.distanceTo(hit.getLocation()) - .32) / distance));
+        }
+        return room;
+    }
+
+    static double waveLift(double room) {
+        return 1 - ease(.78, 1., room);
+    }
+
+    // Commit to the roomier side before winding up. Switching shoulders in the
+    // middle of a shot would reverse the apparent travel of the beam.
+    private static double orbitRoom(Player p, Vec3 eye, Vec3 side, Vec3 dir) {
+        double sideRoom = boomRoom(p, eye, side.scale(5).add(0, .5, 0));
+        double rearRoom = boomRoom(p, eye, side.scale(6).subtract(dir.scale(3.6)).add(0, 1.2, 0));
+        return sideRoom + rearRoom * 1.5;
+    }
+
+    private static int chooseShoulder(Player p, Vec3 eye, Vec3 side, Vec3 dir) {
+        return orbitRoom(p,eye,side,dir) + .24 < orbitRoom(p,eye,side.reverse(),dir) ? -1 : 1;
+    }
+
+    private static Vec3 rearOffset(Vec3 eye, Vec3 vanilla, Vec3 side, Vec3 dir, int sign, double tight) {
+        // When backed against a wall the rear quadrant is blocked. Rest just
+        // forward of the shoulder so a small yaw change cannot crest the ledge.
+        Vec3 shoulder = eye.add(side.scale(sign*3.25)).add(dir.scale(.48)).add(0,.57,0);
+        return vanilla.lerp(shoulder,tight);
+    }
+
+    private static Vec3 waveLens(Player p, Vec3 eye, Vec3 desired, double reveal, double blend) {
+        Vec3 offset = desired.subtract(eye);
+        double lift = waveLift(boomRoom(p, eye, offset.scale(1.24)));
+        if (lift == 0) return desired;
+        Vec3 high = offset.add(0, min(1.65 + 2.55*reveal, offset.horizontalDistance()*.66)*lift*blend, 0);
+        return eye.add(high.scale(boomRoom(p, eye, high)));
+    }
+
     public static CrimsonClient.View camera(Entity entity, float pt, Vec3 vanilla, float yaw, float pitch, float roll) {
         if (mc.player != entity || mc.level == null || world != mc.level || !(entity instanceof Player p)) return null;
         var cfg = GodWandConfig.CLIENT;
@@ -1717,7 +1880,13 @@ public final class KiClient {
                 double release = shot == null ? 0 : t;
                 double enter = ease(0, 23, held);
                 double draw = ease(0, 1, power);
-                double arc = waveOrbit(held, release);
+                Cue cast = shot != null ? shot : charge;
+                if (cast.orbitSide == 0) {
+                    cast.orbitSide = rearShoulder != 0 ? rearShoulder : chooseShoulder(p,eye,side,dir);
+                }
+                double tight = 1-ease(1.35,2.55,vanilla.distanceTo(eye));
+                rearShoulder = tight > 0 ? cast.orbitSide : 0;
+                double arc = (waveOrbit(held, release)-1.72*tight*(1-enter))*cast.orbitSide;
                 double reveal = ease(0, 11, release);
                 double close = enter * (1 - reveal);
                 double range = 4 - close * (1.03 + 1.05 * draw) + 3.34 * surge
@@ -1727,8 +1896,12 @@ public final class KiClient {
                 Vec3 target = eye.add(side.scale(.22 * close)).add(dir.scale(.56 * reveal + 5.14 * surge))
                         .add(0, -(.51 - .14 * draw) * close - .33 * reveal * (1 - surge), 0);
                 double blend = shot == null ? ease(0, 6, t) : 1 - ease(shot.f.data() - 10, shot.f.data() + 6, t);
-                CrimsonClient.View view = look(clear(p, eye, vanilla.lerp(offset, blend)),
-                        eye.add(dir).lerp(target, blend), -1.64 * kick, true);
+                Vec3 rear = rearOffset(eye,vanilla,side,dir,cast.orbitSide,tight);
+                Vec3 lens = waveLens(p, eye, rear.lerp(offset, blend), reveal, max(tight,blend));
+                if (lens.distanceToSqr(eye) < 1.44)
+                    return new CrimsonClient.View(eye, yaw, pitch, roll, false);
+                CrimsonClient.View view = look(lens,
+                        eye.add(dir).add(0,-.47*tight,0).lerp(target, blend), -1.64 * kick, true);
                 return new CrimsonClient.View(view.pos(), (float) (view.yaw() + dx),
                         (float) (view.pitch() + dy), (float) (view.roll() + bank), true);
             }
@@ -1751,10 +1924,25 @@ public final class KiClient {
             Vec3 lens = clear(p, vanilla, vanilla.subtract(travel.normalize().scale(lag)));
             return new CrimsonClient.View(lens, yaw, (float)(pitch+.56*kick), (float)(roll-2.35*kick), false);
         }
+        // Keep the same shoulder in tight quarters before and after the orbit.
+        if (mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK && KiServer.equipped(p)) {
+            Vec3 eye = p.getEyePosition(pt);
+            double tight = 1-ease(1.35,2.55,vanilla.distanceTo(eye));
+            if (tight > 0) {
+                Vec3 dir = p.getViewVector(pt), side = Vec3.directionFromRotation(0,yaw+90);
+                // Keep this shoulder until vanilla has cleared the wall. Re-scoring
+                // each frame swaps sides when turning past a block corner.
+                if (rearShoulder == 0) rearShoulder = chooseShoulder(p,eye,side,dir);
+                Vec3 rear = rearOffset(eye,vanilla,side,dir,rearShoulder,tight);
+                Vec3 lens = waveLens(p,eye,rear,0,tight);
+                if (lens.distanceToSqr(eye) > 1.44)
+                    return look(lens,eye.add(dir).add(0,-.47*tight,0),roll,true);
+            } else rearShoulder = 0;
+        } else rearShoulder = 0;
         // First-person option: tilt toward each dodge.
         var d = dodges.get(p.getId());
         if (d != null && cfg.instinctCamera == 1 && mc.options.getCameraType().isFirstPerson()) {
-            double t = d.age(pt), k = sin(PI * min(1, t / 9)) * shake;
+            double t = d.age(pt), k = dodgeWeight(d.f.data(), t) * shake;
             int type = d.f.data();
             Vec3 fwd = Vec3.directionFromRotation(0, yaw), right = new Vec3(-fwd.z, 0, fwd.x);
             double side = type == 1 ? -1 : type == 2 ? 1 : type == 4 ? 1 : 0;
@@ -1791,15 +1979,8 @@ public final class KiClient {
         int id = entity.getId();
         posed: {
             var dodge = dodges.get(id);
-            if (dodge != null && dodge.age(pt) < 9) {
-                float k = (float) sin(PI * dodge.age(pt) / 9);
-                float side = dodge.f.data() == 1 ? -1 : 1;
-                m.rightArm.zRot = .67f * k;
-                m.leftArm.zRot = -.67f * k;
-                m.rightLeg.xRot = side * .49f * k;
-                m.leftLeg.xRot = -side * .49f * k;
-                if (dodge.f.data() == 3) m.head.xRot = -.64f * k;
-                if (dodge.f.data() == 0) m.head.xRot = .43f * k;
+            if (dodge != null && dodge.age(pt) < 12) {
+                blendDodgePose(m, dodge, pt);
                 break posed;
             }
             if (entity == mc.player && !mc.options.getCameraType().isFirstPerson()) {
@@ -1966,21 +2147,148 @@ public final class KiClient {
         stack.mulPose(rotation);
     }
 
+    // Preserve the follow-through of the previous dodge during a barrage.
+    // Blend against the actual walk pose so the last frame never snaps to idle.
+    private static void blendDodgePose(PlayerModel<?> m, Cue cue, float pt) {
+        double t = cue.age(pt);
+        boolean chain = cue.previousDodge != null && t < 3;
+        if (!chain && t < 8) {
+            dodgePose(m, cue.f.data(), t);
+            return;
+        }
+        var parts = new net.minecraft.client.model.geom.ModelPart[]{m.head,m.body,m.rightArm,m.leftArm,m.rightLeg,m.leftLeg};
+        var saved = new net.minecraft.client.model.geom.PartPose[parts.length];
+        for (int i=0; i<parts.length; i++) saved[i] = parts[i].storePose();
+        if (chain) {
+            dodgePose(m, cue.previousDodge.f.data(), cue.previousDodge.age(pt));
+            for (int i=0; i<parts.length; i++) {
+                var old = parts[i].storePose();
+                parts[i].loadPose(saved[i]);
+                saved[i] = old;
+            }
+        }
+        dodgePose(m, cue.f.data(), t);
+        float u = (float)(chain ? 1-ease(0, 3, t) : ease(8, 12, t));
+        for (int i=0; i<parts.length; i++) {
+            var part = parts[i];
+            var old = saved[i];
+            part.x += (old.x-part.x)*u;
+            part.y += (old.y-part.y)*u;
+            part.z += (old.z-part.z)*u;
+            part.xRot += (old.xRot-part.xRot)*u;
+            part.yRot += (old.yRot-part.yRot)*u;
+            part.zRot += (old.zRot-part.zRot)*u;
+        }
+    }
+
+    private static void dodgePose(PlayerModel<?> m, int type, double t) {
+        float k = (float)dodgeWeight(type, t);
+        float trail = (float)dodgeWeight(type, t - .76);
+        float side = type == 1 ? -1 : 1;
+        if (type == 3) {
+            // Fold at the hips. Move the shoulder anchors with the tilted torso,
+            // and stagger the two straight Minecraft legs to keep a planted base.
+            float bend = 1.04f*k;
+            float drop = (float)(12 * (1 - cos(bend))) + 2.8f*k;
+            float reach = (float)(-12 * sin(bend)) + 2.1f*k;
+            m.body.xRot = bend;
+            m.body.yRot = -.28f*k;
+            m.body.z = reach;
+            m.body.y = drop;
+            m.head.z = reach;
+            m.head.y = drop;
+            m.head.xRot = m.head.xRot*(1-k) - .14f*k;
+            m.rightArm.y = 2 + drop - k;
+            m.leftArm.y = 2 + drop + k;
+            m.leftArm.z = reach + 1.45f*k;
+            m.rightArm.z = reach - 1.45f*k;
+            m.rightArm.xRot = 1.45f*trail;
+            m.leftArm.xRot = -1.23f*k;
+            m.rightArm.zRot = .38f*trail;
+            m.leftArm.zRot = -.31f*k;
+            m.leftLeg.xRot = -.65f*k;
+            m.rightLeg.xRot = .62f*k;
+            m.leftLeg.zRot = -.29f*k;
+            m.rightLeg.zRot = .34f*k;
+            m.leftLeg.z = m.rightLeg.z = 2.1f*k;
+            m.leftLeg.y = m.rightLeg.y = 12 + 2.8f*k;
+        } else if (type == 5) {
+            // Sweep the rear shoulder out of reach, keeping the lead foot planted.
+            m.head.yRot += .75f*k;
+            m.head.zRot = .13f*k;
+            m.body.xRot = .21f*k;
+            m.body.yRot = -.34f*k;
+            m.head.z = m.body.z = -2.35f*k;
+            m.head.y = m.body.y = 1.65f*k;
+            m.rightArm.z = -4*k;
+            m.leftArm.z = -.7f*k;
+            m.rightArm.y = 2 + 2.1f*k;
+            m.leftArm.y = 2 + 1.1f*k;
+            m.rightArm.xRot = -.92f*k;
+            m.leftArm.xRot = .85f*trail;
+            m.rightArm.zRot = .22f*k;
+            m.leftArm.zRot = -.46f*trail;
+            m.rightLeg.xRot = -.52f*k;
+            m.leftLeg.xRot = .38f*trail;
+            m.rightLeg.zRot = .27f*k;
+            m.leftLeg.zRot = -.31f*k;
+            m.rightLeg.y = 12 + 1.8f*k;
+            m.leftLeg.y = 12 + 1.45f*k;
+        } else {
+            float twist = side * (type == 4 ? .21f : .34f)*k;
+            if (type == 4) m.head.yRot -= .99f*k;
+            m.body.yRot = twist;
+            m.rightArm.z = 5*twist;
+            m.leftArm.z = -5*twist;
+            m.rightArm.zRot = .38f*trail;
+            m.leftArm.zRot = -.42f*k;
+            m.rightArm.xRot = .83f*side*trail;
+            m.leftArm.xRot = -.75f*side*k;
+            m.rightLeg.xRot = side*.41f*k;
+            m.leftLeg.xRot = -side*.39f*trail;
+            m.rightLeg.zRot = .32f*k;
+            m.leftLeg.zRot = -.34f*trail;
+            m.rightLeg.z = -1.46f*side*k;
+            m.leftLeg.z = 1.46f*side*k;
+            m.rightLeg.y = 12 + 1.38f*k;
+            m.leftLeg.y = 12 + 1.42f*trail;
+            m.head.z = -.84f*side*k;
+            m.head.y += .79f*k;
+            m.body.xRot = .15f*k;
+            m.head.zRot = .11f*side*k;
+            if (type == 0) m.head.xRot = .43f*k;
+            if (type == 1 || type == 2) m.head.zRot = -.23f*side*k;
+        }
+    }
+
     public static void flip(AbstractClientPlayer p, PoseStack stack, float pt) {
         var d = dodges.get(p.getId());
         if (d == null) return;
         double t = d.age(pt);
-        if (t >= 9) return;
-        double k = sin(PI * t / 9), pivot = p.getBbHeight() * .5;
-        switch (d.f.data()) {
-            case 0 -> rotate(stack, Axis.XP.rotationDegrees((float) (38 * k)));
-            case 1 -> rotate(stack, Axis.ZP.rotationDegrees((float) (24 * k)));
-            case 2 -> rotate(stack, Axis.ZP.rotationDegrees((float) (-24 * k)));
-            case 3 -> { rotate(stack, Axis.XP.rotationDegrees((float) (-49 * k))); }
-            case 4 -> rotate(stack, Axis.YP.rotationDegrees((float) (360 * ease(0, 9, t))));
-            case 5 -> { stack.translate(0, pivot, 0); rotate(stack, Axis.XP.rotationDegrees((float) (-360 * ease(0, 9, t)))); stack.translate(0, -pivot, 0); }
-            default -> {}
+        int type = d.f.data();
+        double blend = d.previousDodge == null ? 1 : ease(0,3,t);
+        double k = dodgeWeight(type, t) * blend;
+        double pitch = type == 0 ? 32*k : 0;
+        double roll = dodgeBank(type)*k;
+        if (blend < 1) {
+            int previous = d.previousDodge.f.data();
+            double left = (1-blend)*dodgeWeight(previous,d.previousDodge.age(pt));
+            if (previous == 0) pitch += 32*left;
+            roll += dodgeBank(previous)*left;
         }
+        rotate(stack, Axis.ZP.rotationDegrees((float)roll));
+        rotate(stack, Axis.YP.rotation((float)turnWithFollowThrough(d,pt)));
+        rotate(stack, Axis.XP.rotationDegrees((float)pitch));
+    }
+
+    private static double dodgeBank(int type) {
+        return switch (type) {
+            case 1 -> 16;
+            case 2 -> -16;
+            case 4 -> 12;
+            case 5 -> -13;
+            default -> 0;
+        };
     }
 
     // ---------------------------------------------------------------- hud

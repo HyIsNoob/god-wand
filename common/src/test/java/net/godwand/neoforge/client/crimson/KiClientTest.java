@@ -14,6 +14,27 @@ class KiClientTest {
                 new Vec3(2, 0, 80), 0, 20, KiServer.BOMB_IMPACT, age, KiServer.BOMB_THROW));
     }
 
+    @Test void waveClimbsBeforeAnObstructionAndLeavesOpenShotsAlone() {
+        assertEquals(0, KiClient.waveLift(1));
+        assertEquals(1, KiClient.waveLift(.5));
+        assertTrue(KiClient.waveLift(.84) > KiClient.waveLift(.96));
+    }
+
+    @Test void dodgeClearsEarlyAndKeepsFacingTheAttacker() {
+        for (int i=0; i<6; i++) {
+            assertEquals(0, KiClient.dodgeWeight(i, 0));
+            assertEquals(1, KiClient.dodgeWeight(i, 4));
+            assertEquals(0, KiClient.dodgeWeight(i, 11));
+        }
+        for (int type : new int[]{4, 5}) {
+            assertEquals(0, KiClient.dodgeTurn(type, 0), 1e-6);
+            assertTrue(Math.abs(KiClient.dodgeTurn(type, 4)) > .8);
+            for (int i=0; i<=48; i++)
+                assertTrue(Math.abs(KiClient.dodgeTurn(type,i/4.)) < Math.PI/2);
+            assertEquals(0, KiClient.dodgeTurn(type, 12), 1e-6);
+        }
+    }
+
     @Test void stepArcLiftsTheFarSilhouettesButLeavesBothEndpointsGrounded() {
         for (double length : new double[]{2.25, 7.1, 12, 96}) {
             assertEquals(0, KiClient.echoLift(length, 0));

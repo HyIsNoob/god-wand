@@ -1,6 +1,7 @@
 package net.godwand.mixin;
 
 import net.godwand.neoforge.client.crimson.CrimsonClient;
+import net.godwand.neoforge.client.crimson.KiClient;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
@@ -23,6 +24,8 @@ public abstract class CrimsonCameraMixin {
         var v=CrimsonClient.camera(entity,delta,getPosition(),getYRot(),getXRot(),getRoll());
         if(v==null)return;
         if(v.detached())detached=true;
+        else if(third && KiClient.castingWave() && v.pos().distanceToSqr(entity.getEyePosition(delta))<.001)
+            detached=false;
         setPosition(v.pos());setRotation(v.yaw(),v.pitch(),v.roll());
     }
 }

@@ -322,17 +322,18 @@ public final class KiServer {
     /** True cancels the damage. */
     public static boolean damage(ServerPlayer player, DamageSource source) {
         var s = get(player);
-        if (s == null || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        if (s == null || source.is(DamageTypes.GENERIC_KILL) || source.is(DamageTypes.FELL_OUT_OF_WORLD)) return false;
+        // Keep the existing cutscene protection. An active Instinct also catches
+        // incoming attacks tagged to bypass ordinary invulnerability.
+        if (!s.instinctOn() && source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (s.locked()) return true;
         if (!s.instinctOn()) return false;
-        if (source.is(DamageTypes.STARVE) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.FREEZE)
-                || source.is(DamageTypes.MAGIC) || source.is(DamageTypes.WITHER)) return false;
         if (source.getEntity() instanceof Player attacker && attacker != player && !GodWandConfig.SERVER.instinctDodgePlayers) return false;
         s.dodge(source);
         return true;
     }
 
-    /** Dodge types: 0 sway back, 1 step left, 2 step right, 3 duck, 4 spin, 5 hop back. */
+    /** Dodge types: 0 sway back, 1 step left, 2 step right, 3 duck, 4 pivot, 5 diagonal slide. */
     private void dodge(DamageSource source) {
         int t = now();
         if (p.isOnFire()) p.clearFire();
@@ -347,7 +348,9 @@ public final class KiServer {
         else if (source.is(DamageTypeTags.IS_EXPLOSION)) {
             Vec3 away = from == null ? face.reverse() : pos.subtract(from).multiply(1, 0, 1);
             away = away.lengthSqr() < 1e-4 ? face.reverse() : away.normalize();
-            type = 5; velocity = away.scale(1.1).add(0, .45, 0);
+            type = 5;
+            Vec3 tangent = away.cross(new Vec3(0, 1, 0));
+            velocity = away.scale(.32).add(tangent.scale(.37));
         } else if (from == null || source.is(DamageTypeTags.IS_FIRE) && source.getEntity() == null) {
             type = 1 + (dodgeIndex++ & 1);
             velocity = right.scale(type == 1 ? -.55 : .55).add(0, .12, 0);
@@ -360,8 +363,8 @@ public final class KiServer {
             if (front < -.4) { type = 4; velocity = right.scale(side >= 0 ? -.4 : .4); }
             else if (Math.abs(side) > .55) { type = side > 0 ? 1 : 2; velocity = right.scale(side > 0 ? -.55 : .55); }
             else {
-                int pick = dodgeIndex++ % (shot ? 2 : 4);
-                type = shot ? (pick == 0 ? 3 : 4) : new int[]{0, 1, 2, 3}[pick];
+                int pick = dodgeIndex++ % 4;
+                type = shot ? new int[]{3, 4, 1, 2}[pick] : new int[]{0, 1, 2, 3}[pick];
                 velocity = switch (type) {
                     case 0 -> rel.scale(-.35);
                     case 1 -> right.scale(-.55);

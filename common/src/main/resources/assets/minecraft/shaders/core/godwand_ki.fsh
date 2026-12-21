@@ -469,7 +469,8 @@ vec3 current(vec3 p,float t,float wake) {
     float h=p.y;
     if(h<-.05 || h>3.4) return vec3(0.);
     float u=sat(h/2.7);
-    float rise=h*1.34-t*.109;
+    float play=smoothstep(212.,235.,t);
+    float rise=h*1.34-t*(.109+.031*play);
     vec2 drift=vec2(sin(3.7*h-t*.18),cos(3.2*h-t*.15));
     p.xz-=drift*(.018+.098*u*u);
     float a=.39*h-t*.036-Lean.w;
@@ -484,6 +485,13 @@ vec3 current(vec3 p,float t,float wake) {
     float cap=(1.-smoothstep(1.79,2.81,h+.28*r-1.13*(f-.43)))*smoothstep(.0,.24,h)*(1.-smoothstep(1.,1.22,r));
     // Break the surface into narrow upcurrents with independent, intermittent crests.
     float strand=noise(q*10.+vec2(.48*rise,eddy*.86));
+    // Narrow, independently rising tips. The taper eats into the sides
+    // above the shoulders rather than clipping every strand at the same height.
+    float plume=noise(q*7.+drift*.27+vec2(.28*rise,.62*rise));
+    float crest=1.17+1.96*plume+.61*eddy-.87*r;
+    float point=smoothstep(.0,.45,crest-h);
+    float tip=smoothstep(.21,.65,plume-.19*u)*point;
+    cap*=mix(1.,.29+1.32*tip,play);
     float gap=.21+.79*smoothstep(.28,.63,strand);
     float filament=glow((strand-.63)*32.)*glow(d*7.)*smoothstep(.11,.58,h);
     float heat=glow(d*9.)*(.11+.89*smoothstep(.33,.72,f));
@@ -646,7 +654,11 @@ void main(){
     // Once the beam clears, composite the distant smoke behind the caster.
     if(State.y==5.) col=afterglow(col,ray,farZ,time);
     float force=State.z*(1.-.68*max(charge,fire));
-    float height=1.+Lean.y;
+    float activity=sat(length(Wake.xyz)*1.22+length(Lean.xyz)*1.8+Wake.w+abs(sin(Lean.w*.5)));
+    float activeState=smoothstep(211.,236.,t)*(1.-max(charge,fire));
+    float rest=activeState*(1.-activity);
+    float height=(1.+Lean.y)*(1.-rest*.065);
+    force*=1.-.10*rest;
     float body=actorMask(local);
     // The face catches light from the rising field, with a cooler shadow under the chin.
     if(intro>.0 && body>0.) {
@@ -719,7 +731,7 @@ void main(){
         vec3 ground=local;
         ground.xz-=Wake.xz*smoothstep(.24,2.58,d)*.78;
         ground.xz/=1.+.19*Wake.w;
-        col+=force*outflow(ground,t,release)*glow(local.y*9.)*(1.-body);
+        col+=force*(1.-.79*rest-.12*activeState)*outflow(ground,t,release)*glow(local.y*9.)*(1.-body);
         col+=ice*force*Wake.w*glow((d-.64-(1.-Wake.w)*2.6)*7.)*glow(local.y*12.)*(1.-body);
     }
     if(force>.001 && along>0. && abs(x)<2.9 && y>-1.5 && y<5.3) {
@@ -731,7 +743,8 @@ void main(){
         float crop=(1.-smoothstep(1.75,2.87,abs(x)))*smoothstep(-1.46,-.27,y)
                      *(1.-smoothstep(3.48,5.25,y));
         float gain=force*(.68+.32*height)*crop;
-        float extent=(.62+.38*height)*pulse*(1.09+.09*sin(t*.24)+.14*release+.14*Wake.w-.09*speed);
+        float extent=(.62+.38*height)*(1.-.09*activeState)*pulse*(1.09+.09*sin(t*.24)+.14*release+.14*Wake.w-.09*speed);
+        extent*=1.-.16*rest;
         float center=dot(Actor.xyz+vec3(0,1,0),ray);
         vec3 light=vec3(0.);
         if(gain>.0001 && center>0.) {
@@ -747,11 +760,16 @@ void main(){
                 p.xz-=Lean.xz*min(1.42,level)+Wake.xz*history*.78;
                 p.y-=Wake.y*history*.54;
                 p.xz/=extent;
+                float taper=smoothstep(.91,3.08,level);
+                p.xz*=1.+activeState*taper*.67;
                 p.y/=height*pulse*(1.07-.10*speed-.12*Wake.w);
                 float front=1.-smoothstep(farZ-.12,farZ+.12,dist);
                 float clearFace=1.-body*smoothstep(.45,1.33,p.y);
                 float alpha=front*mix(1.,.32*clearFace,body)*smoothstep(.04,.43,dist);
-                light+=current(p,t,release)*alpha;
+                // Bands of cooler air create gaps between the upward silver currents.
+                float lift=noise(p.xz*3.6+vec2(level*.72-t*.054,-level*1.32+t*.086));
+                float breakup=smoothstep(.23,.69,lift);
+                light+=current(p,t,release)*alpha*mix(1.,.44+.66*breakup,activeState);
                 // Detached wisps ride a wider, slower helix and fade as they rise.
                 float r=length(p.xz);
                 if(p.y>.0 && p.y<3.92 && r<1.86) {
@@ -762,11 +780,12 @@ void main(){
                     float crest=noise(twist*9.+vec2(grain*1.76,h*1.91-t*.156));
                     float field=.69*grain+.31*crest;
                     float plume=glow((r-.87-(field-.5)*.76)*4.8);
-                    float steam=smoothstep(.41,.83,field)*plume;
+                    float tongues=smoothstep(.34+.21*sat(h/3.),.79,field);
+                    float steam=mix(smoothstep(.41,.83,field),tongues,activeState)*plume;
                     float thread=glow((field-.62)*53.)*plume;
                     float cap=(1.-smoothstep(1.3,3.91,h+.59*r-1.1*(field-.5)))*smoothstep(0.,.27,h);
                     float curl=glow((r-.96-.32*sin(h*2.8-t*.31+grain))*8.);
-                    light+=alpha*cap*(1.-smoothstep(1.4,1.86,r))*(vec3(.085,.48,1.)*steam*(.83+.74*curl)
+                    light+=alpha*cap*(1.-.58*rest)*(1.-.42*activeState)*(1.-smoothstep(1.4,1.86,r))*(vec3(.085,.48,1.)*steam*(.83+.74*curl)
                             +vec3(.47,.87,1.)*thread*.45);
                 }
             }
@@ -775,16 +794,18 @@ void main(){
         col*=1.-.75*foot*force;
         col=mix(col,vec3(.009,.018,.094),gain*vis*sat(light.b*.83)*.94);
         if(charge+fire>0.){
-            // Smaller stepped tongues on the character's 1/16 block grid.
-            vec2 cell=floor(vec2(x,y)*16.)/16.;
-            float flame=noise(cell*vec2(6.,3.)-vec2(0.,t*.14));
-            light*=mix(1.,.38+.69*smoothstep(.32,.69,flame),max(charge,fire));
+            // Sample in world space around the spine. Screen-aligned cells used
+            // to slide across the skin when the camera swept past the palms.
+            vec3 spine=ray*clamp(dot(Actor.xyz+vec3(0.,1.,0.),ray),0.,farZ)-Actor.xyz;
+            vec2 field=spine.xz*4.+vec2(spine.y*.85-t*.055,spine.y*1.25-t*.091);
+            float flame=noise(field);
+            light*=mix(1.,.54+.49*smoothstep(.29,.74,flame),max(charge,fire));
         }
         vec3 auraLight=light*vec3(.56,.47,.47);
         // Compress highlights before they clip to white around the head and hands.
         auraLight=auraLight/(1.+auraLight*vec3(.31,.17,.14));
         col+=gain*(auraLight+vec3(.064,.21,.51)*halo*vis);
-        col+=ice*foot*force*.52*smoothstep(.21,.6,d);
+        col+=ice*foot*force*(1.-.68*rest)*.52*smoothstep(.21,.6,d);
         if(abs(local.y)<.024) {
             float vapor=flow(local.xz*vec2(4.,3.)+vec2(.05*t,.024*t));
             col+=force*ice*glow((d-.63)*5.)*(.09+.36*vapor);
