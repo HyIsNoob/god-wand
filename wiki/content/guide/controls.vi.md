@@ -4,7 +4,9 @@ title: 'Điều khiển và lệnh'
 
 ## Điều khiển
 
-- **Giữ V:** Mở Bánh xe Kỹ năng 2 trang (Trang 2 gồm **Sword Rain**, **Ice Domain** và **Crimson Shrine**; cuộn chuột, bấm `< / >` hoặc nhấn `A`/`D`/`←`/`→`/`Tab` để đổi trang). Bạn cũng có thể gán phím **Kỹ năng tiếp theo / trước** trong phần Cài đặt phím của Minecraft.
+- Triệu hồi Ea bằng [Enuma Elish](/skills/enuma-elish). Nhấp chuột phải để rút kiếm, ngắm khi sẵn sàng rồi nhấp lần nữa để phóng.
+
+- **Giữ V:** Mở Bánh xe Kỹ năng 2 trang (Trang 2 gồm **Sword Rain**, **Ice Domain**, **Crimson Shrine** và **Enuma Elish**; cuộn chuột, bấm `< / >` hoặc nhấn `A`/`D`/`←`/`→`/`Tab` để đổi trang). Bạn cũng có thể gán phím **Kỹ năng tiếp theo / trước** trong phần Cài đặt phím của Minecraft.
 - **Phím skill chính / phụ (tuỳ chọn):** Gán trong Cài đặt phím của Minecraft để dùng phím thay chuột khi cầm gậy. Phím chính thay Chuột trái, phím phụ thay Chuột phải, giữ cả hai để dùng các skill cần hai nút.
 - **Chuột phải:** Thi triển hoặc tụ kỹ năng đang chọn (ra lệnh cho Silent Gate / Sword Rain khi đang chờ; giữ để tụ **Red** ở Purple; bắn đơn hoặc giữ để bắn liên thanh ở Block Dominion; giữ để dùng **Frost Aura** ở Ice Domain; giữ để chém chuỗi **Rend** ở Crimson Shrine).
 - **Chuột trái:**
@@ -22,7 +24,7 @@ title: 'Điều khiển và lệnh'
 
 ## Lệnh quản trị
 
-- `/godwand lock <skill>` (OP 2): Khóa cây trượng đang cầm vào một kỹ năng (`spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`).
+- `/godwand lock <skill>` (OP 2): Khóa cây trượng đang cầm vào một kỹ năng (`spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`, `enuma_elish`).
 - `/godwand unlock` (OP 2): Mở khóa cây trượng đang cầm.
 - `/godwand reset_cooldowns [players]` (OP 4): Xóa toàn bộ thời gian hồi chiêu ngay lập tức.
 - `/godwand config status` / `/godwand config reload` (OP 4): Xem cấu hình máy chủ hiện tại hoặc tải lại `config/godwand-server.json` mà không cần khởi động lại.

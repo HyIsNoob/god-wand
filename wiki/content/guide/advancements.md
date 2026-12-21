@@ -2,7 +2,7 @@
 title: 'Advancements'
 ---
 
-Unlock advancements as you master all 13 skills:
+Unlock advancements by using these skills:
 
 - **God Wand** (`godwand:root`, Task): Hold a wand that bends the world.
   - **Where I Walk, There Is a Road** (`godwand:use_0`, Task): Walk the Spatial Path.

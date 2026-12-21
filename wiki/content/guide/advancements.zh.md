@@ -2,7 +2,7 @@
 title: '進度'
 ---
 
-精通全部 13 種技能並解鎖所有進度：
+使用下列技能即可解鎖進度：
 
 - **God Wand**（`godwand:root`，任務）：手持能扭曲世界的魔杖。
   - **Where I Walk, There Is a Road**（`godwand:use_0`，任務）：施放 Spatial Path。

@@ -6,7 +6,8 @@ title: 'Client settings'
 
 Most options are also in the in-game settings menu (**K**). The **Cutscenes** switch in **K** toggles all skill cutscenes at once.
 
-- `wandSkin`: default `"AUTO"`, values `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH` | `COMMAND_STAFF` | `ALASTOR_WAND` | `FIST` (bare-hand casting across all 13 skills) — Wand Model.
+- `enumaCamera` (`true`) — Cinematic camera for Enuma Elish.
+- `wandSkin`: default `"AUTO"`, values `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH` | `COMMAND_STAFF` | `ALASTOR_WAND` | `EA` | `FIST` (bare-hand casting across all 14 skills) — Wand Model.
 - `liteVfx`: default `false` — **VFX Quality** (`false` = Full, `true` = Lite): lighter effects for higher FPS.
 - `postEffects`: default `true` — Post Shaders.
 - `impactFrames`: default `true` — Impact Frames.

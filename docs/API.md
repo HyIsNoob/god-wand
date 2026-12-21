@@ -1,4 +1,4 @@
-# God Wand 1.10.0 · Addon API 5
+# God Wand 1.11.0 · Addon API 5
 
 Install matching God Wand builds on server and clients. Use the matching loader and Minecraft version at compile time. Server public types live in `net.godwand.api`, client-only types in `net.godwand.api.client`. `GodWandApi.API_VERSION` is `5` (fully backwards-compatible with API v3/v4).
 
@@ -20,6 +20,12 @@ Update the set on the server thread. A gate runs for every player and skill ever
 Use `GodWandApi.isSkillAllowed(player, skill)` on the server thread for the current decision. Server config, the domain filter and **all** registered gates must allow the skill. Equipment, admin wand selection locks, cooldowns and cast prerequisites are checked separately. No gate is required. Entity casts via `castAsEntity` bypass player gates.
 
 Changes take effect on server input immediately. At the next player tick God Wand updates held wands, interrupts newly blocked holds and sends a snapshot only when it changes. The wheel distinguishes locked skills from server-disabled skills. Do not write wand masks directly. Ice follow-ups share `ICE_DOMAIN`. Query `GodWandSkill.values()` on the installed target for available modes.
+
+## Enuma Elish
+
+`GodWandSkill.ENUMA_ELISH` uses mode `13` and the config ID `enuma_elish`. The server checks permission when summoning Ea and throughout the cast. A successful second press emits one cast event. Charging, cancellation and blocked input emit none. If a listener consumes an item used to grant access, maintain permission until the effect finishes or the server can interrupt it.
+
+Progression 1.0.0 has no card for this ID. Cosmetic swords never invoke the skill.
 
 ## Cast events
 

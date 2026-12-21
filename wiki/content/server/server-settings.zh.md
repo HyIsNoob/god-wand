@@ -12,11 +12,12 @@ title: '伺服器設定'
 - `cooldownMultiplier`: 預設 `1.0`， 範圍 `0.1` 到 `10.0` - 立即加倍每個技能的冷卻時間。
 - `damageMultiplier`: 預設 `1.0`， 範圍 `0.0` 到 `100.0`
 - `dimensionBlacklist`: 預設 `[]`， 範圍 `String[]` - 方面 IDs 無法使用魔杖的地方。
-- `disabledSkills`: 預設 `[]`， 範圍 `String[]` （技能 IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine` `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`，不區分大小寫）- 在伺服器範圍內關閉特定技能（僅在伺服器配置中，不在 K 菜單），例如 `["fuga", "atomic"]` 或者 `["Ice Domain"]`。如果名稱拼字錯誤，則會在伺服器日誌中發出警告。已停用的技能在技能輪中隱藏，無法選擇或施展，並在伺服器上顯示該技能已關閉的通知。目前設定為停用技能的魔杖會自動切換為啟用的技能（管理員鎖定的魔杖保持鎖定狀態）。列出所有 12 種技能將被忽略，因此魔杖永遠不會變得無法使用。
+- `disabledSkills`: 預設 `[]`， 範圍 `String[]` （技能 IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`、`enuma_elish` `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`，不區分大小寫）- 在伺服器範圍內關閉特定技能（僅在伺服器配置中，不在 K 菜單），例如 `["fuga", "atomic"]` 或者 `["Ice Domain"]`。如果名稱拼字錯誤，則會在伺服器日誌中發出警告。已停用的技能在技能輪中隱藏，無法選擇或施展，並在伺服器上顯示該技能已關閉的通知。目前設定為停用技能的魔杖會自動切換為啟用的技能（管理員鎖定的魔杖保持鎖定狀態）。列出所有 14 種技能將被忽略，因此魔杖永遠不會變得無法使用。
 
-## 地形與安全（3 個按鍵）
+## 地形與安全（4 個按鍵）
 
 - `terrainDamage`: 預設 `true`， 範圍 `boolean` - 主开关。什麼時候 `false` Earth Drill/Supernova 塊式升降機和 Singularity 塊拉動），以及 Block Dominion 進入安全模式（召喚臨時方塊而不破壞或佔用世界方塊）。 Spatial Path的自動恢復路徑仍然有效。什麼時候 `true`，每個技能自己的開關決定。
+- `protectTeammates` (`true`) — 選擇目標與造成直接傷害時會略過 Minecraft `/team` 和 FTB Teams 的隊友。隊友腳下的地形仍可能被破壞。關閉後仍遵守 PvP 與原版友軍傷害設定。 `/godwand config protectTeammates true|false` (OP 4)
 - `pvp`: 預設 `true`， 範圍 `boolean` - 法術是否會傷害或推動其他玩家。卡斯特永遠不會受傷。
 - `spellTargets`: 預設 `"no_pets"`, 值 `"no_pets"` | `"all"` | `"hostile"` - 控制誰施展傷害和推動/pull. `"no_pets"` 保留已馴服的動物和被拴住的小怪（命名的小怪、村民、傀儡、盔甲架和其他小怪仍然會被擊中）； `"all"` 擊中一切； `"hostile"` 只攻擊怪物。其他玩家關注 `pvp`。
 
@@ -180,3 +181,13 @@ title: '伺服器設定'
 - `cleaveTerrain`：預設 `true`，範圍 `boolean` - Cleave 可切開方塊。
 - `worldSlashTerrain`：預設 `true`，範圍 `boolean` - World Slash 可切開方塊。
 - `shrineTerrain`：預設 `true`，範圍 `boolean` - 神社斬擊可切開方塊。
+
+## Enuma Elish
+
+- `enumaCooldownTicks` (`1800`) — 冷卻刻數（90 秒）
+- `enumaLength` (`240`) — 射程（格）
+- `enumaWidth` (`112`) — 最大寬度（格）
+- `enumaDamage` (`84`) — 每次命中的傷害
+- `enumaFinalDamage` (`360`) — 最後爆炸傷害
+- `enumaTerrain` (`true`) — 啟用 `terrainDamage` 時允許破壞地形
+- `enumaTerrainBudget` (`8192`) — 每刻方塊預算。設為 0 可停用破壞

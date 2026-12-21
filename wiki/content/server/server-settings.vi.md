@@ -12,11 +12,12 @@ Trên một máy chủ, sống trong máy chủ `config/` thư mục; trong ph�
 - `cooldownMultiplier`: mặc định `1.0`, phạm vi `0.1` ĐẾN `10.0` - Nhân lên mọi thời gian hồi chiêu của kỹ năng cùng một lúc.
 - `damageMultiplier`: mặc định `1.0`, phạm vi `0.0` ĐẾN `100.0` - Nhân sát thương phép thuật cho mọi kỹ năng cùng một lúc.
 - `dimensionBlacklist`: mặc định `[]`, phạm vi `String[]` - Kích thước IDs nơi mà cây đũa phép không thể được sử dụng.
-- `disabledSkills`: mặc định `[]`, phạm vi `String[]` (kỹ năng IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`; cũng chấp nhận tên hiển thị thông thường như `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`, không phân biệt chữ hoa chữ thường) - Tắt các kỹ năng cụ thể trên toàn máy chủ (chỉ cấu hình máy chủ, không phải trong K thực đơn), ví dụ: `["fuga", "atomic"]` hoặc `["Ice Domain"]`. Cảnh báo trong nhật ký máy chủ nếu tên sai chính tả. Các kỹ năng bị vô hiệu hóa sẽ bị ẩn khỏi bánh xe kỹ năng, không thể chọn hoặc thi triển và hiển thị thông báo rằng kỹ năng đã bị tắt trên máy chủ. Đũa phép hiện được đặt thành kỹ năng bị vô hiệu hóa sẽ tự động chuyển sang kỹ năng được kích hoạt (đũa phép do quản trị viên khóa giữ nguyên khóa của chúng). Việc liệt kê tất cả 12 kỹ năng sẽ bị bỏ qua để đũa phép không bao giờ trở nên vô dụng.
+- `disabledSkills`: mặc định `[]`, phạm vi `String[]` (kỹ năng IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`, `enuma_elish`; cũng chấp nhận tên hiển thị thông thường như `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`, không phân biệt chữ hoa chữ thường) - Tắt các kỹ năng cụ thể trên toàn máy chủ (chỉ cấu hình máy chủ, không phải trong K thực đơn), ví dụ: `["fuga", "atomic"]` hoặc `["Ice Domain"]`. Cảnh báo trong nhật ký máy chủ nếu tên sai chính tả. Các kỹ năng bị vô hiệu hóa sẽ bị ẩn khỏi bánh xe kỹ năng, không thể chọn hoặc thi triển và hiển thị thông báo rằng kỹ năng đã bị tắt trên máy chủ. Đũa phép hiện được đặt thành kỹ năng bị vô hiệu hóa sẽ tự động chuyển sang kỹ năng được kích hoạt (đũa phép do quản trị viên khóa giữ nguyên khóa của chúng). Việc liệt kê tất cả 14 kỹ năng sẽ bị bỏ qua để đũa phép không bao giờ trở nên vô dụng.
 
-## Địa hình và An toàn (3 phím)
+## Địa hình và An toàn (4 phím)
 
 - `terrainDamage`: mặc định `true`, phạm vi `boolean` - Công tắc chính. Khi `false`, không phá vỡ kỹ năng hoặc nâng khối (bao gồm cả Earth Drill/Supernova khối nâng và Singularity kéo khối) và Block Dominion vào Chế độ an toàn (triệu tập các khối tạm thời mà không phá vỡ hoặc lấy các khối thế giới). Spatial Pathđường dẫn tự động khôi phục của vẫn hoạt động. Khi `true`, công tắc riêng của mỗi kỹ năng sẽ quyết định.
+- `protectTeammates` (`true`) — Bỏ qua đồng đội trong `/team` và FTB Teams khi chọn mục tiêu và gây sát thương trực tiếp. Địa hình dưới chân đồng đội vẫn có thể bị phá. Khi tắt, quy tắc PvP và đánh đồng đội của Minecraft vẫn có hiệu lực. `/godwand config protectTeammates true|false` (OP 4)
 - `pvp`: mặc định `true`, phạm vi `boolean` - Phép thuật có thể gây tổn thương hoặc đẩy người chơi khác hay không. Caster không bao giờ bị tổn thương.
 - `spellTargets`: mặc định `"no_pets"`, giá trị `"no_pets"` | `"all"` | `"hostile"` - Kiểm soát người đánh vần bị tổn thương và đẩy/pull. `"no_pets"` tha cho các động vật đã được thuần hóa và đám đông bị xích (mob có tên, dân làng, golem, giá treo áo giáp và các đám đông khác vẫn bị tấn công); `"all"` đánh vào mọi thứ; `"hostile"` chỉ đánh quái vật. Những người chơi khác theo dõi `pvp`.
 
@@ -180,3 +181,13 @@ Trên một máy chủ, sống trong máy chủ `config/` thư mục; trong ph�
 - `cleaveTerrain`: mặc định `true`, phạm vi `boolean` - Cleave được cắt block.
 - `worldSlashTerrain`: mặc định `true`, phạm vi `boolean` - World Slash được cắt block.
 - `shrineTerrain`: mặc định `true`, phạm vi `boolean` - Nhát chém của lãnh địa được cắt block.
+
+## Enuma Elish
+
+- `enumaCooldownTicks` (`1800`) — Hồi chiêu theo tick (90 giây)
+- `enumaLength` (`240`) — Tầm xa theo khối
+- `enumaWidth` (`112`) — Chiều rộng tối đa theo khối
+- `enumaDamage` (`84`) — Sát thương mỗi lần trúng
+- `enumaFinalDamage` (`360`) — Sát thương vụ nổ cuối
+- `enumaTerrain` (`true`) — Cho phép phá địa hình khi bật `terrainDamage`
+- `enumaTerrainBudget` (`8192`) — Số khối tối đa mỗi tick. Đặt 0 để tắt phá

@@ -10,3 +10,34 @@ Current mixes were supplied by the owner as CC0-only replacements. This records 
 Atomic charge starts on cast; blast starts on the RELEASE packet at the release flash, before the explosion. Charge continues through hold, and audio tails finish normally; cancellation and world reset stop playback. The heartbeat uses vanilla Minecraft audio.
 
 Previous audio is retained in a local backup outside the repository and is not included in new JARs.
+
+## Enuma Elish (1.11.0)
+
+The five mono 48 kHz Vorbis mixes under `sounds/enuma/` use CC0 recordings from Freesound. The draw leads into a looping hold. Firing starts the storm and then the collapse. Cancelling plays a separate tail.
+
+| Source | Recording | Mixes |
+|---|---|---|
+| [174493](https://freesound.org/s/174493/) | `174493__unfa__firework-candle.flac` | collapse,draw |
+| [186932](https://freesound.org/s/186932/) | `186932__readeonly__fire_explosion.wav` | collapse,storm |
+| [197266](https://freesound.org/s/197266/) | `197266__qubodup__wind-water-aura.flac` | draw,hold |
+| [242721](https://freesound.org/s/242721/) | `242721__sergeeo__burning-air.wav` | draw,storm |
+| [333515](https://freesound.org/s/333515/) | `333515__oscaraudiogeek__flash-and-quicksilver.wav` | draw,storm |
+| [366091](https://freesound.org/s/366091/) | `366091__bevibeldesign__huge-explosion-part-1-shockwave.aiff` | storm |
+| [490266](https://freesound.org/s/490266/) | `490266__anomaex__sci-fi_explosion_2.wav` | storm |
+| [591873](https://freesound.org/s/591873/) | `591873__funwithsound__train-horn-71-distant-clean.mp3` | storm |
+| [693655](https://freesound.org/s/693655/) | `693655__kanakanna__implosion.wav` | cancel,storm |
+| [735350](https://freesound.org/s/735350/) | `735350__vrymaa__wind-hurricane-typhoon-storm.wav` | cancel,collapse,draw,hold,storm |
+| [741175](https://freesound.org/s/741175/) | `741175__qubodup__massive-explosion.flac` | collapse,storm |
+| [746550](https://freesound.org/s/746550/) | `746550__audiopapkin__trailer-sfx-element-ps013.wav` | draw,storm |
+| [755974](https://freesound.org/s/755974/) | `755974__audiopapkin__sound-design-elements-sfx-ps-0024.wav` | draw |
+| [760509](https://freesound.org/s/760509/) | `760509__samsterbirdies__astronomical-explosion.flac` | collapse,storm |
+| [774245](https://freesound.org/s/774245/) | `774245__thelittlecrow__rocket-launch-boost-and-burning-version-a.wav` | storm |
+| [812392](https://freesound.org/s/812392/) | `812392__zeraora__forcefield-hum-2.wav` | draw,hold,storm |
+| [812756](https://freesound.org/s/812756/) | `812756__audiopapkin__sound-design-elements-sfx-ps-047.wav` | draw |
+| [812768](https://freesound.org/s/812768/) | `812768__audiopapkin__sound-design-elements-sfx-ps-072.wav` | draw,hold,storm |
+| [826216](https://freesound.org/s/826216/) | `826216__rohhsadotcom__powerful-rumbly-hellish-impact.wav` | cancel,collapse,storm |
+| [845165](https://freesound.org/s/845165/) | `845165__danjfilms__cinematic-boom-deep-synth-hit-stab.wav` | draw,storm |
+| [849412](https://freesound.org/s/849412/) | `849412__cvltiv8r__magical-impact-with-trippy-trail-fx.wav` | draw |
+| [864689](https://freesound.org/s/864689/) | `864689__bassimat__abyssal-warped-wavetable-drone-by-mantice.wav` | draw,hold |
+| [867248](https://freesound.org/s/867248/) | `867248__bassimat__astronomical-energy-zap-with-futuristic-laser-burst.wav` | draw,hold,storm |
+| [873404](https://freesound.org/s/873404/) | `873404__cat-fox_alex__riser_hardstyle-horn_f.wav` | storm |

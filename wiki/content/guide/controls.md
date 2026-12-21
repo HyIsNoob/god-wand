@@ -4,7 +4,9 @@ title: 'Controls and commands'
 
 ## Controls
 
-- **Hold V:** Open the 2-page Skill Wheel (Page 2 holds **Sword Rain**, **Ice Domain**, and **Crimson Shrine**; scroll, click `< / >`, or press `A`/`D`/`←`/`→`/`Tab` to switch pages). You can also bind **Next skill** and **Previous skill** in Minecraft Controls.
+- Summon Ea with [Enuma Elish](/skills/enuma-elish). Right-click once to draw, aim when ready, then right-click again to fire.
+
+- **Hold V:** Open the 2-page Skill Wheel (Page 2 holds **Sword Rain**, **Ice Domain**, **Crimson Shrine**, and **Enuma Elish**; scroll, click `< / >`, or press `A`/`D`/`←`/`→`/`Tab` to switch pages). You can also bind **Next skill** and **Previous skill** in Minecraft Controls.
 - **Primary / Secondary skill key (optional):** Bind these in Minecraft Controls to use keys instead of the mouse while holding the wand. Primary acts as Left-click, Secondary as Right-click, and holding both works for two-button skills.
 - **Right-click:** Cast or charge the selected skill (command Silent Gate or Sword Rain while waiting; hold for **Red** in Purple; shoot or hold for a volley in Block Dominion; hold for **Frost Aura** in Ice Domain; hold for the **Rend** combo in Crimson Shrine).
 - **Left-click:**
@@ -22,7 +24,7 @@ title: 'Controls and commands'
 
 ## Admin Commands
 
-- `/godwand lock <skill>` (OP 2): Lock the held wand to one skill (`spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`).
+- `/godwand lock <skill>` (OP 2): Lock the held wand to one skill (`spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`, `enuma_elish`).
 - `/godwand unlock` (OP 2): Unlock the held wand.
 - `/godwand reset_cooldowns [players]` (OP 4): Clear all skill cooldowns immediately.
 - `/godwand config status` / `/godwand config reload` (OP 4): View live server settings or reload `config/godwand-server.json` without restarting.

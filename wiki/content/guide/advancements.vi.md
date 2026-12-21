@@ -2,7 +2,7 @@
 title: 'Thành tựu'
 ---
 
-Mở khóa hệ thống thành tựu khi bạn làm chủ cả 13 kỹ năng:
+Mở khóa hệ thống thành tựu khi bạn sử dụng các kỹ năng sau:
 
 - **God Wand** (`godwand:root`, Nhiệm vụ): Cầm trên tay cây trượng bẻ cong thế giới.
   - **Where I Walk, There Is a Road** (`godwand:use_0`, Nhiệm vụ): Bước đi trên Spatial Path.

@@ -2,9 +2,9 @@
 
 [Wiki, controls and guides](https://god-wand-wiki.vercel.app/) · **[Discord](https://discord.gg/YdGpmXz7zu)** · **[Suggest your ideas](https://hyisnoob.featurebase.app/)**
 
-**One wand. Up to thirteen skills. Choose your spell, charge it, and decide when to release.**
+**One wand. Fourteen skills. Choose your spell, charge it, and decide when to release.**
 
-Open the **Crimson Shrine**, trap enemies in **Event Horizon**, stop time inside an **Ice Domain**, rain **1,200 golden swords**, soar on sculpted **Block Wings**, unleash **Hollow Purple**, or walk straight through mountains.
+Summon **Ea** with **Enuma Elish**, open the **Crimson Shrine**, trap enemies in **Event Horizon**, stop time inside an **Ice Domain**, rain **1,200 golden swords**, soar on sculpted **Block Wings**, unleash **Hollow Purple**, or walk straight through mountains.
 
 **⚠️ FLASH WARNING ⚠️**
 
@@ -18,9 +18,23 @@ Original mod by **hyisnoob**. China Edition port by **Mailegebai**.
 
 **[Discord](https://discord.gg/YdGpmXz7zu)** · **[Suggest your ideas](https://hyisnoob.featurebase.app/)** · [Ko-fi](https://ko-fi.com/hyisnoob) · [Momo (Vietnamese)](https://drive.google.com/file/d/1C86kZ2Dm68TlNuiFgbo9ZFAUy3jghPGv/view?usp=sharing)
 
-## New in 1.10.0
+## New in 1.11.0
 
-**Crimson Shrine** _(Page 2)_ brings the skill count to 13. Hold **RMB** for a Rend combo, use **LMB** for Cleave, or hold **LMB + RMB** and release at full charge for World Slash. Press **Shift + RMB** to open the shrine and unleash a storm of slashes. Press it again to close the domain.
+- Summon Ea with **Enuma Elish**. Right-click once to draw, aim when ready, then right-click again to fire.
+- Choose Ea as your wand skin or rename a Netherite Sword in an anvil to display one of seven models.
+- **Protect Teammates** is on by default for Minecraft teams and FTB Teams.
+
+Sneak before firing to cancel. Terrain damage still applies around teammates.
+
+In Creative, find the seven display swords in the God Wand tab. In Survival, rename a Netherite Sword in an anvil using one of these names.
+
+`Magitech Wand` · `Aqua Heartia` · `Shadow Blade` · `Silent Witch` · `Command Staff` · `Alastor` · `Ea`
+
+The sword keeps its normal attacks, durability and enchantments. You can display it in an item frame or on an armor stand. Cast spells with the God Wand.
+
+## Domains
+
+**Crimson Shrine** _(Page 2)_ opens an all-out assault. Hold **RMB** for a Rend combo, use **LMB** for Cleave, or hold **LMB + RMB** and release at full charge for World Slash. Press **Shift + RMB** to open the shrine and unleash a storm of slashes. Press it again to close the domain.
 
 **Event Horizon** is part of Purple. Press **Shift + RMB** to pull nearby enemies into a closed domain. Use Blue to draw them together, then follow up with Red or Hollow Purple. Press **Shift + RMB** again to return.
 

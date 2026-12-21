@@ -1,0 +1,23 @@
+---
+title: Enuma Elish
+---
+
+Giữ **V**, chọn **Enuma Elish** ở trang hai và cầm God Wand ở tay chính.
+
+1. Nhấp chuột phải một lần để triệu hồi Ea. Bạn có thể nhả chuột ngay.
+2. Khi tâm ngắm vàng hiện ra, xoay về phía mục tiêu. Sau ba giây chờ, bạn sẽ thấy lời nhắc.
+3. Nhấp chuột phải lần nữa để thu mạch và phóng. Muốn hủy trước khi phóng, nhấn phím cúi.
+
+Cả phóng và hủy đều bắt đầu tính hồi chiêu. Ở chế độ **Auto**, tay nhân vật để trống trước khi Ea xuất hiện. Chọn **Ea** trong **K → Client** để luôn thấy kiếm khi cầm gậy.
+
+## Kiếm trưng bày
+
+Đổi tên kiếm Netherite bằng đe hoặc lấy mẫu có sẵn trong tab God Wand ở chế độ Sáng tạo.
+
+`Magitech Wand` · `Aqua Heartia` · `Shadow Blade` · `Silent Witch` · `Command Staff` · `Alastor` · `Ea`
+
+Kiếm chỉ đổi ngoại hình, vẫn giữ đòn chém thường, độ bền và phù phép. Bạn có thể đặt kiếm lên giá giáp hoặc treo trong khung. Để dùng chiêu, hãy cầm God Wand.
+
+Progression 1.0.0 chưa có thẻ để học chiêu này.
+
+[Cấu hình máy chủ](/server/server-settings#enuma-elish)

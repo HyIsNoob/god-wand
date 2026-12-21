@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.11.0]
+
+- Summon Ea with **Enuma Elish**. Right-click once to draw, aim when ready, then right-click again to fire.
+- Choose Ea as your wand skin or rename a Netherite Sword in an anvil to display one of seven models.
+- **Protect Teammates** is on by default for Minecraft teams and FTB Teams.
+
 ## [1.10.6]
 
 - Fixed Cataclysm bosses disappearing after Event Horizon.

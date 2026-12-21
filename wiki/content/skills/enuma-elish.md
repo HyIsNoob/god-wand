@@ -1,0 +1,23 @@
+---
+title: Enuma Elish
+---
+
+Hold **V**, select **Enuma Elish** on page two and keep the God Wand in your main hand.
+
+1. Right-click once to summon Ea. You can let go immediately.
+2. When the gold reticle appears, aim at the target. The hint appears after three seconds.
+3. Right-click again to pull in the circuits and fire. To cancel before firing, press Sneak.
+
+Firing and cancelling both start the cooldown. With **Auto**, the wand disappears from your hand until Ea emerges. Choose **Ea** in **K → Client** to keep the model visible between casts.
+
+## Display swords
+
+Rename a Netherite Sword in an anvil or pick a preset from the God Wand Creative tab.
+
+`Magitech Wand` · `Aqua Heartia` · `Shadow Blade` · `Silent Witch` · `Command Staff` · `Alastor` · `Ea`
+
+The model changes while normal sword attacks, durability and enchantments stay intact. Display it on an armor stand or in an item frame. Casting still requires the God Wand.
+
+Progression 1.0.0 has no card for this skill.
+
+[Server settings](/server/server-settings#enuma-elish)

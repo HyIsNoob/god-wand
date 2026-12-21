@@ -2,6 +2,12 @@
 title: 'Ghi chú phát hành'
 ---
 
+## 1.11.0
+
+- Triệu hồi Ea bằng **Enuma Elish**. Nhấp chuột phải để rút kiếm, ngắm khi sẵn sàng rồi nhấp lần nữa để phóng.
+- Chọn Ea làm ngoại hình gậy hoặc đổi tên kiếm Netherite bằng đe để trưng bày một trong bảy mẫu vũ khí.
+- **Bảo vệ đồng đội** mặc định bật cho đội Minecraft và FTB Teams.
+
 ## 1.10.6
 
 - Sửa lỗi boss Cataclysm biến mất sau khi dùng Event Horizon.
