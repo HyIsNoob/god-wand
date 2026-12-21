@@ -44,6 +44,7 @@ public final class SpellDamage {
     /** Whether a spell cast by {@code caster} may hurt or push {@code target} (owner, 2026-11-20: never a pet, a villager or a house). */
     public static boolean affects(Entity target,Entity caster) {
         if(target==null||target==caster||caster!=null&&target.getUUID()!=null&&isCaster(target,caster))return false;
+        if(SpellTeams.protectedPlayer(target,caster))return false;
         if(!net.godwand.api.GodWandApi.allowsDamage(target,caster))return false;
         var cfg=net.godwand.config.GodWandConfig.SERVER;
         if(caster instanceof net.minecraft.world.entity.OwnableEntity ownedCaster) {
@@ -57,7 +58,7 @@ public final class SpellDamage {
                     UUID targetOwnerId=ownerUuid(ownedTarget);
                     if(ownerId!=null&&ownerId.equals(targetOwnerId))return false;
                 }
-                if(target instanceof Player)return cfg.pvp;
+                if(target instanceof Player)return cfg.pvp && !SpellTeams.protectedPlayer(target,owner);
             }
         }
         if(target instanceof Player)return cfg.pvp||!(caster instanceof Player);

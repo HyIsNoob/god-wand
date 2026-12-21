@@ -144,7 +144,7 @@ public final class AtomicManager {
                 var area=new AABB(task.center.x-radius,task.center.y-14,task.center.z-radius,
                         task.center.x+radius,task.center.y+AtomicSequence.BEAM_HEIGHT,task.center.z+radius);
                 for(LivingEntity entity:SpellDamage.collectLivingTargets(world,area,
-                        e -> AtomicSequence.beamRadius(age)>0 && !SpellDamage.isCaster(e,task.caster) && e.isAlive() && !(e instanceof Player p && (p.isCreative()||p.isSpectator())))) {
+                        e -> AtomicSequence.beamRadius(age)>0 && !SpellDamage.isCaster(e,task.caster) && !SpellTeams.protectedPlayer(e, task.caster) && e.isAlive() && !(e instanceof Player p && (p.isCreative()||p.isSpectator())))) {
                     double distance=SpellDamage.horizontalDistanceToBox(entity,task.center.x,task.center.z);
                     float hit=damage(distance);
                     if(distance>AtomicSequence.beamRadius(age) || hit<=0 || task.struck.contains(entity.getUUID()))continue;
@@ -173,7 +173,7 @@ public final class AtomicManager {
                         }
                     }
                     for(LivingEntity entity:SpellDamage.collectLivingTargets(world,groundFront,
-                            e -> !SpellDamage.isCaster(e,task.caster) && e.isAlive() && !(e instanceof Player p && (p.isCreative()||p.isSpectator())))) {
+                            e -> !SpellDamage.isCaster(e,task.caster) && !SpellTeams.protectedPlayer(e, task.caster) && e.isAlive() && !(e instanceof Player p && (p.isCreative()||p.isSpectator())))) {
                         if(age-task.pressureHits.getOrDefault(entity.getUUID(),-100L)<10)continue;
                         double distance=SpellDamage.horizontalDistanceToBox(entity,task.center.x,task.center.z);
                         for(int wave=0;wave<4;wave++)if(AtomicSequence.pressureCrosses(age,wave,distance)) {

@@ -13,7 +13,7 @@ public final class SilentGateTargets {
     private SilentGateTargets() {}
 
     public static boolean eligible(LivingEntity e, ServerPlayer caster, String mode) {
-        if (e == null || e == caster || !e.isAlive() || e.isSpectator()) return false;
+        if (e == null || e == caster || SpellTeams.protectedPlayer(e, caster) || !e.isAlive() || e.isSpectator()) return false;
         if ("all".equals(mode))
             return !(e instanceof TamableAnimal pet && pet.isOwnedBy(caster)) && !(e instanceof Player p && p.isCreative());
         return SpellDamage.isHostileTarget(e, caster);

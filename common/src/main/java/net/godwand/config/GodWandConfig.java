@@ -120,6 +120,8 @@ public final class GodWandConfig {
         public boolean terrain(boolean skill) { return terrainDamage && skill; }
         /** Spells hurting other players. */
         public boolean pvp = true;
+        /** Also respect vanilla friendly-fire restrictions when this extra protection is off. */
+        public boolean protectTeammates = true;
         /** Who spells hurt and push: "all"; "no_pets" (spares tamed and leashed mobs); "hostile" (monsters only). Other
          *  players follow pvp. */
         public String spellTargets = "no_pets";

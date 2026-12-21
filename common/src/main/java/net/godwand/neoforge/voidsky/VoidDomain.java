@@ -227,7 +227,7 @@ public final class VoidDomain {
         }
         boolean affects(LivingEntity e){
             if(room.center==null||e==owner||e.level()!=room.world||!e.isAlive()||e.isInvulnerable()||e.isSpectator()
-                    ||e.isAlliedTo(owner)||!inside(e.position(),room.center))return false;
+                    ||(!(e instanceof Player) && e.isAlliedTo(owner))||!inside(e.position(),room.center))return false;
             if(e instanceof Player q) {
                 if(q.isCreative()||!owner.canHarmPlayer(q)||!level.getServer().isPvpAllowed())return false;
             }else if(!(e instanceof Mob)&&!room.member(e))return false;

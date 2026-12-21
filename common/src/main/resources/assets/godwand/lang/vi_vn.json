@@ -1,4 +1,5 @@
 {
+  "gui.godwand.config.protect_teammates": "Bảo vệ đồng đội",
   "key.godwand.primary": "Phím skill chính (chuột trái)",
   "key.godwand.secondary": "Phím skill phụ (chuột phải)",
   "message.godwand.skill_not_unlocked": "%s chưa được mở khóa",

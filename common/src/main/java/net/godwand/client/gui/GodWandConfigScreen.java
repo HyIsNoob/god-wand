@@ -519,6 +519,10 @@ public class GodWandConfigScreen extends Screen {
                 }, editable);
         addRowGap();
 
+        addServerToggle(colLeft, colWidth, "gui.godwand.config.protect_teammates",
+                () -> serverDraft.protectTeammates, v -> serverDraft.protectTeammates = v);
+        addRowGap();
+
         addFloatSlider(colLeft, colWidth, "gui.godwand.config.damage_multiplier",
                 serverDraft.damageMultiplier, 0.0f, 10.0f, 0.1f, "x", v -> serverDraft.damageMultiplier = v);
         addFloatSlider(colRight, colWidth, "gui.godwand.config.cooldown_multiplier",
@@ -1082,6 +1086,7 @@ public class GodWandConfigScreen extends Screen {
             switch (activeTab) {
                 case SERVER -> {
                     serverDraft.pvp = def.pvp;
+                    serverDraft.protectTeammates = def.protectTeammates;
                     serverDraft.spellTargets = def.spellTargets;
                     serverDraft.damageMultiplier = def.damageMultiplier;
                     serverDraft.cooldownMultiplier = def.cooldownMultiplier;
