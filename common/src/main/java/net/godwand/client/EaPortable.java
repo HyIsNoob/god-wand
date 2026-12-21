@@ -50,7 +50,14 @@ public final class EaPortable {
 
     private EaPortable() {}
 
-    public static void useNativeRenderer() {
+    private static java.util.function.BooleanSupplier nativeHud;
+
+    public static boolean hideToasts() {
+        return nativeHud != null ? nativeHud.getAsBoolean() : hideHud();
+    }
+
+    public static void useNativeRenderer(java.util.function.BooleanSupplier hudHidden) {
+        nativeHud = hudHidden;
         nativeRenderer = true;
     }
 

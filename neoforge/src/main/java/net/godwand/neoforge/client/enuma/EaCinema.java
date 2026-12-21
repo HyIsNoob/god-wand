@@ -45,7 +45,7 @@ public final class EaCinema {
     @EventBusSubscriber(modid="godwand", value=Dist.CLIENT, bus=EventBusSubscriber.Bus.MOD)
     public static final class Resources {
         @SubscribeEvent public static void register(RegisterClientReloadListenersEvent e) {
-            net.godwand.client.EaPortable.useNativeRenderer();
+            net.godwand.client.EaPortable.useNativeRenderer(EaCinema::hideHud);
             e.registerReloadListener((ResourceManagerReloadListener) resources -> {
                 releaseGraphics();
                 shaderFailed = meshFailed = false;
@@ -157,13 +157,19 @@ public final class EaCinema {
 
     public record View(Vec3 pos, float yaw, float pitch, float roll, boolean detached) {}
 
+    private static boolean hideHud() {
+        var view = cast(MC.player);
+        if (view == null || MC.getCameraEntity()!=MC.player || MC.screen!=null || view.cancelAge()>=0) return false;
+        boolean aiming = view.releaseAge()<0 && view.age()>=EaView.READY_TICKS;
+        return aiming || (GodWandConfig.CLIENT.enumaCamera && (skip == null || skip != view.seed()) && animate(MC.player));
+    }
+
     // Leave options untouched. Only the local caster owns this layer.
     @SubscribeEvent(priority=EventPriority.HIGHEST)
     public static void hud(RenderGuiEvent.Pre event) {
+        if (!hideHud()) return;
         var view = cast(MC.player);
-        if (view == null || MC.getCameraEntity()!=MC.player || MC.screen!=null || view.cancelAge()>=0) return;
         boolean aiming = view.releaseAge()<0 && view.age()>=EaView.READY_TICKS;
-        if (!aiming && (!GodWandConfig.CLIENT.enumaCamera || skip!=null && skip==view.seed() || !animate(MC.player))) return;
         event.setCanceled(true);
         if (aiming && !directed && !MC.options.hideGui) {
             var gui = event.getGuiGraphics();
