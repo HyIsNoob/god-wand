@@ -14,10 +14,13 @@ void main(){
     vec2 p=(at-center)*vec2(size.x/size.y,1.);
     float r=length(p), a=atan(p.y,p.x+.00001);
     float edge=power*smoothstep(.18,.78,r);
-    vec2 ray=(at-center)*edge*.135;
+    float rush=step(.5,Vector.z)*power;
+    // Accelerate scenery out of the periphery while keeping the sight line sharp.
+    vec2 ray=(at-center)*edge*(.135+.12*rush);
+    vec2 tap=at-ray*(.30*rush*(1.-smoothstep(.0,4.,t)));
     vec3 base=texture(Scene,at).rgb;
     vec3 blur=vec3(0.);
-    for(int i=1;i<=5;i++) blur+=texture(Scene,at-ray*float(i)*.2).rgb*.2;
+    for(int i=1;i<=5;i++) blur+=texture(Scene,tap-ray*float(i)*.2).rgb*.2;
     vec3 col=mix(base,blur,edge*.88);
     float lane=a*19.;
     float seed=hash(floor(lane));
@@ -31,6 +34,17 @@ void main(){
          *(.84*slash*smoothstep(.29,.6,seed)+.29*flare*(.55+.45*cos(5.*a-t)));
     // Two offset silver streamers shear past the sides of the first-person view.
     // Keeping the leading edges off centre leaves the crosshair and hit target clear.
+    if(Vector.z>.5 && t<5.){
+        float sector=floor(a*9.);
+        float id=hash(sector+47.);
+        float u=fract(t*(.145+.12*id)+id*7.);
+        float head=.22+.99*u*u;
+        float tail=head-.06-.40*u;
+        float spine=abs(fract(a*9.)-.2-.6*id)*r;
+        float streak=smoothstep(tail,head,r)*(1.-smoothstep(head,head+.026,r));
+        col+=mix(vec3(.14,.57,1.),vec3(.85,1.,1.),id)*streak*gain
+             *(exp(-spine*15.)+.36*exp(-spine*3.))*smoothstep(.18,.45,r);
+    }
     if(Vector.z>.5 && t<4.){
         for(int i=0;i<2;i++){
             float side=i==0 ? -1. : 1.;

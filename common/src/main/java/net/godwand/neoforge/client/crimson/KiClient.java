@@ -1089,6 +1089,20 @@ public final class KiClient {
         return min(length * (.32 + .23 * index), 1.16 + index * (1.16 + index * .12));
     }
 
+    static double echoLift(double length, double lag) {
+        // A shallow arc clears ledges, with both endpoints planted even on short steps.
+        double u = min(1, lag / min(length, 8));
+        return min(.62, length * .09) * 4 * u * (1 - u);
+    }
+
+    // Older silhouettes lose cohesion first. The departure imprint stays briefly at the takeoff point.
+    static double echoOpacity(int i, double t) {
+        double onset = i == 3 ? 0 : .36 * (2 - i);
+        double life = i == 3 ? 9.5 : 9 - 1.55*i;
+        return (i == 3 ? .43 : .58 - .13*i) * ease(onset - .8, onset + .48, t)
+                * (1 - ease(onset + .65, life, t));
+    }
+
     private static PlayerModel<AbstractClientPlayer> echoModel(AbstractClientPlayer p) {
         boolean slim = p.getSkin().model() == PlayerSkin.Model.SLIM;
         if (slim && echoSlim == null) echoSlim = new PlayerModel<>(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER_SLIM), true);
@@ -1115,20 +1129,26 @@ public final class KiClient {
             for (int i = 3; i >= 0; i--) {
                 boolean start = i == 3;
                 if (!start && (GodWandConfig.CLIENT.liteVfx && i > 0 || len < 2.25 + 2.45 * i)) continue;
-                double fade = ease(1.75 + i*.43, start ? 12 : 10 - i * 1.7, t);
-                Vec3 feet = start ? c.f.look().add(dir.scale(.45*fade)) :
-                        c.f.pos().subtract(dir.scale(echoLag(len, i) * (1 + .27 * fade)));
-                double alpha = (start ? .51 : .53 - .13*i) * (1 - fade)
-                        * ease(.94, 1.86, camera.distanceTo(feet.add(0, 1, 0)));
+                double opacity = echoOpacity(i, t);
+                if (opacity < .012) continue;
+                // Let the wake follow through towards the landing, with a small lateral weight shift.
+                double follow = ease(0, 8, t);
+                double lag = start ? len : echoLag(len, i) * (1 - .32 * follow);
+                double phase = 1.21 - 1.32*i + .48*follow;
+                float stride = start ? -.18f : (float)sin(phase);
+                float lean = start ? .17f : (float)(.41 + .25*cos(phase));
+                Vec3 feet = c.f.pos().subtract(dir.scale(lag))
+                        .add(-dir.z*.16*stride, start ? 0 : echoLift(len, lag) + .09*cos(phase), dir.x*.16*stride);
+                double alpha = opacity * ease(.94, 1.86, camera.distanceTo(feet.add(0, 1, 0)));
                 if (alpha < .012) continue;
-                float stride = start ? .11f : .84f - .21f*i;
-                m.head.xRot = -.38f*stride;
-                m.rightLeg.xRot = -.96f*stride;
-                m.leftLeg.xRot = 1.2f*stride;
-                m.rightArm.xRot = 1.25f*stride;
-                m.leftArm.xRot = -.92f*stride;
-                m.rightArm.zRot = .12f;
-                m.leftArm.zRot = -.16f;
+                m.head.xRot = -.78f*lean;
+                m.head.yRot = -.22f*stride;
+                m.rightLeg.xRot = -.23f - .95f*stride;
+                m.leftLeg.xRot = -.19f + .98f*stride;
+                m.rightArm.xRot = .32f + 1.06f*stride;
+                m.leftArm.xRot = .25f - 1.03f*stride;
+                m.rightArm.zRot = .21f + .1f*stride;
+                m.leftArm.zRot = -.18f + .09f*stride;
                 m.hat.copyFrom(m.head);
                 m.jacket.copyFrom(m.body);
                 m.rightSleeve.copyFrom(m.rightArm);
@@ -1138,7 +1158,9 @@ public final class KiClient {
                 PoseStack pose = new PoseStack();
                 pose.translate(feet.x-camera.x, feet.y-camera.y+.91, feet.z-camera.z);
                 pose.mulPose(Axis.YP.rotationDegrees(180-yaw));
-                pose.mulPose(Axis.XP.rotation(.52f*stride));
+                pose.mulPose(Axis.XP.rotation(lean));
+                pose.mulPose(Axis.YP.rotation(.22f*stride));
+                pose.mulPose(Axis.ZP.rotation(-.09f*stride));
                 pose.scale(-1, -1, 1);
                 pose.translate(0, -.59, 0);
                 m.renderToBuffer(pose, buffers.getBuffer(layer), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
@@ -1723,8 +1745,11 @@ public final class KiClient {
                 Vec3 aim = vanilla.add(Vec3.directionFromRotation(pitch,yaw).scale(max(1, vanilla.distanceTo(pivot))));
                 return look(lens, aim.add(0,-.53*pulse,0), roll-2.8*kick, true);
             }
-            return new CrimsonClient.View(vanilla, yaw, (float)(pitch+.38*kick), (float)(roll-1.9*kick),
-                    !mc.options.getCameraType().isFirstPerson());
+            // Catch up from just behind the eyes, then settle without changing the player's aim.
+            Vec3 travel = step.f.pos().subtract(step.f.look());
+            double lag = min(.72, travel.length()*.16) * (1 - ease(0, 4.6, t)) * min(1, shake);
+            Vec3 lens = clear(p, vanilla, vanilla.subtract(travel.normalize().scale(lag)));
+            return new CrimsonClient.View(lens, yaw, (float)(pitch+.56*kick), (float)(roll-2.35*kick), false);
         }
         // First-person option: tilt toward each dodge.
         var d = dodges.get(p.getId());
@@ -1780,15 +1805,28 @@ public final class KiClient {
             if (entity == mc.player && !mc.options.getCameraType().isFirstPerson()) {
                 Cue step = localStep(pt);
                 if (step != null && !charges.containsKey(id) && !beams.containsKey(id)) {
-                    float k = (float)(1 - ease(1, 8, step.age(pt)));
-                    m.body.xRot = .37f*k;
-                    m.head.z = m.body.z = -3.9f*k;
-                    m.head.y = m.body.y = 1.4f*k;
-                    m.leftArm.z = m.rightArm.z = -3.9f*k;
-                    m.rightArm.xRot = 1.02f*k;
-                    m.leftArm.xRot = -.92f*k;
-                    m.rightLeg.xRot = -.65f*k;
-                    m.leftLeg.xRot = .73f*k;
+                    double age = step.age(pt);
+                    float k = (float)(1 - ease(4, 10, age));
+                    float sink = (float)(ease(0, 1.8, age) * (1 - ease(1.8, 5, age)));
+                    float drop = 1.8f*k + 1.25f*sink;
+                    m.body.xRot = .46f*k + .13f*sink;
+                    m.body.yRot = -.27f*k;
+                    m.head.z = m.body.z = -4.6f*k - sink;
+                    m.head.y = m.body.y = drop;
+                    m.leftArm.y = 2 + drop + .8f*k;
+                    m.rightArm.y = 2 + drop - .8f*k;
+                    m.leftArm.z = m.body.z + 1.3f*k;
+                    m.rightArm.z = m.body.z - 1.3f*k;
+                    m.rightArm.xRot = 1.12f*k;
+                    m.leftArm.xRot = -.87f*k + .24f*sink;
+                    m.rightArm.zRot = .32f*k;
+                    m.leftArm.zRot = -.29f*k;
+                    m.rightLeg.xRot = -.64f*k;
+                    m.leftLeg.xRot = .78f*k;
+                    m.rightLeg.zRot = .17f*k;
+                    m.leftLeg.zRot = -.22f*k;
+                    m.rightLeg.y = 12 + 2.55f*k;
+                    m.leftLeg.y = 12 + 3.55f*k;
                     break posed;
                 }
             }

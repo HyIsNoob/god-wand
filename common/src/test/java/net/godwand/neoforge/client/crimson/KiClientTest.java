@@ -14,6 +14,29 @@ class KiClientTest {
                 new Vec3(2, 0, 80), 0, 20, KiServer.BOMB_IMPACT, age, KiServer.BOMB_THROW));
     }
 
+    @Test void stepArcLiftsTheFarSilhouettesButLeavesBothEndpointsGrounded() {
+        for (double length : new double[]{2.25, 7.1, 12, 96}) {
+            assertEquals(0, KiClient.echoLift(length, 0));
+            assertEquals(0, KiClient.echoLift(length, length));
+            if (length >= 7)
+                for (int i = 1; i <= 2; i++)
+                    assertTrue(KiClient.echoLift(length, KiClient.echoLag(length, i)) > .45);
+        }
+    }
+
+    @Test void stepWakeReachesTheLandingAndFadesFromTheBack() {
+        assertTrue(KiClient.echoOpacity(2, 0) > KiClient.echoOpacity(0, 0));
+        assertTrue(KiClient.echoOpacity(0, 2) > KiClient.echoOpacity(1, 2));
+        assertTrue(KiClient.echoOpacity(0, 6) > 0);
+        assertEquals(0, KiClient.echoOpacity(2, 6));
+        for (int i = 0; i <= 3; i++) {
+            for (double t = 2; t <= 12; t += .25) {
+                assertTrue(KiClient.echoOpacity(i, t) <= KiClient.echoOpacity(i, t - .25));
+            }
+            assertEquals(0, KiClient.echoOpacity(i, 12));
+        }
+    }
+
     @Test void stepEchoesSpaceOutAndStayOnTheTravelSegment() {
         for (double distance : new double[]{.2, 2.25, 4.7, 8, 96, 256}) {
             double last = 0;
