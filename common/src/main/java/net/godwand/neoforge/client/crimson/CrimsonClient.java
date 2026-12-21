@@ -86,7 +86,7 @@ public final class CrimsonClient {
         lastContact=null;lastAccent=lastFlurry=-100;flurryIndex=0;domains.clear();charges.clear();poses.clear();cues.clear();
         reload();
     }
-    public static void disconnect(){reset();world=null;}
+    public static void disconnect(){net.godwand.client.EaPortable.disconnect();reset();world=null;}
     public static void reload(){
         net.godwand.client.EaPortable.release();
         if(slash!=null)slash.close();
@@ -337,6 +337,7 @@ public final class CrimsonClient {
 
     public static void composite(){
         afterComposite=true;
+        net.godwand.client.EaPortable.composite();
         var frame=pendingFrame;
         pendingFrame=null;
         if(frame==null||mc.level==null||mc.level!=world||mc.player==null)return;
@@ -398,6 +399,7 @@ public final class CrimsonClient {
     // Fuga composites its own color and depth at AFTER_TRANSLUCENT_BLOCKS.
     // Draw the shrine behind it, once, while world depth is still available.
     public static void render(RenderLevelStageEvent e){
+        if(e.getStage()==RenderLevelStageEvent.Stage.AFTER_LEVEL)net.godwand.client.EaPortable.render(e);
         if(mc.level!=world||mc.player==null)return;
         boolean early=e.getStage()==RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS;
         if(!early&&e.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL)return;
@@ -830,6 +832,7 @@ public final class CrimsonClient {
     static double worldSweep(double t){return .046*ease(0,1.36,t)+.945*ease(1.36,2.32,t)+.24*ease(2.18,3.51,t)-.231*ease(3.51,7.45,t);}
     static double sweepAngle(double pull,double sweep){return .31+2.07*pull-3.62*sweep;}
     public static void pose(PlayerModel<?> m,LivingEntity entity,float partial){
+        if(net.godwand.client.EaPortable.pose(m.head,m.body,m.rightArm,m.leftArm,m.rightLeg,m.leftLeg,m,entity,partial))return;
         var c=poses.get(entity.getId());
         if(c==null||net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPose(entity))return;
         double t=c.age(partial);
@@ -967,7 +970,17 @@ public final class CrimsonClient {
         stack.mulPose(Axis.XP.rotationDegrees((float)m.tilt));
     }
     public static void hand(RenderHandEvent e){
-        if(detached || net.godwand.client.EaPortable.hideHud()){e.setCanceled(true);return;}
+        if(net.godwand.client.EaPortable.hidesHand()){
+            e.setCanceled(true);
+            if(e.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND && mc.player!=null){
+                var m=net.godwand.client.EaPortable.firstPersonArmMatrix(mc.player,e.getPartialTick());
+                if(m!=null && mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer renderer){
+                    drawEaArm(e,renderer,mc.player.getMainArm()==HumanoidArm.RIGHT?1:-1,m);
+                }
+            }
+            return;
+        }
+        if(detached){e.setCanceled(true);return;}
         if(!selected()||!GodWandConfig.CLIENT.bareHand||mc.player.isInvisible())return;
         var c=poses.get(mc.player.getId());
         boolean shrine=c!=null&&c.f.kind()==OPEN;
@@ -995,6 +1008,16 @@ public final class CrimsonClient {
         stack.translate(-s,3.6,3.5);
         stack.mulPose(Axis.ZP.rotationDegrees(s*120));stack.mulPose(Axis.XP.rotationDegrees(200));
         stack.mulPose(Axis.YP.rotationDegrees(s*-135));stack.translate(s*5.6,0,0);
+        if(s>0)renderer.renderRightHand(stack,e.getMultiBufferSource(),e.getPackedLight(),mc.player);
+        else renderer.renderLeftHand(stack,e.getMultiBufferSource(),e.getPackedLight(),mc.player);
+        stack.popPose();
+    }
+    private static void drawEaArm(RenderHandEvent e,net.minecraft.client.renderer.entity.player.PlayerRenderer renderer,
+                                  int s,org.joml.Matrix4f m){
+        var stack=e.getPoseStack();
+        stack.pushPose();
+        stack.last().pose().mul(m);
+        stack.last().normal().mul(new org.joml.Matrix3f(m));
         if(s>0)renderer.renderRightHand(stack,e.getMultiBufferSource(),e.getPackedLight(),mc.player);
         else renderer.renderLeftHand(stack,e.getMultiBufferSource(),e.getPackedLight(),mc.player);
         stack.popPose();

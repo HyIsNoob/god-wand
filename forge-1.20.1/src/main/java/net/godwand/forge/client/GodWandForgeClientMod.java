@@ -106,7 +106,8 @@ public class GodWandForgeClientMod {
                     || net.godwand.client.SilentGateCinematic.active()
                     || net.godwand.client.SwordRainCinematic.active()
                     || net.godwand.client.IceDomainCinematic.hidesHand()
-                    || net.godwand.client.PurpleCinematic.active();
+                    || net.godwand.client.PurpleCinematic.active()
+                    || net.godwand.client.EaPortable.hideHud();
             if (cutscene && !event.getOverlay().id().getNamespace().equals(GodWandMod.MOD_ID)) {
                 event.setCanceled(true);
             }

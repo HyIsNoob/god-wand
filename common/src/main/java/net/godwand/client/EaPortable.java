@@ -1,12 +1,18 @@
 package net.godwand.client;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.godwand.api.client.GodWandClientApi;
+import net.godwand.client.DomainEvents.RenderLevelStageEvent;
 import net.godwand.client.enuma.EaBlade;
 import net.godwand.client.enuma.EaFrame;
-import net.godwand.client.enuma.EaPaths;
+import net.godwand.client.enuma.EaMotion;
 import net.godwand.config.GodWandConfig;
 import net.godwand.enuma.EaClient;
+import net.godwand.enuma.EaView;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -14,213 +20,508 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
 
 import static java.lang.Math.*;
-import net.minecraft.util.Mth;
-import static net.godwand.client.enuma.EaMotion.LIFT;
+import static net.godwand.client.enuma.EaMotion.*;
 import static net.godwand.client.enuma.Timing.ease;
 
-/** Depth-tested world quads on loaders without EaCinema. Reuses the GLB, rotor phases
- * and pressure paths. Each layer has a separate budget from the Blue/Red spells. */
-public final class EaPortable extends EaGeometryPass {
-    private static EaVolume volume;
-    private static boolean volumeFailed;
-    private static long shadedSeed;
-    private static boolean shaded;
-    public static void release() {
-        if(volume!=null)volume.close();
-        volume=null; volumeFailed=shaded=false;
-        model=null; failed=false;
-    }
-    static void scene(com.mojang.blaze3d.pipeline.RenderTarget target,Vec3 eye,Matrix4f vp,float partial) {
-        shaded=false;
-        var mc=Minecraft.getInstance();
-        if(volumeFailed || mc.level==null || mc.player==null)return;
-        double far=max(32,mc.options.getEffectiveRenderDistance()*16);
-        EaFrame nearest=null;
-        for(var cast:EaClient.casts()) {
-            var f=new EaFrame(cast,partial,eye,cast.ownerId()==mc.player.getId());
-            if(f.distance<far && (nearest==null || f.mine || !nearest.mine && f.distance<nearest.distance))nearest=f;
-        }
-        if(nearest==null)return;
-        try {
-            if(volume==null)volume=new EaVolume(mc.getResourceManager());
-            Matrix4f sword=null;
-            if(mc.level.getEntity(nearest.cast.ownerId()) instanceof LivingEntity actor)
-                sword=blade(actor,nearest.mine && !directed && mc.options.getCameraType().isFirstPerson(),nearest,partial,eye,actor.getViewVector(partial));
-            shaded=volume.draw(target,vp,nearest,sword,far);
-            shadedSeed=nearest.cast.seed();
-        } catch(Exception ex) {
-            volumeFailed=true;
-            net.godwand.GodWandMod.LOGGER.warn("Ea screen pass unavailable. Using world geometry.",ex);
-        }
-    }
+/** Full-parity Enuma Elish renderer for all ported loaders/versions outside NeoForge 1.21.1 EaCinema. */
+public final class EaPortable {
     private static boolean nativeRenderer;
-    private static final Vec3 UP = new Vec3(0, 1, 0);
-    private final GateDraw.Ctx ctx;
-    private static ModelBuffer model;
-    private static boolean failed;
+    private static EaVolume volume;
+    private static EaBlade blade;
+    private static boolean volumeFailed, meshFailed;
+    private static boolean directed, aimPainted;
+    private static Long skip, leading;
+    private static EaView embers;
+    private static int emberTick;
+    private static long clockSeed;
+    private static double clockOffset;
+    private static RenderLevelStageEvent pendingFrame;
+    private static final Map<Integer, PoseSnapshot> posedArms = new HashMap<>();
+
+    private record PoseSnapshot(float ax, float ay, float az, float rx, float ry, float rz) {}
+
+    static Vec3 bladeHilt, bladeAxis;
+    static double bladeRaw = -1;
+
+    private EaPortable() {}
 
     public static void useNativeRenderer() {
         nativeRenderer = true;
+    }
+
+    public static void release() {
+        if (volume != null) volume.close();
+        volume = null;
+        blade = null;
+        volumeFailed = meshFailed = false;
+        directed = aimPainted = false;
+        embers = null;
+        pendingFrame = null;
+        posedArms.clear();
+        EaDirector.lens = 1;
+    }
+
+    public static void disconnect() {
+        directed = aimPainted = false;
+        EaDirector.lens = 1;
+        leading = skip = null;
+        embers = null;
+        pendingFrame = null;
+        posedArms.clear();
     }
 
     static boolean active() {
         return !nativeRenderer && !EaClient.casts().isEmpty();
     }
 
-    static net.godwand.enuma.EaView cast(int id) {
+    public static boolean wantsRender() {
+        return !nativeRenderer && (!EaClient.casts().isEmpty() || embers != null);
+    }
+
+    static EaView cast(int id) {
         for (var cast : EaClient.casts()) if (cast.ownerId() == id) return cast;
         return null;
     }
 
-    static boolean animate(LivingEntity actor, float partial, net.minecraft.client.model.geom.ModelPart right,
-                           net.minecraft.client.model.geom.ModelPart left) {
-        var v = cast(actor.getId());
-        if (v == null || net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPose(actor)) return false;
-        var frame = new EaFrame(v,partial,v.origin(),false);
-        boolean main = actor.getMainArm() == HumanoidArm.RIGHT;
-        var arm = main ? right : left;
-        var brace = main ? left : right;
-        double t = frame.heldAge;
-        double draw = ease(8,35,t), lift = frame.rise * (1-frame.swing);
-        double weight = ease(0,6,t)*frame.opacity;
-        double x = -.25 - 1.14 * draw - 1.43 * lift;
-        x += (-Math.PI*.5 - Math.asin(Math.max(-1,Math.min(1,frame.z.y))) - x)*frame.swing;
-        x += .83*frame.lower;
-        arm.xRot += (float)((x-arm.xRot)*weight);
-        arm.zRot += (float)(((main ? 1 : -1)*(.18-.32*lift)*(1-frame.swing)-arm.zRot)*weight);
-        brace.xRot += (float)((-.54+.84*frame.swing-brace.xRot)*weight);
+    private static EaView localCast() {
+        var mc = Minecraft.getInstance();
+        if (nativeRenderer || mc.player == null || mc.level == null || !mc.player.isAlive()) return null;
+        return cast(mc.player.getId());
+    }
+
+    /** Skip the camera only. The server still owns aiming, firing and cancellation. */
+    public static void skipCamera() {
+        var view = localCast();
+        if (view != null) skip = view.seed();
+    }
+
+    public static boolean hideHud() {
+        var mc = Minecraft.getInstance();
+        var view = localCast();
+        if (view == null || mc.getCameraEntity() != mc.player || EaVolume.hasScreen() || view.cancelAge() >= 0) return false;
+        boolean aiming = view.releaseAge() < 0 && view.age() >= EaView.READY_TICKS;
+        return aiming || (GodWandConfig.CLIENT.enumaCamera && (skip == null || skip != view.seed()));
+    }
+
+    public static void renderHud(Object gui) {
+        var mc = Minecraft.getInstance();
+        var view = localCast();
+        if (view == null || mc.getCameraEntity() != mc.player || EaVolume.hasScreen() || view.cancelAge() >= 0) return;
+        boolean aiming = view.releaseAge() < 0 && view.age() >= EaView.READY_TICKS;
+        if (aiming && !directed && !EaVolume.hudHidden()) {
+            float delay = view.age() - EaView.READY_TICKS - 60;
+            EaVolume.drawReadyHint(gui, aimPainted, delay);
+        }
+    }
+
+    public static boolean hidesHand() {
+        var mc = Minecraft.getInstance();
+        return localCast() != null && mc.player != null && !meshFailed && !GodWandClientApi.shouldSuppressVanillaPose(mc.player);
+    }
+
+    /** Computes the camera-space arm transform for RenderHandEvent (which already uses 70-degree hand projection). */
+    public static Matrix4f firstPersonArmMatrix(AbstractClientPlayer p, float partial) {
+        var v = localCast();
+        if (v == null || EaVolume.cameraDetached() || p.isInvisible()) return null;
+        var f = new EaFrame(v, partial, Vec3.ZERO, true);
+        int sign = side(p);
+        Matrix4f grip = firstPersonGrip(f, sign, 1.0f);
+        boolean narrow = EaVolume.isSlim(p);
+        // Cancel PlayerRenderer/AvatarRenderer's built-in shoulder offset (arm.x = -5*sign, arm.y = 2 in 1/16 blocks)
+        // so the arm sits at the exact same camera-space grip as EaActor.arm.
+        return grip.rotateY((float)(sign * .43)).rotateX(-1.07f)
+                .rotateZ((float)(sign * .10))
+                .translate(sign * (narrow ? .03125f : .0625f) + sign * (5f / 16f), -.50f - (2f / 16f), 0);
+    }
+
+    private static Matrix4f firstPersonGrip(EaFrame f, int sign, float fovScale) {
+        double draw = ease(6, 34, f.heldAge);
+        double up = lift(f);
+        double forward = strike(f);
+        double x = .49 + .11 * sin(PI * draw) + .153 * up + .04 * forward;
+        double y = -.91 + .49 * draw - .162 * up - .028 * forward - .28 * f.lower;
+        double z = -.72 - .24 * draw - .34 * up + .39 * forward;
+        double hold = ease(260, 279, f.raw) * (1 - ease(0, 8, f.windup));
+        x += hold * (.115 + .009 * sin(f.age * .14));
+        y += hold * (-.093 + .014 * sin(f.age * .21));
+        z -= hold * .09;
+        return new Matrix4f().scale(fovScale, fovScale, 1)
+                .translate((float)(sign * x), (float)y, (float)z);
+    }
+
+    private static Matrix4f firstPersonBlade(LivingEntity p, EaFrame f, float fovScale) {
+        int sign = side(p);
+        double draw = ease(6, 34, f.heldAge);
+        double up = lift(f);
+        double forward = strike(f);
+        double hold = ease(260, 279, f.raw) * (1 - ease(0, 8, f.windup));
+        double tilt = 2.86 - 2.54 * draw - .09 * up + 1.38 * forward + .63 * f.lower;
+        return firstPersonGrip(f, sign, fovScale)
+                .rotateY((float)(sign * (.06 + .21 * forward)))
+                .rotateX((float)-tilt)
+                .rotateZ((float)(sign * (.21 - .16 * forward - .12 * hold)))
+                .rotateY((float)(sign * 2.92))
+                .scale((float)(.83 + .04 * up * (1 - forward)));
+    }
+
+    public static net.godwand.neoforge.client.crimson.CrimsonClient.View camera(Entity entity, float partial, Vec3 vanilla, float yaw, float pitch, float roll) {
+        directed = aimPainted = false;
+        EaDirector.lens = 1;
+        EaDirector.cutFlash = 0;
+        var mc = Minecraft.getInstance();
+        if (!active() || mc.player == null || entity != mc.player || EaVolume.hasScreen() || !GodWandConfig.CLIENT.enumaCamera || meshFailed) return null;
+        var v = cast(entity.getId());
+        if (v == null || (skip != null && skip == v.seed())) return null;
+        double local = EaClient.ticks() + partial, target = v.age() + partial;
+        if (v.seed() != clockSeed || abs(local + clockOffset - target) > 2.5) clockOffset = target - local;
+        clockSeed = v.seed();
+        partial += (float)(local + clockOffset - target);
+        var result = EaDirector.frame(mc.player, new EaFrame(v, partial, vanilla, true), partial, vanilla, yaw, pitch, roll);
+        directed = result != null;
+        return result;
+    }
+
+    public static double lens(double fov) {
+        if (!active() || !directed) return fov;
+        double authored = Mth.clamp(70. * EaDirector.lens, 24., 122.);
+        return authored + (fov - authored) * EaDirector.playerLens;
+    }
+
+    // Full EaActor.pose implementation: stepping forward, reaching for the rising hilt,
+    // solemn guard, torso bend/twist/roll, leg split/hipPivot, and skin overlay sync.
+    private static void reach(ModelPart arm, Vec3 end, double weight) {
+        double dx = end.x - arm.x, dy = end.y - arm.y, dz = end.z - arm.z;
+        arm.xRot += (float)(weight * (-atan2(hypot(dx, dz), dy) - arm.xRot));
+        arm.yRot += (float)(weight * (atan2(-dx, -dz) - arm.yRot));
+        arm.zRot *= (float)(1 - weight);
+    }
+
+    public static float cape(LivingEntity player,float partial) {
+        if (nativeRenderer) return 0;
+        var v=cast(player.getId());
+        if (v==null) return 0;
+        double t=v.age()+partial, r=v.releaseAge()+partial-EaView.THRUST_TICKS;
+        double gust=v.releaseAge()<0 ? 0 : exp(-max(0,r)/15)*Mth.clamp(r/3,0.,1.);
+        double fade=v.cancelAge()>=0 ? 1-Mth.clamp((v.cancelAge()+partial)/12,0.,1.) :
+                1-Mth.clamp((r-EaView.HOLD_TICKS-78)/34,0.,1.);
+        return (float)(fade*(Mth.clamp(t/36,0.,1.)*(.11+.035*sin(t*.24))
+                +Mth.clamp((t-90)/170,0.,1.)*(.32+.07*sin(t*.42))+.78*gust));
+    }
+
+    public static boolean pose(ModelPart head, ModelPart body, ModelPart rightArm, ModelPart leftArm,
+                               ModelPart rightLeg, ModelPart leftLeg, Object modelObj, LivingEntity player, float partial) {
+        if (nativeRenderer) return false;
+        var v = cast(player.getId());
+        if (v == null || meshFailed || GodWandClientApi.shouldSuppressVanillaPose(player)) return false;
+        partial = Mth.clamp(partial, 0f, 1f);
+        var mc = Minecraft.getInstance();
+        var f = new EaFrame(v, partial, Vec3.ZERO, player == mc.player);
+        int sign = side(player);
+        var arm = sign > 0 ? rightArm : leftArm;
+        var free = sign > 0 ? leftArm : rightArm;
+        double t = f.heldAge;
+        double weight = ease(0, 5, t) * (1 - ease(1, 12, f.cancel)) * (1 - ease(109 + EaView.HOLD_TICKS, 120 + EaView.HOLD_TICKS, f.release));
+        double draw = ease(58, 77, f.raw);
+        double swing = ARM.at(f.windup);
+        double lift = lift(f);
+        double pitch = asin(Mth.clamp(-f.z.y, -1., 1.));
+        double bodyYaw = toRadians(Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot));
+        double relative = atan2(-f.z.x, f.z.z) - bodyYaw;
+        double a = f.raw;
+        double reachPhase = sin(PI * draw), take = exp(-abs(a - 86) * .24) * sin((a - 86) * .84);
+        double settle = ease(95, 106, a);
+        double bend = .05 * LOAD.at(a) + .085 * reachPhase;
+        double seat = ease(8, 16.8, f.windup) * (1 - f.lower);
+        double recoil = seat * spring(f.windup - RESUME, .39, 1.04);
+        double torso = sign * (.26 * draw * (1 - ease(95, 106, a)) - .195 * seat + .083 * recoil);
+        double roll = sign * .045 * reachPhase;
+        double raised = -.18 - 1.15 * draw - 1.62 * lift - .17 * take;
+        double x = raised + (-PI / 2 + pitch - raised) * swing + .128 * seat * cos(pitch) - .054 * recoil;
+        x += (-.19 - x) * f.lower;
+        arm.xRot += (float)(weight * (x - arm.xRot));
+        arm.yRot += (float)(weight * (sign * (.18 + .22 * reachPhase) * (1 - settle)
+                - swing * (1 - f.lower) * sin(relative) - arm.yRot));
+        arm.zRot += (float)(weight * (sign * ((.13 + .18 * reachPhase) * (1 - settle) - .24 * lift * (1 - swing) * (1 - f.lower) - .068 * seat) - arm.zRot));
+        free.xRot += (float)(weight * (.09 + .12 * reachPhase + .045 * lift + .055 * seat - free.xRot));
+        free.yRot += (float)(weight * (sign * .08 * reachPhase - free.yRot));
+        free.zRot += (float)(weight * (-sign * (.11 + .05 * lift) - free.zRot));
+        body.yRot = (float)(torso * weight);
+        body.xRot += (float)(weight * (bend - body.xRot));
+        body.zRot = (float)(weight * roll);
+        head.xRot += (float)(weight * ((.58 * (1 - draw) - .12 * lift - head.xRot)
+                * (1 - ease(70, 97, t))));
+        head.zRot = (float)(weight * roll * .43);
+        leftArm.x = (float)(5 * cos(torso * weight));
+        leftArm.z = (float)(-5 * sin(torso * weight));
+        leftArm.y = (float)(2 + 4.5 * roll * weight);
+        rightArm.y = (float)(2 - 4.5 * roll * weight);
+        rightArm.x = -leftArm.x;
+        rightArm.z = -leftArm.z;
+        float split = (float)(weight * .079);
+        leftLeg.xRot *= (float)(1 - weight);
+        rightLeg.xRot *= (float)(1 - weight);
+        leftLeg.zRot = -split;
+        rightLeg.zRot = split;
+        leftLeg.yRot = (float)(.19 * torso * weight);
+        rightLeg.yRot = (float)(.31 * torso * weight);
+        if (a < 106) {
+            double plant = (1 - ease(92, 103, a)) * weight;
+            double stride = STEP.at(a);
+            double step = sin(2 * PI * stride) * sin(PI * stride);
+            double retreat = 14.4 * (1 - stride) * ease(7, 15, a) * weight;
+            float sink = (float)(weight * (1.21 * LOAD.at(a) + .58 * step * step));
+            body.y += sink;
+            head.y += sink;
+            leftArm.y += sink;
+            rightArm.y += sink;
+            body.z = head.z = (float)retreat;
+            leftArm.z += (float)retreat;
+            rightArm.z += (float)retreat;
+            leftLeg.xRot += (float)(.61 * step);
+            rightLeg.xRot -= (float)(.61 * step);
+            leftArm.xRot -= (float)(.38 * step);
+            rightArm.xRot += (float)(.38 * step);
+            body.yRot *= (float)(1 - plant);
+            body.zRot *= (float)(1 - plant);
+            head.xRot += (float)(plant * (.34 - head.xRot));
+            double contact = ease(51, 71, a) * plant;
+            arm.z *= (float)(1 - contact);
+            Vec3 relativeHilt = f.cast.pedestal().subtract(player.getPosition(partial))
+                    .add(0, hilt(a), 0).yRot((float)bodyYaw);
+            Vec3 handle = new Vec3(relativeHilt.x * 16, (1.501 - relativeHilt.y) * 16, -relativeHilt.z * 16);
+            reach(arm, handle, weight * ease(55, 69, a) * (1 - ease(94, 103, a)));
+        }
+        double guard = guard(f) * weight;
+        if (guard > 0) {
+            Vec3 chin = new Vec3(-3.4 * sign, 3.0, -9.4);
+            reach(arm, chin, guard);
+            head.xRot += (float)(guard * (.04 - head.xRot));
+        }
+        var hipPivot = new Vector3f(0, 12, 0)
+                .rotateX(body.xRot).rotateY(body.yRot).rotateZ(body.zRot);
+        leftLeg.z = rightLeg.z = body.z + hipPivot.z;
+        leftLeg.x += hipPivot.x;
+        rightLeg.x += hipPivot.x;
+        leftLeg.y += hipPivot.y - 12;
+        rightLeg.y += hipPivot.y - 12;
+        EaVolume.copySkinLayers(modelObj);
+        posedArms.put(player.getId(), new PoseSnapshot(arm.x, arm.y, arm.z, arm.xRot, arm.yRot, arm.zRot));
         return true;
     }
 
-    private EaPortable(GateDraw.Ctx ctx, EaFrame frame, double far, boolean lite) {
-        super(new Matrix4f(), frame, far, lite);
-        this.ctx = ctx;
+    /** Exact analytic world-space hand grip position (relative to camera), matching EaCinema.handPosition. */
+    private static Vec3 handGrip(LivingEntity player, EaFrame f, float partial, Vec3 camera) {
+        int sign = side(player);
+        PoseSnapshot snap = posedArms.get(player.getId());
+        if (snap == null) {
+            // Compute analytic arm snapshot even when player entity is frustum-culled!
+            double t = f.heldAge;
+            double weight = ease(0, 5, t) * (1 - ease(1, 12, f.cancel)) * (1 - ease(109 + EaView.HOLD_TICKS, 120 + EaView.HOLD_TICKS, f.release));
+            double draw = ease(58, 77, f.raw);
+            double swing = ARM.at(f.windup);
+            double lift = lift(f);
+            double pitch = asin(Mth.clamp(-f.z.y, -1., 1.));
+            double bodyYaw = toRadians(Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot));
+            double relative = atan2(-f.z.x, f.z.z) - bodyYaw;
+            double a = f.raw;
+            double reachPhase = sin(PI * draw), take = exp(-abs(a - 86) * .24) * sin((a - 86) * .84);
+            double settle = ease(95, 106, a);
+            double seat = ease(8, 16.8, f.windup) * (1 - f.lower);
+            double recoil = seat * spring(f.windup - RESUME, .39, 1.04);
+            double torso = sign * (.26 * draw * (1 - ease(95, 106, a)) - .195 * seat + .083 * recoil);
+            double roll = sign * .045 * reachPhase;
+            double raised = -.18 - 1.15 * draw - 1.62 * lift - .17 * take;
+            double x = raised + (-PI / 2 + pitch - raised) * swing + .128 * seat * cos(pitch) - .054 * recoil;
+            x += (-.19 - x) * f.lower;
+            float ax = (float)(-sign * 5 * cos(torso * weight));
+            float az = (float)(sign * 5 * sin(torso * weight));
+            float ay = (float)(2 - sign * 4.5 * roll * weight);
+            float rx = (float)(weight * x);
+            float ry = (float)(weight * (sign * (.18 + .22 * reachPhase) * (1 - settle) - swing * (1 - f.lower) * sin(relative)));
+            float rz = (float)(weight * sign * ((.13 + .18 * reachPhase) * (1 - settle) - .24 * lift * (1 - swing) * (1 - f.lower) - .068 * seat));
+            double guard = guard(f) * weight;
+            if (guard > 0) {
+                double dx = -3.4 * sign - ax, dy = 3.0 - ay, dz = -9.4 - az;
+                rx += (float)(guard * (-atan2(hypot(dx, dz), dy) - rx));
+                ry += (float)(guard * (atan2(-dx, -dz) - ry));
+                rz *= (float)(1 - guard);
+            }
+            snap = new PoseSnapshot(ax, ay, az, rx, ry, rz);
+        }
+        Vec3 base = player.getPosition(partial).subtract(camera);
+        float yaw = Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot);
+        var m = new Matrix4f()
+                .translate((float)base.x, (float)base.y, (float)base.z)
+                .rotateY((float)toRadians(180 - yaw))
+                .scale(-.9375f, -.9375f, .9375f)
+                .translate(0, -1.501f, 0)
+                .translate(snap.ax / 16f, snap.ay / 16f, snap.az / 16f)
+                .rotateZ(snap.rz).rotateY(snap.ry).rotateX(snap.rx)
+                .translate(-sign / 16f, .50f, 0);
+        return new Vec3(m.m30(), m.m31(), m.m32());
     }
 
-    static int emit(VertexConsumer v, Matrix4f matrix, Vec3 eye, Vec3 look, int layer, float partial) {
-        if (!active() || layer > 1) return 0;
+    /** Called by CrimsonClient at AFTER_LEVEL. On modern GPU loaders (1.21.11/26.x), defers until post-clouds composite. */
+    public static void render(RenderLevelStageEvent e) {
+        if (nativeRenderer || meshFailed) return;
+        if (!wantsRender()) {
+            leading = skip = null;
+            pendingFrame = null;
+            return;
+        }
+        if (EaVolume.deferred() || BlueRedRenderer.shaderPackDeferred()) {
+            pendingFrame = new RenderLevelStageEvent(RenderLevelStageEvent.Stage.AFTER_LEVEL, e.getCamera(),
+                    new Matrix4f(e.getModelViewMatrix()), new Matrix4f(e.getProjectionMatrix()), e.partial());
+            return;
+        }
+        draw(e);
+    }
+
+    /** Called by CrimsonClient.composite() after vanilla clouds & Iris composite. */
+    public static void composite() {
+        var frame = pendingFrame;
+        pendingFrame = null;
+        if (frame == null || nativeRenderer || meshFailed) return;
+        draw(frame);
+    }
+
+    private static boolean drawVolume(EaFrame f, Matrix4f vp, Matrix4f worldBlade, double far) {
         var mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null) return 0;
+        if (volumeFailed || !GodWandConfig.CLIENT.postEffects || !EaVolume.ready()
+                || f.raw < 1 || (f.opacity < .001 && f.release < 112 + EaView.HOLD_TICKS)) return false;
+        try {
+            if (volume == null) volume = new EaVolume(mc.getResourceManager());
+            boolean drawn = volume.draw(EaVolume.mainTarget(), vp, f, worldBlade, far);
+            if (drawn && EaVolume.aiming(f)) aimPainted = true;
+            return drawn;
+        } catch (Exception ex) {
+            volumeFailed = true;
+            if (volume != null) volume.close();
+            volume = null;
+            net.godwand.GodWandMod.LOGGER.warn("Ea storm pass unavailable. Using world geometry.", ex);
+            return false;
+        }
+    }
+
+    private static void draw(RenderLevelStageEvent e) {
+        var mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return;
+        var casts = EaClient.casts();
+        float partial = e.partial();
+        Vec3 camPos = EaVolume.cameraPos(e.getCamera());
+        var view = new Matrix4f(e.getModelViewMatrix());
+        var proj = new Matrix4f(e.getProjectionMatrix());
+        var vp = new Matrix4f(proj).mul(view);
         double far = max(32, mc.options.getEffectiveRenderDistance() * 16);
+
+        if (casts.isEmpty()) {
+            leading = skip = null;
+            var v = embers;
+            if (v == null) return;
+            int dt = mc.player.tickCount - emberTick;
+            if (dt < 0 || dt > 52 || v.ownerId() != mc.player.getId()) {
+                embers = null;
+                return;
+            }
+            var tail = new EaView(v.ownerId(), v.seed(), v.origin(), v.direction(), v.length(), v.width(),
+                    v.age() + dt, v.releaseAge() + dt, -1, v.pedestal());
+            drawVolume(new EaFrame(tail, partial, camPos, true), vp, null, far);
+            return;
+        }
+        embers = null;
+        for (var v : casts) {
+            if (v.ownerId() == mc.player.getId() && v.cancelAge() < 0
+                    && v.releaseAge() >= EaView.THRUST_TICKS + 112 + EaView.HOLD_TICKS) {
+                embers = v;
+                emberTick = mc.player.tickCount;
+            }
+        }
         var frames = new ArrayList<EaFrame>();
-        for (var cast : EaClient.casts()) {
-            var f = new EaFrame(cast, partial, eye, cast.ownerId() == mc.player.getId());
+        for (var v : casts) {
+            var f = new EaFrame(v, partial, camPos, v.ownerId() == mc.player.getId());
             if (f.distance < far) frames.add(f);
         }
-        frames.sort(Comparator.comparingDouble(f -> f.mine ? -1 : f.distance));
-        var ctx = new GateDraw.Ctx();
-        ctx.v = v;
-        ctx.m = matrix;
-        ctx.eye = Vec3.ZERO; // EaPaths already emits camera-relative geometry.
-        ctx.layer = layer;
-        ctx.nearMin = .045;
-        ctx.nearMax = .28;
-        ctx.maxQuads = GodWandConfig.CLIENT.liteVfx ? 24576 : 46080;
-        int models = 0;
-        for (int i = 0; i < min(8, frames.size()) && GateDraw.room(ctx); i++) {
-            var f = frames.get(i);
-            boolean lite = i > 0 || GodWandConfig.CLIENT.liteVfx;
-            Matrix4f blade = null;
-            float bodyYaw = 0;
-            boolean first = false;
-            if (f.o.lengthSqr() < 48 * 48 && mc.level.getEntity(f.cast.ownerId()) instanceof LivingEntity actor) {
-                bodyYaw = actor.yBodyRot;
-                first = f.mine && !directed && mc.options.getCameraType().isFirstPerson();
-                blade = blade(actor, first, f, partial, eye, look);
-            }
-            var paths = new EaPortable(ctx, f, far, lite);
-            if (f.mine && blade != null && !first) {
-                bladeRaw=f.raw;
-                bladeHilt=eye.add(blade.m30(),blade.m31(),blade.m32());
-                bladeAxis=new Vec3(blade.m10(),blade.m11(),blade.m12()).normalize();
-            }
-            int budget = ctx.maxQuads;
-            if (layer <= 0 && blade != null && f.reveal > .001 && models == 0) ctx.maxQuads -= ModelBuffer.TRIANGLES;
-            boolean fallback=!shaded || shadedSeed!=f.cast.seed();
-            if (layer == 0) paths.effects(blade,fallback,i == 0,bodyYaw,first,0);
-            else paths.paths(blade,fallback,i == 0 && fallback);
-            ctx.maxQuads = budget;
-            if (blade != null && layer <= 0 && f.reveal > .001 && models < (lite && i == 0 ? 1 : 2)
-                    && ctx.maxQuads - ctx.quads >= ModelBuffer.TRIANGLES) {
-                if (model == null && !failed) {
-                    try {
-                        model = new ModelBuffer(new EaBlade(mc.getResourceManager()));
-                    } catch (Exception ex) {
-                        failed = true;
-                        net.godwand.GodWandMod.LOGGER.warn("Cannot read Ea mesh. Keeping storm paths.", ex);
-                    }
-                }
-                if (model != null) {
-                    ctx.quads += model.draw(ctx, f, blade, look);
-                    models++;
-                }
+        if (frames.isEmpty()) return;
+        frames.sort(Comparator.comparingDouble(f -> f.mine ? -1000 :
+                f.distance - (leading != null && f.cast.seed() == leading ? 8 : 0)));
+        var main = frames.get(0);
+        leading = main.cast.seed();
+        boolean eyeView = main.mine && !EaVolume.cameraDetached() && mc.getCameraEntity() == mc.player;
+
+        if (main.mine && !eyeView && mc.level.getEntity(main.cast.ownerId()) instanceof LivingEntity localActor) {
+            Vec3 grip = handGrip(localActor, main, partial, camPos);
+            EaDirector.observe(mc.player, grip, camPos, main, partial);
+        }
+
+        // Compute world-relative blade matrix for EaVolume lighting (null after release >= 11, matching EaCinema.lightSource!).
+        Matrix4f lightBlade = null;
+        if (main.release < 11 && main.raw >= 1 && mc.level.getEntity(main.cast.ownerId()) instanceof LivingEntity actor) {
+            if (eyeView) {
+                float scale = Mth.clamp(1.428f / abs(proj.m11()), .4f, 1.65f);
+                lightBlade = new Matrix4f(view).invert().mul(firstPersonBlade(actor, main, scale));
+            } else {
+                Vec3 grip = handGrip(actor, main, partial, camPos);
+                lightBlade = world(main, actor, partial, grip, new Matrix4f());
             }
         }
-        return ctx.quads;
+        boolean shaded = drawVolume(main, vp, lightBlade, far);
+
+        if (blade == null && !meshFailed) {
+            try {
+                blade = new EaBlade(mc.getResourceManager());
+            } catch (Exception ex) {
+                meshFailed = true;
+                net.godwand.GodWandMod.LOGGER.warn("Cannot load Ea mesh. Restoring vanilla hand.", ex);
+                return;
+            }
+        }
+        try {
+            for (int i = min(frames.size(), 8) - 1; i >= 0; i--) {
+                var f = frames.get(i);
+                boolean first = f.mine && !EaVolume.cameraDetached() && mc.getCameraEntity() == mc.player;
+                Matrix4f bladePose = null;
+                var actor = mc.level.getEntity(f.cast.ownerId());
+                if (actor instanceof LivingEntity living && !GodWandClientApi.shouldSuppressVanillaPose(living)) {
+                    if (first) {
+                        float scale = Mth.clamp(1.428f / abs(proj.m11()), .4f, 1.65f);
+                        bladePose = firstPersonBlade(living, f, scale);
+                    } else {
+                        Vec3 grip = handGrip(living, f, partial, camPos);
+                        if (grip.lengthSqr() < 56 * 56) {
+                            bladePose = world(f, living, partial, grip, view);
+                        }
+                    }
+                    if (bladePose != null) {
+                        if (f.mine) {
+                            var wb = new Matrix4f(view).invert().mul(bladePose);
+                            var h = wb.transformPosition(new Vector3f());
+                            var tip = wb.transformPosition(new Vector3f(0, 1.64f, 0));
+                            bladeHilt = camPos.add(h.x, h.y, h.z);
+                            bladeAxis = new Vec3(tip.x - h.x, tip.y - h.y, tip.z - h.z).normalize();
+                            bladeRaw = f.raw;
+                        }
+                        if (f.mine && !first && EaDirector.solo(f) && f.raw < 188) EaVolume.clearDepth();
+                        EaVolume.drawBlade(blade, bladePose, proj, f);
+                    }
+                }
+                boolean lite = GodWandConfig.CLIENT.liteVfx || i > 0;
+                float bodyYaw = actor instanceof LivingEntity body
+                        ? Mth.rotLerp(partial, body.yBodyRotO, body.yBodyRot) : 0;
+                EaVolume.drawThreads(view, proj, f, far, lite, bladePose, i > 0 || !shaded, i == 0, bodyYaw, first);
+            }
+        } catch (RuntimeException ex) {
+            meshFailed = true;
+            net.godwand.GodWandMod.LOGGER.warn("Ea portable render failed.", ex);
+        }
     }
 
-    private static Matrix4f blade(LivingEntity entity, boolean first, EaFrame f, float partial, Vec3 eye, Vec3 look) {
-        int sign = entity.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
-        Vec3 view = first ? look : entity.getViewVector(partial);
-        Vec3 dir = f.release >= 0 ? f.z : view;
-        Vec3 right = dir.cross(abs(dir.y) > .999 ? new Vec3(0, 0, 1) : UP).normalize();
-        Vec3 up = first ? right.cross(dir) : UP;
-        double draw = ease(7, 37, f.heldAge);
-        double lifting = f.rise * (1 - f.swing);
-        double vertical = -.78 + .44 * draw + (first ? .04 : .62) * lifting - .32 * f.lower;
-        Vec3 grip = first ? Vec3.ZERO : entity.getEyePosition(partial).subtract(eye);
-        grip = grip.add(right.scale(sign * (first ? .49 : .38))).add(up.scale(vertical))
-                .add(view.scale(first ? 1.04 - .27 * f.swing : .43 - .27 * lifting));
-        if (!first) return world(f,entity,partial,grip,new Matrix4f());
-        double tilt = 2.91 - 2.36 * draw - .48 * f.rise;
-        tilt += ((first ? PI * .5 : acos(max(-1, min(1, dir.y)))) - tilt) * f.swing + .85 * f.lower;
-        Vec3 forward = first ? dir : new Vec3(dir.x, 0, dir.z).normalize();
-        if (forward.lengthSqr() < .01) forward = UP.cross(right);
-        Vec3 axis = up.scale(cos(tilt)).add(forward.scale(sin(tilt)))
-                .add(right.scale(sign * (first ? -.15 : .09) * (1 - f.swing))).normalize();
-        Vec3 z = right.cross(axis).normalize();
-        Vec3 x = axis.cross(z).normalize();
-        return new Matrix4f().set((float)x.x, (float)x.y, (float)x.z, 0,
-                (float)axis.x, (float)axis.y, (float)axis.z, 0,
-                (float)z.x, (float)z.y, (float)z.z, 0,
-                (float)grip.x, (float)grip.y, (float)grip.z, 1).scale(first ? .79f : .94f);
-    }
-
-    static Vec3 bladeHilt, bladeAxis;
-    static double bladeRaw=-1;
-    private static boolean directed;
-    public static boolean hideHud() {
-        return active() && GodWandConfig.CLIENT.enumaCamera && EaClient.rotationLocked();
-    }
-    public static net.godwand.neoforge.client.crimson.CrimsonClient.View camera(net.minecraft.world.entity.Entity entity,float partial,Vec3 vanilla,float yaw,float pitch,float roll) {
-        directed=false;
-        var mc=Minecraft.getInstance();
-        if (!active() || mc.player==null || entity!=mc.player || mc.screen!=null || !GodWandConfig.CLIENT.enumaCamera) return null;
-        var cast=cast(entity.getId());
-        if(cast==null)return null;
-        EaDirector.lens=1;
-        var result=EaDirector.frame(mc.player,new EaFrame(cast,partial,vanilla,true),partial,vanilla,yaw,pitch,roll);
-        directed=result!=null && result.detached();
-        return result;
-    }
-    public static double lens(double fov) {
-        if (!active() || !directed) return fov;
-        double authored=net.minecraft.util.Mth.clamp(70.*EaDirector.lens,24.,122.);
-        return authored+(fov-authored)*EaDirector.playerLens;
-    }
-    private int corner;
-    @Override protected void vertex(Vec3 v,int color) {
-        if (!GateDraw.room(ctx)) return;
-        GateDraw.vertex(ctx,v,color & 0xffffff,(color >>> 24)/255.,GateAtlas.SOLID_U,GateAtlas.SOLID_V);
-        if (++corner==4) { corner=0;ctx.quads++; }
-    }
-    static double lift(EaFrame f) { return LIFT.at(f.raw-64); }
-    // Solemn guard after the draw: the blade upright before the face.
-    static double guard(EaFrame f) { return ease(92,103,f.raw)*(1-ease(208,228,f.raw)); }
+    static double lift(EaFrame f) { return LIFT.at(f.raw - 64); }
+    static double guard(EaFrame f) { return ease(92, 103, f.raw) * (1 - ease(208, 228, f.raw)); }
     static double strike(EaFrame f) { return f.swing; }
 
     static int side(LivingEntity player) {
@@ -228,11 +529,11 @@ public final class EaPortable extends EaGeometryPass {
     }
 
     static double lock(double a) {
-        return ease(104,105.25,a)-1.24*ease(105.25,107.6,a)+.24*ease(107.6,110.2,a);
+        return ease(104, 105.25, a) - 1.24 * ease(105.25, 107.6, a) + .24 * ease(107.6, 110.2, a);
     }
 
     static double hilt(double a) {
-        return -.37+1.45*ease(23,49,a)-.066*ease(74,84,a)+.80*ease(84,97,a);
+        return -.37 + 1.45 * ease(23, 49, a) - .066 * ease(74, 84, a) + .80 * ease(84, 97, a);
     }
 
     static Matrix4f world(EaFrame f, LivingEntity player, float partial, Vec3 grip, Matrix4f view) {
@@ -243,76 +544,24 @@ public final class EaPortable extends EaGeometryPass {
         double swing = strike(f);
         double tilt = 2.97 - draw * 2.37 - .60 * lift(f);
         double lean = .10 + .47 * sin(PI * draw) - .1 * lift(f);
-        // Pivot about the grip only once the tip is free of the floor.
-        // The wrist and the guard finish their arcs at the same instant.
         if (f.raw < 103) {
-            Vec3 fixed=f.gate.add(0,hilt(f.raw),0);
-            grip=fixed.lerp(grip,ease(94,103,f.raw));
+            Vec3 fixed = f.gate.add(0, hilt(f.raw), 0);
+            grip = fixed.lerp(grip, ease(94, 103, f.raw));
         }
-        double guard=guard(f);
-        if(f.raw<104) {
-            tilt=PI*(1-ease(89,104,f.raw));
-            lean=0;
+        double guard = guard(f);
+        if (f.raw < 104) {
+            tilt = PI * (1 - ease(89, 104, f.raw));
+            lean = 0;
         } else {
-            tilt*=1-guard;
+            tilt *= 1 - guard;
         }
-        // Short detent on the spindle, then settle without rotating the grip off its pivot.
-        tilt+=.065*lock(f.raw);
-        lean *= 1-guard;
+        tilt += .065 * lock(f.raw);
+        lean *= 1 - guard;
         tilt += (acos(Mth.clamp(f.z.y, -1., 1.)) - tilt) * swing;
         tilt = tilt * (1 - f.lower) + 2.45 * f.lower;
         return new Matrix4f(view).translate((float)grip.x, (float)grip.y, (float)grip.z)
                 .rotateY((float)(-yaw - twist * swing))
                 .rotateX((float)tilt).rotateZ((float)(side(player) * lean * (1 - swing)))
-                .rotateY((float)(-side(player) * (.67-.36*swing))).scale(.94f);
-    }
-
-    /** The shared atlas pass tests depth but does not write it. Sort the mesh from
-     * far to near and repeat the final vertex to fit its four-vertex primitive. */
-    private static final class ModelBuffer implements EaBlade.Sink {
-        static final int TRIANGLES = EaBlade.TRIANGLES;
-        private final EaBlade blade;
-        private final GateDraw.Record data = new GateDraw.Record();
-        private final float[] xyz = new float[9 * TRIANGLES];
-        private final int[] colors = new int[3 * TRIANGLES];
-        private final long[] order = new long[TRIANGLES];
-        private final Vector3f tmp = new Vector3f();
-        private int count;
-
-        ModelBuffer(EaBlade blade) { this.blade = blade; }
-
-        @Override public void vertex(Matrix4f local, float x, float y, float z, int color) {
-            local.transformPosition(tmp.set(x, y, z));
-            xyz[count * 3] = tmp.x;
-            xyz[count * 3 + 1] = tmp.y;
-            xyz[count * 3 + 2] = tmp.z;
-            colors[count++] = color;
-        }
-
-        int draw(GateDraw.Ctx ctx, EaFrame f, Matrix4f pose, Vec3 look) {
-            count = 0;
-            var camera = new Matrix4f().lookAlong((float)look.x, (float)look.y, (float)look.z,
-                    0, abs(look.y) > .999 ? 0 : 1, abs(look.y) > .999 ? 1 : 0);
-            blade.emit(pose, camera, f, this);
-            int triangles = count / 3;
-            for (int t = 0; t < triangles; t++) {
-                int k = t * 9;
-                double depth = (xyz[k] + xyz[k+3] + xyz[k+6]) * look.x
-                        + (xyz[k+1] + xyz[k+4] + xyz[k+7]) * look.y
-                        + (xyz[k+2] + xyz[k+5] + xyz[k+8]) * look.z;
-                order[t] = ((long)(depth * 100000) << 32) | t;
-            }
-            Arrays.sort(order, 0, triangles);
-            data.clear();
-            for (int i = triangles - 1; i >= 0; i--) {
-                int start = 3 * (int)order[i];
-                for (int j = 0; j < 4; j++) {
-                    int k = start + min(j, 2);
-                    data.add(0, xyz[k*3], xyz[k*3+1], xyz[k*3+2], colors[k], GateAtlas.SOLID_U, GateAtlas.SOLID_V);
-                }
-            }
-            data.replay(0, ctx.v, ctx.m);
-            return triangles;
-        }
+                .rotateY((float)(-side(player) * (.67 - .36 * swing))).scale(.94f);
     }
 }

@@ -26,7 +26,15 @@ final class EaDisplay {
         m.pushPose();
         m.translate(.5,.5,.5);
         switch(mode) {
-            case FIRST_PERSON_RIGHT_HAND,FIRST_PERSON_LEFT_HAND -> m.scale(.52f,.52f,.52f);
+            case FIRST_PERSON_RIGHT_HAND,FIRST_PERSON_LEFT_HAND -> {
+                int side=mode==ItemDisplayContext.FIRST_PERSON_RIGHT_HAND?1:-1;
+                double breath=sin(time*.105);
+                m.translate(side*-.145f,.095f+.009f*(float)breath,.03f);
+                m.mulPose(Axis.ZP.rotationDegrees((float)(side*(-2+1.4*breath))));
+                m.mulPose(Axis.XP.rotationDegrees(-32f));
+                m.mulPose(Axis.YP.rotationDegrees((float)(side*(149+2*sin(time*.088)))));
+                m.scale(.52f,.52f,.52f);
+            }
             case THIRD_PERSON_RIGHT_HAND,THIRD_PERSON_LEFT_HAND -> {
                 m.mulPose(Axis.XP.rotationDegrees((float)(-22+1.4*sin(time*.105))));
                 m.mulPose(Axis.YP.rotationDegrees(mode==ItemDisplayContext.THIRD_PERSON_RIGHT_HAND?155:-155));

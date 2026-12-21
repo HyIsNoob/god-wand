@@ -1,13 +1,26 @@
 package net.godwand.client;
 
-import net.godwand.client.enuma.EaFrame;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.*;
+import net.godwand.client.enuma.EaBlade;
+import net.godwand.client.enuma.EaFrame;
 import net.godwand.config.GodWandConfig;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.lwjgl.glfw.GLFW;
 import org.lwjgl.system.MemoryStack;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -17,8 +30,9 @@ import static java.lang.Math.*;
 import static net.godwand.client.enuma.Timing.ease;
 import static org.lwjgl.opengl.GL33C.*;
 
-/** One shared depth-aware pass for the local or closest cast. Never bind the draw target. */
+/** One shared depth-aware pass and version-isolated GPU primitives for EaPortable. */
 final class EaVolume implements AutoCloseable {
+    private static final Matrix4f IDENTITY = new Matrix4f();
     private static final String VERTEX = """
             #version 150
             out vec2 uv;
@@ -132,8 +146,8 @@ final class EaVolume implements AutoCloseable {
             uniform("Aim", aiming(f) ? 1 : 0);
             uniform("CutFlash", EaDirector.cutFlash);
             uniform("Wind", f.windup);
-            var mc=net.minecraft.client.Minecraft.getInstance();
-            boolean local = f.mine && cfg.enumaCamera && (f.raw<8 || f.raw>=269 || mc.gameRenderer.getMainCamera().isDetached()) && f.cancel<0 && mc.getCameraEntity()==mc.player;
+            var mc=Minecraft.getInstance();
+            boolean local = f.mine && cfg.enumaCamera && (f.raw<8 || f.raw>=269 || cameraDetached()) && f.cancel<0 && mc.getCameraEntity()==mc.player;
             uniform("Local", local ? 1 : 0);
             glUniform3f(loc("Gate"),(float)f.gate.x,(float)f.gate.y,(float)f.gate.z);
             uniform("WaveFront",f.front);
@@ -146,9 +160,9 @@ final class EaVolume implements AutoCloseable {
             uniform("Inspect", f.mine && f.cancel < 0 && f.release < 0 && blade != null
                     && GodWandConfig.CLIENT.enumaCamera ? ease(24,32,f.heldAge)*(1-ease(44,52,f.heldAge)) : 0);
             if (blade != null) {
-                var o = new net.minecraft.world.phys.Vec3(blade.m30(),blade.m31(),blade.m32());
-                var axis = new net.minecraft.world.phys.Vec3(blade.m10(),blade.m11(),blade.m12());
-                var right=new net.minecraft.world.phys.Vec3(blade.m00(),blade.m01(),blade.m02());
+                var o = new Vec3(blade.m30(),blade.m31(),blade.m32());
+                var axis = new Vec3(blade.m10(),blade.m11(),blade.m12());
+                var right=new Vec3(blade.m00(),blade.m01(),blade.m02());
                 glUniform3f(loc("SpindleSide"),(float)right.dot(f.x),(float)right.dot(f.y),(float)right.dot(f.z));
                 glUniform3f(loc("Hilt"), (float)o.dot(f.x), (float)o.dot(f.y), (float)o.dot(f.z));
                 glUniform3f(loc("Blade"), (float)axis.dot(f.x), (float)axis.dot(f.y), (float)axis.dot(f.z));
@@ -194,14 +208,181 @@ final class EaVolume implements AutoCloseable {
         glDeleteProgram(program);
         color = depth = vao = program = width = height = 0;
     }
-    static void prepare(com.mojang.blaze3d.vertex.PoseStack pose,net.minecraft.client.Camera camera,float partial) {
-        var mc=net.minecraft.client.Minecraft.getInstance();
-        var vp=new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix()).mul(pose.last().pose());
-        EaPortable.scene(mc.getMainRenderTarget(),camera.getPosition(),vp,partial);
+
+    static boolean deferred() { return false; }
+    static boolean ready() { return true; }
+    static RenderTarget mainTarget() { return Minecraft.getInstance().getMainRenderTarget(); }
+    static Vec3 cameraPos(Camera c) { return c.getPosition(); }
+    static boolean cameraDetached() { return Minecraft.getInstance().gameRenderer.getMainCamera().isDetached(); }
+    static boolean hudHidden() { return Minecraft.getInstance().options.hideGui; }
+    static boolean hasScreen() { return Minecraft.getInstance().screen != null; }
+    static boolean isSlim(AbstractClientPlayer p) { return p.getSkin().model().toString().equalsIgnoreCase("SLIM"); }
+    static void clearDepth() { glClear(GL_DEPTH_BUFFER_BIT); }
+
+    static boolean aiming(EaFrame f) {
+        return f.mine && f.windup<0 && f.cancel<0 && f.raw>=280 && !hudHidden() && !cameraDetached();
     }
-    static boolean aiming(net.godwand.client.enuma.EaFrame f) {
-        var mc=net.minecraft.client.Minecraft.getInstance();
-        return f.mine && f.windup<0 && f.cancel<0 && f.raw>=280 && !mc.options.hideGui
-                && !mc.gameRenderer.getMainCamera().isDetached();
+
+    static void copySkinLayers(Object modelObj) {
+        if (modelObj instanceof PlayerModel<?> m) {
+            m.leftPants.copyFrom(m.leftLeg);
+            m.rightPants.copyFrom(m.rightLeg);
+            m.leftSleeve.copyFrom(m.leftArm);
+            m.rightSleeve.copyFrom(m.rightArm);
+            m.hat.copyFrom(m.head);
+            m.jacket.copyFrom(m.body);
+        }
+    }
+
+    static void drawReadyHint(Object guiObj, boolean aimPainted, float delay) {
+        if (!(guiObj instanceof GuiGraphics gui)) return;
+        var mc = Minecraft.getInstance();
+        int x = gui.guiWidth() / 2, y = gui.guiHeight() / 2;
+        if (!aimPainted) {
+            gui.fill(x - 6, y, x - 3, y + 1, 0xffffda81);
+            gui.fill(x + 4, y, x + 7, y + 1, 0xffffda81);
+        }
+        if (GodWandConfig.CLIENT.dominionGuide && delay >= 0) {
+            var key = mc.options.keyUse;
+            var hint = "key.mouse.right".equals(key.saveString())
+                    ? Component.translatable("message.godwand.enuma_ready")
+                    : Component.translatable("message.godwand.enuma_use", key.getTranslatedKeyMessage());
+            int alpha = Math.min(220, 24 + (int)(delay * 28));
+            gui.pose().pushPose();
+            gui.pose().translate(x, gui.guiHeight() - 25, 0);
+            gui.pose().scale(.8f, .8f, 1f);
+            gui.drawCenteredString(mc.font, hint, 0, 0, (alpha << 24) | 0xffdfa3);
+            gui.pose().popPose();
+        }
+    }
+
+    static void drawBlade(EaBlade blade, Matrix4f pose, Matrix4f proj, EaFrame frame) {
+        boolean depth = glIsEnabled(GL_DEPTH_TEST), write = glGetBoolean(GL_DEPTH_WRITEMASK);
+        boolean blend = glIsEnabled(GL_BLEND), cull = glIsEnabled(GL_CULL_FACE);
+        int src = glGetInteger(GL_BLEND_SRC_RGB), dst = glGetInteger(GL_BLEND_DST_RGB);
+        int srcA = glGetInteger(GL_BLEND_SRC_ALPHA), dstA = glGetInteger(GL_BLEND_DST_ALPHA);
+        int func = glGetInteger(GL_DEPTH_FUNC);
+        var shader = RenderSystem.getShader();
+        float[] savedColor = RenderSystem.getShaderColor().clone();
+        var mv = RenderSystem.getModelViewStack();
+        mv.pushMatrix();
+        mv.identity();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.backupProjectionMatrix();
+        RenderSystem.setProjectionMatrix(proj, VertexSorting.DISTANCE_TO_ORIGIN);
+        try {
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL_LEQUAL);
+            RenderSystem.depthMask(true);
+            RenderSystem.disableBlend();
+            RenderSystem.disableCull();
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+            var b = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            float ax = pose.m10(), ay = pose.m11(), az = pose.m12();
+            float inv = 1f / (ax * ax + ay * ay + az * az);
+            float[] heat = new float[3];
+            for (int i = 0; i < 3; i++) {
+                double t = frame.heldAge - 22.25 - i * .84;
+                heat[i] = (float)((.58 * EaGeometryPass.bridgeLight(frame.raw, i)
+                        + ease(0, 5, t) - .54 * ease(5, 12, t))
+                        * (1 - ease(4, 16, frame.release)) * frame.opacity);
+            }
+            float lit = (float)(1 - EaDirector.dip(frame));
+            blade.emit(pose, IDENTITY, frame, (local, x, y, z, color) -> {
+                float centre = ((local.m30() - pose.m30()) * ax + (local.m31() - pose.m31()) * ay + (local.m32() - pose.m32()) * az) * inv;
+                if (centre > .4f) {
+                    int r = color >> 16 & 255, g = color >> 8 & 255, blue = color & 255;
+                    if (r > 125 && r > 1.9f * g && r > 2 * blue) {
+                        float h = heat[centre < .715f ? 0 : centre < 1.17f ? 1 : 2];
+                        float hot = h * h * (r > 234 ? 1 : .25f);
+                        color = 0xff000000 | Math.min(255, r + (int)(h * 60)) << 16
+                                | Math.min(255, g + (int)(hot * 132)) << 8 | Math.min(255, blue + (int)(hot * 78));
+                    }
+                }
+                if (lit < 1) color = 0xff000000 | (int)((color >> 16 & 255) * lit) << 16 | (int)((color >> 8 & 255) * lit) << 8 | (int)((color & 255) * lit);
+                b.addVertex(local, x, y, z).setColor(color);
+            });
+            var mesh = b.build();
+            if (mesh != null) BufferUploader.drawWithShader(mesh);
+            if (frame.mine && frame.raw > 112 && frame.raw < 262 && frame.cancel < 0
+                    && GodWandConfig.CLIENT.enumaCamera && !GodWandConfig.CLIENT.liteVfx) {
+                RenderSystem.enableBlend();
+                RenderSystem.defaultBlendFunc();
+                RenderSystem.depthMask(false);
+                double strength = ease(112, 190, frame.raw) * (1 - ease(236, 262, frame.raw));
+                var blur = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+                for (int i = 1; i <= 3; i++) {
+                    int alpha = (int)((57 - 12 * i) * strength) << 24;
+                    blade.emit(pose, IDENTITY, frame, (local, x, y, z, color) -> {
+                        if ((color >> 16 & 255) == 255)
+                            blur.addVertex(local, x, y, z).setColor(alpha | (color & 0xffffff));
+                    }, i * .055);
+                }
+                var trails = blur.build();
+                if (trails != null) BufferUploader.drawWithShader(trails);
+            }
+        } finally {
+            RenderSystem.restoreProjectionMatrix();
+            mv.popMatrix();
+            RenderSystem.applyModelViewMatrix();
+            RenderSystem.setShader(() -> shader);
+            RenderSystem.setShaderColor(savedColor[0], savedColor[1], savedColor[2], savedColor[3]);
+            RenderSystem.depthMask(write);
+            RenderSystem.depthFunc(func);
+            RenderSystem.blendFuncSeparate(src, dst, srcA, dstA);
+            if (depth) RenderSystem.enableDepthTest(); else RenderSystem.disableDepthTest();
+            if (blend) RenderSystem.enableBlend(); else RenderSystem.disableBlend();
+            if (cull) RenderSystem.enableCull(); else RenderSystem.disableCull();
+        }
+    }
+
+    static void drawThreads(Matrix4f view, Matrix4f proj, EaFrame frame, double far, boolean lite,
+                            Matrix4f blade, boolean fallback, boolean sky, float bodyYaw, boolean first) {
+        boolean depth = glIsEnabled(GL_DEPTH_TEST), write = glGetBoolean(GL_DEPTH_WRITEMASK);
+        boolean blend = glIsEnabled(GL_BLEND), cull = glIsEnabled(GL_CULL_FACE);
+        int src = glGetInteger(GL_BLEND_SRC_RGB), dst = glGetInteger(GL_BLEND_DST_RGB);
+        int srcA = glGetInteger(GL_BLEND_SRC_ALPHA), dstA = glGetInteger(GL_BLEND_DST_ALPHA);
+        int func = glGetInteger(GL_DEPTH_FUNC);
+        var shader = RenderSystem.getShader();
+        float[] savedColor = RenderSystem.getShaderColor().clone();
+        var mv = RenderSystem.getModelViewStack();
+        mv.pushMatrix();
+        mv.identity();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.backupProjectionMatrix();
+        RenderSystem.setProjectionMatrix(proj, VertexSorting.DISTANCE_TO_ORIGIN);
+        try {
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL_LEQUAL);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableCull();
+            RenderSystem.depthMask(false);
+            var buf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            var pass = new EaGeometryPass(view, frame, far, lite) {
+                @Override protected void vertex(Vec3 v, int color) {
+                    buf.addVertex(view, (float)v.x, (float)v.y, (float)v.z).setColor(color);
+                }
+            };
+            var worldBlade = blade == null ? null : new Matrix4f(view).invert().mul(blade);
+            pass.effects(worldBlade, fallback, sky, bodyYaw, first, 0);
+            var mesh = buf.build();
+            if (mesh != null) BufferUploader.drawWithShader(mesh);
+        } finally {
+            RenderSystem.restoreProjectionMatrix();
+            mv.popMatrix();
+            RenderSystem.applyModelViewMatrix();
+            RenderSystem.setShader(() -> shader);
+            RenderSystem.setShaderColor(savedColor[0], savedColor[1], savedColor[2], savedColor[3]);
+            RenderSystem.depthMask(write);
+            RenderSystem.depthFunc(func);
+            RenderSystem.blendFuncSeparate(src, dst, srcA, dstA);
+            if (depth) RenderSystem.enableDepthTest(); else RenderSystem.disableDepthTest();
+            if (blend) RenderSystem.enableBlend(); else RenderSystem.disableBlend();
+            if (cull) RenderSystem.enableCull(); else RenderSystem.disableCull();
+        }
     }
 }

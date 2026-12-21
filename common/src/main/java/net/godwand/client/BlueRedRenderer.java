@@ -760,7 +760,6 @@ public final class BlueRedRenderer {
     }
 
     public static void render(PoseStack pose, Camera camera, float partial) {
-        if (EaPortable.active()) EaVolume.prepare(pose,camera,partial);
         // The bars follow the frame's real projection (owner's play-test, 2026-11-19: with another FOV they shrank onto the screen).
         float m11 = RenderSystem.getProjectionMatrix().m11();
         if (m11 > 1e-3f) barsTan = 1 / m11;
@@ -779,7 +778,7 @@ public final class BlueRedRenderer {
     private static Deferred deferred;
 
     public static boolean hasActiveVisuals() {
-        return EaPortable.active() || !(BLUES.isEmpty() && CHARGES.isEmpty() && FLIGHTS.isEmpty() && BURSTS.isEmpty() && FIZZLES.isEmpty()
+        return !(BLUES.isEmpty() && CHARGES.isEmpty() && FLIGHTS.isEmpty() && BURSTS.isEmpty() && FIZZLES.isEmpty()
                 && PURPLES.isEmpty() && AFTERMATHS.isEmpty() && SMALLS.isEmpty() && SHOTS.isEmpty() && IMPACTS.isEmpty());
     }
 
@@ -954,6 +953,6 @@ public final class BlueRedRenderer {
             BlueRedDraw.purpleAftermath(c, p.pos(), after);
             BlueRedDraw.groundAt = null;
         }
-        return c.quads + EaPortable.emit(v, m, eye, look, layer, partial);
+        return c.quads;
     }
 }

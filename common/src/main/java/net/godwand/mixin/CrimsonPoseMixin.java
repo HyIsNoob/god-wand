@@ -9,8 +9,30 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value=PlayerModel.class,priority=2100)
 abstract class CrimsonPoseMixin {
+    @org.spongepowered.asm.mixin.Unique private boolean eaPort$stepping;
+    @org.spongepowered.asm.mixin.Unique private float eaPort$flutter;
+
+    // Vanilla calls renderCloak after its own 180 degree yaw. Apply the torso
+    // offset in that basis and preserve the normal cape swing and texture.
+    @Inject(method="renderCloak", at=@At("HEAD"))
+    private void eaPort$cloak(com.mojang.blaze3d.vertex.PoseStack poses, com.mojang.blaze3d.vertex.VertexConsumer buf,
+                             int light, int overlay, CallbackInfo ci) {
+        if (!eaPort$stepping) return;
+        var body=((PlayerModel<?>)(Object)this).body;
+        poses.pushPose();
+        poses.translate(-body.x/16f,body.y/16f,-body.z/16f);
+        poses.mulPose(new org.joml.Quaternionf().rotationZYX(-body.zRot,body.yRot,-body.xRot+eaPort$flutter));
+    }
+
+    @Inject(method="renderCloak", at=@At("RETURN"))
+    private void eaPort$cloakEnd(com.mojang.blaze3d.vertex.PoseStack poses, com.mojang.blaze3d.vertex.VertexConsumer buf,
+                                int light, int overlay, CallbackInfo ci) {
+        if (eaPort$stepping) poses.popPose();
+    }
     @Inject(method="setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",at=@At("TAIL"))
     private void crimson$arms(LivingEntity entity,float walk,float stride,float time,float yaw,float pitch,CallbackInfo ci){
+        eaPort$flutter = net.godwand.client.EaPortable.cape(entity, time - entity.tickCount);
+        eaPort$stepping = eaPort$flutter > 0;
         CrimsonClient.pose((PlayerModel<?>)(Object)this,entity,time-entity.tickCount);
     }
 }

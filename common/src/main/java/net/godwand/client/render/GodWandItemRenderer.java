@@ -121,7 +121,8 @@ public class GodWandItemRenderer {
         float time = (client.player != null ? client.player.tickCount : 0) + tickDelta;
 
         if (activeSkin == WandSkin.EA) {
-            EaDisplay.draw(mode, matrices, vertexConsumers.getBuffer(RenderType.entityCutoutNoCull(EaDisplay.ATLAS)), time, light, overlay);
+            EaDisplay.draw(mode, matrices, net.minecraft.client.renderer.entity.ItemRenderer.getFoilBufferDirect(
+                    vertexConsumers, RenderType.entityCutoutNoCull(EaDisplay.ATLAS), true, stack.hasFoil()), time, light, overlay);
             return;
         }
         matrices.pushPose();
