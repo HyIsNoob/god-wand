@@ -33,6 +33,23 @@ class KiClientTest {
         }
     }
 
+    @Test void sideStepsKeepHipsOpenWithoutChangingThePivot() {
+        for (int i : new int[]{1,2}) {
+            for (int delta : new int[]{-75,75}) {
+                assertTrue(Math.abs(delta + KiClient.slipYaw(i,4,delta)) < 20);
+                assertEquals(0,KiClient.slipYaw(i,11,delta),1e-6);
+            }
+        }
+        assertEquals(0,KiClient.slipYaw(4,4,75));
+    }
+
+    @Test void wakesFadeOnTheFaceAtAnyDepth() {
+        Vec3 head = new Vec3(0,1,4);
+        assertEquals(0,KiClient.faceClearance(Vec3.ZERO,head,head.scale(.4)));
+        assertEquals(0,KiClient.faceClearance(Vec3.ZERO,head,head.scale(2)));
+        assertEquals(1,KiClient.faceClearance(Vec3.ZERO,head,head.add(1,0,0)));
+    }
+
     @Test void dodgeClearsEarlyAndKeepsFacingTheAttacker() {
         for (int i=0; i<6; i++) {
             assertEquals(0, KiClient.dodgeWeight(i, 0));
