@@ -33,14 +33,17 @@ class KiClientTest {
         }
     }
 
-    @Test void sideStepsKeepHipsOpenWithoutChangingThePivot() {
+    @Test void sideStepsAndPivotsKeepTheFaceTowardsTheAttack() {
         for (int i : new int[]{1,2}) {
             for (int delta : new int[]{-75,75}) {
                 assertTrue(Math.abs(delta + KiClient.slipYaw(i,4,delta)) < 20);
                 assertEquals(0,KiClient.slipYaw(i,11,delta),1e-6);
             }
         }
-        assertEquals(0,KiClient.slipYaw(4,4,75));
+        for (int i : new int[]{4,5}) {
+            assertTrue(Math.abs(75+KiClient.slipYaw(i,4,75)) < 35);
+            assertEquals(0,KiClient.slipYaw(i,11,75),1e-6);
+        }
     }
 
     @Test void wakesFadeOnTheFaceAtAnyDepth() {
@@ -48,6 +51,16 @@ class KiClientTest {
         assertEquals(0,KiClient.faceClearance(Vec3.ZERO,head,head.scale(.4)));
         assertEquals(0,KiClient.faceClearance(Vec3.ZERO,head,head.scale(2)));
         assertEquals(1,KiClient.faceClearance(Vec3.ZERO,head,head.add(1,0,0)));
+    }
+
+    @Test void shedParticlesStayBehindAndNeverBridgeATeleport() {
+        var trail = new KiClient.Trail();
+        for (int i=0;i<7;i++) trail.advance(new Vec3(i,0,0),true);
+        assertEquals(3.25,trail.origin(Vec3.ZERO,2,.25f).x,1e-6);
+        assertEquals(3.25,trail.origin(Vec3.ZERO,2.5,.75f).x,1e-6);
+        Vec3 landing = new Vec3(60,1,-10);
+        trail.advance(landing,true);
+        assertEquals(landing,trail.origin(landing,12,.75f));
     }
 
     @Test void instinctLensHasNoJumpAtReleaseOrPortraitAndLandsBehindPlayer() {
@@ -125,9 +138,9 @@ class KiClientTest {
     }
 
     @Test void sphereTerrainVolumeScalesSeparatelyFromDamage() {
-        assertEquals(34, KiServer.terrainRadius(20));
+        assertEquals(58, KiServer.terrainRadius(20));
         for (int r = 4; r <= 48; r++)
-            assertEquals(r * Math.cbrt(5), KiServer.terrainRadius(r), .5);
+            assertEquals(r * Math.cbrt(25), KiServer.terrainRadius(r), .5);
     }
 
     @Test void drawFollowsBothChargeTimesAndReleasesWithoutASnap() {

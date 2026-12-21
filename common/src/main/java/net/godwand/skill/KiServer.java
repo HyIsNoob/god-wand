@@ -50,15 +50,16 @@ public final class KiServer {
     private int instinct = -1, instinctEnd;
     private int lastDodge = -100, dodgeIndex;
     private Vec3 pendingVelocity;
+    private int lastShot = -1, lastShotTick = -100;
     private Vec3 anchor;
     public static final int BOMB_AIM = 164, AIM_LIMIT = 400;
     public static final float GATHERING = -1, DISMISSED = -2;
-    private int bomb = -1, bombCursor;
+    private int bomb = -1;
     private boolean gathering;
     private double liftHeight;
     private int craterRadius;
     private Vec3 bombCenter, bombTarget;
-    private int[][] bombCells;
+    private KiCrater crater;
 
     private static Vec3 normal(net.minecraft.core.Direction face) {
         return new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());
@@ -319,6 +320,84 @@ public final class KiServer {
         fx(Kind.KI_INSTINCT, anchor, Vec3.directionFromRotation(0, p.getYRot()), 0, 0, GodWandConfig.SERVER.instinctTicks, FADE);
     }
 
+    // Intercept the projected flight before vanilla calls hurt. A cancelled
+    // arrow hit in hurt alone would instead reverse its velocity.
+    private boolean canEvade(Projectile shot) {
+        Entity owner = shot.getOwner();
+        return shot.isAlive() && owner != p && !shot.noPhysics
+                && (!(owner instanceof Player) || GodWandConfig.SERVER.instinctDodgePlayers);
+    }
+
+    public static boolean miss(ServerPlayer player, Projectile shot) {
+        var s = get(player);
+        if (s == null || !s.instinctOn() || !s.canEvade(shot)) return false;
+        if (!s.locked() && !player.isPassenger()) s.slip(shot);
+        return true;
+    }
+
+    static double intercept(AABB box, Vec3 origin, Vec3 velocity, double gravity) {
+        if (velocity.lengthSqr() < .0025 || velocity.dot(box.getCenter().subtract(origin)) <= 0)
+            return Double.POSITIVE_INFINITY;
+        for (int tick = 0; tick < 4; tick++) {
+            if (box.contains(origin)) return tick;
+            Vec3 next = origin.add(velocity);
+            var hit = box.clip(origin, next);
+            if (hit.isPresent()) return tick + origin.distanceTo(hit.get()) / velocity.length();
+            origin = next;
+            velocity = velocity.scale(.99).subtract(0, gravity, 0);
+        }
+        return Double.POSITIVE_INFINITY;
+    }
+
+    private void anticipate(int t) {
+        if (t - lastDodge < 3 || p.isPassenger()) return;
+        AABB body = p.getBoundingBox().inflate(.26);
+        double first = 4.01;
+        Projectile threat = null;
+        for (Projectile shot : level.getEntitiesOfClass(Projectile.class, body.inflate(14), this::canEvade)) {
+            if (shot.getId() == lastShot && t - lastShotTick < 8) continue;
+            // Embedded arrows retain their last velocity. Their position, not
+            // getDeltaMovement(), tells us whether they actually flew this tick.
+            if (shot.tickCount > 1 && shot.distanceToSqr(shot.xo,shot.yo,shot.zo) < 1.e-8) continue;
+            Vec3 dir = shot.getDeltaMovement();
+            double eta = intercept(body, shot.position(), dir,
+                    shot instanceof net.minecraft.world.entity.projectile.AbstractArrow ? .05 : 0);
+            if (eta >= first) continue;
+            var wall = level.clip(new ClipContext(shot.position(), shot.position().add(dir.scale(eta)),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shot));
+            if (wall.getType() != HitResult.Type.MISS) continue;
+            threat = shot;
+            first = eta;
+        }
+        if (threat != null) slip(threat);
+    }
+
+    private void slip(Projectile shot) {
+        int t = now();
+        if (t-lastDodge < 3 || (lastShot == shot.getId() && t-lastShotTick < 8)) return;
+        lastShot = shot.getId();
+        lastShotTick = lastDodge = t;
+        Vec3 right = Vec3.directionFromRotation(0, p.getYRot()+90);
+        Vec3 side = shot.getDeltaMovement().cross(new Vec3(0,1,0)).normalize();
+        if (side.lengthSqr() < .5) side = right;
+        double offset = p.position().subtract(shot.position()).dot(side);
+        if (Math.abs(offset) > .08 ? offset < 0 : (dodgeIndex++ & 1) == 0) side = side.reverse();
+        for (int pass = 0; pass < 2; pass++, side = side.reverse()) {
+            Vec3 delta = side.scale(1.16);
+            AABB path = p.getBoundingBox().expandTowards(delta);
+            if (!level.hasChunkAt(BlockPos.containing(p.position().add(delta))) || !level.noCollision(p,path)) continue;
+            if (p.onGround() && level.noCollision(p,p.getBoundingBox().move(delta).move(0,-1.1,0))) continue;
+            pendingVelocity = side.scale(.63).add(0,p.getDeltaMovement().y,0);
+            p.setDeltaMovement(pendingVelocity);
+            syncVelocity(p);
+            int type = Math.abs(side.dot(right)) < .4 ? 4 : side.dot(right) < 0 ? 1 : 2;
+            fx(Kind.KI_DODGE,p.position(),shot.position().subtract(p.getEyePosition()),p.getYRot(),0,type,0);
+            return;
+        }
+        // Pinned against terrain. Dip in place rather than pushing through it.
+        fx(Kind.KI_DODGE,p.position(),shot.position().subtract(p.getEyePosition()),p.getYRot(),0,3,0);
+    }
+
     /** True cancels the damage. */
     public static boolean damage(ServerPlayer player, DamageSource source) {
         var s = get(player);
@@ -406,7 +485,7 @@ public final class KiServer {
     }
 
     public static int terrainRadius(int radius) {
-        return (int) Math.round(radius * Math.cbrt(5));
+        return (int) Math.round(radius * Math.cbrt(25));
     }
 
     private void sendBomb(float phase, int age) {
@@ -434,9 +513,7 @@ public final class KiServer {
         bombTarget = anchor.add(Vec3.directionFromRotation(0, p.getYRot()).scale(80));
         bombCenter = anchor.add(0, BOMB_HEIGHT, 0);
         craterRadius = terrainRadius(GodWandConfig.SERVER.kiBombRadius);
-        if (GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.kiBombTerrain)) BlueEater.prepare(craterRadius);
-        bombCells = null;
-        bombCursor = 0;
+        crater = null;
         int cd = GodWandConfig.SERVER.kiBombCooldownTicks;
         SkillCooldowns.start(p, SkillCooldownState.KI_BOMB, cd == 0 ? 0 : Math.min(SkillCooldownState.MAX_TICKS, GodWandConfig.cooldownTicks(cd)));
         SkillAccess.cast(p, MODE);
@@ -448,35 +525,6 @@ public final class KiServer {
                 EnumSet.of(net.minecraft.world.entity.RelativeMovement.X_ROT, net.minecraft.world.entity.RelativeMovement.Y_ROT));
         p.setDeltaMovement(Vec3.ZERO);
         p.fallDistance = 0;
-    }
-
-    // Keep the centre-out ordering within each section and visit the closest
-    // sections first. A section then receives its changes together instead of
-    // queuing another light/mesh rebuild for every thin shell of the explosion.
-    static int[][] craterOrder(int[][] cells, BlockPos center, int radius) {
-        int side = 2 + radius / 8;
-        int[] counts = new int[side * side * side];
-        int[] order = new int[counts.length];
-        int groups = 0;
-        int x = radius + ((center.getX() - radius) & 15);
-        int y = radius + ((center.getY() - radius) & 15);
-        int z = radius + ((center.getZ() - radius) & 15);
-        for (int[] cell : cells) {
-            int group = ((((cell[0] + x) >> 4) * side + ((cell[1] + y) >> 4)) * side + ((cell[2] + z) >> 4));
-            if (counts[group]++ == 0) order[groups++] = group;
-        }
-        int offset = 0;
-        for (int i = 0; i < groups; i++) {
-            int group = order[i], size = counts[group];
-            counts[group] = offset;
-            offset += size;
-        }
-        int[][] result = new int[cells.length][];
-        for (int[] cell : cells) {
-            int group = ((((cell[0] + x) >> 4) * side + ((cell[1] + y) >> 4)) * side + ((cell[2] + z) >> 4));
-            result[counts[group]++] = cell;
-        }
-        return result;
     }
 
     private void bombTick(int t) {
@@ -513,13 +561,16 @@ public final class KiServer {
                     syncVelocity(e);
                 }
             }
-            bombCells = GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.kiBombTerrain) ? craterOrder(BlueEater.sphere(craterRadius), BlockPos.containing(bombTarget), craterRadius) : null;
+            if (GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.kiBombTerrain))
+                crater = new KiCrater(BlockPos.containing(bombTarget), craterRadius);
             fx(Kind.KI_BOMB_HIT, bombTarget, Vec3.ZERO, 0, craterRadius, 0, 0);
         }
-        if (bombCells != null) {
-            bombCursor = BlueEater.carveFrom(level, bombTarget, bombCells, bombCursor, 30_000, System.nanoTime() + 12_000_000L,
-                    GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.kiBombTerrain), 6000);
-            if (bombCursor >= bombCells.length || !GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.kiBombTerrain)) { bombCells = null; bomb = -1; }
+        if (crater != null) {
+            if (!GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.kiBombTerrain)
+                    || crater.advance(level, System.nanoTime() + 12_000_000L)) {
+                crater = null;
+                bomb = -1;
+            }
         } else if (age > BOMB_IMPACT) bomb = -1;
     }
 
@@ -544,6 +595,7 @@ public final class KiServer {
             p.connection.teleport(anchor.x, anchor.y, anchor.z, p.getYRot(), p.getXRot());
             p.setDeltaMovement(Vec3.ZERO);
         }
+        if (p.isAlive() && instinctOn() && !locked()) anticipate(t);
         if (pendingVelocity != null) {
             // Override the explosion push that lands after the cancelled hurt in the same tick.
             p.setDeltaMovement(pendingVelocity);

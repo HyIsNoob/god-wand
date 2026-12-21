@@ -70,6 +70,7 @@ abstract class InstinctArmMixin {
             arm.copyFrom(part);
             arm.xRot += .58f * godwand$bend;
             arm.getChild("forearm").xRot = -godwand$bend;
+            arm.getChild("joint").xRot = -.5f * godwand$bend;
             parts.add(arm);
         }
         ci.setReturnValue(parts);
@@ -84,6 +85,10 @@ abstract class InstinctArmMixin {
         var lower = new ModelPart.Cube(u, v + 6, x, 0, -2, width, 6, 4, layer, layer, layer, false, 64, 64, faces);
         var forearm = new ModelPart(List.of(lower), Map.of());
         forearm.y = 4;
-        return new ModelPart(List.of(upper), Map.of("forearm", forearm));
+        // Two middle rows of skin bridge the outside of the bent elbow.
+        var joint = new ModelPart(List.of(new ModelPart.Cube(u, v + 5, x, -1, -2, width, 2, 4,
+                layer-.012f, layer+.14f, layer-.012f, false, 64, 64, faces)), Map.of());
+        joint.y = 4;
+        return new ModelPart(List.of(upper), Map.of("forearm", forearm, "joint", joint));
     }
 }
