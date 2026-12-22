@@ -488,6 +488,25 @@ void main() {
         scene+=step(.01,joint.w)*Bloom*vec3(1.,.26,.075)*line(uvJ.y,.007)*line(uvJ.x,.63)
               *(.15*hot+ignite+.68*drain);
     }
+    // Red steel on a red sky sinks. Part them by light: deep shade behind the blade, and a thin
+    // white-gold flame that licks off its edges toward the tip.
+    float carve=smoothstep(92.,118.,Age)*(1.-smoothstep(0.,.25,T))*Draw;
+    if(carve>.001) {
+        vec3 shaft=normalize(Blade+vec3(.000001));
+        float k=dot(d,shaft), len=length(Blade)*1.64;
+        float al=clamp((dot(Hilt,d)*k-dot(Hilt,shaft))/max(.001,1.-k*k),0.,len);
+        vec3 near=Hilt+shaft*al;
+        float z=dot(near,d), gap=length(d*z-near), y=al/len;
+        carve*=smoothstep(.02,.14,z)*max(isolate,smoothstep(-.1,.15,wall-z));
+        // Slides across the axis: a hard left/right switch would show as a seam above the tip.
+        float side=clamp(dot(d*z-near,normalize(cross(shaft,d)))/.085,-1.,1.);
+        float lick=smoothstep(.24,.80,fog(vec2(al*7.-Clock*6.5,side*3.+Seed))*.65+fog(vec2(al*19.-Clock*15.,side*5.+Seed))*.35);
+        scene*=mix(vec3(1.),vec3(.10,.07,.13),carve*.92*(1.-smoothstep(.12,1.05,gap+.25*(lick-.5))));
+        float off=max(0.,gap-.085*(1.-smoothstep(.84,1.,y)));
+        float body=smoothstep(.20,.36,y);
+        float flame=exp(-off/(.006+.034*lick))*(.14+.92*lick);
+        scene+=carve*body*Bloom*(vec3(1.60,1.18,.62)*flame+vec3(.52,.13,.03)*exp(-7.*off));
+    }
     if(Age>148. && T<0. && Sky>.0){
         vec3 ground=worldDir*wall-Gate;
         float spark=pow(max(0.,cos(.48*Age+.29*length(ground.xz))),12.);
