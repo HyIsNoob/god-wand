@@ -685,7 +685,9 @@ void main() {
     float rz=1./(abs(d.z)<1e-5?1e-5:d.z);
     vec2 zrange=vec2(-o.z,front-o.z)*rz;
     float nearT=max(.05,min(zrange.x,zrange.y));
-    float farT=min(min(wall,Far),max(zrange.x,zrange.y));
+    // Space the samples without the scene depth: a stride tied to each pixel's ground
+    // distance slid the samples row by row and combed the beam below the horizon.
+    float farT=min(Far,max(zrange.x,zrange.y));
     float perp=max(.000001,dot(d.xy,d.xy));
     float foot=-dot(o.xy,d.xy)/perp;
     float span=(3.+Slope*clamp(o.z+d.z*foot,0.,front))*2.3*inversesqrt(perp);
@@ -698,7 +700,7 @@ void main() {
         nearT=max(nearT,foot-bound);
         farT=min(farT,foot+bound);
     }
-    if(farT<=nearT) return;
+    if(min(wall,farT)<=nearT) return;
     float ignition=Local*smoothstep(.15,.29,T)*(1.-smoothstep(.84,1.35,T));
     float steps=Lite>.5?19.:52.;
     float ratio=exp2(log2(max(1.0001,farT/nearT))/steps);
@@ -710,8 +712,8 @@ void main() {
     float peak=0.;
     vec3 tangent=vec3(0.);
     for(int i=0;i<52;i++) {
-        if(float(i)>=steps || ink.a>.992) break;
-        float dt=axial?dist*(ratio-1.):delta;
+        if(float(i)>=steps || ink.a>.992 || dist>=wall) break;
+        float dt=min(axial?dist*(ratio-1.):delta,wall-dist);
         float ray=dist+dt*.5;
         dist+=dt;
         vec3 p=o+d*ray;

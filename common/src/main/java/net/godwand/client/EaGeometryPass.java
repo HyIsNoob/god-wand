@@ -40,7 +40,6 @@ public abstract class EaGeometryPass extends EaPaths {
         if(frame.windup>=0 && frame.release<120+net.godwand.enuma.EaView.HOLD_TICKS) rubble();
         if(worldBlade!=null && frame.windup>=0 && frame.release<4) intake(worldBlade);
         if(worldBlade!=null && frame.cancel<0 && frame.raw>=150 && frame.windup<12) suction(worldBlade);
-        if(frame.release>=4 && frame.release<58) tear();
         if(frame.release>=3 && frame.release<40) shockwave();
         if(frame.release>=0 && frame.release<16) airburst();
         if(frame.release>=10 && frame.release<150+net.godwand.enuma.EaView.HOLD_TICKS) gust();
@@ -612,17 +611,6 @@ public abstract class EaGeometryPass extends EaPaths {
                 stroke(tail,c,gauge*2.6,0xff3212,.32*fade,true);
                 stroke(tail,c,gauge,g>.74?0xffc270:0xff6627,.9*fade,true);
             }
-            // Each section flares as it snaps: a short hot burst across the beam.
-            double fl=frame.opacity*(1-ease(0,.25,tt));
-            if (fl>.01) {
-                double s=6*i+3, rad=frame.radius(s);
-                Vec3 m=frame.o.add(frame.z.scale(s));
-                if (m.lengthSqr()>9) {
-                    // Thin crossed sparks, not a slab (a wide stroke read as a glowing square).
-                    stroke(m.subtract(frame.x.scale(rad*1.4)),m.add(frame.x.scale(rad*1.4)),rad*.22,0xff6a30,.45*fl,false);
-                    stroke(m.subtract(frame.y.scale(rad*1.1)),m.add(frame.y.scale(rad*1.1)),rad*.12,0xffd8a0,.55*fl,false);
-                }
-            }
         }
     }
 
@@ -773,37 +761,6 @@ public abstract class EaGeometryPass extends EaPaths {
             double a=k*sin(PI*u);
             boolean ember=hash(i*9.7)>.7;
             stroke(tail,head,ember?.06:.11,ember?0xff6a30:0x6a4038,(ember?.8:.45)*a,false);
-        }
-    }
-
-    private void tear() {
-        double t=frame.release/20;
-        double open=ease(.18,.36,t)*(1-ease(2.3,2.9,t));
-        if(open<.01) return;
-        double heal=.5*ease(2.3,2.9,t);
-        double length=min(220,frame.cast.length()*.45);
-        // Unzip the scar behind the moving crest, including between ticks.
-        double leading=Mth.clamp((frame.front-16)/length,0.,1.);
-        Vec3 last=null;
-        for(int j=0;j<=44;j++){
-            double v=j/44.;
-            if(v<heal || v>1-heal){ last=null; continue; }
-            double z=16+length*v;
-            Vec3 q=frame.o.add(frame.z.scale(z)).add(new Vec3(0,10+4*hash(j*3.1)+.02*z,0))
-                    .add(frame.x.scale(3*sin(v*3.1+1.3)+.35*(hash(j*7.7)-.5)));
-            if(v>leading && last!=null) q=last.lerp(q,Mth.clamp(1+(leading-v)*44,0.,1.));
-            // Seen end-on near the lens the black fissure reads as a blot: keep it 8+ blocks off.
-            if(last!=null && q.lengthSqr()>64 && last.lengthSqr()>64){
-                double w=(.12+1.1*pow(hash(j*5.3),3))*open*sin(PI*v)+.03;
-                stroke(last,q,w+.2,0xff2030,.85,false);
-                stroke(last,q,w,0x000000,.97,false);
-                if(v<=leading && hash(j*9.1)>.88){
-                    Vec3 twig=q.add(frame.x.scale((hash(j*4.3)-.5)*6)).add(0,(hash(j*6.7)-.3)*5,0);
-                    stroke(q,twig,.08*open,0xff3040,.8,false);
-                }
-            }
-            if(v>=leading) break;
-            last=q;
         }
     }
 
