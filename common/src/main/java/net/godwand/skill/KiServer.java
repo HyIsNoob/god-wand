@@ -48,11 +48,13 @@ public final class KiServer {
     private int beamStart = -1, beamEnd;
     private double beamPower, beamRadius, beamDamage;
     private int instinct = -1, instinctEnd;
-    private int lastDodge = -100, dodgeIndex;
+    private int lastDodge = -100, dodgeIndex, sinceDuck = 9, blinkReady;
     private Vec3 pendingVelocity;
     private int lastShot = -1, lastShotTick = -100;
     private Vec3 anchor;
     public static final int BOMB_AIM = 164, AIM_LIMIT = 400;
+    /** Added to a dodge type to swap its left and right. */
+    public static final int MIRROR = 8;
     public static final float GATHERING = -1, DISMISSED = -2;
     private int bomb = -1;
     private boolean gathering;
@@ -380,6 +382,14 @@ public final class KiServer {
         Vec3 right = Vec3.directionFromRotation(0, p.getYRot()+90);
         Vec3 side = shot.getDeltaMovement().cross(new Vec3(0,1,0)).normalize();
         if (side.lengthSqr() < .5) side = right;
+        // Bending the body is enough for anything narrower than the shoulders. The hit itself is cancelled in flight.
+        if (shot.getBbWidth() < .9) {
+            Vec3 line = shot.getDeltaMovement().normalize();
+            Vec3 pass = shot.position().add(line.scale(Math.max(0, p.position().subtract(shot.position()).dot(line))));
+            Vec3 rel = pass.subtract(p.position());
+            weave(rel.dot(right), Math.abs(line.dot(right)) > .7, shot.position().subtract(p.getEyePosition()));
+            return;
+        }
         double offset = p.position().subtract(shot.position()).dot(side);
         if (Math.abs(offset) > .08 ? offset < 0 : (dodgeIndex++ & 1) == 0) side = side.reverse();
         for (int pass = 0; pass < 2; pass++, side = side.reverse()) {
@@ -412,18 +422,128 @@ public final class KiServer {
         return true;
     }
 
-    /** Dodge types: 0 sway back, 1 step left, 2 step right, 3 duck, 4 pivot, 5 diagonal slide. */
+    /** Evade where the player stands. Only an explosion or something wider than the body still moves the feet. */
+    private void weave(double lateral, boolean flank, Vec3 look) {
+        Vec3 right = Vec3.directionFromRotation(0, p.getYRot() + 90);
+        boolean left = roomFor(right.reverse()), open = roomFor(right);
+        int type = evasion(lateral, flank, left, open, dodgeIndex++);
+        // Two ducks close together look like one stuck pose. A tunnel may offer nothing else.
+        for (int n = 0; n < 3 && (type == 3 || type == 6) && sinceDuck < 2; n++) type = evasion(lateral, flank, left, open, dodgeIndex++);
+        sinceDuck = type == 3 || type == 6 ? 0 : sinceDuck + 1;
+        // The mirrored half doubles the vocabulary without new poses.
+        fx(Kind.KI_DODGE, p.position(), look, p.getYRot(), 0, type | (dodgeIndex / 2 % 2 == 0 ? 0 : MIRROR), 0);
+    }
+
+    /** Shoulder room beside the caster, so a tunnel gets the narrow moves instead of a torso through the wall. */
+    private boolean roomFor(Vec3 dir) {
+        AABB box = p.getBoundingBox();
+        return level.noCollision(p, new AABB(box.minX, box.minY + 1, box.minZ, box.maxX, box.maxY, box.maxZ).move(dir.scale(.6)));
+    }
+
+    /**
+     * lateral: where a shot passes, positive on the right, or NaN for a blow aimed at the body.
+     * Swaying back or turning side-on leaves the centre line covered, so only blows and wide shots get those.
+     */
+    static int evasion(double lateral, boolean flank, boolean left, boolean right, int index) {
+        boolean blow = Double.isNaN(lateral);
+        int lean = blow || Math.abs(lateral) < .08 ? 1 + (index & 1) : lateral > 0 ? 1 : 2;
+        int[] moves = flank ? blow ? new int[]{0, 7, 3, 4} : new int[]{0, 3}
+                : blow ? new int[]{lean, 3, 0, 4, 7, lean, 6, 0}
+                : Math.abs(lateral) > .22 ? new int[]{lean, 4, lean, 7}
+                : new int[]{lean, 3, lean, lean, 6, lean};
+        for (int n = 0; n < moves.length; n++) {
+            int type = moves[Math.floorMod(index + n, moves.length)];
+            if (type == 1 && !left || type == 2 && !right || type > 5 && !(left && right)) continue;
+            return type;
+        }
+        return 3;
+    }
+
+    /** True when attackers, with walls counted in, leave no open way out. Angles in radians. */
+    static boolean ringed(List<Double> attackers, List<Double> walls) {
+        if (attackers.size() < (walls.isEmpty() ? 4 : 2)) return false;
+        var all = new ArrayList<>(attackers);
+        all.addAll(walls);
+        Collections.sort(all);
+        double gap = all.get(0) + 2 * Math.PI - all.get(all.size() - 1);
+        for (int i = 1; i < all.size(); i++) gap = Math.max(gap, all.get(i) - all.get(i - 1));
+        return gap < 2.4;
+    }
+
+    private boolean surrounded() {
+        var attackers = new ArrayList<Double>();
+        var walls = new ArrayList<Double>();
+        for (var mob : level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(3.4, 2, 3.4),
+                m -> m.isAlive() && (m.getTarget() == p || m instanceof net.minecraft.world.entity.monster.Enemy)))
+            attackers.add(Math.atan2(mob.getZ() - p.getZ(), mob.getX() - p.getX()));
+        if (attackers.size() < 2) return false;
+        for (int i = 0; i < 8; i++) {
+            double a = -Math.PI + i * Math.PI / 4;
+            Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a));
+            if (!level.noCollision(p, p.getBoundingBox().move(0, 1.1, 0).move(dir.scale(1.2)))) walls.add(a);
+        }
+        return ringed(attackers, walls);
+    }
+
+    /** Vanish from a spot no dodge can save. The view keeps its direction, and the danger should end up in front of it. */
+    private boolean blink(Vec3 danger, double clearance) {
+        if (now() < blinkReady || charge >= 0 || beamStart >= 0 || bomb >= 0 || p.isPassenger() || IceDomainManager.frozen(p)) return false;
+        Vec3 from = p.position(), eye = p.getEyePosition(), best = null;
+        Vec3 back = Vec3.directionFromRotation(0, p.getYRot()).reverse();
+        double score = Double.NEGATIVE_INFINITY;
+        for (double reach : new double[]{8, 10.5, 14, 6}) {
+            for (int i = 0; i < 16; i++) {
+                double a = i * Math.PI / 8;
+                Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a));
+                Vec3 to = free(from.add(dir.scale(reach)));
+                if (to == null || Math.abs(to.y - from.y) > 5 || to.distanceTo(danger) < clearance) continue;
+                double mark = dir.dot(back) - .12 * Math.abs(to.y - from.y);
+                if (mark <= score) continue;
+                var box = p.getBoundingBox().move(to.subtract(from));
+                if (level.noCollision(p, box.move(0, -.2, 0)) || level.containsAnyLiquid(box)
+                        || !level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, box.inflate(2.2), Entity::isAlive).isEmpty()
+                        || level.clip(new ClipContext(eye, to.add(0, p.getEyeHeight(), 0), ClipContext.Block.COLLIDER,
+                                ClipContext.Fluid.NONE, p)).getType() != HitResult.Type.MISS) continue;
+                score = mark;
+                best = to;
+            }
+            if (best != null) break;
+        }
+        if (best == null) return false;
+        blinkReady = now() + 25;
+        lastDodge = now();
+        moveCaster(best);
+        syncVelocity(p);
+        fx(Kind.KI_TELEPORT, best, from, p.getYRot(), 0, -1, 0);
+        return true;
+    }
+
+    /** Wait for the last tick of the fuse. Leaving earlier lets a creeper calm down again. */
+    private void leaveBlast() {
+        for (Entity e : level.getEntities(p, p.getBoundingBox().inflate(7), Entity::isAlive)) {
+            // getSwelling reaches 1 two ticks before the blast and passes it on the last one.
+            boolean last = e instanceof net.minecraft.world.entity.monster.Creeper creeper ? creeper.getSwelling(1) > 1.001f
+                    : e instanceof net.minecraft.world.entity.item.PrimedTnt tnt && tnt.getFuse() == 1;
+            if (last && blink(e.position(), e instanceof net.minecraft.world.entity.monster.Creeper c && c.isPowered() ? 13 : 7.5)) return;
+        }
+    }
+
+    /**
+     * Dodge types: 0 sway back, 1 slip left, 2 slip right, 3 duck, 4 turn side-on, 5 diagonal slide,
+     * 6 weave under from one side to the other, 7 full turn on the spot.
+     */
     private void dodge(DamageSource source) {
         int t = now();
         if (p.isOnFire()) p.clearFire();
         if (t - lastDodge < 3) return;
+        if (source.getDirectEntity() instanceof LivingEntity && surrounded() && blink(p.position(), 5)) return;
         lastDodge = t;
         Vec3 pos = p.position(), face = Vec3.directionFromRotation(0, p.getYRot());
         Vec3 right = new Vec3(-face.z, 0, face.x);
         Vec3 from = source.getSourcePosition();
         int type;
-        Vec3 velocity;
-        if (source.is(DamageTypeTags.IS_FALL)) { type = 3; velocity = Vec3.ZERO; }
+        Vec3 velocity = Vec3.ZERO;
+        if (source.is(DamageTypeTags.IS_FALL)) type = 3;
         else if (source.is(DamageTypeTags.IS_EXPLOSION)) {
             Vec3 away = from == null ? face.reverse() : pos.subtract(from).multiply(1, 0, 1);
             away = away.lengthSqr() < 1e-4 ? face.reverse() : away.normalize();
@@ -432,26 +552,13 @@ public final class KiServer {
             velocity = away.scale(.32).add(tangent.scale(.37));
         } else if (from == null || source.is(DamageTypeTags.IS_FIRE) && source.getEntity() == null) {
             type = 1 + (dodgeIndex++ & 1);
-            velocity = right.scale(type == 1 ? -.55 : .55).add(0, .12, 0);
-            if (p.isInLava()) velocity = velocity.add(0, .6, 0);
+            if (p.isInLava()) velocity = right.scale(type == 1 ? -.55 : .55).add(0, .72, 0);
         } else {
             Vec3 rel = from.subtract(pos).multiply(1, 0, 1);
             rel = rel.lengthSqr() < 1e-4 ? face : rel.normalize();
-            double front = rel.dot(face), side = rel.dot(right);
-            boolean shot = source.getDirectEntity() instanceof Projectile;
-            if (front < -.4) { type = 4; velocity = right.scale(side >= 0 ? -.4 : .4); }
-            else if (Math.abs(side) > .55) { type = side > 0 ? 1 : 2; velocity = right.scale(side > 0 ? -.55 : .55); }
-            else {
-                int pick = dodgeIndex++ % 4;
-                type = shot ? new int[]{3, 4, 1, 2}[pick] : new int[]{0, 1, 2, 3}[pick];
-                velocity = switch (type) {
-                    case 0 -> rel.scale(-.35);
-                    case 1 -> right.scale(-.55);
-                    case 2 -> right.scale(.55);
-                    case 4 -> right.scale(.4);
-                    default -> Vec3.ZERO;
-                };
-            }
+            double side = rel.dot(right);
+            weave(Double.NaN, Math.abs(side) > .7, from.subtract(p.getEyePosition()));
+            return;
         }
         if (velocity.lengthSqr() > 0) {
             pendingVelocity = velocity;
@@ -595,7 +702,7 @@ public final class KiServer {
             p.connection.teleport(anchor.x, anchor.y, anchor.z, p.getYRot(), p.getXRot());
             p.setDeltaMovement(Vec3.ZERO);
         }
-        if (p.isAlive() && instinctOn() && !locked()) anticipate(t);
+        if (p.isAlive() && instinctOn() && !locked()) { leaveBlast(); anticipate(t); }
         if (pendingVelocity != null) {
             // Override the explosion push that lands after the cancelled hurt in the same tick.
             p.setDeltaMovement(pendingVelocity);

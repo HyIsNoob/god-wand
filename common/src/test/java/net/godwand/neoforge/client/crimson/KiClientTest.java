@@ -14,6 +14,20 @@ class KiClientTest {
                 new Vec3(2, 0, 80), 0, 20, KiServer.BOMB_IMPACT, age, KiServer.BOMB_THROW));
     }
 
+    @Test void dustWaitsOutTheGapsBetweenBatchesAndNeverClosesAgain() {
+        assertFalse(KiClient.lifts(false, 3, 60));
+        assertFalse(KiClient.lifts(true, 200, 2), "a new blast starts covered");
+        assertTrue(KiClient.lifts(false, 8, 60));
+        assertTrue(KiClient.lifts(true, 0, 61));
+    }
+
+    @Test void aLedgeThatLastsOneTickDoesNotHalveTheBeam() {
+        double shown = KiClient.settle(40, 12, 1);
+        assertTrue(shown > 26, "one tick keeps most of it: " + shown);
+        assertEquals(40, KiClient.settle(shown, 40, 4), 1);
+        assertEquals(12, KiClient.settle(40, 12, 9), .5);
+    }
+
     @Test void waveClimbsBeforeAnObstructionAndLeavesOpenShotsAlone() {
         assertEquals(0, KiClient.waveLift(1));
         assertEquals(1, KiClient.waveLift(.5));
@@ -112,6 +126,19 @@ class KiClientTest {
                 assertTrue(Math.abs(KiClient.dodgeTurn(type,i/4.)) < Math.PI/2);
             assertEquals(0, KiClient.dodgeTurn(type, 12), 1e-6);
         }
+    }
+
+    @Test void weaveAndSpinPlantUnwindAndLeaveOnlyAFaintGhost() {
+        for (int type : new int[]{6, 7}) {
+            assertEquals(0, KiClient.dodgeWeight(type, 0), 1e-6);
+            assertEquals(1, KiClient.dodgeWeight(type, 4), 1e-6);
+            assertEquals(0, KiClient.dodgeWeight(type, 11), 1e-6);
+        }
+        for (int i = 1; i < 48; i++)
+            assertTrue(KiClient.dodgeTurn(7, i / 4.) >= KiClient.dodgeTurn(7, (i - 1) / 4.));
+        assertEquals(2 * Math.PI, KiClient.dodgeTurn(7, 12), 1e-6);
+        for (int i = 0; i <= 40; i++) assertTrue(KiClient.ghost(i / 4.) <= .55);
+        assertEquals(0, KiClient.ghost(7), 1e-6);
     }
 
     @Test void stepArcLiftsTheFarSilhouettesButLeavesBothEndpointsGrounded() {

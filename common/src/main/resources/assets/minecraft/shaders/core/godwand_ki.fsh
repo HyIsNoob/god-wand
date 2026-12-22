@@ -416,7 +416,10 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
         }
         // Rings on the far part of a wide column stack up around its end.
         float close=free*(first?1.-smoothstep(2.,8.,s):1.-smoothstep(silver?6.:26.,silver?22.:60.,s));
-        float crest=1.+1.84*max(0.,v);
+        // Torn, or each pulse draws a perfect hoop around the column.
+        float shred=noise(around*1.9+vec2(floor(age/7.+.053*sin(age*.54))*3.7,time*.05));
+        close*=smoothstep(.36,.62,shred);
+        float crest=1.+1.84*max(0.,v)+.5*(shred-.5);
         float taper=smoothstep(-.02,.018,v)*(1.-smoothstep(.06,.32,v));
         float slash=glow((d-crest)*24.)*taper;
         float echo=glow((d-crest+.2)*48.)*head;
@@ -439,6 +442,8 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     vec3 tip=Orb.xyz+Vector.xyz;
     float hit=struck;
     float cap=min(scale*(silver?.81:1.21),len*(first?.102:.158));
+    // From the eye a far strike is a few pixels behind the beam. Hold it at a size that can be seen.
+    if(first) cap=max(cap,min(len*.055,9.));
     if(len>1.){
         float pulse=.84+.12*exp(-fract(time*.2)*6.)+.44*smoothstep(.29,.77,endPhase);
         // Let the contact flare spill over the struck surface, including sloped terrain.
@@ -621,6 +626,29 @@ float silhouette(vec2 uv) {
     return actorMask(p);
 }
 
+// The active state wears a drawn flame: a blue rim, a pale body and a white lick, open behind the caster.
+// x and y are in the caster's upright plane, already bent by the lean and the lagging wake.
+vec4 mantle(float x,float y,float t,float push) {
+    float h=max(0.,y);
+    float shape=.84*pow(sat(1.-h/3.1),.7)*(1.-.34*exp(-h*3.2));
+    float side=clamp(x*2.6,-1.,1.), climb=t*(.125+.04*push);
+    // Tall narrow cells, sheared by a slower gust, so the tips part and point upwards.
+    float gust=noise(vec2(x*.9+side*3.,h*.8-climb*.7))-.5;
+    float a=noise(vec2(x*2.6+side*4.+gust*1.6,h*.95-climb*1.2)), b=noise(vec2(x*6.1-side*2.+gust*2.2,h*1.9-climb*2.2)), c=noise(vec2(x*13.+gust*3.,h*3.7-climb*3.6));
+    float reach=.22+1.05*sat(h*.48);
+    float v=shape-abs(x)+reach*(.78*(a-.47)+.40*(b-.5)+.17*(c-.5));
+    v=min(v,.6*(y+.14));
+    float fine=.6*b+.4*c;
+    float rim=smoothstep(0.,.05+.17*a,v), mid=smoothstep(.06,.20,v+.10*(fine-.5));
+    float lick=smoothstep(.13,.25,v+.22*(fine-.5))*(1.-smoothstep(.26,.50,v+.25*(a-.5)));
+    // Filled with pale light. Hollow tongues read as gel against a bright sky.
+    float open_=1.-.38*smoothstep(.3,.8,v);
+    vec3 hue=mix(vec3(.24,.56,1.),mix(vec3(.55,.85,1.),vec3(.8,.95,1.02),smoothstep(.2,.55,v)),mid);
+    hue=mix(hue,vec3(.96,1.,1.03),lick);
+    float cover=max(.5*rim,max(.74*mid,.98*lick))*mix(1.,open_,mid*(1.-.7*lick))*(.85+.35*fine);
+    return vec4(hue,sat(cover)*(1.-smoothstep(2.3,3.4,h)));
+}
+
 // Cool silver edge on the actual player silhouette, including the gap under the arms.
 float edging(float mask,float scale) {
     vec2 du=vec2(1.,0.)*scale/vec2(textureSize(Scene,0));
@@ -658,6 +686,59 @@ vec3 afterglow(vec3 col,vec3 ray,float farZ,float time){
     return col;
 }
 
+// Rushing tongues of drawn flame: 0 in the gaps, 1 at the tips. The second octave bites the edge.
+float tongue(float h,float q,float seed) {
+    // Saw teeth: each lick swells as it climbs and snaps off above its tip.
+    float x=h+1.3*noise(vec2(h*.6,seed))+.5*q, id=hash(vec2(floor(x),seed)), u=fract(x);
+    float lick=pow(u,1.4)*(1.-smoothstep(.62,1.,u))*(.1+1.35*id*id);
+    float curl=noise(vec2(q*1.5+seed,h*1.4));
+    return lick+.9*(curl-.5)+.55*(noise(vec2(q*4.2-seed+curl*2.,h*2.6))-.5)+.25*(noise(vec2(q*9.+seed,h*6.))-.5);
+}
+
+// Rounded banks of blown dust around the foot of the column, shaded in flat steps like painted smoke.
+vec3 surge(vec3 col,vec3 ray,float farZ,float t,float body,float middle){
+    float life=t-61.;
+    if(life<0. || life>58.) return col;
+    float spread=1.-exp(-life*.085), nearest=farZ;
+    vec4 hit=vec4(0.);
+    for(int i=0;i<26;i++){
+        float k=float(i), id=hash(vec2(k,4.7)), tier=step(16.,k);
+        float a=k*2.39996+.3*id;
+        float size=(1.05+1.25*id)*(.35+.65*smoothstep(0.,9.,life))*(1.-tier*.25)*(1.-smoothstep(26.+16.*id,46.+12.*id,life));
+        if(size<.05) continue;
+        float dist=(2.3+(3.6+2.9*id)*spread)*(1.-.32*tier);
+        vec3 c=Actor.xyz+vec3(cos(a)*dist,size*.34+tier*(.9+1.3*id)*spread+life*.012*id,sin(a)*dist);
+        // Keep the near side low so the caster stays readable from every lens.
+        size*=1.-.55*smoothstep(.2,.9,-dot(normalize(c.xz-Actor.xz),normalize(Actor.xz+.0001)));
+        float z=dot(c,ray);
+        vec3 off=ray*z-c;
+        float r=length(off);
+        // Banks between the lens and the caster would wall off the close shots.
+        if(z<2. || r>size*1.4 || (z<middle && middle<9.)) continue;
+        // Rolling lumps on the outline, turning upwards.
+        vec2 q=tangent(off,c)/size;
+        float lump=noise(q*2.4+vec2(k*3.7,-life*.045))+.5*noise(q*5.1+vec2(-life*.03,k))+.27*noise(q*11.+vec2(k,-life*.05));
+        float edge=size*(.60+.42*lump);
+        if(r>edge) continue;
+        float front=z-sqrt(edge*edge-r*r)*.8;
+        if(front>nearest) continue;
+        vec3 n=normalize(ray*front-c+vec3(0.,(lump-.7)*size*.5,0.));
+        vec2 inward=normalize(Actor.xz-c.xz);
+        // Lit by the column from inside, sky-dark outside.
+        float lit=dot(n,normalize(vec3(inward.x*.9,.75,inward.y*.9)))+.45*(lump-.75);
+        float solid=smoothstep(edge,edge-.38*size-.004*z,r)*smoothstep(0.,.7,farZ-front);
+        hit=vec4(hit.w<.5?lit:mix(hit.x,lit,solid),max(hit.y,solid),id,1.);
+        if(solid>.5) nearest=front;
+    }
+    if(hit.w<.5) return col;
+    float glowing=1.-smoothstep(107.,120.,t);
+    vec3 dark=vec3(.11,.17,.46), mid=mix(vec3(.12,.2,.52),vec3(.17,.45,.98),glowing), top=mix(vec3(.3,.42,.75),vec3(.75,.95,1.06),glowing);
+    vec3 smoke=mix(dark,mid,smoothstep(-.35,.2,hit.x));
+    smoke=mix(smoke,top,smoothstep(.2,.72,hit.x));
+    smoke=mix(smoke,vec3(1.06),glowing*smoothstep(.72,1.1,hit.x));
+    return mix(col,smoke,hit.y*.94*(1.-body*step(length(Actor.xyz),nearest)));
+}
+
 // The awakening stands in a column of light. It is solved as a volume, because the burst
 // swallows the lens and the shot then backs out through the wall.
 vec3 pillar(vec3 col,vec3 src,vec3 ray,float farZ,float t,float body){
@@ -672,44 +753,57 @@ vec3 pillar(vec3 col,vec3 src,vec3 ray,float farZ,float t,float body){
     if(power>.001){
         float q=(ray.x*Actor.z-ray.z*Actor.x)/across, b=abs(q);
         float y=ray.y*max(middle,0.)-Actor.y, h=max(y,0.);
-        // The wall frays along its height and splashes out where it meets the ground.
-        float fray=flow(vec2(sign(q)*3.7+t*.03,h*.62-t*.46));
-        float splash=exp(-h*1.7)*(.25+1.5*noise(vec2(q*4.6,floor(t*.6)*3.1)));
-        float radius=open*(1.-shut)*(2.05+.42*exp(-max(t-62.,0.)*.21)*cos((t-62.)*.7)+.36*(fray-.5)+.62*splash)+.026*needle+.05*open*shut;
-        float reach=sqrt(max(0.,radius*radius-b*b))/across;
-        float enter=max(0.,middle-reach), leave=min(farZ,middle+reach);
-        float amount=(1.-exp(-max(0.,leave-enter)*(2.3+24.*max(needle,shut))))*power;
-        float veins=flow(vec2(q*2.1+.5*fray,h*.31-t*.39));
-        float ridge=glow((flow(vec2(q*5.3,h*.17-t*.28))-.5)*21.);
-        vec3 light=mix(vec3(.39,.68,1.),white,smoothstep(.27,.56,veins+.34*(1.-b/max(radius,.01))));
-        light-=vec3(.24,.13,.03)*ridge*smoothstep(.35,.9,b/max(radius,.01));
-        float front=smoothstep(-.4,.05,farZ-middle)*step(0.,middle);
-        float outside=max(0.,b-radius);
-        vec3 halo=ice*.62*exp(-1.7*outside)+mix(violet,ice,.35)*.55*exp(-.52*outside);
+        // Four solid skins, white heart to indigo rim. Every skin has its own rushing tongues, so the
+        // outline is drawn by flame and stays dense to its edge.
+        float swell=2.05+.42*exp(-max(t-62.,0.)*.21)*cos((t-62.)*.7)+.09*sin(t*.9);
+        // One slow bulge of power climbs the column while the far shot holds.
+        swell+=.7*glow((h-(t-80.)*1.1)*.2)*smoothstep(80.,84.,t);
+        float skirt=1.9*exp(-h*.95)+.8*exp(-h*.24);
+        float run=t*.17;
+        vec4 lick=vec4(tongue(h*.21-run,q*.31,1.3),tongue(h*.27-run*1.3,q*.42,4.1),tongue(h*.36-run*1.7,q*.6,7.7),tongue(h*.5-run*2.2,q*.9,9.2));
+        vec4 size=open*(1.-shut)*(vec4(1.3,1.12,.95,.74)*swell+vec4(1.05,.8,.55,.3)*skirt+lick*vec4(2.1,1.5,.95,.42))
+                  +vec4(.16,.1,.06,.03)*needle+vec4(.3,.2,.12,.06)*open*shut;
+        // A seen edge spans about one pixel at any distance.
+        float soft=.012+.0021*middle;
+        vec4 reach=sqrt(max(vec4(0.),size*size-b*b))/across;
+        vec4 enter=max(vec4(0.),middle-reach), leave=min(vec4(farZ),middle+reach);
+        // Inside a skin only its depth counts, or the lens would sit behind a flat blue card.
+        vec4 outside=smoothstep(vec4(0.),vec4(.8),middle-reach);
+        vec4 cover=smoothstep(vec4(0.),soft+vec4(.75,.42,.2,.12)*open*(1.-shut),size-b)*(1.-exp(-max(vec4(0.),leave-enter)*mix(vec4(0.,0.,.12,2.3),vec4(9.),max(outside,vec4(max(needle,shut))))))*power;
+        // Past a ledge the flame must not hang below the ground it stands on.
+        cover*=smoothstep(vec4(-1.1),vec4(-.25),ray.y*enter-Actor.y);
+        float away=max(0.,b-size.x), front=smoothstep(-.4,.05,farZ-middle)*step(0.,middle);
         col+=src*vec3(.62,.86,1.25)*open*(1.-shut)*(1.5*exp(-.19*d)+.55*exp(-.045*d))*(1.-body);
         // The release sweeps the land around it. Only the far shot sees the whole ring.
-        col+=mix(ice,white,.3)*glow((d-(t-62.)*.86-1.1*fray)*1.25)*open*(1.-smoothstep(80.,108.,t))*(1.-body)*step(farZ,200.);
-        col+=halo*power*front*(1.-body)*(1.-.8*needle);
-        // Discharge crawls outward over the ground from the foot of the column.
+        float ripple=(d-(t-62.)*.86-1.1*noise(vec2(a*3.,t*.1)));
+        col+=(mix(ice,white,.4)*glow(ripple*1.25)+ice*.5*step(ripple,0.)*exp(ripple*.45))*open*(1.-smoothstep(80.,108.,t))*(1.-body)*step(farZ,200.);
+        col+=mix(violet,ice,.45)*(.6*exp(-.85*away)+.2*exp(-.2*away))*power*front*(1.-body)*(1.-.8*needle);
         float fork=lances(a,d/1.75,19.,floor(t*.5))+.7*lances(a+.4,d/2.6,11.,floor(t*.31)+5.);
         col+=mix(ice,white,.55)*fork*open*(1.-shut)*glow(local.y*1.5)*(1.-body)*smoothstep(1.1,2.2,d);
-        for(int i=0;i<3;i++){
-            // Sparks stream up on three shells around the column, near and far side.
-            float shell=2.9+1.55*float(i), half_=shell*shell-b*b;
+        col=surge(col,ray,farZ,t,body,middle);
+        for(int i=0;i<2;i++){
+            // A few heavy darts of light shoot up beside the column, not a curtain of rain.
+            float shell=4.1+1.9*float(i), half_=shell*shell-b*b;
             if(half_<=0.) continue;
             for(int j=-1;j<2;j+=2){
                 float dist=middle+float(j)*sqrt(half_)/across;
-                if(dist<.3 || dist>farZ || (j>0 && b<radius)) continue;
+                if(dist<.3 || dist>farZ || (j>0 && b<size.x)) continue;
                 vec3 p=ray*dist-Actor.xyz;
-                float lane=atan(p.z,p.x+.00001)*(9.+4.*float(i)), id=hash(vec2(floor(lane),float(i)+2.7));
-                float run=fract(p.y*.17-t*(.05+.055*id)+id*7.3);
-                float tail=smoothstep(0.,.43,run)*(1.-smoothstep(.43,.47,run));
-                float width=(fract(lane)-.5)*shell/(9.+4.*float(i));
-                col+=mix(ice,white,.6)*glow(width*52./(1.+.13*dist))*tail*step(.52,id)*smoothstep(-.1,.5,p.y)
-                     *(1.-smoothstep(7.,17.,p.y))*open*(1.-smoothstep(107.,129.,t))*1.25;
+                float count=11.+4.*float(i), lane=(atan(p.z,p.x+.00001)*.159155+.5)*count, id=hash(vec2(floor(lane),float(i)+2.7));
+                float rise=fract(p.y*.052-t*(.026+.022*id)+id*7.3);
+                float shape=smoothstep(.0,.5,rise)*(1.-smoothstep(.5,.56,rise));
+                float width=abs(fract(lane)-.5)*6.2832*shell/count;
+                float dart=(1.-smoothstep(.5,1.,width/(.19*shape+.0001)))*step(.02,shape)*step(.45,id)*smoothstep(-.1,.5,p.y)
+                           *open*(1.-smoothstep(104.,114.,t));
+                col=mix(col,mix(vec3(.2,.62,1.05),white,smoothstep(.35,.8,rise*2.*(1.-width/(.19*shape+.0001)))),dart);
             }
         }
-        col=mix(col,light,amount*(1.-body));
+        float grain=noise(vec2(q*2.7,h*.23-run*2.1)), vein=pow(1.-abs(2.*noise(vec2(q*4.9+1.7*grain,h*.31-run*2.9))-1.),5.);
+        vec3 heart=mix(white,vec3(.66,.91,1.05),smoothstep(.56,.6,noise(vec2(q*3.1+7.,h*.13-run*2.3)))*smoothstep(.1,.75,b/max(size.w,.01)));
+        col=mix(col,mix(vec3(.13,.09,.55),vec3(.10,.27,.92),grain),cover.x*(.45+.5*grain)*(1.-body));
+        col=mix(col,mix(vec3(.05,.29,.98),vec3(.18,.62,1.06),grain)+vein*vec3(.25,.35,.2),cover.y*(1.-body));
+        col=mix(col,mix(vec3(.30,.72,1.05),vec3(.68,.94,1.08),grain)+vein*.25,cover.z*(1.-body));
+        col=mix(col,heart,cover.w*(1.-body));
         // Backlit, the caster is only an outline until the column lets go.
         float dark=smoothstep(60.,63.5,t)*(1.-smoothstep(107.,120.,t));
         col=mix(col,vec3(.008,.017,.05)+src*.07,dark*body*.95);
@@ -720,13 +814,19 @@ vec3 pillar(vec3 col,vec3 src,vec3 ray,float farZ,float t,float body){
             vec3 hub=Actor.xyz+vec3(0.,k>4.?9.+5.*(k-5.):.35+1.28*k,0.);
             vec3 n=normalize(vec3(.27*sin(k*2.4),k>4.?3.:1.,.27*cos(k*2.4)));
             float slope=dot(ray,n), dist=dot(hub,n)/(abs(slope)<.0001?.0001:slope);
-            if(dist<.3 || dist>farZ || (dist>middle && b<radius)) continue;
+            if(dist<.3 || dist>farZ || (dist>middle && b<size.y)) continue;
             vec3 p=ray*dist-hub;
-            float size=(k>4.?5.6+2.6*(k-5.):2.75+.8*mod(k*2.,5.))*smoothstep(born,born+9.,t);
+            float wide=(k>4.?6.6+2.6*(k-5.):3.7+.8*mod(k*2.,5.))*(.45+.55*smoothstep(born,born+9.,t));
             float turn=fract(atan(p.z,p.x+.00001)*.159155*(mod(k,2.)*2.-1.)-t*(.031+.007*k)+k*.37);
-            float arc=smoothstep(.3,.96,turn)*(1.-smoothstep(.97,.995,turn));
-            float line=glow((length(p)-size-.09*sin(turn*31.))*max(abs(slope),.2)*(27.-13.*turn)/(1.+.07*dist));
-            col+=mix(ice,white,.5)*line*arc*open*(1.-smoothstep(107.,121.,t))*1.35;
+            float arc=smoothstep(born,born+4.,t)*smoothstep(.3,.96,turn)*(1.-smoothstep(.97,.995,turn));
+            // Brush stroke: fat at the leading end, drawn out to nothing, blue around a white middle.
+            float off=abs(length(p)-wide-.12*sin(turn*19.))*max(abs(slope),.16);
+            float fill=open*(1.-smoothstep(107.,121.,t));
+            float shred=smoothstep(.1,.55,arc*1.25-.5*noise(vec2(turn*23.+k,off*9.)));
+            float thick=(k>4.?.30:.17)*arc+.003*dist;
+            col+=ice*.5*fill*shred*exp(-off/(thick*1.9))*smoothstep(.08,.3,abs(slope));
+            col=mix(col,vec3(.24,.66,1.06),fill*shred*.9*(1.-smoothstep(thick*.5,thick*1.25,off)));
+            col=mix(col,white,fill*shred*(1.-smoothstep(thick*.12,thick*.75,off)));
         }
     }
     // What is left of the column snaps shut on the chest.
@@ -814,7 +914,8 @@ void main(){
     float activity=sat(length(Wake.xyz)*1.22+length(Lean.xyz)*1.8+Wake.w+abs(sin(Lean.w*.5)));
     float activeState=smoothstep(157.,193.,t)*(1.-max(charge,fire));
     float rest=activeState*(1.-activity);
-    float height=(1.+Lean.y)*(1.-rest*.065);
+    // A duck keeps more than half of the flame, or the aura blinks off and on through a barrage.
+    float height=(1.+.6*Lean.y)*(1.-rest*.065);
     force*=1.-.14*rest;
     float body=actorMask(local);
     // The face catches light from the rising field, with a cooler shadow under the chin.
@@ -861,7 +962,7 @@ void main(){
             vec3 gas=mix(vec3(.16,.054,.61),vec3(.06,.43,1.),f);
             gas*=core*(.8+g)+.58*glow((z-1.)*3.);
             gas+=vec3(.66,.91,1.)*(rim+.67*sparks+curl*.84+.93*core*smoothstep(.3,.71,f));
-            float weight=release*vis*front*smoothstep(-.09,.15,y);
+            float weight=.4*release*vis*front*smoothstep(-.09,.15,y);
             col=mix(col,vec3(.021,.018,.103),weight*.78*sat(gas.b));
             gas+=vec3(.45,.49,.64)*core*glow((z-.53)*4.)*smoothstep(.43,.72,g);
             col+=weight*gas/(1.+.31*gas);
@@ -895,7 +996,7 @@ void main(){
     if(force>.001 && along>0. && abs(x)<2.9 && y>-1.5 && y<5.3) {
         float speed=sat(length(Wake.xyz));
         vec2 sideAxis=vec2(-toward.y,toward.x);
-        float drift=dot(sideAxis,Lean.xz*clamp(y/height,0.,1.42)+Wake.xz*smoothstep(.1,2.7,y)*.78);
+        float drift=dot(sideAxis,Lean.xz*mix(clamp(y/height,0.,1.42),.45*pow(clamp(y/height,0.,1.7),1.6),activeState)+Wake.xz*smoothstep(.1,2.7,y)*.78);
         float pulse=1.+.035*sin(t*.143)+.018*sin(t*.307);
         float foot=glow(d*1.9)*step(abs(local.y),.022);
         float crop=(1.-smoothstep(1.75,2.87,abs(x)))*smoothstep(-1.46,-.27,y)
@@ -969,6 +1070,13 @@ void main(){
         float liftEnergy=dot(light,vec3(.15,.55,.30));
         vec3 pearl=mix(vec3(.3,.6,1.),vec3(.93,.98,1.),smoothstep(.16,1.1,liftEnergy));
         light=mix(light,pearl*liftEnergy,activeState*.73);
+        if(activeState>0.) {
+            float bend=y/height;
+            vec4 fire_=mantle((x-drift)/(1.+.16*dodge),bend,t,activity);
+            float show=activeState*State.z*vis*(1.-.26*rest)*fire_.a*(1.-smoothstep(1.4,2.,abs(x-drift)));
+            col=mix(col,fire_.rgb,show);
+            light*=1.-.45*activeState;
+        }
         vec3 auraLight=light*vec3(.56,.47,.47);
         // Compress highlights before they clip to white around the head and hands.
         auraLight=auraLight/(1.+auraLight*vec3(.31,.17,.14));
@@ -1108,22 +1216,26 @@ void main(){
             float roll=hit*.05;
             float a=flow(n.xy*2.3+n.z*vec2(1.4,-1.1)-vec2(0.,roll)+3.);
             float b=flow(n.zy*5.1+n.x*vec2(-2.7,1.9)+a*2.1-vec2(0.,roll*1.7));
-            float lobes=.6*a+.4*b;
-            float edge=r-.34*(lobes-.42);
+            // The fine octave cuts flame edges into the blobs. Without it the ball looked like marbled glass.
+            float c=flow(n.xz*10.+b*2.4+vec2(roll*.8,n.y*7.-roll*2.4));
+            float lobes=.5*a+.3*b+.2*c;
+            float edge=r-.44*(lobes-.42)-.14*(c-.45);
             float solid=1.-smoothstep(.87,.985,edge);
             float cut=smoothstep(9.,30.,hit);
             solid*=smoothstep(cut-.1,cut+.1,lobes*1.25+.06);
             solid*=smoothstep(-.3,.02,(farZ-z)/radius+sqrt(max(0.,1.-r*r)));
-            float cool=smoothstep(12.,31.,hit);
-            float heat=smoothstep(.1,.86,1.62*exp(-hit*.058)-.66*r+2.3*(lobes-.46));
-            vec3 gas=mix(vec3(.006,.045,.3),vec3(.05,.66,1.),smoothstep(.29,.56,lobes));
+            float cool=smoothstep(9.,25.,hit);
+            float heat=smoothstep(.3,.74,1.62*exp(-hit*.058)-.66*r+3.1*(lobes-.46));
+            vec3 gas=mix(vec3(.01,.07,.42),vec3(.05,.62,1.),smoothstep(.34,.48,lobes));
+            // Paler licks on top, or the ball turns into one flat blue once the white heat is gone.
+            gas=mix(gas,vec3(.42,.88,1.02),smoothstep(.5,.6,.55*lobes+.45*c));
             gas=mix(gas,vec3(.95,1.,1.),heat);
             // Light from inside keeps the creases blue while the crust turns to ash.
             float lit=.42+.58*smoothstep(-.7,.8,n.y+.5*(lobes-.5));
             vec3 ash=mix(vec3(.13,.13,.15),vec3(.6,.57,.54),smoothstep(.27,.68,lobes+.3*(flow(n.xz*12.+b*2.6+vec2(roll*.8,n.y*9.))-.5)))*lit;
             ash+=ice*glow((lobes-.42)*22.)*.75*exp(-max(0.,hit-14.)*.09);
             gas=mix(gas,ash,cool*(1.-.55*heat));
-            gas+=vec3(.42,.85,1.)*glow((edge-.86)*21.)*(1.-cool)*.55;
+            gas+=vec3(.42,.85,1.)*glow((edge-.86)*21.)*(1.-cool)*.16;
             dome=solid*(1.-smoothstep(22.,33.,hit));
             col=mix(col,gas,dome);
             // Glare outside the shell, strongest in the first ticks.

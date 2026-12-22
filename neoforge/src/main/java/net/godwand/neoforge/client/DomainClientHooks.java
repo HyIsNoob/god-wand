@@ -19,6 +19,11 @@ public final class DomainClientHooks {
     }
     @SubscribeEvent(priority=EventPriority.LOWEST) public static void music(ClientTickEvent.Post e){DomainMusic.update();}
     @SubscribeEvent public static void disconnect(ClientPlayerNetworkEvent.LoggingOut e){VoidClient.disconnect();DomainMusic.logout();}
+    // The client predicts arrow hits too, and would bounce a dodged arrow off the body until the server corrects it.
+    @SubscribeEvent public static void passing(net.neoforged.neoforge.event.entity.ProjectileImpactEvent e){
+        if(e.getEntity().level().isClientSide&&e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult hit
+                &&KiClient.evading(hit.getEntity()))e.setCanceled(true);
+    }
     @SubscribeEvent public static void frame(RenderFrameEvent.Pre e){VoidClient.beginFrame();}
     @SubscribeEvent public static void movement(MovementInputUpdateEvent e){
         VoidClient.movement(new DomainEvents.MovementInputUpdateEvent(e.getInput()));

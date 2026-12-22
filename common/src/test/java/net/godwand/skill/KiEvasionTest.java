@@ -1,0 +1,50 @@
+package net.godwand.skill;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class KiEvasionTest {
+    @Test void shotsAreAnsweredAwayFromTheirLineAndNeverByAStanceThatKeepsItCovered() {
+        for (int i = 0; i < 40; i++) {
+            assertNotEquals(2, KiServer.evasion(.2, false, true, true, i));
+            assertNotEquals(1, KiServer.evasion(-.2, false, true, true, i));
+            assertFalse(List.of(0, 4, 7).contains(KiServer.evasion(0, false, true, true, i)));
+            assertTrue(List.of(0, 3).contains(KiServer.evasion(0, true, true, true, i)));
+        }
+    }
+
+    @Test void tunnelsOnlyGetTheNarrowMoves() {
+        for (int i = 0; i < 40; i++) {
+            assertTrue(List.of(0, 3, 4).contains(KiServer.evasion(Double.NaN, false, false, false, i)));
+            assertEquals(3, KiServer.evasion(0, false, false, false, i));
+            assertNotEquals(1, KiServer.evasion(Double.NaN, false, false, true, i));
+        }
+    }
+
+    @Test void blowsUseTheWholeVocabulary() {
+        var seen = new java.util.HashSet<Integer>();
+        for (int i = 0; i < 8; i++) seen.add(KiServer.evasion(Double.NaN, false, true, true, i));
+        assertEquals(java.util.Set.of(0, 1, 2, 3, 4, 6, 7), seen);
+    }
+
+    @Test void ducksNeverComeCloseTogetherInTheOpen() {
+        for (double lateral : new double[]{Double.NaN, 0}) for (int i = 0; i < 40; i++) {
+            int low = 0;
+            for (int n = 0; n < 3; n++) if (List.of(3, 6).contains(KiServer.evasion(lateral, false, true, true, i + n))) low++;
+            assertTrue(low <= 1, "at " + i + " for " + lateral);
+        }
+    }
+
+    @Test void aRingNeedsEverySideClosedAndWallsCount() {
+        double q = Math.PI / 2;
+        assertTrue(KiServer.ringed(List.of(-q, 0., q, 2 * q), List.of()));
+        assertFalse(KiServer.ringed(List.of(-.6, -.2, .2, .6), List.of()));
+        assertFalse(KiServer.ringed(List.of(0., q, 2 * q), List.of()));
+        // Dead end: three walls behind, two mobs in the mouth.
+        assertTrue(KiServer.ringed(List.of(-.3, .3), List.of(q, 2 * q, -q)));
+        assertFalse(KiServer.ringed(List.of(.3), List.of(q, 2 * q, -q)));
+    }
+}
