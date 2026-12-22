@@ -8,9 +8,9 @@ import net.minecraft.client.gui.GuiGraphics;
 /** Printed in the skill wheel so a recording shows which build it came from. */
 final class BuildTag {
     /** Same as mod_version in gradle.properties. */
-    static final String VERSION = "1.11.0-dev";
+    static final String VERSION = "1.11.0";
     /** Raise for every JAR handed out for review. Empty in a release. */
-    static final String REVISION = "r110";
+    static final String REVISION = "";
 
     private BuildTag() {}
 

@@ -25,7 +25,7 @@ Changes take effect on server input immediately. At the next player tick God Wan
 
 `GodWandSkill.ENUMA_ELISH` uses mode `13` and the config ID `enuma_elish`. The server checks permission when summoning Ea and throughout the cast. A successful second press emits one cast event. Charging, cancellation and blocked input emit none. If a listener consumes an item used to grant access, maintain permission until the effect finishes or the server can interrupt it.
 
-Progression 1.0.0 has no card for this ID. Cosmetic swords never invoke the skill.
+Progression 1.0.1 and earlier have no card for this ID. Cosmetic swords never invoke the skill.
 
 ## Cast events
 

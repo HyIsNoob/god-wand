@@ -20,6 +20,6 @@ Cả phóng và hủy đều bắt đầu tính hồi chiêu. Ở chế độ **
 
 Kiếm chỉ đổi ngoại hình, vẫn giữ đòn chém thường, độ bền và phù phép. Bạn có thể đặt kiếm lên giá giáp hoặc treo trong khung. Để dùng chiêu, hãy cầm God Wand.
 
-Progression 1.0.0 chưa có thẻ để học chiêu này.
+Progression 1.0.1 trở về trước chưa có thẻ để học chiêu này.
 
 [Cấu hình máy chủ](/server/server-settings#enuma-elish)

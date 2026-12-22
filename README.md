@@ -57,7 +57,7 @@ The sword keeps its normal attacks, durability and enchantments. You can display
 
 * **Crafting & Melee:** Craft with Echo Shards, **Dragon Egg** (top-center), Amethyst Shards, Nether Star, Netherite Ingots, and Blaze Rod. All skins deal 5 melee damage.
 * **Server Config & Presets:** Edit `config/godwand-server.json` or tune live via `/godwand config` (OP 4: `terrainDamage`, `pvp`, `spellTargets`, `damageMultiplier`, `cooldownMultiplier`, `wingMaxSeconds`, `wingMaxSpeed`, `landingCooldown`, `allowUnbreakable`, `skill enable/disable`, `status`, `reload`). See [Balance](docs/BALANCE_CONFIG.md), [Terrain](docs/TERRAIN_CONFIG.md), and [Dedicated Server](docs/DEDICATED_SERVER.md).
-* **Single-Skill Wands:** `/godwand lock <skill>` / `/godwand unlock` (OP 2) and `/godwand reset_cooldowns [players]` (OP 4). Valid IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`.
+* **Single-Skill Wands:** `/godwand lock <skill>` / `/godwand unlock` (OP 2) and `/godwand reset_cooldowns [players]` (OP 4). Valid IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`, `enuma_elish`.
 * **[Addon API 5](docs/API.md)** covers per-player gates and server cast events.
 * **Client & Addon API:** Client settings live in `config/godwand-client.json` (`Full / Lite` VFX, cutscenes, HUD, sound). Cutscenes work alongside Emotecraft, Better Combat, and Not Enough Animations, and a public addon API (`net.godwand.api` / `net.godwand.api.client`) is included for companion and compat mods.
 
@@ -77,6 +77,6 @@ Canonical sources live in `common/` plus per-version adapters in `compat/` (see 
 
 ## Version 1.11.0
 
-Update the server and clients together. **God Wand: Progression 1.0.0** does not include an Ea card. To learn Enuma Elish through cards, use a version of the addon that includes it.
+Update the server and clients together. **God Wand: Progression 1.0.1** and earlier do not include an Ea card. To learn Enuma Elish through cards, use a version of the addon that includes it.
 
 See the [changelog](CHANGELOG.md) and [boss compatibility notes](docs/BOSS_COMPATIBILITY.md).

@@ -20,6 +20,6 @@ title: Enuma Elish
 
 只有外觀會改變，攻擊、耐久度與附魔皆保持不變。可放在盔甲座或物品展示框中。施法仍需使用 God Wand。
 
-Progression 1.0.0 尚未提供此技能的卡片。
+Progression 1.0.1 及更早版本尚未提供此技能的卡片。
 
 [伺服器設定](/server/server-settings#enuma-elish)

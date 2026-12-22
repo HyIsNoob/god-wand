@@ -20,6 +20,6 @@ Rename a Netherite Sword in an anvil or pick a preset from the God Wand Creative
 
 The model changes while normal sword attacks, durability and enchantments stay intact. Display it on an armor stand or in an item frame. Casting still requires the God Wand.
 
-Progression 1.0.0 has no card for this skill.
+Progression 1.0.1 and earlier have no card for this skill.
 
 [Server settings](/server/server-settings#enuma-elish)
