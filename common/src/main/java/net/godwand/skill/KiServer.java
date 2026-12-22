@@ -567,7 +567,7 @@ public final class KiServer {
         }
         if (crater != null) {
             if (!GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.kiBombTerrain)
-                    || crater.advance(level, System.nanoTime() + 12_000_000L)) {
+                    || crater.advance(level, System.nanoTime() + 20_000_000L)) {
                 crater = null;
                 bomb = -1;
             }

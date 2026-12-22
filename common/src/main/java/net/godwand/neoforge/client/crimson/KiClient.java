@@ -429,7 +429,7 @@ public final class KiClient {
     private static boolean carving(Cue b) {
         double hit = b.age(0) - KiServer.BOMB_IMPACT;
         if (hit < 0) rockLeft = -1;
-        if (hit < 0 || hit > 82) return false;
+        if (hit < 0 || hit > 88) return false;
         int rock = 0;
         for (int i = 0; i < 160; i++) {
             double y = 1 - 2 * (i + .5) / 160, flat = sqrt(1 - y * y), a = i * 2.39996;
@@ -450,8 +450,8 @@ public final class KiClient {
 
     /** Dust hides the hollow while its walls are missing, and lets go before the camera returns through it. */
     static double murkStep(double now, int waiting, double hit) {
-        double goal = hit < 0 || hit > 90 ? 0 : min(1, waiting / 4.);
-        return hit >= 0 && hit < 12 ? 1 : now + max(-.06, min(.2, goal - now));
+        double goal = hit < 0 || hit > 98 ? 0 : min(1, waiting / 4.);
+        return hit >= 0 && hit < 12 ? 1 : now + max(-.08, min(.2, goal - now));
     }
 
     public static boolean craterSection(BlockPos origin) {
@@ -464,15 +464,10 @@ public final class KiClient {
         Cue b = localBomb();
         // A wall meshed while the hole still grows is meshed again a moment later. The fireball and its dust cover the wait.
         if (carving) return 0;
-        // Half of the frame while the dome is closed. A larger share finished sooner but froze the rolling dust.
         double hit = b == null ? -1 : b.age(0) - KiServer.BOMB_IMPACT;
-        return murk > .95 || hit > 62 ? coveredBudget(lastFrame, hit) : wallBudget(lastFrame, hit >= 0);
-    }
-
-    // At two or three frames a second no share of a frame is enough before the dust lifts.
-    // One pause is better than opening it on holes. Nothing waits by then on a machine that keeps up.
-    static long coveredBudget(long lastFrame, double hit) {
-        return hit > 62 ? 2_000_000_000 : max(20_000_000, min(150_000_000, lastFrame / 2));
+        // At two or three frames a second no share of a frame is enough before the dust lifts.
+        // One pause is better than opening it on holes. Nothing waits by then on a machine that keeps up.
+        return hit > 94 && hit < SPHERE_RECOVERY && unmeshed > 24 ? 2_000_000_000 : wallBudget(lastFrame, hit >= 0);
     }
 
     // A share of the frame, so a slow machine does not take longer to close the walls than a fast one.
@@ -1026,10 +1021,18 @@ public final class KiClient {
             Vec3 sight = eye.subtract(center);
             double foreground = out.dot(sight.normalize());
             double alpha = opacity * (1 - ease(.64, .87, foreground));
-            if (pos.distanceToSqr(eye) < 1.6 || alpha < .005) continue;
+            if (pos.distanceToSqr(eye) < 1.6 || alpha < .005 || slab && behindPlant(pos)) continue;
             double glow = (t < 43 ? .06 : .2) + .3 * lift * (1 - ease(1.8, 5.5, radius));
             chip(s, pos, out, angle, size, .86, alpha, tone(ground, .46, glow), tone(ground, .29, glow * .6), tone(ground, .13, .05));
         }
+    }
+
+    // The column paints over the grass but not over its depth, which punched holes into a slab behind it.
+    private static boolean behindPlant(Vec3 pos) {
+        Vec3 toward = eye.subtract(pos).multiply(1, 0, 1).normalize().scale(.5);
+        for (int i = 0; i < 4; i++)
+            if (!mc.level.getBlockState(BlockPos.containing(pos.add(toward.scale(i)).add(0, .3, 0))).isAir()) return true;
+        return false;
     }
 
     // Short-lived fragments follow a ballistic path. Sample the same path a
@@ -2167,16 +2170,16 @@ public final class KiClient {
     // One continuous shot through the release, close-up and return to play.
     static InstinctLens instinctLens(double t, boolean rear) {
         double draw = ease(0,58,t), compress = ease(36,61,t);
-        double burst = ease(62,88,t), calm = ease(96,150,t);
+        double burst = ease(62,96,t), calm = ease(98,150,t);
         double breathe = ease(136,168,t), pull = ease(162,207,t);
         double home = rear ? ease(166,220,t) : 0;
         double angle = -.8+.64*draw+.67*ease(51,94,t)-.53*calm-.14*breathe+(PI+.16)*home;
-        double range = 3.56-1.47*draw-.22*compress+3.58*burst-4.19*calm-.17*breathe+2.91*pull;
+        double range = 3.56-1.47*draw-.22*compress+4.75*burst-5.36*calm-.17*breathe+2.91*pull;
         double height = 1.19+.2*draw-.56*compress-.23*burst+.82*calm+.11*breathe-.57*pull+.66*home;
         // Lift over the near shoulder and grass on the way back. The
         // endpoints have zero slope so control returns at vanilla eye height.
         if (rear) height += 1.42*exitArc(t);
-        double focus = 1.08-.15*draw+.99*burst-.52*calm+.14*breathe-.46*pull+.54*home;
+        double focus = 1.08-.15*draw+1.95*burst-1.48*calm+.14*breathe-.46*pull+.54*home;
         return new InstinctLens(angle,range,height,focus,-1.34*draw+2.43*burst-1.09*calm);
     }
 

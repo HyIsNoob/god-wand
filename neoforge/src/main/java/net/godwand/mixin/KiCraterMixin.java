@@ -56,7 +56,9 @@ abstract class KiCraterMixin {
         for (var section : viewArea.sections) {
             if (!section.isDirty()) continue;
             SectionPos at = SectionPos.of(section.getOrigin());
-            if (!light.lightOnInSection(at) || !section.hasAllNeighbors()) {
+            // Beyond the loaded chunks a section never becomes ready, so nothing may wait for it.
+            if (!section.hasAllNeighbors()) continue;
+            if (!light.lightOnInSection(at)) {
                 if (KiClient.craterSection(section.getOrigin())) unlit++;
                 continue;
             }

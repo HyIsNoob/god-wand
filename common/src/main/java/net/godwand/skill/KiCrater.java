@@ -54,7 +54,8 @@ final class KiCrater {
 
     boolean advance(ServerLevel level, long deadline) {
         int removed = 0;
-        for (int i=0; i<65536 && removed<6000; i++) {
+        // The dust hides the digging for about eighty ticks, so a full crater has to fit in that.
+        for (int i=0; i<65536 && removed<12000; i++) {
             if ((i&31)==0 && System.nanoTime()>=deadline) return false;
             if (index == 0 && section < sections.size() && !level.hasChunkAt(sections.get(section))) {
                 section++;

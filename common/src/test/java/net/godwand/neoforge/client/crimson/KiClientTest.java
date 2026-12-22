@@ -266,9 +266,6 @@ class KiClientTest {
         assertEquals(12_000_000, KiClient.wallBudget(8_000_000, true));
         assertEquals(30_000_000, KiClient.wallBudget(50_000_000, true));
         assertEquals(400_000_000, KiClient.wallBudget(900_000_000, true));
-        assertEquals(150_000_000, KiClient.coveredBudget(400_000_000, 40));
-        // Late walls finish in one go while the dust still hides them.
-        assertTrue(KiClient.coveredBudget(400_000_000, 70) >= 1_000_000_000);
     }
 
     @Test void craterSectionsAreBuiltBeforeTheForestButAfterTheLens() {
@@ -308,7 +305,7 @@ class KiClientTest {
         double cleared = m;
         for (int hit = 40; hit < 60; hit++) cleared = KiClient.murkStep(cleared, 0, hit);
         assertEquals(0, cleared, 1e-9);
-        for (int hit = 40; hit < 110; hit++) m = KiClient.murkStep(m, 200, hit);
+        for (int hit = 40; hit < 113; hit++) m = KiClient.murkStep(m, 200, hit);
         assertEquals(0, m, 1e-9);
     }
 }
