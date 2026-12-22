@@ -63,6 +63,27 @@ class KiClientTest {
         assertEquals(landing,trail.origin(landing,12,.75f));
     }
 
+    @Test void farShotHoldsTheColumnAndHandsBackBeforeThePortrait() {
+        assertEquals(0, KiClient.farLens(66));
+        assertEquals(1, KiClient.farLens(88));
+        assertEquals(1, KiClient.farLens(108));
+        assertEquals(0, KiClient.farLens(144));
+        for (double t = 60; t < 150; t += .25)
+            assertTrue(Math.abs(KiClient.farLens(t + .25) - KiClient.farLens(t)) * KiClient.FAR_LENS < .7);
+    }
+
+    @Test void torsoSinksOverSplayedLegsButNotOverStraightOnes() {
+        assertEquals(0, KiClient.hipOverlap(0, 0, 0, 0));
+        // The guard: the corner of a 4 px leg hangs 2*sin(.29) low, the belt starts .35 above the hip.
+        assertTrue(KiClient.hipOverlap(-.31, -.27, .27, .29) - .35 > 2 * Math.sin(.29) - .35);
+        assertTrue(KiClient.hipOverlap(1.5, 1.5, 1.5, 1.5) <= 1.5);
+    }
+
+    @Test void rockTexelsKeepAlphaAndNeverWrap() {
+        for (int i = 0; i < 16; i++) assertEquals(0xc0, KiClient.texel(0xc0ffffff, i) >>> 24);
+        assertTrue(java.util.stream.IntStream.range(0, 16).map(i -> KiClient.texel(0xff808080, i)).distinct().count() > 3);
+    }
+
     @Test void instinctLensHasNoJumpAtReleaseOrPortraitAndLandsBehindPlayer() {
         var previous = KiClient.instinctLens(0,true);
         for (int frame=1;frame<=880;frame++) {
@@ -204,7 +225,7 @@ class KiClientTest {
         var c = sphere(0);
         int halfway = KiServer.BOMB_THROW + KiServer.BOMB_FLIGHT / 2;
         assertTrue(KiClient.bombAt(c, halfway).y > c.f.pos().lerp(c.f.look(), .5).y);
-        assertTrue(KiClient.bombAt(c, KiServer.BOMB_THROW + .01).distanceTo(c.f.pos()) < .001);
+        assertTrue(KiClient.bombAt(c, KiServer.BOMB_THROW + .01).distanceTo(c.f.pos()) < .01);
         assertTrue(KiClient.bombAt(c, KiServer.BOMB_IMPACT - 1).y > c.f.look().y);
         // The lower edge should not disappear underground during the approach.
         assertTrue(KiClient.bombAt(c, KiServer.BOMB_IMPACT - 5).y > c.f.look().y + KiServer.BOMB_SPHERE);

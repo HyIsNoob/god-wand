@@ -52,6 +52,7 @@ public final class KiClient {
         Trail trail;
         int orbitSide;
         double exitLift;
+        double farBack = -1, farUp;
         Cue previousDodge;
         /** Dodge as drawn. Leaning back into a block hides the belly, so it becomes a crouch. */
         int style;
@@ -525,7 +526,7 @@ public final class KiClient {
         instincts.values().removeIf(c -> !alive(c) || gone(c));
         bombs.values().removeIf(c -> c.age(0) > KiServer.BOMB_IMPACT + SPHERE_RECOVERY + CRATER_SETTLE
                 || c.gathering() && clock - c.start > KiServer.BOMB_AIM + KiServer.AIM_LIMIT + 10);
-        dodges.values().removeIf(c -> c.age(0) > 12);
+        dodges.values().removeIf(c -> c.age(0) > 20);
         // The server slides the player during the dodge, so look behind the spot being reached.
         dodges.forEach((id, c) -> {
             if (c.style != 0 || c.age(0) > 4 || !(mc.level.getEntity(id) instanceof LivingEntity dodger)) return;
@@ -1021,16 +1022,16 @@ public final class KiClient {
             Vec3 sight = eye.subtract(center);
             double foreground = out.dot(sight.normalize());
             double alpha = opacity * (1 - ease(.64, .87, foreground));
-            if (pos.distanceToSqr(eye) < 1.6 || alpha < .005 || slab && behindPlant(pos)) continue;
+            if (pos.distanceToSqr(eye) < 1.6 || alpha < .005 || y < 1 && behindPlant(pos)) continue;
             double glow = (t < 43 ? .06 : .2) + .3 * lift * (1 - ease(1.8, 5.5, radius));
-            chip(s, pos, out, angle, size, .86, alpha, tone(ground, .46, glow), tone(ground, .29, glow * .6), tone(ground, .13, .05));
+            chip(s, pos, out, angle, size, .86, alpha, tone(ground, .62, glow), tone(ground, .43, glow * .6), tone(ground, .25, .08));
         }
     }
 
     // The column paints over the grass but not over its depth, which punched holes into a slab behind it.
     private static boolean behindPlant(Vec3 pos) {
         Vec3 toward = eye.subtract(pos).multiply(1, 0, 1).normalize().scale(.5);
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 9; i++)
             if (!mc.level.getBlockState(BlockPos.containing(pos.add(toward.scale(i)).add(0, .3, 0))).isAir()) return true;
         return false;
     }
@@ -1209,12 +1210,37 @@ public final class KiClient {
         int glint = argb(top, alpha);
         int blue = argb(side, alpha);
         int dark = argb(bottom, alpha);
-        s.quad(a0.subtract(h), b0.subtract(h), c0.subtract(h), d0.subtract(h), blue, blue, dark, dark);
-        s.quad(a0.add(h), b0.add(h), c0.add(h), d0.add(h), glint, glint, blue, blue);
-        s.quad(a0.add(h), b0.add(h), b0.subtract(h), a0.subtract(h), glint, glint, blue, blue);
-        s.quad(b0.add(h), c0.add(h), c0.subtract(h), b0.subtract(h), blue, dark, dark, dark);
-        s.quad(c0.add(h), d0.add(h), d0.subtract(h), c0.subtract(h), dark, dark, dark, dark);
-        s.quad(d0.add(h), a0.add(h), a0.subtract(h), d0.subtract(h), dark, blue, dark, dark);
+        // shortcut: texels only on chips large on screen, sample the block's sprite if distant debris ever needs it.
+        int n = size > .02 * pos.distanceTo(eye) ? 4 : 1;
+        face(s, n, a0.subtract(h), b0.subtract(h), c0.subtract(h), d0.subtract(h), blue, blue, dark, dark);
+        face(s, n, a0.add(h), b0.add(h), c0.add(h), d0.add(h), glint, glint, blue, blue);
+        face(s, n, a0.add(h), b0.add(h), b0.subtract(h), a0.subtract(h), glint, glint, blue, blue);
+        face(s, n, b0.add(h), c0.add(h), c0.subtract(h), b0.subtract(h), blue, dark, dark, dark);
+        face(s, n, c0.add(h), d0.add(h), d0.subtract(h), c0.subtract(h), dark, dark, dark, dark);
+        face(s, n, d0.add(h), a0.add(h), a0.subtract(h), d0.subtract(h), dark, blue, dark, dark);
+    }
+
+    /** One face of a chip, cut into n by n flat texels so near rock carries a block's grain. */
+    private static void face(CrimsonScene s, int n, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int ca, int cb, int cc, int cd) {
+        if (n == 1) {
+            s.quad(a, b, c, d, ca, cb, cc, cd);
+            return;
+        }
+        for (int i = 0; i < n * n; i++) {
+            double u = (i % n) / (double) n, v = (i / n) / (double) n, w = 1. / n;
+            int tint = texel(net.minecraft.util.FastColor.ARGB32.lerp((float) (v + w / 2),
+                    net.minecraft.util.FastColor.ARGB32.lerp((float) (u + w / 2), ca, cb),
+                    net.minecraft.util.FastColor.ARGB32.lerp((float) (u + w / 2), cd, cc)), i);
+            s.quad(a.lerp(b, u).lerp(d.lerp(c, u), v), a.lerp(b, u + w).lerp(d.lerp(c, u + w), v),
+                    a.lerp(b, u + w).lerp(d.lerp(c, u + w), v + w), a.lerp(b, u).lerp(d.lerp(c, u), v + w), tint, tint, tint, tint);
+        }
+    }
+
+    static int texel(int argb, int i) {
+        double k = .72 + .13 * ((i * 7 + i / 4 * 3) % 11 % 5);
+        int out = argb & 0xff000000;
+        for (int shift = 0; shift < 24; shift += 8) out |= min(255, (int) ((argb >> shift & 255) * k)) << shift;
+        return out;
     }
 
     private static void cracks(CrimsonScene s, Cue c, float pt) {
@@ -1386,8 +1412,9 @@ public final class KiClient {
                 double w = sin(PI*pow(v,.59))*(1-.48*v)*(.91+.57*flicker)*neck;
                 path[j] = q;
                 wide[j] = w;
-                // Loose tips high above the head read as feathers against the sky.
-                bright[j] = gain*(1-ease(2.05,2.75,y));
+                // Loose tips high above the head or far behind read as feathers against the sky. Measure from
+                // the body: while falling, the trail the flame springs from still hangs overhead.
+                bright[j] = gain*(1-ease(1.95,2.6,q.y-foot.y))*(1-ease(1.2,2.1,q.subtract(foot).horizontalDistance()));
             }
             strand(s,path,wide,.29,0x4f86ff,bright,.4);
             strand(s,path,wide,.15,0x9fd2ff,bright,.56);
@@ -1949,7 +1976,7 @@ public final class KiClient {
         double u = (t - KiServer.BOMB_THROW) / KiServer.BOMB_FLIGHT;
         // Accelerate out of the overhead hold. The apex delays the drop, keeping
         // the lower limb clear of the ground until the final approach.
-        double travel = u * (.02 + u * (1.78 - .8 * u));
+        double travel = u * (.24 + u * (1.3 - .54 * u));
         // Keep the centre above the rim until the last few ticks, then drive it into the target.
         double altitude = min(24, from.distanceTo(to) * .27) * u*u * (1 - u*u*u*u) * 1.94;
         return from.lerp(to, travel).add(0, altitude, 0);
@@ -2183,6 +2210,31 @@ public final class KiClient {
         return new InstinctLens(angle,range,height,focus,-1.34*draw+2.43*burst-1.09*calm);
     }
 
+    static final double FAR_LENS = 23;
+
+    /** How far the lens has withdrawn to take in the whole column. Same move, no cut. */
+    static double farLens(double t) { return ease(68,87,t)*(1-ease(108,143,t)); }
+
+    // Settle the far shot once, before the lens leaves. Hills call for a higher seat, a cave for none.
+    private static void planFarLens(Cue cue, Player p, Vec3 foot, Vec3 front, Vec3 right, int side, boolean rear) {
+        cue.farBack = 0;
+        double best = 0;
+        for (double up = 5.5; up < 21; up += 3) {
+            double room = 1;
+            for (int t = 78; t <= 118; t += 8) {
+                var frame = instinctLens(t, rear);
+                Vec3 out = front.scale(cos(frame.angle)).add(right.scale(side*sin(frame.angle)));
+                // Sight line from the shins, or a crest in the foreground hides the caster.
+                room = min(room, boomRoom(p, foot.add(0,.6,0), out.scale(FAR_LENS + 5).add(0,up,0)));
+            }
+            double score = room - .012*up;
+            if (score <= best || room < .4) continue;
+            best = score;
+            cue.farBack = (FAR_LENS + 5)*room - 5;
+            cue.farUp = up*room;
+        }
+    }
+
     // Foliage has an outline but no collision shape. Score the whole exit
     // arc once so the camera never swaps shoulders midway through a take.
     private static void planInstinctExit(Cue cue, Player p, Vec3 foot, Vec3 front, Vec3 right) {
@@ -2229,12 +2281,15 @@ public final class KiClient {
             }
             double yawOffset = lensPath.angle*ins.orbitSide, range = lensPath.range;
             double height = lensPath.height + ins.exitLift*exitArc(t), focus = lensPath.focus, bank = lensPath.bank*ins.orbitSide;
+            if (ins.farBack < 0) planFarLens(ins, p, foot, fwd, right, ins.orbitSide, cfg.instinctCamera == 0);
+            double far = farLens(t);
             double impulse = (.13 * ease(32, 55, t) + 1.43 * ease(60, 63, t)) * (1 - ease(64, 78, t)) * shake;
             Vec3 dir = fwd.scale(cos(yawOffset)).add(right.scale(sin(yawOffset)));
-            Vec3 lens = foot.add(dir.scale(range)).add(right.scale(.025 * impulse * sin(t * 1.23)))
-                    .add(0, height + .036 * impulse * sin(t * 1.71), 0);
+            Vec3 lens = foot.add(dir.scale(range + far*ins.farBack)).add(right.scale(.025 * impulse * sin(t * 1.23)))
+                    .add(0, height + far*ins.farUp + .036 * impulse * sin(t * 1.71), 0);
             Vec3 subject = foot.add(0, focus, 0);
-            return look(clear(p, subject, lens), subject, bank, true);
+            // Tilt up as it backs away, so the column climbs out of the frame above the caster.
+            return look(clear(p, subject, lens), subject.add(0, .21*far*ins.farBack, 0), bank, true);
         }
         var bomb = localBomb();
         if (cfg.kiCutscene && bomb != null && bomb.age(pt) < KiServer.BOMB_IMPACT + SPHERE_RECOVERY) {
@@ -2493,8 +2548,11 @@ public final class KiClient {
         if (ready > 0 && !poweringUp(entity, pt)) readyPose(m, instincts.get(id).age(pt), ready);
         posed: {
             var dodge = dodges.get(id);
+            if (dodge != null && !charges.containsKey(id) && !beams.containsKey(id) && !bombs.containsKey(id)
+                    && !(entity == mc.player && localStep(pt) != null)) keepStance(m, dodge, pt);
             if (dodge != null && dodge.age(pt) < 12) {
                 blendDodgePose(m, dodge, pt);
+                keepStance(m, dodge, pt);
                 anchorTorso(m, 1-ease(8,12,dodge.age(pt)));
                 if (entity instanceof Player p) m.head.yRot += (float)toRadians(hipCorrection(p,dodge,pt));
                 break posed;
@@ -2732,11 +2790,16 @@ public final class KiClient {
         return cue != null && cue.age(pt)<12;
     }
 
+    // A splayed leg drops one top corner below the belt. Sink the torso by as much, or daylight shows through the waist.
+    static double hipOverlap(double lx, double lz, double rx, double rz) {
+        return min(1.5, sin(abs(lz)+abs(rz)) + .9*sin(max(abs(lx),abs(rx))));
+    }
+
     private static void anchorTorso(PlayerModel<?> m, double blend) {
         var b = m.body;
         var l = m.leftLeg;
         var r = m.rightLeg;
-        Vec3 hips = new Vec3((l.x+r.x)*.5, (l.y+r.y)*.5-.35, (l.z+r.z)*.5);
+        Vec3 hips = new Vec3((l.x+r.x)*.5, (l.y+r.y)*.5-.35+hipOverlap(l.xRot,l.zRot,r.xRot,r.zRot), (l.z+r.z)*.5);
         Vec3 neck = neckFromHips(hips,b.xRot,b.yRot,b.zRot);
         float weight = (float)blend;
         b.x += (float)(neck.x-b.x)*weight;
@@ -2832,6 +2895,16 @@ public final class KiClient {
                 m.rightLeg.y = m.leftLeg.y = 12 + 2.05f*k;
             }
         }
+    }
+
+    // Boots never close up while a dodge unwinds. Turned to the side they merged into a single post.
+    private static void keepStance(PlayerModel<?> m, Cue dodge, float pt) {
+        double t = dodge.age(pt);
+        float gap = .23f * (float) ((dodge.previousDodge == null ? ease(0, 2, t) : 1) * (1 - ease(13, 20, t)));
+        m.rightLeg.zRot = max(m.rightLeg.zRot, gap);
+        m.leftLeg.zRot = min(m.leftLeg.zRot, -gap);
+        m.rightLeg.xRot += .7f * gap;
+        m.leftLeg.xRot -= .7f * gap;
     }
 
     public static void flip(AbstractClientPlayer p, PoseStack stack, float pt) {
