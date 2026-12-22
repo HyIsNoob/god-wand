@@ -517,10 +517,22 @@ void main() {
     // A lens parked beside the beam keeps its foreground dark, so the glow reads against it.
     float aside=smoothstep(12.,20.,length(o)), clear=mix(1.,smoothstep(6.,22.,wall),aside);
     field*=clear;
-    scene+=mix(.16,1.,skin)*vec3(.38,.030,.015)*field*feed*step(.2,T)*(.5+.5*sin(.2*point.z+T*10.)+pulse+line(front-point.z,4.)*1.3);
+    // Once the beam dies the glow belongs to the blocks: world position plus height, the way
+    // each face points and its own texture. Bars along the axis read as a sheet over the pit.
+    float burnt=smoothstep(3.9,4.15,T), scald=0., grit=0.;
+    vec3 w=ToWorld*point;
+    if(burnt>0. && raw<.999999) {
+        vec2 q=w.xz*.21+w.y*vec2(.43,-.31)+Seed;
+        float a=.62*fog(q)+.38*fog(q*2.9), cool=smoothstep(4.5,6.4,T);
+        grit=.22+2.2*dot(surface,vec3(.35,.45,.2));
+        scald=(.10+.95*smoothstep(.46+.16*cool,.70+.10*cool,a)+.75*line(a-.47,.024))
+             *mix(1.45,.85,abs((ToWorld*face).y))*grit;
+    }
+    scene+=mix(.16,1.,skin)*vec3(.38,.030,.015)*field*feed*step(.2,T)
+          *(mix(.5+.5*sin(.2*point.z+T*10.)+line(front-point.z,4.)*1.3,scald,burnt)+pulse);
     float rim=max(0.,length(point.xy)-(3.+Slope*clamp(point.z,0.,Reach)));
     float bounce=(1.-smoothstep(0.,30.,rim))*smoothstep(-6.,.5,point.z)*(1.-smoothstep(reach,reach+16.,point.z))*(1.-sky);
-    scene+=scene*vec3(1.3,.2,.08)*bounce*clear*feed*step(.2,T)*(.7+.3*sin(.2*point.z+T*10.));
+    scene+=scene*vec3(1.3,.2,.08)*bounce*clear*feed*step(.2,T)*mix(.7+.3*sin(.2*point.z+T*10.),.45+.8*scald,burnt);
     scene+=vec3(.175,.048,.025)*Charge*line(length(point),6.)*mix(.25+surface,vec3(1.),smoothstep(.0,.3,T));
     scene*=1.-.24*load*smoothstep(.27,.78,length(uv-.5));
     // Compression, high contrast silhouette, then the shock crossing the lens.
@@ -605,7 +617,7 @@ void main() {
         float veil=line(lane-.61-.24*grain,.45);
         float ember=line(lane-.91-.26*(grain-.5),.016);
         scene=mix(scene,vec3(.24,.15,.12),wake*veil*grain*.4); // dark ash: no milky lift
-        scene+=wake*vec3(1.,.16,.027)*(ember+.17*veil)*(.4+.58*sin(point.z*.21+T*7.));
+        scene+=wake*vec3(1.,.16,.027)*(ember+.17*veil)*scald;
     }
     if(T>.16 && T<.80) {
         float delta=T-.16;
@@ -619,7 +631,9 @@ void main() {
     if(T>4.3 && T<5.55) {
         float rr=length(point.xy);
         float wave=95.*(T-4.3), diff=rr-wave-1.8*fog(point.xz*.3);
-        float stripe=line(diff,1.2)+.33*line(diff-2.6,.44);
+        // On the ground the ring washes over the blocks instead of ruling a line along the pit.
+        if(raw<.999999) diff+=6.*(fog(w.xz*.13+w.y*.2)-.5)+3.*(fog(w.xz*.47)-.5);
+        float stripe=(line(diff,1.2)+.33*line(diff-2.6,.44))*(raw<.999999?min(1.,.25+grit):1.);
         scene+=vec3(1.,.49,.36)*stripe*(1.-smoothstep(.0,1.25,T-4.3))
               *smoothstep(-4.,4.,point.z)*(1.-smoothstep(Reach-2.,Reach+7.,point.z));
     }

@@ -512,7 +512,7 @@ public abstract class EaGeometryPass extends EaPaths {
             double travel=s-frame.age*3.65;
             double flow=.5+.5*sin(.159*travel+.86*sin(.072*travel)+.45*sin(.053*s-frame.age*.12));
             double heat=flow*flow*(.72+.28*sin(.30*travel+.5));
-            double life=1-ease(collapse+7+4*sin(.26*s)+3*sin(.67*s),collapse+22,r);
+            double life=1-ease(collapse+1+1.2*sin(.26*s)+.8*sin(.67*s),collapse+8,r); // gone with the shaft, never a bar over the pit
             double side=1-ease(.78,.97,abs(axis.normalize().dot(frame.z)));
             double envelope=gain*life*side*ease(2,5,axis.length())*ease(0,4,s)*ease(0,9,reach-s);
             double glow=envelope*(.4+.6*ease(27,51,r));
@@ -539,7 +539,7 @@ public abstract class EaGeometryPass extends EaPaths {
             int m=(int)Math.ceil(min(reach,90)/2.2);
             for (int i=0;i<=m;i++) {
                 double s=min(reach,90)*i/m;
-                double life=1-ease(collapse+hash(floor(s/6)*1.7+.3)*16,collapse+hash(floor(s/6)*1.7+.3)*16+8,r);
+                double life=1-ease(collapse+hash(floor(s/6)*1.7+.3)*4,collapse+hash(floor(s/6)*1.7+.3)*4+4,r);
                 double rad=.35+1.6*min(1,s/60);
                 double ang=spinA+j*2.0944-s*.144;
                 Vec3 q=frame.o.add(frame.z.scale(s)).add(frame.x.scale(cos(ang)*rad)).add(frame.y.scale(sin(ang)*rad));
