@@ -127,13 +127,11 @@ public final class EaBlade {
             local.set(pose).translate(0, p.y, 0).rotateY(angles[rotor] * Integer.signum(p.direction));
             view.set(camera).mul(local);
             view.normal(normal);
-            float lit = (float)(Timing.ease(95, 180, frame.raw) * (1 - Timing.ease(76, 92, frame.release - net.godwand.enuma.EaView.HOLD_TICKS))
-                    * (1 - Timing.ease(0, 8, frame.cancel)));
             float[] xyz = p.xyz, ns = p.normals;
             for (int i = 0, j = 0; i < xyz.length; i += 3, j++) {
                 normal.transform(n.set(ns[i], ns[i+1], ns[i+2])).normalize();
                 view.transformPosition(eye.set(xyz[i], xyz[i+1], xyz[i+2])).negate().normalize();
-                p.colors[j] = kindle(shade(p.material, n, eye, charge), p.material, lit, xyz[i+1] + p.y, frame.age);
+                p.colors[j] = shade(p.material, n, eye, charge);
             }
             for (int k = 0; k < p.indices.length; k += 3) {
                 // The reveal travels up the blade. Break the gold edge into small facets.
@@ -146,16 +144,6 @@ public final class EaBlade {
                 }
             }
         }
-    }
-
-    // The charge burns gold-white in the inlay, in pulses that climb to the tip, over darkened steel.
-    private static int kindle(int color, int id, float lit, float y, double age) {
-        if (lit <= 0 || id < 6) return color;
-        int r = color >> 16 & 255, g = color >> 8 & 255, b = color & 255;
-        if (id == 6) return rgb(r * (1 - .45f*lit), g * (1 - .45f*lit), b * (1 - .45f*lit));
-        float pulse = .5f + .5f * (float)Math.sin(5.2 * y - age * .42);
-        float k = lit * (.42f + .58f * pulse * pulse * pulse) * (id == 8 ? 1 : .4f);
-        return rgb(r + (255 - r) * k, g + ((id == 8 ? 232 : 96) - g) * k, b + ((id == 8 ? 168 : 30) - b) * k);
     }
 
     // View-space key, two reflected strips and a grazing edge. The core lights the
