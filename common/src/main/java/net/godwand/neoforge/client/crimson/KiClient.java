@@ -39,6 +39,8 @@ public final class KiClient {
     private static final Minecraft mc = Minecraft.getInstance();
     private static int clock;
     private static final int SPHERE_RECOVERY = 119;
+    /** Crater walls keep their priority this long after the camera returns. */
+    private static final int CRATER_SETTLE = 60;
     private static Object world;
 
     static final class Cue {
@@ -51,9 +53,11 @@ public final class KiClient {
         int orbitSide;
         double exitLift;
         Cue previousDodge;
+        /** Dodge as drawn. Leaning back into a block hides the belly, so it becomes a crouch. */
+        int style;
         Fx pendingImpact;
         List<Fragment> fragments;
-        Cue(Fx f) { this.f = f; start = clock - f.age(); seed = f.source() * 31L + f.pos().hashCode(); }
+        Cue(Fx f) { this.f = f; style = f.data(); start = clock - f.age(); seed = f.source() * 31L + f.pos().hashCode(); }
         boolean gathering() {
             return f.kind() == net.godwand.neoforge.crimson.CrimsonNet.Kind.KI_BOMB && f.angle() == KiServer.GATHERING;
         }
@@ -115,7 +119,7 @@ public final class KiClient {
     // The evasive beat comes early. Hold clearance, then let weight settle back
     // through the feet instead of reversing the whole pose at constant speed.
     static double dodgeWeight(int type, double t) {
-        double plant = type == 3 ? 2.28 : type == 5 ? 2.14 : 1.88;
+        double plant = type == 3 ? 3.3 : type == 5 ? 3.1 : 2.9;
         return ease(0,plant,t)*(1-ease(type == 5 ? 4.7 : 4.62, type == 4 ? 10.6 : 9.85,t));
     }
 
@@ -138,10 +142,10 @@ public final class KiClient {
     }
 
     private static double turnWithFollowThrough(Cue d, float pt) {
-        double t = d.age(pt), turn = dodgeTurn(d.f.data(), t);
+        double t = d.age(pt), turn = dodgeTurn(d.style, t);
         Cue previous = d.previousDodge;
         if (previous == null || t >= 3) return turn;
-        double last = dodgeTurn(previous.f.data(), previous.age(pt));
+        double last = dodgeTurn(previous.style, previous.age(pt));
         return last + (turn-last)*ease(0,3,t);
     }
 
@@ -157,10 +161,10 @@ public final class KiClient {
         double body = net.minecraft.util.Mth.rotLerp(pt,p.yBodyRotO,p.yBodyRot);
         double head = net.minecraft.util.Mth.rotLerp(pt,p.yHeadRotO,p.yHeadRot);
         double delta = net.minecraft.util.Mth.wrapDegrees(head-body);
-        double age = d.age(pt), turn = slipYaw(d.f.data(),age,delta);
+        double age = d.age(pt), turn = slipYaw(d.style,age,delta);
         Cue prev = d.previousDodge;
         if (prev == null || age >= 3) return turn;
-        double old = slipYaw(prev.f.data(),prev.age(pt),delta);
+        double old = slipYaw(prev.style,prev.age(pt),delta);
         return old+(turn-old)*ease(0,3,age);
     }
 
@@ -173,10 +177,10 @@ public final class KiClient {
         if (dodge != null && dodge.age(pt) < 12) {
             double t = dodge.age(pt);
             Vec3 front = Vec3.directionFromRotation(0, net.minecraft.util.Mth.rotLerp(pt, player.yBodyRotO, player.yBodyRot));
-            tilt = dodgeTilt(front, dodge.f.data(), t);
+            tilt = dodgeTilt(front, dodge.style, t);
             if (dodge.previousDodge != null && t < 3) {
                 Cue previous = dodge.previousDodge;
-                tilt = dodgeTilt(front, previous.f.data(), previous.age(pt)).lerp(tilt, ease(0,3,t));
+                tilt = dodgeTilt(front, previous.style, previous.age(pt)).lerp(tilt, ease(0,3,t));
             }
             spin = turnWithFollowThrough(dodge, pt);
         } else if (charges.containsKey(player.getId()) || beams.containsKey(player.getId())) {
@@ -207,6 +211,7 @@ public final class KiClient {
 
     static void reset() {
         rearShoulder = 0;
+        opening = null;
         echoWide = echoSlim = null;
         embers = null;
         charges.clear(); beams.clear(); instincts.clear(); bombs.clear(); dodges.clear(); marks.clear();
@@ -310,6 +315,23 @@ public final class KiClient {
         return embers != null || !charges.isEmpty() || !beams.isEmpty() || !instincts.isEmpty() || !bombs.isEmpty() || !marks.isEmpty();
     }
 
+    /** The storm above the bomb replaces the sky, clouds included. */
+    public static boolean replacesSky() {
+        Cue b = localBomb();
+        if (light == null || GodWandConfig.CLIENT.liteVfx || b == null || world != mc.level) return false;
+        double t = b.age(0);
+        return t >= 58 && t < KiServer.BOMB_IMPACT + 62;
+    }
+
+    /** An arrow passing an Instinct caster. Its critical sparks would cover the body and look like a hit. */
+    public static boolean slipping(Entity arrow) {
+        for (int id : instincts.keySet()) {
+            Entity caster = arrow.level().getEntity(id);
+            if (caster != null && caster.getBoundingBox().inflate(2.5).contains(arrow.position())) return true;
+        }
+        return false;
+    }
+
     public static boolean castingWave() {
         return mc.player != null && world == mc.level
                 && (charges.containsKey(mc.player.getId()) || beams.containsKey(mc.player.getId()));
@@ -359,7 +381,7 @@ public final class KiClient {
         double t = c.age(pt);
         double on = ease(14, 54, t) * .52 + ease(61, 68, t) * .48;
         on *= 1 - .68 * ease(48, 59, t) * (1 - ease(60, 64, t));
-        on *= 1 - .86 * ease(109, 135, t) * (1 - ease(152, 181, t));
+        on *= 1 - .56 * ease(109, 135, t) * (1 - ease(152, 181, t));
         int end = c.f.data() + KiServer.CUTSCENE;
         double fadeAt = c.fade >= 0 ? c.fade - c.start : end;
         return on * (1 - CrimsonSlash.ease(fadeAt, fadeAt + KiServer.FADE, t));
@@ -376,18 +398,96 @@ public final class KiClient {
         var b = localBomb();
         return inCut(localInstinct(), 0) || b != null && b.age(0) < KiServer.BOMB_IMPACT;
     }
-    public static boolean openingCrater() {
-        Cue b = localBomb();
-        if (b == null || b.fragments == null || b.fragments.isEmpty()) return false;
+    /** The crater being meshed. Chunk workers read it, so the tick publishes a finished value. */
+    public static volatile Opening opening;
+
+    public record Opening(Vec3 hub, double reach, Vec3 viewer) {
+        /** Build order inside the crater. The core is about to be removed, so the walls that stay come first. */
+        public double order(Vec3 section) {
+            // The camera is on its way back: whatever the player is about to face comes first.
+            if (viewer != null) return section.distanceTo(viewer);
+            double fromHub = section.distanceTo(hub);
+            return fromHub > reach - 28 ? fromHub : 1000 + fromHub;
+        }
+
+        /** Squared distance used to sort queued builds. Crater sections go right behind the ones around the lens. */
+        public double rank(Vec3 section, double distance) {
+            // Vanilla skips its neighbour check under 24 blocks. Stay above that.
+            return distance <= 577 || section.distanceTo(hub) >= reach ? distance : 577 + .01 * order(section);
+        }
+    }
+
+    /** The lens flies far from the player, through sections the player never saw. */
+    public static boolean wideShot() { return GodWandConfig.CLIENT.kiCutscene && localBomb() != null; }
+
+    /** Crater sections still waiting for a mesh, counted by the renderer each frame. */
+    public static int unmeshed;
+    private static double murk, murkBefore;
+    private static int rockStart, rockLeft, rockSince;
+
+    /** The server is still removing blocks. Rock near the rim goes last, so count samples until they stop changing. */
+    private static boolean carving(Cue b) {
         double hit = b.age(0) - KiServer.BOMB_IMPACT;
-        return hit >= 20 && hit < 80;
+        if (hit < 0) rockLeft = -1;
+        if (hit < 0 || hit > 82) return false;
+        int rock = 0;
+        for (int i = 0; i < 160; i++) {
+            double y = 1 - 2 * (i + .5) / 160, flat = sqrt(1 - y * y), a = i * 2.39996;
+            var state = mc.level.getBlockState(BlockPos.containing(b.f.look().add(
+                    new Vec3(cos(a) * flat, y, sin(a) * flat).scale(b.f.width() * (i % 4 == 0 ? .6 : .93)))));
+            if (!state.isAir() && state.getFluidState().isEmpty()) rock++;
+        }
+        if (rockLeft < 0) rockStart = rock;
+        if (rock != rockLeft) { rockLeft = rock; rockSince = clock; }
+        return hit < 8 || digging(rockStart, rockLeft, clock - rockSince);
+    }
+
+    /** A busy server pauses for up to a second between bites. Protected blocks can stay, so the wait has an end. */
+    static boolean digging(int start, int left, int quiet) {
+        return quiet < (left < start && left * 16 > start ? 20 : 4);
+    }
+    private static boolean carving;
+
+    /** Dust hides the hollow while its walls are missing, and lets go before the camera returns through it. */
+    static double murkStep(double now, int waiting, double hit) {
+        double goal = hit < 0 || hit > 90 ? 0 : min(1, waiting / 4.);
+        return hit >= 0 && hit < 12 ? 1 : now + max(-.06, min(.2, goal - now));
     }
 
     public static boolean craterSection(BlockPos origin) {
+        Opening crater = opening;
+        return crater != null && Vec3.atLowerCornerOf(origin).add(8, 8, 8).distanceTo(crater.hub) < crater.reach;
+    }
+
+    /** Nanoseconds this frame may spend on crater meshes. Light while the sphere flies, heavy once it bursts. */
+    public static long wallBudget(long lastFrame) {
         Cue b = localBomb();
-        if (b == null) return false;
-        double distance = Vec3.atCenterOf(origin.offset(8, 8, 8)).distanceTo(b.f.look());
-        return abs(distance - b.f.width()) < 15;
+        // A wall meshed while the hole still grows is meshed again a moment later. The fireball and its dust cover the wait.
+        if (carving) return 0;
+        // Half of the frame while the dome is closed. A larger share finished sooner but froze the rolling dust.
+        double hit = b == null ? -1 : b.age(0) - KiServer.BOMB_IMPACT;
+        return murk > .95 || hit > 62 ? coveredBudget(lastFrame, hit) : wallBudget(lastFrame, hit >= 0);
+    }
+
+    // At two or three frames a second no share of a frame is enough before the dust lifts.
+    // One pause is better than opening it on holes. Nothing waits by then on a machine that keeps up.
+    static long coveredBudget(long lastFrame, double hit) {
+        return hit > 62 ? 2_000_000_000 : max(20_000_000, min(150_000_000, lastFrame / 2));
+    }
+
+    // A share of the frame, so a slow machine does not take longer to close the walls than a fast one.
+    static long wallBudget(long lastFrame, boolean burst) {
+        return burst ? max(12_000_000, min(400_000_000, lastFrame * 3 / 5)) : 4_000_000;
+    }
+
+    private static Opening openingCrater() {
+        Cue b = localBomb();
+        if (b == null || b.fragments == null || b.fragments.isEmpty()) return null;
+        double hit = b.age(0) - KiServer.BOMB_IMPACT;
+        // Half the diagonal of a section on top of the blast radius.
+        if (hit >= SPHERE_RECOVERY + CRATER_SETTLE) return null;
+        boolean returning = hit > 80;
+        return new Opening(b.f.look(), b.f.width() + (returning ? 38 : 14), returning ? mc.player.getEyePosition() : null);
     }
 
     public static boolean cutscene() {
@@ -400,6 +500,10 @@ public final class KiClient {
         if (world != mc.level) reset();
         if (mc.player == null || mc.level == null || mc.isPaused()) return;
         clock++;
+        opening = openingCrater();
+        murkBefore = murk;
+        carving = localBomb() != null && carving(localBomb());
+        murk = localBomb() == null ? 0 : murkStep(murk, carving ? 4 : unmeshed, localBomb().age(0) - KiServer.BOMB_IMPACT);
         if (KiServer.equipped(mc.player)) {
             if (echoWide == null && echoSlim == null) echoModel(mc.player);
             if (light != null && !GodWandConfig.CLIENT.liteVfx) light.prepareStep();
@@ -416,12 +520,28 @@ public final class KiClient {
                 embers = new Afterglow(hit, clock, wave.f.width(), wave.f.end() == 1 ? 0xbbceff : 0x54caff);
         }
         charges.values().removeIf(c -> c.age(0) > 20 * 30 || gone(c));
+        // A caster who only turns the head keeps the old hips, which swings the palms across the chest.
+        for (int id : charges.keySet()) if (mc.level.getEntity(id) instanceof LivingEntity caster)
+            caster.yBodyRot += .4f * net.minecraft.util.Mth.wrapDegrees(caster.yHeadRot - caster.yBodyRot);
+        // The guard faces where the caster looks. Hips left behind at 45 degrees hide one leg behind the other.
+        for (int id : instincts.keySet()) if (mc.level.getEntity(id) instanceof LivingEntity caster && readiness(caster, 0) > 0)
+            caster.yBodyRot += .3f * readiness(caster, 0) * net.minecraft.util.Mth.wrapDegrees(caster.yHeadRot - caster.yBodyRot);
         beams.values().removeIf(c -> c.age(0) > c.f.data() + 6 || gone(c));
         instincts.values().removeIf(c -> !alive(c) || gone(c));
-        bombs.values().removeIf(c -> c.age(0) > KiServer.BOMB_IMPACT + SPHERE_RECOVERY + 2
+        bombs.values().removeIf(c -> c.age(0) > KiServer.BOMB_IMPACT + SPHERE_RECOVERY + CRATER_SETTLE
                 || c.gathering() && clock - c.start > KiServer.BOMB_AIM + KiServer.AIM_LIMIT + 10);
         dodges.values().removeIf(c -> c.age(0) > 12);
-        marks.removeIf(c -> c.age(0) > (c.f.kind() == net.godwand.neoforge.crimson.CrimsonNet.Kind.KI_BOMB_HIT ? 60 : 16));
+        // The server slides the player during the dodge, so look behind the spot being reached.
+        dodges.forEach((id, c) -> {
+            if (c.style != 0 || c.age(0) > 4 || !(mc.level.getEntity(id) instanceof LivingEntity dodger)) return;
+            Vec3 slide = dodger.position().subtract(dodger.xo, dodger.yo, dodger.zo);
+            Vec3 back = dodger.position().subtract(Vec3.directionFromRotation(0, dodger.yBodyRot).scale(.95));
+            for (int lead = 0; lead < 4; lead += 3) for (double up : new double[]{.5, 1.4}) {
+                BlockPos at = BlockPos.containing(back.add(slide.scale(lead)).add(0, up, 0));
+                if (!mc.level.getBlockState(at).getCollisionShape(mc.level, at).isEmpty()) c.style = 3;
+            }
+        });
+        marks.removeIf(c -> c.age(0) > (c.f.kind() == net.godwand.neoforge.crimson.CrimsonNet.Kind.KI_BOMB_HIT ? 60 : 20));
         // Third person for the dodge state when chosen; give the old view back when it ends.
         var mineInstinct = localInstinct();
         boolean third = mineInstinct != null && !inCut(mineInstinct, 0) && aura(mineInstinct, 0) > .05 && GodWandConfig.CLIENT.instinctCamera == 0;
@@ -485,6 +605,24 @@ public final class KiClient {
         s.quad(a.subtract(sa), a, b, b.subtract(sb), z, ca, cb, z);
         s.quad(a, a.add(sa), b.add(sb), b, ca, z, z, cb);
     }
+    /** Soft strip through several points. Neighbours share their edge, so a bend shows no gaps. */
+    private static void strand(CrimsonScene s, Vec3[] p, double[] w, double scale, int rgb, double[] alpha, double gain) {
+        Vec3 oldSide = null;
+        for (int i = 0; i < p.length; i++) {
+            Vec3 along = p[min(i + 1, p.length - 1)].subtract(p[max(i - 1, 0)]);
+            Vec3 side = along.cross(p[i].subtract(eye));
+            side = side.lengthSqr() < 1e-10 ? (oldSide == null ? UP : oldSide) : side.normalize();
+            if (oldSide != null && side.dot(oldSide) < 0) side = side.reverse();
+            if (i > 0) {
+                Vec3 sa = oldSide.scale(w[i - 1] * scale), sb = side.scale(w[i] * scale);
+                int ca = argb(rgb, alpha[i - 1] * gain), cb = argb(rgb, alpha[i] * gain), z = argb(rgb, 0);
+                s.quad(p[i - 1].subtract(sa), p[i - 1], p[i], p[i].subtract(sb), z, ca, cb, z);
+                s.quad(p[i - 1], p[i - 1].add(sa), p[i].add(sb), p[i], ca, z, z, cb);
+            }
+            oldSide = side;
+        }
+    }
+
     /** Camera-facing soft disc. */
     private static void disc(CrimsonScene s, Vec3 c, double r, int rgb, double alpha) {
         if (alpha <= .003 || r <= 0) return;
@@ -631,6 +769,7 @@ public final class KiClient {
             radius = time < KiServer.BOMB_IMPACT ? bombRadius(time) : bomb.f.width();
             kind = time < KiServer.BOMB_IMPACT ? 1 : 2;
             axis = bomb.f.look().subtract(bomb.f.pos()).normalize();
+            motion = kind == 2 ? murkBefore + (murk - murkBefore) * pt : 0;
         } else if (shot != null || charge != null) {
             time = shot != null ? shot.age(pt) : charge.age(pt);
             if (shot != null && time >= 2) {
@@ -671,8 +810,10 @@ public final class KiClient {
         for (Cue step : marks) if (step.f.kind() == Kind.KI_TELEPORT && step.age(pt) < 12)
             afterimages(e, step, pt);
         boolean pressure = !GodWandConfig.CLIENT.liteVfx && castingWave();
-        if (pressure || !instincts.isEmpty() || !bombs.isEmpty()) scene.kit(e, false, s -> {
+        if (pressure || !instincts.isEmpty() || !bombs.isEmpty() || !marks.isEmpty()) scene.kit(e, false, s -> {
             eye = s.eye();
+            for (var c : marks) if (c.f.kind() == Kind.KI_TELEPORT) stepBody(s, c, c.age(pt));
+            for (var c : instincts.values()) shatter(s, c, pt);
             if (pressure) waveDebris(s, pt);
             for (var c : instincts.values()) {
                 if (!lit || !mine(c.f)) cracks(s, c, pt);
@@ -699,13 +840,13 @@ public final class KiClient {
         Vec3 right = Vec3.directionFromRotation(0, p.getViewYRot(pt) + 90);
         double pull = ease(0, 1, power);
         if (first) return p.getEyePosition(pt).add(dir.scale(.84 - .11 * pull))
-                .add(right.scale(.052 + .106 * pull)).add(dir.cross(right).scale(.135 + .009 * pull));
+                .add(right.scale(.052 + .127 * pull)).add(dir.cross(right).scale(.135 + .009 * pull));
         // Match the cupped wrists in shoulder space even when the view
         // turns faster than the body during the draw.
         float yaw = net.minecraft.util.Mth.rotLerp(pt, p.yBodyRotO, p.yBodyRot);
         Vec3 front = Vec3.directionFromRotation(0, yaw);
-        return p.getPosition(pt).add(front.scale(.418 - .102*pull))
-                .add(front.cross(UP).scale(.191 + .097*pull)).add(0,1.115+.012*pull,0);
+        // Midpoint between the two palms. It stays put while the torso winds up.
+        return p.getPosition(pt).add(front.scale(.19)).add(front.cross(UP).scale(.234)).add(0,1.026,0);
     }
 
     private static Vec3 muzzle(Player p, float pt) {
@@ -866,6 +1007,7 @@ public final class KiClient {
     private static void rubble(CrimsonScene s, Cue c, float pt) {
         double t = c.age(pt);
         if (t >= 136) return;
+        int ground = groundTint(c.f.pos());
         double lift = .19 * ease(17, 56, t) + .81 * ease(62, 97, t);
         double opacity = ease(8, 24, t) * (1 - ease(111, 134, t));
         Random rng = new Random(c.seed);
@@ -885,7 +1027,8 @@ public final class KiClient {
             double foreground = out.dot(sight.normalize());
             double alpha = opacity * (1 - ease(.64, .87, foreground));
             if (pos.distanceToSqr(eye) < 1.6 || alpha < .005) continue;
-            chip(s, pos, out, angle, size, slab ? .71 : .81, alpha, t < 43);
+            double glow = (t < 43 ? .06 : .2) + .3 * lift * (1 - ease(1.8, 5.5, radius));
+            chip(s, pos, out, angle, size, .86, alpha, tone(ground, .46, glow), tone(ground, .29, glow * .6), tone(ground, .13, .05));
         }
     }
 
@@ -938,7 +1081,9 @@ public final class KiClient {
                 Vec3 drift = dir.scale(rand.nextDouble() * 1.7 - .49).add(radial.cross(dir).scale(.44));
                 Vec3 point = source.add(radial.scale(span * (1 - u * u))).add(drift.scale(span * u * (1 - u)));
                 Vec3 speed = drift.scale(1 - 2 * u).subtract(radial.scale(2 * u)).scale(span * .061);
-                spark(s, point, speed, size, sin(PI * u) * (.32 + .68 * u) * ease(0, .44, power), tint);
+                double shine = sin(PI * u) * (.32 + .68 * u) * ease(0, .44, power);
+            if (i % 3 == 0) shard(s, point, a + 3 * u, i + t * .2, size * 2.1 + (first ? .007 : .016), shine, tint);
+            else spark(s, point, speed, size, shine, tint);
             }
             return;
         }
@@ -958,6 +1103,11 @@ public final class KiClient {
                 ribbon(s, pos.subtract(drift.scale(.78)), pos, 0, .14 * rise, tint, 0, .54 * opacity);
             }
             rand = new Random(cue.seed);
+        }
+        if (!first) for (int i = 0; i < 3; i++) {
+            double u = (t - 2 - 2.2 * i) / 10;
+            brokenRing(s, source.add(dir.scale(.4 + i * 1.1 + 3.4 * max(0, u))), dir,
+                    .7 + (3.1 - .6 * i) * (1 - pow(1 - max(0, min(1, u)), 2.2)), .24, u, .6, tint);
         }
         double range = silver ? 240 : 160;
         Vec3 target = beamEnd(p, source, dir, range);
@@ -998,6 +1148,7 @@ public final class KiClient {
         double kick = shot == null ? 0 : max(0, t - 2);
         double hold = shot == null ? t : power * KiServer.CHARGE_FULL / (1 + shot.f.end());
         Vec3 foot = p.getPosition(pt);
+        int ground = groundTint(foot);
         Random rng = new Random(p.getId());
         boolean first = mc.options.getCameraType().isFirstPerson();
         Vec3 palm = chargingPoint(p, pt, first, power);
@@ -1011,7 +1162,7 @@ public final class KiClient {
             double height = lift * (.17 + .89 * rng.nextDouble() + .11 * sin(hold * .18 + a));
             Vec3 out = new Vec3(cos(a), 0, sin(a));
             Vec3 pos = foot.add(out.scale(distance + 6 * u)).add(0, height * (1 - u) + 5 * u * (1 - u), 0);
-            double fade = lift * (1 - ease(.53, 1, u)) * ease(1.15, 2.1, eye.distanceTo(pos));
+            double fade = lift * (1 - ease(.53, 1, u)) * ease(1.9, 3.4, eye.distanceTo(pos));
             // Do not let a chip silhouette cut through the palms or the discharge.
             Vec3 view = pos.subtract(eye).normalize();
             fade *= ease(.25, .45, view.distanceTo(sight));
@@ -1019,14 +1170,30 @@ public final class KiClient {
                 Vec3 side = sight.cross(forward).normalize();
                 fade *= ease(.18, .39, abs(view.dot(side)));
             }
-            if (fade > .01) chip(s, pos, out, a + .055 * hold + 9 * u, size, .7, fade, false);
+            if (fade > .01) chip(s, pos, out, a + .055 * hold + 9 * u, size, .86, fade,
+                    // The scene is graded down while charging, so the stone cannot stay at noon brightness.
+                    tone(ground, .56, .16 + .34 * power), tone(ground, .36, .1 + .2 * power), tone(ground, .17, .06));
         }
     }
 
-    private static void chip(CrimsonScene s, Vec3 pos, Vec3 out, double angle, double size,
-                             double aspect, double alpha, boolean dim) {
-        chip(s, pos, out, angle, size, aspect, alpha, dim ? 0x37435e : 0x92c1ff,
-                dim ? 0x344060 : 0x5256a9, 0x0c0d21);
+    private static int groundTint(Vec3 foot) {
+        // Broken ground shows the soil, not the grass on top of it.
+        BlockPos pos = BlockPos.containing(foot.x, foot.y - 1.2, foot.z);
+        int color = mc.level.getBlockState(pos).getMapColor(mc.level, pos).col;
+        if (color == 0) return 0x887869;
+        int red = color >> 16 & 255, green = color >> 8 & 255, blue = color & 255, gray = (red + green + blue) / 3;
+        return (red + gray) / 2 << 16 | (green + gray) / 2 << 8 | (blue + gray) / 2;
+    }
+
+    /** Material colour under the current light, mixed with the blue cast by the ki. */
+    static int tone(int color, double light, double glow) {
+        glow = max(0, min(1, glow));
+        int out = 0;
+        for (int shift = 16; shift >= 0; shift -= 8) {
+            double base = (color >> shift & 255) * light * (1 - glow) + (0x8fe0ff >> shift & 255) * glow;
+            out |= (int) min(255, base) << shift;
+        }
+        return out;
     }
 
     private static void chip(CrimsonScene s, Vec3 pos, Vec3 out, double angle, double size,
@@ -1160,11 +1327,11 @@ public final class KiClient {
                 Vec3 tail = q.add(drift).add(0, -.019-speed*2.25-.032*glint, 0);
                 power *= (.43 + .57*glint) * (1 - .23*rest) * faceClearance(eye,brow,q.lerp(tail,.5));
                 if (power < .002) continue;
-                ribbon(s, q, tail, size*3.1, .001, 0x849fff, power*.52, 0);
+                ribbon(s, q, tail, size*3.1, .001, 0x8fc4ff, power*.52, 0);
                 ribbon(s, q, tail, size*.91, .001, 0xe1fbff, power, 0);
                 if (glint > .54) {
                     double shine = power*(glint-.54)*2;
-                    disc(s,q,size*3.6,0x907fff,.58*shine);
+                    disc(s,q,size*3.6,0x86b8ff,.58*shine);
                     disc(s,q,size*1.64,0xf4ffff,shine);
                     if ((i&3)==0) ribbon(s,q.add(0,size*4,0),q.add(0,-size*4,0),size*.31,0,0xe4eeff,shine,0);
                 }
@@ -1193,7 +1360,7 @@ public final class KiClient {
             if (back <= 0) continue;
             double root = .09 + .51*(.5+.5*sin(i*9.3)) + 1.18*u*u;
             double flicker = .5+.5*sin(5.93*i+4.9*u+.056*t);
-            double span = (.43+.19*cos(i*7.45)+.25*energy+.19*flicker)*(.21+.79*sin(PI*pow(u,.75)));
+            double span = (.62+.22*cos(i*7.45)+.25*energy+.24*flicker)*(.21+.79*sin(PI*pow(u,.75)));
             // The leeward flame breaks away early, leaving space between bursts.
             double gustSide = out.x*sin(.103*t)+out.z*cos(.079*t);
             double shedAt = .76+.19*gustSide;
@@ -1201,8 +1368,8 @@ public final class KiClient {
             span *= 1+.24*gustSide;
             double drift = .16*u*(.5+.5*sin(.14*t+angle));
             Vec3 across = out.cross(UP);
-            Vec3 prev = null;
-            double old = 0;
+            Vec3[] path = new Vec3[9];
+            double[] wide = new double[9], bright = new double[9];
             for (int j=0;j<=8;j++) {
                 double v = j/8., y = root+span*v;
                 double gust = sin(.21*t-3.7*y+1.3*out.x)+.45*sin(.37*t-6.8*y+out.z);
@@ -1214,14 +1381,14 @@ public final class KiClient {
                 double shed = ease(.31,.73,u)*ease(.25,.68,flicker);
                 double neck = 1-shed*exp(-80*pow(v-.74+.31*u,2));
                 double w = sin(PI*pow(v,.59))*(1-.48*v)*(.91+.57*flicker)*neck;
-                if (prev!=null) {
-                    ribbon(s,prev,q,.28*old,.28*w,0x6449ef,.37*gain,.37*gain);
-                    ribbon(s,prev,q,.14*old,.14*w,0x779cff,.51*gain,.51*gain);
-                    ribbon(s,prev,q,.064*old,.064*w,0xe1efff,.19*gain,.19*gain);
-                }
-                prev=q;
-                old=w;
+                path[j] = q;
+                wide[j] = w;
+                // Loose tips high above the head read as feathers against the sky.
+                bright[j] = gain*(1-ease(2.05,2.75,y));
             }
+            strand(s,path,wide,.29,0x4f86ff,bright,.4);
+            strand(s,path,wide,.15,0x9fd2ff,bright,.56);
+            strand(s,path,wide,.06,0xf4faff,bright,.46);
         }
     }
 
@@ -1330,13 +1497,215 @@ public final class KiClient {
                 pose.mulPose(Axis.ZP.rotation(-.09f*stride));
                 pose.scale(-1, -1, 1);
                 pose.translate(0, -.59, 0);
-                m.renderToBuffer(pose, buffers.getBuffer(layer), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                m.renderToBuffer(pose, buffers.getBuffer(layer), LightTexture.FULL_BRIGHT,
+                        OverlayTexture.pack(OverlayTexture.u(start ? .45f : .72f), OverlayTexture.v(false)),
                         argb(start ? 0x9adfff : i == 0 ? 0x96fcff : 0x5abaff, alpha));
             }
             buffers.endBatch(layer);
         } finally {
             view.popMatrix();
             RenderSystem.applyModelViewMatrix();
+        }
+    }
+
+    /** A turning crystal pane: white heart, tinted body, soft halo. Alpha blended, it keeps its colour in daylight. */
+    private static void shard(CrimsonScene s, Vec3 p, double spin, double tilt, double size, double alpha, int tint) {
+        alpha *= ease(.6, 1.6, p.distanceTo(eye));
+        if (alpha < .02) return;
+        Vec3 view = eye.subtract(p).normalize();
+        Vec3 x = view.cross(UP).normalize(), y = x.cross(view);
+        Vec3 u = x.scale(cos(spin)).add(y.scale(sin(spin)));
+        double open = abs(cos(tilt));
+        Vec3 v = u.cross(view).scale(size * (.13 + .47 * open));
+        u = u.scale(size);
+        Vec3[] rim = {u, v.add(u.scale(.24)), u.scale(-.82), v.scale(-1).subtract(u.scale(.15))};
+        int heart = argb(0xf6ffff, alpha), edge = argb(tint, alpha * (.62 + .3 * open));
+        int glow = argb(tint, alpha * .34), clear = argb(tint, 0);
+        for (int i = 0; i < 4; i++) {
+            Vec3 a = rim[i], b = rim[(i + 1) % 4];
+            s.quad(p.add(a), p.add(b), p.add(b.scale(1.9)), p.add(a.scale(1.9)), glow, glow, clear, clear);
+            s.quad(p, p.add(a), p.add(b), p, heart, edge, edge, heart);
+        }
+    }
+
+    /** Pressure ring that breaks into segments as it spreads. {@code u} runs from 0 to 1. */
+    private static void brokenRing(CrimsonScene s, Vec3 hub, Vec3 axis, double radius, double width, double u, double alpha, int tint) {
+        if (u <= 0 || u >= 1) return;
+        Vec3 x = axis.cross(abs(axis.y) > .9 ? new Vec3(1, 0, 0) : UP).normalize(), y = axis.cross(x);
+        for (int i = 0; i < 72; i++) {
+            double hold = .5 + .3 * sin(i * .611 + 2.1) + .2 * sin(i * 1.571);
+            double k = alpha * (1 - ease(.18 + .62 * hold, .36 + .64 * hold, u));
+            if (k < .02) continue;
+            double a0 = i * PI / 36, a1 = a0 + PI / 36;
+            double w = width * (.35 + .65 * hold) * (1 - .8 * u) * min(1, k * 1.6);
+            Vec3 a = x.scale(cos(a0)).add(y.scale(sin(a0))), b = x.scale(cos(a1)).add(y.scale(sin(a1)));
+            k *= ease(.6, 1.8, eye.distanceTo(hub.add(a.scale(radius))));
+            int core = argb(0xe9fdff, k), body = argb(tint, k * .7), clear = argb(tint, 0);
+            s.quad(hub.add(a.scale(radius)), hub.add(b.scale(radius)), hub.add(b.scale(radius + w * .35)),
+                    hub.add(a.scale(radius + w * .35)), core, core, body, body);
+            s.quad(hub.add(a.scale(radius)), hub.add(b.scale(radius)), hub.add(b.scale(radius - w)),
+                    hub.add(a.scale(radius - w)), core, core, clear, clear);
+        }
+    }
+
+    /** Point on a standing body, in blocks: x across the shoulders, y up, z along the facing. */
+    static Vec3 bodyPoint(int i) {
+        double a = .5 + .5 * sin(i * 12.989), b = .5 + .5 * sin(i * 78.233 + 1.3), z = .11 * sin(i * 37.7);
+        return switch (i % 6) {
+            case 0 -> new Vec3(.42 * (a - .5), 1.42 + .4 * b, z * 1.7);
+            case 1, 2 -> new Vec3(.46 * (a - .5), .74 + .66 * b, z);
+            case 3 -> new Vec3((a < .5 ? -.35 : .35) + .1 * sin(i), .76 + .62 * b, z);
+            default -> new Vec3((a < .5 ? -.13 : .13) + .07 * sin(i), .06 + .66 * b, z);
+        };
+    }
+
+    /** The solid half of the step: the body left behind breaks up, the arriving one lands inside a jagged comet. */
+    private static void stepBody(CrimsonScene s, Cue c, double t) {
+        Vec3 to = c.f.pos(), from = c.f.look(), delta = to.subtract(from);
+        double distance = delta.length();
+        if (distance < .1) return;
+        Vec3 dir = delta.scale(1 / distance);
+        Vec3 side = dir.horizontalDistance() < .05 ? new Vec3(1, 0, 0) : dir.cross(UP).normalize();
+        Vec3 front = UP.cross(side);
+        boolean lite = GodWandConfig.CLIENT.liteVfx;
+        boolean inside = mine(c.f) && mc.options.getCameraType().isFirstPerson();
+        int tint = instincts.containsKey(c.f.source()) ? 0x8fa6ff : 0x2f9dff;
+
+        // The imprint cracks from the feet up. A third of the pieces are dragged after the caster.
+        for (int i = 0; i < (lite ? 16 : 54); i++) {
+            Vec3 b = bodyPoint(i);
+            double seed = .5 + .5 * sin(i * 5.17), birth = .5 + 1.3 * b.y;
+            double u = (t - birth) / (8 + 8 * seed);
+            if (u >= 1) continue;
+            double go = max(0, u), out = go * (2 - go);
+            Vec3 q = from.add(side.scale(b.x * (1 + 2.1 * out))).add(front.scale(b.z * (1 + 4 * out)))
+                    .add(0, b.y + (.12 + .62 * seed) * out, 0)
+                    .add(dir.scale(i % 3 == 0 ? min(distance, 7) * go * go : .5 * seed * out));
+            shard(s, q, i * 1.7 + 1.6 * out, i + t * (.12 + .3 * seed), (.075 + .085 * seed) * (1 - .45 * go),
+                    ease(-.4, .8, t) * (1 - ease(.42, 1, go)), tint);
+        }
+        // The nearer afterimages shed smaller flakes of their own as they fade.
+        for (int i = 0; i < (lite || distance < 2.3 ? 0 : 30); i++) {
+            int ghost = i % 3;
+            double seed = .5 + .5 * sin(i * 9.31), u = (t - 1.4 - .5 * (2 - ghost) - 2 * seed) / (6 + 4 * seed);
+            if (u <= 0 || u >= 1) continue;
+            Vec3 b = bodyPoint(i * 7 + 1);
+            double lag = echoLag(distance, ghost);
+            Vec3 q = to.subtract(dir.scale(lag * (1 - .3 * u))).add(side.scale(b.x * (1 + 1.5 * u)))
+                    .add(0, b.y + echoLift(distance, lag) + .42 * u * u, 0);
+            shard(s, q, i * 2.3 - u, i + t * .3, .045 + .05 * seed, .9 * sin(PI * min(1, .25 + u)), tint);
+        }
+        // Loose ground kicked forward by the landing.
+        int soil = groundTint(to);
+        for (int i = 0; i < (lite ? 5 : 15); i++) {
+            double seed = .5 + .5 * sin(i * 4.7), u = (t - .6) / (7 + 5 * seed);
+            if (u <= 0 || u >= 1) continue;
+            Vec3 out = new Vec3(cos(i * 2.4), 0, sin(i * 2.4));
+            Vec3 q = to.add(out.scale(.35 + (.5 + .9 * seed) * u)).add(dir.scale(.9 * u * seed))
+                    .add(0, .05 + (2.1 + 1.8 * seed) * u * (1 - u), 0);
+            if (q.distanceToSqr(eye) < 7) continue;
+            chip(s, q, out, i + t * .4, .025 + .035 * seed, .9, 1 - ease(.6, 1, u),
+                    tone(soil, .8, .05), tone(soil, .56, 0), tone(soil, .34, 0));
+        }
+        brokenRing(s, to.add(0, .07, 0), UP, .45 + 2.5 * (1 - pow(1 - min(1, t / 11), 2.4)), .34, t / 11, .85, tint);
+        if (inside) return;
+
+        // Shreds of light snap onto the body as it arrives.
+        for (int i = 0; i < (lite ? 6 : 20); i++) {
+            double seed = .5 + .5 * sin(i * 3.31), u = t / (2.4 + 1.6 * seed);
+            if (u >= 1) continue;
+            Vec3 b = bodyPoint(i * 5 + 2);
+            Vec3 q = to.add(side.scale(b.x)).add(0, b.y, 0)
+                    .add(side.scale(b.x * 3.4).subtract(dir.scale(1.1 + 1.6 * seed)).add(0, .7 * sin(i), 0).scale((1 - u) * (1 - u)));
+            shard(s, q, i + 2 * u, i + t * .5, .10 * (1 - .5 * u), 1 - ease(.7, 1, u), tint);
+        }
+        Vec3 core = to.add(0, .92, 0);
+        double k = ease(-.5, .4, t) * (1 - ease(2.2, 7.5, t));
+        if (k > .01) {
+            comet(s, core, dir, min(distance, 15) * (1 - ease(.4, 7, t)), t, k, tint);
+            corona(s, core, dir, (1.18 + .1 * t) * (1 - .3 * ease(3, 7, t)), t, k, tint);
+        }
+        brokenRing(s, core.subtract(dir.scale(.5 + .22 * t)), dir, .7 + 1.5 * (1 - pow(1 - min(1, t / 8), 2)), .24, t / 8, .8, tint);
+    }
+
+    /** Jagged ki shell held behind the body, its teeth swept away from the motion. Redrawn every tick like hand animation. */
+    private static void corona(CrimsonScene s, Vec3 core, Vec3 dir, double reach, double t, double alpha, int tint) {
+        Vec3 view = eye.subtract(core).normalize();
+        alpha *= ease(1.4, 3, eye.distanceTo(core));
+        Vec3 x = view.cross(UP).normalize(), y = x.cross(view);
+        Vec3 back = view.scale(dir.dot(view)).subtract(dir);
+        Vec3 hub = core.subtract(view.scale(.42));
+        int beat = (int) floor(t / 2), count = GodWandConfig.CLIENT.liteVfx ? 18 : 44, ring = 32;
+        int clear = argb(tint, 0), body = argb(0x3f8dff, alpha * .42);
+        Vec3 last = x.scale(.7);
+        for (int i = 1; i <= ring; i++) {
+            Vec3 now = x.scale(cos(i * 2 * PI / ring) * .7).add(y.scale(sin(i * 2 * PI / ring)));
+            s.quad(hub.add(last.scale(reach * .4)), hub.add(now.scale(reach * .4)), hub.add(now.scale(reach * .74)), hub.add(last.scale(reach * .74)), clear, clear, body, body);
+            s.quad(hub.add(last.scale(reach * .74)), hub.add(now.scale(reach * .74)), hub.add(now.scale(reach * 1.08)), hub.add(last.scale(reach * 1.08)), body, body, clear, clear);
+            last = now;
+        }
+        // Licks of uneven length, all bent the way the air is dragged. Straight even teeth read as a paper star.
+        double[] wide = {.35, 1, .8, .42, .02}, bright = {.25, 1, .9, .6, 0};
+        for (int i = 0; i < count; i++) {
+            double jag = pow(.5 + .5 * sin(i * 41.3 + beat * 17.9), 2.2);
+            double a = i * 2 * PI / count + .12 * sin(i * 3.1 + beat * 2.3);
+            Vec3 out = x.scale(cos(a) * .7).add(y.scale(sin(a))), turn = x.scale(-sin(a)).add(y.scale(cos(a)));
+            double trail = max(0, out.dot(back)), length = reach * (.3 + .6 * jag + trail * (.3 + 1.1 * jag));
+            Vec3 bend = back.scale(.9).add(turn.scale(.45 * signum(turn.dot(back)) + .25 * sin(i * 2.3)));
+            Vec3[] path = new Vec3[5];
+            for (int j = 0; j < 5; j++) {
+                double u = j / 4.;
+                path[j] = hub.add(out.scale(reach * .6 + length * .75 * u)).add(bend.scale(length * u * u));
+            }
+            double thick = .05 + .09 * abs(sin(i * 12.7 + beat * 5.3));
+            strand(s, path, wide, thick * 1.7, 0x3a8cff, bright, alpha * .7);
+            strand(s, path, wide, thick * .62, 0xe9fdff, bright, alpha);
+        }
+    }
+
+    /** Tapering wake of loose streaks. A single closed band read as a tube of glass. */
+    private static void comet(CrimsonScene s, Vec3 core, Vec3 dir, double length, double t, double alpha, int tint) {
+        if (length < .6) return;
+        Vec3 side = dir.horizontalDistance() < .05 ? new Vec3(1, 0, 0) : dir.cross(UP).normalize(), top = side.cross(dir);
+        int count = GodWandConfig.CLIENT.liteVfx ? 7 : 20;
+        for (int i = 0; i < count; i++) {
+            double seed = .5 + .5 * sin(i * 9.17), flick = .6 + .4 * sin(i * 5.3 + floor(t) * 2.7), a = i * 2.39996;
+            double away = .08 + .6 * sqrt((i + .5) / count), span = length * (.3 + .7 * seed) * (1 - .35 * away);
+            Vec3 radial = side.scale(cos(a) * .72).add(top.scale(sin(a)));
+            Vec3[] path = new Vec3[9];
+            double[] wide = new double[9], bright = new double[9];
+            for (int j = 0; j <= 8; j++) {
+                double u = j / 8.;
+                Vec3 q = core.subtract(dir.scale(.2 + span * u))
+                        .add(radial.scale(away * (1 - .55 * u) + .07 * u * sin(u * 7 + i - t * .8)));
+                double lens = eye.distanceTo(q);
+                path[j] = q;
+                wide[j] = min(1, .3 * lens) * sin(PI * pow(.12 + .88 * u, .45)) * (1 - .4 * u) + .02;
+                bright[j] = alpha * flick * pow(1 - u, 1.2) * ease(1.3, 3.4, lens);
+            }
+            double broad = .1 + .16 * seed;
+            strand(s, path, wide, broad, i % 3 == 0 ? tint : 0x2f7dff, bright, .62);
+            strand(s, path, wide, broad * .34, i % 2 == 0 ? 0xf2ffff : 0x9fe8ff, bright, .95);
+        }
+    }
+
+    /** The awakening breaks a crystal skin off the body. */
+    private static void shatter(CrimsonScene s, Cue c, float pt) {
+        double t = c.age(pt) - 62;
+        if (t < 0 || t > 46 || !(mc.level.getEntity(c.f.source()) instanceof Player p)) return;
+        Vec3 foot = p.getPosition(pt), front = face(c), side = front.cross(UP);
+        for (int i = 0; i < (GodWandConfig.CLIENT.liteVfx ? 20 : 84); i++) {
+            Vec3 b = bodyPoint(i);
+            double seed = .5 + .5 * sin(i * 6.41), u = t / (20 + 26 * seed);
+            if (u >= 1) continue;
+            double out = 1 - pow(1 - u, 3.2);
+            Vec3 way = side.scale(b.x * 2.4 + .5 * sin(i * 2.4)).add(front.scale(cos(i * 2.4))).normalize();
+            Vec3 q = foot.add(side.scale(b.x)).add(front.scale(b.z)).add(way.scale((.6 + 3.4 * seed * seed) * out))
+                    .add(0, b.y + (1 - .5 * seed) * out + (.7 + 1.9 * seed) * u, 0);
+            // Keep the face clear for the camera in front of it.
+            double open = faceClearance(eye, foot.add(0, p.getEyeHeight(), 0), q);
+            shard(s, q, i * 1.7 + 2.2 * out, i + t * (.05 + .12 * seed), (.05 + .10 * seed * seed) * (1 - .62 * u),
+                    open * (1 - ease(.5, 1, u)), 0x58c4ff);
         }
     }
 
@@ -1349,10 +1718,10 @@ public final class KiClient {
         side = side.lengthSqr() < .001 ? new Vec3(1,0,0) : side.normalize();
         Vec3 across = side.cross(dir);
         boolean lite = GodWandConfig.CLIENT.liteVfx;
-        double snap = 1 - ease(.4, 5, t), echo = 1 - ease(2, 11, t);
+        double snap = 1 - ease(.4, 5, t);
         int tint = instincts.containsKey(c.f.source()) ? 0xc3ccff : 0x45baff;
         // Split the wake into staggered, tapering slipstreams. Leave gaps across long jumps.
-        for (int i = 0; i < (lite ? 9 : 31); i++) {
+        for (int i = 0; i < (lite ? 6 : 13); i++) {
             double a = i*2.39996, seed = .5 + .5*sin(i*78.91);
             boolean leaving = i%4 == 0;
             double life = t / (4 + seed*6);
@@ -1374,43 +1743,9 @@ public final class KiClient {
                 prev = node;
             }
         }
-        // Loose blue flecks peel away from the outlines, trailing their own short filaments.
-        if (!lite && echo > 0) {
-            for (int i = 0; i < 36; i++) {
-                double u = (t - (i%6)*.48) / (6 + 1.25 * sin(i));
-                if (u <= 0 || u >= 1) continue;
-                double y = .13 + 1.64 * (.5 + .5*sin(i*7.43));
-                double edge = (i%2==0 ? 1 : -1) * (.19 + .26*sin(y*1.58) + u*.43);
-                Vec3 point = to.subtract(dir.scale(min(distance, .55 + (i%3)*1.18 + u*u*2.3)))
-                        .add(0, y + u*.23, 0).add(side.scale(edge));
-                double glow = sin(PI*u)*ease(1, 2, point.distanceTo(eye));
-                disc(s, point, .14, tint, .54*glow);
-                ribbon(s, point, point.subtract(dir.scale(.11 + .36*u)), .029, .003, 0xcbffff, glow, 0);
-            }
-        }
-        for (int i = 0; i < (lite ? 10 : 36); i++) {
-            double a = i*2.4, seed = .5 + .5*cos(i*6.71);
-            double u = (t-1.8*seed)/(5.5+6*seed);
-            if (u < 0 || u >= 1) continue;
-            Vec3 out = new Vec3(cos(a),0,sin(a));
-            Vec3 v = out.scale(.6+1.48*seed).add(dir.scale(.43+seed));
-            Vec3 head = to.add(v.scale(u*(2-u))).add(0,.04+u*(1-u)*(.9+1.8*seed),0);
-            double k = sin(PI*u);
-            disc(s, head, .10, tint, .32*k);
-            ribbon(s, head, head.subtract(v.scale(.18*(1-u))), .028,.004,0xe5ffff,k,0);
-        }
-        for (int i=0; i<4; i++) {
-            double u = ease(0, 9 + i, t);
-            double a = i*1.57 + .38*u;
-            arc(s, to.add(0,.065+.041*i,0), UP, .33+(1.56+.27*cos(i*4))*u,
-                    a, 1.32-.42*u, .085*(1-u), 0xd7ffff, echo);
-            arc(s, from.add(0,.08,0), UP, .92-.78*u, -a, 1.18, .073*(1-u), tint, echo);
-        }
         if (snap > 0 && (!mine(c.f) || !mc.options.getCameraType().isFirstPerson())) {
             Vec3 core = to.add(0,.88,0).subtract(dir.scale(.36));
             disc(s,core,1.39,tint,.33*snap);
-            for (int i=0; i<5; i++) arc(s, core, dir, .68+.23*t+.06*sin(i*5), i*1.257+.15*t,
-                    .96, .055*snap, i%2==0 ? 0xffffff : tint, snap*.87);
         }
     }
 
@@ -1440,7 +1775,7 @@ public final class KiClient {
                 Vec3 axis = c.f.data() == 3 ? UP : look;
                 double sweep = .29 + 1.09*ease(0, 7, t);
                 double turn = t*.38 + c.f.data()*1.7;
-                arc(s, mid, axis, sweep, turn, 1.88, .033, 0xffffff, .55*k,head);
+                arc(s, mid, axis, sweep, turn, 1.88, .03, 0xe6f8ff, .4*k,head);
                 arc(s, mid, axis, sweep+.06, turn+3.64, .87, .024, 0x9eeaff, .48*k,head);
                 if (!GodWandConfig.CLIENT.liteVfx && k > 0) {
                     Vec3 tangent = axis.cross(abs(axis.y) > .9 ? new Vec3(1,0,0) : UP).normalize();
@@ -1475,17 +1810,17 @@ public final class KiClient {
                 double r = c.f.width(), k = 1 - ease(10, 60, t);
                 if (t < 22) {
                     double front = 1 - exp(-.16 * t);
-                    for (int i = 0; i < 15; i++) {
+                    for (int i = 0; i < 4; i++) {
                         double a = i * 2.39996;
                         arc(s, at.add(0, .7 + 3 * front + sin(3*a), 0), UP,
-                                r * (.48 + (1.9 + .27*sin(a*4))*front), a, .24 + .36*abs(sin(a)),
-                                1.17 - .88*front, 0xaeeeff, (1-ease(5,22,t))*.88);
+                                r * (.62 + (1.7 + .27*sin(a*4))*front), a, .5 + .36*abs(sin(a)),
+                                1.4 - .9*front, 0xaeeeff, (1-ease(5,22,t))*.42);
                     }
                 }
                 if (!GodWandConfig.CLIENT.liteVfx) {
                     // Fragments leave the rim on separate arcs, then fall back as the light fades.
                     Random rand = new Random(c.seed);
-                    for (int i = 0; i < 51; i++) {
+                    for (int i = 0; i < 22; i++) {
                         double a = i * 2.39996, speed = .45 + rand.nextDouble() * .94;
                         double rise = .44 + 1.88 * rand.nextDouble(), dt = t - 6 * rand.nextDouble();
                         if (dt < 0 || dt > 39) continue;
@@ -1494,8 +1829,8 @@ public final class KiClient {
                         double heat = ease(0,4,dt)*(1-ease(14,39,dt));
                         Vec3 velocity = out.scale(speed).add(0,rise-.09*dt,0);
                         double hot = heat*(1-ease(6,23,dt));
-                        disc(s,node,.52,0x57ceff,.68*hot);
-                        ribbon(s,node,node.subtract(velocity.scale(1.7+.94*sin(i))),.115,0,0xeeffff,hot,0);
+                        disc(s,node,.4,0x57ceff,.5*hot);
+                        ribbon(s,node,node.subtract(velocity.scale(.8+.4*sin(i))),.1,0,0xeeffff,.8*hot,0);
                     }
                 }
                 // Fade on the same clock even after the post pass releases the camera.
@@ -1521,7 +1856,7 @@ public final class KiClient {
     }
 
     private record Fragment(Vec3 start, Vec3 radial, double speed, double rise, double delay,
-                            double size, double spin, int color) {}
+                            double size, double spin, int color, int cubes) {}
 
     // Sample intact material while the sphere is airborne. Never modify the level here.
     private static List<Fragment> sampleFragments(Cue c) {
@@ -1529,7 +1864,8 @@ public final class KiClient {
         var random = new Random(c.seed);
         Vec3 target = c.f.look();
         double radius = c.f.width();
-        for (int i = 0; i < 540; i++) {
+        int slabs = 0, blocks = 0;
+        for (int i = 0; i < 700; i++) {
             double a = i * 2.39996, r = (.19 + random.nextDouble() * .76) * radius;
             double vein = .5 + .5 * sin(a * 5 + 1.5 * sin(a * 3));
             a += .15 * sin(a * 5);
@@ -1538,55 +1874,79 @@ public final class KiClient {
             BlockPos pos = BlockPos.containing(offset.add(0, random.nextDouble() * radius * .56, 0));
             if (!mc.level.hasChunkAt(pos)) continue;
             for (int j = 0; j < 20 && mc.level.isEmptyBlock(pos); j++) pos = pos.below();
+            // The blast throws out the ground under the grass, with only a few leaves.
+            if (!mc.level.getBlockState(pos).is(BlockTags.LEAVES) || random.nextInt(5) > 0) pos = pos.below(1 + random.nextInt(9));
             var state = mc.level.getBlockState(pos);
             Vec3 start = Vec3.atCenterOf(pos);
             if (state.isAir() || !state.getFluidState().isEmpty() || start.distanceTo(target) > radius) continue;
             int color = state.getMapColor(mc.level, pos).col;
-            double mass = pow(random.nextDouble(), 3);
-            double size = .14 + (1.08 + .42 * vein) * mass;
-            double speed = (.49 + random.nextDouble() * 1.28) * (1 - .59 * mass);
-            double rise = (1.65 + vein * 1.5 + random.nextDouble() * 1.1) * (1 - .55 * mass);
-            result.add(new Fragment(start, out, speed, rise, r * .29 + random.nextDouble()*4.,
-                    size, (.16 + random.nextDouble()*.42) / (1 + 2*mass), color == 0 ? 0x887869 : color));
+            // Leaves and turf thrown through dust lose their green.
+            if ((color >> 8 & 255) > max(color >> 16 & 255, color & 255)) color = 0x7d785f;
+            // Three sizes: joined slabs, whole blocks, then grit.
+            int cubes = slabs < 26 ? 4 + slabs % 4 : 1;
+            double size = slabs < 9 ? 1.7 + .8 * random.nextDouble() : slabs < 26 ? .85 + .6 * random.nextDouble() : blocks < 95 ? .5 + .32 * random.nextDouble() : .11 + .2 * pow(random.nextDouble(), 2);
+            if (slabs < 26) slabs++; else blocks++;
+            double mass = min(1, size / 1.4);
+            double speed = (.49 + random.nextDouble() * 1.28) * (1 - .3 * mass);
+            double rise = (1.65 + vein * 1.5 + random.nextDouble() * 1.1) * (1 - .34 * mass);
+            result.add(new Fragment(start, out, speed, rise, r * .16 + random.nextDouble()*4.,
+                    size, (.16 + random.nextDouble()*.42) / (1 + 2*mass), color == 0 ? 0x887869 : color, cubes));
         }
         return result;
     }
 
+    /** Leading edge of the fireball. The shader draws the same curve. */
+    static double blastFront(double hit, double reach) {
+        return 9 + (reach * 1.02 - 9) * (1 - exp(-.17 * hit));
+    }
+
     private static void fragments(CrimsonScene s, Cue c, float pt) {
         double t = c.age(pt) - KiServer.BOMB_IMPACT;
-        if (t < 0 || t > 58) return;
+        if (t < 0 || t > 66) return;
+        double cover = blastFront(t, c.f.width()) * (1 - ease(15, 27, t));
         for (Fragment piece : c.fragments) {
             double u = t - piece.delay;
-            if (u <= 0 || u >= 47) continue;
+            if (u <= 0 || u >= 54) continue;
             // Render only where the server actually removed the original block.
             if (!mc.level.isEmptyBlock(BlockPos.containing(piece.start))) continue;
             Vec3 pos = piece.start.add(piece.radial.scale(piece.speed * u * (1 - .008*u)))
-                    .add(0, u * (piece.rise - (.065 + .017 * piece.size) * u), 0);
-            double alpha = ease(0, 2, u) * (1 - ease(33, 47, u)) * ease(1, 5, pos.distanceTo(eye));
-            // Thin ablation streaks shed from larger chunks only on ascent.
-            if (piece.size > .64 && u<14) {
-                double heat = alpha*(1-ease(3,14,u));
-                Vec3 velocity = piece.radial.scale(piece.speed*(1-.016*u))
-                        .add(0,piece.rise-(.13+.034*piece.size)*u,0);
-                Vec3 tail = pos.subtract(velocity.scale(1.1+.52*piece.size));
-                ribbon(s,pos,tail,.56*piece.size,0,0x549fff,.51*heat,0);
-                ribbon(s,pos,tail,.12*piece.size,0,0xd6faff,.8*heat,0);
+                    .add(0, u * (piece.rise - (.056 + .012 * piece.size) * u), 0);
+            // The fireball is opaque. Pieces show once they outrun it or it tears open.
+            if (pos.distanceTo(c.f.look()) < cover * .97) continue;
+            double alpha = ease(0, 2, u) * (1 - ease(41, 54, u)) * ease(1, 5, pos.distanceTo(eye));
+            Vec3 velocity = piece.radial.scale(piece.speed*(1-.016*u)).add(0,piece.rise-(.112+.024*piece.size)*u,0);
+            if (piece.cubes > 1) {
+                Vec3 tail = pos.subtract(velocity.scale(4.6));
+                ribbon(s,pos,tail,1.7*piece.size,.4,0x77716a,.5*alpha,0);
             }
-            int tint = piece.color;
-            int shade = (tint >> 1) & 0x7f7f7f;
-            chip(s, pos, piece.radial, piece.spin * u, piece.size, .76, alpha,
-                    tint, shade + ((shade >> 1) & 0x3f3f3f), shade);
+            if (piece.size > .5 && u < 14) {
+                double heat = alpha*(1-ease(3,14,u));
+                Vec3 tail = pos.subtract(velocity.scale(.8));
+                ribbon(s,pos,tail,.5*piece.size,0,0x549fff,.4*heat,0);
+            }
+            double hot = .62 * (1 - ease(3, 16, u));
+            int top = tone(piece.color, .84, hot), side = tone(piece.color, .58, hot*.7), under = tone(piece.color, .32, hot*.35);
+            double turn = piece.spin * u;
+            Vec3 x = piece.radial.scale(cos(turn)).add(UP.scale(sin(turn))), h = UP.scale(cos(turn)).subtract(piece.radial.scale(sin(turn)));
+            Vec3 z = piece.radial.cross(UP);
+            for (int i = 0; i < piece.cubes; i++) {
+                Vec3 cube = i == 0 ? pos : pos.add(x.scale(1.9*piece.size*((i&1)*2-1)*(i>4?0:1)))
+                        .add(z.scale(1.64*piece.size*(i>2?1:0))).add(h.scale(1.9*piece.size*(i>4?i==5?1:-1:0)));
+                chip(s, cube, piece.radial, turn, piece.size, 1, alpha, top, side, under);
+            }
         }
     }
 
     /** Sphere position for its age: above the caster, then thrown at the target. */
     static Vec3 bombAt(Cue c, double t) {
         Vec3 from = c.f.pos(), to = c.f.look();
-        if (t < KiServer.BOMB_THROW) return from.add(0, .4 * sin(t * .08) * (1 - ease(KiServer.BOMB_THROW - 20, KiServer.BOMB_THROW, t)), 0);
-        double u = min(1, (t - KiServer.BOMB_THROW) / KiServer.BOMB_FLIGHT);
+        if (t < KiServer.BOMB_THROW) return from.add(0, .4 * sin(t * .08) * (1 - ease(KiServer.BOMB_THROW - 20, KiServer.BOMB_THROW, t))
+                - 1.7 * ease(KiServer.BOMB_THROW - 22, KiServer.BOMB_THROW - 5, t) * (1 - ease(KiServer.BOMB_THROW - 5, KiServer.BOMB_THROW, t)), 0);
+        if (t >= KiServer.BOMB_IMPACT) return to;
+        double u = (t - KiServer.BOMB_THROW) / KiServer.BOMB_FLIGHT;
         // Accelerate out of the overhead hold. The apex delays the drop, keeping
         // the lower limb clear of the ground until the final approach.
-        double travel = u * u * (1.85 - .85 * u);
+        double travel = u * (.02 + u * (1.78 - .8 * u));
         // Keep the centre above the rim until the last few ticks, then drive it into the target.
         double altitude = min(24, from.distanceTo(to) * .27) * u*u * (1 - u*u*u*u) * 1.94;
         return from.lerp(to, travel).add(0, altitude, 0);
@@ -1613,67 +1973,41 @@ public final class KiClient {
         Vec3 base = c.f.pos().subtract(0, KiServer.BOMB_HEIGHT, 0);
         double cast = t - KiServer.BOMB_THROW;
         if (cast > 0) {
-            if (cast < 14) {
-                Vec3 feet = mc.level.getEntity(c.f.source()) instanceof Player p ? p.getPosition(pt) : base;
-                Vec3 drive = c.f.look().subtract(c.f.pos()).multiply(1, 0, 1).normalize();
-                for (int i = 0; i < (lite ? 6 : 21); i++) {
-                    double a = i * 2.39996 + .32 * sin(i * 3.2);
-                    double run = .5 + .5 * cos(i * 4.7);
-                    double u = (cast - 1.9 * (1 + sin(i * 3.7))) / (5.6 + 4.4 * run);
-                    if (u < 0 || u >= 1) continue;
-                    Vec3 out = new Vec3(cos(a), 0, sin(a));
-                    Vec3 wind = out.scale(2.2 + 3.1 * run).subtract(drive.scale(1.6));
-                    Vec3 root = feet.add(out.scale(.28)).add(0, .2 + .47 * run, 0);
-                    Vec3 bend = root.add(wind.scale(.34)).add(out.cross(UP).scale(.73 * sin(3*a)));
-                    Vec3 tip = root.add(wind).add(0, -.9 - .81 * cos(7*a), 0);
-                    Vec3 last = bez(root, bend, tip, u);
-                    for (int j = 1; j <= 5; j++) {
-                        double v = j * .2, fade = sin(PI*u) * (.47 + .42*run);
-                        Vec3 next = bez(root, bend, tip, max(0, u - v * (.14 + .34*run)));
-                        double w = .033 + .039 * run;
-                        ribbon(s, last, next, w*(1.2-v), w*(1-v), 0xabedff, fade*(1.2-v), fade*(1-v));
-                        last = next;
-                    }
-                }
-            }
-            if (cast < 13) {
-                double gust = ease(0, 13, cast);
-                for (int i = 0; i < 8; i++) {
-                    double a = i * .7854 + .14*sin(i*3.7);
-                    arc(s, base.add(0, .12 + .62 * gust, 0), UP, 2 + gust*(9+sin(a*3)),
-                            a, .58, .18+.31*gust, 0xb2f6ff, sin(PI*gust)*.85);
-                }
+            Vec3 feet = mc.level.getEntity(c.f.source()) instanceof Player p ? p.getPosition(pt) : base;
+            if (cast < 9) {
+                double u = ease(0, 9, cast);
+                ring(s, feet.add(0, 2, 0), c.f.look().subtract(c.f.pos()).normalize(), .5 + 4.2 * u, .42 * (1 - u) + .05, 0xc4f4ff, .5 * (1 - u));
+                ring(s, feet.add(0, .1, 0), UP, .4 + 4.6 * u, .3 * (1 - u) + .04, 0x7fd6ff, .4 * (1 - u));
             }
             Vec3 path = c.f.look().subtract(c.f.pos()).normalize();
             Vec3 side = path.cross(UP);
             side = side.lengthSqr() < .001 ? new Vec3(1,0,0) : side.normalize();
             Vec3 cross = path.cross(side);
             // The wake follows the actual ballistic path, with breaks between filaments.
-            for (int i = 0; i < (lite ? 4 : 12); i++) {
+            for (int i = 0; i < (lite ? 4 : 9); i++) {
                 double a = i * 2.39996 + .18 * sin(i + cast * .081);
                 Vec3 radial = side.scale(cos(a)).add(cross.scale(sin(a)));
                 double span = min(cast, 3 + 6 * (.5 + .5 * sin(i * 3.4)));
-                Vec3 prev = at.add(radial.scale(r));
-                for (int j = 1; j <= 9; j++) {
+                Vec3[] nodes = new Vec3[10];
+                double[] wide = new double[10], bright = new double[10];
+                for (int j = 0; j <= 9; j++) {
                     double u = j / 9.;
                     double curl = .29 * u * sin(a * 3 + u * 5 - cast * .14);
                     Vec3 drift = radial.scale(cos(curl)).add(path.cross(radial).scale(sin(curl)));
                     Vec3 node = bombAt(c, t - u * span).add(drift.scale(r * (1.01 + u * (.13 + .24 * sin(a*6 + u*3)))));
                     double fade = (1 - u) * ease(0, 7, cast) * (.62 + .38 * sin(i * 7 + cast * .17 - u * 4));
-                    ribbon(s, prev, node, .61, .16, 0x218dff, .27 * fade, .11 * fade);
-                    ribbon(s, prev, node, .11, .018, 0xb5faff, .55 * fade, .19 * fade);
-                    prev = node;
+                    nodes[j] = node;
+                    wide[j] = 1 - .8 * u;
+                    bright[j] = fade;
                 }
+                strand(s, nodes, wide, .61, 0x218dff, bright, .27);
+                strand(s, nodes, wide, .11, 0xb5faff, bright, .55);
             }
             for (int i = 0; i < 3; i++) {
                 double u = (cast - i * 8) / 15;
                 if (u < 0 || u >= 1) continue;
                 Vec3 hub = bombAt(c, KiServer.BOMB_THROW + i * 8);
-                for (int j=0; j<6; j++) {
-                    double sector = j*PI/3 + 1.8*i + .15*sin(j*2.4+u);
-                    arc(s,hub,path,r*(.91+1.19*u+.06*sin(j*4.2)),sector,
-                            .61+.34*sin(j*4.7),.17+.69*u,0x95ecff,.73*(1-u));
-                }
+                ring(s,hub,path,r*(.96+.95*u),.16+.9*u,0x95ecff,.16*(1-u));
             }
             return;
         }
@@ -1689,9 +2023,12 @@ public final class KiClient {
             disc(s, mote, .15, 0x43dfff, strength * .48);
             ribbon(s, mote, mote.add(.09*sin(a), -.04 - .4*u, -.09*cos(a)), .034, 0, 0xddffff, strength, 0);
         }
-        for (int i = 0; i < 4; i++) {
-            double a = motion * (.047+.013*sin(4.3*i)) + i * 1.57;
-            arc(s, foot.add(0,.065,0), UP, 1.36 + .39 * sin(motion*.11+i), a, .92+.42*sin(i*2.4), .063, 0x8aedff, lift*.54);
+        for (int i = 0; i < (lite ? 10 : 30); i++) {
+            // Grit circling low around the feet, pulled in and lifted once per lap.
+            double u = (motion * .011 * (1 + .4 * sin(i * 3.3)) + i * .382) % 1, a = i * 2.39996 + 3.4 * u;
+            Vec3 out = new Vec3(cos(a), 0, sin(a));
+            chip(s, foot.add(out.scale(1.95 - 1.05 * u)).add(0, .07 + .5 * u * u, 0), out, a + 4 * u, .022 + .03 * pow(.5 + .5 * sin(i * 7.7), 2),
+                    1, lift * .62 * sin(PI * u), 0xd8f8ff, 0x7fdcff, 0x3fa8e8);
         }
         if (t < 8 || c.sources == null || motion > KiServer.BOMB_AIM) return;
         double on = ease(8, 27, t) * (1 - ease(140, KiServer.BOMB_AIM, t));
@@ -1759,7 +2096,8 @@ public final class KiClient {
     // Keep the lens outside the player while moving between opposite sides of the cast.
     // A short charge turns back from the angle already reached instead of snapping to front.
     static double waveOrbit(double held, double release) {
-        double front = PI + (.29 - PI) * ease(0, 23, held);
+        // Three quarters from the ball side, so both hands frame it.
+        double front = PI + (.82 - PI) * ease(0, 23, held);
         // Lead the blast just enough to keep the near edge of the beam off the lens.
         double turn = .145 * ease(0, 4, release) + .855 * ease(0, 12, release);
         return front + (2.11 - front) * turn;
@@ -1805,7 +2143,8 @@ public final class KiClient {
     }
 
     private static int chooseShoulder(Player p, Vec3 eye, Vec3 side, Vec3 dir) {
-        return orbitRoom(p,eye,side,dir) + .24 < orbitRoom(p,eye,side.reverse(),dir) ? -1 : 1;
+        // The left shoulder hides the ball. Take it only when the right is really blocked.
+        return orbitRoom(p,eye,side,dir) + .8 < orbitRoom(p,eye,side.reverse(),dir) ? -1 : 1;
     }
 
     private static Vec3 rearOffset(Vec3 eye, Vec3 vanilla, Vec3 side, Vec3 dir, int sign, double tight) {
@@ -1907,7 +2246,8 @@ public final class KiClient {
             double pull = ease(18, 75, t), turn = ease(18, 150, t);
             // Follow the same side of the throwing arm throughout the shot.
             double wind = ease(138, 184, t), swing = ease(-4, 4, cast);
-            double angle = .24 + .63 * turn - .21 * wind;
+            // From the front the forward whip is foreshortened away. Slide to the profile before the release.
+            double angle = .24 + .63 * turn - .21 * wind + .56 * ease(-20, -1, cast);
             Vec3 orbit = fwd.scale(cos(angle)).add(right.scale(sin(angle)));
             double close = 3.89 + .26 * swing + 2.8 * ease(2,11,cast);
             double wide = 3.6 + 18.5 * pull + 10.5 * ease(76, 130, t);
@@ -1920,7 +2260,8 @@ public final class KiClient {
             double launch = ease(7, 23, cast), flight = ease(10, 36, cast);
             double shock = ease(-1, 6, hit), rise = ease(6, 48, hit);
             double slam = shake * sin(max(0, cast + 1) * .97) * exp(-max(0, cast + 1)*.28);
-            double kick = shake * sin(max(0, hit)*1.14) * exp(-max(0, hit)*.19);
+            double tear = max(0, hit - 12);
+            double kick = shake * (sin(max(0, hit)*1.14) * exp(-max(0, hit)*.19) + .5 * sin(tear*1.3) * exp(-tear*.21));
             Vec3 focus = sphere.lerp(target, .23 * ease(5, 15, cast) * (1 - flight))
                     .add(0, 4 * flight + 6 * shock - 15 * rise, 0);
             // Keep the side view anchored by the caster as the ball passes overhead.
@@ -2071,8 +2412,8 @@ public final class KiClient {
         // First-person option: tilt toward each dodge.
         var d = dodges.get(p.getId());
         if (d != null && cfg.instinctCamera == 1 && mc.options.getCameraType().isFirstPerson()) {
-            double t = d.age(pt), k = dodgeWeight(d.f.data(), t) * shake;
-            int type = d.f.data();
+            double t = d.age(pt), k = dodgeWeight(d.style, t) * shake;
+            int type = d.style;
             Vec3 fwd = Vec3.directionFromRotation(0, yaw), right = new Vec3(-fwd.z, 0, fwd.x);
             double side = type == 1 ? -1 : type == 2 ? 1 : type == 4 ? 1 : 0;
             Vec3 pos = vanilla.add(right.scale(side * .35 * k)).add(fwd.scale(type == 0 || type == 5 ? -.3 * k : 0)).add(0, type == 3 ? -.45 * k : 0, 0);
@@ -2100,10 +2441,10 @@ public final class KiClient {
         var slip = dodges.get(entity.getId());
         if (slip != null) {
             double age = slip.age(pt);
-            double bend = dodgeWeight(slip.f.data(),age-.36);
+            double bend = dodgeWeight(slip.style,age-.36);
             if (slip.previousDodge != null && age < 3) {
                 var prior = slip.previousDodge;
-                double last = dodgeWeight(prior.f.data(),prior.age(pt)-.36);
+                double last = dodgeWeight(prior.style,prior.age(pt)-.36);
                 bend = last+(bend-last)*ease(0,3,age);
             }
             return (float)(bend*.86);
@@ -2115,8 +2456,38 @@ public final class KiClient {
         return (float) ((1.18 + .33 * ease(41, 56, t)) * coil + 1.07 * drive);
     }
 
+    // Weight of the loose guard held between dodges. Walking, sneaking and other actions keep their own pose.
+    private static float readiness(LivingEntity entity, float pt) {
+        Cue cue = instincts.get(entity.getId());
+        if (cue == null || !entity.onGround() || entity.isCrouching() || entity.isPassenger() || entity.isUsingItem()
+                || entity == mc.player && mc.options.getCameraType().isFirstPerson()) return 0;
+        double settled = inCut(cue, pt) ? ease(196, 222, cue.age(pt)) : aura(cue, pt);
+        return (float) (settled * (1 - ease(.05, .4, entity.walkAnimation.speed(pt))) * (1 - ease(0, .2, entity.getAttackAnim(pt))));
+    }
+
+    private static void readyPose(PlayerModel<?> m, double t, float w) {
+        float sway = (float) sin(t * .157), late = (float) sin(t * .157 - .9);
+        m.body.yRot += (.2f + .05f * late) * w;
+        m.body.xRot += (.13f + .035f * sway) * w;
+        m.body.zRot += .012f * (float) sin(t * .083) * w;
+        // Boots wide apart, knees loaded. Close parallel legs looked like a soldier waiting.
+        m.rightLeg.xRot += .27f * w;
+        m.leftLeg.xRot -= .31f * w;
+        m.rightLeg.zRot += .29f * w;
+        m.leftLeg.zRot -= .27f * w;
+        m.rightLeg.y += (.95f + .12f * sway) * w;
+        m.leftLeg.y += (.95f + .12f * sway) * w;
+        m.rightArm.xRot += (.1f + .1f * late) * w;
+        m.rightArm.zRot += (.3f + .04f * sway) * w;
+        m.leftArm.xRot -= (.52f - .1f * late) * w;
+        m.leftArm.zRot -= (.2f + .04f * sway) * w;
+        anchorTorso(m, w);
+    }
+
     public static void pose(PlayerModel<?> m, LivingEntity entity, float pt) {
         int id = entity.getId();
+        float ready = readiness(entity, pt);
+        if (ready > 0 && !poweringUp(entity, pt)) readyPose(m, instincts.get(id).age(pt), ready);
         posed: {
             var dodge = dodges.get(id);
             if (dodge != null && dodge.age(pt) < 12) {
@@ -2160,16 +2531,16 @@ public final class KiClient {
                 float lift = (float) ease(1, 24, t);
                 float wind = (float) ease(-26, -5, cast);
                 float slam = (float) ease(-3, 2, cast);
-                float follow = (float) (ease(0, 5, cast) * (1 - ease(5, 15, cast)));
-                float settle = (float) (1 - ease(10, 34, cast));
+                float follow = (float) (ease(0, 4, cast) * (1 - ease(11, 22, cast)));
+                float settle = (float) (1 - ease(15, 34, cast));
                 float strain = (float) (.039 * sin(.19*t) + .022 * sin(.44*t)) * (1 - slam);
                 float spread = (float) (.93 * sin(PI*lift) + .47 * lift - .25 * wind + strain);
-                float raise = (-3.02f * lift - .34f * wind + 2.31f * slam + .52f * follow) * settle;
+                float raise = (-3.02f * lift - .5f * wind + 2.5f * slam + .3f * follow) * settle;
                 m.rightArm.xRot = raise - strain * lift + .13f*follow;
                 m.leftArm.xRot = raise + strain * lift - .22f*follow;
                 m.rightArm.zRot = -spread * settle; m.leftArm.zRot = spread * settle;
                 m.rightArm.yRot = -.18f * slam * settle; m.leftArm.yRot = -m.rightArm.yRot;
-                m.body.xRot = (-.12f * lift - .12f * wind + .96f * slam + .42f * follow) * settle;
+                m.body.xRot = (-.12f * lift - .36f * wind + 1.13f * slam + .3f * follow) * settle;
                 m.head.xRot += (-.7f * lift + .69f * wind + .33f * slam) * settle;
                 m.rightLeg.zRot = .21f * lift * settle;
                 m.leftLeg.zRot = -.26f * lift * settle;
@@ -2211,12 +2582,15 @@ public final class KiClient {
                 m.leftArm.z = -5 * (float) sin(twist) + 7 * recoil;
                 m.rightArm.y = 2 + .4f * brace;
                 m.leftArm.y = 2 + .12f * brace;
-                m.rightArm.xRot = -1.39f * brace + .01f * pull + drive * ((float) (-PI / 2) + m.head.xRot);
-                m.leftArm.xRot = m.rightArm.xRot + .42f * brace + .06f * pull;
-                m.rightArm.yRot = -.09f * brace + .36f * pull + drive * (m.head.yRot - .28f);
-                m.leftArm.yRot = 1.04f * brace + .33f * pull + drive * (m.head.yRot + .28f);
-                m.rightArm.zRot = .07f * brace + .03f * pull;
-                m.leftArm.zRot = .21f * brace;
+                // Solved with the bent elbow so the rear palm sits under the ball and the lead palm over it.
+                float strain = brace * (float) (power * (.012 * sin(1.9 * t) + .009 * sin(3.1 * t)));
+                float thrust = drive * ((float) (-PI / 2) + m.head.xRot);
+                m.rightArm.xRot = -.47f * brace + strain + thrust;
+                m.leftArm.xRot = -.70f * brace - strain + thrust;
+                m.rightArm.yRot = -.09f * brace + drive * (m.head.yRot - .28f);
+                m.leftArm.yRot = 1.06f * brace + drive * (m.head.yRot + .28f);
+                m.rightArm.zRot = .04f * brace;
+                m.leftArm.zRot = .82f * brace;
                 // Rear heel takes the load first. Keep the planted foot quiet on release.
                 m.rightLeg.zRot = .19f * weight + .07f * settle;
                 m.leftLeg.zRot = -.14f * weight - .04f * settle;
@@ -2227,7 +2601,10 @@ public final class KiClient {
                 break posed;
             }
             var ins = instincts.get(id);
-            if (!inCut(ins, pt)) return;
+            if (!inCut(ins, pt)) {
+                if (ready <= 0) return;
+                break posed;
+            }
             double t = ins.age(pt);
             float stance = (float) (ease(0, 13, t) * (1 - ease(185, 217, t)));
             float brace = (float) (ease(3, 33, t) * (1 - ease(59, 65, t)));
@@ -2275,7 +2652,7 @@ public final class KiClient {
             m.leftArm.z = reach - 5*(float)sin(m.body.yRot);
             m.rightArm.y -= .83f*gather;
             m.leftArm.y += .41f*gather;
-            float draw = -.79f * brace - .34f * clench - .42f * release + .53f * snap - .19f * recoil;
+            float draw = -.55f * brace - .17f * clench - .42f * release + .53f * snap - .19f * recoil;
             m.rightArm.xRot = draw + tension + .15f*lead + .05f*breath - .28f*gather;
             m.leftArm.xRot = draw - .16f * release - tension - .13f*lead + .04f*breath + .19f*gather;
             m.rightArm.zRot = .115f * stance + .38f * brace + .30f * release + .22f * snap + tension;
@@ -2287,6 +2664,7 @@ public final class KiClient {
             m.head.yRot += .14f*relax;
             m.rightArm.yRot = -.55f * brace - .46f * release;
             m.leftArm.yRot = .55f * brace + .46f * release;
+            if (ready > 0) readyPose(m, t, ready);
         }
         // All Ki poses must carry the outer skin layers with their parent parts.
         m.hat.copyFrom(m.head);
@@ -2307,21 +2685,21 @@ public final class KiClient {
         double t = cue.age(pt);
         boolean chain = cue.previousDodge != null && t < 3;
         if (!chain && t < 8) {
-            dodgePose(m, cue.f.data(), t);
+            dodgePose(m, cue.style, t);
             return;
         }
         var parts = new net.minecraft.client.model.geom.ModelPart[]{m.head,m.body,m.rightArm,m.leftArm,m.rightLeg,m.leftLeg};
         var saved = new net.minecraft.client.model.geom.PartPose[parts.length];
         for (int i=0; i<parts.length; i++) saved[i] = parts[i].storePose();
         if (chain) {
-            dodgePose(m, cue.previousDodge.f.data(), cue.previousDodge.age(pt));
+            dodgePose(m, cue.previousDodge.style, cue.previousDodge.age(pt));
             for (int i=0; i<parts.length; i++) {
                 var old = parts[i].storePose();
                 parts[i].loadPose(saved[i]);
                 saved[i] = old;
             }
         }
-        dodgePose(m, cue.f.data(), t);
+        dodgePose(m, cue.style, t);
         float u = (float)(chain ? 1-ease(0, 3, t) : ease(8, 12, t));
         for (int i=0; i<parts.length; i++) {
             var part = parts[i];
@@ -2389,12 +2767,12 @@ public final class KiClient {
             m.leftArm.xRot = -.72f*k;
             m.rightArm.zRot = .17f*trail;
             m.leftArm.zRot = -.18f*k;
-            m.leftLeg.xRot = -.47f*k;
-            m.rightLeg.xRot = .52f*k;
-            m.leftLeg.zRot = -.16f*k;
-            m.rightLeg.zRot = .21f*k;
+            m.leftLeg.xRot = -.58f*k;
+            m.rightLeg.xRot = .6f*k;
+            m.leftLeg.zRot = -.27f*k;
+            m.rightLeg.zRot = .32f*k;
             m.leftLeg.z = m.rightLeg.z = 3.65f*k;
-            m.leftLeg.y = m.rightLeg.y = 12 + 1.52f*k;
+            m.leftLeg.y = m.rightLeg.y = 12 + 2.1f*k;
         } else if (type == 5) {
             // Sweep the rear shoulder out of reach, keeping the lead foot planted.
             m.head.yRot += .75f*k;
@@ -2435,20 +2813,20 @@ public final class KiClient {
             m.body.zRot = (type == 0 ? 0 : .13f*side*k);
             m.head.zRot = .11f*side*k;
             if (type == 0) {
-                m.body.xRot = -.39f*k;
+                m.body.xRot = -.52f*k;
                 m.head.xRot = .26f*k;
                 m.rightArm.xRot = -.35f*trail;
                 m.leftArm.xRot = -.59f*k;
             }
             if (glide) {
                 // Load the outside leg, then let the guard unwind.
-                m.body.zRot = side*(.39f*k-.11f*follow);
+                m.body.zRot = side*(.5f*k-.13f*follow);
                 m.body.xRot = .33f*k+.09f*trail;
                 m.head.zRot = .09f*side*k;
                 m.head.xRot -= .12f*k;
-                m.rightLeg.zRot = side>0 ? .63f*k : .26f*trail;
-                m.leftLeg.zRot = side<0 ? -.63f*k : -.26f*trail;
-                m.rightLeg.y = m.leftLeg.y = 12 + 1.68f*k;
+                m.rightLeg.zRot = side>0 ? .74f*k : .29f*trail;
+                m.leftLeg.zRot = side<0 ? -.74f*k : -.29f*trail;
+                m.rightLeg.y = m.leftLeg.y = 12 + 2.05f*k;
             }
         }
     }
@@ -2457,15 +2835,15 @@ public final class KiClient {
         var d = dodges.get(p.getId());
         if (d == null) return;
         double t = d.age(pt);
-        int type = d.f.data();
+        int type = d.style;
         double blend = d.previousDodge == null ? 1 : ease(0,3,t);
         double k = dodgeWeight(type, t) * blend;
-        double pitch = type == 0 ? 13*k : 0;
+        double pitch = type == 0 ? 17*k : 0;
         double roll = dodgeBank(type)*k;
         if (blend < 1) {
-            int previous = d.previousDodge.f.data();
+            int previous = d.previousDodge.style;
             double left = (1-blend)*dodgeWeight(previous,d.previousDodge.age(pt));
-            if (previous == 0) pitch += 13*left;
+            if (previous == 0) pitch += 17*left;
             roll += dodgeBank(previous)*left;
         }
         rotate(stack, Axis.YP.rotationDegrees((float)hipCorrection(p,d,pt)));
@@ -2494,7 +2872,7 @@ public final class KiClient {
                 && c.f.pos().distanceTo(mc.player.position()) < 160) white = max(white, .11 * (1 - ease(0, 5, c.age(pt))));
         if (cutscene()) {
             Cue orb = localBomb();
-            double bars = orb == null ? 1 : 1 - ease(91, SPHERE_RECOVERY, orb.age(pt) - KiServer.BOMB_IMPACT);
+            double bars = orb == null || orb.age(pt) > KiServer.BOMB_IMPACT + SPHERE_RECOVERY ? 1 : 1 - ease(91, SPHERE_RECOVERY, orb.age(pt) - KiServer.BOMB_IMPACT);
             int band = (int) (g.guiHeight() * .065 * bars);
             g.fill(0, 0, g.guiWidth(), band, 0xff030510);
             g.fill(0, g.guiHeight() - band, g.guiWidth(), g.guiHeight(), 0xff030510);

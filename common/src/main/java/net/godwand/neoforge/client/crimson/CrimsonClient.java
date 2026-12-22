@@ -371,6 +371,7 @@ public final class CrimsonClient {
     /** True when the shrine replaces the local viewer's sky. */
     public static boolean hidesWorldClouds() {
         if (!GodWandConfig.CLIENT.postEffects || mc.player == null || mc.level != world) return false;
+        if (KiClient.replacesSky()) return true;
         Cue domain = primaryDomain();
         if (domain == null || !CrimsonNet.inside(mc.player.position(), domain.f.pos(), domain.f.width())) return false;
         double age = domain.age(0);

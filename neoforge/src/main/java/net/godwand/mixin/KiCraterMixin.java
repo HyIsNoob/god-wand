@@ -1,12 +1,13 @@
 package net.godwand.mixin;
 
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.godwand.neoforge.client.crimson.KiClient;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.SectionBufferBuilderPack;
+import net.minecraft.client.renderer.ViewArea;
 import net.minecraft.client.renderer.chunk.RenderRegionCache;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
-import net.minecraft.core.BlockPos;
-import org.spongepowered.asm.mixin.Final;
+import net.minecraft.core.SectionPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -14,30 +15,105 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.locks.LockSupport;
 
-/** Refresh only the exposed rim after the bulk of the carving packets have arrived. */
+/** Vanilla treats a section without a mesh as a wall. The wide shot starts in sky that has never
+ * been built, so the search for visible sections stops at the lens and hides the whole world. */
 @Mixin(LevelRenderer.class)
 abstract class KiCraterMixin {
-    @Shadow @Final private ObjectArrayList<SectionRenderDispatcher.RenderSection> visibleSections;
     @Shadow private SectionRenderDispatcher sectionRenderDispatcher;
-    @Unique private final Set<BlockPos> godwand$refreshed = new HashSet<>();
+    @Shadow private ViewArea viewArea;
+    @Shadow private ClientLevel level;
+    @Unique private final List<SectionRenderDispatcher.RenderSection> godwand$walls = new ArrayList<>();
+    // Sections the queue took but has not returned, with the mesh they had at that moment.
+    @Unique private final Map<SectionRenderDispatcher.RenderSection, SectionRenderDispatcher.CompiledSection> godwand$queued = new IdentityHashMap<>();
+    @Unique private long godwand$lastFrame;
+    @Unique private SectionBufferBuilderPack[] godwand$buffers;
+    @Unique private ForkJoinPool godwand$workers;
 
     @Inject(method = "compileSections", at = @At("HEAD"), require = 0)
-    private void godwand$refreshRim(CallbackInfo ci) {
-        if (!KiClient.openingCrater()) {
-            godwand$refreshed.clear();
+    private void godwand$openView(CallbackInfo ci) {
+        if (!KiClient.wideShot() || viewArea == null) {
+            godwand$queued.clear();
+            KiClient.unmeshed = 0;
+            if (godwand$buffers != null) {
+                godwand$workers.shutdown();
+                for (var buffers : godwand$buffers) buffers.close();
+                godwand$buffers = null;
+            }
             return;
         }
-        int budget = 3;
+        var light = level.getLightEngine();
         RenderRegionCache cache = new RenderRegionCache();
-        for (var section : visibleSections) {
-            BlockPos origin = section.getOrigin();
-            if (!KiClient.craterSection(origin) || !godwand$refreshed.add(origin.immutable())) continue;
-            sectionRenderDispatcher.rebuildSectionSync(section, cache);
-            section.setNotDirty();
-            if (--budget == 0) break;
+        int air = 256, unlit = 0;
+        for (var section : viewArea.sections) {
+            if (!section.isDirty()) continue;
+            SectionPos at = SectionPos.of(section.getOrigin());
+            if (!light.lightOnInSection(at) || !section.hasAllNeighbors()) {
+                if (KiClient.craterSection(section.getOrigin())) unlit++;
+                continue;
+            }
+            if (level.getChunk(at.x(), at.z()).isSectionEmpty(at.y())) {
+                // Nothing to mesh, only the see-through flag changes.
+                if (air-- <= 0) continue;
+                sectionRenderDispatcher.rebuildSectionSync(section, cache);
+                section.setNotDirty();
+            } else if (KiClient.craterSection(section.getOrigin())) godwand$walls.add(section);
         }
+        // The queue hands back a few meshes per frame and shares them with the whole forest, which left
+        // see-through walls for seconds. Mesh them here within a budget. The fireball covers the first pass.
+        KiClient.Opening crater = KiClient.opening;
+        long now = System.nanoTime(), stop = now + KiClient.wallBudget(now - godwand$lastFrame);
+        godwand$lastFrame = now;
+        if (crater == null) {
+            KiClient.unmeshed = 0;
+            return;
+        }
+        godwand$queued.entrySet().removeIf(entry -> entry.getKey().isDirty() || entry.getKey().getCompiled() != entry.getValue());
+        godwand$walls.addAll(godwand$queued.keySet());
+        godwand$walls.sort(Comparator.comparingDouble(section ->
+                // Rock that was buried until now has no faces at all, so the sky shows through it.
+                (section.getCompiled().hasNoRenderableLayers() ? 0 : 1e6)
+                        + crater.order(section.getBoundingBox().getCenter())));
+        if (godwand$buffers == null) {
+            godwand$buffers = new SectionBufferBuilderPack[Math.clamp(Runtime.getRuntime().availableProcessors() - 1, 1, 6)];
+            for (int i = 0; i < godwand$buffers.length; i++) godwand$buffers[i] = new SectionBufferBuilderPack();
+            godwand$workers = new ForkJoinPool(godwand$buffers.length);
+        }
+        int done = 0;
+        while (done < godwand$walls.size() && System.nanoTime() < stop) {
+            var batch = godwand$walls.subList(done, Math.min(done + godwand$buffers.length, godwand$walls.size()));
+            var meshes = new CompletableFuture<?>[batch.size()];
+            for (int i = 0; i < meshes.length; i++) {
+                Object task = batch.get(i).createCompileTask(cache);
+                var buffers = godwand$buffers[i];
+                meshes[i] = CompletableFuture.supplyAsync(() -> ((KiMeshTaskMixin) task).godwand$run(buffers), godwand$workers)
+                        .thenCompose(mesh -> mesh);
+            }
+            // A mesh is complete only after this thread has sent it to the graphics card.
+            var all = CompletableFuture.allOf(meshes);
+            while (!all.isDone()) {
+                sectionRenderDispatcher.uploadAllPendingUploads();
+                LockSupport.parkNanos(50_000);
+            }
+            all.join();
+            for (int i = 0; i < meshes.length; i++) {
+                godwand$buffers[i].clearAll();
+                batch.get(i).setNotDirty();
+                godwand$queued.remove(batch.get(i));
+            }
+            done += meshes.length;
+        }
+        for (var section : godwand$walls.subList(done, godwand$walls.size())) godwand$queued.put(section, section.getCompiled());
+        int waiting = unlit + godwand$walls.size() - done;
+        godwand$walls.clear();
+        KiClient.unmeshed = waiting;
     }
 }

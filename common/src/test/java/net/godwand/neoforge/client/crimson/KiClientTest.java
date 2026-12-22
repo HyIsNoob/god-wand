@@ -162,7 +162,7 @@ class KiClientTest {
 
     @Test void cameraContinuesFromTheCurrentChargeAngleOnRelease() {
         assertEquals(Math.PI, KiClient.waveOrbit(0, 0));
-        assertEquals(.29, KiClient.waveOrbit(30, 0), 1e-6);
+        assertEquals(.82, KiClient.waveOrbit(30, 0), 1e-6);
         for (double held : new double[]{6, 14, 30, 60}) {
             double last = KiClient.waveOrbit(held, 0);
             for (int t = 1; t <= 12; t++) {
@@ -259,5 +259,56 @@ class KiClientTest {
         assertEquals(1, trail.landing);
         trail.advance(Vec3.ZERO, true);
         assertTrue(trail.landing > 0 && trail.landing < 1);
+    }
+
+    @Test void craterBudgetFollowsTheFrameButStaysBounded() {
+        assertEquals(4_000_000, KiClient.wallBudget(100_000_000, false));
+        assertEquals(12_000_000, KiClient.wallBudget(8_000_000, true));
+        assertEquals(30_000_000, KiClient.wallBudget(50_000_000, true));
+        assertEquals(400_000_000, KiClient.wallBudget(900_000_000, true));
+        assertEquals(150_000_000, KiClient.coveredBudget(400_000_000, 40));
+        // Late walls finish in one go while the dust still hides them.
+        assertTrue(KiClient.coveredBudget(400_000_000, 70) >= 1_000_000_000);
+    }
+
+    @Test void craterSectionsAreBuiltBeforeTheForestButAfterTheLens() {
+        var crater = new KiClient.Opening(new Vec3(0, 64, 0), 72, null);
+        double wall = crater.rank(new Vec3(58, 64, 0), 140 * 140);
+        assertTrue(wall < crater.rank(new Vec3(120, 64, 0), 40 * 40));
+        assertTrue(wall > crater.rank(new Vec3(58, 64, 0), 20 * 20));
+        // The core is removed anyway, so it waits for the walls that stay.
+        assertTrue(crater.rank(new Vec3(20, 64, 0), 140 * 140) > wall);
+        assertTrue(crater.rank(new Vec3(20, 64, 0), 140 * 140) < 40 * 40);
+        assertTrue(wall > 24 * 24);
+        var returning = new KiClient.Opening(new Vec3(0, 64, 0), 96, new Vec3(90, 70, 0));
+        assertTrue(returning.order(new Vec3(70, 64, 0)) < returning.order(new Vec3(-58, 64, 0)));
+    }
+
+    @Test
+    void crystalsStartOnTheBodyTheyBreakFrom() {
+        double low = 9, high = 0;
+        for (int i = 0; i < 84; i++) {
+            var point = KiClient.bodyPoint(i);
+            assertTrue(Math.abs(point.x) < .5 && Math.abs(point.z) < .3 && point.y > 0 && point.y < 1.9, "piece " + i + " " + point);
+            low = Math.min(low, point.y);
+            high = Math.max(high, point.y);
+        }
+        assertTrue(low < .2 && high > 1.6);
+    }
+
+    @Test
+    void dustWaitsForTheWallsButNotForever() {
+        assertTrue(KiClient.digging(140, 60, 12));
+        assertFalse(KiClient.digging(140, 60, 25), "protected rock must not hold the dust");
+        assertFalse(KiClient.digging(140, 2, 6));
+        assertFalse(KiClient.digging(140, 140, 6), "terrain damage is off");
+        double m = 0;
+        for (int hit = 0; hit < 40; hit++) m = KiClient.murkStep(m, 200, hit);
+        assertEquals(1, m, 1e-9);
+        double cleared = m;
+        for (int hit = 40; hit < 60; hit++) cleared = KiClient.murkStep(cleared, 0, hit);
+        assertEquals(0, cleared, 1e-9);
+        for (int hit = 40; hit < 110; hit++) m = KiClient.murkStep(m, 200, hit);
+        assertEquals(0, m, 1e-9);
     }
 }

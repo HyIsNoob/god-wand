@@ -32,13 +32,28 @@ public final class KiLight implements KiClient.LightPass {
     }
 
     @Override public void prepareStep() {
-        if (stepFailed || stepShader != null) return;
+        // One compile per tick. The large shader used to stall the first frame of a cast.
+        if (stepFailed || stepShader != null) {
+            prepareMain();
+            return;
+        }
         try {
             stepShader = new ShaderInstance(Minecraft.getInstance().getResourceManager(),
                     "godwand_step", DefaultVertexFormat.POSITION_TEX_COLOR);
         } catch (Exception error) {
             net.godwand.GodWandMod.LOGGER.warn("Ki step lighting disabled", error);
             stepFailed = true;
+        }
+    }
+
+    private void prepareMain() {
+        if (failed || shader != null) return;
+        try {
+            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(),
+                    "godwand_ki", DefaultVertexFormat.POSITION_TEX_COLOR);
+        } catch (Exception error) {
+            net.godwand.GodWandMod.LOGGER.warn("Ki lighting disabled", error);
+            failed = true;
         }
     }
 
@@ -51,16 +66,11 @@ public final class KiLight implements KiClient.LightPass {
             return false;
         boolean step = kind == 0 && motion < 0 && age < 0;
         if (step) {
-            prepareStep();
+            if (stepShader == null) prepareStep();
             if (stepFailed) return false;
-        } else if (shader == null) {
-            try {
-                shader = new ShaderInstance(mc.getResourceManager(), "godwand_ki", DefaultVertexFormat.POSITION_TEX_COLOR);
-            } catch (Exception error) {
-                net.godwand.GodWandMod.LOGGER.warn("Ki lighting disabled", error);
-                failed = true;
-                return false;
-            }
+        } else {
+            prepareMain();
+            if (failed) return false;
         }
         ShaderInstance pass = step ? stepShader : shader;
         var old = RenderSystem.getShader();

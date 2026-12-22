@@ -70,6 +70,9 @@
     "PurpleSkipMixin",
     "GodWandVolumeMixin",
     "KiCraterMixin",
+    "KiMeshTaskMixin",
+    "KiSectionOrderMixin",
+    "KiArrowTrailMixin",
     "CloudOrderMixin"
   ],
   "injectors": {
