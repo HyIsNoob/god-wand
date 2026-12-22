@@ -35,7 +35,7 @@ public final class KiServer {
     public static final int CUTSCENE = 220, FADE = 40;
     /** Gathered sphere: hands up, energy gathers until THROW, flies for FLIGHT ticks. */
     public static final int BOMB_THROW = 190, BOMB_FLIGHT = 36, BOMB_IMPACT = BOMB_THROW + BOMB_FLIGHT;
-    public static final double BOMB_HEIGHT = 30, BOMB_SPHERE = 14;
+    public static final double BOMB_HEIGHT = 30, BOMB_SPHERE = 18;
     public static final int CHARGE_FULL = 60;
     private static final Map<UUID, KiServer> states = new HashMap<>();
 

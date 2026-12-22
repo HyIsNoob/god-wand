@@ -14,6 +14,22 @@ class KiClientTest {
                 new Vec3(2, 0, 80), 0, 20, KiServer.BOMB_IMPACT, age, KiServer.BOMB_THROW));
     }
 
+    @Test void awakeningNeverStopsShakingUntilTheCameraReturns() {
+        for (double t = 12; t < 178; t += .25) assertTrue(KiClient.rumble(t) > .3, "still at " + t);
+        assertTrue(KiClient.rumble(62.5) > 1.5 && KiClient.rumble(62.5) > 2 * KiClient.rumble(20));
+        assertEquals(0, KiClient.rumble(200), 1e-9);
+    }
+
+    @Test void aLeanCutShortDoesNotStayOnTheModel() {
+        var m = new net.minecraft.client.model.PlayerModel<net.minecraft.world.entity.LivingEntity>(
+                net.minecraft.client.model.geom.builders.LayerDefinition.create(net.minecraft.client.model.PlayerModel.createMesh(
+                        net.minecraft.client.model.geom.builders.CubeDeformation.NONE, false), 64, 64).bakeRoot(), false);
+        m.body.zRot = m.head.zRot = .3f;
+        m.body.x = m.head.z = 4;
+        KiClient.straighten(m);
+        assertEquals(0, m.body.zRot + m.head.zRot + m.body.x + m.head.z);
+    }
+
     @Test void dustWaitsOutTheGapsBetweenBatchesAndNeverClosesAgain() {
         assertFalse(KiClient.lifts(false, 3, 60));
         assertFalse(KiClient.lifts(true, 200, 2), "a new blast starts covered");
@@ -141,41 +157,6 @@ class KiClientTest {
         assertEquals(0, KiClient.ghost(7), 1e-6);
     }
 
-    @Test void stepArcLiftsTheFarSilhouettesButLeavesBothEndpointsGrounded() {
-        for (double length : new double[]{2.25, 7.1, 12, 96}) {
-            assertEquals(0, KiClient.echoLift(length, 0));
-            assertEquals(0, KiClient.echoLift(length, length));
-            if (length >= 7)
-                for (int i = 1; i <= 2; i++)
-                    assertTrue(KiClient.echoLift(length, KiClient.echoLag(length, i)) > .45);
-        }
-    }
-
-    @Test void stepWakeReachesTheLandingAndFadesFromTheBack() {
-        assertTrue(KiClient.echoOpacity(2, 0) > KiClient.echoOpacity(0, 0));
-        assertTrue(KiClient.echoOpacity(0, 2) > KiClient.echoOpacity(1, 2));
-        assertTrue(KiClient.echoOpacity(0, 6) > 0);
-        assertEquals(0, KiClient.echoOpacity(2, 6));
-        for (int i = 0; i <= 3; i++) {
-            for (double t = 2; t <= 12; t += .25) {
-                assertTrue(KiClient.echoOpacity(i, t) <= KiClient.echoOpacity(i, t - .25));
-            }
-            assertEquals(0, KiClient.echoOpacity(i, 12));
-        }
-    }
-
-    @Test void stepEchoesSpaceOutAndStayOnTheTravelSegment() {
-        for (double distance : new double[]{.2, 2.25, 4.7, 8, 96, 256}) {
-            double last = 0;
-            for (int i = 0; i < 3; i++) {
-                double lag = KiClient.echoLag(distance, i);
-                assertTrue(lag > last && lag < distance);
-                last = lag;
-            }
-        }
-        assertEquals(KiClient.echoLag(96, 2), KiClient.echoLag(256, 2));
-    }
-
     @Test void heldBombWaitsForConfirmationEvenOnLateReplay() {
         var cue = new KiClient.Cue(new Fx(Kind.KI_BOMB, 42, new Vec3(2, 30, -3),
                 new Vec3(2, 0, 80), KiServer.GATHERING, 34, KiServer.BOMB_IMPACT,
@@ -252,7 +233,7 @@ class KiClientTest {
         var c = sphere(0);
         int halfway = KiServer.BOMB_THROW + KiServer.BOMB_FLIGHT / 2;
         assertTrue(KiClient.bombAt(c, halfway).y > c.f.pos().lerp(c.f.look(), .5).y);
-        assertTrue(KiClient.bombAt(c, KiServer.BOMB_THROW + .01).distanceTo(c.f.pos()) < .01);
+        assertTrue(KiClient.bombAt(c, KiServer.BOMB_THROW + .01).distanceTo(KiClient.bombAt(c, KiServer.BOMB_THROW)) < .01);
         assertTrue(KiClient.bombAt(c, KiServer.BOMB_IMPACT - 1).y > c.f.look().y);
         // The lower edge should not disappear underground during the approach.
         assertTrue(KiClient.bombAt(c, KiServer.BOMB_IMPACT - 5).y > c.f.look().y + KiServer.BOMB_SPHERE);
@@ -267,9 +248,12 @@ class KiClientTest {
             assertTrue(KiClient.bombRadius(t) >= KiClient.bombRadius(t - 1));
         }
         assertEquals(KiServer.BOMB_SPHERE, KiClient.bombRadius(KiServer.BOMB_THROW), 1e-6);
-        assertEquals(c.f.pos(), KiClient.bombAt(c, KiServer.BOMB_THROW));
-        assertTrue(KiClient.bombAt(c, KiServer.BOMB_THROW - .01).distanceTo(c.f.pos()) < .001);
-        double last = c.f.pos().distanceTo(c.f.look());
+        var held = KiClient.bombAt(c, KiServer.BOMB_THROW);
+        // It hangs straight above the cast point, high enough to leave the caster and the view below it.
+        assertEquals(0, held.subtract(c.f.pos()).horizontalDistance(), 1e-6);
+        assertTrue(held.y - KiServer.BOMB_SPHERE > c.f.pos().y - KiServer.BOMB_HEIGHT + 15);
+        assertTrue(KiClient.bombAt(c, KiServer.BOMB_THROW - .01).distanceTo(held) < .001);
+        double last = held.distanceTo(c.f.look());
         for (int t = KiServer.BOMB_THROW + 1; t <= KiServer.BOMB_IMPACT; t++) {
             double distance = KiClient.bombAt(c, t).distanceTo(c.f.look());
             assertTrue(distance < last);
