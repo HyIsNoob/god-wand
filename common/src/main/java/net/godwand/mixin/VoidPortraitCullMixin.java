@@ -14,6 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class VoidPortraitCullMixin {
     @Inject(method="shouldRender",at=@At("HEAD"),cancellable=true)
     private void godwand$clearPortrait(Entity entity,Frustum frustum,double x,double y,double z,CallbackInfoReturnable<Boolean> cir){
-        if(VoidClient.hidesFromPortrait(entity))cir.setReturnValue(false);
+        if(VoidClient.hidesFromPortrait(entity)||net.godwand.enuma.EaClient.hidesCaster(entity,x,y,z))cir.setReturnValue(false);
     }
 }

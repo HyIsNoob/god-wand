@@ -43,7 +43,7 @@ The callback runs synchronously on commitment. A charged attack counts on fire. 
 
 ## Companion / LivingEntity Cast API (API 5)
 
-Any server-side `LivingEntity` (such as a Touhou Little Maid or custom companion) can invoke God Wand skills through `GodWandApi.castAsEntity(...)`. All skills except `SPATIAL_PATH` support entity casting (`skill.supportsEntityCast() == true`), including **`CRIMSON_SHRINE`** and **`PURPLE`** (with **Event Horizon**).
+Any server-side `LivingEntity` (such as a Touhou Little Maid or custom companion) can invoke God Wand skills through `GodWandApi.castAsEntity(...)`. All skills except `SPATIAL_PATH` and `ENUMA_ELISH` support entity casting (`skill.supportsEntityCast() == true`), including **`CRIMSON_SHRINE`** and **`PURPLE`** (with **Event Horizon**).
 
 ### Sub-Action IDs (`CastOptions`)
 

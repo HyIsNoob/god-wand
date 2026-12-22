@@ -1,0 +1,21 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "getCurrentVersion().getName()",
+      "after": "getCurrentVersion().name()"
+    },
+    {
+      "before": "import net.minecraft.client.gui.GuiGraphics;",
+      "after": "import net.minecraft.client.gui.GuiGraphicsExtractor;"
+    },
+    {
+      "before": "void draw(GuiGraphics context",
+      "after": "void draw(GuiGraphicsExtractor context"
+    },
+    {
+      "before": "context.drawString(",
+      "after": "context.text("
+    }
+  ]
+}

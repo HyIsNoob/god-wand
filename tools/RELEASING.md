@@ -49,7 +49,8 @@ git worktree add ..\work\1.5.0 -b 1.5.0 main         # a new line of work
 git worktree remove ..\work\1.5.0                    # when finished
 ```
 
-Release a version from its own folder: bump `mod_version` in `gradle.properties`, add the
+Release a version from its own folder: bump `mod_version` in `gradle.properties`,
+copy it to `BuildTag.VERSION` and empty `BuildTag.REVISION` (the label in the skill wheel, checked by a test), add the
 `CHANGELOG.md` section, then run `release.bat` there. `.env` is shared automatically from `repo\`.
 JARs are built into that folder's `build\release\<version>\`; copy them to `GodWand\releases\<version>`
 as the permanent local copy.

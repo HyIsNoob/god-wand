@@ -217,6 +217,7 @@ public final class SkillWheelScreen extends Screen {
         if (!canSelect()) return;
         double wheelX = (mouseX - width / 2.0) / wheelScale();
         double wheelY = (mouseY - height / 2.0) / wheelScale();
+        BuildTag.draw(context, font);
         if(net.godwand.skill.SkillAccess.clientDomain()!=-1){
             hovered=choose(wheelX,wheelY,page);
             DomainWheel.draw(context,font,width,height,wheelScale(),wand,hovered,OPEN.getTranslatedKeyMessage());

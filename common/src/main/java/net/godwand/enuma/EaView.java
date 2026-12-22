@@ -21,6 +21,13 @@ public record EaView(int ownerId, long seed, Vec3 origin, Vec3 direction, int le
         return storm-EaClock.RECOVERY*area/(duration-4);
     }
 
+    /** While the storm sky replaces the vanilla one: Charge (heldAge 26) to T = 5.7 in godwand_enuma.fsh. */
+    public boolean coversSky() {
+        float drawn = age - Math.max(0, releaseAge) - Math.max(0, cancelAge);
+        return drawn >= SKY_TICKS && (releaseAge < 0 || visualAge(releaseAge - THRUST_TICKS) < 114 + HOLD_TICKS);
+    }
+
+    static final int SKY_TICKS = 131;
     public static final int READY_TICKS = EaClock.READY;
     public static final int THRUST_TICKS = EaClock.WINDUP;
     public static final int HOLD_TICKS = EaClock.HOLD;

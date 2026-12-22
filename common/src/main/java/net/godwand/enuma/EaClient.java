@@ -41,6 +41,13 @@ public final class EaClient {
     // fades (sky tint, dusk grade, Fade 180-196) instead of snapping to daylight.
     static final int TAIL = 76;
     public static Collection<EaView> casts() { return visible; }
+    /** The closing shot flies into the caster's eyes. Drop the body before the head fills the lens. */
+    public static boolean hidesCaster(net.minecraft.world.entity.Entity e, double x, double y, double z) {
+        if (e != player || e.getEyePosition().distanceToSqr(x, y, z) > 1.5 * 1.5) return false;
+        for (var v : visible) if (v.ownerId() == e.getId())
+            return v.releaseAge() >= EaClock.WINDUP + EaClock.COLLAPSE && v.releaseAge() <= EaClock.WINDUP + EaClock.FINISH;
+        return false;
+    }
     public static boolean locked() {
         var mc = Minecraft.getInstance();
         if (mc.player == null || mc.player != player) return false;

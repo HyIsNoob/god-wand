@@ -10,6 +10,22 @@ class EaClockTest {
         return new net.godwand.client.enuma.EaFrame(cast,partial,origin,true);
     }
 
+    private static boolean sky(int age,int release,int cancel) { return render(age,release,cancel,0).cast.coversSky(); }
+
+    @Test void cloudsStayHiddenExactlyWhileTheStormSkyIsPainted() {
+        // Charge leaves zero at heldAge 26, partway into a tick. The clouds go at the start of that tick.
+        for (int age=0;age<EaClock.READY;age++) assertEquals(render(age+1,-1,-1,0).heldAge>=26,sky(age,-1,-1),"age "+age);
+        assertTrue(sky(18000,-1,-1));
+        for (int r=0;r<EaClock.WINDUP+EaClock.FINISH+76;r++) {
+            var f=render(EaClock.READY+r,r,-1,0);
+            // T in the shader: release minus the stretched hold, 20 ticks per second.
+            assertEquals(f.release<0 || (f.release-EaClock.HOLD)/20<5.7,f.cast.coversSky(),"release "+r);
+        }
+        assertTrue(sky(300+5,-1,5));
+        assertFalse(sky(100+11,-1,11));
+        assertFalse(sky(135,-1,8));
+    }
+
     @Test void visualFrontMatchesFirstDestructiveTick() {
         for(int hold : new int[]{360,435,18000}) {
             for(int t=0;t<EaClock.WINDUP+4;t++) {

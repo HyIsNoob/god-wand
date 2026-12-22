@@ -29,8 +29,14 @@ final class EaAudio {
         void place(Vec3 at) {
             if (!relative) { x = at.x; y = at.y; z = at.z; }
         }
+        private boolean leaving;
+        /** The next cue needs a tick or two to load. Fade under it, a hard stop left 50-90 ms of silence. */
+        void leave() { leaving = true; }
         @Override public void tick() {
-            if (looping && !isStopped()) volume = Math.min(1f, volume + .22f);
+            if (leaving) {
+                volume -= .25f;
+                if (volume <= 0) stop();
+            } else if (looping && !isStopped()) volume = Math.min(1f, volume + .22f);
         }
         void cut() {
             volume = 0;
@@ -55,7 +61,8 @@ final class EaAudio {
             // Draw already ends on the hold loop's lead-in. Only listeners
             // joining mid-cast need the soft entrance into that loop.
             boolean fadeIn = next == 1 && (cue != 0 || current == null);
-            stop();
+            if (current != null) current.leave();
+            current = null;
             cue = next;
             if (next == 0 && v.age() > 4 || next == 2 && v.releaseAge() > 4 || next == 3 && r > EaClock.BURST+4 || next == 4 && v.cancelAge() > 3) return;
             String id = switch (cue) {
