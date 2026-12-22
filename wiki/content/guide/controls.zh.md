@@ -19,7 +19,7 @@ title: '控制與指令'
 - **連按兩次 Space（Block Dominion，6 個方塊以上）：** 展開或收起 **Block Wings**（`Shift + Space` 切換懸停／滑翔，按住 `Ctrl` 或 `Space` 加速，飛行時直視下方進入 **Meteor Dive**）。
 - **連按兩次 Shift（Block Dominion，4 個方塊以上）：** 升起、暫停或收回 **Sky Pillar**（按 `Space` 躍起，或**連按兩次 Space**直接轉為 Block Wings）。
 - **K：** 開啟 4 分頁設定選單（魔杖外觀、**VFX 品質 Full / Lite**、過場動畫、**Domain BGM** 與技能音效、HUD、操作指南，以及管理員即時伺服器設定）。
-- **Shift：** 在 Spatial Path 生成臨時橋樑；取消成型中的 Silent Gate、等待中的 Sword Rain 或蓄力中的 Red。
+- **Shift：** 在 Spatial Path 生成臨時橋樑；取消成型中的 Silent Gate、等待中的 Sword Rain、發射前的 Enuma Elish 或蓄力中的 Red。
 - **Esc 或 F5：** 跳過目前過場鏡頭（`Esc` 也能取消等待中的 Sword Rain）。
 
 ## 管理員指令

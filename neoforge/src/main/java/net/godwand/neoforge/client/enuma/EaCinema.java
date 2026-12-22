@@ -45,7 +45,7 @@ public final class EaCinema {
     @EventBusSubscriber(modid="godwand", value=Dist.CLIENT, bus=EventBusSubscriber.Bus.MOD)
     public static final class Resources {
         @SubscribeEvent public static void register(RegisterClientReloadListenersEvent e) {
-            net.godwand.client.EaPortable.useNativeRenderer(EaCinema::hideHud);
+            net.godwand.client.EaPortable.useNativeRenderer(EaCinema::hideHud, EaCinema::skipCamera);
             e.registerReloadListener((ResourceManagerReloadListener) resources -> {
                 releaseGraphics();
                 shaderFailed = meshFailed = false;
@@ -150,9 +150,13 @@ public final class EaCinema {
         if (event.getAction() != GLFW.GLFW_PRESS) return;
         if (MC.screen == null && MC.options.keyShift.matches(event.getKey(),event.getScanCode()))
             net.godwand.enuma.EaClient.cancelTap();
+    }
+
+    private static boolean skipCamera() {
         var v = cast(MC.player);
-        if (v != null && (event.getKey() == GLFW.GLFW_KEY_ESCAPE ||
-                MC.options.keyTogglePerspective.matches(event.getKey(), event.getScanCode()))) skip = v.seed();
+        if (v == null || !directed) return false;
+        skip = v.seed();
+        return true;
     }
 
     public record View(Vec3 pos, float yaw, float pitch, float roll, boolean detached) {}
@@ -274,6 +278,20 @@ public final class EaCinema {
         return grip == null ? null : EaActor.world(f, player, partial, grip, new Matrix4f());
     }
 
+    private static Vec3 tip(EaFrame f, AbstractClientPlayer player, boolean first, Matrix4f projection, Matrix4f view, float partial, Vec3 camera) {
+        Matrix4f blade;
+        if (first) {
+            float scale = clamp(1.428f / abs(projection.m11()), .4f, 1.65f);
+            blade = new Matrix4f(view).invert().mul(EaActor.firstPerson(player, f, scale, false));
+        } else {
+            var hand = hands.get(player.getId());
+            if (hand == null) hand = EaActor.insertGrip(player, f, partial, camera);
+            blade = EaActor.world(f, player, partial, hand, new Matrix4f());
+        }
+        var end = blade.transformPosition(new org.joml.Vector3f(0, 1.64f, 0));
+        return new Vec3(end.x, end.y, end.z);
+    }
+
     private static boolean volume(EaFrame f, Matrix4f vp, Matrix4f blade, double far) {
         if (shaderFailed || !GodWandConfig.CLIENT.postEffects || f.raw < 1 || (f.opacity < .001 && f.release < 112+EaView.HOLD_TICKS)) return false;
         try {
@@ -341,6 +359,13 @@ public final class EaCinema {
                 && animate(MC.player)) {
             hands.put(MC.player.getId(), EaActor.insertGrip(MC.player, main, partial, camera.getPosition()));
         }
+        for (int i = 0; i < frames.size(); i++) {
+            var f = frames.get(i);
+            if (f.swing > 0 && MC.level.getEntity(f.cast.ownerId()) instanceof AbstractClientPlayer player && animate(player))
+                frames.set(i, new EaFrame(f.cast,partial,camera.getPosition(),f.mine,
+                        tip(f,player,i==0 && eyeView,e.getProjectionMatrix(),view,partial,camera.getPosition())));
+        }
+        main = frames.getFirst();
         var light = lightSource(main,view,e.getProjectionMatrix(),eyeView,partial);
         boolean shaded = volume(main, new Matrix4f(e.getProjectionMatrix()).mul(view), light, far);
         // Save raw state around vanilla vertex uploads. The storm pass restores its own bindings.

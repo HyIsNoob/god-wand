@@ -19,7 +19,7 @@ title: 'Controls and commands'
 - **Double-tap Space (Block Dominion, 6+ blocks):** Spread or fold **Block Wings** (`Shift + Space` toggles Hover/Glide, `Ctrl` or `Space` boosts, look straight down while flying for **Meteor Dive**).
 - **Double-tap Shift (Block Dominion, 4+ blocks):** Raise, pause, or recall a **Sky Pillar** (press `Space` to vault off, or **Double-tap Space** to turn it straight into Block Wings).
 - **K:** Open the 4-tab settings menu (wand skins, **VFX Quality: Full / Lite**, cutscenes, **Domain BGM** & skill sounds, HUD, controls guide, and live server settings for admins).
-- **Shift:** Build a temporary bridge in Spatial Path; cancel Silent Gate while forming, Sword Rain while waiting, or charging Red.
+- **Shift:** Build a temporary bridge in Spatial Path; cancel Silent Gate while forming, Sword Rain while waiting, Enuma Elish before firing, or charging Red.
 - **Esc or F5:** Skip the active cutscene camera (`Esc` also cancels Sword Rain while waiting).
 
 ## Admin Commands

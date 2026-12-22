@@ -144,6 +144,8 @@ public final class EaClient {
         boolean click = !consumed && (tapped || down);
         tapped = false;
         Live local = live.get(mc.player.getId());
+        // Once the shot has left, sneaking cannot cancel it but still ends the cutscene.
+        if (cancel && local != null && local.frame.release() >= 0) net.godwand.client.EaPortable.skipCamera();
         if (charging) {
             if (cancel || !valid || local == null && ticks-started > 40) {
                 send(3);

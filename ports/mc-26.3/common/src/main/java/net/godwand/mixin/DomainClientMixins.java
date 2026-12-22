@@ -30,7 +30,9 @@ abstract class DomainProjectionMixin {
 abstract class DomainFovMixin {
     @Inject(method="calculateFov",at=@At("RETURN"),cancellable=true)
     private void domain$fov(float dt, CallbackInfoReturnable<Float> cir){
-        cir.setReturnValue((float)CrimsonClient.lens(cir.getReturnValue(),true));
+        // Overriding an unchanged value would cancel the zoom hooks other mods run after this one.
+        float fov=cir.getReturnValue(),next=(float)CrimsonClient.lens(fov,true);
+        if(next!=fov)cir.setReturnValue(next);
     }
 }
 

@@ -50,14 +50,15 @@ public final class EaPortable {
 
     private EaPortable() {}
 
-    private static java.util.function.BooleanSupplier nativeHud;
+    private static java.util.function.BooleanSupplier nativeHud, nativeSkip;
 
     public static boolean hideToasts() {
         return nativeHud != null ? nativeHud.getAsBoolean() : hideHud();
     }
 
-    public static void useNativeRenderer(java.util.function.BooleanSupplier hudHidden) {
+    public static void useNativeRenderer(java.util.function.BooleanSupplier hudHidden, java.util.function.BooleanSupplier skipCamera) {
         nativeHud = hudHidden;
+        nativeSkip = skipCamera;
         nativeRenderer = true;
     }
 
@@ -101,10 +102,13 @@ public final class EaPortable {
         return cast(mc.player.getId());
     }
 
-    /** Skip the camera only. The server still owns aiming, firing and cancellation. */
-    public static void skipCamera() {
+    /** Leave a running cutscene only. The server still owns aiming, firing and cancellation. */
+    public static boolean skipCamera() {
+        if (nativeSkip != null) return nativeSkip.getAsBoolean();
         var view = localCast();
-        if (view != null) skip = view.seed();
+        if (view == null || !directed) return false;
+        skip = view.seed();
+        return true;
     }
 
     public static boolean hideHud() {
@@ -464,6 +468,18 @@ public final class EaPortable {
             Vec3 grip = handGrip(localActor, main, partial, camPos);
             EaDirector.observe(mc.player, grip, camPos, main, partial);
         }
+
+        for (int i = 0; i < frames.size(); i++) {
+            var f = frames.get(i);
+            if (f.swing > 0 && mc.level.getEntity(f.cast.ownerId()) instanceof LivingEntity actor) {
+                Matrix4f pose = i == 0 && eyeView
+                        ? new Matrix4f(view).invert().mul(firstPersonBlade(actor, f, Mth.clamp(1.428f / abs(proj.m11()), .4f, 1.65f)))
+                        : world(f, actor, partial, handGrip(actor, f, partial, camPos), new Matrix4f());
+                var tip = pose.transformPosition(new Vector3f(0, 1.64f, 0));
+                frames.set(i, new EaFrame(f.cast, partial, camPos, f.mine, new Vec3(tip.x, tip.y, tip.z)));
+            }
+        }
+        main = frames.get(0);
 
         // Compute world-relative blade matrix for EaVolume lighting (null after release >= 11, matching EaCinema.lightSource!).
         Matrix4f lightBlade = null;

@@ -15,6 +15,11 @@ public final class EaFrame {
     public final double distance;
 
     public EaFrame(EaView v, float partial, Vec3 camera, boolean mine) {
+        this(v, partial, camera, mine, null);
+    }
+
+    /** With a camera-relative blade tip, the beam leaves the blade and still ends on the server's line. */
+    public EaFrame(EaView v, float partial, Vec3 camera, boolean mine, Vec3 tip) {
         cast = v;
         this.mine = mine;
         double elapsed=v.releaseAge()<0 ? -1 : v.releaseAge()+partial;
@@ -47,8 +52,9 @@ public final class EaFrame {
         kick = EaMotion.recoil(release-4);
         front = Timing.front(v.length(), release);
         gate=v.pedestal().subtract(camera);
-        o = v.origin().subtract(camera);
-        z = v.direction().normalize();
+        Vec3 eye = v.origin().subtract(camera), aim = v.direction().normalize();
+        o = tip == null ? eye : eye.lerp(tip, swing * (1 - lower));
+        z = tip == null ? aim : eye.add(aim.scale(v.length())).subtract(o).normalize();
         Vec3 reference = abs(z.y) > .999 ? new Vec3(0, 0, 1) : new Vec3(0, 1, 0);
         x = reference.cross(z).normalize();
         y = z.cross(x);

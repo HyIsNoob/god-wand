@@ -8,6 +8,8 @@ Giữ **V**, chọn **Enuma Elish** ở trang hai và cầm God Wand ở tay ch�
 2. Khi tâm ngắm vàng hiện ra, xoay về phía mục tiêu. Sau ba giây chờ, bạn sẽ thấy lời nhắc.
 3. Nhấp chuột phải lần nữa để thu mạch và phóng. Muốn hủy trước khi phóng, nhấn phím cúi.
 
+Nhấn **Esc** hoặc **F5** để thoát cutscene và trở về góc nhìn của bạn, chiêu vẫn tiếp tục. Sau khi phóng, phím cúi cũng thoát cutscene.
+
 Cả phóng và hủy đều bắt đầu tính hồi chiêu. Ở chế độ **Auto**, tay nhân vật để trống trước khi Ea xuất hiện. Chọn **Ea** trong **K → Client** để luôn thấy kiếm khi cầm gậy.
 
 ## Kiếm trưng bày

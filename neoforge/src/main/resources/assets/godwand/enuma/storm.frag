@@ -22,6 +22,8 @@ vec3 aimMark(vec3 c) {
 }
 float sq(float x) { return x*x; }
 float line(float d, float w) { return w*w/(w*w+d*d); }
+// The jet leaves the blade as a point and flares into the full cone within two blocks.
+float bore(float z) { return min(.05+.40*(1.-exp(-1.6*max(z,0.)))+.49*z,3.+Slope*z); }
 float hash(vec2 x) {
     vec3 p=fract(x.xyx*vec3(.1031,.1030,.0973));
     p+=dot(p,p.yzx+33.33);
@@ -705,7 +707,9 @@ void main() {
     float perp=max(.000001,dot(d.xy,d.xy));
     float foot=-dot(o.xy,d.xy)/perp;
     float span=(3.+Slope*clamp(o.z+d.z*foot,0.,front))*2.3*inversesqrt(perp);
-    bool axial=(Axial>.5 || (abs(o.z)<5. && dot(o.xy,o.xy)<12.)) && d.z>.30;
+    bool axial=(Axial>.5 || (abs(o.z)<5. && dot(o.xy,o.xy)<12.)) && d.z>.30
+            // From beside the jet the switch at d.z=.30 would draw a straight cut through it.
+            && (o.z+.32*length(o.xy)<0. || length(o.xy)<1.3*bore(o.z));
     if(!axial) {
         // Bound the whole visible frustum by its widest cross-section.
         // The nearest point on the infinite axis may be behind the lens.
@@ -732,7 +736,7 @@ void main() {
         dist+=dt;
         vec3 p=o+d*ray;
         float z=p.z;
-        float r=min(.45+.49*z,3.+Slope*z);
+        float r=bore(z);
         vec2 q=p.xy/r;
         if(dot(q,q)>5.2) continue;
         float s=log2(1.+z*.071);
@@ -913,7 +917,7 @@ void main() {
         if(t<.05||t>wall) continue;
         vec3 p=o+t*d;
         if(p.z<0.||p.z>front) continue;
-        float r=min(.45+.49*p.z,3.+Slope*p.z);
+        float r=bore(p.z);
         vec2 q=p.xy/r;
         float radius=length(q);
         if(radius>2.3) continue;
@@ -945,7 +949,7 @@ void main() {
             if(plane<0. || plane>=wall)continue;
             vec3 p=o+plane*d;
             if(p.z<0.||p.z>front)continue;
-            float r=min(.45+.49*p.z,3.+Slope*p.z);
+            float r=bore(p.z);
             vec2 q=p.xy/r;
             float h=length(q);
             float ang=atan(q.y,q.x+.0001);

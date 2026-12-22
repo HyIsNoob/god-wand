@@ -8,6 +8,8 @@ Hold **V**, select **Enuma Elish** on page two and keep the God Wand in your mai
 2. When the gold reticle appears, aim at the target. The hint appears after three seconds.
 3. Right-click again to pull in the circuits and fire. To cancel before firing, press Sneak.
 
+Press **Esc** or **F5** to leave the cutscene and return to your own view. The spell keeps going. After firing, Sneak does the same.
+
 Firing and cancelling both start the cooldown. With **Auto**, the wand disappears from your hand until Ea emerges. Choose **Ea** in **K → Client** to keep the model visible between casts.
 
 ## Display swords
