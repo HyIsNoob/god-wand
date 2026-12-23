@@ -70,12 +70,22 @@ Example: this makes level 1 Singularity harmless, gives levels 2/3 half damage, 
 
 Merge those keys into your file; do not replace your other settings. Missing list entries keep their defaults. Invalid list lengths are corrected; damage multipliers are limited to 0–1000, cooldowns to 0–72000 ticks, and non-finite values fall back to defaults. Existing terrain options remain separate.
 
+## Enuma Elish
+
+| Setting | Default | Applies to |
+| --- | --- | --- |
+| enumaCooldownTicks | 1800 | Cooldown after firing or cancelling |
+| enumaDamage | 84 | Each hit of the beam |
+| enumaFinalDamage | 360 | Final collapse |
+
+Purple, Block Dominion, Sword Rain, Ice Domain and Crimson Shrine have their own settings too. The [server settings page](../wiki/content/server/server-settings.md) lists every option with its range.
+
 ## Normal attacks
 
 The wand deals **5 attack damage** at full attack charge before armor, enchantments and other modifiers. All three appearances have the same damage. The appearance menu stays cosmetic, so choosing a different look cannot change server combat rules.
 
 ## Supported versions
 
-These settings are shared by all ten supported 1.4.0 builds: Fabric/NeoForge 1.21.1, Fabric/Forge 1.20.1, Fabric/NeoForge 1.21.11, Fabric/NeoForge 26.1.2 and Fabric/NeoForge 26.3. See the root README for the release matrix and docs/SHARED_SOURCES.md for source ownership.
+These settings are shared by all ten supported builds: Fabric/NeoForge 1.21.1, Fabric/Forge 1.20.1, Fabric/NeoForge 1.21.11, Fabric/NeoForge 26.1.2 and Fabric/NeoForge 26.3. See the root README for the release matrix and docs/SHARED_SOURCES.md for source ownership.
 
 Automated checks cover config migration, missing/invalid tier arrays, global and tier scaling, zero damage/cooldown, minimum positive cooldown, the five-damage melee attribute and damage/cooldown call-site parity. Build checks do not replace in-game or multiplayer testing.

@@ -1,6 +1,6 @@
 # God Wand — Minecraft 26.3
 
-Fabric and NeoForge builds include all 13 skills, models, custom SFX, interactive Atomic release and current balance/config settings. Gameplay, shaderpack compatibility and multiplayer still need in-game validation.
+Fabric and NeoForge builds include all 14 skills, models, custom SFX, interactive Atomic release and current balance/config settings. Gameplay, shaderpack compatibility and multiplayer still need in-game validation.
 
 Run from this directory with **Java 25**:
 

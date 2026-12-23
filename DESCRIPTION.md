@@ -24,7 +24,7 @@ Original mod by **hyisnoob**. China Edition port by **Mailegebai**.
 - Choose Ea as your wand skin or rename a Netherite Sword in an anvil to display one of seven models.
 - **Protect Teammates** is on by default for Minecraft teams and FTB Teams.
 
-Sneak before firing to cancel. Terrain damage still applies around teammates.
+You take no damage during the cutscene, and the blast breaks obsidian and End Crystals. Sneak before firing to cancel. Terrain damage still applies around teammates.
 
 In Creative, find the seven display swords in the God Wand tab. In Survival, rename a Netherite Sword in an anvil using one of these names.
 
@@ -87,8 +87,8 @@ More on the [wiki](https://god-wand-wiki.vercel.app/) · Join our [Discord](http
 
 ### Cutscenes & Wand Appearances
 
-*   **Cutscenes:** Crimson Shrine, Event Horizon, Ice Domain, Sword Rain, Purple, Silent Gate, Fuga, and I am Atomic each have their own cutscene and soundtrack (skip with **Esc** or **F5**, or toggle in **K**).
-*   **Wand Models:** **Eclipse** · **Aqua Heartia** · **Shadow Blade** · **Silent Witch Staff** · **Command Staff** _(Requested by PiuPiu2097)_ · **Alastor Wand** · **Fist (Bare Hand)** — pick any in **K**, or use **AUTO** to switch per spell.
+*   **Cutscenes:** Enuma Elish, Crimson Shrine, Event Horizon, Ice Domain, Sword Rain, Purple, Silent Gate, Fuga, and I am Atomic each have their own cutscene and soundtrack (skip with **Esc** or **F5**, or toggle in **K**).
+*   **Wand Models:** **Eclipse** · **Aqua Heartia** · **Shadow Blade** · **Silent Witch Staff** · **Command Staff** _(Requested by PiuPiu2097)_ · **Alastor Wand** · **Ea** · **Fist (Bare Hand)** — pick any in **K**, or use **AUTO** to switch per spell.
 
 ## Keep Your Builds & Pets Safe
 
@@ -102,8 +102,8 @@ Press **K** (or use in-game server commands) to customize everything anytime:
 
 | Key                                  | Action                                                                                                                                                                               |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| <strong>Hold V</strong>              | Open Skill Wheel (switch pages with scroll, <code>&amp;amp;amp;lt; / &amp;amp;amp;gt;</code>, <code>A</code>/<code>D</code>, or <code>Tab</code>)                                    |
-| <strong>Right-click</strong>         | Cast / charge skill (command Silent Gate or Sword Rain; hold for <strong>Frost Aura</strong> or the <strong>Rend</strong> combo)                                                     |
+| <strong>Hold V</strong>              | Open Skill Wheel (switch pages with scroll, <code>&lt; / &gt;</code>, <code>A</code>/<code>D</code>, or <code>Tab</code>)                                    |
+| <strong>Right-click</strong>         | Cast / charge skill (summon and fire <strong>Ea</strong>; command Silent Gate or Sword Rain; hold for <strong>Frost Aura</strong> or the <strong>Rend</strong> combo)                                                     |
 | <strong>Left-click</strong>          | <strong>Frost Lance</strong> (Ice Domain) · <strong>Blue</strong> (Purple) · <strong>Lift / Cage</strong> (Block Dominion) · <strong>Cleave</strong> (Crimson Shrine) · Melee attack |
 | <strong>Sneak + Left-click</strong>  | <strong>Slash</strong> (Ice Domain) · <strong>Toggle Block Dominion</strong>                                                                                                         |
 | <strong>Sneak + Right-click</strong> | Open or close <strong>Ice Domain</strong>, <strong>Event Horizon</strong> or <strong>Crimson Shrine</strong> · Orbital Volley while flying with Block Wings                          |

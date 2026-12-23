@@ -23,7 +23,7 @@ Install the JAR matching your exact Minecraft version and loader on both client 
 
 Hold **V** to open the 2-page Skill Wheel (scroll, `< / >`, `A`/`D`, or `Tab`; or bind **Next / Previous skill** in Controls). Press **K** for the 4-tab settings menu (**Client**, **Server**, **Terrain**, **Skills**, including **VFX Quality: Full / Lite** and live OP-4 server sync).
 
-14. **Enuma Elish (Page 2)** — Right-click to summon Ea. Aim when the gold reticle appears and right-click again to fire. Sneak before firing to cancel. Both firing and cancelling start the cooldown.
+14. **Enuma Elish (Page 2)** — Right-click to summon Ea. Aim when the gold reticle appears and right-click again to fire. You take no damage during the cutscene. The blast breaks obsidian and End Crystals. Sneak before firing to cancel. Both firing and cancelling start the cooldown.
 13. **Crimson Shrine *(Page 2)*:** Hold `RMB` for a **Rend** combo, `LMB` for **Cleave** (hold to dash), or hold `LMB + RMB` and release at full charge for **World Slash**. `Sneak + RMB` opens (or closes) the shrine, a 100-block open domain that fills the area with slashes for 30 s, with its own cutscene and music (**Domain BGM** volume in **K**).
 12. **Ice Domain *(Page 2)*:** `Sneak + RMB` unfolds (or ends) a 160-block Time Dome with its own cutscene & soundtrack, freezing or slowing mobs, players, projectiles, weather, and particles (`iceTimeScale` `0.0–1.0` in **K**) before smoothly thawing. Moves (usable outside the domain too): **Frost Lance** (`LMB`), **Slash** (`Sneak + LMB`), **Frost Aura** (`Hold RMB`).
 11. **Sword Rain *(Page 2)*:** Summon up to 1,200 golden spirit swords, fire a blade storm (`RMB`), and finish with **開天** carving craters and a blazing fissure (`Shift` / `Esc` cancels while waiting).
@@ -38,7 +38,7 @@ Hold **V** to open the 2-page Skill Wheel (scroll, `< / >`, `A`/`D`, or `Tab`; o
 2. **Singularity:** Launch a 3-tier gravity orb; `RMB` again mid-air to collapse early (terrain restores).
 1. **Spatial Path:** Toggle a self-restoring terrain tunnel and Infinity barrier (blocks projectiles, Creepers, Guardians, and Warden blasts); tap `Shift` for a bridge.
 
-AUTO selects thematic wand styles per skill (Aqua Heartia, Shadow Blade, Silent Witch Staff, Command Staff, Eclipse); manual models in **K** also include **Alastor Wand** and **Fist** (bare-hand casting).
+AUTO selects thematic wand styles per skill (Aqua Heartia, Shadow Blade, Silent Witch Staff, Command Staff, Eclipse); manual models in **K** also include **Alastor Wand**, **Ea** and **Fist** (bare-hand casting).
 
 ## Wand skins and display swords
 
@@ -58,7 +58,7 @@ The sword keeps its normal attacks, durability and enchantments. You can display
 * **Crafting & Melee:** Craft with Echo Shards, **Dragon Egg** (top-center), Amethyst Shards, Nether Star, Netherite Ingots, and Blaze Rod. All skins deal 5 melee damage.
 * **Server Config & Presets:** Edit `config/godwand-server.json` or tune live via `/godwand config` (OP 4: `terrainDamage`, `pvp`, `spellTargets`, `damageMultiplier`, `cooldownMultiplier`, `wingMaxSeconds`, `wingMaxSpeed`, `landingCooldown`, `allowUnbreakable`, `skill enable/disable`, `status`, `reload`). See [Balance](docs/BALANCE_CONFIG.md), [Terrain](docs/TERRAIN_CONFIG.md), and [Dedicated Server](docs/DEDICATED_SERVER.md).
 * **Single-Skill Wands:** `/godwand lock <skill>` / `/godwand unlock` (OP 2) and `/godwand reset_cooldowns [players]` (OP 4). Valid IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`, `enuma_elish`.
-* **[Addon API 5](docs/API.md)** covers per-player gates and server cast events.
+* **[Addon API 6](docs/API.md)** covers per-player gates and server cast events.
 * **Client & Addon API:** Client settings live in `config/godwand-client.json` (`Full / Lite` VFX, cutscenes, HUD, sound). Cutscenes work alongside Emotecraft, Better Combat, and Not Enough Animations, and a public addon API (`net.godwand.api` / `net.godwand.api.client`) is included for companion and compat mods.
 
 ## Official Addon

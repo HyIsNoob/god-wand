@@ -12,5 +12,10 @@
   "blueTerrainDamage": false,
   "redTerrainDamage": false,
   "purpleTerrainDamage": false,
-  "blockDominionTerrainDamage": false
+  "blockDominionTerrainDamage": false,
+  "rendTerrain": false,
+  "cleaveTerrain": false,
+  "worldSlashTerrain": false,
+  "shrineTerrain": false,
+  "enumaTerrain": false
 }
