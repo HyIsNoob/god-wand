@@ -12,6 +12,10 @@ Press **Esc** or **F5** to leave the cutscene and return to your own view. The s
 
 Firing and cancelling both start the cooldown. With **Auto**, the wand disappears from your hand until Ea emerges. Choose **Ea** in **K → Client** to keep the model visible between casts.
 
+You take no damage during the cutscene. While you are waiting to fire, you can be hurt as usual.
+
+The blast breaks obsidian and End Crystals. Lit Nether portals, bedrock and chests stay.
+
 ## Display swords
 
 Rename a Netherite Sword in an anvil or pick a preset from the God Wand Creative tab.

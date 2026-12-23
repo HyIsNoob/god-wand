@@ -147,7 +147,7 @@ public final class EaTerrain {
             var state = chunk.getBlockState(cursor);
             if (state.isAir()) return false;
             BlockPos pos = cursor.immutable();
-            if (!material(state) || !permitted(pos,state)
+            if (!material(state) || holdsPortal(state,pos) || !permitted(pos,state)
                     || !approved(pos,state)
                     || source.getChunkNow(x >> 4,z >> 4) != chunk || chunk.getBlockState(pos) != state
                     || !permitted(pos,state)) {
@@ -185,13 +185,24 @@ public final class EaTerrain {
                     && y >= at.y-10 && y <= at.y+2;
         }
 
+        /** Portal blocks stay, and neighbours are not updated, so without its frame a portal would hang in the air. */
+        private boolean holdsPortal(BlockState state, BlockPos pos) {
+            if (!state.is(Blocks.OBSIDIAN)) return false;
+            for (var side : net.minecraft.core.Direction.values()) {
+                BlockPos next = pos.relative(side);
+                var chunk = level.getChunkSource().getChunkNow(next.getX() >> 4,next.getZ() >> 4);
+                if (chunk != null && chunk.getBlockState(next).is(Blocks.NETHER_PORTAL)) return true;
+            }
+            return false;
+        }
+
         private static boolean material(BlockState s) {
             // Only standalone vanilla fluid blocks. Never erase waterlogged
             // structures or mod fluids just because they contain water.
             if (!s.getFluidState().isEmpty() && !s.is(Blocks.WATER) && !s.is(Blocks.LAVA)) return false;
             return !s.hasBlockEntity() && !s.is(PROTECTED) && !s.is(CRIMSON)
                     && !s.is(BlockTags.PORTALS) && !s.is(Blocks.NETHER_PORTAL) && !s.is(Blocks.END_PORTAL)
-                    && !s.is(Blocks.END_PORTAL_FRAME) && !s.is(Blocks.OBSIDIAN) && !s.is(Blocks.DRAGON_EGG)
+                    && !s.is(Blocks.END_PORTAL_FRAME) && !s.is(Blocks.DRAGON_EGG)
                     && !s.is(Blocks.BEDROCK) && !s.is(Blocks.BARRIER) && !s.is(Blocks.STRUCTURE_VOID)
                     && !s.is(Blocks.PISTON) && !s.is(Blocks.PISTON_HEAD) && !s.is(Blocks.STICKY_PISTON)
                     && !s.is(Blocks.MOVING_PISTON) && !s.is(Blocks.TNT);

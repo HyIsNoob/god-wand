@@ -114,4 +114,10 @@ class EaClockTest {
             assertEquals(-1,c.cancelAge(r+w+EaClock.FINISH));
         }
     }
+
+    @Test void catchingUpAfterAStallIsNotASilentCaster() {
+        assertFalse(EaServer.lost(51, 100_000_000L));
+        assertFalse(EaServer.lost(1, 5_000_000_000L));
+        assertTrue(EaServer.lost(41, 2_100_000_000L));
+    }
 }

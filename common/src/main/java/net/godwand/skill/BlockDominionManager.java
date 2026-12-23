@@ -906,7 +906,8 @@ public final class BlockDominionManager {
                 || FugaManager.invulnerable(player)
                 || SilentGateManager.invulnerable(player)
                 || SwordRainManager.invulnerable(player)
-                || BlueRedManager.invulnerable(player);
+                || BlueRedManager.invulnerable(player)
+                || net.godwand.enuma.EaServer.invulnerable(player);
     }
 
     private static void handleReleaseCutscene(ServerPlayer player) {

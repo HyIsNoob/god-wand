@@ -12,6 +12,10 @@ Nhấn **Esc** hoặc **F5** để thoát cutscene và trở về góc nhìn c�
 
 Cả phóng và hủy đều bắt đầu tính hồi chiêu. Ở chế độ **Auto**, tay nhân vật để trống trước khi Ea xuất hiện. Chọn **Ea** trong **K → Client** để luôn thấy kiếm khi cầm gậy.
 
+Bạn không nhận sát thương trong cutscene. Lúc chờ phóng thì vẫn bị thương như thường.
+
+Chiêu phá được obsidian và end crystal. Cổng Nether đang mở, bedrock và rương vẫn còn nguyên.
+
 ## Kiếm trưng bày
 
 Đổi tên kiếm Netherite bằng đe hoặc lấy mẫu có sẵn trong tab God Wand ở chế độ Sáng tạo.

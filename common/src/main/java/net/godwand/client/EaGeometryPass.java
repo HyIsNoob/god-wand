@@ -969,7 +969,9 @@ public abstract class EaGeometryPass extends EaPaths {
         // The viewmodel moves with mouse aim even if the torso is still turning.
         Vec3 lateral=first ? new Vec3(view.m00(),view.m10(),view.m20()) : new Vec3(cos(yaw),0,sin(yaw));
         Vec3 right=lateral.subtract(up.scale(lateral.dot(up))).normalize();
-        double compact=first ? 1 : ease(314,335,frame.raw);
+        // Shrink only on the way back into the caster's own first-person view. Everyone else keeps seeing it at full size.
+        double compact=first ? 1 : frame.mine && net.minecraft.client.Minecraft.getInstance().options.getCameraType().isFirstPerson()
+                ? ease(314,335,frame.raw) : 0;
         double size=1.65*len*(1-.82*compact);
         double width=len*(1-.72*compact)*(1.26+.42*surge);
         double beat=flowTime(frame)*.068;

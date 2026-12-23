@@ -13,6 +13,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -93,9 +94,9 @@ public final class EaCombat {
             double end = Math.min(start+48,reach);
             var box = new AABB(geo.point(start),geo.point(end)).inflate(geo.radius(end)+.001);
             // Narrow-test each physical part before resolving its parent. A large boss can
-            // intersect with only its wing. End crystals and TNT must not cause secondary blasts.
+            // intersect with only its wing. TNT must not cause secondary blasts.
             for (Entity part : level.getEntities((Entity)null,box,e -> e != owner && e.isAlive())) {
-                LivingEntity root = SpellDamage.resolveLivingTarget(part);
+                Entity root = part instanceof EndCrystal ? part : SpellDamage.resolveLivingTarget(part);
                 if (root == null || contacts.containsKey(root.getUUID())) continue;
                 if (geo.intersects(part.getBoundingBox(),reach)) contacts.put(root.getUUID(),root);
             }
@@ -104,6 +105,8 @@ public final class EaCombat {
             }
         }
         var source = level.damageSources().indirectMagic(owner,owner);
+        // Vanilla crystals do not blow up when an explosion breaks them. The dragon still loses the crystal.
+        var crystalSource = level.damageSources().explosion(null,owner);
         for (var contact : contacts.entrySet()) {
             if (!owner.isAlive() || owner.level() != level) break;
             Entity target = contact.getValue();
@@ -111,7 +114,7 @@ public final class EaCombat {
             UUID id = contact.getKey();
             Pulse pulse = lastHit.get(id);
             if (burst || pulse == null || age - pulse.age() >= 10) {
-                boolean hit = SpellDamage.hurt(target,source,burst ? finisher : damage);
+                boolean hit = SpellDamage.hurt(target,target instanceof EndCrystal ? crystalSource : source,burst ? finisher : damage);
                 pulse = new Pulse(age,hit);
                 lastHit.put(id,pulse);
             }

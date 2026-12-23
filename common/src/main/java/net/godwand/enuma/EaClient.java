@@ -195,7 +195,8 @@ public final class EaClient {
             Live s = iterator.next();
             if (!mc.isPaused()) s.advance();
             EaView view = s.view(mc);
-            if (ticks-s.received > 50 || view.cancelAge() >= 12 || view.releaseAge() >= EaClock.FINISH+EaClock.WINDUP+TAIL ||
+            // The server always announces the end. This only clears a cast whose server never came back.
+            if (ticks-s.received > 200 || view.cancelAge() >= 12 || view.releaseAge() >= EaClock.FINISH+EaClock.WINDUP+TAIL ||
                     view.ownerId() == mc.player.getId() && !mc.player.isAlive()) {
                 s.sound.stop();
                 iterator.remove();

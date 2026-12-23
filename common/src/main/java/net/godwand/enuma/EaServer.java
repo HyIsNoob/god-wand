@@ -41,6 +41,7 @@ public final class EaServer {
     private final EaTerrain terrain = new EaTerrain();
     private final Set<ServerPlayer> viewers = Collections.newSetFromMap(new IdentityHashMap<>());
     private int last;
+    private long heard;
     private int length, width;
     private boolean dig;
     private Vec3 anchor, releaseFeet;
@@ -56,6 +57,7 @@ public final class EaServer {
         drawPitch = p.getXRot();
         seed = level.getRandom().nextLong();
         last = now();
+        heard = System.nanoTime();
         dig = canDig();
         clock = new EaClock(last);
         length = GodWandConfig.SERVER.enumaLength;
@@ -88,6 +90,11 @@ public final class EaServer {
         EaServer s = active.get(p.getUUID());
         return s != null && s.owner == p && s.level == p.level() && s.clock.cancelAge(s.now()) < 0;
     }
+    /** While the film plays. Waiting for the shot has no time limit, so it gives no protection. */
+    public static boolean invulnerable(ServerPlayer p) {
+        EaServer s = active.get(p.getUUID());
+        return s != null && locked(p) && (s.shot != null || s.clock.age(s.now()) < EaClock.READY);
+    }
     public static void input(ServerPlayer p, EaInputPayload msg) {
         int action = msg.action();
         if (action < 0 || action > 3) return;
@@ -106,13 +113,18 @@ public final class EaServer {
             s.broadcast(false);
         } else if (s != null && s.owner == p && s.level == p.level() && s.serial == msg.serial()
                 && s.shot == null && s.clock.cancelAge(now) < 0) {
-            if (now - s.last > TIMEOUT || !allowed(p) || !holding(p) || p.getMainHandItem() != s.wand
+            if (lost(now - s.last,System.nanoTime() - s.heard) || !allowed(p) || !holding(p) || p.getMainHandItem() != s.wand
                     || p.position().distanceToSqr(s.anchor) > 4) {
                 s.end(true);
-            } else if (action == 1) s.last = now;
+            } else if (action == 1) {
+                s.last = now;
+                s.heard = System.nanoTime();
+            }
             else if (action == 3 || s.clock.age(now) >= EaClock.READY) s.end(action == 3);
         }
     }
+    /** A server that was stuck runs dozens of ticks in a moment to catch up. The caster is only silent if real time passed too. */
+    static boolean lost(int ticks, long nanos) { return ticks > TIMEOUT && nanos > TIMEOUT*50_000_000L; }
     private void end(boolean abort) {
         int now = now();
         Vec3 dir = owner.getLookAngle().normalize();
@@ -128,7 +140,8 @@ public final class EaServer {
             shot = new EaGeometry(owner.getEyePosition(),dir,length,width,seed);
             dig &= canDig();
         }
-        SkillCooldowns.start(owner,MODE,GodWandConfig.skillCooldownTicks(MODE,1));
+        // A client that gave up on a stuck server sends the summon and the cancel together. Nothing was cast.
+        if (!abort || clock.age(now) > 0) SkillCooldowns.start(owner,MODE,GodWandConfig.skillCooldownTicks(MODE,1));
         broadcast(false);
     }
     private void broadcast(boolean stop) {
@@ -203,7 +216,7 @@ public final class EaServer {
         }
         dig &= canDig();
         if (shot == null) {
-            if (now-last > TIMEOUT || !holding(owner) || owner.getMainHandItem() != wand) {
+            if (lost(now-last,System.nanoTime()-heard) || !holding(owner) || owner.getMainHandItem() != wand) {
                 end(true);
                 return true;
             }
