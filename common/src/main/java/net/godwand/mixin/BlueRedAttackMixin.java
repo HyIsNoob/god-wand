@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** On Blue/Red and Block Dominion, left click triggers skill input instead of attacking or mining. */
+/** On Blue/Red, Block Dominion and during an Ea cast, left click triggers skill input instead of attacking or mining. */
 @Mixin(Minecraft.class)
 public abstract class BlueRedAttackMixin {
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
@@ -23,7 +23,7 @@ public abstract class BlueRedAttackMixin {
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void godwand$blueInsteadOfAttack(CallbackInfoReturnable<Boolean> cir) {
         Minecraft client = (Minecraft) (Object) this;
-        if (BlueRedInput.eligible(client.player)) {
+        if (net.godwand.enuma.EaClient.locked() || BlueRedInput.eligible(client.player)) {
             cir.setReturnValue(false);
         } else if (BlockDominionInput.eligible(client.player)) {
             BlockDominionInput.onStartAttack(client);
@@ -35,6 +35,6 @@ public abstract class BlueRedAttackMixin {
     private void godwand$blueInsteadOfMining(boolean leftClick, CallbackInfo ci) {
         BlueRedInput.attackHeld = leftClick; // controller mods (Controllable) feed the hold here, never through keyAttack
         Minecraft client = (Minecraft) (Object) this;
-        if (BlueRedInput.eligible(client.player) || BlockDominionInput.eligible(client.player)) ci.cancel();
+        if (net.godwand.enuma.EaClient.locked() || BlueRedInput.eligible(client.player) || BlockDominionInput.eligible(client.player)) ci.cancel();
     }
 }

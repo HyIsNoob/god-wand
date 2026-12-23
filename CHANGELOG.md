@@ -5,6 +5,7 @@
 - Summon Ea with **Enuma Elish**. Right-click once to draw, aim when ready, then right-click again to fire.
 - Choose Ea as your wand skin or rename a Netherite Sword in an anvil to display one of seven models.
 - **Protect Teammates** is on by default for Minecraft teams and FTB Teams.
+- Companions from addons, such as Touhou Little Maid, can cast Enuma Elish too.
 - Fixed the aiming zoom of other mods, such as TACZ, not working on Fabric.
 - Crimson Shrine no longer shows the wand in third person when bare hands are on.
 

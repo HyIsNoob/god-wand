@@ -45,7 +45,7 @@ class EaTerrainTest {
         when(owner.position()).thenReturn(ORIGIN);
         when(chunk.getBlockState(any())).thenReturn(Blocks.STONE.defaultBlockState());
         when(level.setBlock(any(),eq(Blocks.AIR.defaultBlockState()),anyInt())).thenReturn(true);
-        brush = new EaTerrain.Brush(level, owner, ORIGIN, (w,p,pos,s) -> true);
+        brush = new EaTerrain.Brush(level, owner, owner, ORIGIN, (w,p,pos,s) -> true);
     }
 
     @AfterEach void restore() { GodWandConfig.SERVER = old; }
@@ -67,12 +67,12 @@ class EaTerrainTest {
 
     @Test void vetoUnloadAndChangesInsideBreakCallbackCannotLeakWrites() {
         assertFalse(brush.carve(20,60,20));
-        assertFalse(new EaTerrain.Brush(level, owner, ORIGIN, (w,p,pos,s) -> false).carve(5,60,7));
-        assertFalse(new EaTerrain.Brush(level, owner, ORIGIN, (w,p,pos,s) -> {
+        assertFalse(new EaTerrain.Brush(level, owner, owner, ORIGIN, (w,p,pos,s) -> false).carve(5,60,7));
+        assertFalse(new EaTerrain.Brush(level, owner, owner, ORIGIN, (w,p,pos,s) -> {
             when(chunk.getBlockState(pos)).thenReturn(Blocks.CHEST.defaultBlockState());
             return true;
         }).carve(5,60,7));
-        assertFalse(new EaTerrain.Brush(level, owner, ORIGIN, (w,p,pos,s) -> {
+        assertFalse(new EaTerrain.Brush(level, owner, owner, ORIGIN, (w,p,pos,s) -> {
             when(chunks.getChunkNow(0,0)).thenReturn(null);
             return true;
         }).carve(5,60,8));
@@ -81,7 +81,7 @@ class EaTerrainTest {
 
     @Test void disablingDuringClaimCallbackCannotResumeLater() {
         var config = GodWandConfig.SERVER;
-        var transaction = new EaTerrain.Brush(level, owner, ORIGIN, (w,p,pos,s) -> {
+        var transaction = new EaTerrain.Brush(level, owner, owner, ORIGIN, (w,p,pos,s) -> {
             if (pos.getZ() == 7) config.enumaTerrain = false;
             return true;
         });
@@ -113,9 +113,9 @@ class EaTerrainTest {
                 var state = fluid.defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL,depth);
                 when(chunk.getBlockState(any())).thenReturn(state);
                 assertTrue(brush.carve(5,60,7));
-                assertFalse(new EaTerrain.Brush(level,owner,ORIGIN,(w,p,pos,s)->false).carve(5,60,7));
+                assertFalse(new EaTerrain.Brush(level,owner,owner,ORIGIN,(w,p,pos,s)->false).carve(5,60,7));
                 GodWandConfig.SERVER.enumaTerrain=false;
-                assertFalse(new EaTerrain.Brush(level,owner,ORIGIN,(w,p,pos,s)->true).carve(5,60,7));
+                assertFalse(new EaTerrain.Brush(level,owner,owner,ORIGIN,(w,p,pos,s)->true).carve(5,60,7));
                 GodWandConfig.SERVER.enumaTerrain=true;
             }
         }

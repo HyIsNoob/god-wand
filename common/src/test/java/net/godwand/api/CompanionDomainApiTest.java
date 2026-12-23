@@ -563,4 +563,153 @@ class CompanionDomainApiTest {
         assertTrue(TestNetworkHelper.SENT.stream().anyMatch(s -> s.payload() instanceof BlueRedPayload));
         assertTrue(GodWandApi.cancelEntityCast(companion));
     }
+
+    /** Lets a mock be lifted, pushed and checked like a real entity. */
+    private static <T extends LivingEntity> T mobile(T e) {
+        doAnswer(inv -> {
+            applyPos(e, new Vec3(inv.getArgument(0), inv.getArgument(1), inv.getArgument(2)));
+            return null;
+        }).when(e).setPos(anyDouble(), anyDouble(), anyDouble());
+        when(e.getX()).thenAnswer(inv -> e.position().x);
+        when(e.getY()).thenAnswer(inv -> e.position().y);
+        when(e.getZ()).thenAnswer(inv -> e.position().z);
+        when(e.isPushable()).thenReturn(true);
+        when(e.getDeltaMovement()).thenReturn(Vec3.ZERO);
+        return e;
+    }
+
+    private static WorldRig enumaRig() {
+        WorldRig rig = new WorldRig();
+        when(rig.home.getWorldBorder().isWithinBounds(any(AABB.class))).thenReturn(true);
+        return rig;
+    }
+
+    private static net.godwand.network.EaFramePayload lastFrame(int id) {
+        net.godwand.network.EaFramePayload last = null;
+        for (var sent : TestNetworkHelper.SENT)
+            if (sent.payload() instanceof net.godwand.network.EaFramePayload f && f.owner() == id) last = f;
+        return last;
+    }
+
+    @Test
+    void enumaRunsTheWholeSpellForACompanionAndSparesItsSide() {
+        WorldRig rig = enumaRig();
+        ServerPlayer owner = mobile(mockLiving(ServerPlayer.class, rig.home, new Vec3(2, 64, 9), 2));
+        Wolf maid = mobile(mockLiving(Wolf.class, rig.home, new Vec3(0, 64, 0), 10));
+        Wolf pet = mobile(mockLiving(Wolf.class, rig.home, new Vec3(-2, 64, 9), 11));
+        for (Wolf w : List.of(maid, pet)) {
+            UUID id = owner.getUUID();
+            when(w.getOwner()).thenReturn(owner);
+            when(w.getOwnerUUID()).thenReturn(id);
+        }
+        Zombie enemy = mobile(mockLiving(Zombie.class, rig.home, new Vec3(0, 64, 12), 20));
+        Zombie spared = mobile(mockLiving(Zombie.class, rig.home, new Vec3(1, 64, 12), 21));
+        for (LivingEntity e : List.of(owner, maid, pet, enemy, spared)) rig.addHome(e);
+
+        GodWandApi.DamageFilter filter = (target, caster) -> target != spared;
+        GodWandApi.registerDamageFilter(filter);
+        AtomicInteger casts = new AtomicInteger();
+        GodWandApi.SkillCastListener listener = (lvl, c, skill, pos) -> casts.incrementAndGet();
+        GodWandApi.registerCastListener(listener);
+        try {
+            assertTrue(GodWandApi.castAsEntity(maid, GodWandSkill.ENUMA_ELISH, enemy, CastOptions.safeDefaults()));
+            assertFalse(GodWandApi.castAsEntity(maid, GodWandSkill.ENUMA_ELISH, enemy, CastOptions.safeDefaults()));
+            assertEquals(1, casts.get());
+
+            rig.tickBoth(net.godwand.enuma.EaEntityCast.FIRE - 1);
+            assertTrue(GodWandApi.isEntityCasting(maid));
+            assertTrue(lastFrame(10).release() < 0);
+            assertEquals(69, maid.position().y, .01, "lifted while charging");
+            assertTrue(maid.fallDistance <= -4.9f, "the lift must never cost health");
+            verify(enemy, atLeastOnce()).setDeltaMovement(any(Vec3.class));
+            verify(enemy, never()).hurt(any(), anyFloat());
+
+            // The aim follows the target up to the release and stays put after it.
+            applyPos(enemy, new Vec3(12, 64, 12));
+            rig.tickBoth(1);
+            var fired = lastFrame(10);
+            assertEquals(0, fired.release());
+            assertTrue(fired.dx() > .5);
+            applyPos(enemy, new Vec3(11, 64, 11));
+            rig.tickBoth(40);
+            assertEquals(fired.dx(), lastFrame(10).dx());
+            var source = org.mockito.ArgumentCaptor.forClass(DamageSource.class);
+            verify(enemy, atLeastOnce()).hurt(source.capture(), anyFloat());
+            assertSame(maid, source.getValue().getEntity());
+
+            int left = net.godwand.enuma.EaEntityCast.DURATION - net.godwand.enuma.EaEntityCast.FIRE - 40;
+            rig.tickBoth(left - 1);
+            assertTrue(GodWandApi.isEntityCasting(maid));
+            rig.tickBoth(1);
+            assertFalse(GodWandApi.isEntityCasting(maid));
+            assertEquals(-1, lastFrame(10).age());
+            assertEquals(64, maid.position().y, .01);
+            for (LivingEntity friend : List.of(owner, pet, spared)) {
+                verify(friend, never()).hurt(any(), anyFloat());
+                verify(friend, never()).setDeltaMovement(any(Vec3.class));
+            }
+        } finally {
+            GodWandApi.unregisterCastListener(listener);
+            GodWandApi.unregisterDamageFilter(filter);
+        }
+    }
+
+    @Test
+    void enumaEndsCleanlyAtAnyStage() {
+        for (int at : new int[]{1, 200, 359, 361, 400, 560}) for (String how : new String[]{"cancel", "death", "dimension", "disabled"}) {
+            WorldRig rig = enumaRig();
+            ServerPlayer viewer = mobile(mockLiving(ServerPlayer.class, rig.home, new Vec3(5, 64, -5), 1));
+            Zombie mob = mobile(mockLiving(Zombie.class, rig.home, new Vec3(0, 64, 0), 10));
+            Zombie target = mobile(mockLiving(Zombie.class, rig.home, new Vec3(0, 64, 12), 20));
+            for (LivingEntity e : List.of(viewer, mob, target)) rig.addHome(e);
+            assertTrue(GodWandApi.castAsEntity(mob, GodWandSkill.ENUMA_ELISH, target, CastOptions.safeDefaults()));
+            // A target that vanishes leaves its last position behind.
+            when(target.isAlive()).thenReturn(false);
+            rig.tickBoth(at);
+            assertTrue(GodWandApi.isEntityCasting(mob), how + at);
+            switch (how) {
+                case "cancel" -> GodWandApi.cancelEntityCast(mob);
+                case "death" -> when(mob.isAlive()).thenReturn(false);
+                case "dimension" -> setField(mob, Entity.class, "level", rig.horizon);
+                default -> GodWandConfig.SERVER.disabledSkills = List.of("enuma_elish");
+            }
+            if (!how.equals("cancel")) rig.tickBoth(1);
+            assertFalse(GodWandApi.isEntityCasting(mob), how + at);
+            assertEquals(-1, lastFrame(10).age(), how + at);
+            assertTrue(mob.fallDistance <= 0);
+            verify(mob, never()).setNoGravity(anyBoolean());
+            GodWandConfig.SERVER = new GodWandConfig.Server();
+            TestNetworkHelper.clear();
+        }
+    }
+
+    @Test
+    void enumaDigsOnlyWithBothSwitchesAndAnOwnerToAsk() {
+        for (String how : new String[]{"allowed", "option", "config", "nobody"}) {
+            WorldRig rig = enumaRig();
+            var chunk = rig.home.getChunkSource().getChunkNow(0, 0);
+            when(chunk.getBlockState(any())).thenReturn(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            when(rig.home.mayInteract(any(), any())).thenReturn(true);
+            ServerPlayer owner = mobile(mockLiving(ServerPlayer.class, rig.home, new Vec3(5, 64, -5), 1));
+            when(owner.mayBuild()).thenReturn(true);
+            Wolf maid = mobile(mockLiving(Wolf.class, rig.home, new Vec3(0, 64, 0), 10));
+            if (!how.equals("nobody")) when(maid.getOwner()).thenReturn(owner);
+            Zombie target = mobile(mockLiving(Zombie.class, rig.home, new Vec3(0, 64, 12), 20));
+            for (LivingEntity e : List.of(owner, maid, target)) rig.addHome(e);
+            GodWandConfig.SERVER.enumaTerrain = !how.equals("config");
+            Set<ServerPlayer> asked = new HashSet<>();
+            net.godwand.enuma.EaTerrain.setBreakHook((lvl, player, pos, state) -> { asked.add(player); return false; });
+            try {
+                assertTrue(GodWandApi.castAsEntity(maid, GodWandSkill.ENUMA_ELISH, target,
+                        how.equals("option") ? CastOptions.safeDefaults() : CastOptions.defaults()));
+                rig.tickBoth(net.godwand.enuma.EaEntityCast.FIRE + 60);
+                assertEquals(how.equals("allowed") ? Set.of(owner) : Set.of(), asked, how);
+                verify(rig.home, never()).setBlock(any(), any(), anyInt());
+            } finally {
+                net.godwand.enuma.EaTerrain.setBreakHook(null);
+                EntitySkillRunner.clearAllTasks();
+                GodWandConfig.SERVER.enumaTerrain = true;
+            }
+        }
+    }
 }

@@ -12,6 +12,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -43,14 +44,16 @@ public final class EaCombat {
         finisher = cfg.enumaFinalDamage * cfg.damageMultiplier;
     }
 
-    private static boolean eligible(ServerLevel level, ServerPlayer owner, Entity target) {
+    private static boolean eligible(ServerLevel level, LivingEntity owner, Entity target) {
+        ServerPlayer player = EaServer.player(owner);
         if (target == owner || !target.isAlive() || target.level() != level || target.isSpectator()
                 || target.isInvulnerable() || target instanceof ArmorStand || net.godwand.neoforge.voidsky.VoidDomain.locked(target)
                 || net.godwand.neoforge.voidsky.VoidDomain.blocked(owner,target.position())
-                || !targetHook.test(owner,target))
+                || player != null && !targetHook.test(player,target))
             return false;
-        if (target instanceof Player player && (player.isCreative() || !owner.canHarmPlayer(player)
-                || !level.getServer().isPvpAllowed())) return false;
+        // A companion follows its owner's PvP rules even while that owner is away. A wild mob has none.
+        if (target instanceof Player victim && (victim.isCreative() || player != null && !player.canHarmPlayer(victim)
+                || (player != null || owner instanceof OwnableEntity) && !level.getServer().isPvpAllowed())) return false;
         if (target.isAlliedTo(owner) && (owner.getTeam() == null || !owner.getTeam().isAllowFriendlyFire())) return false;
         return SpellDamage.affects(target,owner);
     }
@@ -67,7 +70,7 @@ public final class EaCombat {
         target.hurtMarked = true;
     }
 
-    public static void charge(ServerLevel level, ServerPlayer owner, int age) {
+    public static void charge(ServerLevel level, LivingEntity owner, int age) {
         if (age < EaClock.PULL_START || age >= EaClock.PULL_END) return;
         Vec3 eye = owner.getEyePosition();
         var box = new AABB(eye,eye).inflate(21);
@@ -80,7 +83,7 @@ public final class EaCombat {
         }
     }
 
-    public void tick(ServerLevel level, ServerPlayer owner, EaGeometry geo, int age) {
+    public void tick(ServerLevel level, LivingEntity owner, EaGeometry geo, int age) {
         boolean burst = age == EaClock.BURST;
         if (age <= lastAge || age < 4 || (age >= EaClock.COLLAPSE && !burst)) return;
         lastAge = age;

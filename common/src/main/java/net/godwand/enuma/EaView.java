@@ -31,4 +31,5 @@ public record EaView(int ownerId, long seed, Vec3 origin, Vec3 direction, int le
     public static final int READY_TICKS = EaClock.READY;
     public static final int THRUST_TICKS = EaClock.WINDUP;
     public static final int HOLD_TICKS = EaClock.HOLD;
+    public static final int END_TICKS = EaClock.WINDUP + EaClock.FINISH;
 }

@@ -159,16 +159,19 @@ final class EaActor {
 
     // A tight shot can cull the caster's bounding box while Ea is still on screen.
     // Rebuild just the upright grip using the same pose and vanilla player transform.
-    static Vec3 insertGrip(AbstractClientPlayer player, EaFrame frame, float partial, Vec3 camera) {
+    static Vec3 insertGrip(LivingEntity player, EaFrame frame, float partial, Vec3 camera) {
         if (insert == null) insert = new PlayerModel<>(Minecraft.getInstance().getEntityModels()
                 .bakeLayer(ModelLayers.PLAYER), false);
         pose(insert, player, frame, partial);
-        Vec3 base = EaCinema.feet(player, partial).subtract(camera);
+        // Vanilla draws a crouching player two pixels lower.
+        Vec3 base = EaCinema.feet(player, partial).subtract(camera).add(0, player.isCrouching() ? -.125 * player.getScale() : 0, 0);
         var stack = new PoseStack();
         stack.translate(base.x, base.y, base.z);
         float yaw = Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot);
         stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180 - yaw));
-        float scale = .9375f * player.getScale();
+        // The arm is a player's. Fit it to the height of a mob that casts.
+        float size = player instanceof net.minecraft.world.entity.player.Player ? player.getScale() : player.getBbHeight() / 1.8f;
+        float scale = .9375f * size;
         stack.scale(-scale, -scale, scale);
         stack.translate(0, -1.501, 0);
         return EaCinema.handPosition(insert, player, stack);

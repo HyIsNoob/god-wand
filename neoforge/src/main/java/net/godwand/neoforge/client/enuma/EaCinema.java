@@ -45,7 +45,7 @@ public final class EaCinema {
     @EventBusSubscriber(modid="godwand", value=Dist.CLIENT, bus=EventBusSubscriber.Bus.MOD)
     public static final class Resources {
         @SubscribeEvent public static void register(RegisterClientReloadListenersEvent e) {
-            net.godwand.client.EaPortable.useNativeRenderer(EaCinema::hideHud, EaCinema::skipCamera);
+            net.godwand.client.EaPortable.useNativeRenderer(EaCinema::hideHud, EaCinema::skipCamera, () -> shown);
             e.registerReloadListener((ResourceManagerReloadListener) resources -> {
                 releaseGraphics();
                 shaderFailed = meshFailed = false;
@@ -86,6 +86,7 @@ public final class EaCinema {
     }
 
     @SubscribeEvent public static void disconnect(ClientPlayerNetworkEvent.LoggingOut event) {
+        shown=null;
         directed=aimPainted=false;
         EaDirector.lens=1;
         hands.clear();
@@ -98,9 +99,16 @@ public final class EaCinema {
         return null;
     }
 
+    private static boolean draws() { return !meshFailed && model != null; }
+    /** Ea poses the vanilla player model only. Its blade is drawn for every caster. */
     private static boolean animate(LivingEntity e) {
-        return !meshFailed && model != null && e instanceof AbstractClientPlayer
-                && !GodWandClientApi.shouldSuppressVanillaPose(e);
+        return draws() && e instanceof AbstractClientPlayer && !GodWandClientApi.shouldSuppressVanillaPose(e);
+    }
+    // A vanilla player's hand comes from the model it was drawn with. A mob, or a player
+    // drawn by another mod, has no hand to read.
+    private static Vec3 handOf(LivingEntity e, EaFrame f, float partial, Vec3 camera) {
+        Vec3 hand = hands.get(e.getId());
+        return hand != null || animate(e) ? hand : EaActor.insertGrip(e, f, partial, camera);
     }
 
     public static float cape(LivingEntity player,float partial) {
@@ -124,7 +132,7 @@ public final class EaCinema {
     }
 
     public static boolean grip(PlayerModel<?> m, LivingEntity player, PoseStack poses) {
-        if (cast(player) == null || !animate(player)) return false;
+        if (cast(player) == null || !draws()) return false;
         poses.pushPose();
         try {
             hands.put(player.getId(), handPosition(m, player, poses));
@@ -143,7 +151,7 @@ public final class EaCinema {
 
     @SubscribeEvent(priority=EventPriority.HIGHEST)
     public static void hand(RenderHandEvent e) {
-        if (cast(MC.player) != null && animate(MC.player)) e.setCanceled(true);
+        if (cast(MC.player) != null && draws()) e.setCanceled(true);
     }
 
     @SubscribeEvent public static void key(InputEvent.Key event) {
@@ -165,7 +173,7 @@ public final class EaCinema {
         var view = cast(MC.player);
         if (view == null || MC.getCameraEntity()!=MC.player || MC.screen!=null || view.cancelAge()>=0) return false;
         boolean aiming = view.releaseAge()<0 && view.age()>=EaView.READY_TICKS;
-        return aiming || (GodWandConfig.CLIENT.enumaCamera && (skip == null || skip != view.seed()) && animate(MC.player));
+        return aiming || (GodWandConfig.CLIENT.enumaCamera && (skip == null || skip != view.seed()) && draws());
     }
 
     // Leave options untouched. Only the local caster owns this layer.
@@ -200,6 +208,7 @@ public final class EaCinema {
     }
 
     private static boolean directed, aimPainted;
+    private static GodWandClientApi.CameraPose shown;
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void lens(ViewportEvent.ComputeFov event) {
         if (directed && event.usedConfiguredFov() && MC.player!=null &&
@@ -211,6 +220,7 @@ public final class EaCinema {
 
     public static View camera(Entity entity, float partial, Vec3 vanilla, float yaw, float pitch, float roll) {
         directed=aimPainted=false;
+        shown=null;
         EaDirector.lens=1;
         EaDirector.cutFlash=0;
         if (MC.player == null || entity != MC.player) return null;
@@ -221,7 +231,7 @@ public final class EaCinema {
         vanilla = vanilla.add(moved);
         View plain = moved.lengthSqr() < 1e-12 ? null : new View(vanilla, yaw, pitch, roll, false);
         if (!GodWandConfig.CLIENT.enumaCamera || (skip != null && skip == v.seed())
-                || !animate(MC.player) || MC.screen != null) return plain;
+                || !draws() || MC.screen != null) return plain;
         // The camera runs on the client tick counter the view's age is built from
         // offset to the cast's age: server age can repeat one tick and skip the next,
         // which showed as a freeze then a jump. The offset is set at the start and only
@@ -232,6 +242,7 @@ public final class EaCinema {
         partial+=(float)(local+clockOffset-target);
         View result = EaDirector.frame(MC.player, new EaFrame(v, partial, vanilla, true), partial, vanilla, yaw, pitch, roll);
         directed = result != null;
+        if (directed) shown = new GodWandClientApi.CameraPose(result.pos(), result.yaw(), result.pitch());
         return directed ? result : plain;
     }
     private static long clockSeed;
@@ -273,22 +284,22 @@ public final class EaCinema {
         hands.clear();
     }
 
-    private static Matrix4f lightSource(EaFrame f, Matrix4f view, Matrix4f projection, boolean first, float partial) {
-        if (f.release >= 11 || f.raw < 1 || !(MC.level.getEntity(f.cast.ownerId()) instanceof AbstractClientPlayer player)
-                || !animate(player)) return null;
+    private static Matrix4f lightSource(EaFrame f, Matrix4f view, Matrix4f projection, boolean first, float partial, Vec3 camera) {
+        if (f.release >= 11 || f.raw < 1 || !(MC.level.getEntity(f.cast.ownerId()) instanceof LivingEntity player)
+                || !draws()) return null;
         if (first) {
             float scale = clamp(1.428f / abs(projection.m11()), .4f, 1.65f);
-            return new Matrix4f(view).invert().mul(EaActor.firstPerson(player, f, scale, false));
+            return new Matrix4f(view).invert().mul(EaActor.firstPerson(MC.player, f, scale, false));
         }
-        var grip = hands.get(player.getId());
+        var grip = handOf(player, f, partial, camera);
         return grip == null ? null : EaActor.world(f, player, partial, grip, new Matrix4f());
     }
 
-    private static Vec3 tip(EaFrame f, AbstractClientPlayer player, boolean first, Matrix4f projection, Matrix4f view, float partial, Vec3 camera) {
+    private static Vec3 tip(EaFrame f, LivingEntity player, boolean first, Matrix4f projection, Matrix4f view, float partial, Vec3 camera) {
         Matrix4f blade;
         if (first) {
             float scale = clamp(1.428f / abs(projection.m11()), .4f, 1.65f);
-            blade = new Matrix4f(view).invert().mul(EaActor.firstPerson(player, f, scale, false));
+            blade = new Matrix4f(view).invert().mul(EaActor.firstPerson(MC.player, f, scale, false));
         } else {
             var hand = hands.get(player.getId());
             if (hand == null) hand = EaActor.insertGrip(player, f, partial, camera);
@@ -356,7 +367,7 @@ public final class EaCinema {
         var main = frames.getFirst();
         leading = main.cast.seed();
         boolean eyeView = main.mine && !camera.isDetached() && camera.getEntity() == MC.player;
-        var socket = hands.get(MC.player.getId());
+        var socket = main.mine ? handOf(MC.player, main, partial, camera.getPosition()) : null;
         if (main.mine && socket != null && !eyeView) {
             EaDirector.observe(MC.player, socket, camera.getPosition(), main, partial);
         }
@@ -367,12 +378,12 @@ public final class EaCinema {
         }
         for (int i = 0; i < frames.size(); i++) {
             var f = frames.get(i);
-            if (f.swing > 0 && MC.level.getEntity(f.cast.ownerId()) instanceof AbstractClientPlayer player && animate(player))
+            if (f.swing > 0 && MC.level.getEntity(f.cast.ownerId()) instanceof LivingEntity player && draws())
                 frames.set(i, new EaFrame(f.cast,partial,camera.getPosition(),f.mine,
                         tip(f,player,i==0 && eyeView,e.getProjectionMatrix(),view,partial,camera.getPosition())));
         }
         main = frames.getFirst();
-        var light = lightSource(main,view,e.getProjectionMatrix(),eyeView,partial);
+        var light = lightSource(main,view,e.getProjectionMatrix(),eyeView,partial,camera.getPosition());
         boolean shaded = volume(main, new Matrix4f(e.getProjectionMatrix()).mul(view), light, far);
         // Save raw state around vanilla vertex uploads. The storm pass restores its own bindings.
         boolean depth = glIsEnabled(GL_DEPTH_TEST), write = glGetBoolean(GL_DEPTH_WRITEMASK);
@@ -388,11 +399,11 @@ public final class EaCinema {
                 boolean first = f.mine && !camera.isDetached() && camera.getEntity() == MC.player;
                 Matrix4f blade = null;
                 var actor = MC.level.getEntity(f.cast.ownerId());
-                if (actor instanceof AbstractClientPlayer player && animate(player)) {
-                    Vec3 hand = hands.get(player.getId());
+                if (actor instanceof LivingEntity player && draws()) {
+                    Vec3 hand = first ? null : handOf(player, f, partial, camera.getPosition());
                     if (first) {
                         float scale = clamp(1.428f / abs(e.getProjectionMatrix().m11()), .4f, 1.65f);
-                        blade = EaActor.firstPerson(player, f, scale, true);
+                        blade = EaActor.firstPerson(MC.player, f, scale, true);
                     } else if (hand != null && hand.lengthSqr() < 56 * 56) {
                         blade = EaActor.world(f, player, partial, hand, view);
                     }

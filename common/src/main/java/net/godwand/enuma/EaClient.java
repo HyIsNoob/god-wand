@@ -41,6 +41,10 @@ public final class EaClient {
     // fades (sky tint, dusk grade, Fade 180-196) instead of snapping to daylight.
     static final int TAIL = 76;
     public static Collection<EaView> casts() { return visible; }
+    public static EaView cast(int owner) {
+        for (var v : visible) if (v.ownerId() == owner) return v;
+        return null;
+    }
     /** The closing shot flies into the caster's eyes. Drop the body before the head fills the lens. */
     public static boolean hidesCaster(net.minecraft.world.entity.Entity e, double x, double y, double z) {
         if (e != player || e.getEyePosition().distanceToSqr(x, y, z) > 1.5 * 1.5) return false;
@@ -78,8 +82,9 @@ public final class EaClient {
                 dir = actor.getLookAngle();
             }
             if(pedestal==null) {
-                double yaw=actor instanceof net.minecraft.world.entity.LivingEntity p ?
-                        Math.toRadians(p == mc.player ? p.getYRot() : p.yBodyRot) : Math.atan2(-dir.x,dir.z);
+                // A mob snaps to its aim as the cast starts and its turned body may reach us a tick later.
+                double yaw=actor instanceof net.minecraft.world.entity.player.Player p ?
+                        Math.toRadians(p == mc.player ? p.getYRot() : p.yBodyRot) : Math.atan2(-f.dx(),f.dz());
                 // From the feet: a sneaking caster's eyes are lower and would sink the gate into the ground.
                 Vec3 feet=actor==null ? origin.add(0,-1.62,0) : actor.position();
                 pedestal=feet.add(-.48*Math.sin(yaw),.08,.48*Math.cos(yaw));

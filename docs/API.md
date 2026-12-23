@@ -1,6 +1,6 @@
-# God Wand 1.11.0 · Addon API 5
+# God Wand 1.11.0 · Addon API 6
 
-Install matching God Wand builds on server and clients. Use the matching loader and Minecraft version at compile time. Server public types live in `net.godwand.api`, client-only types in `net.godwand.api.client`. `GodWandApi.API_VERSION` is `5` (fully backwards-compatible with API v3/v4).
+Install matching God Wand builds on server and clients. Use the matching loader and Minecraft version at compile time. Server public types live in `net.godwand.api`, client-only types in `net.godwand.api.client`. `GodWandApi.API_VERSION` is `6` (fully backwards-compatible with API v3/v4/v5). API 6 adds Enuma Elish entity casts and `CastPose.ENUMA_ELISH`.
 
 ## Per-player access
 
@@ -41,9 +41,9 @@ GodWandApi.unregisterCastListener(listener);
 
 The callback runs synchronously on commitment. A charged attack counts on fire. Individual activations such as Ice, Purple, and Crimson Shrine sub-actions report their parent skill. Damage ticks and denied inputs do not count. For player input, target is a point one unit along the eye direction. For entity casts it is the supplied target. Keep listeners short and handle your own exceptions.
 
-## Companion / LivingEntity Cast API (API 5)
+## Companion / LivingEntity Cast API
 
-Any server-side `LivingEntity` (such as a Touhou Little Maid or custom companion) can invoke God Wand skills through `GodWandApi.castAsEntity(...)`. All skills except `SPATIAL_PATH` and `ENUMA_ELISH` support entity casting (`skill.supportsEntityCast() == true`), including **`CRIMSON_SHRINE`** and **`PURPLE`** (with **Event Horizon**).
+Any server-side `LivingEntity` (such as a Touhou Little Maid or custom companion) can invoke God Wand skills through `GodWandApi.castAsEntity(...)`. All skills except `SPATIAL_PATH` support entity casting (`skill.supportsEntityCast() == true`), including **`CRIMSON_SHRINE`** and **`PURPLE`** (with **Event Horizon**).
 
 ### Sub-Action IDs (`CastOptions`)
 
@@ -60,6 +60,25 @@ Any server-side `LivingEntity` (such as a Touhou Little Maid or custom companion
 | `PURPLE` | `CastOptions.PURPLE_BLUE` | `4` | Lapse Blue gravity orb (unchanged). |
 | `PURPLE` | `CastOptions.PURPLE_EVENT_HORIZON` | `5` | Opens Event Horizon (ultimate). Rejected (`false`) if already active or overlapping. |
 | `ICE_DOMAIN` | `CastOptions.ICE_DOMAIN_CAST` / `ICE_LANCE` / `ICE_AURA` / `ICE_SLASH` | `0..3` | Unchanged from API v4. |
+
+### Enuma Elish (API 6)
+
+`castAsEntity(caster, GodWandSkill.ENUMA_ELISH, target, options)` runs the whole spell and returns `true` only if it started. It refuses players, passengers, casters frozen or held by another skill, and a caster that is already casting.
+
+| Tick | What happens |
+|---:|---|
+| `0` | The sword rises. The aim follows the target. If the target dies or leaves, its last position is used. |
+| `190–318` | The caster is lifted up to 5 blocks where there is room. |
+| `294–354` | Eligible targets within 21 blocks are pulled in. |
+| `360` | Fires on its own. The direction is fixed from here. `chargeLevel`, `skipWaitPhase` and `subAction` have no effect. |
+| `383` | The beam leaves the sword. The final burst lands 166 ticks later. |
+| `601` | The caster is back on the ground and the cast ends (30 seconds in all). |
+
+- `isEntityCasting(caster)` is `true` from tick `0` to `601`. `cancelEntityCast(caster)` works at any point and clears the sword, beam and sound for every viewer at once.
+- The cast also ends when the caster dies, unloads, changes dimension, mounts something, is moved more than 2 blocks by something else, or when the skill or dimension gets disabled. No `NoGravity` flag is left behind and the lift causes no fall damage. Pause follow, wander and teleport-to-owner behavior while `isEntityCasting` is `true`.
+- Damage, kills and the charge pull belong to the caster. `DamageFilter`, `spellTargets`, PvP and Protect Teammates apply to both damage and pull. An `OwnableEntity` follows its owner's PvP rules.
+- Blocks break only if `options.allowTerrainDamage()`, `terrainDamage` and `enumaTerrain` are all on **and** the caster is an `OwnableEntity` whose owner is a player in the same level. Claims, `mayInteract` and break events are then checked as that owner. With no such player nothing is broken.
+- Viewers see the sword and beam and hear the sound. A mob's cast never takes their camera, controls or HUD.
 
 ### Domain Lifecycle & Closing
 
@@ -111,11 +130,14 @@ Client-only addons can query `net.godwand.api.client.GodWandClientApi`:
 | `CRIMSON_SHRINE_OPEN` | `21` | `CRIMSON_SHRINE` | `0` raising hands/seal (`< 17t`), `1` holding seal (`17–93t`), `2` opening & lowering hands (`93–100t`) |
 | `CRIMSON_SHRINE_ATTACK` | `22` | `CRIMSON_SHRINE` | `0` Rend, `1` Cleave, `2` World Slash charge, `3` World Slash release (`ageTicks` resets on `2 → 3`) |
 | `EVENT_HORIZON_OPEN` | `23` | `PURPLE` | `0` raising hand (`< 16t`), `1` holding sign (`16–78t`), `2` lowering hand (`78–112t`) |
+| `ENUMA_ELISH` | `24` | `ENUMA_ELISH` | `0` draw & charge (`< 360t`), `1` ready, aiming (players only), `2` fired. `ageTicks` runs on through all phases. `casting` is `false` while a cancelled sword dissolves (12t). |
 
 ### Camera & Visibility Flags
 
 - `isCameraHijacked()` — `true` while any cutscene or directed shoulder/skill camera (including Crimson Shrine open/pullback, Cleave shoulder, World Slash camera, and Event Horizon portrait) controls the local camera. `isThirdPersonAimActive()` always returns `false` while `isCameraHijacked()` is `true`.
 - `EntityCastState#cutsceneForLocalPlayer()` — reflects local camera ownership; poses still report when cutscenes are disabled or skipped while the animation continues.
 - `shouldHideFirstPersonBody()` / `shouldHideFirstPersonHand()` — matches vanilla/mod first-person body and hand hiding (including Event Horizon framing/reveal and Crimson Shrine detached/bare-hand states).
-- `shouldHideHeldItem(LivingEntity entity)` — per-caster third-person held item hiding during Ice Slash katana and Crimson Shrine / Event Horizon bare-hand seals.
+- `shouldHideHeldItem(LivingEntity entity)` — per-caster third-person held item hiding during Ice Slash katana, Ea and Crimson Shrine / Event Horizon bare-hand seals.
+- `getActiveCutsceneCamera(partialTick)` — the directed camera, or `null`. Ea reports the camera of the latest frame, and `null` when its cutscene is skipped or turned off.
+- `registerPoseSuppressor(...)` stops the vanilla `PlayerModel` pose only. The Ea sword is still drawn, held where the vanilla arm would be, so an animation addon should follow `CastPose.ENUMA_ELISH`. Mobs that cast it get the same sword, fitted to their height.
 - `getLocalBlockWingsState()` — returns the local player's synchronized Block Wings flight mode (`INACTIVE`, `HOVER`, or `GLIDE_MACH`).

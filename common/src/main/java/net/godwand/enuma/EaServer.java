@@ -8,6 +8,8 @@ import net.godwand.platform.Services;
 import net.godwand.skill.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import java.util.*;
@@ -59,7 +61,12 @@ public final class EaServer {
         length = GodWandConfig.SERVER.enumaLength;
         width = GodWandConfig.SERVER.enumaWidth;
     }
-    private static boolean canDig() {
+    /** The player whose build and PvP rights a cast uses: the caster, or the online owner of a companion. */
+    static ServerPlayer player(LivingEntity caster) {
+        if (caster instanceof ServerPlayer p) return p;
+        return caster instanceof OwnableEntity pet && pet.getOwner() instanceof ServerPlayer p ? p : null;
+    }
+    static boolean canDig() {
         var cfg = GodWandConfig.SERVER;
         return cfg.terrain(cfg.enumaTerrain) && cfg.enumaTerrainBudget > 0;
     }
@@ -125,9 +132,13 @@ public final class EaServer {
         broadcast(false);
     }
     private void broadcast(boolean stop) {
-        int now = now();
+        broadcast(level,owner,seed,clock,shot,owner.getLookAngle(),length,width,viewers,stop);
+    }
+    static void broadcast(ServerLevel level, LivingEntity owner, long seed, EaClock clock, EaGeometry shot, Vec3 look,
+                          int length, int width, Set<ServerPlayer> viewers, boolean stop) {
+        int now = (int)level.getGameTime();
         Vec3 o = shot == null ? owner.getEyePosition() : shot.origin();
-        Vec3 d = shot == null ? owner.getLookAngle() : shot.direction();
+        Vec3 d = shot == null ? look : shot.direction();
         var packet = new EaFramePayload(owner.getId(),seed,stop ? -1 : clock.age(now),clock.releaseAge(now),
                 clock.cancelAge(now),length,width,o.x,o.y,o.z,(float)d.x,(float)d.y,(float)d.z);
         if (!stop) for (ServerPlayer q : level.players()) {
@@ -143,6 +154,13 @@ public final class EaServer {
     private static double smooth(double x) {
         x = Math.min(1,Math.max(0,x));
         return x*x*(3-2*x);
+    }
+    static double lift(int age) { return 5*smooth((age-190)/128.0); }
+    /** Recoil of the shot, then the way back down to where the cast began. */
+    static Vec3 settle(EaGeometry shot, Vec3 rest, Vec3 base, int r) {
+        // A firm shove back (about 3 b/s) and a damped settle; a 3-tick snap read as a camera pop.
+        double recoil = (.95*smooth((r-4)/6.0)-.3*smooth((r-10)/14.0))*(1-smooth((r-65-EaClock.HOLD)/30.0));
+        return rest.lerp(base,smooth((EaView.visualAge(r)-94-EaClock.HOLD)/25.0)).subtract(shot.direction().scale(recoil));
     }
     private boolean move(Vec3 next) {
         Vec3 delta = next.subtract(owner.position());
@@ -189,15 +207,10 @@ public final class EaServer {
                 end(true);
                 return true;
             }
-            double height = 5*smooth((age-190)/128.0);
-            if (!move(base.add(0,height,0))) move(anchor);
+            if (!move(base.add(0,lift(age),0))) move(anchor);
             EaCombat.charge(level,owner,age);
         } else {
-            // A firm shove back (about 3 b/s) and a damped settle; a 3-tick snap read as a camera pop.
-            double recoil = (.95*smooth((r-4)/6.0)-.3*smooth((r-10)/14.0))*(1-smooth((r-65-EaClock.HOLD)/30.0));
-            Vec3 rest = releaseFeet;
-            Vec3 next = rest.lerp(base,smooth((EaView.visualAge(r)-94-EaClock.HOLD)/25.0)).subtract(shot.direction().scale(recoil));
-            if (!move(next)) move(anchor);
+            if (!move(settle(shot,releaseFeet,base,r))) move(anchor);
             if (r >= 4 && r < EaClock.COLLAPSE || r == EaClock.BURST) combat.tick(level,owner,r == EaClock.BURST ? shot.terrainEnvelope() : shot,r);
             if (r >= 4 && r <= EaClock.COLLAPSE && owner.isAlive() && active.get(owner.getUUID()) == this)
                 terrain.tick(level,owner,shot,r,dig,concurrent);

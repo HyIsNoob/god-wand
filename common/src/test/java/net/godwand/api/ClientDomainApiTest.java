@@ -272,4 +272,53 @@ class ClientDomainApiTest {
         assertFalse(GodWandClientApi.shouldHideFirstPersonHand());
         assertFalse(GodWandClientApi.isThirdPersonAimActive());
     }
+
+    @Test
+    void enumaReportsEveryCasterWithoutReadingTheHeldItem() {
+        int id = 301;
+        LivingEntity caster = mockEntity(id); // Both hands are empty, as after a slot change.
+        try (var ea = mockStatic(net.godwand.enuma.EaClient.class);
+             var portable = mockStatic(net.godwand.client.EaPortable.class)) {
+            assertEquals(CastPose.NONE, GodWandClientApi.getEntityCastState(caster, 0f).pose());
+            assertFalse(GodWandClientApi.shouldHideHeldItem(caster));
+
+            float ready = net.godwand.enuma.EaView.READY_TICKS;
+            float[][] cases = {{40, -1, 0}, {ready, -1, 1}, {ready + 90, -1, 1}, {ready + 91, 0, 2}, {ready + 200, 109, 2}};
+            for (float[] c : cases) {
+                ea.when(() -> net.godwand.enuma.EaClient.cast(id)).thenReturn(enuma(id, c[0], c[1], -1));
+                EntityCastState state = GodWandClientApi.getEntityCastState(caster, .5f);
+                assertEquals(GodWandSkill.ENUMA_ELISH, state.skill());
+                assertEquals(CastPose.ENUMA_ELISH, state.pose());
+                assertEquals((int) c[2], state.phase());
+                assertEquals(c[0] + .5f, state.ageTicks(), 1e-3f);
+                assertTrue(state.casting());
+                assertFalse(state.cutsceneForLocalPlayer());
+                assertTrue(GodWandClientApi.shouldHideHeldItem(caster));
+            }
+
+            // The flag follows the directed camera, so a skipped or disabled cutscene clears it.
+            assertFalse(GodWandClientApi.activeSkillPose(caster, 0f, true).cutsceneForLocalPlayer());
+            portable.when(net.godwand.client.EaPortable::cameraPose)
+                    .thenReturn(new GodWandClientApi.CameraPose(Vec3.ZERO, 0f, 0f));
+            assertTrue(GodWandClientApi.activeSkillPose(caster, 0f, true).cutsceneForLocalPlayer());
+            assertFalse(GodWandClientApi.activeSkillPose(caster, 0f, false).cutsceneForLocalPlayer());
+
+            // A cancelled sword still dissolves in the hand.
+            ea.when(() -> net.godwand.enuma.EaClient.cast(id)).thenReturn(enuma(id, 120, -1, 3));
+            assertEquals(CastPose.ENUMA_ELISH, GodWandClientApi.getEntityCastState(caster, 0f).pose());
+            assertFalse(GodWandClientApi.getEntityCastState(caster, 0f).casting());
+            assertTrue(GodWandClientApi.shouldHideHeldItem(caster));
+
+            // Only the sky is left by then.
+            float end = net.godwand.enuma.EaView.END_TICKS;
+            ea.when(() -> net.godwand.enuma.EaClient.cast(id)).thenReturn(enuma(id, ready + end, end, -1));
+            assertEquals(CastPose.NONE, GodWandClientApi.getEntityCastState(caster, 0f).pose());
+            assertFalse(GodWandClientApi.shouldHideHeldItem(caster));
+        }
+        assertEquals(24, CastPose.ENUMA_ELISH.ordinal());
+    }
+
+    private static net.godwand.enuma.EaView enuma(int id, float age, float release, float cancel) {
+        return new net.godwand.enuma.EaView(id, 7L, Vec3.ZERO, new Vec3(0, 0, 1), 240, 112, age, release, cancel);
+    }
 }

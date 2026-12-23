@@ -67,7 +67,9 @@ public final class GodWandClientApi {
         ICE_DOMAIN_SLASH,
         CRIMSON_SHRINE_OPEN,
         CRIMSON_SHRINE_ATTACK,
-        EVENT_HORIZON_OPEN
+        EVENT_HORIZON_OPEN,
+        /** Phase 0 draw and charge, 1 ready and aiming, 2 fired. Not casting while a cancelled sword dissolves. */
+        ENUMA_ELISH
     }
 
     /** Immutable snapshot of an entity's current God Wand cast & animation state. */
@@ -190,11 +192,12 @@ public final class GodWandClientApi {
                 || net.godwand.neoforge.client.voidsky.VoidClient.hidesFirstPersonHand();
     }
 
-    /** True when third-person held item rendering should be hidden on {@code entity} (e.g. Ice Slash katana or bare-hand domain seals). */
+    /** True when third-person held item rendering should be hidden on {@code entity} (e.g. Ice Slash katana, Ea or bare-hand domain seals). */
     public static boolean shouldHideHeldItem(LivingEntity entity) {
         if (entity == null) return false;
         int id = entity.getId();
-        return IceDomainCinematic.isHoldingIceSword(id)
+        return enumaCast(id) != null
+                || IceDomainCinematic.isHoldingIceSword(id)
                 || net.godwand.neoforge.client.crimson.CrimsonClient.isHandSealActive(id)
                 || net.godwand.neoforge.client.voidsky.VoidClient.isHandSealActive(id);
     }
@@ -213,10 +216,13 @@ public final class GodWandClientApi {
 
     /**
      * Returns the directed camera pose currently active for the local player, or {@code null} when no cutscene owns the camera.
+     * Enuma Elish reports the pose of the latest frame, whatever {@code partialTick} is.
      */
     public static CameraPose getActiveCutsceneCamera(float partialTick) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.player == null) return null;
+        CameraPose ea = net.godwand.client.EaPortable.cameraPose();
+        if (ea != null) return ea;
         Vec3 pos = mc.player.getEyePosition(partialTick);
         float yaw = mc.player.getViewYRot(partialTick);
         float pitch = mc.player.getViewXRot(partialTick);
@@ -303,11 +309,25 @@ public final class GodWandClientApi {
         return EntityCastState.IDLE;
     }
 
+    // The view outlives the cast so the sky can settle. By then the sword is gone.
+    private static net.godwand.enuma.EaView enumaCast(int id) {
+        var view = net.godwand.enuma.EaClient.cast(id);
+        return view == null || view.releaseAge() >= net.godwand.enuma.EaView.END_TICKS ? null : view;
+    }
+
     /** Per-caster animation before applying travel or idle poses. Never queries wing state. */
     public static EntityCastState activeSkillPose(LivingEntity entity, float partialTick, boolean isLocal) {
         int id = entity.getId();
         EntityCastState attack = attackPose(id, partialTick, isLocal);
         if (attack != null) return attack;
+
+        // Ea stays in hand after the caster changes slot, so never read the held item here.
+        var ea = enumaCast(id);
+        if (ea != null) {
+            int phase = ea.releaseAge() >= 0 ? 2 : ea.age() >= net.godwand.enuma.EaView.READY_TICKS ? 1 : 0;
+            return new EntityCastState(GodWandSkill.ENUMA_ELISH, CastPose.ENUMA_ELISH, phase, ea.age() + partialTick,
+                    ea.cancelAge() < 0, isLocal && net.godwand.client.EaPortable.cameraPose() != null);
+        }
 
         // 1. Channeled / staged cinematic skills (highest priority)
         AtomicRenderer.Frame atomic = AtomicRenderer.frameFor(id, partialTick);

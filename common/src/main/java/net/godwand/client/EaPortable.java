@@ -56,7 +56,17 @@ public final class EaPortable {
         return nativeHud != null ? nativeHud.getAsBoolean() : hideHud();
     }
 
-    public static void useNativeRenderer(java.util.function.BooleanSupplier hudHidden, java.util.function.BooleanSupplier skipCamera) {
+    private static java.util.function.Supplier<GodWandClientApi.CameraPose> nativeCamera;
+    private static GodWandClientApi.CameraPose shown;
+
+    /** The directed camera of the latest frame, or null while Ea leaves the camera alone. Reading it changes nothing. */
+    public static GodWandClientApi.CameraPose cameraPose() {
+        return nativeCamera != null ? nativeCamera.get() : shown;
+    }
+
+    public static void useNativeRenderer(java.util.function.BooleanSupplier hudHidden, java.util.function.BooleanSupplier skipCamera,
+                                         java.util.function.Supplier<GodWandClientApi.CameraPose> camera) {
+        nativeCamera = camera;
         nativeHud = hudHidden;
         nativeSkip = skipCamera;
         nativeRenderer = true;
@@ -76,6 +86,7 @@ public final class EaPortable {
 
     public static void disconnect() {
         directed = aimPainted = false;
+        shown = null;
         EaDirector.lens = 1;
         leading = skip = null;
         embers = null;
@@ -91,10 +102,7 @@ public final class EaPortable {
         return !nativeRenderer && (!EaClient.casts().isEmpty() || embers != null);
     }
 
-    static EaView cast(int id) {
-        for (var cast : EaClient.casts()) if (cast.ownerId() == id) return cast;
-        return null;
-    }
+    static EaView cast(int id) { return EaClient.cast(id); }
 
     private static EaView localCast() {
         var mc = Minecraft.getInstance();
@@ -132,7 +140,7 @@ public final class EaPortable {
 
     public static boolean hidesHand() {
         var mc = Minecraft.getInstance();
-        return localCast() != null && mc.player != null && !meshFailed && !GodWandClientApi.shouldSuppressVanillaPose(mc.player);
+        return localCast() != null && mc.player != null && !meshFailed;
     }
 
     /** Computes the camera-space arm transform for RenderHandEvent (which already uses 70-degree hand projection). */
@@ -182,6 +190,7 @@ public final class EaPortable {
 
     public static net.godwand.neoforge.client.crimson.CrimsonClient.View camera(Entity entity, float partial, Vec3 vanilla, float yaw, float pitch, float roll) {
         directed = aimPainted = false;
+        shown = null;
         EaDirector.lens = 1;
         EaDirector.cutFlash = 0;
         var mc = Minecraft.getInstance();
@@ -205,6 +214,7 @@ public final class EaPortable {
         var f = new EaFrame(v, partial + (float)(local + clockOffset - target), vanilla, true);
         var result = EaDirector.frame(mc.player, f, partial, vanilla, yaw, pitch, roll);
         directed = result != null;
+        if (directed) shown = new GodWandClientApi.CameraPose(result.pos(), result.yaw(), result.pitch());
         return directed ? result : plain;
     }
 
@@ -351,7 +361,8 @@ public final class EaPortable {
     /** Exact analytic world-space hand grip position (relative to camera), matching EaCinema.handPosition. */
     private static Vec3 handGrip(LivingEntity player, EaFrame f, float partial, Vec3 camera) {
         int sign = side(player);
-        PoseSnapshot snap = posedArms.get(player.getId());
+        // Another mod's model never reports its arm, and an old snapshot would leave the blade behind.
+        PoseSnapshot snap = GodWandClientApi.shouldSuppressVanillaPose(player) ? null : posedArms.get(player.getId());
         if (snap == null) {
             // Compute analytic arm snapshot even when player entity is frustum-culled!
             double t = f.heldAge;
@@ -387,7 +398,8 @@ public final class EaPortable {
             }
             snap = new PoseSnapshot(ax, ay, az, rx, ry, rz);
         }
-        float scale = player.getScale();
+        // The arm is a player's. Fit it to the height of a mob that casts.
+        float scale = player instanceof net.minecraft.world.entity.player.Player ? player.getScale() : player.getBbHeight() / 1.8f;
         // Vanilla draws a crouching player two pixels lower.
         Vec3 base = player.getPosition(partial).subtract(camera).add(0, player.isCrouching() ? -.125 * scale : 0, 0);
         float yaw = Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot);
@@ -534,7 +546,7 @@ public final class EaPortable {
                 boolean first = f.mine && !EaVolume.cameraDetached() && mc.getCameraEntity() == mc.player;
                 Matrix4f bladePose = null;
                 var actor = mc.level.getEntity(f.cast.ownerId());
-                if (actor instanceof LivingEntity living && !GodWandClientApi.shouldSuppressVanillaPose(living)) {
+                if (actor instanceof LivingEntity living) {
                     if (first) {
                         float scale = Mth.clamp(1.428f / abs(proj.m11()), .4f, 1.65f);
                         bladePose = firstPersonBlade(living, f, scale);

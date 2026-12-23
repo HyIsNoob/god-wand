@@ -3,6 +3,7 @@ package net.godwand.skill;
 import net.godwand.api.CastOptions;
 import net.godwand.api.GodWandSkill;
 import net.godwand.config.GodWandConfig;
+import net.godwand.enuma.EaEntityCast;
 import net.godwand.network.AtomicFxPayload;
 import net.godwand.network.BlueRedPayload;
 import net.godwand.network.CinematicFxPayload;
@@ -135,12 +136,11 @@ public final class EntitySkillRunner {
             }
         }
         if (ACTIVE.isEmpty()) return;
-        for (var it = ACTIVE.values().iterator(); it.hasNext(); ) {
-            ChanneledTask task = it.next();
-            if (task.world() != world) continue;
-            if (!task.tick(world, now)) {
-                it.remove();
-            }
+        // A hit may make a listener start or cancel another cast, so never iterate the live map.
+        for (var entry : new ArrayList<>(ACTIVE.entrySet())) {
+            ChanneledTask task = entry.getValue();
+            if (task.world() != world || ACTIVE.get(entry.getKey()) != task) continue;
+            if (!task.tick(world, now)) ACTIVE.remove(entry.getKey(), task);
         }
     }
 
@@ -167,12 +167,18 @@ public final class EntitySkillRunner {
             case FUGA -> startChanneled(caster, new EntityFugaTask(world, caster, targetPos, options.allowTerrainDamage()));
             case SILENT_GATE -> startChanneled(caster, new EntitySilentGateTask(world, caster, targetPos, targetEntity, options.allowTerrainDamage()));
             case SWORD_RAIN -> startChanneled(caster, new EntitySwordRainTask(world, caster, targetPos, targetEntity, options.allowTerrainDamage()));
-            case ENUMA_ELISH -> false;
+            case ENUMA_ELISH -> !isCasting(caster.getUUID()) && EaEntityCast.canStart(caster) && startChanneled(caster,
+                    new EntityEnumaTask(world, new EaEntityCast(world, caster, targetPos, targetEntity, options.allowTerrainDamage())));
             case PURPLE -> startPurple(world, caster, targetPos, targetEntity, options);
             case CRIMSON_SHRINE -> startCrimsonShrine(world, caster, targetPos, targetEntity, options);
             case ICE_DOMAIN -> startIceDomain(world, caster, targetPos, options);
             case SPATIAL_PATH -> false;
         };
+    }
+
+    private record EntityEnumaTask(ServerLevel world, EaEntityCast cast) implements ChanneledTask {
+        @Override public boolean tick(ServerLevel world, long now) { return cast.tick(); }
+        @Override public void cancel(ServerLevel world) { cast.stop(); }
     }
 
     private static boolean startChanneled(LivingEntity caster, ChanneledTask task) {
