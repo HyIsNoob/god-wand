@@ -626,7 +626,14 @@ float silhouette(vec2 uv) {
     return actorMask(p);
 }
 
-// The active state wears a drawn flame: a blue rim, a pale body and a white lick, open behind the caster.
+// Colours of the aura from the ground up: violet at the feet, pale round the body, azure, then deep blue tips.
+vec3 dusk(float h,float heat){
+    vec3 edge=mix(mix(vec3(.47,.33,.98),vec3(.15,.46,1.),smoothstep(.10,.42,h)),vec3(.03,.24,.80),smoothstep(.52,.95,h));
+    vec3 core=mix(mix(vec3(.80,.66,1.),vec3(.80,.92,1.03),smoothstep(.10,.34,h)),vec3(.20,.60,1.04),smoothstep(.42,.88,h));
+    return mix(edge,core,heat);
+}
+
+// The active state wears a drawn flame: a deep rim, a pale body and a white lick, open behind the caster.
 // x and y are in the caster's upright plane, already bent by the lean and the lagging wake.
 vec4 mantle(float x,float y,float t,float push) {
     float h=max(0.,y);
@@ -643,8 +650,9 @@ vec4 mantle(float x,float y,float t,float push) {
     float lick=smoothstep(.13,.25,v+.22*(fine-.5))*(1.-smoothstep(.26,.50,v+.25*(a-.5)));
     // Filled with pale light. Hollow tongues read as gel against a bright sky.
     float open_=1.-.38*smoothstep(.3,.8,v);
-    vec3 hue=mix(vec3(.24,.56,1.),mix(vec3(.55,.85,1.),vec3(.8,.95,1.02),smoothstep(.2,.55,v)),mid);
-    hue=mix(hue,vec3(.96,1.,1.03),lick);
+    float tall=h/2.6;
+    vec3 hue=mix(dusk(tall,0.),dusk(tall,.35+.65*smoothstep(.2,.55,v)),mid);
+    hue=mix(hue,mix(vec3(.97,.96,1.04),dusk(tall,1.),smoothstep(.45,.95,tall)),lick);
     float cover=max(.5*rim,max(.74*mid,.98*lick))*mix(1.,open_,mid*(1.-.7*lick))*(.85+.35*fine);
     return vec4(hue,sat(cover)*(1.-smoothstep(2.3,3.4,h)));
 }
@@ -711,13 +719,11 @@ vec3 pillar(vec3 col,vec3 src,vec3 ray,float farZ,float t,float body){
         float y=ray.y*max(middle,0.)-Actor.y, h=max(y,0.);
         // Four solid skins, white heart to indigo rim. Every skin has its own rushing tongues, so the
         // outline is drawn by flame and stays dense to its edge.
-        float swell=2.05+.42*exp(-max(t-62.,0.)*.21)*cos((t-62.)*.7)+.09*sin(t*.9);
-        // One slow bulge of power climbs the column while the far shot holds.
-        swell+=.7*glow((h-(t-80.)*1.1)*.2)*smoothstep(80.,84.,t);
-        float skirt=1.9*exp(-h*.95)+.8*exp(-h*.24);
+        float swell=2.1+.05*sin(t*.9);
+        float skirt=.8*exp(-h*1.3);
         float run=t*.17;
         vec4 lick=vec4(tongue(h*.21-run,q*.31,1.3),tongue(h*.27-run*1.3,q*.42,4.1),tongue(h*.36-run*1.7,q*.6,7.7),tongue(h*.5-run*2.2,q*.9,9.2));
-        vec4 size=open*(1.-shut)*(vec4(1.3,1.12,.95,.74)*swell+vec4(1.05,.8,.55,.3)*skirt+lick*vec4(2.1,1.5,.95,.42))
+        vec4 size=open*(1.-shut)*(vec4(1.3,1.12,.95,.74)*swell+vec4(1.05,.8,.55,.3)*skirt+lick*vec4(.34,.24,.16,.08))
                   +vec4(.16,.1,.06,.03)*needle+vec4(.3,.2,.12,.06)*open*shut;
         // A seen edge spans about one pixel at any distance.
         float soft=.012+.0021*middle;
@@ -732,56 +738,37 @@ vec3 pillar(vec3 col,vec3 src,vec3 ray,float farZ,float t,float body){
         col+=src*vec3(.62,.86,1.25)*open*(1.-shut)*(1.5*exp(-.19*d)+.55*exp(-.045*d))*(1.-body);
         // The release sweeps the land around it. Only the far shot sees the whole ring.
         float ripple=(d-(t-62.)*.86-1.1*noise(vec2(a*3.,t*.1)));
-        col+=(mix(ice,white,.4)*glow(ripple*1.25)+ice*.5*step(ripple,0.)*exp(ripple*.45))*open*(1.-smoothstep(80.,108.,t))*(1.-body)*step(farZ,200.);
+        col+=(mix(ice,white,.4)*glow(ripple*1.25)+ice*.5*step(ripple,0.)*exp(min(ripple*.45,0.)))*open*(1.-smoothstep(80.,108.,t))*(1.-body)*step(farZ,200.);
         col+=mix(violet,ice,.45)*(.6*exp(-.85*away)+.2*exp(-.2*away))*power*front*(1.-body)*(1.-.8*needle);
-        float fork=lances(a,d/1.75,19.,floor(t*.5))+.7*lances(a+.4,d/2.6,11.,floor(t*.31)+5.);
-        col+=mix(ice,white,.55)*fork*open*(1.-shut)*glow(local.y*1.5)*(1.-body)*smoothstep(1.1,2.2,d);
-        for(int i=0;i<2;i++){
-            // A few heavy darts of light shoot up beside the column, not a curtain of rain.
-            float shell=4.1+1.9*float(i), half_=shell*shell-b*b;
-            if(half_<=0.) continue;
-            for(int j=-1;j<2;j+=2){
-                float dist=middle+float(j)*sqrt(half_)/across;
-                if(dist<.3 || dist>farZ || (j>0 && b<size.x)) continue;
-                vec3 p=ray*dist-Actor.xyz;
-                float count=11.+4.*float(i), lane=(atan(p.z,p.x+.00001)*.159155+.5)*count, id=hash(vec2(floor(lane),float(i)+2.7));
-                float rise=fract(p.y*.052-t*(.026+.022*id)+id*7.3);
-                float shape=smoothstep(.0,.5,rise)*(1.-smoothstep(.5,.56,rise));
-                float width=abs(fract(lane)-.5)*6.2832*shell/count;
-                float dart=(1.-smoothstep(.5,1.,width/(.19*shape+.0001)))*step(.02,shape)*step(.45,id)*smoothstep(-.1,.5,p.y)
-                           *open*(1.-smoothstep(104.,114.,t));
-                col=mix(col,mix(vec3(.2,.62,1.05),white,smoothstep(.35,.8,rise*2.*(1.-width/(.19*shape+.0001)))),dart);
-            }
-        }
         float grain=noise(vec2(q*2.7,h*.23-run*2.1)), vein=pow(1.-abs(2.*noise(vec2(q*4.9+1.7*grain,h*.31-run*2.9))-1.),5.);
         vec3 heart=mix(white,vec3(.66,.91,1.05),smoothstep(.56,.6,noise(vec2(q*3.1+7.,h*.13-run*2.3)))*smoothstep(.1,.75,b/max(size.w,.01)));
         col=mix(col,mix(vec3(.13,.09,.55),vec3(.10,.27,.92),grain),cover.x*(.45+.5*grain)*(1.-body));
         col=mix(col,mix(vec3(.05,.29,.98),vec3(.18,.62,1.06),grain)+vein*vec3(.25,.35,.2),cover.y*(1.-body));
         col=mix(col,mix(vec3(.30,.72,1.05),vec3(.68,.94,1.08),grain)+vein*.25,cover.z*(1.-body));
         col=mix(col,heart,cover.w*(1.-body));
+        // Bars of brighter light shoot up inside it.
+        float bar=fract(h*.085-t*.12);
+        col+=vec3(.25,.5,.6)*bar*bar*bar*(1.-smoothstep(.94,1.,bar))*cover.y*(1.-body)*open;
         // Backlit, the caster is only an outline until the column lets go.
         float dark=smoothstep(60.,63.5,t)*(1.-smoothstep(107.,120.,t));
         col=mix(col,vec3(.008,.017,.05)+src*.07,dark*body*.95);
         if(body>0.) col+=mix(ice,white,.4)*dark*edging(body,2.2)*.85;
-        for(int i=0;i<7;i++){
-            // The last two hang high up as halos for the far shot. Wide bands of wind race around it, each on its own tilt.
-            float k=float(i), born=61.+k*2.3;
-            vec3 hub=Actor.xyz+vec3(0.,k>4.?9.+5.*(k-5.):.35+1.28*k,0.);
-            vec3 n=normalize(vec3(.27*sin(k*2.4),k>4.?3.:1.,.27*cos(k*2.4)));
+        for(int i=0;i<6;i++){
+            // Hoops of wind leave the ground one after another and climb the column while they turn.
+            float k=float(i), u=fract((t-60.)/32.+k/6.);
+            float fill=step(60.,t-u*32.)*smoothstep(0.,.1,u)*(1.-smoothstep(.72,1.,u))*(1.-smoothstep(108.,120.,t));
+            if(fill<.004) continue;
+            vec3 hub=Actor.xyz+vec3(0.,.15+25.*u*(.4+.6*u),0.);
+            vec3 n=normalize(vec3(.05*sin(k*2.4),1.,.05*cos(k*2.4)));
             float slope=dot(ray,n), dist=dot(hub,n)/(abs(slope)<.0001?.0001:slope);
             if(dist<.3 || dist>farZ || (dist>middle && b<size.y)) continue;
             vec3 p=ray*dist-hub;
-            float wide=(k>4.?6.6+2.6*(k-5.):3.7+.8*mod(k*2.,5.))*(.45+.55*smoothstep(born,born+9.,t));
-            float turn=fract(atan(p.z,p.x+.00001)*.159155*(mod(k,2.)*2.-1.)-t*(.031+.007*k)+k*.37);
-            float arc=smoothstep(born,born+4.,t)*smoothstep(.3,.96,turn)*(1.-smoothstep(.97,.995,turn));
-            // Brush stroke: fat at the leading end, drawn out to nothing, blue around a white middle.
-            float off=abs(length(p)-wide-.12*sin(turn*19.))*max(abs(slope),.16);
-            float fill=open*(1.-smoothstep(107.,121.,t));
-            float shred=smoothstep(.1,.55,arc*1.25-.5*noise(vec2(turn*23.+k,off*9.)));
-            float thick=(k>4.?.30:.17)*arc+.003*dist;
-            col+=ice*.5*fill*shred*exp(-off/(thick*1.9))*smoothstep(.08,.3,abs(slope));
-            col=mix(col,vec3(.24,.66,1.06),fill*shred*.9*(1.-smoothstep(thick*.5,thick*1.25,off)));
-            col=mix(col,white,fill*shred*(1.-smoothstep(thick*.12,thick*.75,off)));
+            float turn=fract(atan(p.z,p.x+.00001)*.159155*(mod(k,2.)*2.-1.)-t*.045+k*.37);
+            float arc=.3+.7*smoothstep(.15,.9,turn)*(1.-smoothstep(.95,1.,turn));
+            float off=abs(length(p)-3.3-2.7*u)*max(abs(slope),.16), thick=(.09+.13*u)*arc+.002*dist;
+            col+=ice*.5*fill*arc*exp(-off/(thick*1.9))*smoothstep(.04,.2,abs(slope));
+            col=mix(col,vec3(.24,.66,1.06),fill*arc*(1.-smoothstep(thick*.5,thick*1.25,off)));
+            col=mix(col,white,fill*arc*(1.-smoothstep(thick*.12,thick*.75,off)));
         }
     }
     // What is left of the column snaps shut on the chest.
@@ -803,47 +790,81 @@ float lattice(vec3 p){
     vec4 v=mix(low,top,f.y); vec2 w=mix(v.xz,v.yw,f.x); return mix(w.x,w.y,f.z);
 }
 
-// How deep a point lies inside the heap of dust, in radii. The folded noise rounds it into puffs.
-float heap(vec3 p,float radius,float age,out float puff){
-    vec3 q=p*.043-vec3(0.,.011*age,0.);
-    puff=abs(2.*lattice(q)-1.);
-    float small=abs(2.*lattice(q*2.3+7.)-1.);
-    puff=.7*puff+.3*small;
-    return .8+.56*puff-length(p*vec3(1.,1.18,1.))/radius;
+// Blue vapour pours out without a pause. Each puff is born in the middle, runs outwards, swells and thins to nothing.
+vec3 vapour(vec3 col,vec3 ray,float farZ,vec3 center,float size,float clock,float climb,float amount){
+    for(int i=0;i<32;i++){
+        float k=float(i), lap=clock*(.75+.5*hash(vec2(k,1.7)))+hash(vec2(k,3.1)), u=fract(lap);
+        vec2 key=vec2(k,floor(lap));
+        float a=6.2832*hash(key+.3), run=u*(2.-u), r=size*(.16+.44*run);
+        vec3 p=center+size*vec3(cos(a)*(.2+run),.07+climb*(.25+hash(key+5.3))*u*(.4+.6*u),sin(a)*(.2+run));
+        float z=dot(p,ray);
+        vec3 off=(ray*z-p)/r*vec3(1.,1.35,1.);
+        float q=dot(off,off);
+        if(z<=0. || q>=1.) continue;
+        float curl=.8*lattice(off*1.6+key.yxy*3.7-vec3(0.,u*1.6,0.))+.2*lattice(off*4.6+key.xyx*1.3-vec3(0.,u*3.,0.));
+        float body=smoothstep(0.,.8,1.-q-(.35+.6*u)*curl);
+        float alpha=body*smoothstep(0.,.12,u)*(1.-smoothstep(.45,1.,u))*smoothstep(-.7,.5,(farZ-z)/r)*smoothstep(1.2,3.5,z/r);
+        // Mostly light, a little cover: solid blue puffs read as popcorn.
+        vec3 tone=mix(vec3(.04,.27,1.),vec3(.26,.74,1.06),smoothstep(.2,.8,body*(1.15-curl)));
+        col=mix(col,tone,.27*amount*alpha);
+        col+=tone*.5*amount*alpha*max(vec3(0.),1.-col);
+    }
+    return col;
 }
 
-// The dust of the blast, built from blocks so that it belongs to the world around it.
-// It hides the hollow until the walls behind it have been drawn.
-vec3 cumulus(vec3 col,vec3 ray,float farZ,vec3 center,float radius,float age,float open){
-    const float CELL=1.6;
-    float reach=1.4*radius, b=dot(center,ray), gap=reach*reach-dot(center,center)+b*b;
+// What the blast leaves in the hollow: raw power, not dust. It covers the hole until the walls behind it
+// have been drawn, then comes apart from the outside in and streams upwards.
+vec3 dissolve(vec3 col,vec3 ray,float farZ,vec3 center,float radius,float age,float open){
+    float reach=1.3*radius, b=dot(center,ray), gap=reach*reach-dot(center,center)+b*b;
     if(gap<=0. || b+sqrt(gap)<0.) return col;
-    float far=min(farZ,b+sqrt(gap)), t=max(0.,b-sqrt(gap)), puff=0.;
-    vec3 dir=(step(0.,ray)*2.-1.)*max(abs(ray),1e-5), origin=-center, way=sign(dir);
-    vec3 cell=floor((origin+dir*t)/CELL);
-    for(int i=0;i<170;i++){
-        if(t>far) break;
-        vec3 mid=(cell+.5)*CELL;
-        float id=hash(cell.xz+cell.y*vec2(.37,.71));
-        float thick=heap(mid,radius,age,puff)-open*(1.1+.25*id), deep=thick-.5*(1.-smoothstep(5.,15.,length(mid+center)));
-        if(deep>0.){
-            vec3 in_=((cell+step(dir,vec3(0.)))*CELL-origin)/dir;
-            float face=in_.y>max(in_.x,in_.z) ? (dir.y<0.?1.:.6) : in_.x>in_.z ? .88 : .78;
-            float lit=heap(mid+vec3(4.,7.,-3.),radius,age,id);
-            float shade=sat(.5-1.9*(lit-deep-open*1.1)), high=sat(.5+.7*mid.y/radius);
-            vec3 tone=mix(vec3(.30,.44,.74),vec3(.95,.98,1.03),sat(.1+.55*shade+.35*high+.25*(puff-.4)));
-            // The blast still burns inside: the folds shine blue until it cools.
-            float hot=exp(-max(age-8.,0.)*.03)*(1.-smoothstep(.12,.42,puff));
-            return tone*face*(1.-.6*hot)+vec3(.12,.62,1.1)*hot;
+    float near=max(0.,b-sqrt(gap)), pace=(min(farZ,b+sqrt(gap))-near)/24., clear=1., veil=1.;
+    if(pace<=0.) return col;
+    vec3 light=vec3(0.);
+    float grain=hash(gl_FragCoord.xy*.37);
+    for(int i=0;i<24;i++){
+        float z=near+(float(i)+grain)*pace;
+        vec3 p=ray*z-center;
+        float r=length(p)/radius;
+        vec3 q=p*vec3(.06,.034,.06)/(1.+.012*age)-vec3(0.,.11*age,0.);
+        float a=lattice(q), c=lattice(q*2.4+a*1.7-vec3(0.,.11*age,0.)), fold=1.-abs(2.*c-1.);
+        float body=1.-r+.75*(a-.5)+.35*(c-.5)-1.3*open;
+        float alpha=1.-exp(-smoothstep(0.,.45,body)*pace/radius*5.5*smoothstep(4.,14.,z))*(1.-smoothstep(.7,1.,open));
+        vec3 tone=mix(vec3(.02,.19,.90),vec3(.20,.74,1.1),smoothstep(.3,.85,fold));
+        tone=mix(tone,vec3(.88,1.,1.07),max(smoothstep(.82,.97,fold)*.85,(1.-smoothstep(.1,.75,r))*exp(-.022*age)));
+        light+=clear*alpha*tone;
+        clear*=1.-alpha;
+        // It leaves as light. Cover that lingered hung in the sky as dark curtains.
+        veil*=1.-alpha*(1.-.8*open);
+        if(clear<.01) break;
+    }
+    return col*veil+light*(1.-.45*open);
+}
+
+// Waves of force leave the hollow one after another and roll over the land as a low torn wall of light.
+vec3 surges(vec3 col,vec3 ray,float farZ,vec3 center,float radius,float hit,float hidden){
+    float land=length(ray*farZ-center), across=dot(ray.xz,ray.xz), mid=dot(center.xz,ray.xz)/max(across,1e-5);
+    float side=dot(center.xz,center.xz)-mid*mid*across;
+    for(int i=0;i<8;i++){
+        float age=hit-3.-11.*float(i);
+        if(age<=0. || age>=30.) continue;
+        float u=age/30., wide=radius*(.5+1.9*u*(1.5-.5*u)), fade=(1.-u)*(1.-u)*smoothstep(0.,.12,u);
+        // Ground inside the ball is still being torn out. Light on it would show the holes.
+        fade*=1.-hidden*(1.-smoothstep(1.,1.15,wide/radius));
+        col+=fade*step(farZ,400.)*(1.-hidden*(1.-smoothstep(1.,1.15,land/radius)))*(vec3(.3,.62,1.)*glow((land-wide)*.2)+vec3(.06,.32,.85)*step(land,wide)*exp(min(0.,(land-wide)*.09)))*.8*max(vec3(0.),1.-.75*col);
+        float half_=wide*wide-side;
+        if(half_<=0.) continue;
+        half_=sqrt(half_/across);
+        for(int j=-1;j<2;j+=2){
+            float z=mid+float(j)*half_;
+            if(z<2. || z>farZ) continue;
+            if(j>0) fade*=1.-hidden;
+            float meet=smoothstep(0.,4.,farZ-z);
+            vec3 p=ray*z-center;
+            float a=atan(p.z,p.x+.00001), rag=noise(vec2(cos(a),sin(a))*9.+vec2(float(i)*7.,-age*.12)), fine=noise(vec2(a*60.,p.y*.35-age*.8));
+            float top=radius*(.10+.34*rag)*(1.-.5*u), h=p.y/top;
+            float wall=smoothstep(-.6,0.,h)*(1.-smoothstep(.1,1.,h+.5*(fine-.5)))*(.45+.55*fine);
+            col+=fade*wall*meet*mix(vec3(.10,.46,1.),vec3(.8,.98,1.05),exp(-max(h,0.)*4.))*(1.-.5*sat(col.b))*smoothstep(2.,12.,z);
         }
-        // Leap through the empty air, then walk block by block along the surface.
-        float leap=(-thick-.1)*12.;
-        if(leap>2.*CELL) { t+=leap; cell=floor((origin+dir*t)/CELL); continue; }
-        vec3 out_=((cell+step(0.,dir))*CELL-origin)/dir;
-        t=min(out_.x,min(out_.y,out_.z));
-        if(t==out_.y) cell.y+=way.y;
-        else if(t==out_.x) cell.x+=way.x;
-        else cell.z+=way.z;
     }
     return col;
 }
@@ -935,33 +956,6 @@ void main(){
         if(quiet>.001) {
             col=mix(col,vec3(.03,.09,.32),quiet*.3);
         }
-        if(y>-.2 && y<25. && abs(x)<12. && release>0.) {
-            // A single rotating updraft with a jagged moving front, driven from the ground.
-            float h=max(0.,y);
-            float lift=(t-61.)*.84;
-            float front=1.-smoothstep(lift-2.,lift+1.,h);
-            float turn=t*.16-h*.63;
-            float radius=1.43+.51*sin(h*.66-t*.17)+.18*h;
-            float lateral=x+.21*sin(turn);
-            float f=flow(vec2(lateral*1.63+.18*sin(turn),h*.42-t*.154));
-            float g=flow(vec2(lateral*4.7+f*2.1,h*.72-t*.23));
-            float z=abs(lateral)/radius+.53*(f-.5)+.18*(g-.5);
-            float core=1.-smoothstep(.27,1.17,z);
-            float rim=glow((z-.91)*24.);
-            float sparks=glow((g-.55)*36.)*glow((z-.81)*3.6);
-            float curl=glow((x-radius*sin(turn)+1.5*(f-.5)+.9*(g-.5))*6.)*smoothstep(-.54,.91,cos(turn))*smoothstep(.36,.62,g);
-            vec3 gas=mix(vec3(.16,.054,.61),vec3(.06,.43,1.),f);
-            gas*=core*(.8+g)+.58*glow((z-1.)*3.);
-            gas+=vec3(.66,.91,1.)*(rim+.67*sparks+curl*.84+.93*core*smoothstep(.3,.71,f));
-            float weight=.4*release*vis*front*smoothstep(-.09,.15,y);
-            col=mix(col,vec3(.021,.018,.103),weight*.78*sat(gas.b));
-            gas+=vec3(.45,.49,.64)*core*glow((z-.53)*4.)*smoothstep(.43,.72,g);
-            col+=weight*gas/(1.+.31*gas);
-            // Secondary pressure front travelling up and away, never pinned to the shoulders.
-            float rho=length(vec2(x,h*.57));
-            float wave=glow((rho-(t-62.)*.43)*6.)*(1.-smoothstep(3.5,7.,rho));
-            col+=wave*ice*release*vis*(.33+.7*g);
-        }
         if(abs(local.y)<.022) {
             float radial=length(local.xz);
             float a=atan(local.z,local.x+.00001);
@@ -981,8 +975,8 @@ void main(){
         vec3 ground=local;
         ground.xz-=Wake.xz*smoothstep(.24,2.58,d)*.78;
         ground.xz/=1.+.19*Wake.w;
-        col+=force*(1.-.18*rest-.74*activeState)*outflow(ground,t,release)*glow(local.y*9.)*(1.-body);
-        col+=ice*force*(1.-.5*activeState)*Wake.w*glow((d-.64-(1.-Wake.w)*2.6)*7.)*glow(local.y*12.)*(1.-body);
+        col+=force*(1.-activeState)*outflow(ground,t,release)*glow(local.y*9.)*(1.-body);
+        col+=ice*force*(1.-activeState)*Wake.w*glow((d-.64-(1.-Wake.w)*2.6)*7.)*glow(local.y*12.)*(1.-body);
     }
     if(force>.001 && along>0. && abs(x)<2.9 && y>-1.5 && y<5.3) {
         float speed=sat(length(Wake.xyz));
@@ -1047,8 +1041,8 @@ void main(){
             }
         }
         float halo=glow((x-drift)*1.14)*smoothstep(-.16,.18,y)*(1.-smoothstep(1.21,3.,y/height));
-        col*=1.-.75*foot*force;
-        col=mix(col,mix(vec3(.009,.018,.094),vec3(.5,.77,1.),activeState),gain*vis*sat(light.b*.83)*mix(.94,.62,activeState));
+        col*=1.-.75*foot*force*(1.-activeState);
+        col=mix(col,mix(vec3(.009,.018,.094),dusk(y/height/2.6,.6),activeState),gain*vis*sat(light.b*.83)*mix(.94,.62,activeState));
         if(charge+fire>0.){
             // Sample in world space around the spine. Screen-aligned cells used
             // to slide across the skin when the camera swept past the palms.
@@ -1059,8 +1053,8 @@ void main(){
         }
         // Let the moving silver ridges shine through a softer violet base.
         float liftEnergy=dot(light,vec3(.15,.55,.30));
-        vec3 pearl=mix(vec3(.3,.6,1.),vec3(.93,.98,1.),smoothstep(.16,1.1,liftEnergy));
-        light=mix(light,pearl*liftEnergy,activeState*.73);
+        vec3 pearl=dusk(y/height/2.6,smoothstep(.16,1.1,liftEnergy));
+        light=mix(light,pearl*liftEnergy,max(activeState*.73,.65*flare));
         float burning=max(activeState,flare);
         if(burning>0.) {
             float grow=1.+.5*flare, bend=y/height/(1.+.35*flare);
@@ -1072,11 +1066,11 @@ void main(){
         vec3 auraLight=light*vec3(.56,.47,.47);
         // Compress highlights before they clip to white around the head and hands.
         auraLight=auraLight/(1.+auraLight*vec3(.31,.17,.14));
-        col+=gain*(auraLight+vec3(.064,.21,.51)*halo*vis);
-        col+=ice*foot*force*(1.-.18*rest-.58*activeState)*.52*smoothstep(.21,.6,d);
+        col+=gain*(auraLight+mix(vec3(.064,.21,.51),.5*dusk(y/height/2.6,0.),max(activeState,.8*flare))*halo*vis);
+        col+=ice*foot*force*(1.-activeState)*.52*smoothstep(.21,.6,d);
         if(abs(local.y)<.024) {
             float vapor=flow(local.xz*vec2(4.,3.)+vec2(.05*t,.024*t));
-            col+=force*(1.-.84*activeState)*ice*glow((d-.63)*5.)*(.09+.36*vapor);
+            col+=force*(1.-activeState)*ice*glow((d-.63)*5.)*(.09+.36*vapor);
         }
         if(State.w>.5 && (body>.0 || vis>.0) && abs(x)<1.5 && y<2.36){
             float edge=edging(body,1.6);
@@ -1085,6 +1079,8 @@ void main(){
         }
     }
     if(t>44. && t<133.) col=pillar(col,src,ray,farZ,t,body);
+    if(t>8. && t<200.) col=vapour(col,ray,farZ,Actor.xyz,5.5+6.*smoothstep(58.,66.,t),t*.036,1.2,
+            (.65*smoothstep(8.,24.,t)+.75*smoothstep(58.,64.,t))*(1.-smoothstep(140.,196.,t))*(1.-.85*body));
     if((charge+fire)>0. && Vector.w>0.){
         // Preserve the skin texels under the blue bounce from the palms.
         float fill=person*(charge*.2+fire*.7)*glow(length(world-Orb.xyz)*1.6);
@@ -1201,7 +1197,7 @@ void main(){
         float flash=exp(-.62*hit);
         float reach=length(world-Orb.xyz);
         float front=11.+hit*2.42;
-        col+=impact*ice*(glow((reach-front)*.85)*1.57+.63*glow(reach*.035));
+        col+=impact*ice*(glow((reach-front)*.28)*.85+.63*glow(reach*.035));
         if(z>0. && r<2.6){
             // Relief on the near hemisphere. The grain rolls outward and up with the gas.
             vec3 n=r<1.?plane-ray*sqrt(1.-r*r):plane/r;
@@ -1245,7 +1241,18 @@ void main(){
         col+=flash*vec3(.18,.36,.51)*glow(length(at-.5)*1.84);
     }
     col=mix(col,shell,dome);
-    if(State.y==2. && Vector.w>.002 && time>230.) col=cumulus(col,ray,farZ,Orb.xyz,Orb.w*1.08*(1.-exp(-.16*(time-229.))),time-226.,1.-Vector.w);
+    if(State.y==2. && time>228.){
+        float hit=time-226., last=1.-smoothstep(92.,112.,hit);
+        float ball=Orb.w*1.04*(1.-exp(-.16*(hit-3.))), seen=farZ;
+        col=surges(col,ray,farZ,Orb.xyz,Orb.w,hit,sat(Vector.w*2.));
+        if(Vector.w>.002){
+            // Look past whatever still stands inside the ball: walls without a mesh cut square windows into it.
+            float mid=dot(Orb.xyz,ray), half_=ball*ball-dot(Orb.xyz,Orb.xyz)+mid*mid;
+            if(half_>0.) seen=mix(farZ,max(farZ,mid+sqrt(half_)),sat(Vector.w*1.5)*smoothstep(0.,.3*ball,farZ-max(0.,mid-sqrt(half_))));
+            col=dissolve(col,ray,seen,Orb.xyz,ball,hit,1.-Vector.w);
+        }
+        col=vapour(col,ray,seen,Orb.xyz+vec3(0.,2.,0.),Orb.w*1.5,hit*.026,.55,smoothstep(8.,18.,hit)*last);
+    }
     if(fire>0.) col=wave(col,ray,farZ,world,time);
     if(State.y==3. && waveExit()>.333 && length(Vector.xyz)<(abs(Vector.w)>1.5?238.:158.))
         col=afterglow(col,ray,farZ,time);

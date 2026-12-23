@@ -75,7 +75,7 @@ public final class KiClient {
         Vec3 last, previous = Vec3.ZERO, drag = Vec3.ZERO;
         double landing, previousLanding;
         boolean falling;
-        final Vec3[] path = new Vec3[15];
+        final Vec3[] path = new Vec3[36];
 
         // A mote remains at the interpolated position where it was shed.
         // Advancing its age with the render clock keeps it still between ticks.
@@ -467,13 +467,13 @@ public final class KiClient {
     }
     private static boolean carving;
 
-    /** Dust hides the hollow while its walls are missing, and lets go before the camera returns through it. */
+    /** Raw power hides the hollow while its walls are missing, and lets go before the camera returns through it. */
     static double murkStep(double now, int waiting, double hit) {
-        double goal = hit < 0 || hit > 98 ? 0 : min(1, waiting / 4.);
-        return hit >= 0 && hit < 12 ? 1 : now + max(hit > 98 ? -.08 : -.05, min(.2, goal - now));
+        double goal = hit < 0 || hit > 84 ? 0 : min(1, waiting / 4.);
+        return hit >= 0 && hit < 12 ? 1 : now + max(hit > 84 ? -.036 : -.05, min(.2, goal - now));
     }
 
-    // Meshes arrive in batches with short gaps between them. Opening in the first gap let the dust part and close again.
+    // Meshes arrive in batches with short gaps between them. Opening in the first gap let the cover part and close again.
     static boolean lifts(boolean lifted, int quiet, double hit) {
         return hit >= 12 && (lifted || quiet >= 8);
     }
@@ -486,10 +486,10 @@ public final class KiClient {
     /** Nanoseconds this frame may spend on crater meshes. Light while the sphere flies, heavy once it bursts. */
     public static long wallBudget(long lastFrame) {
         Cue b = localBomb();
-        // A wall meshed while the hole still grows is meshed again a moment later. The fireball and its dust cover the wait.
+        // A wall meshed while the hole still grows is meshed again a moment later. The fireball and what it leaves cover the wait.
         if (carving) return 0;
         double hit = b == null ? -1 : b.age(0) - KiServer.BOMB_IMPACT;
-        // At two or three frames a second no share of a frame is enough before the dust lifts.
+        // At two or three frames a second no share of a frame is enough before the hollow opens.
         // One pause is better than opening it on holes. Nothing waits by then on a machine that keeps up.
         return hit > 94 && hit < SPHERE_RECOVERY && unmeshed > 24 ? 2_000_000_000 : wallBudget(lastFrame, hit >= 0);
     }
@@ -1310,13 +1310,13 @@ public final class KiClient {
     private static Vec3 face(Cue c) { return c.f.look().multiply(1, 0, 1).normalize(); }
 
     /** Moments the power bursts out again, closer together as it builds. */
-    static final int[] PULSES = {12, 22, 31, 39, 46, 52, 57, 62, 74, 86, 98, 110, 122, 134, 146, 158, 170};
+    static final int[] PULSES = {12, 22, 31, 39, 46, 52, 57, 62, 74, 86, 98};
 
-    /** Tremor of the awakening. It never rests between the first pulse and the return of the camera. */
+    /** Tremor of the awakening. It never rests while power pours out, and it is gone once the caster stands at ease. */
     static double rumble(double t) {
         double force = .36 * ease(4, 12, t) + .5 * ease(16, 58, t) + 1.1 * ease(60, 62, t) * exp(-max(0, t - 62) * .06);
         for (int pulse : PULSES) if (t >= pulse) force += .4 * exp(-(t - pulse) * .4);
-        return force * (1 - ease(180, 200, t));
+        return force * (1 - ease(104, 121, t));
     }
 
     private static double jolt(double t, int axis) {
@@ -1328,57 +1328,37 @@ public final class KiClient {
         return v - floor(v);
     }
 
-    /** Power tears out of the ground without a pause. Every lap starts somewhere else, so it never reads as a loop. */
-    private static void upheaval(CrimsonScene s, Vec3 foot, double t) {
-        double force = min(1, .25 + rumble(t)) * ease(4, 14, t) * (1 - ease(172, 198, t));
-        if (force <= .02) return;
-        boolean lite = GodWandConfig.CLIENT.liteVfx;
-        Vec3 view = eye.subtract(foot).multiply(1, 0, 1).normalize();
-        double[] wide = {.05, .7, 1, .04}, bright = {0, .8, 1, .9};
-        for (int i = 0; i < (lite ? 50 : 190); i++) {
-            double lap = t / (6 + 8 * hash(i, 1)) + hash(i, 2);
-            int seed = i * 53 + (int) floor(lap) * 7;
-            double u = lap - floor(lap), wild = hash(seed, 3), heavy = pow(hash(seed, 4), 3);
-            double alpha = force * ease(0, .1, u) * (1 - ease(.6, 1, u)) * ease(hash(seed, 5) - .15, hash(seed, 5), force);
-            double angle = 2 * PI * hash(seed, 6), radius = .55 + 5.6 * pow(hash(seed, 7), 1.4);
-            Vec3 out = new Vec3(cos(angle), 0, sin(angle));
-            // Leave a gap in front of the face.
-            if (out.dot(view) > .6 && radius < 3.2) alpha *= .12;
-            if (alpha < .02) continue;
-            double top = (2.4 + 5.5 * wild) * u * (1.6 - .6 * u), length = min(top, (.6 + 1.3 * wild + 2.4 * heavy));
-            Vec3[] path = new Vec3[4];
-            for (int j = 0; j < 4; j++) {
-                double y = top - length * (1 - j / 3.);
-                path[j] = foot.add(out.scale(radius + .16 * y)).add(out.cross(UP).scale(.16 * sin(y * 2.3 + seed))).add(0, y, 0);
-            }
-            if (path[2].distanceToSqr(eye) < 2) continue;
-            double thick = .05 + .1 * wild + .16 * heavy;
-            strand(s, path, wide, thick, 0x2f7dff, bright, .85 * alpha);
-            strand(s, path, wide, thick * .42, 0xf0ffff, bright, alpha);
-        }
-        // Air driven out along the floor, all the way through.
-        for (int i = 0; i < (lite ? 16 : 54); i++) {
-            double lap = t / (7 + 5 * hash(i, 8)) + hash(i, 9), u = lap - floor(lap);
-            double angle = 2 * PI * hash(i * 53 + (int) floor(lap) * 7, 10);
-            Vec3 out = new Vec3(cos(angle), 0, sin(angle));
-            Vec3 tip = foot.add(out.scale(.6 + 7 * u * (1.5 - .5 * u))).add(0, .07 + .5 * u * u, 0);
-            if (tip.distanceToSqr(eye) < 2) continue;
-            ribbon(s, tip, tip.subtract(out.scale(.9 + .8 * u)), .05, 0, 0xc4e8ff, .8 * force * sin(PI * u), 0);
-        }
+    /** Hoops of air that leave the ground with every pulse and climb while they widen. */
+    private static void hoops(CrimsonScene s, Vec3 foot, double t) {
         for (int pulse : PULSES) {
-            double u = (t - pulse) / 11;
+            double u = (t - pulse) / 16;
             if (u <= 0 || u >= 1) continue;
-            double r = .6 + 8.5 * u * (1.6 - .6 * u);
-            ring(s, foot.add(0, .1, 0), UP, r, .1 + .4 * u, 0xd5f9ff, force * (1 - u));
-            ring(s, foot.add(0, .35 + 1.3 * u, 0), UP, r * .72, .06 + .2 * u, 0x5fb4ff, .7 * force * (1 - u));
+            double r = .7 + 5.5 * u * (1.6 - .6 * u), alpha = min(1, .25 + rumble(t)) * (1 - u);
+            ring(s, foot.add(0, .1 + 6.5 * u * u, 0), UP, r, .08 + .25 * u, 0xd5f9ff, alpha);
+            ring(s, foot.add(0, .1 + 2.6 * u * u, 0), UP, r * 1.35, .05 + .2 * u, 0x5fb4ff, .7 * alpha);
         }
     }
 
-    /** Blocks of light and of the ground itself, thrown up by every pulse. */
+    /** Blocks of light shoot straight up without a pause, and every pulse throws up the ground itself. */
     private static void eruption(CrimsonScene s, Cue c, Vec3 foot, double t) {
         if (t > 190) return;
         int soil = groundTint(c.f.pos()), count = GodWandConfig.CLIENT.liteVfx ? 8 : 26;
         Vec3 view = eye.subtract(foot).multiply(1, 0, 1).normalize();
+        double force = min(1, 2 * rumble(t)), far = farLens(t);
+        for (int i = 0; i < 9 * count; i++) {
+            // Every lap starts somewhere else, so it never reads as a loop.
+            double lap = t / (9 + 13 * hash(i, 11)) + hash(i, 12), u = lap - floor(lap);
+            int seed = i * 53 + (int) floor(lap) * 7;
+            double angle = 2 * PI * hash(seed, 13), wild = hash(seed, 14);
+            Vec3 out = new Vec3(cos(angle), 0, sin(angle));
+            double radius = 1.1 + 5.5 * pow(hash(seed, 15), 1.3), y = (3 + 13 * wild) * u * (.45 + .55 * u);
+            // Leave a gap in front of the face.
+            if (out.dot(view) > .6 && radius < 3.4) continue;
+            Vec3 at = foot.add(out.scale(radius + .05 * y)).add(0, y, 0);
+            double alpha = force * ease(0, .08, u) * (1 - ease(.6, 1, u));
+            if (alpha < .02 || at.distanceToSqr(eye) < 5) continue;
+            cube(s, at, angle + 3 * u, (.025 + .11 * pow(hash(seed, 16), 3)) * (1 + 1.3 * far) * (1 - .5 * u), alpha, 0x3f9dff);
+        }
         for (int pulse : PULSES) {
             double age = t - pulse;
             if (age <= 0 || age > 26) continue;
@@ -1406,7 +1386,7 @@ public final class KiClient {
         boolean detailed = lit && mine(c.f);
         if (!detailed) flames(s, p, pt, t, a, rand);
         double peak = ease(61, 67, t) * (1 - ease(99, 122, t));
-        if (inCut(c, pt)) upheaval(s, foot, t);
+        if (inCut(c, pt)) hoops(s, foot, t);
         if (t >= 62 && t < 88) {
             double u = (t - 62) / 26;
             double r = .64 + 14 * (1 - pow(1 - u, 2));
@@ -1419,115 +1399,21 @@ public final class KiClient {
         if (GodWandConfig.CLIENT.liteVfx) return;
         if (charges.containsKey(p.getId()) || beams.containsKey(p.getId())) return;
         Flow wind = flow(c, p, pt);
-        double energy = max(wind.landing(), min(1, wind.drag().length() + wind.tilt().length()*1.5));
-        double rest = ease(214, 237, t) * (1 - energy);
-        if (t > 152) silverFlames(s,foot,wind,t,a*ease(152,180,t),energy,c.trail,pt);
-        // The low jets fan out in all directions and curl upwards as they dissipate.
-        for (int i = 0; i < 29; i++) {
-            double u = (t * (.018 + .004 * (i % 5)) + i * .618) % 1;
-            double angle = i * 2.4 + .65 * u + wind.spin();
-            Vec3 dir = new Vec3(cos(angle), 0, sin(angle));
-            double span = 1.23 + .97 * abs(sin(i * 11.)) + peak;
-            double h = .06 + u * u * (.18 + .81 * abs(cos(i * 8.7)));
-            Vec3 root = c.trail == null ? foot : c.trail.origin(foot,9*u,pt);
-            Vec3 q = root.add(dir.scale(.46 + span * u * (1 + .29 * wind.landing())))
-                    .add(0, h, 0).add(wind.drag().scale(.76 * u));
-            if (eye.distanceToSqr(q) < .64) continue;
-            Vec3 tangent = dir.scale(.31).add(dir.cross(UP).scale(.19 * u)).add(0, .45 * u * u, 0);
-            double power = a * sin(PI * u) * (p.onGround() ? 1 : .28) * (1 - rest*.79);
-            ribbon(s, q, q.subtract(tangent), .018, .004, 0xb6f2ff, power * .83, 0);
-            ribbon(s, q, q.subtract(tangent.scale(1.43)), .11, .026, 0x438cff, power * .29, 0);
-            disc(s, q, .032, 0xd5f5ff, power);
-        }
-        // Dust climbs into the updraft. Offset its path in depth so the lens passes between motes.
+        // Specks of light break off the whole body and stay where they were shed: no trails, nothing that circles the feet.
         Vec3 view = eye.subtract(foot).multiply(1, 0, 1).normalize();
-        Vec3 brow = foot.add(0,p.getEyeHeight(),0).add(wind.tilt().scale(1.15));
-        int count = t < 148 ? 108 : 54;
-        for (int i = 0; i < count; i++) {
-            double speed = .009 + rand.nextDouble() * .022;
-            double u = (rand.nextDouble() + t * speed) % 1;
-            double angle = i * 2.4 + u * .59 + wind.spin()*(1-u)*(1-u)
-                    + ease(212, 230, t) * .36*sin(i*9.7 + u*5.3);
-            Vec3 out = new Vec3(cos(angle), 0, sin(angle));
-            double dist = (.46 + rand.nextDouble() * (i < 72 ? 1.09 : 2.8)) * (1 + peak * u);
-            double y = u * (1.9 + rand.nextDouble() * 1.68 + peak * 5);
-            double size = .009 + rand.nextDouble() * .018;
-            if (out.dot(view) > .71 && y > .7 || out.dot(view) > .92) continue;
-            Vec3 root = c.trail == null ? foot : c.trail.origin(foot,12*u,pt);
-            Vec3 q = root.add(out.scale(dist + .12 * sin(angle + 5 * u))).add(0, y, 0)
-                    .add(wind.tilt().scale(min(1.35, y)*(1-u)));
-            if (eye.distanceToSqr(q) < .36) continue;
-            double power = a * sin(PI * u) * (i < 72 ? 1 : 1 - ease(110, 148, t));
-            if (t > 148) {
-                // Thin flecks lift out of the wake; a few catch the light broadside.
-                double glint = pow(.5 + .5*sin(12*u+i), 5);
-                Vec3 drift = wind.drag().scale(.11*(1-u)).add(out.cross(UP).scale(.06*cos(angle+u*5)));
-                Vec3 tail = q.add(drift).add(0, -.019-speed*2.25-.032*glint, 0);
-                power *= (.43 + .57*glint) * (1 - .23*rest) * faceClearance(eye,brow,q.lerp(tail,.5));
-                if (power < .002) continue;
-                ribbon(s, q, tail, size*3.1, .001, 0x8fc4ff, power*.52, 0);
-                ribbon(s, q, tail, size*.91, .001, 0xe1fbff, power, 0);
-                if (glint > .54) {
-                    double shine = power*(glint-.54)*2;
-                    disc(s,q,size*3.6,0x86b8ff,.58*shine);
-                    disc(s,q,size*1.64,0xf4ffff,shine);
-                    if ((i&3)==0) ribbon(s,q.add(0,size*4,0),q.add(0,-size*4,0),size*.31,0,0xe4eeff,shine,0);
-                }
-                continue;
-            }
-            disc(s, q, size * 4, 0x4497ff, power * .41);
-            disc(s, q, size, 0xf5ffff, power);
-            ribbon(s, q, q.add(out.scale(-.025 * peak)).add(wind.drag().scale(.21)).add(0, -(.04 + speed * 2 + .43 * peak), 0),
-                    size * .61, 0, 0xbceaff, power, 0);
-        }
-    }
-
-    // Tapered curls break up the veil above the shoulders. Each draws its own
-    // rising tip and trailing hem, so the outline never becomes a flat cap.
-    private static void silverFlames(CrimsonScene s, Vec3 foot, Flow wind, double t, double a, double energy, Trail trail, float pt) {
-        Vec3 view = eye.subtract(foot).multiply(1,0,1).normalize();
-        for (int i=0; i<15; i++) {
-            // Each tongue peels away from the rising column. A shared gust
-            // bends neighbouring tips a little later than their roots.
-            double phase = t*(.059+.014*sin(i*3.71)) + .618*i;
-            double u = phase-floor(phase);
-            Vec3 source = trail == null ? foot : trail.origin(foot, u*12,pt);
-            double angle = i*2.4 + 2.1*floor(phase) + .27*sin(.073*t+i) + wind.spin()*(1-u);
-            Vec3 out = new Vec3(cos(angle),0,sin(angle));
-            double back = 1-ease(-.18,.36,view.dot(out));
-            if (back <= 0) continue;
-            double root = .09 + .51*(.5+.5*sin(i*9.3)) + 1.18*u*u;
-            double flicker = .5+.5*sin(5.93*i+4.9*u+.056*t);
-            double span = (.62+.22*cos(i*7.45)+.25*energy+.24*flicker)*(.21+.79*sin(PI*pow(u,.75)));
-            // The leeward flame breaks away early, leaving space between bursts.
-            double gustSide = out.x*sin(.103*t)+out.z*cos(.079*t);
-            double shedAt = .76+.19*gustSide;
-            double gain = a*back*(.61+.39*energy)*sin(PI*u)*(.74+.22*sin(i*12.42))*(1-ease(shedAt,1,u));
-            span *= 1+.24*gustSide;
-            double drift = .16*u*(.5+.5*sin(.14*t+angle));
-            Vec3 across = out.cross(UP);
-            Vec3[] path = new Vec3[9];
-            double[] wide = new double[9], bright = new double[9];
-            for (int j=0;j<=8;j++) {
-                double v = j/8., y = root+span*v;
-                double gust = sin(.21*t-3.7*y+1.3*out.x)+.45*sin(.37*t-6.8*y+out.z);
-                double r = .48+.17*sin(i*8.3)+.38*u*u+(.22+.23*energy)*sin(PI*v*.82)*u+.09*v*gust+drift*v;
-                double whip = (.12*sin(v*5.2-u*6.28+i)+.15*gust)*v;
-                Vec3 q = source.add(out.scale(r)).add(across.scale(whip)).add(0,y,0)
-                        .add(wind.drag().scale(.14*y*v)).add(wind.tilt().scale(min(y,1.42)*(1-u)));
-                // Broaden the base and let occasional tips shed into the updraft.
-                double shed = ease(.31,.73,u)*ease(.25,.68,flicker);
-                double neck = 1-shed*exp(-80*pow(v-.74+.31*u,2));
-                double w = sin(PI*pow(v,.59))*(1-.48*v)*(.91+.57*flicker)*neck;
-                path[j] = q;
-                wide[j] = w;
-                // Loose tips high above the head or far behind read as feathers against the sky. Measure from
-                // the body: while falling, the trail the flame springs from still hangs overhead.
-                bright[j] = gain*(1-ease(1.95,2.6,q.y-foot.y))*(1-ease(1.2,2.1,q.subtract(foot).horizontalDistance()));
-            }
-            strand(s,path,wide,.29,0x4f86ff,bright,.4);
-            strand(s,path,wide,.15,0x9fd2ff,bright,.56);
-            strand(s,path,wide,.06,0xf4faff,bright,.46);
+        Vec3 brow = foot.add(0, p.getEyeHeight(), 0).add(wind.tilt().scale(1.15));
+        for (int i = 0; i < 64; i++) {
+            double life = 16 + 18 * hash(i, 21), lap = t / life + hash(i, 22), u = lap - floor(lap);
+            int seed = i * 53 + (int) floor(lap) * 7;
+            double angle = 2 * PI * hash(seed, 23), out = u * (2 - u);
+            Vec3 way = new Vec3(cos(angle), 0, sin(angle));
+            Vec3 q = (c.trail == null ? foot : c.trail.origin(foot, u * life, pt)).add(way.scale(.35 + (.4 + 1.7 * hash(seed, 24) + peak) * out))
+                    .add(0, .3 + 1.5 * hash(seed, 25) + (.3 + 1.2 * hash(seed, 26) + 3 * peak) * u, 0);
+            if (way.dot(view) > .8 || eye.distanceToSqr(q) < .64) continue;
+            double size = .012 + .02 * hash(seed, 27), power = a * sin(PI * u) * faceClearance(eye, brow, q);
+            // Violet near the ground, blue above, like the flame they leave.
+            disc(s, q, size * 3.6, q.y - foot.y < .9 ? 0x9a78ff : 0x3f8dff, power * .5);
+            disc(s, q, size, 0xfbf2ff, power);
         }
     }
 
@@ -1552,7 +1438,6 @@ public final class KiClient {
             ribbon(s, base, bend, .01, .095, 0xd3faff, 0, .94 * light);
             ribbon(s, bend, tip, .095, 0, 0xffffff, .94 * light, 0);
         }
-        arc(s, foot.add(0, .06, 0), UP, .77, t * .13, 4.4, .045, 0xc4f5ff, a);
     }
 
     // These models never enter the level or share bones with the live renderer.
@@ -1768,7 +1653,7 @@ public final class KiClient {
         }
     }
 
-    /** The awakening breaks a crystal skin off the body. */
+    /** The awakening breaks a skin of light off the body, block by block. */
     private static void shatter(CrimsonScene s, Cue c, float pt) {
         double t = c.age(pt) - 62;
         if (t < 0 || t > 46 || !(mc.level.getEntity(c.f.source()) instanceof Player p)) return;
@@ -1783,8 +1668,7 @@ public final class KiClient {
                     .add(0, b.y + (1 - .5 * seed) * out + (.7 + 1.9 * seed) * u, 0);
             // Keep the face clear for the camera in front of it.
             double open = faceClearance(eye, foot.add(0, p.getEyeHeight(), 0), q);
-            shard(s, q, i * 1.7 + 2.2 * out, i + t * (.05 + .12 * seed), (.05 + .10 * seed * seed) * (1 - .62 * u),
-                    open * (1 - ease(.5, 1, u)), 0x58c4ff);
+            cube(s, q, i * 1.7 + 2.2 * out, (.03 + .06 * seed * seed) * (1 - .62 * u), open * (1 - ease(.5, 1, u)), 0x58c4ff);
         }
     }
 
@@ -1896,6 +1780,15 @@ public final class KiClient {
 
     private static void fragments(CrimsonScene s, Cue c, float pt) {
         double t = c.age(pt) - KiServer.BOMB_IMPACT;
+        // The power left in the hollow comes apart into blocks of light that climb out of it.
+        for (int i = 0; i < (GodWandConfig.CLIENT.liteVfx ? 40 : 170) && t > 6 && t < 112; i++) {
+            double life = 30 + 26 * hash(i, 31), lap = t / life + hash(i, 32), u = lap - floor(lap);
+            int seed = i * 53 + (int) floor(lap) * 7;
+            double angle = 2 * PI * hash(seed, 33), radius = c.f.width() * (.1 + .85 * sqrt(hash(seed, 34)));
+            Vec3 at = c.f.look().add(cos(angle) * radius, -8 + (24 + 48 * hash(seed, 35)) * u, sin(angle) * radius);
+            double alpha = ease(6, 18, t) * (1 - ease(96, 112, t)) * ease(0, .12, u) * (1 - ease(.55, 1, u)) * ease(4, 12, at.distanceTo(eye));
+            cube(s, at, angle + 3 * u, (.12 + .5 * pow(hash(seed, 36), 3)) * (1 - .6 * u), alpha, 0x3f9dff);
+        }
         if (t < 0 || t > 66) return;
         double cover = blastFront(t, c.f.width()) * (1 - ease(15, 27, t));
         for (Fragment piece : c.fragments) {

@@ -14,10 +14,10 @@ class KiClientTest {
                 new Vec3(2, 0, 80), 0, 20, KiServer.BOMB_IMPACT, age, KiServer.BOMB_THROW));
     }
 
-    @Test void awakeningNeverStopsShakingUntilTheCameraReturns() {
-        for (double t = 12; t < 178; t += .25) assertTrue(KiClient.rumble(t) > .3, "still at " + t);
+    @Test void awakeningShakesWhilePowerPoursOutAndStopsBeforeTheCasterStandsAtEase() {
+        for (double t = 12; t < 108; t += .25) assertTrue(KiClient.rumble(t) > .3, "still at " + t);
         assertTrue(KiClient.rumble(62.5) > 1.5 && KiClient.rumble(62.5) > 2 * KiClient.rumble(20));
-        assertEquals(0, KiClient.rumble(200), 1e-9);
+        for (double t = 121; t < 230; t += .25) assertEquals(0, KiClient.rumble(t), 1e-9);
     }
 
     @Test void aLeanCutShortDoesNotStayOnTheModel() {
