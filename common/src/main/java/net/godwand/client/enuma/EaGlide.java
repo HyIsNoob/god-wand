@@ -18,6 +18,8 @@ public final class EaGlide {
 
     /** The previous-tick coordinate that makes vanilla's own lerp land on the shown one. */
     public static double previous(double now, double shown, float partial) {
-        return now - (now - shown) / (1 - Math.min(partial, .9995));
+        // The clock moves in steps of 1/50 tick, so one frame in fifty sits a rounding error short of 1.
+        // Clamping there drew that frame at the unsmoothed position.
+        return partial < 1 ? now - (now - shown) / (1 - partial) : now;
     }
 }

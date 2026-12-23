@@ -24,7 +24,7 @@ class EaGlideTest {
     }
 
     @Test void vanillaInterpolationLandsOnTheShownPosition() {
-        for(float partial : new float[]{0,.3f,.87f,.99f})
+        for(float partial : new float[]{0,.3f,.87f,.99f,.9999f,.999999f,Math.nextDown(1f)})
             assertEquals(70.02,Mth.lerp(partial,EaGlide.previous(70.05,70.02,partial),70.05),1e-6);
     }
 
