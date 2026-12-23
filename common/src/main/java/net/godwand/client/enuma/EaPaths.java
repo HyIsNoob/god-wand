@@ -45,7 +45,7 @@ public abstract class EaPaths {
     private void sword(Matrix4f blade) {
         double clock = f.age / 20;
         double charge = f.power * (1-.78*ease(228,265,f.raw)) * f.opacity * (1 - ease(3, 13, f.release));
-        double cut = -.46 + 2.2 * f.reveal;
+        double cut = -.46 + 2.2 * f.reveal, gate = EaBlade.gate(blade, f);
         if (charge > .01) for (int j = 0; j < (lite ? 5 : 10); j++) {
             Vec3 prev = null;
             boolean arc = (j & 1) == 0;
@@ -59,7 +59,7 @@ public abstract class EaPaths {
                 double noise = arc ? .038 * sin(i * 1.34 + floor(clock * 24) * 4 + j * .8) : 0;
                 double r = .032 + (.056 + charge * (.065 + j * .022) + noise) * bell;
                 double h = .36 + .042 * j + .76 * u + noise * bell;
-                if (h > cut) break;
+                if (h > min(cut, gate)) break;
                 Vec3 q = point(blade, r * cos(angle), h, r * sin(angle));
                 if (prev != null) {
                     double alpha = charge * gain * bell * helix;
@@ -69,7 +69,7 @@ public abstract class EaPaths {
                 prev = q;
             }
         }
-        if (f.reveal > .001 && f.reveal < .999) {
+        if (f.reveal > .001 && f.reveal < .999 && cut <= gate) {
             double fade = sin(PI * f.reveal);
             for (int i = 0; i < (lite ? 24 : 76); i++) {
                 double angle = 2.4 * i + clock, u = (clock * 2 + i * .2368) % 1, r = .08 + u * u * .51;

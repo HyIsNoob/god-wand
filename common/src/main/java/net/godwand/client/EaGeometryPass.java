@@ -199,7 +199,8 @@ public abstract class EaGeometryPass extends EaPaths {
         double we=w<c0 ? w : w<c1 ? c0 : w-(c1-c0);
         // Let the trail evaporate while the point is locked on target.
         double power=frame.opacity*(1-ease(c0-.5,c1+.35,w));
-        if (power<.001 || frame.o.lengthSqr()>64*64) { histN=0; return; }
+        // The draw is no swing. In the air no ground hides the arc it left under the gate.
+        if (power<.001 || w<0 || frame.o.lengthSqr()>64*64) { histN=0; return; }
         Vec3 tip=at(m,0,0,1.64);
         Vec3 pivot=frame.o;
         Vec3 axis=tip.subtract(pivot).normalize();

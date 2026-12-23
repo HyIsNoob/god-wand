@@ -2,12 +2,21 @@ package net.godwand.enuma;
 
 import net.minecraft.world.phys.Vec3;
 
-/** Immutable render snapshot. A negative release or cancel age means no such edge yet. */
+/** Immutable render snapshot. A negative release or cancel age means no such edge yet. Ages advance by {@code rate} until the next one. */
 public record EaView(int ownerId, long seed, Vec3 origin, Vec3 direction, int length, int width,
-                     float age, float releaseAge, float cancelAge, Vec3 pedestal) {
+                     float age, float releaseAge, float cancelAge, Vec3 pedestal, float rate) {
+    public EaView(int ownerId,long seed,Vec3 origin,Vec3 direction,int length,int width,
+                  float age,float releaseAge,float cancelAge,Vec3 pedestal) {
+        this(ownerId,seed,origin,direction,length,width,age,releaseAge,cancelAge,pedestal,1);
+    }
     public EaView(int ownerId,long seed,Vec3 origin,Vec3 direction,int length,int width,
                   float age,float releaseAge,float cancelAge) {
         this(ownerId,seed,origin,direction,length,width,age,releaseAge,cancelAge,origin);
+    }
+    /** Until the shot the storm hangs on the caster. Draw it at this frame's eye, not at the last tick's. */
+    public EaView at(Vec3 eye, Vec3 look) {
+        return releaseAge >= 0 ? this
+                : new EaView(ownerId,seed,eye,look,length,width,age,releaseAge,cancelAge,pedestal,rate);
     }
     // Stretch only the aftermath, with matching server descent and client camera.
     // Ramp playback speed down and back up over four ticks on either side.

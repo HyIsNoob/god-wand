@@ -117,21 +117,28 @@ class EaTerrainPlanTest {
         assertEquals(160,shell.terrainEnvelope().width());
     }
 
-    @Test void slowFlatWorldKeepsADeepContinuousFissureAtTheAdvancingFront() {
-        var plan = new EaTerrainPlan(BEAM);
-        int[] depth = new int[201];
-        int[] surface = new int[201];
-        for (int age=4; age<80; age++) {
-            plan.tick(age,true,65_536,1024,Long.MAX_VALUE,(x,y,z) -> {
-                if (y >= 0) return false;
-                if (x == 0) depth[z] = Math.max(depth[z],-y);
-                if (y == -1) surface[z]++;
-                return true;
-            });
-        }
-        for (int z=180; z<=200; z++) {
-            assertTrue(depth[z] >= 24, "shallow core at " + z);
-            assertTrue(surface[z] >= 45, "narrow mouth at " + z);
+    @Test void slowServerLeavesARoundTrenchThatStillWidensWithTheBeam() {
+        // Neither budget can empty this volume before the collapse.
+        for (int writes : new int[]{1024,1536}) {
+            var plan = new EaTerrainPlan(new EaGeometry(O,BEAM.direction(),240,112,99).terrainEnvelope(),true);
+            int[][] depth = new int[241][161];
+            for (int age=4; age<EaClock.COLLAPSE; age++) {
+                plan.tick(age,true,131_072,writes,Long.MAX_VALUE,(x,y,z) -> {
+                    if (y >= 0) return false;
+                    depth[z][x+80] = Math.max(depth[z][x+80],-y);
+                    return true;
+                });
+            }
+            assertTrue(plan.pending() > 0);
+            for (int z : new int[]{120,160,200,235}) {
+                int deep = depth[z][80]+6, half = 0;
+                while (depth[z][80+half+1] > 0) half++;
+                assertTrue(deep > .4*z*.31, writes+" shallow at "+z+": "+deep);
+                assertEquals(Math.sqrt(deep*deep-36.),half,3,writes+" mouth at "+z);
+                for (int x=0; x<half; x+=4)
+                    assertEquals(Math.sqrt(deep*deep-x*x),depth[z][80+x]+6,4,writes+" flat floor at "+z+","+x);
+            }
+            assertTrue(depth[235][80] > depth[160][80] && depth[160][80] > depth[80][80]);
         }
     }
 

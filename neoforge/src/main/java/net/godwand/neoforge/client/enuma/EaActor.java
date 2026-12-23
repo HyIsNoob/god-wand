@@ -48,10 +48,6 @@ final class EaActor {
         return ease(104,105.25,a)-1.24*ease(105.25,107.6,a)+.24*ease(107.6,110.2,a);
     }
 
-    static double hilt(double a) {
-        return -.37+1.45*ease(23,49,a)-.066*ease(74,84,a)+.80*ease(84,97,a);
-    }
-
     static void pose(PlayerModel<?> model, LivingEntity player, EaFrame f, float partial) {
         int sign = side(player);
         var arm = sign > 0 ? model.rightArm : model.leftArm;

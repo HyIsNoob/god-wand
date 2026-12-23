@@ -28,6 +28,30 @@ class EaGlideTest {
             assertEquals(70.02,Mth.lerp(partial,EaGlide.previous(70.05,70.02,partial),70.05),1e-6);
     }
 
+    /** A busy server skips ticks, then runs several at once. The lift must not show it. */
+    @Test void lateServerTicksDoNotShowInTheLift() {
+        var glide=new EaGlide();
+        double last=64, before=0, worst=0;
+        for(int frame=0;frame<400*12;frame++) {
+            double clock=frame/12.;
+            // Nine ticks of silence out of every twelve.
+            double server=Math.floor(clock/12)*12+Math.max(0,Math.floor(clock)%12-9)*4;
+            double y=glide.at(new Vec3(0,64+EaServer.lift(server),0),clock,()->5,clock).y, step=y-last;
+            if(frame>1) worst=Math.max(worst,Math.abs(step-before));
+            last=y;
+            before=step;
+        }
+        assertEquals(69,last,1e-6);
+        assertTrue(worst<1e-3,"jerk "+worst);
+    }
+
+    @Test void liftStopsUnderACeiling() {
+        var glide=new EaGlide();
+        double y=0;
+        for(int t=0;t<400;t++) y=Math.max(y,glide.at(new Vec3(0,64+Math.min(1.17,EaServer.lift(t)),0),t,()->1.2,t).y);
+        assertEquals(65.2,y,.05);
+    }
+
     @Test void largeMovesAreNotSmoothed() {
         var glide=new EaGlide();
         glide.at(Vec3.ZERO,0);

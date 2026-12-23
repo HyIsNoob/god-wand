@@ -112,6 +112,7 @@ public final class EaBlade {
     public void emit(Matrix4f pose, Matrix4f camera, EaFrame frame, Sink sink, double shutter) {
         if (frame.reveal < .001) return;
         float boundary = (float)(- .46 + frame.reveal * 2.2);
+        float gate = gate(pose, frame);
         float[] angles = new float[4];
         for (int rotor = 1; rotor <= 3; rotor++)
             angles[rotor] = (float)((Timing.turns(rotor, frame.age-shutter, frame.release, frame.cancel) % 1) * Math.PI * 2);
@@ -137,6 +138,7 @@ public final class EaBlade {
                 // The reveal travels up the blade. Break the gold edge into small facets.
                 float cut = boundary - p.y - xyz[3 * p.indices[k] + 1];
                 if (cut < .06f && cut < (((k * 709 + 37) & 255) - 127) * .00033f) continue;
+                if (gate < REACH && clip(p, k, gate - p.y, local, sink)) continue;
                 for (int j = 0; j < 3; j++) {
                     int index = p.indices[k + j], i = index * 3;
                     int color = cut < .075f ? 0xffffde85 : p.colors[index];
@@ -144,6 +146,43 @@ public final class EaBlade {
                 }
             }
         }
+    }
+
+    private static final float REACH = 1.7f;
+
+    /** Blade length already out of the gate. In the air no ground hides the rest. */
+    static float gate(Matrix4f pose, EaFrame f) {
+        if (f.raw >= 94) return REACH;
+        double grip = EaMotion.hilt(f.raw);
+        // The blade in a first-person hand is not in the gate.
+        double held = Math.sqrt(pose.m30()*pose.m30() + pose.m31()*pose.m31() + pose.m32()*pose.m32());
+        return Math.abs(held - f.gate.add(0, grip, 0).length()) > .05 ? REACH : (float)(grip / .94);
+    }
+
+    /** Draws the part of a triangle above the gate with a hot edge. False when the gate does not touch it. */
+    private static boolean clip(Part p, int k, float limit, Matrix4f local, Sink sink) {
+        int[] id = {p.indices[k], p.indices[k+1], p.indices[k+2]};
+        float[] v = p.xyz;
+        if (v[3*id[0]+1] <= limit && v[3*id[1]+1] <= limit && v[3*id[2]+1] <= limit) return false;
+        float[][] out = new float[4][];
+        int[] colors = new int[4];
+        int n = 0;
+        for (int j = 0; j < 3; j++) {
+            int a = 3*id[j], b = 3*id[(j+1)%3];
+            float ya = v[a+1], yb = v[b+1];
+            if (ya <= limit) {
+                colors[n] = p.colors[id[j]];
+                out[n++] = new float[]{v[a], ya, v[a+2]};
+            }
+            if (ya <= limit != yb <= limit) {
+                float t = (limit - ya) / (yb - ya);
+                colors[n] = 0xffffde85;
+                out[n++] = new float[]{v[a] + t*(v[b]-v[a]), limit, v[a+2] + t*(v[b+2]-v[a+2])};
+            }
+        }
+        for (int j = 2; j < n; j++) for (int i : new int[]{0, j-1, j})
+            sink.vertex(local, out[i][0], out[i][1], out[i][2], colors[i]);
+        return true;
     }
 
     // View-space key, two reflected strips and a grazing edge. The core lights the

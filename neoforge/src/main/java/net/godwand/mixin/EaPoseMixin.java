@@ -21,7 +21,7 @@ abstract class EaPoseMixin {
         var body=((PlayerModel<?>)(Object)this).body;
         poses.pushPose();
         poses.translate(-body.x/16f,body.y/16f,-body.z/16f);
-        poses.mulPose(new org.joml.Quaternionf().rotationZYX(-body.zRot,body.yRot,-body.xRot+enuma$flutter));
+        poses.mulPose(new org.joml.Quaternionf().rotationZYX(-body.zRot,body.yRot,-body.xRot-enuma$flutter));
     }
 
     @Inject(method="renderCloak", at=@At("RETURN"))

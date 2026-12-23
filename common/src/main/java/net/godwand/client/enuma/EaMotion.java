@@ -4,6 +4,10 @@ package net.godwand.client.enuma;
  * Sampling does not depend on frame rate or on the previous camera pose. */
 public final class EaMotion {
     private EaMotion() {}
+    /** Height of the grip above the gate while the sword is drawn out of it. */
+    public static double hilt(double a) {
+        return -.37 + 1.45 * Timing.ease(23, 49, a) - .066 * Timing.ease(74, 84, a) + .80 * Timing.ease(84, 97, a);
+    }
     public static final class Curve {
         private final double[] keys;
         private Curve(double... keys) {

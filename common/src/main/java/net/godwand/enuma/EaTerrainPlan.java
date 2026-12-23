@@ -2,16 +2,17 @@ package net.godwand.enuma;
 
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 
-/** One cursor per travelling tick. A slow server sacrifices unfinished edges at collapse. */
+/** One cursor per travelling tick. The trench opens from the axis outward, so a slow server leaves a narrower round one. */
 final class EaTerrainPlan {
     @FunctionalInterface interface Visitor {
         boolean carve(int x, int y, int z);
     }
 
     private final EaGeometry geo;
-    private final ArrayDeque<Slice> slices = new ArrayDeque<>(EaGeometry.TRAVEL);
+    private final List<Slice> slices = new ArrayList<>(EaGeometry.TRAVEL);
     private int opened;
     private boolean stopped;
     private long probes, written;
@@ -42,10 +43,12 @@ final class EaTerrainPlan {
             slices.clear();
             return;
         }
-        while (opened < Math.min(age - 3, EaGeometry.TRAVEL)) slices.addFirst(new Slice(geo, ++opened));
+        while (opened < Math.min(age - 3, EaGeometry.TRAVEL)) slices.add(new Slice(geo, ++opened));
         while (!slices.isEmpty() && checks > 0 && writes > 0 && System.nanoTime() < deadline) {
-            var slice = slices.removeFirst();
-            int count = Math.min(checks, slice.spine ? 1024 : 256);
+            // The least excavated slice goes first, the newest of equals: the front always breaks ground.
+            var slice = slices.get(slices.size()-1);
+            for (int i = slices.size()-2; i >= 0; i--) if (slices.get(i).progress() < slice.progress()) slice = slices.get(i);
+            int count = Math.min(checks, 256);
             while (count-- > 0 && writes > 0 && !slice.finished) {
                 // Yield before advancing k. Never skip the rest of a column because
                 // its first protection callback exhausted the tick budget.
@@ -57,32 +60,30 @@ final class EaTerrainPlan {
                     written++;
                 }
             }
-            if (!slice.finished) slices.addLast(slice);
+            if (slice.finished) slices.remove(slice);
         }
     }
 
     /**
      * Project a slice onto the two coordinates perpendicular to the dominant grid axis.
-     * Expand in rings from its centre. On each grid line the axial interval determines a short
+     * Expand in shells of equal distance to the beam. On each grid line the axial interval determines a short
      * range of integer cells, even at a steep angle. Only the first slice owns s=0.
      */
     private final class Slice {
         final EaGeometry geo;
         final int major, centreI, centreJ, extent;
         final double low, high, oi, oj, ok, di, dj, dk;
+        // Squared distance to the beam of the column (u,v): a*u*u + 2*b*u*v + c*v*v.
+        final double a, b, c, weight;
         int u, v, k, lastK = -1;
-        int ring, cell, perimeter, rows, halfWidth, previousWidth;
-        final boolean horizontal;
-        boolean finished, spine;
-        int depth, stripe;
+        int shell, outer, inner;
+        boolean finished;
 
         Slice(EaGeometry geo, int index) {
             this.geo = geo;
             Vec3 d = geo.direction();
             major = Math.abs(d.x) >= Math.max(Math.abs(d.y),Math.abs(d.z)) ? 0
                     : Math.abs(d.y) >= Math.abs(d.z) ? 1 : 2;
-            horizontal = Math.abs(d.y) < .4;
-            spine = horizontal;
             var o = geo.origin();
             oi = coord(o, major+1);
             oj = coord(o, major+2);
@@ -95,7 +96,13 @@ final class EaTerrainPlan {
             double mid = (low + high) * .5;
             centreI = (int)Math.floor(oi + mid * di);
             centreJ = (int)Math.floor(oj + mid * dj);
-            extent = (int)Math.ceil(radius(high) + (high-low)*.5);
+            double cross = di*di + dj*dj;
+            extent = (int)Math.ceil(radius(high) + (high-low)*.5*Math.sqrt(cross)/Math.abs(dk) + 1.8);
+            a = 1 + di*di/(dk*dk);
+            b = di*dj/(dk*dk);
+            c = 1 + dj*dj/(dk*dk);
+            // The part beside the caster is small and seen up close. Finish it ahead of the far end.
+            weight = Math.min(1,.45 + 1.1*mid/geo.length());
             column();
         }
 
@@ -109,55 +116,34 @@ final class EaTerrainPlan {
             lastK = (int)Math.floor(Math.max(a,b)+1e-8);
         }
 
-        // Drill a narrow vertical fracture through each fresh ground contact first.
-        // Continue in rings, skipping the stripe. Never project below the actual cone.
+        double progress() { return weight * shell / extent; }
+
+        /** Last column of row v within r of the beam. {@code side} is -1 or 1. */
+        private int edge(double r, int side) {
+            double root = b*b*v*v - a*(c*v*v - r*r);
+            // An empty row spans nothing on either side.
+            if (root < 0) return side > 0 ? Integer.MIN_VALUE/2 : Integer.MAX_VALUE/2;
+            double u = (-b*v + side*Math.sqrt(root))/a;
+            return (int)(side > 0 ? Math.floor(u) : Math.ceil(u));
+        }
+
+        // Each shell owns exactly the columns the previous one left out.
         private boolean nextColumn() {
-            if (spine) {
-                if (++depth > extent) {
-                    depth = 0;
-                    stripe++;
-                }
-                if (stripe < 5) {
-                    int lateral = (stripe & 1) == 0 ? -stripe / 2 : (stripe + 1) / 2;
-                    u = major == 0 ? -depth : lateral;
-                    v = major == 0 ? lateral : -depth;
-                    return true;
-                }
-                spine = false;
-                u = v = 0;
-            }
-            // Sweep the two new rows, then the side strips between them. On a
-            // shallow cast, widen the fracture ahead of excavating the walls.
-            // Each ring owns exactly the rectangle added to the previous one.
-            do {
-                if (cell == perimeter) {
-                    if (++ring > extent) {
+            u++;
+            while (true) {
+                if (u == inner) u = edge(shell-1,1) + 1;
+                if (u <= outer) return true;
+                if (++v > shell) {
+                    if (++shell > extent) {
                         finished = true;
                         return false;
                     }
-                    previousWidth = halfWidth;
-                    halfWidth = Math.min(extent, ring * (horizontal ? 3 : 1));
-                    rows = 2 * (2 * halfWidth + 1);
-                    perimeter = rows + 2 * (2 * ring - 1) * (halfWidth - previousWidth);
-                    cell = 0;
+                    v = -shell;
                 }
-                int lateral, vertical;
-                if (cell < rows) {
-                    int offset = cell / 2;
-                    lateral = (offset & 1) == 0 ? -offset / 2 : (offset + 1) / 2;
-                    vertical = (cell & 1) == 0 ? -ring : ring;
-                } else {
-                    int offset = (cell - rows) / 2;
-                    int side = previousWidth + 1 + offset / (2 * ring - 1);
-                    lateral = (cell & 1) == 0 ? side : -side;
-                    vertical = offset % (2 * ring - 1) - ring + 1;
-                }
-                cell++;
-                if (horizontal && vertical <= 0 && Math.abs(lateral) <= 2) continue;
-                u = major == 0 ? vertical : lateral;
-                v = major == 0 ? lateral : vertical;
-                return true;
-            } while (true);
+                outer = edge(shell,1);
+                inner = edge(shell-1,-1);
+                u = edge(shell,-1);
+            }
         }
 
         boolean advance(Visitor visitor) {

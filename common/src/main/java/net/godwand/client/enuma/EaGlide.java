@@ -1,20 +1,59 @@
 package net.godwand.client.enuma;
 
+import net.godwand.enuma.EaServer;
+import net.godwand.enuma.EaView;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.function.DoubleSupplier;
 
 /** The server lifts the caster with one teleport per tick, which vanilla does not interpolate.
  *  Ease between those positions over one tick of the camera clock instead. */
 public final class EaGlide {
     private Vec3 from, to;
-    private double since;
+    private double since, floor, room = -1;
+
+    /** The drawn feet of a caster. Follow the lift on the client's clock and ease only what the server adds to it. */
+    public Vec3 follow(Entity e, EaView v, float partial, double clock) {
+        if (v.cancelAge() >= 0) return e.getPosition(partial);
+        return at(e.position(), v.age() + partial*v.rate(), () -> room(e), clock);
+    }
+
+    public Vec3 at(Vec3 now, double age, DoubleSupplier ceiling, double clock) {
+        if (age < 180) {
+            room = -1;
+            return at(now, clock);
+        }
+        if (room < 0) {
+            floor = now.y;
+            room = ceiling.getAsDouble();
+        }
+        // A busy server lifts late, then catches up. Neither shows while it stays this close to the curve.
+        double done = Mth.clamp(now.y - floor, lift(age - 20), lift(age + 6));
+        return at(now.add(0, -done, 0), clock).add(0, lift(age), 0);
+    }
+
+    private double lift(double age) { return Math.min(room, EaServer.lift(age)); }
+
+    /** The server stops lifting under the first ceiling. */
+    private static double room(Entity e) {
+        double low = 0, high = 5;
+        if (e.level().noCollision(e, e.getBoundingBox().expandTowards(0, high, 0))) return high;
+        for (int i = 0; i < 10; i++) {
+            double mid = (low + high) / 2;
+            if (e.level().noCollision(e, e.getBoundingBox().expandTowards(0, mid, 0))) low = mid; else high = mid;
+        }
+        return low;
+    }
 
     public Vec3 at(Vec3 now, double clock) {
-        if (to == null || clock < since || now.distanceToSqr(to) > 4) { from = to = now; since = clock; }
+        if (to == null || clock < since - 1 || now.distanceToSqr(to) > 4) { from = to = now; since = clock; }
         else if (!now.equals(to)) { from = shown(clock); to = now; since = clock; }
         return shown(clock);
     }
 
-    private Vec3 shown(double clock) { return from.lerp(to, Math.min(1, clock - since)); }
+    private Vec3 shown(double clock) { return from.lerp(to, Mth.clamp(clock - since, 0, 1)); }
 
     /** The previous-tick coordinate that makes vanilla's own lerp land on the shown one. */
     public static double previous(double now, double shown, float partial) {

@@ -114,6 +114,7 @@ public final class EaCinema {
     public static float cape(LivingEntity player,float partial) {
         var v=cast(player);
         if (v==null) return 0;
+        partial*=v.rate();
         double t=v.age()+partial, r=v.releaseAge()+partial-EaView.THRUST_TICKS;
         double gust=v.releaseAge()<0 ? 0 : exp(-max(0,r)/15)*clamp(r/3,0.,1.);
         double fade=v.cancelAge()>=0 ? 1-clamp((v.cancelAge()+partial)/12,0.,1.) :
@@ -232,38 +233,25 @@ public final class EaCinema {
         View plain = moved.lengthSqr() < 1e-12 ? null : new View(vanilla, yaw, pitch, roll, false);
         if (!GodWandConfig.CLIENT.enumaCamera || (skip != null && skip == v.seed())
                 || !draws() || MC.screen != null) return plain;
-        // The camera runs on the client tick counter the view's age is built from
-        // offset to the cast's age: server age can repeat one tick and skip the next,
-        // which showed as a freeze then a jump. The offset is set at the start and only
-        // re-synced on a real gap.
-        double local=net.godwand.enuma.EaClient.ticks()+partial, target=v.age()+partial;
-        if (v.seed()!=clockSeed || Math.abs(local+clockOffset-target)>2.5) clockOffset=target-local;
-        clockSeed=v.seed();
-        partial+=(float)(local+clockOffset-target);
+        if (bladeHilt!=null) {
+            // The blade was last placed a frame ago. Carry it along with the caster, or a close shot
+            // trails the lift by one frame and shivers with the frame rate.
+            Vec3 feet=feet(MC.player, partial);
+            bladeHilt=bladeHilt.add(feet.subtract(bladeFeet));
+            bladeFeet=feet;
+        }
         View result = EaDirector.frame(MC.player, new EaFrame(v, partial, vanilla, true), partial, vanilla, yaw, pitch, roll);
         directed = result != null;
         if (directed) shown = new GodWandClientApi.CameraPose(result.pos(), result.yaw(), result.pitch());
         return directed ? result : plain;
     }
-    private static long clockSeed;
-    private static double clockOffset;
 
     // The server lifts the caster with one teleport per tick, which the client
     // does not interpolate: the body and every camera tied to it stepped each tick.
-    // Ease between tick positions over one real tick instead.
-    private static Vec3 liftFrom, liftTo;
-    private static long liftAt;
+    private static final net.godwand.client.enuma.EaGlide glide = new net.godwand.client.enuma.EaGlide();
     static Vec3 feet(LivingEntity e, float partial) {
-        if (e != MC.player || cast(e) == null) return e.getPosition(partial);
-        Vec3 now = e.position();
-        long t = System.nanoTime();
-        if (liftTo == null || now.distanceToSqr(liftTo) > 4) { liftFrom = liftTo = now; liftAt = t; }
-        else if (!now.equals(liftTo)) { liftFrom = shown(t); liftTo = now; liftAt = t; }
-        return shown(t);
-    }
-    private static Vec3 shown(long t) {
-        double tick = MC.level == null ? 5e7 : MC.level.tickRateManager().nanosecondsPerTick();
-        return liftFrom.lerp(liftTo, Math.min(1, (t - liftAt) / tick));
+        var v = e != MC.player ? null : cast(e);
+        return v == null ? e.getPosition(partial) : glide.follow(e, v, partial, EaClient.ticks() + partial);
     }
     static Vec3 eye(LivingEntity e, float partial) { return feet(e, partial).add(0, e.getEyeHeight(), 0); }
     @SubscribeEvent public static void smoothLift(net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre event) {
@@ -276,6 +264,7 @@ public final class EaCinema {
 
     // World-space hilt and blade axis of the local caster, for the solo blade shot.
     static Vec3 bladeHilt, bladeAxis;
+    private static Vec3 bladeFeet;
     static double bladeRaw=-1;
 
     @SubscribeEvent public static void begin(RenderFrameEvent.Pre event) {
@@ -358,6 +347,8 @@ public final class EaCinema {
         double far = max(32, MC.options.getEffectiveRenderDistance() * 16);
         var frames = new ArrayList<EaFrame>();
         for (var v : casts) {
+            if (MC.level.getEntity(v.ownerId()) instanceof LivingEntity owner)
+                v = v.at(eye(owner, partial), owner.getViewVector(partial));
             var f = new EaFrame(v, partial, camera.getPosition(), v.ownerId() == MC.player.getId());
             if (f.distance < far) frames.add(f);
         }
@@ -416,6 +407,7 @@ public final class EaCinema {
                             bladeHilt = cam.add(h.x, h.y, h.z);
                             bladeAxis = new Vec3(tip.x-h.x, tip.y-h.y, tip.z-h.z).normalize();
                             bladeRaw = f.raw;
+                            bladeFeet = feet(player, partial);
                         }
                         // Solo blade shot: the world is painted out, so let the blade draw over
                         // the (now black) hand and body instead of being cut by their depth.

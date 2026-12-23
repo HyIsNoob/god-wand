@@ -21,7 +21,7 @@ abstract class CrimsonPoseMixin {
         var body=((PlayerModel<?>)(Object)this).body;
         poses.pushPose();
         poses.translate(-body.x/16f,body.y/16f,-body.z/16f);
-        poses.mulPose(new org.joml.Quaternionf().rotationZYX(-body.zRot,body.yRot,-body.xRot+eaPort$flutter));
+        poses.mulPose(new org.joml.Quaternionf().rotationZYX(-body.zRot,body.yRot,-body.xRot-eaPort$flutter));
     }
 
     @Inject(method="renderCloak", at=@At("RETURN"))

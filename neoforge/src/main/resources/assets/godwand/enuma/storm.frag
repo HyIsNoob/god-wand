@@ -256,6 +256,25 @@ void main() {
         scene+=vec3(1.43,.28,.055)*line(rel.y,.29)*(run*fork+shock*.72);
     }
     scene*=1.-.22*seal;
+    // Waiting for the shot. Every 3 s a pulse leaves the caster, shows the ground and the targets it
+    // crosses in their own colours, then lets the storm close over them again.
+    float wait=Local*smoothstep(280.,290.,Age)*(1.-smoothstep(0.,5.,Wind));
+    if(wait>.001) {
+        scene=mix(scene,surface,.16*wait);
+        if(wall<.999*Far) {
+            float away=length(point);
+            float since=mod(Age-282.+max(0.,Wind),60.)-44.*pow(max(0.,away-3.)/(1.15*Reach),.6);
+            float lit=wait*step(0.,since)*exp(-max(0.,since)/27.);
+            float rim=wait*step(0.,since)*exp(-max(0.,since)/1.7);
+            // Folds in inverse depth: zero on any flat face, so only outlines and block edges draw.
+            vec2 px=1.5/Size;
+            float fold=abs(texture(Depth,uv+vec2(px.x,0.)).r+texture(Depth,uv-vec2(px.x,0.)).r-2.*raw)
+                      +abs(texture(Depth,uv+vec2(0.,px.y)).r+texture(Depth,uv-vec2(0.,px.y)).r-2.*raw);
+            fold=smoothstep(.012,.09,fold*abs(InvVP[2][3]/h.w));
+            scene=mix(scene,surface*vec3(1.16,1.03,.97)+vec3(.022,.014,.012),.74*lit);
+            scene+=lit*fold*vec3(.62,.25,.09)*.55+rim*(vec3(.95,.36,.12)*.34+surface*.5);
+        }
+    }
     if(Wind>=0. && Wind<5.) {
         float snap=.16*smoothstep(0.,2.,Wind)*(1.-smoothstep(2.,5.,Wind));
         scene+=vec3(.93,.54,.093)*Flashes*Local*snap*line(length(nd),.68);
@@ -277,6 +296,9 @@ void main() {
         float rayT=dot(lit,d);
         float gap=length(d*rayT-lit);
         float seen=smoothstep(.02,.13,rayT)*(1.-smoothstep(wall-.03,wall+.12,rayT));
+        // The part still under the gate gives no light, even when no ground hides it.
+        float raised=Age<94. ? smoothstep(-.03,.04,(ToWorld*lit).y-Gate.y) : 1.;
+        seen*=raised;
         float y=along/lengthB;
         float contact=length(Hilt+Blade*clamp(dot(d*wall-Hilt,axis)/lengthB,0.,top)-d*wall);
         float filigree=sin(3.14159*Draw);
@@ -284,7 +306,7 @@ void main() {
         float ramp=1.-smoothstep(.21,.54,T);
         float spark=line(y-.712,.052)+line(y-1.17,.046);
         float facet=line(gap,.095)+.36*line(gap,.22);
-        float close=Inspect*(1.-smoothstep(.38,.85,length(lit)));
+        float close=raised*Inspect*(1.-smoothstep(.38,.85,length(lit)));
         float shroud=smoothstep(.18,1.31,wall)*close;
         // Rack focus: bright etched channels stand out from the warm, defocused world.
         if (shroud>.002 && Lite<.5) {
@@ -307,6 +329,7 @@ void main() {
         float zTip=dot(tip,d);
         float dist=length(d*zTip-tip);
         float visible=smoothstep(.04,.19,zTip)*(1.-smoothstep(wall-.04,wall+.18,zTip));
+        if(Age<94.) visible*=smoothstep(-.03,.04,(ToWorld*tip).y-Gate.y);
         float farSide=smoothstep(1.8,5.6,length(tip));
         float radius=mix(.044,.29,farSide)*(.6+.53*awaken+.45*tension)*(1.-.72*clutch);
         float hot=smoothstep(2.29,3.79,Clock)*(.89+.105*sin(18.*Clock)+.49*tension);

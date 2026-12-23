@@ -155,7 +155,7 @@ public final class EaServer {
         x = Math.min(1,Math.max(0,x));
         return x*x*(3-2*x);
     }
-    static double lift(int age) { return 5*smooth((age-190)/128.0); }
+    public static double lift(double age) { return 5*smooth((age-190)/128.0); }
     /** Recoil of the shot, then the way back down to where the cast began. */
     static Vec3 settle(EaGeometry shot, Vec3 rest, Vec3 base, int r) {
         // A firm shove back (about 3 b/s) and a damped settle; a 3-tick snap read as a camera pop.

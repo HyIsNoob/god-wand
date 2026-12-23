@@ -21,6 +21,7 @@ public final class EaFrame {
     /** With a camera-relative blade tip, the beam leaves the blade and still ends on the server's line. */
     public EaFrame(EaView v, float partial, Vec3 camera, boolean mine, Vec3 tip) {
         cast = v;
+        partial *= v.rate();
         this.mine = mine;
         double elapsed=v.releaseAge()<0 ? -1 : v.releaseAge()+partial;
         release=elapsed<EaView.THRUST_TICKS ? -1 : EaView.visualAge(elapsed-EaView.THRUST_TICKS);

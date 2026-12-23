@@ -38,14 +38,13 @@ public final class EaPortable {
     private static Long skip, leading;
     private static EaView embers;
     private static int emberTick;
-    private static long clockSeed;
-    private static double clockOffset;
     private static RenderLevelStageEvent pendingFrame;
     private static final Map<Integer, PoseSnapshot> posedArms = new HashMap<>();
 
     private record PoseSnapshot(float ax, float ay, float az, float rx, float ry, float rz) {}
 
     static Vec3 bladeHilt, bladeAxis;
+    private static Vec3 bladeFeet;
     static double bladeRaw = -1;
 
     private EaPortable() {}
@@ -199,19 +198,21 @@ public final class EaPortable {
         if (v == null) return null;
         // Vanilla placed this camera before the lift was smoothed, so carry the correction over.
         Vec3 before = entity.getPosition(partial);
-        if (v.cancelAge() < 0) smoothLift(entity, partial);
+        if (v.cancelAge() < 0) smoothLift(entity, v, partial);
         Vec3 moved = entity.getPosition(partial).subtract(before);
         vanilla = vanilla.add(moved);
         var plain = moved.lengthSqr() < 1e-12 ? null
                 : new net.godwand.neoforge.client.crimson.CrimsonClient.View(vanilla, yaw, pitch, roll, false);
         if (EaVolume.hasScreen() || !GodWandConfig.CLIENT.enumaCamera || meshFailed
                 || (skip != null && skip == v.seed())) return plain;
-        double local = EaClient.ticks() + partial, target = v.age() + partial;
-        if (v.seed() != clockSeed || abs(local + clockOffset - target) > 2.5) clockOffset = target - local;
-        clockSeed = v.seed();
-        // Only the cast runs on the corrected clock. The body must be read at the partial tick it
-        // was smoothed for: near the end of a tick a small mismatch throws the eye hundreds of blocks.
-        var f = new EaFrame(v, partial + (float)(local + clockOffset - target), vanilla, true);
+        if (bladeHilt != null) {
+            // The blade was last placed a frame ago. Carry it along with the caster, or a close shot
+            // trails the lift by one frame and shivers with the frame rate.
+            Vec3 feet = entity.getPosition(partial);
+            bladeHilt = bladeHilt.add(feet.subtract(bladeFeet));
+            bladeFeet = feet;
+        }
+        var f = new EaFrame(v, partial, vanilla, true);
         var result = EaDirector.frame(mc.player, f, partial, vanilla, yaw, pitch, roll);
         directed = result != null;
         if (directed) shown = new GodWandClientApi.CameraPose(result.pos(), result.yaw(), result.pitch());
@@ -222,8 +223,8 @@ public final class EaPortable {
 
     // Body, blade, shadow and camera all lerp from the old position, so correcting it here
     // moves them together. The next client tick overwrites these fields.
-    private static void smoothLift(Entity e, float partial) {
-        Vec3 now = e.position(), shown = glide.at(now, EaClient.ticks() + partial);
+    private static void smoothLift(Entity e, EaView v, float partial) {
+        Vec3 now = e.position(), shown = glide.follow(e, v, partial, EaClient.ticks() + partial);
         if (shown.equals(now)) return;
         e.xo = e.xOld = net.godwand.client.enuma.EaGlide.previous(now.x, shown.x, partial);
         e.yo = e.yOld = net.godwand.client.enuma.EaGlide.previous(now.y, shown.y, partial);
@@ -249,6 +250,7 @@ public final class EaPortable {
         if (nativeRenderer) return 0;
         var v=cast(player.getId());
         if (v==null) return 0;
+        partial*=v.rate();
         double t=v.age()+partial, r=v.releaseAge()+partial-EaView.THRUST_TICKS;
         double gust=v.releaseAge()<0 ? 0 : exp(-max(0,r)/15)*Mth.clamp(r/3,0.,1.);
         double fade=v.cancelAge()>=0 ? 1-Mth.clamp((v.cancelAge()+partial)/12,0.,1.) :
@@ -417,6 +419,7 @@ public final class EaPortable {
     /** Called by CrimsonClient at AFTER_LEVEL. On modern GPU loaders (1.21.11/26.x), defers until post-clouds composite. */
     public static void render(RenderLevelStageEvent e) {
         if (nativeRenderer || meshFailed) return;
+        load();
         if (!wantsRender()) {
             leading = skip = null;
             pendingFrame = null;
@@ -438,18 +441,30 @@ public final class EaPortable {
         draw(frame);
     }
 
+    /**
+     * Compiles the storm with the first world frame, before any cast. A driver that has never seen the shader can
+     * freeze for seconds, and the server drops a summon (on full cooldown) after two silent ones.
+     */
+    private static void load() {
+        if (volume != null || volumeFailed || !GodWandConfig.CLIENT.postEffects || !EaVolume.ready()) return;
+        try {
+            volume = new EaVolume(Minecraft.getInstance().getResourceManager());
+        } catch (Exception ex) {
+            volumeFailed = true;
+            net.godwand.GodWandMod.LOGGER.warn("Ea storm pass unavailable. Using world geometry.", ex);
+        }
+    }
+
     private static boolean drawVolume(EaFrame f, Matrix4f vp, Matrix4f worldBlade, double far) {
-        var mc = Minecraft.getInstance();
-        if (volumeFailed || !GodWandConfig.CLIENT.postEffects || !EaVolume.ready()
+        if (volume == null || !GodWandConfig.CLIENT.postEffects || !EaVolume.ready()
                 || f.raw < 1 || (f.opacity < .001 && f.release < 112 + EaView.HOLD_TICKS)) return false;
         try {
-            if (volume == null) volume = new EaVolume(mc.getResourceManager());
             boolean drawn = volume.draw(EaVolume.mainTarget(), vp, f, worldBlade, far);
             if (drawn && EaVolume.aiming(f)) aimPainted = true;
             return drawn;
         } catch (Exception ex) {
             volumeFailed = true;
-            if (volume != null) volume.close();
+            volume.close();
             volume = null;
             net.godwand.GodWandMod.LOGGER.warn("Ea storm pass unavailable. Using world geometry.", ex);
             return false;
@@ -491,6 +506,8 @@ public final class EaPortable {
         }
         var frames = new ArrayList<EaFrame>();
         for (var v : casts) {
+            var owner = mc.level.getEntity(v.ownerId());
+            if (owner != null) v = v.at(owner.getEyePosition(partial), owner.getViewVector(partial));
             var f = new EaFrame(v, partial, camPos, v.ownerId() == mc.player.getId());
             if (f.distance < far) frames.add(f);
         }
@@ -564,6 +581,7 @@ public final class EaPortable {
                             bladeHilt = camPos.add(h.x, h.y, h.z);
                             bladeAxis = new Vec3(tip.x - h.x, tip.y - h.y, tip.z - h.z).normalize();
                             bladeRaw = f.raw;
+                            bladeFeet = living.getPosition(partial);
                         }
                         if (f.mine && !first && EaDirector.solo(f) && f.raw < 188) EaVolume.clearDepth();
                         EaVolume.drawBlade(blade, bladePose, proj, f);
@@ -592,9 +610,6 @@ public final class EaPortable {
         return ease(104, 105.25, a) - 1.24 * ease(105.25, 107.6, a) + .24 * ease(107.6, 110.2, a);
     }
 
-    static double hilt(double a) {
-        return -.37 + 1.45 * ease(23, 49, a) - .066 * ease(74, 84, a) + .80 * ease(84, 97, a);
-    }
 
     static Matrix4f world(EaFrame f, LivingEntity player, float partial, Vec3 grip, Matrix4f view) {
         double yaw = toRadians(Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot));
