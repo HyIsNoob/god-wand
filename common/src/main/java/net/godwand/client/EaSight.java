@@ -85,6 +85,65 @@ final class EaSight {
     }
 
     static Track plan(LocalPlayer p,EaFrame f,Vec3 forward,Vec3 side,boolean close) {
+        Track open=plan(p,f,forward,side,close,false);
+        var cfg=net.godwand.config.GodWandConfig.SERVER;
+        // Under a roof the height map is the roof, so a camera above it sees nothing.
+        if(open==null && cfg.terrain(cfg.enumaTerrain) && cfg.enumaTerrainBudget>0
+                && !p.level().dimensionType().hasCeiling()) open=plan(p,f,forward,side,close,true);
+        return open!=null ? open : room(p,f,forward,side,close);
+    }
+
+    /** Under a roof, or firing into ground that stays whole: frame the stretch of beam that is still in the open. */
+    private static Track room(LocalPlayer p,EaFrame f,Vec3 forward,Vec3 side,boolean close) {
+        Vec3 origin=f.cast.origin(), eye=p.getEyePosition();
+        var hit=p.level().clip(new ClipContext(origin,origin.add(f.z.scale(min(48,f.cast.length()))),
+                ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,p));
+        double reach=max(1,origin.distanceTo(hit.getLocation())-.6);
+        Vec3 subject=origin.add(f.z.scale(close ? reach : reach*.5));
+        for(double r : close ? new double[]{15,12,9.5,7.5} : new double[]{32,26,20,15,11})
+            for(int az : close ? new int[]{62,85,110,40} : new int[]{100,75,125,55,150})
+                for(int el : close ? new int[]{14,28,6} : new int[]{22,12,38})
+                    for(int sign : new int[]{-1,1}) {
+                        double flat=r*cos(toRadians(el));
+                        Vec3 mid=subject.add(forward.scale(flat*cos(toRadians(az))))
+                                .add(side.scale(sign*flat*sin(toRadians(az)))).add(0,r*sin(toRadians(el)),0);
+                        Vec3 travel=forward.scale(.3*r), start=mid.subtract(travel.scale(.5)), end=start.add(travel);
+                        if(outside(f,start) && outside(f,end) && open(p,start) && open(p,end) && clear(p,start,end)
+                                && clear(p,mid,eye) && clear(p,start,subject) && clear(p,end,subject))
+                            return new Track(start,travel,subject);
+                    }
+        return null;
+    }
+
+    private static boolean outside(EaFrame f,Vec3 at) {
+        Vec3 q=at.subtract(f.cast.origin());
+        double s=max(0,min(f.cast.length(),q.dot(f.cast.direction())));
+        return q.subtract(f.cast.direction().scale(s)).length()>f.radius(s)+2.5;
+    }
+
+    // Blocks inside the beam are about to be blown away, so they do not count as cover.
+    private static boolean sees(LocalPlayer p,EaFrame f,Vec3 from,Vec3 subject,boolean blast) {
+        var hit=p.level().clip(new ClipContext(from,subject,ClipContext.Block.VISUAL,ClipContext.Fluid.NONE,p));
+        if(hit.getType()==HitResult.Type.MISS) return true;
+        if(!blast) return false;
+        Vec3 q=hit.getLocation().subtract(f.cast.origin());
+        double s=q.dot(f.cast.direction());
+        return s>0 && s<f.cast.length() && q.subtract(f.cast.direction().scale(s)).length()<.9*f.radius(s);
+    }
+
+    /** Closed in on every side: a short dolly round the caster, frozen when it starts. */
+    static Track beside(LocalPlayer p,Vec3 eye,Vec3 aim,Vec3 forward,Vec3 side,boolean face) {
+        double from=toRadians(face ? 128 : 18), to=toRadians(face ? 92 : 78);
+        for(double r : new double[]{4.6,3.5,2.6,1.9}) for(int sign : new int[]{face?1:-1,face?-1:1}) {
+            Vec3 a=eye.add(forward.scale(-r*cos(from))).add(side.scale(sign*r*sin(from))).add(0,.1*r,0);
+            Vec3 b=eye.add(forward.scale(-r*cos(to))).add(side.scale(sign*r*sin(to))).add(0,(face ? .02 : .32)*r,0);
+            if(open(p,a) && open(p,b) && clear(p,a,b) && clear(p,eye,a) && clear(p,eye,b) && clear(p,eye,a.lerp(b,.5)))
+                return new Track(a,b.subtract(a),eye.add(aim.scale(face ? .6 : 3)));
+        }
+        return null;
+    }
+
+    private static Track plan(LocalPlayer p,EaFrame f,Vec3 forward,Vec3 side,boolean close,boolean blast) {
         Vec3 origin=f.cast.origin();
         double length=min(240,f.cast.length());
         double best=Double.POSITIVE_INFINITY;
@@ -113,7 +172,7 @@ final class EaSight {
                     Vec3 start=new Vec3(base.x,y+lift,base.z);
                     Vec3 end=start.add(travel);
                     if(!open(p,start)||!open(p,end)||!clear(p,start,end))continue;
-                    if(!clear(p,start,subject)||!clear(p,end,subject)||!clear(p,start.lerp(end,.5),subject))continue;
+                    if(!sees(p,f,start,subject,blast)||!sees(p,f,end,subject,blast)||!sees(p,f,start.lerp(end,.5),subject,blast))continue;
                     result=new Track(start,travel,subject);
                     best=score;
                     break;

@@ -68,7 +68,7 @@ final class EaDirector {
     private static long shoulderSeed;
     private static int shoulderCut;
     private static Vec3 shoulderOffset;
-    private static EaSight.Track wideTrack, closeTrack;
+    private static EaSight.Track wideTrack, closeTrack, sideTrack, faceTrack;
     static boolean solo(EaFrame f) {
         return f.mine && f.windup<0 && f.cancel<0 && f.raw>=SOLO_START && f.raw<SOLO_END && GodWandConfig.CLIENT.enumaCamera;
     }
@@ -225,18 +225,21 @@ final class EaDirector {
                     if (wideSeed!=f.cast.seed()) {
                         wideSeed=f.cast.seed();
                         wideTrack=EaSight.plan(p,f,flat,beside,false);
+                        sideTrack=wideTrack!=null ? null : EaSight.beside(p,eye,f.z,flat,beside,false);
                     }
                     if (w>=128 && closeSeed!=f.cast.seed()) {
                         closeSeed=f.cast.seed();
                         closeTrack=EaSight.plan(p,f,flat,beside,true);
+                        faceTrack=wideTrack!=null || closeTrack!=null ? null : EaSight.beside(p,eye,f.z,flat,beside,true);
                     }
                     // Keep a single pass through the aftermath instead of cutting
                     // back to the beginning of the wide rail after the close shot.
-                    boolean closeShot=w>=128 && w<180 && closeTrack!=null;
+                    double closeEnd=wideTrack!=null ? 180 : 197;
+                    boolean closeShot=w>=128 && w<closeEnd && closeTrack!=null;
                     EaSight.Track rail=closeShot ? closeTrack : wideTrack;
                     if (rail!=null) {
                         double dt=w-76;
-                        double u=closeShot ? linear(128,180,w) : linear(76,197,w);
+                        double u=closeShot ? linear(128,closeEnd,w) : linear(76,197,w);
                         pos=rail.at(1.32*u-.32*u*u);
                         target=rail.subject();
                         onTrack=true;
@@ -247,9 +250,19 @@ final class EaDirector {
                         trauma=closeShot ? .85 : min(1,.42+.58*wave)*(1-after);
                         hz=closeShot ? 7 : 9;
                     } else {
-                        // Enclosed spaces: never continue the accelerating power dolly.
-                        pos=eye.subtract(flat.scale(3)).subtract(beside.scale(1.4)).add(0,.8,0);
-                        target=eye.add(f.z.scale(8));
+                        // Enclosed spaces: keep moving, first past his shoulder, then along his face.
+                        boolean face=w>=128 && faceTrack!=null;
+                        EaSight.Track dolly=face ? faceTrack : sideTrack;
+                        double u=face ? linear(128,197,w) : linear(76,197,w);
+                        if (dolly!=null) {
+                            pos=dolly.at(u);
+                            target=dolly.subject();
+                            onTrack=true;
+                        } else {
+                            // No room at all: back away along one line, as far as the wall allows.
+                            pos=eye.add(flat.scale(-3).subtract(beside.scale(1.4)).add(0,.8,0).scale(.55+.75*u));
+                            target=eye.add(f.z.scale(8));
+                        }
                         glass=1.04;
                         tilt=0;
                         trauma=.22;

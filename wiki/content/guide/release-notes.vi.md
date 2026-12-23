@@ -8,6 +8,7 @@ title: 'Ghi chú phát hành'
 - Chọn Ea làm ngoại hình gậy hoặc đổi tên kiếm Netherite bằng đe để trưng bày một trong bảy mẫu vũ khí.
 - **Bảo vệ đồng đội** mặc định bật cho đội Minecraft và FTB Teams.
 - Sửa lỗi không zoom được khi ngắm bằng mod khác trên Fabric, chẳng hạn TACZ.
+- Crimson Shrine không còn hiện gậy ở góc nhìn thứ ba khi đang bật tay không.
 
 ## 1.10.6
 

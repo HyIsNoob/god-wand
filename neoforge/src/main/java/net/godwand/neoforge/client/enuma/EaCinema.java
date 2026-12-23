@@ -213,9 +213,15 @@ public final class EaCinema {
         directed=aimPainted=false;
         EaDirector.lens=1;
         EaDirector.cutFlash=0;
-        if (MC.player == null || entity != MC.player || !GodWandConfig.CLIENT.enumaCamera) return null;
+        if (MC.player == null || entity != MC.player) return null;
         var v = cast(entity);
-        if (v == null || (skip != null && skip == v.seed()) || !animate(MC.player) || MC.screen != null) return null;
+        if (v == null) return null;
+        // The body is drawn at feet(), so the vanilla camera has to ride the same smoothed lift.
+        Vec3 moved = v.cancelAge() < 0 ? feet(MC.player, partial).subtract(entity.getPosition(partial)) : Vec3.ZERO;
+        vanilla = vanilla.add(moved);
+        View plain = moved.lengthSqr() < 1e-12 ? null : new View(vanilla, yaw, pitch, roll, false);
+        if (!GodWandConfig.CLIENT.enumaCamera || (skip != null && skip == v.seed())
+                || !animate(MC.player) || MC.screen != null) return plain;
         // The camera runs on the client tick counter the view's age is built from
         // offset to the cast's age: server age can repeat one tick and skip the next,
         // which showed as a freeze then a jump. The offset is set at the start and only
@@ -226,7 +232,7 @@ public final class EaCinema {
         partial+=(float)(local+clockOffset-target);
         View result = EaDirector.frame(MC.player, new EaFrame(v, partial, vanilla, true), partial, vanilla, yaw, pitch, roll);
         directed = result != null;
-        return result;
+        return directed ? result : plain;
     }
     private static long clockSeed;
     private static double clockOffset;

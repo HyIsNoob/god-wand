@@ -80,7 +80,9 @@ public final class EaClient {
             if(pedestal==null) {
                 double yaw=actor instanceof net.minecraft.world.entity.LivingEntity p ?
                         Math.toRadians(p == mc.player ? p.getYRot() : p.yBodyRot) : Math.atan2(-dir.x,dir.z);
-                pedestal=origin.add(-.48*Math.sin(yaw),-1.54,.48*Math.cos(yaw));
+                // From the feet: a sneaking caster's eyes are lower and would sink the gate into the ground.
+                Vec3 feet=actor==null ? origin.add(0,-1.62,0) : actor.position();
+                pedestal=feet.add(-.48*Math.sin(yaw),.08,.48*Math.cos(yaw));
             }
             return new EaView(f.owner(),f.seed(),origin,dir,f.length(),f.width(),f.age()<EaClock.READY ? Math.min(EaClock.READY-1,f.age()+dt) : f.age()+dt,
                     f.release()<0 ? -1 : f.release()+dt, f.cancel()<0 ? -1 : f.cancel()+dt,pedestal);

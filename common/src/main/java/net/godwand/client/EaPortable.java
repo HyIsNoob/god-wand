@@ -185,16 +185,39 @@ public final class EaPortable {
         EaDirector.lens = 1;
         EaDirector.cutFlash = 0;
         var mc = Minecraft.getInstance();
-        if (!active() || mc.player == null || entity != mc.player || EaVolume.hasScreen() || !GodWandConfig.CLIENT.enumaCamera || meshFailed) return null;
+        if (!active() || mc.player == null || entity != mc.player) return null;
         var v = cast(entity.getId());
-        if (v == null || (skip != null && skip == v.seed())) return null;
+        if (v == null) return null;
+        // Vanilla placed this camera before the lift was smoothed, so carry the correction over.
+        Vec3 before = entity.getPosition(partial);
+        if (v.cancelAge() < 0) smoothLift(entity, partial);
+        Vec3 moved = entity.getPosition(partial).subtract(before);
+        vanilla = vanilla.add(moved);
+        var plain = moved.lengthSqr() < 1e-12 ? null
+                : new net.godwand.neoforge.client.crimson.CrimsonClient.View(vanilla, yaw, pitch, roll, false);
+        if (EaVolume.hasScreen() || !GodWandConfig.CLIENT.enumaCamera || meshFailed
+                || (skip != null && skip == v.seed())) return plain;
         double local = EaClient.ticks() + partial, target = v.age() + partial;
         if (v.seed() != clockSeed || abs(local + clockOffset - target) > 2.5) clockOffset = target - local;
         clockSeed = v.seed();
-        partial += (float)(local + clockOffset - target);
-        var result = EaDirector.frame(mc.player, new EaFrame(v, partial, vanilla, true), partial, vanilla, yaw, pitch, roll);
+        // Only the cast runs on the corrected clock. The body must be read at the partial tick it
+        // was smoothed for: near the end of a tick a small mismatch throws the eye hundreds of blocks.
+        var f = new EaFrame(v, partial + (float)(local + clockOffset - target), vanilla, true);
+        var result = EaDirector.frame(mc.player, f, partial, vanilla, yaw, pitch, roll);
         directed = result != null;
-        return result;
+        return directed ? result : plain;
+    }
+
+    private static final net.godwand.client.enuma.EaGlide glide = new net.godwand.client.enuma.EaGlide();
+
+    // Body, blade, shadow and camera all lerp from the old position, so correcting it here
+    // moves them together. The next client tick overwrites these fields.
+    private static void smoothLift(Entity e, float partial) {
+        Vec3 now = e.position(), shown = glide.at(now, EaClient.ticks() + partial);
+        if (shown.equals(now)) return;
+        e.xo = e.xOld = net.godwand.client.enuma.EaGlide.previous(now.x, shown.x, partial);
+        e.yo = e.yOld = net.godwand.client.enuma.EaGlide.previous(now.y, shown.y, partial);
+        e.zo = e.zOld = net.godwand.client.enuma.EaGlide.previous(now.z, shown.z, partial);
     }
 
     public static double lens(double fov) {
@@ -364,12 +387,14 @@ public final class EaPortable {
             }
             snap = new PoseSnapshot(ax, ay, az, rx, ry, rz);
         }
-        Vec3 base = player.getPosition(partial).subtract(camera);
+        float scale = player.getScale();
+        // Vanilla draws a crouching player two pixels lower.
+        Vec3 base = player.getPosition(partial).subtract(camera).add(0, player.isCrouching() ? -.125 * scale : 0, 0);
         float yaw = Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot);
         var m = new Matrix4f()
                 .translate((float)base.x, (float)base.y, (float)base.z)
                 .rotateY((float)toRadians(180 - yaw))
-                .scale(-.9375f, -.9375f, .9375f)
+                .scale(-.9375f * scale, -.9375f * scale, .9375f * scale)
                 .translate(0, -1.501f, 0)
                 .translate(snap.ax / 16f, snap.ay / 16f, snap.az / 16f)
                 .rotateZ(snap.rz).rotateY(snap.ry).rotateX(snap.rx)
