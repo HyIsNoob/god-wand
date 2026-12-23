@@ -7,6 +7,7 @@ title: '發行說明'
 - 選擇 **Enuma Elish**，按右鍵召喚 Ea。蓄力完成後瞄準，再按一次右鍵發射。
 - 可將魔杖外觀切換為 Ea，或用鐵砧為獄髓劍重新命名，展示七款武器外觀。
 - 預設開啟**保護隊友**，支援 Minecraft 隊伍與 FTB Teams。
+- 附加模組現在可讓同伴施放 Enuma Elish。Touhou Little Maid 需搭配更新後的相容附加模組。
 - 修正 Fabric 上其他模組（例如 TACZ）的瞄準縮放失效問題。
 - 開啟空手施法時，Crimson Shrine 在第三人稱視角不再顯示魔杖。
 

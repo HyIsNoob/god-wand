@@ -7,6 +7,7 @@ title: 'Ghi chú phát hành'
 - Triệu hồi Ea bằng **Enuma Elish**. Nhấp chuột phải để rút kiếm, ngắm khi sẵn sàng rồi nhấp lần nữa để phóng.
 - Chọn Ea làm ngoại hình gậy hoặc đổi tên kiếm Netherite bằng đe để trưng bày một trong bảy mẫu vũ khí.
 - **Bảo vệ đồng đội** mặc định bật cho đội Minecraft và FTB Teams.
+- Addon có thể cho bạn đồng hành dùng Enuma Elish. Touhou Little Maid cần bản cập nhật của addon tương thích.
 - Sửa lỗi không zoom được khi ngắm bằng mod khác trên Fabric, chẳng hạn TACZ.
 - Crimson Shrine không còn hiện gậy ở góc nhìn thứ ba khi đang bật tay không.
 
