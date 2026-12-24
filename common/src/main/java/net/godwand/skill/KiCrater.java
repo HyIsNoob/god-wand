@@ -5,6 +5,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -70,7 +72,9 @@ final class KiCrater {
                     || !SpatialDisplacementManager.canDisplace(level,cursor,state)) continue;
             // Clear open water and lava with the crater. Only embedded
             // fluid survives removal of its host (stairs, fences, etc.).
-            var replacement = state.is(Blocks.WATER) || state.is(Blocks.LAVA)
+            // Kelp and seagrass are water themselves. Left as sources they would flow back into the hole.
+            boolean plant = !(state.getBlock() instanceof LiquidBlock) && !state.hasProperty(BlockStateProperties.WATERLOGGED);
+            var replacement = plant || state.is(Blocks.WATER) || state.is(Blocks.LAVA)
                     ? Blocks.AIR.defaultBlockState() : state.getFluidState().createLegacyBlock();
             if (replacement != state && level.setBlock(cursor.immutable(),replacement,
                     Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS)) removed++;

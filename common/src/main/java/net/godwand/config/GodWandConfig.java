@@ -190,7 +190,7 @@ public final class GodWandConfig {
 
         public float kiBeamDamage = 60;
         public boolean kiBeamTerrain = true;
-        public int kiTeleportRange = 96;
+        public int kiTeleportRange = 192;
         public int instinctTicks = 1200;
         public int instinctCooldownTicks = 1200;
         public boolean instinctDodgePlayers = true;

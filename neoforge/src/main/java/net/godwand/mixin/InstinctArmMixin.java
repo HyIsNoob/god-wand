@@ -25,6 +25,7 @@ import java.util.Map;
 abstract class InstinctArmMixin {
     @Shadow @Final private boolean slim;
     @Unique private float godwand$bend;
+    @Unique private int godwand$only;
     @Unique private boolean godwand$shifted;
     @Unique private float godwand$headZ, godwand$bodyZ;
     @Unique private ModelPart[] godwand$arms;
@@ -46,6 +47,7 @@ abstract class InstinctArmMixin {
             godwand$bodyZ = model.body.z;
         }
         godwand$bend = KiClient.elbow(player, pt);
+        godwand$only = KiClient.bentArm(player, pt);
     }
 
     @Inject(method = "bodyParts", at = @At("RETURN"), cancellable = true)
@@ -62,7 +64,7 @@ abstract class InstinctArmMixin {
         for (ModelPart part : ci.getReturnValue()) {
             int i = part == player.rightArm ? 0 : part == player.leftArm ? 1
                     : part == player.rightSleeve ? 2 : part == player.leftSleeve ? 3 : -1;
-            if (i < 0 || !part.visible || part.skipDraw) {
+            if (i < 0 || !part.visible || part.skipDraw || godwand$only != 0 && (i & 1) != godwand$only - 1) {
                 parts.add(part);
                 continue;
             }

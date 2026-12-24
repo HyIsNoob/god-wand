@@ -42,6 +42,7 @@ class KiCraterTest {
             if (pos.equals(center.west())) return submerged;
             if (pos.equals(center.south())) return Blocks.WATER.defaultBlockState();
             if (pos.equals(center.east())) return Blocks.STONE.defaultBlockState();
+            if (pos.equals(center.north())) return Blocks.KELP_PLANT.defaultBlockState();
             return Blocks.BEDROCK.defaultBlockState();
         });
         var crater = new KiCrater(center,1);
@@ -51,7 +52,8 @@ class KiCraterTest {
         verify(level).setBlock(eq(center.west()),eq(Blocks.WATER.defaultBlockState()),anyInt());
         verify(level).setBlock(eq(center.east()),eq(Blocks.AIR.defaultBlockState()),anyInt());
         verify(level).setBlock(eq(center.south()),eq(Blocks.AIR.defaultBlockState()),anyInt());
-        verify(level,times(3)).setBlock(any(),any(),anyInt());
+        verify(level).setBlock(eq(center.north()),eq(Blocks.AIR.defaultBlockState()),anyInt());
+        verify(level,times(4)).setBlock(any(),any(),anyInt());
     }
 
     @Test void streamsExactlyOneSphereAcrossNegativeSections() {

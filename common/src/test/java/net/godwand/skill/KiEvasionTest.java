@@ -16,6 +16,12 @@ class KiEvasionTest {
         }
     }
 
+    @Test void aSlipKeepsTheSideItWasChosenFor() {
+        for (int i = 0; i < 8; i++) for (int type : new int[]{1, 2}) assertEquals(type, KiServer.mirrored(type, i));
+        assertEquals(3 | KiServer.MIRROR, KiServer.mirrored(3, 2));
+        assertEquals(3, KiServer.mirrored(3, 4));
+    }
+
     @Test void tunnelsOnlyGetTheNarrowMoves() {
         for (int i = 0; i < 40; i++) {
             assertTrue(List.of(0, 3, 4).contains(KiServer.evasion(Double.NaN, false, false, false, i)));

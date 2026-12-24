@@ -15,9 +15,30 @@ class KiClientTest {
     }
 
     @Test void awakeningShakesWhilePowerPoursOutAndStopsBeforeTheCasterStandsAtEase() {
-        for (double t = 12; t < 108; t += .25) assertTrue(KiClient.rumble(t) > .3, "still at " + t);
+        for (double t = 12; t < 168; t += .25) assertTrue(KiClient.rumble(t) > .3, "still at " + t);
         assertTrue(KiClient.rumble(62.5) > 1.5 && KiClient.rumble(62.5) > 2 * KiClient.rumble(20));
-        for (double t = 121; t < 230; t += .25) assertEquals(0, KiClient.rumble(t), 1e-9);
+        for (double t = 181; t < 290; t += .25) assertEquals(0, KiClient.rumble(t), 1e-9);
+        assertTrue(KiClient.rumble(KiClient.SECOND_BURST + .5) > 1.5 * KiClient.rumble(KiClient.SECOND_BURST - 3), "the second burst is felt");
+    }
+
+    @Test void stagingLingersAtTheReleaseWithoutEverRunningBack() {
+        assertEquals(62, KiClient.stage(62));
+        assertEquals(220, KiClient.stage(KiServer.CUTSCENE), 1e-9);
+        for (double t = 0; t < 300; t += .25) {
+            double step = KiClient.stage(t + .25) - KiClient.stage(t);
+            assertTrue(step > 0 && step <= .25 + 1e-9, "at " + t);
+            assertTrue(Math.abs(KiClient.drift(t + .25) - KiClient.drift(t)) < .02, "drift at " + t);
+        }
+        assertTrue(KiClient.farLens(KiClient.stage(90)) > .9 && KiClient.farLens(KiClient.stage(160)) > .9);
+    }
+
+    @Test void flickeringBodyChangesSideEveryBeatAndNeverSlides() {
+        assertEquals(KiClient.flick(.1, 1), KiClient.flick(1.1, 1));
+        for (int beat = 0; beat < 6; beat++) {
+            double here = KiClient.flick(beat * 1.15 + .3, 1), next = KiClient.flick((beat + 1) * 1.15 + .3, 1);
+            assertTrue(here * next < 0 && Math.abs(here) < .5);
+        }
+        assertEquals(0, KiClient.flick(3, 0), 1e-9);
     }
 
     @Test void aLeanCutShortDoesNotStayOnTheModel() {
@@ -142,6 +163,12 @@ class KiClientTest {
                 assertTrue(Math.abs(KiClient.dodgeTurn(type,i/4.)) < Math.PI/2);
             assertEquals(0, KiClient.dodgeTurn(type, 12), 1e-6);
         }
+    }
+
+    @Test void aDodgeSettlesThroughTheMiddleInsteadOfPlayingBackwards() {
+        for (double t = 0; t <= 4; t += .5) assertEquals(1, KiClient.carry(t), 1e-6);
+        assertTrue(KiClient.carry(9.2) < -.4);
+        for (int type : new int[]{0, 1, 2, 3, 4}) assertEquals(0, KiClient.carry(12) * KiClient.dodgeWeight(type, 11), 1e-6);
     }
 
     @Test void weaveAndSpinPlantUnwindAndLeaveOnlyAFaintGhost() {

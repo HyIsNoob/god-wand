@@ -26,13 +26,13 @@ import java.util.*;
 
 /**
  * Mode 13, the ki kit (1.12.0). Buttons as Crimson Shrine, through its input packet:
- * LMB instant teleport, RMB hold/release beam, LMB+RMB dodge state, Shift+RMB gathered sphere.
+ * LMB aim and step, RMB hold/release beam, LMB+RMB dodge state, Shift+RMB gathered sphere.
  * The server decides everything; the client sends button bits only.
  */
 public final class KiServer {
     public static final int MODE = GodWandItem.MODE_KI;
     /** Dodge-state activation cutscene, then the state, then the aura fade (cooldown starts after the fade). */
-    public static final int CUTSCENE = 220, FADE = 40;
+    public static final int CUTSCENE = 280, FADE = 40;
     /** Gathered sphere: hands up, energy gathers until THROW, flies for FLIGHT ticks. */
     public static final int BOMB_THROW = 190, BOMB_FLIGHT = 36, BOMB_IMPACT = BOMB_THROW + BOMB_FLIGHT;
     public static final double BOMB_HEIGHT = 30, BOMB_SPHERE = 18;
@@ -88,14 +88,22 @@ public final class KiServer {
 
     /** True when the packet belonged to this kit. Bit 1 RMB, bit 2 LMB, bit 4 shift; 8 = buttons released on deselect. */
     public static boolean input(ServerPlayer p, int bits) {
-        if (bits == 8) { var s = get(p); if (s != null) s.dropCharge(); return false; }
+        if (bits == 8) { var s = get(p); if (s != null) s.letGo(); return false; }
         if (bits > 7 || bits < 0 || !equipped(p)) return false;
         if (!p.isAlive() || p.isSpectator() || !SkillAccess.request(p, MODE)
                 || !GodWandConfig.SERVER.isDimensionAllowed(p.level().dimension().location().toString())) return true;
         var s = states.computeIfAbsent(p.getUUID(), id -> new KiServer(p));
-        if (s.p != p || s.level != p.level()) { states.remove(p.getUUID()); s = new KiServer(p); states.put(p.getUUID(), s); }
+        if (s.p != p || s.level != p.level()) { s.abandon(); s = new KiServer(p); states.put(p.getUUID(), s); }
         s.accept(bits);
         return true;
+    }
+
+    /** A button still counted as held would swallow the first press after the wand comes back. */
+    private void letGo() {
+        dropCharge();
+        keys = 0;
+        dropStep();
+        awaitUp = false;
     }
 
     private void accept(int bits) {
@@ -118,9 +126,9 @@ public final class KiServer {
             awaitUp = true;
             return;
         }
-        if (locked() || bomb >= 0 && t - bomb < BOMB_IMPACT || p.isPassenger() || IceDomainManager.frozen(p)) { awaitUp = keys != 0; dropCharge(); return; }
+        if (locked() || bomb >= 0 && t - bomb < BOMB_IMPACT || p.isPassenger() || IceDomainManager.frozen(p)) { awaitUp = keys != 0; dropCharge(); dropStep(); return; }
         if (keys == 3) {
-            teleAt = -1;
+            dropStep();
             dropCharge();
             toggleInstinct();
             awaitUp = true;
@@ -132,8 +140,9 @@ public final class KiServer {
             if (shift) { startBomb(); awaitUp = true; } else startCharge();
             return;
         }
-        if (old == 0 && keys == 2) { teleAt = t; return; }
-        if (keys == 0 && teleAt >= 0) { teleAt = -1; teleport(); }
+        // Held, the button aims. The caster leaves when it comes up.
+        if (old == 0 && keys == 2 && stepAt < 0) { teleAt = t; fx(Kind.KI_STEP, p.position(), p.position(), 0, 0, 0, 0); return; }
+        if (keys == 0 && teleAt >= 0) startStep();
     }
 
     /** No input while a cutscene of this kit plays. */
@@ -171,7 +180,9 @@ public final class KiServer {
             default -> null;
         };
         if (active != null) running.put(k, active);
-        for (var q : level.players()) if (nearby(q, at)) {
+        // An ending also goes to those who walked away, or the aura would still burn when they come back.
+        boolean ending = k == Kind.KI_CANCEL || k == Kind.KI_END;
+        for (var q : level.players()) if ((ending || nearby(q, at)) && !(q == p && p.hasDisconnected())) {
             net.godwand.platform.Services.NETWORK.sendToPlayer(q, f);
             if (active != null) active.viewers.add(q.getId());
         }
@@ -199,51 +210,92 @@ public final class KiServer {
 
     // ---------------------------------------------------------------- LMB: teleport
 
-    private void teleport() {
-        if (!SkillCooldowns.ready(p, SkillCooldownState.KI_TELEPORT)) return;
-        double range = GodWandConfig.SERVER.kiTeleportRange;
-        Vec3 eye = p.getEyePosition(), look = p.getLookAngle(), far = eye.add(look.scale(range));
-        var block = level.clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-        Vec3 reach = block.getType() == HitResult.Type.MISS ? far : block.getLocation();
-        var hit = ProjectileUtil.getEntityHitResult(p, eye, reach, new AABB(eye, reach).inflate(2),
-                e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator() && e != p, range * range);
-        Vec3 from = p.position(), to = null;
-        float yaw = p.getYRot(), pitch = p.getXRot();
-        if (hit != null) {
-            Entity target = hit.getEntity();
-            Vec3 face = Vec3.directionFromRotation(0, target.getYRot());
-            double back = target.getBbWidth() * .5 + p.getBbWidth() * .5 + .9;
-            to = free(target.position().subtract(face.scale(back)));
-            if (to == null) to = free(target.position().add(target.position().subtract(from).multiply(1, 0, 1).normalize().scale(back)));
-            if (to != null) {
-                Vec3 d = target.getEyePosition().subtract(to.add(0, p.getEyeHeight(), 0));
-                yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
-                pitch = (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance()));
-            }
+    /** Ticks between letting go and leaving: long enough to read the stance, and shorter in the dodge state. */
+    public static final int STEP_WAIT = 5, STEP_WAIT_INSTINCT = 3;
+    private int stepAt = -1;
+    private Landing stepTo;
+
+    /** Where a step sets the caster down, and the way they face there. */
+    public record Landing(Vec3 at, LivingEntity target, float yaw, float pitch) {}
+
+    /** Letting go of LMB. The place is settled here, so the caster arrives where the figure stood. */
+    private void startStep() {
+        teleAt = -1;
+        Landing to = SkillCooldowns.ready(p, SkillCooldownState.KI_TELEPORT) ? landing(p, p.getEyePosition(), p.getLookAngle()) : null;
+        if (to == null) { fx(Kind.KI_STEP, p.position(), p.position(), 0, 0, -1, 0); return; }
+        int wait = instinctOn() ? STEP_WAIT_INSTINCT : STEP_WAIT;
+        SkillCooldowns.start(p, SkillCooldownState.KI_TELEPORT, instinctOn() ? 4 : 8);
+        stepTo = to;
+        stepAt = now() + wait;
+        fx(Kind.KI_STEP, to.at, p.position(), to.yaw, 0, wait, 0);
+    }
+
+    private void dropStep() {
+        if (teleAt < 0 && stepAt < 0) return;
+        teleAt = stepAt = -1;
+        fx(Kind.KI_STEP, p.position(), p.position(), 0, 0, -1, 0);
+    }
+
+    private void step() {
+        Landing to = stepTo;
+        // A target that walked on is still met from behind.
+        if (to.target != null && to.target.isAlive() && to.target.level() == level && to.target.distanceToSqr(to.at) < 16 * 16) {
+            Landing now = behind(p, to.target);
+            if (now != null) to = now;
         }
-        if (to == null) {
-            Vec3 spot = block.getType() == HitResult.Type.BLOCK
-                    ? block.getLocation().add(normal(((net.minecraft.world.phys.BlockHitResult) block).getDirection()).scale(.6))
-                    : reach;
-            to = free(spot.subtract(0, block.getType() == HitResult.Type.BLOCK ? 0 : p.getEyeHeight(), 0));
-            for (double back = 1; to == null && back < range; back += 1.5) to = free(spot.subtract(look.scale(back)));
-        }
+        if (!level.noCollision(p, p.getBoundingBox().move(to.at.subtract(p.position())))) to = landing(p, p.getEyePosition(), p.getLookAngle());
         if (to == null) return;
+        // The mouse kept moving during the wait.
+        if (to.target == null) to = new Landing(to.at, null, p.getYRot(), p.getXRot());
         SkillAccess.cast(p, MODE);
-        p.connection.teleport(to.x, to.y, to.z, yaw, pitch);
+        // Sent before the move, so those around the old place see the caster leave.
+        fx(Kind.KI_TELEPORT, to.at, p.position(), to.yaw, p.getYRot(), to.target != null ? to.target.getId() : -1, 0);
+        // Sent as a turn, not as a heading: the client counts full circles, and a heading spun its hand round once.
+        p.connection.teleport(to.at.x, to.at.y, to.at.z, p.getYRot() + Mth.wrapDegrees(to.yaw - p.getYRot()), to.pitch,
+                EnumSet.of(net.minecraft.world.entity.RelativeMovement.X_ROT, net.minecraft.world.entity.RelativeMovement.Y_ROT));
         p.fallDistance = 0;
         p.setDeltaMovement(Vec3.ZERO);
         syncVelocity(p);
-        SkillCooldowns.start(p, SkillCooldownState.KI_TELEPORT, instinctOn() ? 4 : 8);
-        fx(Kind.KI_TELEPORT, to, from, yaw, 0, hit != null ? hit.getEntity().getId() : -1, 0);
+    }
+
+    /** Same search on both sides: the client draws the figure with it, the server recomputes it on release. */
+    public static Landing landing(Player p, Vec3 eye, Vec3 look) {
+        var level = p.level();
+        double range = loaded(level, eye, look, GodWandConfig.SERVER.kiTeleportRange);
+        Vec3 far = eye.add(look.scale(range));
+        var block = level.clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        boolean solid = block.getType() == HitResult.Type.BLOCK;
+        Vec3 reach = solid ? block.getLocation() : far;
+        var hit = ProjectileUtil.getEntityHitResult(p, eye, reach, new AABB(eye, reach).inflate(2),
+                e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator() && e != p, range * range);
+        if (hit != null) {
+            Landing to = behind(p, (LivingEntity) hit.getEntity());
+            if (to != null) return to;
+        }
+        Vec3 spot = solid ? reach.add(normal(block.getDirection()).scale(.6)) : reach;
+        Vec3 to = free(p, spot.subtract(0, solid ? 0 : p.getEyeHeight(), 0));
+        for (double back = 1; to == null && back < range; back += 1.5) to = free(p, spot.subtract(look.scale(back)));
+        return to == null ? null : new Landing(to, null, p.getYRot(), p.getXRot());
+    }
+
+    private static Landing behind(Player p, LivingEntity target) {
+        Vec3 face = Vec3.directionFromRotation(0, target.getYRot());
+        double back = target.getBbWidth() * .5 + p.getBbWidth() * .5 + .9;
+        Vec3 to = free(p, target.position().subtract(face.scale(back)));
+        if (to == null) to = free(p, target.position().add(target.position().subtract(p.position()).multiply(1, 0, 1).normalize().scale(back)));
+        if (to == null) return null;
+        Vec3 d = target.getEyePosition().subtract(to.add(0, p.getEyeHeight(), 0));
+        return new Landing(to, target, (float) Math.toDegrees(Math.atan2(-d.x, d.z)),
+                (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance())));
     }
 
     /** The nearest standing spot at {@code at}: lifted up to 3 blocks, dropped onto the ground up to 6. */
-    private Vec3 free(Vec3 at) {
+    private static Vec3 free(Player p, Vec3 at) {
+        var level = p.level();
         for (int up = 0; up <= 3; up++) {
             Vec3 c = at.add(0, up, 0);
             var box = p.getBoundingBox().move(c.subtract(p.position()));
-            if (!level.noCollision(p, box) || !level.hasChunkAt(BlockPos.containing(c))) continue;
+            if (!level.hasChunkAt(BlockPos.containing(c)) || !level.noCollision(p, box)) continue;
             var ground = level.clip(new ClipContext(c, c.subtract(0, 6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
             return ground.getType() == HitResult.Type.MISS ? c : ground.getLocation();
         }
@@ -282,7 +334,7 @@ public final class KiServer {
         int age = t - beamStart;
         if (t >= beamEnd || !p.isAlive()) { beamStart = -1; return; }
         Vec3 dir = p.getLookAngle(), from = p.getEyePosition().add(0, -.25, 0).add(dir.scale(.8));
-        double range = 160 * (chargeBoost ? 1.5 : 1);
+        double range = loaded(level, from, dir, chargeBoost ? 240 : 160);
         var hit = level.clip(new ClipContext(from, from.add(dir.scale(range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         Vec3 end = hit.getType() == HitResult.Type.MISS ? from.add(dir.scale(range)) : hit.getLocation();
         double r = beamRadius * Math.min(1, age / 3.);
@@ -314,7 +366,7 @@ public final class KiServer {
             if (instinctOn()) { instinctEnd = t; fx(Kind.KI_END, p.position(), p.getLookAngle(), 0, 0, FADE, 0); }
             return;
         }
-        if (!SkillCooldowns.ready(p, MODE) || bomb >= 0) return;
+        if (!SkillCooldowns.ready(p, MODE) || bomb >= 0 || beamStart >= 0) return;
         instinct = t;
         instinctEnd = t + CUTSCENE + GodWandConfig.SERVER.instinctTicks;
         anchor = p.position();
@@ -431,7 +483,12 @@ public final class KiServer {
         for (int n = 0; n < 3 && (type == 3 || type == 6) && sinceDuck < 2; n++) type = evasion(lateral, flank, left, open, dodgeIndex++);
         sinceDuck = type == 3 || type == 6 ? 0 : sinceDuck + 1;
         // The mirrored half doubles the vocabulary without new poses.
-        fx(Kind.KI_DODGE, p.position(), look, p.getYRot(), 0, type | (dodgeIndex / 2 % 2 == 0 ? 0 : MIRROR), 0);
+        fx(Kind.KI_DODGE, p.position(), look, p.getYRot(), 0, mirrored(type, dodgeIndex), 0);
+    }
+
+    /** The two slips already name their side. Mirrored, a slip left leaned right, into the shot. */
+    static int mirrored(int type, int index) {
+        return type == 1 || type == 2 || index / 2 % 2 == 0 ? type : type | MIRROR;
     }
 
     /** Shoulder room beside the caster, so a tunnel gets the narrow moves instead of a torso through the wall. */
@@ -495,7 +552,7 @@ public final class KiServer {
             for (int i = 0; i < 16; i++) {
                 double a = i * Math.PI / 8;
                 Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a));
-                Vec3 to = free(from.add(dir.scale(reach)));
+                Vec3 to = free(p, from.add(dir.scale(reach)));
                 if (to == null || Math.abs(to.y - from.y) > 5 || to.distanceTo(danger) < clearance) continue;
                 double mark = dir.dot(back) - .12 * Math.abs(to.y - from.y);
                 if (mark <= score) continue;
@@ -577,13 +634,18 @@ public final class KiServer {
 
     // ---------------------------------------------------------------- Shift+RMB: gathered sphere
 
+    /** Blocks a ray runs through loaded chunks. On the server a clip past them loads or generates terrain inside the tick. */
+    private static int loaded(net.minecraft.world.level.Level level, Vec3 from, Vec3 look, int range) {
+        int far = 0;
+        while (far < range && level.hasChunkAt(BlockPos.containing(from.add(look.scale(far + 1))))) far++;
+        return far;
+    }
+
     /** Same block ray on both sides. The server always recomputes it on confirmation. */
     public static Vec3 bombAim(Player player, Vec3 launch, double radius) {
         Vec3 eye = player.getEyePosition();
-        // Do not generate distant chunks when aiming at the horizon.
         Vec3 look = player.getLookAngle();
-        int range = 0;
-        while (range < 200 && player.level().hasChunkAt(BlockPos.containing(eye.add(look.scale(range + 1))))) range++;
+        int range = loaded(player.level(), eye, look, 200);
         var hit = player.level().clip(new ClipContext(eye, eye.add(look.scale(range)),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         return hit.getType() == HitResult.Type.MISS || eye.distanceToSqr(hit.getLocation()) < 24 * 24
@@ -602,15 +664,16 @@ public final class KiServer {
         var prior = running.remove(Kind.KI_BOMB);
         if (phase != DISMISSED) running.put(Kind.KI_BOMB, active);
         for (var q : level.players()) {
-            if (!nearby(q, bombCenter) && (prior == null || !prior.viewers.contains(q.getId()))) continue;
+            if (q == p && p.hasDisconnected() || !nearby(q, bombCenter) && (prior == null || !prior.viewers.contains(q.getId()))) continue;
             net.godwand.platform.Services.NETWORK.sendToPlayer(q, cue);
             active.viewers.add(q.getId());
         }
     }
 
     private void startBomb() {
-        if (bomb >= 0 || instinct >= 0 && now() - instinct < CUTSCENE || !SkillCooldowns.ready(p, SkillCooldownState.KI_BOMB)) return;
+        if (bomb >= 0 || beamStart >= 0 || instinct >= 0 && now() - instinct < CUTSCENE || !SkillCooldowns.ready(p, SkillCooldownState.KI_BOMB)) return;
         dropCharge();
+        dropStep();
         bomb = now();
         anchor = p.position();
         gathering = true;
@@ -686,16 +749,33 @@ public final class KiServer {
     public static void tick(MinecraftServer server) {
         states.values().removeIf(s -> !s.update());
     }
+    /** The caster left this world mid-cast. Watchers here must see it end, and the dodge state still costs its cooldown. */
+    private void abandon() {
+        dropCharge();
+        dropStep();
+        if (bomb >= 0 && (gathering || now() - bomb < BOMB_IMPACT)) sendBomb(DISMISSED, 0);
+        if (instinct < 0) return;
+        fx(Kind.KI_END, anchor, Vec3.ZERO, 0, 0, FADE, 0);
+        // A respawned or returning player is a new object and starts with clean cooldowns, as for every other skill.
+        if (!p.hasDisconnected() && !p.isRemoved()) instinctCooldown();
+    }
+    private void instinctCooldown() {
+        instinct = -1;
+        int cd = GodWandConfig.SERVER.instinctCooldownTicks;
+        SkillCooldowns.start(p, MODE, cd == 0 ? 0 : Math.min(SkillCooldownState.MAX_TICKS, GodWandConfig.cooldownTicks(cd)));
+    }
+
     /** False drops the state. */
     private boolean update() {
-        if (p.hasDisconnected() || p.isRemoved() || p.level() != level) return false;
+        if (p.hasDisconnected() || p.isRemoved() || p.level() != level) { abandon(); return false; }
         int t = now();
         if (!p.isAlive()) { charge = -1; beamStart = -1; if (instinct >= 0 && t < instinctEnd) instinctEnd = t; if (bomb >= 0 && (gathering || t - bomb < BOMB_IMPACT)) {
                 sendBomb(DISMISSED, 0);
                 gathering = false;
                 bomb = -1;
             } }
-        if (teleAt >= 0 && keys == 2 && t - teleAt >= 3) { teleAt = -1; awaitUp = true; teleport(); }
+        if (!equipped(p) || !p.isAlive() || p.isPassenger() || IceDomainManager.frozen(p)) dropStep();
+        if (stepAt >= 0 && t >= stepAt) { stepAt = -1; step(); }
         if (charge >= 0 && (!equipped(p) || t - charge > 20 * 30)) dropCharge();
         if (beamStart >= 0) beamTick(t);
         if (bomb < 0 && locked() && anchor != null && p.position().distanceToSqr(anchor) > .04) {
@@ -709,16 +789,15 @@ public final class KiServer {
             syncVelocity(p);
             pendingVelocity = null;
         }
-        if (instinct >= 0 && t >= instinctEnd + FADE) {
-            instinct = -1;
-            int cd = GodWandConfig.SERVER.instinctCooldownTicks;
-            SkillCooldowns.start(p, MODE, cd == 0 ? 0 : Math.min(SkillCooldownState.MAX_TICKS, GodWandConfig.cooldownTicks(cd)));
-        }
+        if (instinct >= 0 && t >= instinctEnd + FADE) instinctCooldown();
         if (bomb >= 0) bombTick(t);
         syncObservers(t);
         return charge >= 0 || beamStart >= 0 || instinct >= 0 || bomb >= 0 || equipped(p) || keys != 0;
     }
 
-    public static void logout(ServerPlayer player) { states.remove(player.getUUID()); }
+    public static void logout(ServerPlayer player) {
+        var s = states.remove(player.getUUID());
+        if (s != null) s.abandon();
+    }
     public static void stopped() { states.clear(); }
 }
