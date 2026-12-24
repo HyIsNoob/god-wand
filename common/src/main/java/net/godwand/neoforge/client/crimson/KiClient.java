@@ -1778,22 +1778,23 @@ public final class KiClient {
             int k = (int) back;
             double force = c.trail.force[k] == 0 || c.trail.force[k + 1] == 0 ? 0 : c.trail.force[k] + (c.trail.force[k + 1] - c.trail.force[k]) * (back - k);
             at[i] = c.trail.air[k].lerp(c.trail.air[k + 1], back - k);
-            width[i] = (.62 + 1.75 * u) * (1 + .2 * sin(tick * .9 - t * .8) + .13 * sin(tick * 2.3 + t * 1.3));
+            // Drawn out to a point. Spreading, it looked like smoke.
+            width[i] = .8 * pow(1 - u, .7) * (1 + .12 * sin(tick * .9 - t * .8));
             // It runs past the lens. Any wider there and it fanned out over half the picture, apart from the flame.
             width[i] = min(width[i], .05 + .17 * at[i].distanceTo(eye));
-            // Clear of his body, or it is painted over his legs. The shell's own stream fills the gap.
+            // It takes over where the flame thins out. Laid over the flame it was a hard white rod.
             // What has already passed the lens is gone, or it smears off to one side.
-            most = max(most, alpha[i] = a * force * (1 - u) * ease(1.5, 3.4, at[i].distanceTo(body)) * ease(.4, 2, at[i].subtract(eye).dot(body.subtract(eye).normalize())));
+            most = max(most, alpha[i] = a * force * (1 - u) * ease(2.5, 6.5, at[i].distanceTo(body)) * ease(.4, 2, at[i].subtract(eye).dot(body.subtract(eye).normalize())));
         }
         if (most < .01) return;
         if (!glow) {
-            strand(s, at, width, .8, 0x2a30e0, alpha, .6);
+            strand(s, at, width, 1, 0x2a4ce8, alpha, .5);
             return;
         }
-        strand(s, at, width, 1, 0x1f6bff, alpha, .62);
-        strand(s, at, width, .55, 0x4fb4ff, alpha, .7);
+        strand(s, at, width, 1.1, 0x1f6bff, alpha, .45);
+        strand(s, at, width, .55, 0x4fb4ff, alpha, .5);
         for (int i = 0; i < n; i++) alpha[i] *= 1 - ticks[i] / last;
-        strand(s, at, width, .24, 0xd6f5ff, alpha, .62);
+        strand(s, at, width, .24, 0xd6f5ff, alpha, .4);
     }
 
     private static void instinct(CrimsonScene s, Cue c, float pt) {
@@ -2256,7 +2257,7 @@ public final class KiClient {
                 pose.scale(-.9375f, -.9375f, .9375f);
                 pose.translate(0, -1.501, 0);
                 m.renderToBuffer(pose, buffers.getBuffer(layer), LightTexture.FULL_BRIGHT,
-                        OverlayTexture.NO_OVERLAY, argb(RIM, .3 * alpha));
+                        OverlayTexture.NO_OVERLAY, argb(RIM, .16 * alpha));
             }
             buffers.endBatch(layer);
         } finally {
@@ -2329,7 +2330,7 @@ public final class KiClient {
         for (var a : low) for (int k = 0; k < 3; k++) a[k] /= 16;
         for (var a : high) for (int k = 0; k < 3; k++) a[k] /= 16;
         for (var echo : c.echoes) {
-            double far = eye.distanceTo(echo.at.add(0, 1, 0)), alpha = 1.9 * ghost(c.age(pt) - echo.born) * ease(1.5, 2.8, far);
+            double far = eye.distanceTo(echo.at.add(0, 1, 0)), alpha = .8 * ghost(c.age(pt) - echo.born) * ease(1.5, 2.8, far);
             if (alpha < .02) continue;
             var boxes = new ArrayList<Slab>();
             for (int i = 0; i < bones.length; i++) {
@@ -2346,7 +2347,7 @@ public final class KiClient {
             double deeper = 1 + 1.05 / max(1.5, far), wide = .012 + .0055 * far;
             for (var line : contour(boxes)) {
                 Vec3 a = eye.add(new Vec3(line[0]).scale(deeper)), b = eye.add(new Vec3(line[1]).scale(deeper)), over = b.subtract(a).normalize().scale(.5 * wide);
-                ribbon(s, a.subtract(over), b.add(over), wide * 2.2, wide * 2.2, RIM, .45 * alpha, .45 * alpha);
+                ribbon(s, a.subtract(over), b.add(over), wide * 4, wide * 4, RIM, .4 * alpha, .4 * alpha);
                 ribbon(s, a.subtract(over), b.add(over), wide, wide, RIM, alpha, alpha);
             }
         }

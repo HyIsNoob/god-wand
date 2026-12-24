@@ -805,54 +805,61 @@ vec4 mantle(float x,float y,float t) {
     return vec4(hue,sat(cover)*(1.-smoothstep(2.3,3.4,h)));
 }
 
-// The standing flame laid along a flyer, and solid: rooted ahead of the fist, its tongues stream past the feet and bend with the turn.
-// How deep a point lies inside it. x: depth, y: distance behind the hips, z and w: broad and fine cells.
+// The light around a flyer: rooted ahead of the fist, drawn out past the feet in long streaks that bend with the turn.
+// x: how dense it is here, y: distance behind the hips, z: how close to the bright middle, w: the streaks.
 vec4 blaze(vec3 p,vec3 back,vec3 side,vec3 high,vec3 sway,float t){
     float run=dot(p,back), late=max(0.,run-.8);
     p-=sway*.5*late*late/(late+1.);
     run=dot(p,back);
     vec2 q=vec2(dot(p,side),dot(p,high));
     float r=length(q);
-    if(run<-1.8 || run>8.2 || r>2.) return vec4(-9.,run,0.,0.);
-    float nose=sat((run+1.78)/1.75), tail=sat((run+.9)*.3);
+    if(run<-1.8 || run>7.6 || r>1.7) return vec4(0.,run,0.,0.);
     // One steady speed, as in mantle(). Two sheets, one across and one up, so nothing slides round the body.
-    // Cells are five times longer than wide. Shorter ones came apart in drops like water.
-    float climb=run*.42-t*.15;
-    float a=sat(.5+1.15*(noise(vec2(q.x*3.4,climb))+noise(vec2(q.y*3.4+9.,climb+5.3))-1.));
-    float b=.5+.9*(noise(vec2(q.x*8.+a*1.5,climb*1.9))+noise(vec2(q.y*8.+17.,climb*1.9+3.1))-1.);
-    // Each tongue swells, leans out from the body and ends in its own point.
-    float reach=3.4+5.4*a+1.5*b, taper=sat(1.-max(0.,run+.7)/reach);
-    float shape=.80*sqrt(nose*(2.-nose))*pow(taper,.95);
-    float free=smoothstep(.05,.45,r);
-    return vec4(shape-r*(1.+.25*tail)+free*((.05+.62*tail)*(a-.45)+(.03+.42*tail)*(b-.5))*step(.001,taper)-.25*(1.-smoothstep(0.,.12,taper)),run,a,b);
+    float climb=run*.30-t*.15, tail=sat((run+.6)*.24);
+    float a=noise(vec2(q.x*2.6,climb))+noise(vec2(q.y*2.6+9.,climb+5.3))-1.;
+    float b=noise(vec2(q.x*7.+a,climb*1.7))+noise(vec2(q.y*7.+17.,climb*1.7+3.1))-1.;
+    float nose=sat((run+1.75)/1.9), taper=sat(1.-(run+.5)/(6.4+3.4*a));
+    float wide=.98*sqrt(nose*(2.-nose))*mix(pow(taper,.8),.62*pow(taper,.9),tail)*(1.+tail*(.8*a+.4*b));
+    // No surface anywhere. A drawn edge made it a lump of jelly.
+    float v=sat(1.-r/max(wide,.02));
+    float thick=v*v*(3.-2.*v)*(1.+tail*(1.5*b+.6*a));
+    return vec4(max(0.,thick)*smoothstep(0.,.3,taper),run,v,b);
 }
 
-// The deepest point along the ray picks the drawn band, so the flame holds the same outline from every side.
 vec3 comet(vec3 col,vec3 ray,float farZ,vec3 hub,float t,float power){
     vec3 back=-Lean.xyz, sway=Wake.xyz-back, side=normalize(cross(back,vec3(.13,1.,.07))), high=cross(side,back);
-    vec3 core=hub+back*3.+sway*.8;
-    float mid=dot(core,ray);
-    if(mid<-6. || length(ray*max(0.,mid)-core)>6.) return col;
-    vec4 best=vec4(-9.);
-    float spot=0.;
-    // Coarse steps, then closing in on the best one. Without that the outline is scalloped.
-    for(int i=0;i<30;i++){
-        float dist=i<22?mid+(float(i)-10.5)*.5:spot+(i%2==0?1.:-1.)*.25*pow(.5,float((i-22)/2));
-        if(dist<.4 || dist>farZ) continue;
-        vec4 f=blaze(ray*dist-hub,back,side,high,sway,t);
-        // The lens rides behind him. Whatever reaches it opens up.
-        f.x-=1.4*(1.-smoothstep(.7,2.3,dist));
-        if(f.x>best.x){ best=f; spot=dist; }
+    vec3 core=hub+back*2.9+sway*.8;
+    float mid=dot(core,ray), off=length(ray*mid-core);
+    if(off>5.4) return col;
+    float half_=sqrt(29.2-off*off), from=max(.3,mid-half_), to=min(farZ,mid+half_);
+    // Only the stretch of the ray that runs near the axis, or the steps are too long to stay smooth.
+    vec3 lost=ray-back*dot(ray,back), start=-hub+back*dot(hub,back);
+    float steep=dot(lost,lost), girth=1.7+2.2*length(sway);
+    if(steep>1e-4){
+        float near=-dot(lost,start)/steep, miss=dot(start,start)-near*near*steep;
+        if(miss>girth*girth) return col;
+        float span=sqrt((girth*girth-miss)/steep);
+        from=max(from,near-span); to=min(to,near+span);
     }
-    float v=best.x, u=best.y, broad=best.z, fine=best.w;
-    if(v<=0.) return col;
-    float tall=sat((u+1.2)/7.6);
-    float rim=smoothstep(0.,.05+.12*broad,v), body=smoothstep(.05,.18,v+.10*(fine-.5));
-    float lick=.8*smoothstep(.05,.13,v+.16*(fine-.5))*(1.-smoothstep(.11,.27,v+.2*(broad-.5)))*(1.-.7*smoothstep(.45,.9,tall));
-    vec3 hue=mix(dusk(tall,0.),dusk(tall,.35+.65*smoothstep(.15,.5,v)),body);
-    hue=mix(hue,mix(vec3(.97,.98,1.04),dusk(tall,1.),smoothstep(.35,.85,tall)),lick);
-    float cover=max(.55*rim,max(.8*body,.98*lick))*mix(1.,1.-.5*smoothstep(.25,.62,v),body*(1.-.7*lick))*(.85+.35*fine);
-    return mix(col,hue,power*sat(cover)*(1.-.85*smoothstep(2.6,7.4,u)));
+    if(to<=from) return col;
+    float pace=(to-from)/42., clear=1., heat=0.;
+    vec3 sum=vec3(0.);
+    for(int i=0;i<42;i++){
+        float dist=from+(float(i)+.5)*pace;
+        vec4 f=blaze(ray*dist-hub,back,side,high,sway,t);
+        if(f.x<=.002) continue;
+        float tall=sat((f.y+1.3)/6.6);
+        // The lens rides behind him. Whatever reaches it opens up.
+        float veil=1.-exp(-f.x*pace*(6.5+3.*tall)*smoothstep(.8,3.4,dist));
+        sum+=clear*veil*mix(dusk(tall,0.),dusk(tall,.7),smoothstep(.2,.65,f.z+.5*f.w));
+        // A thin white middle, counted apart: seen through the whole blue shell it would be gone.
+        heat+=pace*f.x*smoothstep(.55,.9,f.z+.3*f.w)*(1.-.75*tall)*smoothstep(.8,3.4,dist)*smoothstep(-1.4,.4,f.y);
+        clear*=1.-veil;
+    }
+    float cover=1.-clear;
+    if(cover<.003) return col;
+    col=mix(col,sum/cover,power*.94*cover);
+    return mix(col,vec3(.96,1.,1.05),power*.9*(1.-exp(-2.6*heat)));
 }
 
 // Cool silver edge on the actual player silhouette, including the gap under the arms.
