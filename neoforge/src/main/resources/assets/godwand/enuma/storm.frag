@@ -67,7 +67,8 @@ void main() {
     float raw=texture(Depth,uv).r;
     vec4 h=InvVP*vec4(nd,2.*raw-1.,1.);
     vec3 d=normalize(h.xyz);
-    float wall=raw>=.999999?Far:length(h.xyz)/max(.00001,h.w);
+    bool open=raw>=.999999; // nothing but sky behind this pixel
+    float wall=open?Far:length(h.xyz)/max(.00001,h.w);
     vec3 worldDir=ToWorld*d;
     vec3 face=cross(dFdx(d*wall),dFdy(d*wall));
     face*=inversesqrt(max(dot(face,face),1.e-16));
@@ -546,7 +547,7 @@ void main() {
     // each face points and its own texture. Bars along the axis read as a sheet over the pit.
     float burnt=smoothstep(3.9,4.15,T), scald=0., grit=0.;
     vec3 w=ToWorld*point;
-    if(burnt>0. && raw<.999999) {
+    if(burnt>0. && !open) {
         vec2 q=w.xz*.21+w.y*vec2(.43,-.31)+Seed;
         float a=.62*fog(q)+.38*fog(q*2.9), cool=smoothstep(4.5,6.4,T);
         grit=.22+2.2*dot(surface,vec3(.35,.45,.2));
@@ -657,8 +658,8 @@ void main() {
         float rr=length(point.xy);
         float wave=95.*(T-4.3), diff=rr-wave-1.8*fog(point.xz*.3);
         // On the ground the ring washes over the blocks instead of ruling a line along the pit.
-        if(raw<.999999) diff+=6.*(fog(w.xz*.13+w.y*.2)-.5)+3.*(fog(w.xz*.47)-.5);
-        float stripe=(line(diff,1.2)+.33*line(diff-2.6,.44))*(raw<.999999?min(1.,.25+grit):1.);
+        if(!open) diff+=6.*(fog(w.xz*.13+w.y*.2)-.5)+3.*(fog(w.xz*.47)-.5);
+        float stripe=(line(diff,1.2)+.33*line(diff-2.6,.44))*(!open?min(1.,.25+grit):1.);
         scene+=vec3(1.,.49,.36)*stripe*(1.-smoothstep(.0,1.25,T-4.3))
               *smoothstep(-4.,4.,point.z)*(1.-smoothstep(Reach-2.,Reach+7.,point.z));
     }
