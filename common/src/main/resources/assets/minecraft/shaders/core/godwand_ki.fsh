@@ -818,17 +818,12 @@ vec4 blaze(vec3 p,vec3 back,vec3 side,vec3 high,vec3 sway,float t){
     float climb=run*.30-t*.15, tail=sat((run+.6)*.24);
     float a=noise(vec2(q.x*2.6,climb))+noise(vec2(q.y*2.6+9.,climb+5.3))-1.;
     float b=noise(vec2(q.x*7.+a,climb*1.7))+noise(vec2(q.y*7.+17.,climb*1.7+3.1))-1.;
-    // Billows riding back along him. Each layer out from the middle lags the one inside it, which curls their backs over.
-    float lag=run*.62-t*.19-r*.75, puff=noise(vec2(q.x*1.5+.6*a,lag*1.5))+noise(vec2(q.y*1.5+5.,lag*1.5+7.7))-1.;
-    float curl=noise(vec2(q.x*3.2-puff*1.4,lag*3.1+2.))+noise(vec2(q.y*3.2+13.,lag*3.1+puff*1.4))-1.;
-    // The hollows stay shallow, or the stream falls apart into separate puffs.
-    float roll=max(-.3,.85*puff+.55*curl)*sat((run+1.5)*.6)*(1.+.4*tail);
     float nose=sat((run+1.75)/1.9), taper=sat(1.-(run+.5)/(6.4+3.4*a));
-    float wide=.98*sqrt(nose*(2.-nose))*mix(pow(taper,.8),.62*pow(taper,.9),tail)*(1.+tail*(.5*a+.25*b)+.8*roll);
+    float wide=.98*sqrt(nose*(2.-nose))*mix(pow(taper,.8),.62*pow(taper,.9),tail)*(1.+tail*(.8*a+.4*b));
     // No surface anywhere. A drawn edge made it a lump of jelly.
     float v=sat(1.-r/max(wide,.02));
-    float thick=v*v*(3.-2.*v)*(1.+tail*(1.*b+.4*a)+1.1*roll);
-    return vec4(max(0.,thick)*smoothstep(0.,.3,taper),run,v,b+1.1*roll);
+    float thick=v*v*(3.-2.*v)*(1.+tail*(1.5*b+.6*a));
+    return vec4(max(0.,thick)*smoothstep(0.,.3,taper),run,v,b);
 }
 
 vec3 comet(vec3 col,vec3 ray,float farZ,vec3 hub,float t,float power){
