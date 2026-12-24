@@ -56,6 +56,9 @@ public final class KiServer {
     /** Added to a dodge type to swap its left and right. */
     public static final int MIRROR = 8;
     public static final float GATHERING = -1, DISMISSED = -2;
+    /** Key packets that start and end flight. */
+    public static final int FLY = 16, LAND = 32;
+    private boolean flying, falling;
     private int bomb = -1;
     private boolean gathering;
     private double liftHeight;
@@ -89,6 +92,7 @@ public final class KiServer {
     /** True when the packet belonged to this kit. Bit 1 RMB, bit 2 LMB, bit 4 shift; 8 = buttons released on deselect. */
     public static boolean input(ServerPlayer p, int bits) {
         if (bits == 8) { var s = get(p); if (s != null) s.letGo(); return false; }
+        if (bits == FLY || bits == LAND) { var s = get(p); if (s != null && bits == FLY && s.airworthy()) s.flying = true; else if (s != null) s.land(); return true; }
         if (bits > 7 || bits < 0 || !equipped(p)) return false;
         if (!p.isAlive() || p.isSpectator() || !SkillAccess.request(p, MODE)
                 || !GodWandConfig.SERVER.isDimensionAllowed(p.level().dimension().location().toString())) return true;
@@ -143,6 +147,29 @@ public final class KiServer {
         // Held, the button aims. The caster leaves when it comes up.
         if (old == 0 && keys == 2 && stepAt < 0) { teleAt = t; fx(Kind.KI_STEP, p.position(), p.position(), 0, 0, 0, 0); return; }
         if (keys == 0 && teleAt >= 0) startStep();
+    }
+
+    /** The aura carries its owner, whatever he holds. */
+    private boolean airworthy() {
+        return instinctOn() && !locked() && p.isAlive() && !p.isSpectator() && !p.isPassenger() && !IceDomainManager.frozen(p)
+                && !BlockDominionManager.isWingFlying(p) && GodWandConfig.SERVER.isDimensionAllowed(level.dimension().location().toString());
+    }
+    private void land() {
+        if (!flying) return;
+        flying = false;
+        falling = true;
+        if (!BlockDominionManager.isWingFlying(p)) p.setNoGravity(false);
+    }
+    private void flight() {
+        if (flying && !airworthy()) land();
+        if (flying) {
+            // No gravity is saved with the player and seen by every client, which is how watchers know he flies.
+            p.setNoGravity(true);
+            if (p.isFallFlying()) p.stopFallFlying();
+            ((net.godwand.mixin.ServerGamePacketListenerAccessor) p.connection).godwand$setAboveGroundTickCount(0);
+        }
+        if (flying || falling) p.fallDistance = 0;
+        if (p.onGround() || p.isInWater() || p.getAbilities().flying) falling = false;
     }
 
     /** No input while a cutscene of this kit plays. */
@@ -751,6 +778,7 @@ public final class KiServer {
     }
     /** The caster left this world mid-cast. Watchers here must see it end, and the dodge state still costs its cooldown. */
     private void abandon() {
+        land();
         dropCharge();
         dropStep();
         if (bomb >= 0 && (gathering || now() - bomb < BOMB_IMPACT)) sendBomb(DISMISSED, 0);
@@ -776,6 +804,7 @@ public final class KiServer {
             } }
         if (!equipped(p) || !p.isAlive() || p.isPassenger() || IceDomainManager.frozen(p)) dropStep();
         if (stepAt >= 0 && t >= stepAt) { stepAt = -1; step(); }
+        flight();
         if (charge >= 0 && (!equipped(p) || t - charge > 20 * 30)) dropCharge();
         if (beamStart >= 0) beamTick(t);
         if (bomb < 0 && locked() && anchor != null && p.position().distanceToSqr(anchor) > .04) {
@@ -792,7 +821,7 @@ public final class KiServer {
         if (instinct >= 0 && t >= instinctEnd + FADE) instinctCooldown();
         if (bomb >= 0) bombTick(t);
         syncObservers(t);
-        return charge >= 0 || beamStart >= 0 || instinct >= 0 || bomb >= 0 || equipped(p) || keys != 0;
+        return charge >= 0 || beamStart >= 0 || instinct >= 0 || bomb >= 0 || falling || equipped(p) || keys != 0;
     }
 
     public static void logout(ServerPlayer player) {

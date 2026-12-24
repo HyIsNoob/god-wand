@@ -1,5 +1,6 @@
 package net.godwand.mixin;
 
+import net.godwand.neoforge.client.crimson.KiClient;
 import net.godwand.neoforge.client.voidsky.VoidClient;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -14,6 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class VoidPortraitCullMixin {
     @Inject(method="shouldRender",at=@At("HEAD"),cancellable=true)
     private void godwand$clearPortrait(Entity entity,Frustum frustum,double x,double y,double z,CallbackInfoReturnable<Boolean> cir){
-        if(VoidClient.hidesFromPortrait(entity))cir.setReturnValue(false);
+        if(VoidClient.hidesFromPortrait(entity)||KiClient.smeared(entity))cir.setReturnValue(false);
     }
 }

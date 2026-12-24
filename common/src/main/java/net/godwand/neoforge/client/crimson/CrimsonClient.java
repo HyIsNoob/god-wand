@@ -963,7 +963,7 @@ public final class CrimsonClient {
         stack.mulPose(Axis.XP.rotationDegrees((float)m.tilt));
     }
     public static void hand(RenderHandEvent e){
-        if(detached){e.setCanceled(true);return;}
+        if(detached||KiClient.smeared(mc.player)){e.setCanceled(true);return;}
         if(!selected()||!GodWandConfig.CLIENT.bareHand||mc.player.isInvisible())return;
         var c=poses.get(mc.player.getId());
         boolean shrine=c!=null&&c.f.kind()==OPEN;

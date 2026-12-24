@@ -32,13 +32,15 @@ class KiClientTest {
         assertTrue(KiClient.farLens(KiClient.stage(90)) > .9 && KiClient.farLens(KiClient.stage(160)) > .9);
     }
 
-    @Test void flickeringBodyChangesSideEveryBeatAndNeverSlides() {
-        assertEquals(KiClient.flick(.1, 1), KiClient.flick(1.1, 1));
-        for (int beat = 0; beat < 6; beat++) {
-            double here = KiClient.flick(beat * 1.15 + .3, 1), next = KiClient.flick((beat + 1) * 1.15 + .3, 1);
-            assertTrue(here * next < 0 && Math.abs(here) < .5);
-        }
-        assertEquals(0, KiClient.flick(3, 0), 1e-9);
+    @Test void bodyLeavesAsStreaksAndComesBackWhole() {
+        assertEquals(0, KiClient.leaving(0).share(), 1e-9);
+        assertTrue(KiClient.leaving(0).body() && !KiClient.leaving(1).body());
+        // Nothing of the body is missing for a moment when the server hands over, and nothing is left at the end.
+        assertTrue(KiClient.leaving(.42).share() > .95 && KiClient.arriving(2.39).share() > .95);
+        assertEquals(KiClient.leaving(1.1).share(), KiClient.left(0).share(), .02);
+        assertEquals(0, KiClient.left(4).share(), 1e-9);
+        assertTrue(!KiClient.arriving(0).body() && KiClient.arriving(6).body());
+        assertEquals(0, KiClient.arriving(6).share(), 1e-9);
     }
 
     @Test void aLeanCutShortDoesNotStayOnTheModel() {
@@ -241,10 +243,13 @@ class KiClientTest {
     @Test void waveTailTravelsForThreeTicksThenTheImpactDecaysForSix() {
         for (int life : new int[]{21, 33, 50}) {
             assertEquals(0, KiClient.waveExit(0, life));
-            assertEquals(0, KiClient.waveExit(life - 3, life));
-            assertEquals(1. / 3, KiClient.waveExit(life, life), 1e-6);
-            assertEquals(1, KiClient.waveExit(life + 6, life));
-            assertEquals(1, KiClient.waveExit(life + 7, life));
+            assertEquals(0, KiClient.waveExit(life - 2, life));
+            assertEquals(2. / KiClient.WAVE_EXIT, KiClient.waveExit(life, life), 1e-6);
+            // The arms may only drop once the beam has come apart.
+            assertEquals(1, KiClient.waveHold(life, life));
+            assertEquals(0, KiClient.waveHold(life + KiClient.WAVE_EXIT - 2, life));
+            assertEquals(1, KiClient.waveExit(life + KiClient.WAVE_EXIT - 2, life));
+            assertEquals(1, KiClient.waveExit(life + KiClient.WAVE_EXIT, life));
         }
     }
 
@@ -366,5 +371,28 @@ class KiClientTest {
         assertEquals(0, cleared, 1e-9);
         for (int hit = 40; hit < 113; hit++) m = KiClient.murkStep(m, 200, hit);
         assertEquals(0, m, 1e-9);
+    }
+
+    @Test
+    void flightTrailNeverBridgesATeleport() {
+        var trail = new KiClient.Trail();
+        for (int i = 0; i < 6; i++) trail.soar(new Vec3(i, 80, 0), 1);
+        trail.soar(new Vec3(60, 80, 0), 1);
+        trail.soar(new Vec3(61, 80, 0), 1);
+        assertEquals(1, trail.force[0]);
+        assertEquals(0, trail.force[1]);
+        assertEquals(0, trail.force[2]);
+        assertEquals(1, trail.force[3]);
+    }
+
+    @Test
+    void onlyForwardSpeedLaysTheFlyerFlat() {
+        Vec3 look = new Vec3(0, 0, 1);
+        assertTrue(KiClient.prone(new Vec3(.1, .1, .9), look));
+        assertFalse(KiClient.prone(new Vec3(0, .9, 0), look), "rising");
+        assertFalse(KiClient.prone(new Vec3(.9, 0, .1), look), "sidestep");
+        assertFalse(KiClient.prone(new Vec3(0, 0, -.9), look), "backing away");
+        assertFalse(KiClient.prone(new Vec3(0, 0, .2), look), "drifting");
+        assertFalse(KiClient.prone(Vec3.ZERO, look));
     }
 }

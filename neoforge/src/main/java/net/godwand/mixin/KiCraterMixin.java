@@ -25,7 +25,8 @@ import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.locks.LockSupport;
 
 /** Vanilla treats a section without a mesh as a wall. The wide shot starts in sky that has never
- * been built, so the search for visible sections stops at the lens and hides the whole world. */
+ * been built, so the search for visible sections stops at the lens and hides the whole world.
+ * Fast flight reaches such sky too. */
 @Mixin(LevelRenderer.class)
 abstract class KiCraterMixin {
     @Shadow private SectionRenderDispatcher sectionRenderDispatcher;
@@ -38,9 +39,16 @@ abstract class KiCraterMixin {
     @Unique private SectionBufferBuilderPack[] godwand$buffers;
     @Unique private ForkJoinPool godwand$workers;
 
+    /** Fast flight outruns the terrain builder, and vanilla hides whoever is inside a section it has not built. */
+    @Inject(method = "isSectionCompiled", at = @At("HEAD"), cancellable = true, require = 0)
+    private void godwand$keepFlyer(net.minecraft.core.BlockPos pos, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        if (KiClient.outruns(pos)) cir.setReturnValue(true);
+    }
+
     @Inject(method = "compileSections", at = @At("HEAD"), require = 0)
     private void godwand$openView(CallbackInfo ci) {
-        if (!KiClient.wideShot() || viewArea == null) {
+        boolean wide = KiClient.wideShot();
+        if (!wide && !KiClient.outrunsTerrain() || viewArea == null) {
             godwand$queued.clear();
             KiClient.unmeshed = 0;
             if (godwand$buffers != null) {
@@ -74,7 +82,8 @@ abstract class KiCraterMixin {
         KiClient.Opening crater = KiClient.opening;
         long now = System.nanoTime(), stop = now + KiClient.wallBudget(now - godwand$lastFrame);
         godwand$lastFrame = now;
-        if (crater == null) {
+        if (crater == null || !wide) {
+            godwand$walls.clear();
             KiClient.unmeshed = 0;
             return;
         }

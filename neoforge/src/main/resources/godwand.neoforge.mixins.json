@@ -72,7 +72,7 @@
     "KiCraterMixin",
     "KiMeshTaskMixin",
     "KiSectionOrderMixin",
-    "KiArrowTrailMixin",
+    "KiArrowTrailMixin", "KiGiverMixin", "KiQuadrupedAccessor",
     "CloudOrderMixin"
   ],
   "injectors": {
