@@ -157,6 +157,11 @@ public final class EaPortable {
                 .translate(sign * (narrow ? .03125f : .0625f) + sign * (5f / 16f), -.50f - (2f / 16f), 0);
     }
 
+    /** Minecraft draws the arm at a fixed 70 degrees. The blade is drawn at the player's own FOV, so widen it to meet the hand. */
+    static float eyeScale(Matrix4f proj) {
+        return 1.428f / max(.01f, abs(proj.m11()));
+    }
+
     private static Matrix4f firstPersonGrip(EaFrame f, int sign, float fovScale) {
         double draw = ease(6, 34, f.heldAge);
         double up = lift(f);
@@ -527,7 +532,7 @@ public final class EaPortable {
             var f = frames.get(i);
             if (f.swing > 0 && mc.level.getEntity(f.cast.ownerId()) instanceof LivingEntity actor) {
                 Matrix4f pose = i == 0 && eyeView
-                        ? new Matrix4f(view).invert().mul(firstPersonBlade(actor, f, Mth.clamp(1.428f / abs(proj.m11()), .4f, 1.65f)))
+                        ? new Matrix4f(view).invert().mul(firstPersonBlade(actor, f, eyeScale(proj)))
                         : world(f, actor, partial, handGrip(actor, f, partial, camPos), new Matrix4f());
                 var tip = pose.transformPosition(new Vector3f(0, 1.64f, 0));
                 frames.set(i, new EaFrame(f.cast, partial, camPos, f.mine, new Vec3(tip.x, tip.y, tip.z)));
@@ -539,7 +544,7 @@ public final class EaPortable {
         Matrix4f lightBlade = null;
         if (main.release < 11 && main.raw >= 1 && mc.level.getEntity(main.cast.ownerId()) instanceof LivingEntity actor) {
             if (eyeView) {
-                float scale = Mth.clamp(1.428f / abs(proj.m11()), .4f, 1.65f);
+                float scale = eyeScale(proj);
                 lightBlade = new Matrix4f(view).invert().mul(firstPersonBlade(actor, main, scale));
             } else {
                 Vec3 grip = handGrip(actor, main, partial, camPos);
@@ -565,7 +570,7 @@ public final class EaPortable {
                 var actor = mc.level.getEntity(f.cast.ownerId());
                 if (actor instanceof LivingEntity living) {
                     if (first) {
-                        float scale = Mth.clamp(1.428f / abs(proj.m11()), .4f, 1.65f);
+                        float scale = eyeScale(proj);
                         bladePose = firstPersonBlade(living, f, scale);
                     } else {
                         Vec3 grip = handGrip(living, f, partial, camPos);
