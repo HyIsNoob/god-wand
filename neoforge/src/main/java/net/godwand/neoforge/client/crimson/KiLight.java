@@ -66,7 +66,7 @@ public final class KiLight implements KiClient.LightPass {
             RenderSystem.disableBlend();
             RenderSystem.disableCull();
             shader.setSampler("Scene", copy.getColorTextureId());
-            shader.safeGetUniform("State").set((float)time, (float)kind, (float)aura, stencil ? 0f : 1f);
+            shader.safeGetUniform("State").set((float)time, (float)kind, (float)aura, (stencil ? 0f : 1f) + (net.godwand.config.GodWandConfig.CLIENT.impactFrames ? .25f : 0f));
             shader.safeGetUniform("Vector").set((float)axis.x, (float)axis.y, (float)axis.z, (float)motion);
             var opaque = Minecraft.useShaderTransparency() && !net.godwand.client.BlueRedRenderer.shaderPackDeferred()
                     ? mc.levelRenderer.getTranslucentTarget() : null;

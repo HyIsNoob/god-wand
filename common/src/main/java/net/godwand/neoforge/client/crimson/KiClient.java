@@ -68,6 +68,8 @@ public final class KiClient {
         final double side;
         final List<Echo> echoes = new ArrayList<>();
         Fx pendingImpact;
+        /** Where a finished beam hangs: muzzle, muzzle seen from the eye, direction, right. */
+        Vec3[] rest;
         List<Fragment> fragments;
         Cue(Fx f) { this.f = f; style = f.data() & 7; side = (f.data() & KiServer.MIRROR) == 0 ? 1 : -1; start = clock - f.age(); seed = f.source() * 31L + f.pos().hashCode(); }
         boolean gathering() {
@@ -713,7 +715,7 @@ public final class KiClient {
             double t = c.age(0);
             // They turn to face what they are giving to. The next movement packet turns them back.
             if (t > 58 && t < KiServer.BOMB_THROW) for (var e : mc.level.getEntitiesOfClass(LivingEntity.class,
-                    new net.minecraft.world.phys.AABB(c.f.pos(), c.f.pos()).inflate(42, 60, 42), KiClient::kind)) {
+                    new net.minecraft.world.phys.AABB(c.f.pos(), c.f.pos()).inflate(KiServer.GIVERS, 60, KiServer.GIVERS), KiServer::gives)) {
                 Vec3 way = c.f.pos().subtract(e.position());
                 float turn = net.minecraft.util.Mth.rotLerp((float) ease(58, 76, t), e.yBodyRot, (float) toDegrees(atan2(-way.x, way.z)));
                 e.yBodyRot = e.yHeadRot = turn;
@@ -918,11 +920,11 @@ public final class KiClient {
             time = shot != null ? shot.age(pt) : charge.age(pt);
             if (shot != null && time >= 2) {
                 kind = 3;
-                Vec3 dir = mc.player.getViewVector(pt);
-                Vec3 muzzle = muzzle(mc.player, pt);
+                Vec3[] line = line(shot, mc.player, pt);
+                Vec3 dir = line[2], muzzle = line[0];
                 Vec3 end = time >= shot.f.data() && embers != null ? embers.at
                         : beamEnd(mc.player, muzzle, dir, shot.f.end() == 1 ? 240 : 160);
-                center = first ? nearMuzzle(mc.player, pt) : muzzle;
+                center = first ? line[1] : muzzle;
                 axis = center.vectorTo(end);
                 double now = clock + pt;
                 spear = time < 5 || spearAt > now ? axis.length() : settle(spear, axis.length(), now - spearAt);
@@ -1011,6 +1013,14 @@ public final class KiClient {
         Vec3 dir = p.getViewVector(pt);
         Vec3 across = Vec3.directionFromRotation(0, p.getViewYRot(pt) + 90);
         return p.getEyePosition(pt).add(dir.scale(.74)).add(dir.cross(across).scale(.46));
+    }
+
+    /** The line a beam is drawn along. It follows the aim while it fires. What remains afterwards dies where it hung. */
+    private static Vec3[] line(Cue c, Player p, float pt) {
+        if (c.rest != null) return c.rest;
+        Vec3[] now = {muzzle(p, pt), nearMuzzle(p, pt), p.getViewVector(pt), Vec3.directionFromRotation(0, p.getViewYRot(pt) + 90)};
+        if (c.age(pt) >= c.f.data()) c.rest = now;
+        return now;
     }
 
     private static void charge(CrimsonScene s, Cue c, float pt) {
@@ -1114,7 +1124,8 @@ public final class KiClient {
             return;
         }
         boolean boost = c.f.end() == 1;
-        Vec3 dir = p.getViewVector(pt), from = muzzle(p, pt);
+        Vec3[] line = line(c, p, pt);
+        Vec3 dir = line[2], from = line[0];
         Vec3 end = beamEnd(p, from, dir, 160 * (boost ? 1.5 : 1));
         double grow = ease(0, 3, t), fade = 1 - ease(life - 6, life + 4, t);
         double r = c.f.width() * grow * (.92 + .08 * sin(t * 2.3));
@@ -1124,7 +1135,7 @@ public final class KiClient {
         boolean first = p == mc.player && mc.options.getCameraType().isFirstPerson();
         if (first) {
             // Start below the screen and converge on the actual hit, even at steep pitch.
-            from = nearMuzzle(p, pt);
+            from = line[1];
         }
         Vec3 tip = from.lerp(end, ease(0, 2.5, t));
         Vec3 side = dir.cross(abs(dir.y) > .9 ? new Vec3(1, 0, 0) : UP).normalize();
@@ -1240,10 +1251,11 @@ public final class KiClient {
         boolean silver = firing ? cue.f.end() == 1 : cue.f.width() > 0;
         int tint = silver ? 0xaabfff : 0x3ebaff;
         double power = firing ? cue.f.angle() : min(1, t / cue.f.data());
-        Vec3 dir = p.getViewVector(pt);
-        Vec3 right = Vec3.directionFromRotation(0, p.getViewYRot(pt) + 90);
+        Vec3[] line = firing ? line(cue, p, pt) : null;
+        Vec3 dir = firing ? line[2] : p.getViewVector(pt);
+        Vec3 right = firing ? line[3] : Vec3.directionFromRotation(0, p.getViewYRot(pt) + 90);
         Vec3 up = right.cross(dir);
-        Vec3 source = firing ? muzzle(p, pt) : chargingPoint(p, pt, first, power);
+        Vec3 source = firing ? line[0] : chargingPoint(p, pt, first, power);
         Random rand = new Random(cue.seed);
         if (!firing) {
             for (int i = 0; i < 62; i++) {
@@ -1521,7 +1533,8 @@ public final class KiClient {
     private static void contrail(CrimsonScene s, Cue c, float pt, boolean glow) {
         if (c.trail == null || c.trail.air[0] == null || !(mc.level.getEntity(c.f.source()) instanceof Player p)) return;
         double a = aura(c, pt);
-        if (a <= .01 || inCut(c, pt) || p == mc.player && mc.options.getCameraType().isFirstPerson()) return;
+        // From the front it is far off behind him, thin as a thread sticking out of his head.
+        if (a <= .01 || inCut(c, pt) || p == mc.player && mc.options.getCameraType() != net.minecraft.client.CameraType.THIRD_PERSON_BACK) return;
         int n = c.trail.air.length - 1;
         Vec3[] at = new Vec3[n];
         double[] width = new double[n], alpha = new double[n];
@@ -1797,11 +1810,11 @@ public final class KiClient {
     /** How much of the body is streaks (0 to 1), how far they reach in blocks, and whether the solid body still stands between them. */
     record Phase(double share, double reach, boolean body) {}
     static Phase leaving(double u) {
-        return u < .42 ? new Phase(.32 * ease(.1, .42, u), .1 + .5 * u, true) : new Phase(1 - .3 * ease(.42, 1.1, u), .4 + .35 * min(1, u), false);
+        return u < .42 ? new Phase(.32 * ease(.1, .42, u), .1 + .5 * u, true) : new Phase(1 - .3 * ease(.42, 1.1, u), .5 + .75 * ease(.55, 1, u), false);
     }
-    static Phase left(double t) { return new Phase(.7 * (1 - ease(0, 3.8, t)), .75 + .1 * t, false); }
+    static Phase left(double t) { return new Phase(.7 * (1 - ease(0, 3.8, t)), 1.25 + .16 * t, false); }
     static Phase arriving(double t) {
-        return t < 2.4 ? new Phase(.35 + .65 * ease(0, 1.8, t), .8 - .35 * ease(0, 2.4, t), false)
+        return t < 2.4 ? new Phase(.35 + .65 * ease(0, 1.8, t), 1.3 - .85 * ease(0, 2.2, t), false)
                 : new Phase(.6 * (1 - ease(2.4, 5.5, t)), .45 * (1 - ease(2, 6, t)), true);
     }
 
@@ -1959,7 +1972,7 @@ public final class KiClient {
     // Plain light in the shape of the body. The skin's own whites and blacks turned grey when blended.
     private static final net.minecraft.resources.ResourceLocation LIGHT = net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/misc/white.png");
 
-    static double ghost(double age) { return .42 * ease(0, .7, age) * (1 - ease(1.2, 5, age)); }
+    static double ghost(double age) { return .55 * ease(0, .7, age) * (1 - ease(2.4, 6.6, age)); }
 
     private static void rememberStance(PlayerModel<?> m, AbstractClientPlayer p, Cue d, float pt) {
         double t = d.age(pt);
@@ -2465,11 +2478,11 @@ public final class KiClient {
 
     static final double FAR_LENS = 27;
 
-    /** How far the lens has withdrawn to take in the whole column. Same move, no cut. */
-    static double farLens(double t) { return ease(68,87,t)*(1-ease(108,143,t)); }
+    /** How far the lens has withdrawn to take in the whole column. The release throws it back in half a second. */
+    static double farLens(double t) { return ease(63.5,73,t)*(1-ease(108,143,t)); }
 
-    /** Slow sideways drift while the column stands, 0 to 1 and back. */
-    static double drift(double now) { return ease(74, 170, now) * (1 - ease(108, 150, stage(now))); }
+    /** The way round the column while it stands, 0 to 1, and back as the lens closes in. */
+    static double drift(double now) { return ease(70, 170, now) * (1 - ease(108, 150, stage(now))); }
 
     /** Anything at all beside the lens, grass included: at this distance one blade fills the frame. */
     private static boolean crowded(Vec3 lens) {
@@ -2484,17 +2497,17 @@ public final class KiClient {
     private static void planFarLens(Cue cue, Player p, Vec3 foot, Vec3 front, Vec3 right, int side, boolean rear) {
         cue.farBack = 0;
         double best = 0;
-        for (double turn : new double[]{.34, -.34, 0}) for (double up = 5.5; up < 21; up += 3) {
+        for (double turn : new double[]{1.6, -1.6, 1.2, -1.2, .8, -.8, .34, -.34, 0}) for (double up = 5.5; up < 27; up += 3) {
             double room = 1;
-            for (int now = 80; now <= 176; now += 6) {
+            for (int now = 70; now <= 178 && room >= (turn == 0 ? .4 : .58); now += 6) {
                 double angle = side * (instinctLens(stage(now), rear).angle + turn*drift(now));
                 Vec3 out = front.scale(cos(angle)).add(right.scale(sin(angle)));
                 // Sight line from the shins, or a crest in the foreground hides the caster.
                 room = min(room, boomRoom(p, foot.add(0,.6,0), out.scale(FAR_LENS + 5).add(0,up,0)));
             }
-            double back = (FAR_LENS + 5)*room - 5, score = room - .012*up - .04*(.34 - turn);
-            if (score <= best || room < .4) continue;
-            for (int now = 80; now <= 176; now += 6) {
+            double back = (FAR_LENS + 5)*room - 5, score = room - .012*up + .3*abs(turn) + .01*turn;
+            if (score <= best || room < (turn == 0 ? .4 : .58)) continue;
+            for (int now = 70; now <= 178; now += 6) {
                 var frame = instinctLens(stage(now), rear);
                 double angle = side * (frame.angle + turn*drift(now)), far = farLens(stage(now));
                 if (crowded(foot.add(front.scale(cos(angle)).add(right.scale(sin(angle))).scale(frame.range + far*back)).add(0, frame.height + far*up*room, 0))) score -= .05;
@@ -2540,20 +2553,13 @@ public final class KiClient {
 
     static final int GIVER_CUT = 84, GIVER_END = 128;
 
-    /** Villagers and tame-hearted animals. Everyone else keeps their strength. */
-    private static boolean kind(Entity e) {
-        return e instanceof LivingEntity l && l.isAlive() && !l.isSleeping() && !l.isInvisible() && !l.isInWater() && !l.isPassenger() && !l.isVehicle()
-                && (l instanceof net.minecraft.world.entity.npc.AbstractVillager
-                || l instanceof net.minecraft.world.entity.animal.Animal && !(l instanceof net.minecraft.world.entity.monster.Enemy));
-    }
-
     /** How far this creature has raised its arms to the sphere above, 0 to 1. A pose only: the mob itself does nothing. */
     public static double giving(Entity e, float pt) {
-        if (bombs.isEmpty() || world != mc.level || !kind(e)) return 0;
+        if (bombs.isEmpty() || world != mc.level || !KiServer.gives(e)) return 0;
         double most = 0;
         for (Cue c : bombs.values()) {
             double t = c.age(pt);
-            if (t < 62 || t > KiServer.BOMB_THROW + 8 || c.f.pos().subtract(e.position()).horizontalDistance() > 42) continue;
+            if (t < 62 || t > KiServer.BOMB_THROW + 8 || c.f.pos().subtract(e.position()).horizontalDistance() > KiServer.GIVERS) continue;
             most = max(most, ease(62, 80, t) * (1 - ease(KiServer.BOMB_THROW - 4, KiServer.BOMB_THROW + 8, t)));
         }
         return most;
@@ -2579,7 +2585,7 @@ public final class KiClient {
     private static void chooseGiver(Cue c, Vec3 sphere) {
         c.giver = -1;
         var near = mc.level.getEntitiesOfClass(LivingEntity.class,
-                new net.minecraft.world.phys.AABB(c.f.pos(), c.f.pos()).inflate(36, 60, 36), e -> kind(e) && giving(e, 0) > 0);
+                new net.minecraft.world.phys.AABB(c.f.pos(), c.f.pos()).inflate(36, 60, 36), e -> KiServer.gives(e) && giving(e, 0) > 0);
         near.sort(Comparator.comparingDouble(e -> e.distanceToSqr(mc.player)
                 + (e instanceof net.minecraft.world.entity.npc.AbstractVillager ? 0 : 400) + (e.isBaby() ? 400 : 0)));
         for (var e : near.subList(0, min(12, near.size()))) {
@@ -2651,12 +2657,13 @@ public final class KiClient {
             double yawOffset = (lensPath.angle + drift)*ins.orbitSide, range = lensPath.range;
             double height = lensPath.height + ins.exitLift*exitArc(t), focus = lensPath.focus, bank = lensPath.bank*ins.orbitSide;
             double far = farLens(t) * (1 + .13 * shove);
-            double impulse = ((.13 * ease(32, 55, now) + 1.43 * ease(60, 63, now)) * (1 - ease(64, 78, now))
-                    + 1.6 * ease(SECOND_BURST - 2, SECOND_BURST + 1, now) * (1 - ease(SECOND_BURST + 2, SECOND_BURST + 18, now))) * shake;
+            double impulse = ((.13 * ease(32, 55, now) + .9 * ease(60, 63, now)) * (1 - ease(64, 72, now))
+                    + .8 * ease(SECOND_BURST - 2, SECOND_BURST + 1, now) * (1 - ease(SECOND_BURST + 2, SECOND_BURST + 18, now))) * shake;
             Vec3 dir = fwd.scale(cos(yawOffset)).add(right.scale(sin(yawOffset)));
             Vec3 lens = foot.add(dir.scale(range + far*ins.farBack)).add(right.scale(.025 * impulse * sin(now * 1.23)))
                     .add(0, height + far*ins.farUp + .036 * impulse * sin(now * 1.71), 0);
-            double tremor = shake * rumble(now);
+            // Shaken hard up to the release. From afar the column does the work, and a steady lens shows how large it is.
+            double tremor = shake * rumble(now) * (1 - .68 * ease(63, 72, now));
             lens = lens.add(right.scale(.012 * range * tremor * jolt(now, 1))).add(0, .014 * range * tremor * jolt(now, 2), 0);
             Vec3 subject = foot.add(0, focus, 0);
             // Tilt up as it backs away, so the column climbs out of the frame above the caster.

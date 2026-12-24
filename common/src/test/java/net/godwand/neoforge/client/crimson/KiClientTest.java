@@ -117,12 +117,12 @@ class KiClientTest {
     }
 
     @Test void farShotHoldsTheColumnAndHandsBackBeforeThePortrait() {
-        assertEquals(0, KiClient.farLens(66));
-        assertEquals(1, KiClient.farLens(88));
+        assertEquals(0, KiClient.farLens(63));
+        assertEquals(1, KiClient.farLens(73), "the release throws the lens back at once");
         assertEquals(1, KiClient.farLens(108));
         assertEquals(0, KiClient.farLens(144));
         for (double t = 60; t < 150; t += .25)
-            assertTrue(Math.abs(KiClient.farLens(t + .25) - KiClient.farLens(t)) * KiClient.FAR_LENS < .7);
+            if (t >= 73) assertTrue(KiClient.farLens(t + .25) <= KiClient.farLens(t) && Math.abs(KiClient.farLens(t + .25) - KiClient.farLens(t)) * KiClient.FAR_LENS < .7);
     }
 
     @Test void torsoSinksOverSplayedLegsButNotOverStraightOnes() {

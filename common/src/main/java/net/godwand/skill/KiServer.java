@@ -724,8 +724,22 @@ public final class KiServer {
         p.fallDistance = 0;
     }
 
+    /** How far around the caster creatures give their strength to the sphere. */
+    public static final int GIVERS = 42;
+
+    /** Villagers and tame-hearted animals. Everyone else keeps their strength. */
+    public static boolean gives(Entity e) {
+        return e instanceof LivingEntity l && l.isAlive() && !l.isSleeping() && !l.isInvisible() && !l.isInWater() && !l.isPassenger() && !l.isVehicle()
+                && (l instanceof net.minecraft.world.entity.npc.AbstractVillager
+                || l instanceof net.minecraft.world.entity.animal.Animal && !(l instanceof net.minecraft.world.entity.monster.Enemy));
+    }
+
     private void bombTick(int t) {
         int age = t - bomb;
+        // Whoever gives stands still. The effect runs out by itself, so nothing can leave a creature frozen.
+        if (age >= 30 && (gathering || age < BOMB_THROW) && age % 10 == 0)
+            for (LivingEntity giver : level.getEntitiesOfClass(LivingEntity.class, new AABB(anchor, anchor).inflate(GIVERS, 60, GIVERS), KiServer::gives))
+                giver.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 16, 9, false, false, false));
         if (gathering && (!equipped(p) || age >= BOMB_AIM + AIM_LIMIT || p.isPassenger() || p.isSpectator())) {
             sendBomb(DISMISSED, 0);
             gathering = false;

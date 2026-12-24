@@ -4,7 +4,7 @@ uniform sampler2D Depth;
 uniform mat4 Unclip;
 uniform vec4 Actor; // relative feet, instinct clock in real ticks
 uniform vec4 Orb;   // relative source, radius
-uniform vec4 State; // cast clock, kind, aura, depth available
+uniform vec4 State; // cast clock, kind, aura, depth available, plus .25 if impact frames are on
 uniform vec4 Vector; // beam span or dodge direction, signed view mode or motion impulse. Sphere: w, then x after the hit, counts the ticks spent aiming
 uniform vec4 Wake; // lagged displacement, landing impulse. In flight: where the flame points, minus how flat he lies
 uniform vec4 Lean; // shoulder offset, spin angle. In flight: feet to head
@@ -348,7 +348,8 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     float gain=sat(scale*1.55)*(1.-smoothstep(.2,.62,endPhase));
     float thin=mix(1.,first?.2:.15,smoothstep(0.,.46,endPhase));
     float beat=floor(time*.85);
-    float blink=endPhase<.36?1.:.6+.7*step(.42,fract(beat*.5)+.3*hash(vec2(beat,5.)));
+    // It gutters like a lamp losing power: hard dark beats between bright ones, further apart towards the end.
+    float blink=endPhase<.2?1.:mix(.16,1.35,step(.3+.25*endPhase,hash(vec2(beat,5.)))*.75+.25*step(.5,fract(time*1.7)));
     float kick=1.-smoothstep(3.,11.,time);
     float base=first?.23:.4;
     float slope=first?(silver?.06:.042):silver?.17:.075;
@@ -804,27 +805,53 @@ vec4 mantle(float x,float y,float t) {
     return vec4(hue,sat(cover)*(1.-smoothstep(2.3,3.4,h)));
 }
 
-// The shell of light a flyer pushes ahead of him. x lies across the flight, y runs back from his head, in blocks.
-// In parabolic coordinates the outline is one line: b runs along it from the nose, a across it.
-vec3 jet(vec3 col,float x,float y,float t,float power,float beside){
-    float r=length(vec2(x,y)), a=sqrt(max(0.,r-y)), b=sqrt(max(0.,r+y));
-    float edge=.95/pow(1.+pow(.79*b,4.),.25);
-    float l=.5*b*sqrt(edge*edge+b*b)+.5*edge*edge*log((b+sqrt(edge*edge+b*b))/edge);
-    edge*=1.-.36*smoothstep(1.5,6.5,l);
-    float q=(a-edge)*sqrt(2.*r), side=step(0.,x);
-    // Calm deep light inside, a straight stream of it behind the feet.
-    float grain=noise(vec2(x*2.3+3.,y*.33-t*.23)), streak=noise(vec2(x*7.,y*.21-t*.36));
-    float fill=(1.-smoothstep(-.22,.16,q))*(1.-smoothstep(2.4,6.,y));
-    float lane=(1.-smoothstep(.34,.86,abs(x)+.22*(grain-.5)))*smoothstep(.2,2.2,y)*(1.-smoothstep(4.5,10.,y))*beside;
-    col=mix(col,mix(vec3(.21,.19,.97),vec3(.13,.36,1.),smoothstep(.3,.75,grain)),power*.74*fill);
-    col+=power*vec3(.07,.13,.62)*exp(-2.4*max(0.,q))*(1.-fill)*(1.-smoothstep(3.,7.,y));
-    col=mix(col,mix(vec3(.17,.24,1.),vec3(.16,.62,1.05),smoothstep(.35,.7,streak)*(1.-smoothstep(.1,.6,abs(x)))),power*.8*lane);
-    // One smooth pressure front, thick and white at the nose, thinning into the flanks. Any stroke here reads as fringe.
-    float gust=noise(vec2(l*.75-t*.17,side*5.)), m=q+.62*smoothstep(.4,3.4,l)*(gust-.5);
-    float hold=1.-smoothstep(.5,4.2+1.6*gust,l), thick=(.07+.36*exp(-l*.75))*(.7+.6*gust), skin=1.-smoothstep(-.01,.06,m);
-    col+=power*hold*vec3(.02,.27,.56)*exp(-4.2*max(0.,m))*smoothstep(-2.*thick,0.,m);
-    col=mix(col,vec3(.10,.58,1.05),power*.94*hold*skin*smoothstep(-3.2*thick,-.7*thick,m));
-    return mix(col,vec3(.86,1.05,1.04),power*hold*hold*skin*smoothstep(-1.35*thick,-.45*thick,m));
+// The standing flame laid along a flyer, and solid: rooted ahead of the fist, its tongues stream past the feet and bend with the turn.
+// How deep a point lies inside it. x: depth, y: distance behind the hips, z and w: broad and fine cells.
+vec4 blaze(vec3 p,vec3 back,vec3 side,vec3 high,vec3 sway,float t){
+    float run=dot(p,back), late=max(0.,run-.8);
+    p-=sway*.5*late*late/(late+1.);
+    run=dot(p,back);
+    vec2 q=vec2(dot(p,side),dot(p,high));
+    float r=length(q);
+    if(run<-1.8 || run>5.2 || r>2.) return vec4(-9.,run,0.,0.);
+    float nose=sat((run+1.78)/1.75), tail=sat((run+.9)*.3);
+    // One steady speed, as in mantle(). Two sheets, one across and one up, so nothing slides round the body.
+    // Cells are five times longer than wide. Shorter ones came apart in drops like water.
+    float climb=run*.42-t*.15;
+    float a=sat(.5+1.15*(noise(vec2(q.x*3.4,climb))+noise(vec2(q.y*3.4+9.,climb+5.3))-1.));
+    float b=.5+.9*(noise(vec2(q.x*8.+a*1.5,climb*1.9))+noise(vec2(q.y*8.+17.,climb*1.9+3.1))-1.);
+    // Each tongue swells, leans out from the body and ends in its own point.
+    float reach=2.2+3.4*a+1.1*b, taper=sat(1.-max(0.,run+.7)/reach);
+    float shape=.80*sqrt(nose*(2.-nose))*pow(taper,.95);
+    float free=smoothstep(.05,.45,r);
+    return vec4(shape-r*(1.+.25*tail)+free*((.05+.62*tail)*(a-.45)+(.03+.42*tail)*(b-.5))*step(.001,taper)-.25*(1.-smoothstep(0.,.12,taper)),run,a,b);
+}
+
+// The deepest point along the ray picks the drawn band, so the flame holds the same outline from every side.
+vec3 comet(vec3 col,vec3 ray,float farZ,vec3 hub,float t,float power){
+    vec3 back=-Lean.xyz, sway=Wake.xyz-back, side=normalize(cross(back,vec3(.13,1.,.07))), high=cross(side,back);
+    float mid=dot(hub+back*1.4,ray);
+    if(mid<-4. || length(ray*max(0.,mid)-hub-back*1.4)>4.1) return col;
+    vec4 best=vec4(-9.);
+    float spot=0.;
+    // Coarse steps, then closing in on the best one. Without that the outline is scalloped.
+    for(int i=0;i<30;i++){
+        float dist=i<22?mid+(float(i)-10.5)*.36:spot+(i%2==0?1.:-1.)*.18*pow(.5,float((i-22)/2));
+        if(dist<.4 || dist>farZ) continue;
+        vec4 f=blaze(ray*dist-hub,back,side,high,sway,t);
+        // The lens rides behind him. Whatever reaches it opens up.
+        f.x-=1.4*(1.-smoothstep(.7,2.3,dist));
+        if(f.x>best.x){ best=f; spot=dist; }
+    }
+    float v=best.x, u=best.y, broad=best.z, fine=best.w;
+    if(v<=0.) return col;
+    float tall=sat((u+1.2)/5.);
+    float rim=smoothstep(0.,.05+.12*broad,v), body=smoothstep(.05,.18,v+.10*(fine-.5));
+    float lick=.8*smoothstep(.05,.13,v+.16*(fine-.5))*(1.-smoothstep(.11,.27,v+.2*(broad-.5)))*(1.-.7*smoothstep(.45,.9,tall));
+    vec3 hue=mix(dusk(tall,0.),dusk(tall,.35+.65*smoothstep(.15,.5,v)),body);
+    hue=mix(hue,mix(vec3(.97,.98,1.04),dusk(tall,1.),smoothstep(.35,.85,tall)),lick);
+    float cover=max(.55*rim,max(.8*body,.98*lick))*mix(1.,1.-.5*smoothstep(.25,.62,v),body*(1.-.7*lick))*(.85+.35*fine);
+    return mix(col,hue,power*sat(cover)*(1.-.85*smoothstep(1.6,4.6,u)));
 }
 
 // Cool silver edge on the actual player silhouette, including the gap under the arms.
@@ -834,34 +861,43 @@ float edging(float mask,float scale) {
     float neighbors=silhouette(at+du)+silhouette(at-du)+silhouette(at+dv)+silhouette(at-dv);
     return sat(abs(4.*mask-neighbors));
 }
+// What the strike leaves behind is light that gutters out. A cloud here looked like a stray puff of smoke.
 vec3 afterglow(vec3 col,vec3 ray,float farZ,float time){
-    // The last contact stays in world space as the camera returns to the shoulder.
-    {
-        bool finished=State.y==5.;
-        float age=finished?time:waveExit()*9.-3.;
-        vec3 pos=finished?Orb.xyz:Orb.xyz+Vector.xyz;
-        float envelope=smoothstep(0.,5.,age)*(1.-smoothstep(9.,18.,age));
-        float radius=min(length(pos)*.23,Orb.w*1.62);
-        if(radius>.05 && envelope>.001){
-            float z=dot(ray,pos);
-            vec3 delta=ray*z-pos;
-            if(z>0. && length(delta)<radius*2.65 && farZ>z-radius*1.5){
-                vec2 uv=tangent(delta,pos)/radius;
-                uv.y-=.13+age*.043;
-                vec2 q=uv*vec2(1.07,1.68);
-                float f=flow(q*2.5+vec2(age*.032,-age*.049));
-                float g=flow(q*6.3+f*2.6);
-                float r=length(q)-.64*(f-.41)-.26*(g-.5);
-                float cover=1.-smoothstep(.37,1.24,r);
-                float occlusion=smoothstep(-1.5,-.04,(farZ-z)/radius);
-                vec3 haze=mix(vec3(.07,.088,.145),vec3(.47,.59,.73),.68*f+.32*g);
-                haze+=ice*(glow((r-.68)*8.)*.24+glow(r*2.5)*.63)*(1.-age/18.);
-                col=mix(col,haze,cover*occlusion*envelope*.89);
-            }
-            col=pressureDust(col,ray,farZ,pos,age,radius*1.43,envelope*.78,ice);
-        }
+    bool finished=State.y==5.;
+    float age=finished?time:waveExit()*9.-3.;
+    vec3 pos=finished?Orb.xyz:Orb.xyz+Vector.xyz;
+    float z=dot(ray,pos), radius=min(length(pos)*.16,Orb.w*.9)*(1.-.5*smoothstep(0.,12.,age));
+    if(age<=0. || age>=12. || z<=0. || radius<.05) return col;
+    float beat=mix(.25,1.,step(.4,hash(vec2(floor(time*.9),3.))));
+    float light=beat*smoothstep(0.,2.,age)*(1.-smoothstep(4.,12.,age))*smoothstep(-1.5,.2,(farZ-z)/radius);
+    float r=length(ray*z-pos)/radius;
+    return col+light*(1.-smoothstep(1.6,3.4,r))*(ice*.5*glow(r*2.)+vec3(.9,1.,1.)*.8*glow(r*6.));
+}
+
+// Drawn impact frames. First the world as black ink on white, then the light alone on black, then back. age in ticks.
+vec3 slam(vec3 col,float age,vec3 source,float person){
+    vec4 spot=inverse(Unclip)*vec4(source,1.);
+    float wide=float(textureSize(Scene,0).x)/float(textureSize(Scene,0).y);
+    vec2 hub=spot.w>.01?clamp(spot.xy/spot.w*.5+.5,vec2(.1),vec2(.9)):vec2(.5), out_=(at-hub)*vec2(wide,1.);
+    vec2 px=1.5/vec2(textureSize(Scene,0));
+    vec3 k=vec3(.3,.59,.11);
+    float gx=dot(texture(Scene,at+vec2(px.x,0.)).rgb-texture(Scene,at-vec2(px.x,0.)).rgb,k), gy=dot(texture(Scene,at+vec2(0.,px.y)).rgb-texture(Scene,at-vec2(0.,px.y)).rgb,k);
+    float ink=smoothstep(.10,.22,length(vec2(gx,gy))), rim=edging(person,2.5);
+    float far=length(out_), lane=(atan(out_.y,out_.x)/6.283185+.5)*90., cut=hash(vec2(floor(lane),floor(age)+3.));
+    // Speed lines close in from the border and leave the centre free.
+    float line=step(.45,cut)*smoothstep(.0,.06,(far-.28-.5*fract(cut*7.3))*.5-abs(fract(lane)-.5)*.42+.04);
+    float light=dot(col,k);
+    vec3 paper=vec3(.95,1.,1.05), dark=vec3(.012,.008,.05);
+    if(age<1.){
+        float white=max(smoothstep(.34,.40,light),smoothstep(.3,.1,far))*(1.-ink)*(1.-line);
+        return mix(dark,paper,max(white*(1.-person),rim));
     }
-    return col;
+    float glow_=smoothstep(.62,.72,light)*(1.-person);
+    // Close to the column everything is light. Keep a burst round the body there, or the frame is blank.
+    if(State.y<1. && length(source)<14.) glow_*=smoothstep(.03,-.03,far-.2-.13*cut*(1.-abs(fract(lane)-.5)*2.));
+    vec3 night=mix(dark,vec3(.10,.55,1.),max(ink*.75,rim));
+    night=mix(night,paper,max(glow_,line*.9*step(age,1.8)));
+    return mix(night,col,smoothstep(1.7,2.4,age));
 }
 
 // Rushing tongues of drawn flame: 0 in the gaps, 1 at the tips. The second octave bites the edge.
@@ -1277,18 +1313,14 @@ void main(){
         }
     }
     if(flat_>.02 && State.z>.001){
-        // Always face the lens, along the flight as the lens sees it. From straight behind, the shell opens downwards.
-        vec3 hub=Actor.xyz+vec3(0.,.95,0.), sight=normalize(hub);
-        vec3 lie=Wake.xyz-sight*dot(Wake.xyz,sight);
-        float fore=length(lie);
-        vec3 down=vec3(0.,-1.,0.)+sight*sight.y;
-        lie=normalize(lie+down*.12*(1.-smoothstep(.05,.4,fore)));
-        float at_=length(hub)/max(.05,dot(ray,sight));
-        vec3 off=ray*at_-hub;
-        float squeeze=max(.42,fore), sx=dot(off,cross(lie,sight)), sy=dot(off,lie)/squeeze+max(.42,.95*fore/squeeze);
-        float seen=State.z*smoothstep(.35,.85,flat_)*(1.-max(charge,fire)*.6)*smoothstep(-.5,.05,farZ-at_)*(1.-body);
-        if(abs(sx)<3.6 && sy>-1.8 && sy<11. && seen>.002) col=jet(col,sx,sy,now,seen,smoothstep(.35,.8,fore));
-        if(State.w>.5 && length(off)<1.9){
+        vec3 hub=Actor.xyz+vec3(0.,.95,0.);
+        float seen=State.z*smoothstep(.35,.85,flat_)*(1.-max(charge,fire)*.6)*(1.-body);
+        if(seen>.002) col=comet(col,ray,farZ,hub,now,seen);
+        // The glow it throws on the air around it, along the whole body.
+        float reach=clamp(dot(ray*dot(hub,ray)-hub,-Lean.xyz),-1.2,2.2);
+        vec3 node=hub-Lean.xyz*reach;
+        col+=seen*vec3(.05,.17,.42)*glow(length(ray*dot(node,ray)-node)*1.5)*step(0.,dot(node,ray))*smoothstep(-1.5,0.,farZ-dot(node,ray))*(1.-.7*col.b);
+        if(State.w>.5 && length(ray*dot(hub,ray)-hub)<1.9){
             float lit=State.z*flat_;
             col+=lit*(vec3(.9,1.,1.)*edging(body,1.6)+ice*.5*edging(body,5.));
         }
@@ -1497,5 +1529,12 @@ void main(){
     if(fire>0.) col=wave(col,ray,farZ,world,time);
     if(State.y==3. && waveExit()>.333 && length(Vector.xyz)<(abs(Vector.w)>1.5?238.:158.))
         col=afterglow(col,ray,farZ,time);
+    if(fract(State.w)>.1){
+        float hit=State.y==2.?time-226.:State.y==1.?time-191.:State.y==3.?time-2.6:max(now-62.,0.)<3.?now-62.:now-111.;
+        vec3 from=State.y>0. && State.y<4.?Orb.xyz:Actor.xyz+vec3(0.,1.1,0.);
+        // The throw gets a single frame, the later burst only the dark one: the first blow of each scene is the loudest.
+        if(State.y==0. && now>100.) hit+=hit>=0.?1.:0.;
+        if(hit>=0. && hit<(State.y==1.?1.:2.8) && (State.y>0.?State.y<4.:intro>.5)) col=slam(col,hit,from,person);
+    }
     fragColor=vec4(col,1.);
 }
