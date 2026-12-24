@@ -14,7 +14,7 @@ Firing and cancelling both start the cooldown. With **Auto**, the wand disappear
 
 You take no damage during the cutscene. While you are waiting to fire, you can be hurt as usual.
 
-The blast breaks obsidian and End Crystals. Lit Nether portals, bedrock and chests stay.
+The blast breaks obsidian, End Crystals, waterlogged blocks, vaults and trial spawners. Barrels, hoppers and other vanilla containers break and drop their contents. Chests, shulker boxes, lit Nether portals, bedrock and machines from other mods stay.
 
 ## Display swords
 

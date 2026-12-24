@@ -24,7 +24,7 @@ Original mod by **hyisnoob**. China Edition port by **Mailegebai**.
 - Choose Ea as your wand skin or rename a Netherite Sword in an anvil to display one of seven models.
 - **Protect Teammates** is on by default for Minecraft teams and FTB Teams.
 
-You take no damage during the cutscene, and the blast breaks obsidian and End Crystals. Sneak before firing to cancel. Terrain damage still applies around teammates.
+You take no damage during the cutscene, and the blast breaks obsidian, End Crystals, vaults and trial spawners. Barrels and hoppers drop their contents, while chests and shulker boxes stay. Sneak before firing to cancel. Terrain damage still applies around teammates.
 
 In Creative, find the seven display swords in the God Wand tab. In Survival, rename a Netherite Sword in an anvil using one of these names.
 

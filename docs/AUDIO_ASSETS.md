@@ -13,7 +13,7 @@ Previous audio is retained in a local backup outside the repository and is not i
 
 ## Enuma Elish (1.11.0)
 
-The five mono 48 kHz Vorbis mixes under `sounds/enuma/` use CC0 recordings from Freesound. The draw leads into a looping hold. Firing starts the storm and then the collapse. Cancelling plays a separate tail.
+The five mono 48 kHz Vorbis mixes under `sounds/enuma/` use CC0 recordings from Freesound. The draw leads into a looping hold. Firing starts the storm and then the collapse, which rings on after the cast ends. Cancelling plays a separate tail.
 
 | Source | Recording | Mixes |
 |---|---|---|

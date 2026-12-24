@@ -44,7 +44,8 @@ final class EaAudio {
             Minecraft.getInstance().getSoundManager().stop(this);
         }
     }
-    void stop() { if (current != null) current.cut(); current = null; }
+    /** The blast rings on after the cast has ended. Anything earlier stops with it. */
+    void stop() { if (current != null && cue != 3) current.cut(); current = null; }
     void update(EaView v) {
         float r = v.releaseAge()-EaClock.WINDUP;
         int next = v.cancelAge() >= 0 ? 4 : r >= EaClock.BURST ? 3 : v.releaseAge() >= 0 ? 2 : v.age() >= EaClock.READY ? 1 : 0;

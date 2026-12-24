@@ -50,19 +50,32 @@ class EaTerrainTest {
 
     @AfterEach void restore() { GodWandConfig.SERVER = old; }
 
-    @Test void onlyEditsDryOrdinaryBlocksAwayFromLanding() {
+    @Test void keepsChestsAndTechnicalBlocksAwayFromLanding() {
         assertFalse(brush.carve(0,63,0));
         assertTrue(brush.carve(5,60,7));
         for (var block : new net.minecraft.world.level.block.Block[]{Blocks.BEDROCK,Blocks.BARRIER,
                 Blocks.DRAGON_EGG,Blocks.NETHER_PORTAL,Blocks.END_PORTAL_FRAME,Blocks.STRUCTURE_VOID,
                 Blocks.MOVING_PISTON,Blocks.PISTON_HEAD,Blocks.CHEST,
-                Blocks.FURNACE,Blocks.SHULKER_BOX,Blocks.TNT,Blocks.AIR}) {
+                Blocks.TRAPPED_CHEST,Blocks.ENDER_CHEST,Blocks.SHULKER_BOX,Blocks.TNT,Blocks.AIR}) {
             when(chunk.getBlockState(any())).thenReturn(block.defaultBlockState());
             assertFalse(brush.carve(5,60,7),block.toString());
         }
-        when(chunk.getBlockState(any())).thenReturn(Blocks.OAK_STAIRS.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED,true));
-        assertFalse(brush.carve(5,60,7));
         verify(level,times(1)).setBlock(any(),any(),anyInt());
+    }
+
+    @Test void sweepsWaterloggedBlocksAndVanillaContainers() {
+        for (var state : new net.minecraft.world.level.block.state.BlockState[]{
+                Blocks.OAK_STAIRS.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED,true),
+                Blocks.SCULK_VEIN.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED,true),
+                Blocks.KELP.defaultBlockState(),Blocks.BARREL.defaultBlockState(),Blocks.HOPPER.defaultBlockState(),
+                Blocks.VAULT.defaultBlockState(),Blocks.TRIAL_SPAWNER.defaultBlockState(),Blocks.SPAWNER.defaultBlockState(),
+                Blocks.SCULK_SENSOR.defaultBlockState(),Blocks.SCULK_SHRIEKER.defaultBlockState(),
+                Blocks.SCULK_CATALYST.defaultBlockState(),Blocks.FURNACE.defaultBlockState()}) {
+            when(chunk.getBlockState(any())).thenReturn(state);
+            assertTrue(brush.carve(5,60,7),state.toString());
+        }
+        when(chunk.getBlockState(any())).thenReturn(Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED,true));
+        assertFalse(brush.carve(5,60,7));
     }
 
     @Test void vetoUnloadAndChangesInsideBreakCallbackCannotLeakWrites() {

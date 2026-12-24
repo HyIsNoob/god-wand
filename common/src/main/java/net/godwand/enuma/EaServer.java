@@ -245,6 +245,7 @@ public final class EaServer {
             var key = s.owner.getUUID();
             if (active.get(key) == s && !s.advance(Math.max(1,count)) && active.remove(key,s)) {
                 if (s.shot == null && s.clock.cancelAge(s.now()) < 0 && s.owner.isAlive()) s.end(true);
+                if (s.shot != null) net.godwand.skill.GodWandAdvancements.award(s.owner,"use_13");
                 s.broadcast(true);
             }
         }

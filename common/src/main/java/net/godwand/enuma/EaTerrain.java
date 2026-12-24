@@ -5,6 +5,7 @@ import net.godwand.spatial.SpatialDisplacementManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -12,8 +13,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.AbstractChestBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -196,11 +200,16 @@ public final class EaTerrain {
             return false;
         }
 
+        /** Player storage and machines from other mods stay. Other vanilla containers drop what they hold. */
+        private static boolean keeps(Block block) {
+            return block instanceof AbstractChestBlock<?> || block instanceof ShulkerBoxBlock
+                    || !BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals("minecraft");
+        }
+
         private static boolean material(BlockState s) {
-            // Only standalone vanilla fluid blocks. Never erase waterlogged
-            // structures or mod fluids just because they contain water.
-            if (!s.getFluidState().isEmpty() && !s.is(Blocks.WATER) && !s.is(Blocks.LAVA)) return false;
-            return !s.hasBlockEntity() && !s.is(PROTECTED) && !s.is(CRIMSON)
+            // Waterlogged blocks go together with their water. Standalone mod fluids stay.
+            if (s.getBlock() instanceof LiquidBlock && !s.is(Blocks.WATER) && !s.is(Blocks.LAVA)) return false;
+            return !(s.hasBlockEntity() && keeps(s.getBlock())) && !s.is(PROTECTED) && !s.is(CRIMSON)
                     && !s.is(BlockTags.PORTALS) && !s.is(Blocks.NETHER_PORTAL) && !s.is(Blocks.END_PORTAL)
                     && !s.is(Blocks.END_PORTAL_FRAME) && !s.is(Blocks.DRAGON_EGG)
                     && !s.is(Blocks.BEDROCK) && !s.is(Blocks.BARRIER) && !s.is(Blocks.STRUCTURE_VOID)

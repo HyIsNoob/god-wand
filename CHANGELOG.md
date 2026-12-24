@@ -3,6 +3,8 @@
 ## [1.11.0]
 
 - Summon Ea with **Enuma Elish**. Right-click once to draw, aim when ready, then right-click again to fire.
+- The blast also clears waterlogged blocks, barrels, hoppers, vaults and trial spawners. Chests and shulker boxes stay.
+- New advancement for firing Enuma Elish.
 - Choose Ea as your wand skin or rename a Netherite Sword in an anvil to display one of seven models.
 - **Protect Teammates** is on by default for Minecraft teams and FTB Teams.
 - Addons can now let companions cast Enuma Elish. Touhou Little Maid needs an updated compat addon.

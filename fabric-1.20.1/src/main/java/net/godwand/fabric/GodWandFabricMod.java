@@ -53,7 +53,7 @@ public class GodWandFabricMod implements ModInitializer {
     public void onInitialize() {
         DomainEvents.install();
         net.godwand.enuma.EaTerrain.setBreakHook((level, owner, pos, state) ->
-                net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, owner, pos, state, null));
+                net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level, owner, pos, state, level.getBlockEntity(pos)));
         GodWandConfig.loadServer(FabricLoader.getInstance().getConfigDir());
         ServerLifecycleEvents.SERVER_STARTING.register(server -> GodWandConfig.loadServer(FabricLoader.getInstance().getConfigDir()));
         net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> net.godwand.command.GodWandCommands.register(dispatcher));

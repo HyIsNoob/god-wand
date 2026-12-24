@@ -14,7 +14,7 @@ Cả phóng và hủy đều bắt đầu tính hồi chiêu. Ở chế độ **
 
 Bạn không nhận sát thương trong cutscene. Lúc chờ phóng thì vẫn bị thương như thường.
 
-Chiêu phá được obsidian và end crystal. Cổng Nether đang mở, bedrock và rương vẫn còn nguyên.
+Chiêu phá được obsidian, end crystal, block ngập nước, vault và trial spawner. Thùng, phễu và các block chứa đồ khác của Minecraft sẽ vỡ và rơi đồ bên trong ra. Rương, hộp shulker, cổng Nether đang mở, bedrock và máy móc của mod khác vẫn còn nguyên.
 
 ## Kiếm trưng bày
 

@@ -27,3 +27,4 @@ title: '進度'
     - **Rift of Winter**（`godwand:ice_slash`，任務）：以 Ice Domain 的 Slash 橫掃地平線。
       - **Shattered in Glass**（`godwand:ice_shatter`，挑戰）：擊碎被凍結的敵人。
   - **The Crimson Moon**（`godwand:use_12`，目標）：展開 Crimson Shrine。
+  - **Heaven and Earth Divided**（`godwand:use_13`，目標）：釋放 Enuma Elish。

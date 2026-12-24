@@ -27,3 +27,4 @@ Unlock advancements by using these skills:
     - **Rift of Winter** (`godwand:ice_slash`, Task): Sweep the horizon with an Ice Domain Slash.
       - **Shattered in Glass** (`godwand:ice_shatter`, Challenge): Shatter a frozen foe.
   - **The Crimson Moon** (`godwand:use_12`, Goal): Open the Crimson Shrine.
+  - **Heaven and Earth Divided** (`godwand:use_13`, Goal): Unleash Enuma Elish.
