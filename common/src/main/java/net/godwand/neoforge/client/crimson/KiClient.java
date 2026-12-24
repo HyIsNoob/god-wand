@@ -126,6 +126,23 @@ public final class KiClient {
             return path[i].lerp(path[i+1],delay-i);
         }
 
+        /**
+         * How far the flown path has swung away from a flame that streams straight back, in the units of comet() in the shader,
+         * or null without a path to follow. The flame bends by this, so it and the light left behind stay one stream in a turn.
+         */
+        Vec3 bend(Vec3 back, float pt) {
+            if (air[0] == null) return null;
+            Vec3 body = air[1].lerp(air[0], pt), found = null;
+            for (int i = 1; i < air.length - 1 && force[i] > 0 && force[i + 1] > 0; i++) {
+                Vec3 at = air[i + 1].lerp(air[i], pt).subtract(body);
+                double run = at.dot(back), late = run - .8;
+                if (run < 2.5) continue;
+                found = at.subtract(back.scale(run)).scale(2 * (late + 1) / (late * late));
+                if (run > 6) break;
+            }
+            return found == null || found.lengthSqr() < 1 ? found : found.normalize();
+        }
+
         /** Flight leapt forward within the last few ticks. Seen from the movement alone, so watchers see it too. */
         boolean surges() {
             double pace = path[0].distanceTo(path[1]);
@@ -300,7 +317,8 @@ public final class KiClient {
         double flat = BlockDominionPose.glideWeight(player.getId(), pt);
         if (flat > .02) {
             Vec3 body = tilted(player, pt, toRadians(BlockDominionPose.bodyPitchDegrees(player.getId(), pt)));
-            return new Flow(streaming(player, pt, flat), body, 0, -flat);
+            Vec3 upright = streaming(player, pt, flat), bent = trail.bend(body.reverse(), pt);
+            return new Flow(bent == null ? upright : upright.lerp(body.reverse().add(bent), ease(.55, .95, flat)), body, 0, -flat);
         }
         Vec3 tilt = Vec3.ZERO;
         double spin = 0;
@@ -1015,7 +1033,7 @@ public final class KiClient {
             for (var c : instincts.values()) {
                 if (!lit || !mine(c.f)) cracks(s, c, pt);
             }
-            for (var c : marks) recoil(s, c, pt, false);
+            for (var c : marks) { recoil(s, c, pt, false); if (!c.echoes.isEmpty()) outlines(s, c, pt); }
             for (var c : bombs.values()) {
                 if (!lit || !mine(c.f)) sphere(s, c, pt);
                 if (c.fragments != null) fragments(s, c, pt);
@@ -1339,49 +1357,71 @@ public final class KiClient {
         strand(s, at, width, 1, 0xf2fdff, glow, 1);
     }
 
-    /** A flash where a flyer kicked off, and rings of pressure that slide back along him and widen. */
+    /**
+     * A shock wave as a body in the world: a bell of thin vapour, narrow ahead and open behind, with a lip round the mouth.
+     * Like any thin shell it is clear where you look straight through it and bright where it turns away from you.
+     */
+    private static void shell(CrimsonScene s, Vec3 mouth, Vec3 ahead, double radius, double depth, double alpha) {
+        if (alpha < .01) return;
+        Vec3 x = ahead.cross(abs(ahead.y) > .9 ? new Vec3(1, 0, 0) : UP).normalize(), y = ahead.cross(x);
+        final int around = 48, rows = 9;
+        Vec3[][] at = new Vec3[rows][around + 1];
+        double[][] light = new double[rows][around + 1];
+        for (int i = 0; i < rows; i++) {
+            // The last two rows are the lip: its crest, then out to nothing.
+            boolean lip = i == rows - 1;
+            double u = min(1, i / (rows - 2.)), r = radius * (lip ? 1.1 : .12 + .88 * pow(u, .55)), slope = radius * .484 * pow(max(.05, u), -.45);
+            for (int j = 0; j <= around; j++) {
+                double a = 2 * PI * j / around;
+                Vec3 out = x.scale(cos(a)).add(y.scale(sin(a)));
+                Vec3 p = at[i][j] = mouth.add(out.scale(r)).add(ahead.scale(depth * (lip ? -.03 : 1 - u)));
+                Vec3 look = p.subtract(eye), normal = out.scale(depth).add(ahead.scale(slope)).normalize();
+                double turned = 1 - abs(normal.dot(look.normalize()));
+                light[i][j] = lip ? 0 : alpha * ease(.7, 2.4, look.length()) * (u == 1 ? .95 : pow(u, 1.6) * (.1 + .75 * turned * turned))
+                        * (.86 + .14 * sin(3 * a + 1.3));
+            }
+        }
+        for (int i = 1; i < rows; i++) for (int j = 0; j < around; j++) {
+            int near = i >= rows - 2 ? 0xe6faff : 0x5fb6ff;
+            s.quad(at[i - 1][j], at[i - 1][j + 1], at[i][j + 1], at[i][j], argb(0x5fb6ff, light[i - 1][j]), argb(0x5fb6ff, light[i - 1][j + 1]),
+                    argb(near, light[i][j + 1]), argb(near, light[i][j]));
+        }
+    }
+
+    /** A flash where a flyer kicked off, and one wide shock that sweeps back over the lens. */
     private static void rush(CrimsonScene s, Cue c, float pt) {
         double t = clock + pt - c.rushAt;
         if (c.rushFrom == null || t < 0 || t > 20 || !(mc.level.getEntity(c.f.source()) instanceof Player p)) return;
         Vec3 body = p.getPosition(pt).add(0, .95, 0);
-        for (int i = 0; i < 3; i++) {
-            double u = (t - i * 1.8) / 10;
-            if (u <= 0 || u >= 1) continue;
-            double out = 1 - pow(1 - u, 2.6);
-            Vec3 hub = body.add(c.rushWay.scale(1.6 - 3.4 * out));
-            double r = .5 + (3.1 - .5 * i) * out, alpha = (.9 - .2 * i) * (1 - u) * (1 - u) * ease(1.2, 3.2, hub.distanceTo(eye));
-            ring(s, hub, c.rushWay, r, .34 * (1 - .5 * u), 0x3f9dff, .7 * alpha);
-            ring(s, hub, c.rushWay, r, .09, 0xeafcff, alpha);
+        double u = t / 7;
+        if (u > 0 && u < 1) {
+            double out = 1 - pow(1 - u, 2), alpha = pow(1 - u, 1.4);
+            // Broken through at a slant. Square to the flight it was a flat circle on the screen, since the lens looks along it.
+            Vec3 side = c.rushWay.cross(abs(c.rushWay.y) > .9 ? new Vec3(1, 0, 0) : UP).normalize(), ahead = c.rushWay.scale(.6).add(c.rushWay.cross(side).scale(.8));
+            shell(s, body.add(c.rushWay.scale(.6 - 2.6 * out)), ahead, .8 + 4.4 * out, .8 + 2.4 * out, alpha);
         }
         double clear = ease(2, 5, c.rushFrom.distanceTo(eye));
         disc(s, c.rushFrom, 1.2 + 1.3 * ease(0, 4, t), 0x57b8ff, .5 * clear * (1 - ease(1, 7, t)));
         disc(s, c.rushFrom, .7, 0xf4fdff, .7 * clear * (1 - ease(0, 4, t)));
         if (GodWandConfig.CLIENT.liteVfx) return;
         for (int i = 0; i < 34; i++) {
-            double life = 10 + 10 * hash(i, 71), u = t / life;
-            if (u >= 1) continue;
+            double life = 10 + 10 * hash(i, 71), w = t / life;
+            if (w >= 1) continue;
             Vec3 loose = new Vec3(hash(i, 72) - .5, hash(i, 73) - .5, hash(i, 74) - .5).normalize();
             Vec3 way = loose.subtract(c.rushWay.scale(.9 + loose.dot(c.rushWay)));
-            mote(s, c.rushFrom.add(way.scale((1 + 3.6 * hash(i, 75)) * (1 - pow(1 - u, 2.4)))), .025 + .04 * hash(i, 76), 1 - ease(.35, 1, u));
+            mote(s, c.rushFrom.add(way.scale((1 + 3.6 * hash(i, 75)) * (1 - pow(1 - w, 2.4)))), .025 + .04 * hash(i, 76), 1 - ease(.35, 1, w));
         }
     }
 
-    /** A dodge pushes the air away on the side the body left: a small ring of pressure, and dark grit in the other pass. */
+    /** A dodge pushes the air away on the side the body left: one shock, and dark grit in the other pass. */
     private static void recoil(CrimsonScene s, Cue c, float pt, boolean glow) {
         double t = c.age(pt) - RECOIL;
         if (c.thrown == null || t < 0 || t > 13 || dodges.get(c.f.source()) != c) return;
         Vec3 out = c.thrown.reverse(), hub = c.f.pos().add(0, 1.15, 0);
         if (glow) {
-            for (int i = 0; i < 2; i++) {
-                double u = (t - i * 1.3) / 7, reach = 1 - pow(1 - max(0, u), 2.4);
-                if (u <= 0 || u >= 1) continue;
-                Vec3 at = hub.add(out.scale(.45 + (1.1 - .45 * i) * reach));
-                // Turned a little to the lens, or a sideways push shows only its edge.
-                Vec3 axis = out.add(eye.subtract(at).normalize().scale(out.dot(eye.subtract(at)) < 0 ? -.5 : .5)).normalize();
-                double r = .2 + (.95 - .35 * i) * reach, alpha = (.9 - .3 * i) * (1 - u) * (1 - u);
-                ring(s, at, axis, r, .2 * (1 - .4 * u), 0x4aa8ff, .6 * alpha);
-                ring(s, at, axis, r, .045, 0xeafcff, alpha);
-            }
+            double u = t / 5.5, reach = 1 - pow(1 - min(1, u), 2);
+            if (u >= 1) return;
+            shell(s, hub.add(out.scale(.55 + 1.05 * reach)), c.thrown, .25 + 1.05 * reach, .25 + .75 * reach, pow(1 - u, 1.4));
             return;
         }
         for (int i = 0; i < 18; i++) {
@@ -1709,33 +1749,50 @@ public final class KiClient {
         }
     }
 
+    /** Moments along the flown path, counted in ticks back from now, close enough together that no stretch is longer than a block. */
+    static double[] strides(Vec3[] air, float pt) {
+        var ticks = new ArrayList<Double>();
+        for (int i = 0; i < air.length - 2; i++) {
+            int parts = (int) min(8, max(1, ceil(air[i].lerp(air[i + 1], 1 - pt).distanceTo(air[i + 1].lerp(air[i + 2], 1 - pt)))));
+            for (int j = 0; j < parts; j++) ticks.add(i + j / (double) parts);
+        }
+        ticks.add(air.length - 2.);
+        return ticks.stream().mapToDouble(x -> x).toArray();
+    }
+
     /** Broad blue light left behind in flight: pale along the middle, deep at the edges, wider and fainter with age. */
     private static void contrail(CrimsonScene s, Cue c, float pt, boolean glow) {
         if (c.trail == null || c.trail.air[0] == null || !(mc.level.getEntity(c.f.source()) instanceof Player p)) return;
         double a = aura(c, pt);
         // From the front it is far off behind him, thin as a thread sticking out of his head.
         if (a <= .01 || inCut(c, pt) || p == mc.player && mc.options.getCameraType() != net.minecraft.client.CameraType.THIRD_PERSON_BACK) return;
-        int n = c.trail.air.length - 1;
+        // A kick covers five blocks in a tick. Filled in between, or the light would start behind the lens just then.
+        double[] ticks = strides(c.trail.air, pt);
+        int n = ticks.length, last = c.trail.air.length - 2;
         Vec3[] at = new Vec3[n];
         double[] width = new double[n], alpha = new double[n];
         double most = 0, t = c.age(pt);
         Vec3 body = p.getPosition(pt).add(0, .95, 0);
         for (int i = 0; i < n; i++) {
-            double u = i / (n - 1.), force = c.trail.force[i] * pt + c.trail.force[i + 1] * (1 - pt);
-            if (c.trail.force[i] == 0 || c.trail.force[i + 1] == 0) force = 0;
-            at[i] = c.trail.air[i].lerp(c.trail.air[i + 1], 1 - pt);
-            width[i] = (.62 + 1.75 * u) * (1 + .2 * sin(i * .9 - t * .8) + .13 * sin(i * 2.3 + t * 1.3));
+            double tick = ticks[i], u = tick / last, back = min(last + .999, tick + 1 - pt);
+            int k = (int) back;
+            double force = c.trail.force[k] == 0 || c.trail.force[k + 1] == 0 ? 0 : c.trail.force[k] + (c.trail.force[k + 1] - c.trail.force[k]) * (back - k);
+            at[i] = c.trail.air[k].lerp(c.trail.air[k + 1], back - k);
+            width[i] = (.62 + 1.75 * u) * (1 + .2 * sin(tick * .9 - t * .8) + .13 * sin(tick * 2.3 + t * 1.3));
+            // It runs past the lens. Any wider there and it fanned out over half the picture, apart from the flame.
+            width[i] = min(width[i], .05 + .17 * at[i].distanceTo(eye));
             // Clear of his body, or it is painted over his legs. The shell's own stream fills the gap.
-            most = max(most, alpha[i] = a * force * (1 - u) * ease(1.5, 3.4, at[i].distanceTo(body)));
+            // What has already passed the lens is gone, or it smears off to one side.
+            most = max(most, alpha[i] = a * force * (1 - u) * ease(1.5, 3.4, at[i].distanceTo(body)) * ease(.4, 2, at[i].subtract(eye).dot(body.subtract(eye).normalize())));
         }
         if (most < .01) return;
         if (!glow) {
-            strand(s, at, width, 1.25, 0x2a30e0, alpha, .74);
+            strand(s, at, width, .8, 0x2a30e0, alpha, .6);
             return;
         }
         strand(s, at, width, 1, 0x1f6bff, alpha, .62);
         strand(s, at, width, .55, 0x4fb4ff, alpha, .7);
-        for (int i = 0; i < n; i++) alpha[i] *= 1 - i / (n - 1.);
+        for (int i = 0; i < n; i++) alpha[i] *= 1 - ticks[i] / last;
         strand(s, at, width, .24, 0xd6f5ff, alpha, .62);
     }
 
@@ -2153,7 +2210,7 @@ public final class KiClient {
     private record Echo(Vec3 at, org.joml.Matrix4f root, net.minecraft.client.model.geom.PartPose[] parts, double born) {}
     // The stance before the dodge, then the held one as the body unwinds. Never two at once: they piled up into a smudge.
     private static final double[] ECHO_AT = {0, 5.2};
-    // Plain light in the shape of the body. The skin's own whites and blacks turned grey when blended.
+    // One flat shade in the shape of the body, faint. The rim drawn round it is what the eye catches.
     private static final net.minecraft.resources.ResourceLocation LIGHT = net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/misc/white.png");
 
     static double ghost(double age) { return .5 * ease(0, .7, age) * (1 - ease(1.6, 5.4, age)); }
@@ -2199,12 +2256,99 @@ public final class KiClient {
                 pose.scale(-.9375f, -.9375f, .9375f);
                 pose.translate(0, -1.501, 0);
                 m.renderToBuffer(pose, buffers.getBuffer(layer), LightTexture.FULL_BRIGHT,
-                        OverlayTexture.NO_OVERLAY, argb(0x7fd6ff, alpha));
+                        OverlayTexture.NO_OVERLAY, argb(RIM, .3 * alpha));
             }
             buffers.endBatch(layer);
         } finally {
             view.popMatrix();
             RenderSystem.applyModelViewMatrix();
+        }
+    }
+
+    private static final int RIM = 0x05060c;
+
+    /** A box of the body in the space around the lens. */
+    record Slab(org.joml.Matrix4f pose, org.joml.Matrix4f back, float[] low, float[] high) {
+        Slab(org.joml.Matrix4f pose, float[] low, float[] high) { this(pose, pose.invert(new org.joml.Matrix4f()), low, high); }
+
+        /** The line from the lens through this point crosses the box, before or behind it. */
+        boolean covers(org.joml.Vector3f at) {
+            var from = back.transformPosition(new org.joml.Vector3f());
+            var way = back.transformPosition(new org.joml.Vector3f(at)).sub(from);
+            double near = 0, far = Double.MAX_VALUE;
+            for (int k = 0; k < 3; k++) {
+                double a = (low[k] - .012 - from.get(k)) / way.get(k), b = (high[k] + .012 - from.get(k)) / way.get(k);
+                near = max(near, min(a, b));
+                far = min(far, max(a, b));
+            }
+            return near < far;
+        }
+    }
+
+    /** The outer contour of a body made of boxes, as short lines. Edges in front of or behind another box are left out. */
+    static List<org.joml.Vector3f[]> contour(List<Slab> boxes) {
+        var lines = new ArrayList<org.joml.Vector3f[]>();
+        for (var box : boxes) {
+            var lens = box.back.transformPosition(new org.joml.Vector3f());
+            for (int axis = 0; axis < 3; axis++) for (int corner = 0; corner < 4; corner++) {
+                int b = (axis + 1) % 3, c = (axis + 2) % 3;
+                boolean top = (corner & 1) != 0, end = (corner & 2) != 0;
+                // On the contour one of the two faces that meet here looks at the lens and the other does not.
+                boolean first = top ? lens.get(b) > box.high[b] : lens.get(b) < box.low[b], second = end ? lens.get(c) > box.high[c] : lens.get(c) < box.low[c];
+                if (first == second) continue;
+                org.joml.Vector3f old = null;
+                org.joml.Vector3f[] run = null;
+                for (int i = 0; i <= 8; i++) {
+                    var at = new org.joml.Vector3f();
+                    at.setComponent(axis, box.low[axis] + (box.high[axis] - box.low[axis]) * i / 8f);
+                    at.setComponent(b, top ? box.high[b] : box.low[b]);
+                    at.setComponent(c, end ? box.high[c] : box.low[c]);
+                    box.pose.transformPosition(at);
+                    if (old != null) {
+                        var middle = new org.joml.Vector3f(old).lerp(at, .5f);
+                        // One line for as long as it stays in sight. Short ones overlapped and showed as beads.
+                        if (boxes.stream().anyMatch(other -> other != box && other.covers(middle))) run = null;
+                        else if (run == null) lines.add(run = new org.joml.Vector3f[]{old, at});
+                        else run[1] = at;
+                    }
+                    old = at;
+                }
+            }
+        }
+        return lines;
+    }
+
+    private static void outlines(CrimsonScene s, Cue c, float pt) {
+        if (!(mc.level.getEntity(c.f.source()) instanceof AbstractClientPlayer p) || p.isInvisibleTo(mc.player)
+                || p == mc.player && mc.options.getCameraType().isFirstPerson() || dodges.get(p.getId()) != c) return;
+        var m = echoModel(p);
+        var bones = new net.minecraft.client.model.geom.ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg};
+        float arm = p.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM ? 2 : 3;
+        float[][] low = {{-4, -8, -4}, {-4, 0, -2}, {-arm, -2, -2}, {-1, -2, -2}, {-2, 0, -2}, {-2, 0, -2}};
+        float[][] high = {{4, 0, 4}, {4, 12, 2}, {1, 10, 2}, {arm, 10, 2}, {2, 12, 2}, {2, 12, 2}};
+        for (var a : low) for (int k = 0; k < 3; k++) a[k] /= 16;
+        for (var a : high) for (int k = 0; k < 3; k++) a[k] /= 16;
+        for (var echo : c.echoes) {
+            double far = eye.distanceTo(echo.at.add(0, 1, 0)), alpha = 1.9 * ghost(c.age(pt) - echo.born) * ease(1.5, 2.8, far);
+            if (alpha < .02) continue;
+            var boxes = new ArrayList<Slab>();
+            for (int i = 0; i < bones.length; i++) {
+                bones[i].loadPose(echo.parts[i]);
+                var pose = new PoseStack();
+                pose.translate(echo.at.x - eye.x, echo.at.y - eye.y, echo.at.z - eye.z);
+                pose.mulPose(echo.root);
+                pose.scale(-.9375f, -.9375f, .9375f);
+                pose.translate(0, -1.501, 0);
+                bones[i].translateAndRotate(pose);
+                boxes.add(new Slab(new org.joml.Matrix4f(pose.last().pose()), low[i], high[i]));
+            }
+            // As deep as the shade inside it, see echoes().
+            double deeper = 1 + 1.05 / max(1.5, far), wide = .012 + .0055 * far;
+            for (var line : contour(boxes)) {
+                Vec3 a = eye.add(new Vec3(line[0]).scale(deeper)), b = eye.add(new Vec3(line[1]).scale(deeper)), over = b.subtract(a).normalize().scale(.5 * wide);
+                ribbon(s, a.subtract(over), b.add(over), wide * 2.2, wide * 2.2, RIM, .45 * alpha, .45 * alpha);
+                ribbon(s, a.subtract(over), b.add(over), wide, wide, RIM, alpha, alpha);
+            }
         }
     }
 
@@ -2839,7 +2983,7 @@ public final class KiClient {
         var ins = localInstinct();
         // The view opens up with the kick and settles as it runs out.
         double kicked = clock + pt - rushStart;
-        if (soaring && kicked < 2 * RUSH) CrimsonClient.lens = 1 + .26 * min(1, shake) * ease(0, 2.5, kicked) * (1 - ease(6, 2 * RUSH, kicked));
+        if (soaring && kicked < 2 * RUSH) CrimsonClient.lens = 1 + .14 * min(1, shake) * ease(0, 2.5, kicked) * (1 - ease(6, 2 * RUSH, kicked));
         if (cfg.kiCutscene && inCut(ins, pt)) {
             double now = ins.age(pt), t = stage(now);
             Vec3 foot = ins.f.pos(), fwd = face(ins), right = new Vec3(-fwd.z, 0, fwd.x);

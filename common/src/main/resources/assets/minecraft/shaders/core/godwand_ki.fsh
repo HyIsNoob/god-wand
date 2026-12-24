@@ -830,8 +830,9 @@ vec4 blaze(vec3 p,vec3 back,vec3 side,vec3 high,vec3 sway,float t){
 // The deepest point along the ray picks the drawn band, so the flame holds the same outline from every side.
 vec3 comet(vec3 col,vec3 ray,float farZ,vec3 hub,float t,float power){
     vec3 back=-Lean.xyz, sway=Wake.xyz-back, side=normalize(cross(back,vec3(.13,1.,.07))), high=cross(side,back);
-    float mid=dot(hub+back*3.,ray);
-    if(mid<-6. || length(ray*max(0.,mid)-hub-back*3.)>5.7) return col;
+    vec3 core=hub+back*3.+sway*.8;
+    float mid=dot(core,ray);
+    if(mid<-6. || length(ray*max(0.,mid)-core)>6.) return col;
     vec4 best=vec4(-9.);
     float spot=0.;
     // Coarse steps, then closing in on the best one. Without that the outline is scalloped.

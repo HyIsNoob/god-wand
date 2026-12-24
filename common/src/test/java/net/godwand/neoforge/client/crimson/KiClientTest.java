@@ -119,6 +119,34 @@ class KiClientTest {
         assertEquals(landing,trail.origin(landing,12,.75f));
     }
 
+    @Test void theFlameBendsOntoTheFlownPath() {
+        var trail = new KiClient.Trail();
+        Vec3 back = new Vec3(-1, 0, 0);
+        assertNull(trail.bend(back, 1));
+        for (int i = 0; i < 12; i++) trail.soar(new Vec3(1.2 * i, 80, 0), 1);
+        assertEquals(0, trail.bend(back, 1).length(), 1e-6, "straight on");
+        trail = new KiClient.Trail();
+        // A steady turn: the path behind him lies to one side of the body.
+        for (int i = 0; i < 30; i++) trail.soar(new Vec3(20 * Math.sin(.05 * (i - 29)), 80, 20 * (1 - Math.cos(.05 * (i - 29)))), 1);
+        Vec3 bend = trail.bend(back, 1);
+        double late = 5, swing = .5 * late * late / (late + 1) * bend.z, path = 20 * (1 - Math.cos(Math.asin((late + .8) / 20)));
+        assertEquals(path, swing, .12, "the flame meets the trail");
+    }
+
+    @Test void aFastStretchOfTheTrailIsFilledIn() {
+        var air = new Vec3[]{new Vec3(6, 0, 0), new Vec3(1, 0, 0), new Vec3(.5, 0, 0), Vec3.ZERO};
+        assertArrayEquals(new double[]{0, .2, .4, .6, .8, 1, 2}, KiClient.strides(air, 1), 1e-9);
+    }
+
+    @Test void onlyTheOuterContourOfAGhostIsDrawn() {
+        var ahead = new org.joml.Matrix4f().translation(0, 0, -5);
+        var trunk = new KiClient.Slab(ahead, new float[]{-1, -1, -.5f}, new float[]{1, 1, .5f});
+        assertEquals(4, KiClient.contour(java.util.List.of(trunk)).size(), "seen head-on, four edges");
+        var arm = new KiClient.Slab(ahead, new float[]{1, -1, -.5f}, new float[]{2, 1, .5f});
+        for (var line : KiClient.contour(java.util.List.of(trunk, arm)))
+            assertFalse(Math.abs(line[0].x - 1) < 1e-3 && Math.abs(line[1].x - 1) < 1e-3, "a line between trunk and arm");
+    }
+
     @Test void aKickIntoFastFlightIsSeenOnceAndRunsOut() {
         assertEquals(0, KiClient.rush(-1));
         assertTrue(KiClient.rush(0) > 2 && KiClient.rush(KiClient.RUSH) == 0);
