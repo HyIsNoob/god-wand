@@ -813,7 +813,7 @@ vec4 blaze(vec3 p,vec3 back,vec3 side,vec3 high,vec3 sway,float t){
     run=dot(p,back);
     vec2 q=vec2(dot(p,side),dot(p,high));
     float r=length(q);
-    if(run<-1.8 || run>5.2 || r>2.) return vec4(-9.,run,0.,0.);
+    if(run<-1.8 || run>8.2 || r>2.) return vec4(-9.,run,0.,0.);
     float nose=sat((run+1.78)/1.75), tail=sat((run+.9)*.3);
     // One steady speed, as in mantle(). Two sheets, one across and one up, so nothing slides round the body.
     // Cells are five times longer than wide. Shorter ones came apart in drops like water.
@@ -821,7 +821,7 @@ vec4 blaze(vec3 p,vec3 back,vec3 side,vec3 high,vec3 sway,float t){
     float a=sat(.5+1.15*(noise(vec2(q.x*3.4,climb))+noise(vec2(q.y*3.4+9.,climb+5.3))-1.));
     float b=.5+.9*(noise(vec2(q.x*8.+a*1.5,climb*1.9))+noise(vec2(q.y*8.+17.,climb*1.9+3.1))-1.);
     // Each tongue swells, leans out from the body and ends in its own point.
-    float reach=2.2+3.4*a+1.1*b, taper=sat(1.-max(0.,run+.7)/reach);
+    float reach=3.4+5.4*a+1.5*b, taper=sat(1.-max(0.,run+.7)/reach);
     float shape=.80*sqrt(nose*(2.-nose))*pow(taper,.95);
     float free=smoothstep(.05,.45,r);
     return vec4(shape-r*(1.+.25*tail)+free*((.05+.62*tail)*(a-.45)+(.03+.42*tail)*(b-.5))*step(.001,taper)-.25*(1.-smoothstep(0.,.12,taper)),run,a,b);
@@ -830,13 +830,13 @@ vec4 blaze(vec3 p,vec3 back,vec3 side,vec3 high,vec3 sway,float t){
 // The deepest point along the ray picks the drawn band, so the flame holds the same outline from every side.
 vec3 comet(vec3 col,vec3 ray,float farZ,vec3 hub,float t,float power){
     vec3 back=-Lean.xyz, sway=Wake.xyz-back, side=normalize(cross(back,vec3(.13,1.,.07))), high=cross(side,back);
-    float mid=dot(hub+back*1.4,ray);
-    if(mid<-4. || length(ray*max(0.,mid)-hub-back*1.4)>4.1) return col;
+    float mid=dot(hub+back*3.,ray);
+    if(mid<-6. || length(ray*max(0.,mid)-hub-back*3.)>5.7) return col;
     vec4 best=vec4(-9.);
     float spot=0.;
     // Coarse steps, then closing in on the best one. Without that the outline is scalloped.
     for(int i=0;i<30;i++){
-        float dist=i<22?mid+(float(i)-10.5)*.36:spot+(i%2==0?1.:-1.)*.18*pow(.5,float((i-22)/2));
+        float dist=i<22?mid+(float(i)-10.5)*.5:spot+(i%2==0?1.:-1.)*.25*pow(.5,float((i-22)/2));
         if(dist<.4 || dist>farZ) continue;
         vec4 f=blaze(ray*dist-hub,back,side,high,sway,t);
         // The lens rides behind him. Whatever reaches it opens up.
@@ -845,13 +845,13 @@ vec3 comet(vec3 col,vec3 ray,float farZ,vec3 hub,float t,float power){
     }
     float v=best.x, u=best.y, broad=best.z, fine=best.w;
     if(v<=0.) return col;
-    float tall=sat((u+1.2)/5.);
+    float tall=sat((u+1.2)/7.6);
     float rim=smoothstep(0.,.05+.12*broad,v), body=smoothstep(.05,.18,v+.10*(fine-.5));
     float lick=.8*smoothstep(.05,.13,v+.16*(fine-.5))*(1.-smoothstep(.11,.27,v+.2*(broad-.5)))*(1.-.7*smoothstep(.45,.9,tall));
     vec3 hue=mix(dusk(tall,0.),dusk(tall,.35+.65*smoothstep(.15,.5,v)),body);
     hue=mix(hue,mix(vec3(.97,.98,1.04),dusk(tall,1.),smoothstep(.35,.85,tall)),lick);
     float cover=max(.55*rim,max(.8*body,.98*lick))*mix(1.,1.-.5*smoothstep(.25,.62,v),body*(1.-.7*lick))*(.85+.35*fine);
-    return mix(col,hue,power*sat(cover)*(1.-.85*smoothstep(1.6,4.6,u)));
+    return mix(col,hue,power*sat(cover)*(1.-.85*smoothstep(2.6,7.4,u)));
 }
 
 // Cool silver edge on the actual player silhouette, including the gap under the arms.
@@ -913,8 +913,8 @@ float tongue(float h,float q,float seed) {
 // swallows the lens and the shot then backs out through the wall.
 vec3 pillar(vec3 col,vec3 src,vec3 ray,float farZ,float t,float now,float body){
     // The column never grows or shrinks. It climbs out of the ground, runs, and its foot leaves the ground at the end.
-    float open=step(59.5,t)*smoothstep(59.5,61.,t), power=open*(1.-smoothstep(118.,124.,t));
-    float crest=(t-59.5)*9., tail=max(0.,t-109.)*(1.2+.45*max(0.,t-109.));
+    float open=step(59.5,t)*smoothstep(59.5,61.,t), power=open*(1.-smoothstep(121.,129.,t));
+    float crest=(t-59.5)*9., tail=max(0.,t-109.)*(.45+.2*max(0.,t-109.));
     float across=max(length(ray.xz),.0001);
     float middle=dot(Actor.xz,ray.xz)/(across*across);
     vec3 local=ray*farZ-Actor.xyz;
@@ -972,7 +972,9 @@ vec3 pillar(vec3 col,vec3 src,vec3 ray,float farZ,float t,float now,float body){
             vec3 hub=Actor.xyz+vec3(0.,.15+34.*u*(.4+.6*u),0.);
             vec3 n=normalize(vec3(.05*sin(k*2.4),1.,.05*cos(k*2.4)));
             float slope=dot(ray,n), dist=dot(hub,n)/(abs(slope)<.0001?.0001:slope);
-            if(dist<.3 || dist>farZ || (dist>middle && b<size.y)) continue;
+            if(dist<.3 || dist>farZ) continue;
+            // Hidden by what still stands of the column, no more: a hard cut outlived it as a square gap.
+            if(dist>middle) fill*=1.-cover.y;
             vec3 p=ray*dist-hub;
             float turn=fract(atan(p.z,p.x+.00001)*.159155*(mod(k,2.)*2.-1.)-now*.045+k*.37);
             float arc=.3+.7*smoothstep(.15,.9,turn)*(1.-smoothstep(.95,1.,turn));
@@ -983,7 +985,7 @@ vec3 pillar(vec3 col,vec3 src,vec3 ray,float farZ,float t,float now,float body){
         }
     }
     // What is left of the column snaps shut on the chest.
-    float star=smoothstep(116.,120.,t)*(1.-smoothstep(121.,133.,t));
+    float star=smoothstep(121.,125.,t)*(1.-smoothstep(126.,138.,t));
     vec3 chest=Actor.xyz+vec3(0.,1.18,0.);
     float z=dot(chest,ray);
     if(star>.001 && z>0.){
@@ -1317,7 +1319,7 @@ void main(){
         float seen=State.z*smoothstep(.35,.85,flat_)*(1.-max(charge,fire)*.6)*(1.-body);
         if(seen>.002) col=comet(col,ray,farZ,hub,now,seen);
         // The glow it throws on the air around it, along the whole body.
-        float reach=clamp(dot(ray*dot(hub,ray)-hub,-Lean.xyz),-1.2,2.2);
+        float reach=clamp(dot(ray*dot(hub,ray)-hub,-Lean.xyz),-1.2,3.6);
         vec3 node=hub-Lean.xyz*reach;
         col+=seen*vec3(.05,.17,.42)*glow(length(ray*dot(node,ray)-node)*1.5)*step(0.,dot(node,ray))*smoothstep(-1.5,0.,farZ-dot(node,ray))*(1.-.7*col.b);
         if(State.w>.5 && length(ray*dot(hub,ray)-hub)<1.9){

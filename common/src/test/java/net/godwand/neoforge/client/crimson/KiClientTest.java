@@ -27,9 +27,7 @@ class KiClientTest {
         for (double t = 0; t < 300; t += .25) {
             double step = KiClient.stage(t + .25) - KiClient.stage(t);
             assertTrue(step > 0 && step <= .25 + 1e-9, "at " + t);
-            assertTrue(Math.abs(KiClient.drift(t + .25) - KiClient.drift(t)) < .02, "drift at " + t);
         }
-        assertTrue(KiClient.farLens(KiClient.stage(90)) > .9 && KiClient.farLens(KiClient.stage(160)) > .9);
     }
 
     @Test void bodyLeavesAsStreaksAndComesBackWhole() {
@@ -111,18 +109,89 @@ class KiClientTest {
         for (int i=0;i<7;i++) trail.advance(new Vec3(i,0,0),true);
         assertEquals(3.25,trail.origin(Vec3.ZERO,2,.25f).x,1e-6);
         assertEquals(3.25,trail.origin(Vec3.ZERO,2.5,.75f).x,1e-6);
+        var fast = new KiClient.Trail();
+        for (int i=0;i<9;i++) fast.advance(new Vec3(3*i,80,0),false);
+        assertEquals(24-3*4, fast.origin(new Vec3(24,80,0),4,1).x, 1e-6, "left behind in fast flight");
+        fast.advance(new Vec3(27,80,0),false);
+        assertEquals(24-3*4, fast.origin(new Vec3(27,80,0),5,1).x, 1e-6, "and stays there a tick later");
         Vec3 landing = new Vec3(60,1,-10);
         trail.advance(landing,true);
         assertEquals(landing,trail.origin(landing,12,.75f));
     }
 
-    @Test void farShotHoldsTheColumnAndHandsBackBeforeThePortrait() {
+    @Test void theAwakeningLensGoesOutOnceAndTravelsOneWayOnly() {
         assertEquals(0, KiClient.farLens(63));
-        assertEquals(1, KiClient.farLens(73), "the release throws the lens back at once");
-        assertEquals(1, KiClient.farLens(108));
-        assertEquals(0, KiClient.farLens(144));
-        for (double t = 60; t < 150; t += .25)
-            if (t >= 73) assertTrue(KiClient.farLens(t + .25) <= KiClient.farLens(t) && Math.abs(KiClient.farLens(t + .25) - KiClient.farLens(t)) * KiClient.FAR_LENS < .7);
+        assertEquals(1, KiClient.farLens(74), "the release throws the lens back at once");
+        assertEquals(0, KiClient.farLens(206));
+        assertTrue(KiClient.farLens(140) > .4, "it closes in slowly");
+        for (boolean rear : new boolean[]{true, false}) {
+            assertTrue(KiClient.azimuth(0, rear) > .9 && KiClient.azimuth(190, rear) < 0, "left first, then right");
+            double before = 0;
+            for (double t = 0; t < 280; t += .25) {
+                double step = KiClient.azimuth(t, rear) - KiClient.azimuth(t + .25, rear);
+                assertTrue(step >= 0 && Math.abs(step - before) < .002 || t == 0, "turning at " + t);
+                if (t < 226) assertTrue(step > 0, "never stands still at " + t);
+                before = step;
+                if (t < 100) continue;
+                assertTrue(KiClient.farLens(t + .25) <= KiClient.farLens(t));
+                if (t < 200) assertTrue(reach(t + .25, rear) <= reach(t, rear) + 1e-9, "backs away again at " + t);
+            }
+        }
+        assertEquals(-Math.PI, KiClient.azimuth(KiServer.CUTSCENE, true), 1e-6);
+    }
+
+    private static double reach(double now, boolean rear) {
+        return KiClient.instinctLens(KiClient.stage(now), rear).range() + KiClient.FAR_LENS * KiClient.farLens(now);
+    }
+
+    @Test void tornGroundOnlyClimbsAndClearsTheCasterHead() {
+        for (double wild : new double[]{0, .5, 1}) {
+            assertEquals(0, KiClient.heave(20, 20, wild), 1e-9);
+            for (double t = 20; t < 170; t += .5) assertTrue(KiClient.heave(t + .5, 20, wild) >= KiClient.heave(t, 20, wild));
+            assertTrue(KiClient.heave(130, 20, wild) > 2);
+        }
+    }
+
+    @Test void driftingBlocksLeaveTheViewOfTheCasterOpen() {
+        Vec3 lens = new Vec3(0, 6, 14), caster = new Vec3(0, 1, 0), middle = lens.lerp(caster, .7);
+        for (double x = -3; x <= 3; x += .1) {
+            Vec3 at = middle.add(x, 0, 0), moved = at.add(KiClient.aside(at, lens, caster));
+            assertTrue(Math.abs(moved.x) > 1.3 && moved.y >= at.y, "still in the way at " + x);
+        }
+        assertEquals(Vec3.ZERO, KiClient.aside(middle.add(4, 0, 0), lens, caster));
+    }
+
+    @Test void onlyPlainOpenGroundIsUprooted() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var world = new java.util.HashMap<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState>();
+        var level = new net.minecraft.world.level.BlockGetter() {
+            public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(net.minecraft.core.BlockPos pos) { return null; }
+            public net.minecraft.world.level.block.state.BlockState getBlockState(net.minecraft.core.BlockPos pos) {
+                return world.getOrDefault(pos, (pos.getY() < 64 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState());
+            }
+            public net.minecraft.world.level.material.FluidState getFluidState(net.minecraft.core.BlockPos pos) { return getBlockState(pos).getFluidState(); }
+            public int getHeight() { return 384; }
+            public int getMinBuildHeight() { return -64; }
+        };
+        Vec3 anchor = new Vec3(.5, 64, .5);
+        var plain = KiServer.uprooted(level, anchor);
+        assertTrue(plain.size() >= 30);
+        for (var pos : plain) {
+            assertEquals(63, pos.getY());
+            assertTrue(Vec3.atCenterOf(pos).subtract(anchor).horizontalDistance() > 1.7, "the caster keeps the ground underfoot");
+            assertTrue(KiServer.looseAt(anchor, pos) < 62, "loose before the release");
+        }
+        var chest = plain.get(0);
+        world.put(chest, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+        var torch = plain.get(1);
+        world.put(torch.above(), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState());
+        var shore = plain.get(2);
+        world.put(shore.below(), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
+        var bedrock = plain.get(3);
+        world.put(bedrock, net.minecraft.world.level.block.Blocks.BEDROCK.defaultBlockState());
+        var left = KiServer.uprooted(level, anchor);
+        for (var pos : java.util.List.of(chest, torch, shore, bedrock)) assertFalse(left.contains(pos));
     }
 
     @Test void torsoSinksOverSplayedLegsButNotOverStraightOnes() {
@@ -142,12 +211,10 @@ class KiClientTest {
         for (int frame=1;frame<=880;frame++) {
             var next = KiClient.instinctLens(frame/4.,true);
             assertTrue(Math.abs(next.range()-previous.range())<.056);
-            assertTrue(Math.abs(next.angle()-previous.angle())<.025);
             assertTrue(Math.abs(next.height()-previous.height())<.03);
             if (frame>=192*4 && frame<=203*4) assertTrue(next.height()>2.25);
             previous = next;
         }
-        assertEquals(Math.PI,previous.angle(),1e-6);
         assertEquals(4,previous.range(),1e-6);
         assertEquals(previous.focus(),previous.height(),1e-6);
     }

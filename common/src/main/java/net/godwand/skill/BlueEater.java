@@ -117,7 +117,7 @@ public final class BlueEater {
     }
 
     /** Removes one block if it may go (loaded chunk, in height, not air, displaceable); returns what was there, else null. */
-    private static BlockState clear(ServerLevel level, BlockPos.MutableBlockPos pos) {
+    static BlockState clear(ServerLevel level, BlockPos.MutableBlockPos pos) {
         if (pos.getY() < level.getMinBuildHeight() || pos.getY() >= level.getMaxBuildHeight()) return null;
         var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
         if (chunk == null) return null;

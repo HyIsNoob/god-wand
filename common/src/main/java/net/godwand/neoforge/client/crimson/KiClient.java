@@ -57,7 +57,9 @@ public final class KiClient {
         Vec3 crown = Vec3.ZERO;
         int orbitSide;
         double exitLift;
-        double farBack = -1, farUp, farTurn;
+        double farBack = -1, farUp;
+        /** Ground the awakening tears loose, as it was before the server took it. */
+        final Map<BlockPos, net.minecraft.world.level.block.state.BlockState> uprooted = new LinkedHashMap<>();
         /** How far the aiming lens had moved over the shoulder when this step began, 0 to 1. */
         double shoulder;
         /** The body as it was last drawn before it left. */
@@ -94,8 +96,8 @@ public final class KiClient {
         final Vec3[] path = new Vec3[36];
 
         /** Where the body flew, and how strongly it glowed there. */
-        final Vec3[] air = new Vec3[32];
-        final double[] force = new double[32];
+        final Vec3[] air = new Vec3[52];
+        final double[] force = new double[52];
 
         void soar(Vec3 body, double glow) {
             if (air[0] == null) Arrays.fill(air, body);
@@ -119,13 +121,15 @@ public final class KiClient {
 
         void advance(Vec3 pos, boolean grounded) {
             Vec3 step = last == null ? Vec3.ZERO : pos.subtract(last);
-            if (last == null || step.lengthSqr()>4) Arrays.fill(path,pos);
+            // Only a teleport starts afresh. Flight passes two blocks a tick, and at that limit every mote jumped along with him.
+            boolean jump = step.lengthSqr() > 64;
+            if (last == null || jump) Arrays.fill(path,pos);
             else {
                 System.arraycopy(path,0,path,1,path.length-1);
                 path[0] = pos;
             }
             last = pos;
-            if (step.lengthSqr() > 4) {
+            if (jump) {
                 previous = drag = Vec3.ZERO;
                 landing = previousLanding = 0;
                 falling = false;
@@ -364,7 +368,7 @@ public final class KiClient {
                 sound(f.pos(), SoundEvents.ILLUSIONER_MIRROR_MOVE, .66f, 1.82f);
                 sound(f.pos(), SoundEvents.PLAYER_ATTACK_SWEEP, .76f, 1.38f);
             }
-            case KI_INSTINCT -> { instincts.put(id, c); sound(f.pos(), SoundEvents.BEACON_ACTIVATE, 1f, .5f); }
+            case KI_INSTINCT -> { for (var at : KiServer.uprooted(mc.level, f.pos())) c.uprooted.put(at, mc.level.getBlockState(at)); instincts.put(id, c); sound(f.pos(), SoundEvents.BEACON_ACTIVATE, 1f, .5f); }
             case KI_END -> { var i = instincts.get(id); if (i != null && i.fade < 0) i.fade = clock; }
             case KI_DODGE -> {
                 Cue previous = dodges.put(id, c);
@@ -784,7 +788,7 @@ public final class KiClient {
         Vec3 right = look.cross(new Vec3(0, 1, 0));
         right = right.lengthSqr() < 1e-8 ? new Vec3(1, 0, 0) : right.normalize();
         Vec3 up = right.cross(look).normalize();
-        int n = 20, cc = argb(rgb, alpha), z = argb(rgb, 0);
+        int n = r < .3 ? 10 : 20, cc = argb(rgb, alpha), z = argb(rgb, 0);
         Vec3 prev = c.add(right.scale(r));
         for (int i = 1; i <= n; i++) {
             double a = 2 * PI * i / n;
@@ -956,6 +960,8 @@ public final class KiClient {
     public static void render(RenderLevelStageEvent e, CrimsonScene scene) {
         if (mc.level == null || mc.player == null || world != mc.level) return;
         float pt = lastPartial = e.partial();
+        // Before the light pass: it reads the depth and lights them like the rest of the world.
+        for (var c : instincts.values()) uproot(e, c, pt);
         lit = illuminate(e, pt);
         for (Cue step : steps.values()) departure(e, step, pt);
         for (Cue step : marks) if (step.f.kind() == Kind.KI_TELEPORT && step.age(pt) < 12)
@@ -967,14 +973,12 @@ public final class KiClient {
             landingMark(s, pt);
             for (var c : instincts.values()) {
                 contrail(s, c, pt, false);
-                shatter(s, c, pt);
-                eruption(s, c, c.f.pos(), c.age(pt));
             }
             if (pressure) waveDebris(s, pt);
             for (var c : instincts.values()) {
                 if (!lit || !mine(c.f)) cracks(s, c, pt);
-                if (!GodWandConfig.CLIENT.liteVfx) rubble(s, c, pt);
             }
+            for (var c : marks) if (!c.echoes.isEmpty()) smoulder(s, c, pt);
             for (var c : bombs.values()) {
                 if (!lit || !mine(c.f)) sphere(s, c, pt);
                 if (c.fragments != null) fragments(s, c, pt);
@@ -985,7 +989,12 @@ public final class KiClient {
             if (embers != null) trailingLight(s, embers, pt);
             for (var c : charges.values()) charge(s, c, pt);
             for (var c : beams.values()) beam(s, c, pt);
-            for (var c : instincts.values()) { contrail(s, c, pt, true); instinct(s, c, pt); }
+            for (var c : instincts.values()) {
+                contrail(s, c, pt, true);
+                shatter(s, c, pt);
+                eruption(s, c, c.f.pos(), c.age(pt));
+                instinct(s, c, pt);
+            }
             for (var c : marks) mark(s, c, pt);
             for (var c : bombs.values()) bomb(s, c, pt);
         });
@@ -1179,42 +1188,76 @@ public final class KiClient {
         }
     }
 
-    // Slabs along the impact rim, then loose shards pulled into the updraft.
-    // Face colors are relative to the light at the center of the crater.
-    private static void rubble(CrimsonScene s, Cue c, float pt) {
-        double t = stage(c.age(pt)), wait = c.age(pt) - t;
-        if (t >= 136) return;
-        int ground = groundTint(c.f.pos());
-        double lift = .19 * ease(17, 56, t) + .81 * ease(62, 97, t);
-        double opacity = ease(8, 24, t) * (1 - ease(111, 134, t));
-        Random rng = new Random(c.seed);
-        Vec3 center = c.f.pos();
-        for (int i = 0; i < 138; i++) {
-            boolean slab = i < 46;
-            double a = i * 2.39996 + (slab ? 0 : lift * (1 + rng.nextDouble()));
-            double radius = slab ? 2.7 + rng.nextDouble() * 1.65 : 1.75 + rng.nextDouble() * 4.9;
-            double size = slab ? .09 + rng.nextDouble() * .27 : .028 + .12 * pow(rng.nextDouble(), 3);
-            double y = slab ? .03 : lift * (1 + rng.nextDouble() * 7) + wait * (.03 + .05 * hash(i, 31));
-            if (!slab) radius += ease(62, 109, t) * (1.2 + i % 5);
-            double angle = .24 + .58 * rng.nextDouble() + (slab ? 0 : lift * 5);
-            Vec3 out = new Vec3(cos(a), 0, sin(a));
-            Vec3 pos = center.add(out.scale(radius)).add(0, y, 0);
-            // Keep foreground debris clear of the caster throughout the dolly.
-            Vec3 sight = eye.subtract(center);
-            double foreground = out.dot(sight.normalize());
-            double alpha = opacity * (1 - ease(.64, .87, foreground));
-            if (pos.distanceToSqr(eye) < 1.6 || alpha < .005 || y < 1 && behindPlant(pos)) continue;
-            double glow = (t < 43 ? .06 : .2) + .3 * lift * (1 - ease(1.8, 5.5, radius));
-            chip(s, pos, out, angle, size, .86, alpha, tone(ground, .62, glow), tone(ground, .43, glow * .6), tone(ground, .25, .08));
-        }
+    /** Height of a torn block above its bed. It works loose, the release flings it up, then it hangs in the column. */
+    static double heave(double now, double loose, double wild) {
+        return (.6 + 1.1 * wild) * ease(loose, loose + 24, now) + (1 + 3.4 * wild) * ease(61, 74, now)
+                + (.8 + 2.2 * wild) * ease(70, 150, now) + (.5 + wild) * ease(SECOND_BURST - 1, SECOND_BURST + 9, now);
     }
 
-    // The column paints over the grass but not over its depth, which punched holes into a slab behind it.
-    private static boolean behindPlant(Vec3 pos) {
-        Vec3 toward = eye.subtract(pos).multiply(1, 0, 1).normalize().scale(.5);
-        for (int i = 0; i < 9; i++)
-            if (!mc.level.getBlockState(BlockPos.containing(pos.add(toward.scale(i)).add(0, .3, 0))).isAir()) return true;
-        return false;
+    /** How far a block gives way to the line between the lens and the caster, so it never drifts across him. */
+    static Vec3 aside(Vec3 at, Vec3 lens, Vec3 caster) {
+        Vec3 line = caster.subtract(lens);
+        double along = max(0, min(1, at.subtract(lens).dot(line) / max(1e-6, line.lengthSqr())));
+        Vec3 off = at.subtract(lens.add(line.scale(along)));
+        double gap = off.length();
+        if (gap >= 2.4) return Vec3.ZERO;
+        // Never down into the ground.
+        Vec3 way = new Vec3(off.x, .5 * abs(off.y), off.z);
+        way = way.lengthSqr() < 1e-6 ? new Vec3(-line.z, 0, line.x) : way;
+        return way.normalize().scale(1.6 * (1 - ease(0, 2.4, gap)));
+    }
+
+    /** Real ground lifted out around the caster. Where the world keeps its blocks these are copies, and they sink back into place. */
+    private static void uproot(RenderLevelStageEvent e, Cue c, float pt) {
+        double now = c.age(pt);
+        if (c.uprooted.isEmpty() || now > 190) return;
+        Vec3 camera = e.getCamera().getPosition(), foot = c.f.pos();
+        var buffers = mc.renderBuffers().bufferSource();
+        var layers = new HashSet<RenderType>();
+        var random = net.minecraft.util.RandomSource.create();
+        var view = RenderSystem.getModelViewStack();
+        view.pushMatrix();
+        try {
+            view.set(e.getModelViewMatrix());
+            RenderSystem.applyModelViewMatrix();
+            int i = 0;
+            for (var piece : c.uprooted.entrySet()) {
+                BlockPos bed = piece.getKey();
+                double wild = hash(++i, 41), loose = KiServer.looseAt(foot, bed), up = heave(now, loose, wild);
+                if (now < loose) continue;
+                double fall = 146 + 16 * hash(i, 42), size = 1.004, settle = 1;
+                if (mc.level.isEmptyBlock(bed)) {
+                    // Nothing to come back to: carried off by the last of the column.
+                    up += 5 * pow(max(0, now - fall) / 26, 2);
+                    size *= 1 - ease(fall, fall + 26, now);
+                } else {
+                    double drop = min(1, max(0, now - fall) / 13);
+                    settle = 1 - drop * drop;
+                    if (drop == 1) continue;
+                }
+                double hang = ease(0, 1.6, up) * settle;
+                Vec3 home = Vec3.atCenterOf(bed), out = home.subtract(foot).multiply(1, 0, 1).normalize();
+                Vec3 at = home.add(out.scale(.7 * wild * ease(61, 80, now) * settle))
+                        .add(0, up * settle + hang * .14 * sin(now * .11 + 9 * wild) + .03 * settle * rumble(now) * sin(now * 2.9 + i), 0);
+                at = at.add(aside(at, camera, foot.add(0, 1, 0)).scale(hang));
+                size *= ease(1.6, 2.8, at.distanceTo(camera));
+                if (size < .02) continue;
+                var pose = new PoseStack();
+                pose.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
+                float turn = (float) (hang * (.35 + (wild - .5) * .02 * (now - loose))), tilt = (float) (hang * (.2 + .5 * hash(i, 43)));
+                pose.mulPose(new org.joml.Quaternionf().rotationY(turn).rotateAxis(tilt, (float) -out.z, 0, (float) out.x));
+                pose.scale((float) size, (float) size, (float) size);
+                pose.translate(-.5, -.5, -.5);
+                var layer = net.minecraft.client.renderer.ItemBlockRenderTypes.getMovingBlockRenderType(piece.getValue());
+                layers.add(layer);
+                // Lit from where it hangs. Its bed is dark while the ground is still whole.
+                mc.getBlockRenderer().renderBatched(piece.getValue(), BlockPos.containing(at.add(0, 1, 0)), mc.level, pose, buffers.getBuffer(layer), false, random);
+            }
+            for (var layer : layers) buffers.endBatch(layer);
+        } finally {
+            view.popMatrix();
+            RenderSystem.applyModelViewMatrix();
+        }
     }
 
     // Short-lived fragments follow a ballistic path. Sample the same path a
@@ -1491,12 +1534,12 @@ public final class KiClient {
         }
     }
 
-    /** Blocks of light shoot straight up without a pause, and every pulse throws up the ground itself. */
+    /** Motes of light stream up without a pause, and every pulse throws up more of them. */
     private static void eruption(CrimsonScene s, Cue c, Vec3 foot, double t) {
         if (t > 250) return;
-        int soil = groundTint(c.f.pos()), count = GodWandConfig.CLIENT.liteVfx ? 8 : 26;
+        int count = GodWandConfig.CLIENT.liteVfx ? 5 : 15;
         Vec3 view = eye.subtract(foot).multiply(1, 0, 1).normalize();
-        double force = min(1, 2 * rumble(t)), far = farLens(stage(t)), wide = ease(60, 66, t);
+        double force = min(1, 2 * rumble(t)), far = farLens(t), wide = ease(60, 66, t);
         for (int i = 0; i < 12 * count; i++) {
             // Every lap starts somewhere else, so it never reads as a loop.
             double lap = t / (9 + 13 * hash(i, 11)) + hash(i, 12), u = lap - floor(lap);
@@ -1506,10 +1549,10 @@ public final class KiClient {
             double radius = 1.1 + 5.5 * pow(hash(seed, 15), 1.3) + wide * (2.6 + 3 * hash(seed, 17)), y = (3 + 13 * wild) * (1 + .6 * wide) * u * (.45 + .55 * u);
             // Leave a gap in front of the face.
             if (out.dot(view) > .6 && radius < 3.4) continue;
-            Vec3 at = foot.add(out.scale(radius + .05 * y)).add(0, y, 0);
+            Vec3 at = foot.add(out.scale(radius + .05 * y + .22 * sin(.21 * t + 6 * wild))).add(0, y, 0);
             double alpha = force * ease(0, .08, u) * (1 - ease(.6, 1, u));
             if (alpha < .02 || at.distanceToSqr(eye) < 5) continue;
-            cube(s, at, angle + 3 * u, (.025 + .11 * pow(hash(seed, 16), 3)) * (1 + 1.3 * far) * (1 - .5 * u), alpha, 0x3f9dff);
+            mote(s, at, (.022 + .06 * pow(hash(seed, 16), 3)) * (1 + 1.1 * far) * (1 - .4 * u), alpha * (.8 + .2 * sin(t * .9 + 20 * wild)));
         }
         for (int pulse : PULSES) {
             double age = t - pulse;
@@ -1523,8 +1566,7 @@ public final class KiClient {
                 Vec3 at = foot.add(out.scale(1.1 + 2.6 * hash(seed, 3) + 3.2 * wide + (.05 + .13 * hash(seed, 4)) * age)).add(0, .05 + y, 0);
                 if (at.distanceToSqr(eye) < 3) continue;
                 double size = .04 + .12 * pow(hash(seed, 5), 2), alpha = 1 - ease(18, 26, age);
-                if (i % 3 == 0) cube(s, at, angle, size * .8, alpha, 0x3f9dff);
-                else chip(s, at, out, angle + age * (.15 + .3 * wild), size, 1, alpha, tone(soil, .8, .25), tone(soil, .55, .15), tone(soil, .32, .05));
+                mote(s, at, size * .55, alpha);
             }
         }
     }
@@ -1546,7 +1588,7 @@ public final class KiClient {
             at[i] = c.trail.air[i].lerp(c.trail.air[i + 1], 1 - pt);
             width[i] = (.62 + 1.75 * u) * (1 + .2 * sin(i * .9 - t * .8) + .13 * sin(i * 2.3 + t * 1.3));
             // Clear of his body, or it is painted over his legs. The shell's own stream fills the gap.
-            most = max(most, alpha[i] = a * force * pow(1 - u, 1.25) * ease(1.5, 3.4, at[i].distanceTo(body)));
+            most = max(most, alpha[i] = a * force * (1 - u) * ease(1.5, 3.4, at[i].distanceTo(body)));
         }
         if (most < .01) return;
         if (!glow) {
@@ -1585,15 +1627,19 @@ public final class KiClient {
         // Specks of light break off the whole body and stay where they were shed: no trails, nothing that circles the feet.
         Vec3 view = eye.subtract(foot).multiply(1, 0, 1).normalize();
         Vec3 brow = wind.landing() < 0 ? foot.add(0, .95, 0).add(wind.tilt().scale(.75)) : foot.add(0, p.getEyeHeight(), 0).add(wind.tilt());
-        for (int i = 0; i < 64; i++) {
+        // At speed they are strung out over many blocks, so more of them are shed.
+        int shed = 64 + (int) (110 * BlockDominionPose.glideWeight(p.getId(), pt));
+        for (int i = 0; i < shed; i++) {
             double life = 16 + 18 * hash(i, 21), lap = t / life + hash(i, 22), u = lap - floor(lap);
             int seed = i * 53 + (int) floor(lap) * 7;
             double angle = 2 * PI * hash(seed, 23), out = u * (2 - u);
             Vec3 way = new Vec3(cos(angle), 0, sin(angle));
             Vec3 q = (c.trail == null ? foot : c.trail.origin(foot, u * life, pt)).add(way.scale(.35 + (.4 + 1.7 * hash(seed, 24) + peak) * out))
                     .add(0, .3 + 1.5 * hash(seed, 25) + (.3 + 1.2 * hash(seed, 26) + 3 * peak) * u, 0);
-            if (way.dot(view) > .8 || eye.distanceToSqr(q) < .64) continue;
-            double size = .012 + .02 * hash(seed, 27), power = a * sin(PI * u) * faceClearance(eye, brow, q);
+            // Bright when shed, then a long fade where it hangs. Nothing switches off as the camera turns or passes.
+            // Left far behind in flight they would shrink to nothing. They swell a little as they thin out.
+            double size = (.012 + .02 * hash(seed, 27)) * (1 + .11 * min(24, max(0, q.distanceTo(foot) - 3))), power = a * ease(0, .12, u) * (1 - ease(.25, 1, u)) * faceClearance(eye, brow, q)
+                    * (1 - ease(.7, .9, way.dot(view)) * (1 - ease(1.5, 4, q.distanceTo(foot)))) * ease(.8, 2.6, q.distanceTo(eye));
             // Violet near the ground, blue above, like the flame they leave.
             disc(s, q, size * 3.6, q.y - foot.y < .9 ? 0x9a78ff : 0x3f8dff, power * .5);
             disc(s, q, size, 0xfbf2ff, power);
@@ -1969,10 +2015,39 @@ public final class KiClient {
     private record Echo(Vec3 at, org.joml.Matrix4f root, net.minecraft.client.model.geom.PartPose[] parts, double born) {}
     // The stance before the dodge, then the held one as the body unwinds. Never two at once: they piled up into a smudge.
     private static final double[] ECHO_AT = {0, 5.2};
-    // Plain light in the shape of the body. The skin's own whites and blacks turned grey when blended.
+    // One flat tone in the shape of the body. The skin's own whites and blacks turned grey when blended.
     private static final net.minecraft.resources.ResourceLocation LIGHT = net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/misc/white.png");
 
     static double ghost(double age) { return .55 * ease(0, .7, age) * (1 - ease(2.4, 6.6, age)); }
+
+    private static final int SMOKE = 0x08090f;
+    /** Same picture on screen, a block further from the lens. */
+    private static double deeper(Echo echo, Vec3 lens) { return 1 + 1.05 / max(1.5, lens.distanceTo(echo.at.add(0, 1, 0))); }
+
+    /** Dark haze that leaves the stance it was shed from and thins out as it climbs. */
+    private static void smoulder(CrimsonScene s, Cue c, float pt) {
+        if (!(mc.level.getEntity(c.f.source()) instanceof Player p) || p.isInvisibleTo(mc.player)
+                || p == mc.player && mc.options.getCameraType().isFirstPerson() || dodges.get(p.getId()) != c) return;
+        // Corner and size of head, body, arms and legs in model pixels.
+        int[][] box = {{-4, -8, 8, 8}, {-4, 0, 8, 12}, {-3, -2, 4, 12}, {-1, -2, 4, 12}, {-2, 0, 4, 12}, {-2, 0, 4, 12}};
+        for (var echo : c.echoes) {
+            // The smoke hangs a little longer than the figure.
+            double age = c.age(pt) - echo.born, power = ease(0, .7, age) * (1 - ease(2.6, min(9.5, 11.8 - echo.born), age)) * ease(1.5, 2.8, eye.distanceTo(echo.at.add(0, 1, 0)));
+            if (power < .012) continue;
+            var body = new org.joml.Matrix4f(echo.root).scale(-.9375f, -.9375f, .9375f).translate(0, -1.501f, 0);
+            for (int i = 0; i < 96; i++) {
+                int part = i % 6;
+                var pose = echo.parts[part];
+                var local = new org.joml.Matrix4f(body).translate(pose.x / 16, pose.y / 16, pose.z / 16)
+                        .rotateZYX(pose.zRot, pose.yRot, pose.xRot)
+                        .transformPosition(new org.joml.Vector3f((float) (box[part][0] + box[part][2] * hash(i, 51)) / 16,
+                                (float) (box[part][1] + box[part][3] * hash(i, 52)) / 16, (float) (hash(i, 53) - .5) / 6));
+                double drift = hash(i, 54), sway = 2 * PI * hash(i, 55);
+                Vec3 q = echo.at.add(local.x + .045 * age * cos(sway), local.y + (.02 + .1 * drift) * age, local.z + .045 * age * sin(sway));
+                disc(s, eye.add(q.subtract(eye).scale(deeper(echo, eye))), (.17 + .15 * drift) * (1 + .12 * age), SMOKE, .16 * power);
+            }
+        }
+    }
 
     private static void rememberStance(PlayerModel<?> m, AbstractClientPlayer p, Cue d, float pt) {
         double t = d.age(pt);
@@ -2008,14 +2083,14 @@ public final class KiClient {
                 for (var bone : bones) bone.visible = true;
                 PoseStack pose = new PoseStack();
                 // Same picture on screen, a block deeper, so a ghost only shows beside the body and never over it.
-                float deeper = (float) (1 + 1.05 / max(1.5, camera.distanceTo(echo.at.add(0, 1, 0))));
+                float deeper = (float) deeper(echo, camera);
                 pose.scale(deeper, deeper, deeper);
                 pose.translate(echo.at.x - camera.x, echo.at.y - camera.y, echo.at.z - camera.z);
                 pose.mulPose(echo.root);
                 pose.scale(-.9375f, -.9375f, .9375f);
                 pose.translate(0, -1.501, 0);
                 m.renderToBuffer(pose, buffers.getBuffer(layer), LightTexture.FULL_BRIGHT,
-                        OverlayTexture.NO_OVERLAY, argb(0x7fd6ff, alpha));
+                        OverlayTexture.NO_OVERLAY, argb(SMOKE, .17 * alpha));
             }
             buffers.endBatch(layer);
         } finally {
@@ -2042,6 +2117,14 @@ public final class KiClient {
             s.quad(p.add(a), p.add(b), p.add(b.scale(1.9)), p.add(a.scale(1.9)), glow, glow, clear, clear);
             s.quad(p, p.add(a), p.add(b), p, heart, edge, edge, heart);
         }
+    }
+
+    /** A round speck with its bloom. For the glow pass: blended, the blue halo turned to soot in front of the white column. */
+    private static void mote(CrimsonScene s, Vec3 at, double size, double alpha) {
+        alpha *= ease(.8, 2, at.distanceTo(eye));
+        disc(s, at, size * 5.5, 0x2f86ff, .26 * alpha);
+        disc(s, at, size * 2.6, 0x79c8ff, .5 * alpha);
+        disc(s, at, size * 1.15, 0xf6fdff, alpha);
     }
 
     private static void cube(CrimsonScene s, Vec3 at, double spin, double size, double alpha, int tint) {
@@ -2079,7 +2162,7 @@ public final class KiClient {
         }
     }
 
-    /** The awakening breaks a skin of light off the body, block by block. */
+    /** The awakening breaks a skin of light off the body, speck by speck. */
     private static void shatter(CrimsonScene s, Cue c, float pt) {
         double t = c.age(pt) - 62;
         if (t < 0 || t > 46 || !(mc.level.getEntity(c.f.source()) instanceof Player p)) return;
@@ -2094,7 +2177,7 @@ public final class KiClient {
                     .add(0, b.y + (1 - .5 * seed) * out + (.7 + 1.9 * seed) * u, 0);
             // Keep the face clear for the camera in front of it.
             double open = faceClearance(eye, foot.add(0, p.getEyeHeight(), 0), q);
-            cube(s, q, i * 1.7 + 2.2 * out, (.03 + .06 * seed * seed) * (1 - .62 * u), open * (1 - ease(.5, 1, u)), 0x58c4ff);
+            mote(s, q, (.02 + .035 * seed * seed) * (1 - .5 * u), open * (1 - ease(.5, 1, u)));
         }
     }
 
@@ -2458,7 +2541,7 @@ public final class KiClient {
         return eye.add(high.scale(boomRoom(p, eye, high)));
     }
 
-    record InstinctLens(double angle, double range, double height, double focus, double bank) {}
+    record InstinctLens(double range, double height, double focus, double bank) {}
 
     // One continuous shot through the release, close-up and return to play.
     static InstinctLens instinctLens(double t, boolean rear) {
@@ -2466,23 +2549,24 @@ public final class KiClient {
         double burst = ease(62,96,t), calm = ease(98,150,t);
         double breathe = ease(136,168,t), pull = ease(162,207,t);
         double home = rear ? ease(166,220,t) : 0;
-        double angle = -.8+.64*draw+.67*ease(51,94,t)-.53*calm-.14*breathe+(PI+.16)*home;
         double range = 3.56-1.47*draw-.22*compress+4.75*burst-5.36*calm-.17*breathe+2.91*pull;
         double height = 1.19+.2*draw-.56*compress-.23*burst+.82*calm+.11*breathe-.57*pull+.66*home;
         // Lift over the near shoulder and grass on the way back. The
         // endpoints have zero slope so control returns at vanilla eye height.
         if (rear) height += 1.42*exitArc(t);
         double focus = 1.08-.15*draw+1.95*burst-1.48*calm+.14*breathe-.46*pull+.54*home;
-        return new InstinctLens(angle,range,height,focus,-1.34*draw+2.43*burst-1.09*calm);
+        return new InstinctLens(range,height,focus,-1.34*draw+2.43*burst-1.09*calm);
     }
 
-    static final double FAR_LENS = 27;
+    static final double FAR_LENS = 18;
 
-    /** How far the lens has withdrawn to take in the whole column. The release throws it back in half a second. */
-    static double farLens(double t) { return ease(63.5,73,t)*(1-ease(108,143,t)); }
+    /** How far the lens has withdrawn to take in the whole column. The release throws it back, and from there it only ever comes closer. */
+    static double farLens(double now) { return ease(63.5,74,now)*(1-ease(86,206,now)); }
 
-    /** The way round the column while it stands, 0 to 1, and back as the lens closes in. */
-    static double drift(double now) { return ease(70, 170, now) * (1 - ease(108, 150, stage(now))); }
+    /** Way round the caster: starts on the left of the picture and only ever travels right, on past the face to the shoulder. */
+    static double azimuth(double now, boolean rear) {
+        return 1.17-.45*ease(-40,150,now)-ease(60,230,now)-(rear ? PI-.28 : 0)*ease(222,KiServer.CUTSCENE,now);
+    }
 
     /** Anything at all beside the lens, grass included: at this distance one blade fills the frame. */
     private static boolean crowded(Vec3 lens) {
@@ -2492,59 +2576,60 @@ public final class KiClient {
         return false;
     }
 
-    // Settle the far shot once, before the lens leaves. Hills call for a higher seat, a cave for none.
-    // The whole drift is walked in advance: only the first half was, and the lens ended in a hedge.
-    private static void planFarLens(Cue cue, Player p, Vec3 foot, Vec3 front, Vec3 right, int side, boolean rear) {
+    // Settle the whole shot once, before it starts: which side, how high the far seat is, how far the way home clears the shoulder.
+    // Left to right is the one wanted. The mirrored way round is only for a caster with a wall on that side.
+    private static void planInstinctShot(Cue cue, Player p, Vec3 foot, Vec3 front, Vec3 right, boolean rear) {
+        cue.orbitSide = 1;
         cue.farBack = 0;
-        double best = 0;
-        for (double turn : new double[]{1.6, -1.6, 1.2, -1.2, .8, -.8, .34, -.34, 0}) for (double up = 5.5; up < 27; up += 3) {
-            double room = 1;
-            for (int now = 70; now <= 178 && room >= (turn == 0 ? .4 : .58); now += 6) {
-                double angle = side * (instinctLens(stage(now), rear).angle + turn*drift(now));
-                Vec3 out = front.scale(cos(angle)).add(right.scale(sin(angle)));
-                // Sight line from the shins, or a crest in the foreground hides the caster.
-                room = min(room, boomRoom(p, foot.add(0,.6,0), out.scale(FAR_LENS + 5).add(0,up,0)));
+        double best = -9;
+        for (int side = 1; side >= -1; side -= 2) {
+            double lift = 0, blocked = 0;
+            if (rear) {
+                blocked = exitBlocked(p, foot, front, right, side, 0);
+                if (blocked > 0) {
+                    double high = exitBlocked(p, foot, front, right, side, 1.24);
+                    if (high < blocked) { blocked = high; lift = 1.24; }
+                }
             }
-            double back = (FAR_LENS + 5)*room - 5, score = room - .012*up + .3*abs(turn) + .01*turn;
-            if (score <= best || room < (turn == 0 ? .4 : .58)) continue;
-            for (int now = 70; now <= 178; now += 6) {
-                var frame = instinctLens(stage(now), rear);
-                double angle = side * (frame.angle + turn*drift(now)), far = farLens(stage(now));
-                if (crowded(foot.add(front.scale(cos(angle)).add(right.scale(sin(angle))).scale(frame.range + far*back)).add(0, frame.height + far*up*room, 0))) score -= .05;
+            for (double up = 3.5; up < 19; up += 2.5) {
+                double room = 1, score = 0;
+                for (int now = 66; now <= 204 && room >= .4; now += 6) {
+                    // Sight line from the shins, or a crest in the foreground hides the caster.
+                    room = min(room, boomRoom(p, foot.add(0,.6,0), farSeat(front, right, side, rear, now, 1, up).subtract(0,.6,0)));
+                }
+                if (room < .4) room = 0;
+                else for (int now = 66; now <= 204; now += 6)
+                    if (crowded(foot.add(farSeat(front, right, side, rear, now, room, up)))) score -= .05;
+                score += room - .012*up - .07*blocked - (side < 0 ? .45 : 0);
+                if (score <= best) continue;
+                best = score;
+                cue.orbitSide = side;
+                cue.exitLift = lift;
+                cue.farBack = room;
+                cue.farUp = up*room;
             }
-            if (score <= best) continue;
-            best = score;
-            cue.farBack = back;
-            cue.farUp = up*room;
-            cue.farTurn = turn;
         }
     }
 
-    // Foliage has an outline but no collision shape. Score the whole exit
-    // arc once so the camera never swaps shoulders midway through a take.
-    private static void planInstinctExit(Cue cue, Player p, Vec3 foot, Vec3 front, Vec3 right) {
-        double best = Double.MAX_VALUE;
-        for (int route=0;route<4;route++) {
-            int sign = route%2==0 ? 1 : -1;
-            double lift = route < 2 ? 0 : 1.24;
-            double score = lift*.45;
-            for (int t=175;t<=214 && score<best;t+=3) {
-                var frame = instinctLens(t,true);
-                Vec3 target = foot.add(0,frame.focus,0);
-                Vec3 end = foot.add(front.scale(frame.range*cos(frame.angle)))
-                        .add(right.scale(sign*frame.range*sin(frame.angle)))
-                        .add(0,frame.height+lift*exitArc(t),0);
-                var obstruction = mc.level.clip(new ClipContext(target,end,ClipContext.Block.OUTLINE,
-                        ClipContext.Fluid.NONE,p));
-                if (obstruction.getType()!=HitResult.Type.MISS) score++;
-            }
-            if (score<best) {
-                best = score;
-                cue.orbitSide = sign;
-                cue.exitLift = lift;
-            }
-            if (best==0) return;
+    /** Lens relative to the caster's feet while the column stands. */
+    private static Vec3 farSeat(Vec3 front, Vec3 right, int side, boolean rear, double now, double room, double up) {
+        var frame = instinctLens(stage(now), rear);
+        double angle = side * azimuth(now, rear), far = farLens(now) * room;
+        return front.scale(cos(angle)).add(right.scale(sin(angle))).scale(frame.range + far*FAR_LENS).add(0, frame.height + far*up, 0);
+    }
+
+    /** Samples of the way home with something in the picture. Foliage has an outline but no collision shape. */
+    private static int exitBlocked(Player p, Vec3 foot, Vec3 front, Vec3 right, int side, double lift) {
+        int blocked = 0;
+        for (int t=175;t<=214;t+=3) {
+            var frame = instinctLens(t,true);
+            double angle = side*azimuth(t+60,true);
+            Vec3 end = foot.add(front.scale(frame.range*cos(angle))).add(right.scale(frame.range*sin(angle)))
+                    .add(0,frame.height+lift*exitArc(t),0);
+            if (mc.level.clip(new ClipContext(foot.add(0,frame.focus,0),end,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,p))
+                    .getType()!=HitResult.Type.MISS) blocked++;
         }
+        return blocked;
     }
 
     private static double exitArc(double t) {
@@ -2647,27 +2732,21 @@ public final class KiClient {
             double now = ins.age(pt), t = stage(now);
             Vec3 foot = ins.f.pos(), fwd = face(ins), right = new Vec3(-fwd.z, 0, fwd.x);
             var lensPath = instinctLens(t, cfg.instinctCamera == 0);
-            if (ins.orbitSide == 0) {
-                if (cfg.instinctCamera == 0) planInstinctExit(ins,p,foot,fwd,right);
-                else ins.orbitSide = 1;
-            }
-            // The path all but rests at the height of the release, so a slow drift carries the shot and the second burst shoves it back.
-            if (ins.farBack < 0) planFarLens(ins, p, foot, fwd, right, ins.orbitSide, cfg.instinctCamera == 0);
-            double drift = ins.farTurn * drift(now), shove = ease(SECOND_BURST - 1, SECOND_BURST + 4, now) * (1 - ease(SECOND_BURST + 8, 172, now));
-            double yawOffset = (lensPath.angle + drift)*ins.orbitSide, range = lensPath.range;
+            if (ins.farBack < 0) planInstinctShot(ins, p, foot, fwd, right, cfg.instinctCamera == 0);
+            double yawOffset = azimuth(now, cfg.instinctCamera == 0)*ins.orbitSide, range = lensPath.range;
             double height = lensPath.height + ins.exitLift*exitArc(t), focus = lensPath.focus, bank = lensPath.bank*ins.orbitSide;
-            double far = farLens(t) * (1 + .13 * shove);
+            double far = farLens(now);
             double impulse = ((.13 * ease(32, 55, now) + .9 * ease(60, 63, now)) * (1 - ease(64, 72, now))
                     + .8 * ease(SECOND_BURST - 2, SECOND_BURST + 1, now) * (1 - ease(SECOND_BURST + 2, SECOND_BURST + 18, now))) * shake;
             Vec3 dir = fwd.scale(cos(yawOffset)).add(right.scale(sin(yawOffset)));
-            Vec3 lens = foot.add(dir.scale(range + far*ins.farBack)).add(right.scale(.025 * impulse * sin(now * 1.23)))
+            Vec3 lens = foot.add(dir.scale(range + far*FAR_LENS*ins.farBack)).add(right.scale(.025 * impulse * sin(now * 1.23)))
                     .add(0, height + far*ins.farUp + .036 * impulse * sin(now * 1.71), 0);
             // Shaken hard up to the release. From afar the column does the work, and a steady lens shows how large it is.
             double tremor = shake * rumble(now) * (1 - .68 * ease(63, 72, now));
             lens = lens.add(right.scale(.012 * range * tremor * jolt(now, 1))).add(0, .014 * range * tremor * jolt(now, 2), 0);
             Vec3 subject = foot.add(0, focus, 0);
             // Tilt up as it backs away, so the column climbs out of the frame above the caster.
-            var view = look(clear(p, subject, lens), subject.add(0, .21*far*ins.farBack, 0), bank, true);
+            var view = look(clear(p, subject, lens), subject.add(0, .21*far*FAR_LENS*ins.farBack, 0), bank, true);
             return new CrimsonClient.View(view.pos(), (float) (view.yaw() + 1.1 * tremor * jolt(now, 3)),
                     (float) (view.pitch() + 1.3 * tremor * jolt(now, 4)), (float) (view.roll() + 1.5 * tremor * jolt(now, 5)), true);
         }

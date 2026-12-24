@@ -5,9 +5,11 @@ import net.godwand.item.GodWandItem;
 import net.godwand.neoforge.crimson.CrimsonNet.Fx;
 import net.godwand.neoforge.crimson.CrimsonNet.Kind;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -17,6 +19,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -48,6 +51,7 @@ public final class KiServer {
     private int beamStart = -1, beamEnd;
     private double beamPower, beamRadius, beamDamage;
     private int instinct = -1, instinctEnd;
+    private List<BlockPos> loose = List.of();
     private int lastDodge = -100, dodgeIndex, sinceDuck = 9, blinkReady;
     private Vec3 pendingVelocity;
     private int lastShot = -1, lastShotTick = -100;
@@ -397,8 +401,50 @@ public final class KiServer {
         instinct = t;
         instinctEnd = t + CUTSCENE + GodWandConfig.SERVER.instinctTicks;
         anchor = p.position();
+        loose = new ArrayList<>(uprooted(level, anchor));
         SkillAccess.cast(p, MODE);
         fx(Kind.KI_INSTINCT, anchor, Vec3.directionFromRotation(0, p.getYRot()), 0, 0, GodWandConfig.SERVER.instinctTicks, FADE);
+    }
+
+    /** Surface blocks the awakening lifts around the caster. Both sides pick them from the same world, so nothing is sent. */
+    public static List<BlockPos> uprooted(BlockGetter level, Vec3 anchor) {
+        var out = new LinkedHashSet<BlockPos>();
+        BlockPos foot = BlockPos.containing(anchor);
+        for (int i = 0; i < 100 && out.size() < 46; i++) {
+            double a = i * 2.39996, r = 2.6 + 6 * (i * .618034 % 1);
+            var pos = foot.offset((int) Math.round(Math.cos(a) * r), 2, (int) Math.round(Math.sin(a) * r)).mutable();
+            for (int y = 0; y < 7 && open(level, pos); y++) pos.move(0, -1, 0);
+            if (liftable(level, pos)) out.add(pos.immutable());
+        }
+        return List.copyOf(out);
+    }
+    private static boolean open(BlockGetter level, BlockPos pos) {
+        var state = level.getBlockState(pos);
+        return state.isAir() || state.canBeReplaced() && state.getFluidState().isEmpty();
+    }
+    /** A plain cube of ground. Nothing may hang on it, stand on it or flow into its place: a torch, a rail, a portal, water. */
+    private static boolean liftable(BlockGetter level, BlockPos pos) {
+        var state = level.getBlockState(pos);
+        if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty() || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS)
+                || state.getDestroySpeed(level, pos) < 0 || !state.isCollisionShapeFullBlock(level, pos) || !open(level, pos.above())) return false;
+        for (Direction side : Direction.values()) {
+            BlockPos next = pos.relative(side);
+            if (!open(level, next) && !level.getBlockState(next).isCollisionShapeFullBlock(level, next)) return false;
+        }
+        return true;
+    }
+    /** Tick of the awakening at which this block comes away. It spreads outwards from the caster. */
+    public static double looseAt(Vec3 anchor, BlockPos pos) {
+        return 10 + 5 * Vec3.atCenterOf(pos).subtract(anchor).horizontalDistance();
+    }
+    private void uproot(int age) {
+        if (!GodWandConfig.SERVER.terrainDamage) { loose = List.of(); return; }
+        loose.removeIf(pos -> {
+            if (age < looseAt(anchor, pos)) return false;
+            // The world may have changed since. Grass on top goes with its ground.
+            if (liftable(level, pos)) for (int up = 0; up < 3 && (up == 0 || open(level, pos.above(up))); up++) BlueEater.clear(level, pos.above(up).mutable());
+            return true;
+        });
     }
 
     // Intercept the projected flight before vanilla calls hurt. A cancelled
@@ -821,6 +867,7 @@ public final class KiServer {
         flight();
         if (charge >= 0 && (!equipped(p) || t - charge > 20 * 30)) dropCharge();
         if (beamStart >= 0) beamTick(t);
+        if (instinct >= 0 && p.isAlive()) uproot(t - instinct); else loose = List.of();
         if (bomb < 0 && locked() && anchor != null && p.position().distanceToSqr(anchor) > .04) {
             p.connection.teleport(anchor.x, anchor.y, anchor.z, p.getYRot(), p.getXRot());
             p.setDeltaMovement(Vec3.ZERO);
