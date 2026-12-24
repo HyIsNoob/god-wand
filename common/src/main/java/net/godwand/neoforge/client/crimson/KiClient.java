@@ -1788,13 +1788,13 @@ public final class KiClient {
         }
         if (most < .01) return;
         if (!glow) {
-            strand(s, at, width, 1, 0x2a4ce8, alpha, .5);
+            strand(s, at, width, 1, 0x5a35e0, alpha, .5);
             return;
         }
-        strand(s, at, width, 1.1, 0x1f6bff, alpha, .45);
-        strand(s, at, width, .55, 0x4fb4ff, alpha, .5);
+        strand(s, at, width, 1.1, 0x6a48ff, alpha, .45);
+        strand(s, at, width, .55, 0x9a86ff, alpha, .5);
         for (int i = 0; i < n; i++) alpha[i] *= 1 - ticks[i] / last;
-        strand(s, at, width, .24, 0xd6f5ff, alpha, .4);
+        strand(s, at, width, .24, 0xeee6ff, alpha, .4);
     }
 
     private static void instinct(CrimsonScene s, Cue c, float pt) {

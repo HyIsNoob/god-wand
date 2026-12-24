@@ -848,10 +848,11 @@ vec3 comet(vec3 col,vec3 ray,float farZ,vec3 hub,float t,float power){
         float dist=from+(float(i)+.5)*pace;
         vec4 f=blaze(ray*dist-hub,back,side,high,sway,t);
         if(f.x<=.002) continue;
-        float tall=sat((f.y+1.3)/6.6);
+        // Violet belongs at the feet, as on the standing aura, so the colours run the other way along him.
+        float tall=sat((f.y+1.3)/6.6), hue=.8*(1.-smoothstep(-.6,3.1,f.y));
         // The lens rides behind him. Whatever reaches it opens up.
         float veil=1.-exp(-f.x*pace*(6.5+3.*tall)*smoothstep(.8,3.4,dist));
-        sum+=clear*veil*mix(dusk(tall,0.),dusk(tall,.7),smoothstep(.2,.65,f.z+.5*f.w));
+        sum+=clear*veil*mix(dusk(hue,0.),dusk(hue,.7),smoothstep(.2,.65,f.z+.5*f.w));
         // A thin white middle, counted apart: seen through the whole blue shell it would be gone.
         heat+=pace*f.x*smoothstep(.55,.9,f.z+.3*f.w)*(1.-.75*tall)*smoothstep(.8,3.4,dist)*smoothstep(-1.4,.4,f.y);
         clear*=1.-veil;
