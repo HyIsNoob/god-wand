@@ -612,7 +612,7 @@ public final class CrimsonClient {
         if(d!=null&&d.close<0)g.drawCenteredString(mc.font,(int)ceil(max(0,d.f.end()-max(ACTIVE,d.age(0)))/20.)+"s"+(d.token?"  ✦":""),x,20,0xffff666d);
     }
     private static CrimsonMotion motion;
-    private static double lens=1;
+    static double lens=1;
     private static double lastArm,armTick;
     private static Cue armDomain;
     private static Vec3 lastEye;

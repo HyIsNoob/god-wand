@@ -60,6 +60,13 @@ public final class KiClient {
         double farBack = -1, farUp;
         /** Ground the awakening tears loose, as it was before the server took it. */
         final Map<BlockPos, net.minecraft.world.level.block.state.BlockState> uprooted = new LinkedHashMap<>();
+        /** Where each torn block hangs in this frame, and the bed it left. */
+        final List<Vec3[]> afloat = new ArrayList<>();
+        /** The last kick into fast flight: tick, place and direction. */
+        int rushAt = -100;
+        Vec3 rushFrom, rushWay;
+        /** Which way a dodge threw the body. Its force goes the other way. */
+        Vec3 thrown;
         /** How far the aiming lens had moved over the shoulder when this step began, 0 to 1. */
         double shoulder;
         /** The body as it was last drawn before it left. */
@@ -117,6 +124,12 @@ public final class KiClient {
             double delay = min(path.length-1.001, age+1-pt);
             int i = (int) delay;
             return path[i].lerp(path[i+1],delay-i);
+        }
+
+        /** Flight leapt forward within the last few ticks. Seen from the movement alone, so watchers see it too. */
+        boolean surges() {
+            double pace = path[0].distanceTo(path[1]);
+            return pace > 2.2 && pace - path[4].distanceTo(path[5]) > 1.2;
         }
 
         void advance(Vec3 pos, boolean grounded) {
@@ -216,7 +229,15 @@ public final class KiClient {
         return pace > .42 && step.dot(look) > .6 * pace;
     }
 
-    private static boolean soaring, jumpWas;
+    private static boolean soaring, jumpWas, fastWas, launching;
+    private static int rushStart = -100;
+    /** Ticks a kick lasts, and the wait before the next one. */
+    static final int RUSH = 16, RUSH_WAIT = 32;
+
+    /** Extra blocks per tick on top of the normal flight speed. All of it at once, then it runs out. */
+    static double rush(double age) {
+        return age < 0 || age >= RUSH ? 0 : 2.6 * (1 - ease(2, RUSH, age));
+    }
     private static int jumpTap;
     private static Vec3 course = Vec3.ZERO;
 
@@ -245,9 +266,15 @@ public final class KiClient {
         boolean fast = ahead > 0 && (mc.options.keySprint.isDown() || me.isSprinting());
         course = BlockDominionRules.stepFlightVelocity(course, me.getViewVector(1), Vec3.directionFromRotation(0, me.getYRot()),
                 ahead, right, lift, fast, BlockDominionRules.DEFAULT_CAPACITY);
+        // The first push forward after taking off kicks, and so does every fresh sprint. One pressed too early waits its turn.
+        if (ahead > 0 && (launching || fast && !fastWas) && clock - rushStart >= RUSH_WAIT) {
+            rushStart = clock;
+            fastWas = fast;
+            launching = false;
+        } else if (!fast) fastWas = false;
         me.setNoGravity(true);
         me.fallDistance = 0;
-        me.setDeltaMovement(course);
+        me.setDeltaMovement(course.add(me.getViewVector(1).scale(rush(clock - rushStart))));
     }
 
     public static boolean outrunsTerrain() { return soaring && mc.player != null; }
@@ -257,7 +284,9 @@ public final class KiClient {
     }
 
     private static void soar(boolean on) {
-        soaring = on;
+        soaring = launching = on;
+        fastWas = false;
+        rushStart = -100;
         course = mc.player.getDeltaMovement();
         mc.player.setNoGravity(on);
         net.godwand.platform.Services.NETWORK.sendToServer(new net.godwand.neoforge.crimson.CrimsonNet.Input(on ? KiServer.FLY : KiServer.LAND, 0));
@@ -309,6 +338,7 @@ public final class KiClient {
     static void reset() {
         rearShoulder = 0;
         soaring = false;
+        rushStart = -100;
         opening = null;
         echoWide = echoSlim = null;
         embers = null;
@@ -704,6 +734,13 @@ public final class KiClient {
             // Only a body lying flat on the wind leaves light behind. Hovering does not.
             c.trail.soar(p.position().add(0, .95, 0), p.onGround() || leaping ? 0
                     : (p.isFallFlying() ? 1 : ease(.45, .95, BlockDominionPose.glideWeight(p.getId(), 1))) * ease(.25, .7, pace));
+            if (p.isNoGravity() && !leaping && clock - c.rushAt > RUSH && c.trail.surges()) {
+                c.rushAt = clock;
+                c.rushWay = c.trail.path[0].subtract(c.trail.path[1]).normalize();
+                c.rushFrom = c.trail.path[1].add(0, .95, 0);
+                sound(p.position(), SoundEvents.WARDEN_SONIC_BOOM, .45f, 1.7f);
+                sound(p.position(), SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.2f, .6f);
+            }
             double t = c.age(0);
             if ((int) t == 2) sound(p.position(), SoundEvents.DRAGON_FIREBALL_EXPLODE, .8f, .6f);
             if ((int) t == 44) sound(p.position(), SoundEvents.BEACON_POWER_SELECT, 1.2f, .5f);
@@ -978,7 +1015,7 @@ public final class KiClient {
             for (var c : instincts.values()) {
                 if (!lit || !mine(c.f)) cracks(s, c, pt);
             }
-            for (var c : marks) if (!c.echoes.isEmpty()) smoulder(s, c, pt);
+            for (var c : marks) recoil(s, c, pt, false);
             for (var c : bombs.values()) {
                 if (!lit || !mine(c.f)) sphere(s, c, pt);
                 if (c.fragments != null) fragments(s, c, pt);
@@ -993,9 +1030,11 @@ public final class KiClient {
                 contrail(s, c, pt, true);
                 shatter(s, c, pt);
                 eruption(s, c, c.f.pos(), c.age(pt));
+                current(s, c, pt);
+                rush(s, c, pt);
                 instinct(s, c, pt);
             }
-            for (var c : marks) mark(s, c, pt);
+            for (var c : marks) { mark(s, c, pt); recoil(s, c, pt, true); }
             for (var c : bombs.values()) bomb(s, c, pt);
         });
     }
@@ -1210,6 +1249,7 @@ public final class KiClient {
     /** Real ground lifted out around the caster. Where the world keeps its blocks these are copies, and they sink back into place. */
     private static void uproot(RenderLevelStageEvent e, Cue c, float pt) {
         double now = c.age(pt);
+        c.afloat.clear();
         if (c.uprooted.isEmpty() || now > 190) return;
         Vec3 camera = e.getCamera().getPosition(), foot = c.f.pos();
         var buffers = mc.renderBuffers().bufferSource();
@@ -1240,8 +1280,9 @@ public final class KiClient {
                 Vec3 at = home.add(out.scale(.7 * wild * ease(61, 80, now) * settle))
                         .add(0, up * settle + hang * .14 * sin(now * .11 + 9 * wild) + .03 * settle * rumble(now) * sin(now * 2.9 + i), 0);
                 at = at.add(aside(at, camera, foot.add(0, 1, 0)).scale(hang));
-                size *= ease(1.6, 2.8, at.distanceTo(camera));
+                size *= ease(3.5, 7.5, at.distanceTo(camera));
                 if (size < .02) continue;
+                if (hang > .3) c.afloat.add(new Vec3[]{at, home.add(0, .5, 0)});
                 var pose = new PoseStack();
                 pose.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
                 float turn = (float) (hang * (.35 + (wild - .5) * .02 * (now - loose))), tilt = (float) (hang * (.2 + .5 * hash(i, 43)));
@@ -1259,6 +1300,103 @@ public final class KiClient {
             RenderSystem.applyModelViewMatrix();
         }
     }
+
+    /** What holds the torn ground up: current climbs out of each bed and jumps between neighbours, as under Hollow Purple. */
+    private static void current(CrimsonScene s, Cue c, float pt) {
+        double now = c.age(pt), power = 1 - ease(150, 172, now);
+        int beat = (int) (now / 2);
+        for (int i = 0; i < c.afloat.size(); i++) {
+            Vec3 at = c.afloat.get(i)[0];
+            disc(s, at, 1.15, 0x2f7dff, .2 * power * ease(2, 5, at.distanceTo(eye)));
+            if (hash(i * 31 + beat * 17, 61) > .5) bolt(s, c.afloat.get(i)[1], at, i * 97 + beat, power * (.5 + .5 * hash(i + beat, 62)));
+            if (hash(i * 13 + beat * 29, 63) < .55) continue;
+            Vec3 next = null;
+            for (int j = 0; j < i; j++) {
+                Vec3 other = c.afloat.get(j)[0];
+                if (other.distanceToSqr(at) < (next == null ? 64 : next.distanceToSqr(at))) next = other;
+            }
+            if (next != null) bolt(s, at, next, i * 71 + beat, .8 * power);
+        }
+    }
+
+    /** A jagged spark that takes a new path on every beat. */
+    private static void bolt(CrimsonScene s, Vec3 from, Vec3 to, int seed, double alpha) {
+        Vec3 way = to.subtract(from);
+        double far = from.lerp(to, .5).distanceTo(eye), wide = .012 + .0016 * far, kink = .13 * way.length();
+        alpha *= ease(2, 5, far);
+        if (alpha < .02 || way.lengthSqr() < .04) return;
+        int n = 7;
+        Vec3[] at = new Vec3[n];
+        double[] width = new double[n], glow = new double[n];
+        for (int i = 0; i < n; i++) {
+            double u = i / (n - 1.), loose = i == 0 || i == n - 1 ? 0 : kink;
+            at[i] = from.add(way.scale(u)).add((hash(seed * 7 + i, 64) - .5) * loose, (hash(seed * 7 + i, 65) - .5) * loose, (hash(seed * 7 + i, 66) - .5) * loose);
+            width[i] = wide;
+            glow[i] = alpha;
+        }
+        strand(s, at, width, 7, 0x2466ff, glow, .3);
+        strand(s, at, width, 2.4, 0x6cc4ff, glow, .75);
+        strand(s, at, width, 1, 0xf2fdff, glow, 1);
+    }
+
+    /** A flash where a flyer kicked off, and rings of pressure that slide back along him and widen. */
+    private static void rush(CrimsonScene s, Cue c, float pt) {
+        double t = clock + pt - c.rushAt;
+        if (c.rushFrom == null || t < 0 || t > 20 || !(mc.level.getEntity(c.f.source()) instanceof Player p)) return;
+        Vec3 body = p.getPosition(pt).add(0, .95, 0);
+        for (int i = 0; i < 3; i++) {
+            double u = (t - i * 1.8) / 10;
+            if (u <= 0 || u >= 1) continue;
+            double out = 1 - pow(1 - u, 2.6);
+            Vec3 hub = body.add(c.rushWay.scale(1.6 - 3.4 * out));
+            double r = .5 + (3.1 - .5 * i) * out, alpha = (.9 - .2 * i) * (1 - u) * (1 - u) * ease(1.2, 3.2, hub.distanceTo(eye));
+            ring(s, hub, c.rushWay, r, .34 * (1 - .5 * u), 0x3f9dff, .7 * alpha);
+            ring(s, hub, c.rushWay, r, .09, 0xeafcff, alpha);
+        }
+        double clear = ease(2, 5, c.rushFrom.distanceTo(eye));
+        disc(s, c.rushFrom, 1.2 + 1.3 * ease(0, 4, t), 0x57b8ff, .5 * clear * (1 - ease(1, 7, t)));
+        disc(s, c.rushFrom, .7, 0xf4fdff, .7 * clear * (1 - ease(0, 4, t)));
+        if (GodWandConfig.CLIENT.liteVfx) return;
+        for (int i = 0; i < 34; i++) {
+            double life = 10 + 10 * hash(i, 71), u = t / life;
+            if (u >= 1) continue;
+            Vec3 loose = new Vec3(hash(i, 72) - .5, hash(i, 73) - .5, hash(i, 74) - .5).normalize();
+            Vec3 way = loose.subtract(c.rushWay.scale(.9 + loose.dot(c.rushWay)));
+            mote(s, c.rushFrom.add(way.scale((1 + 3.6 * hash(i, 75)) * (1 - pow(1 - u, 2.4)))), .025 + .04 * hash(i, 76), 1 - ease(.35, 1, u));
+        }
+    }
+
+    /** A dodge pushes the air away on the side the body left: a small ring of pressure, and dark grit in the other pass. */
+    private static void recoil(CrimsonScene s, Cue c, float pt, boolean glow) {
+        double t = c.age(pt) - RECOIL;
+        if (c.thrown == null || t < 0 || t > 13 || dodges.get(c.f.source()) != c) return;
+        Vec3 out = c.thrown.reverse(), hub = c.f.pos().add(0, 1.15, 0);
+        if (glow) {
+            for (int i = 0; i < 2; i++) {
+                double u = (t - i * 1.3) / 7, reach = 1 - pow(1 - max(0, u), 2.4);
+                if (u <= 0 || u >= 1) continue;
+                Vec3 at = hub.add(out.scale(.45 + (1.1 - .45 * i) * reach));
+                // Turned a little to the lens, or a sideways push shows only its edge.
+                Vec3 axis = out.add(eye.subtract(at).normalize().scale(out.dot(eye.subtract(at)) < 0 ? -.5 : .5)).normalize();
+                double r = .2 + (.95 - .35 * i) * reach, alpha = (.9 - .3 * i) * (1 - u) * (1 - u);
+                ring(s, at, axis, r, .2 * (1 - .4 * u), 0x4aa8ff, .6 * alpha);
+                ring(s, at, axis, r, .045, 0xeafcff, alpha);
+            }
+            return;
+        }
+        for (int i = 0; i < 18; i++) {
+            double u = t / (6 + 5 * hash(i, 81));
+            if (u >= 1) continue;
+            Vec3 way = out.add(new Vec3(hash(i, 82) - .5, hash(i, 83) - .5, hash(i, 84) - .5).scale(1.1));
+            Vec3 q = hub.add(0, 1.1 * (hash(i, 85) - .5), 0).add(way.scale(.3 + (.7 + 1.7 * hash(i, 86)) * (1 - pow(1 - u, 2.6))));
+            double size = (.022 + .034 * hash(i, 87)) * (1 - .5 * u), alpha = (1 - ease(.5, 1, u)) * ease(1.8, 3.4, q.distanceTo(eye));
+            // Two layers give a grain a firm middle. One alone is a smudge.
+            disc(s, q, size * 1.7, 0x07080e, .8 * alpha);
+            disc(s, q, size * 1.1, 0x07080e, alpha);
+        }
+    }
+    /** The body is well on its way by now, so its direction can be read off the pose. */
+    private static final int RECOIL = 2;
 
     // Short-lived fragments follow a ballistic path. Sample the same path a
     // fraction of a tick behind the head so the streak follows its velocity.
@@ -2015,39 +2153,10 @@ public final class KiClient {
     private record Echo(Vec3 at, org.joml.Matrix4f root, net.minecraft.client.model.geom.PartPose[] parts, double born) {}
     // The stance before the dodge, then the held one as the body unwinds. Never two at once: they piled up into a smudge.
     private static final double[] ECHO_AT = {0, 5.2};
-    // One flat tone in the shape of the body. The skin's own whites and blacks turned grey when blended.
+    // Plain light in the shape of the body. The skin's own whites and blacks turned grey when blended.
     private static final net.minecraft.resources.ResourceLocation LIGHT = net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/misc/white.png");
 
-    static double ghost(double age) { return .55 * ease(0, .7, age) * (1 - ease(2.4, 6.6, age)); }
-
-    private static final int SMOKE = 0x08090f;
-    /** Same picture on screen, a block further from the lens. */
-    private static double deeper(Echo echo, Vec3 lens) { return 1 + 1.05 / max(1.5, lens.distanceTo(echo.at.add(0, 1, 0))); }
-
-    /** Dark haze that leaves the stance it was shed from and thins out as it climbs. */
-    private static void smoulder(CrimsonScene s, Cue c, float pt) {
-        if (!(mc.level.getEntity(c.f.source()) instanceof Player p) || p.isInvisibleTo(mc.player)
-                || p == mc.player && mc.options.getCameraType().isFirstPerson() || dodges.get(p.getId()) != c) return;
-        // Corner and size of head, body, arms and legs in model pixels.
-        int[][] box = {{-4, -8, 8, 8}, {-4, 0, 8, 12}, {-3, -2, 4, 12}, {-1, -2, 4, 12}, {-2, 0, 4, 12}, {-2, 0, 4, 12}};
-        for (var echo : c.echoes) {
-            // The smoke hangs a little longer than the figure.
-            double age = c.age(pt) - echo.born, power = ease(0, .7, age) * (1 - ease(2.6, min(9.5, 11.8 - echo.born), age)) * ease(1.5, 2.8, eye.distanceTo(echo.at.add(0, 1, 0)));
-            if (power < .012) continue;
-            var body = new org.joml.Matrix4f(echo.root).scale(-.9375f, -.9375f, .9375f).translate(0, -1.501f, 0);
-            for (int i = 0; i < 96; i++) {
-                int part = i % 6;
-                var pose = echo.parts[part];
-                var local = new org.joml.Matrix4f(body).translate(pose.x / 16, pose.y / 16, pose.z / 16)
-                        .rotateZYX(pose.zRot, pose.yRot, pose.xRot)
-                        .transformPosition(new org.joml.Vector3f((float) (box[part][0] + box[part][2] * hash(i, 51)) / 16,
-                                (float) (box[part][1] + box[part][3] * hash(i, 52)) / 16, (float) (hash(i, 53) - .5) / 6));
-                double drift = hash(i, 54), sway = 2 * PI * hash(i, 55);
-                Vec3 q = echo.at.add(local.x + .045 * age * cos(sway), local.y + (.02 + .1 * drift) * age, local.z + .045 * age * sin(sway));
-                disc(s, eye.add(q.subtract(eye).scale(deeper(echo, eye))), (.17 + .15 * drift) * (1 + .12 * age), SMOKE, .16 * power);
-            }
-        }
-    }
+    static double ghost(double age) { return .5 * ease(0, .7, age) * (1 - ease(1.6, 5.4, age)); }
 
     private static void rememberStance(PlayerModel<?> m, AbstractClientPlayer p, Cue d, float pt) {
         double t = d.age(pt);
@@ -2083,14 +2192,14 @@ public final class KiClient {
                 for (var bone : bones) bone.visible = true;
                 PoseStack pose = new PoseStack();
                 // Same picture on screen, a block deeper, so a ghost only shows beside the body and never over it.
-                float deeper = (float) deeper(echo, camera);
+                float deeper = (float) (1 + 1.05 / max(1.5, camera.distanceTo(echo.at.add(0, 1, 0))));
                 pose.scale(deeper, deeper, deeper);
                 pose.translate(echo.at.x - camera.x, echo.at.y - camera.y, echo.at.z - camera.z);
                 pose.mulPose(echo.root);
                 pose.scale(-.9375f, -.9375f, .9375f);
                 pose.translate(0, -1.501, 0);
                 m.renderToBuffer(pose, buffers.getBuffer(layer), LightTexture.FULL_BRIGHT,
-                        OverlayTexture.NO_OVERLAY, argb(SMOKE, .17 * alpha));
+                        OverlayTexture.NO_OVERLAY, argb(0x7fd6ff, alpha));
             }
             buffers.endBatch(layer);
         } finally {
@@ -2728,6 +2837,9 @@ public final class KiClient {
         var cfg = GodWandConfig.CLIENT;
         double shake = cfg.cameraShake;
         var ins = localInstinct();
+        // The view opens up with the kick and settles as it runs out.
+        double kicked = clock + pt - rushStart;
+        if (soaring && kicked < 2 * RUSH) CrimsonClient.lens = 1 + .26 * min(1, shake) * ease(0, 2.5, kicked) * (1 - ease(6, 2 * RUSH, kicked));
         if (cfg.kiCutscene && inCut(ins, pt)) {
             double now = ins.age(pt), t = stage(now);
             Vec3 foot = ins.f.pos(), fwd = face(ins), right = new Vec3(-fwd.z, 0, fwd.x);
@@ -3040,6 +3152,10 @@ public final class KiClient {
                 if (entity instanceof AbstractClientPlayer p) {
                     rememberStance(m, p, dodge, pt);
                     dodge.crown = crown(m, p, pt);
+                    if (dodge.thrown == null && dodge.age(pt) >= RECOIL) {
+                        Vec3 way = dodge.crown.subtract(dodge.previousDodge == null ? Vec3.ZERO : dodge.previousDodge.crown);
+                        if (way.lengthSqr() > .01) dodge.thrown = way.normalize();
+                    }
                 }
                 break posed;
             }

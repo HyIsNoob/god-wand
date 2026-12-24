@@ -119,6 +119,22 @@ class KiClientTest {
         assertEquals(landing,trail.origin(landing,12,.75f));
     }
 
+    @Test void aKickIntoFastFlightIsSeenOnceAndRunsOut() {
+        assertEquals(0, KiClient.rush(-1));
+        assertTrue(KiClient.rush(0) > 2 && KiClient.rush(KiClient.RUSH) == 0);
+        for (int t = 0; t < KiClient.RUSH; t++) assertTrue(KiClient.rush(t + 1) <= KiClient.rush(t));
+        var trail = new KiClient.Trail();
+        double x = 0;
+        for (int i = 0; i < 9; i++) trail.advance(new Vec3(x += .9, 80, 0), false);
+        assertFalse(trail.surges(), "cruising");
+        trail.advance(new Vec3(x += 3.4, 80, 0), false);
+        assertTrue(trail.surges(), "kicked");
+        for (int i = 0; i < 9; i++) trail.advance(new Vec3(x += 2.4, 80, 0), false);
+        assertFalse(trail.surges(), "steady fast flight");
+        trail.advance(new Vec3(x + 90, 80, 0), false);
+        assertFalse(trail.surges(), "a teleport is no kick");
+    }
+
     @Test void theAwakeningLensGoesOutOnceAndTravelsOneWayOnly() {
         assertEquals(0, KiClient.farLens(63));
         assertEquals(1, KiClient.farLens(74), "the release throws the lens back at once");
@@ -179,9 +195,10 @@ class KiClientTest {
         assertTrue(plain.size() >= 30);
         for (var pos : plain) {
             assertEquals(63, pos.getY());
-            assertTrue(Vec3.atCenterOf(pos).subtract(anchor).horizontalDistance() > 1.7, "the caster keeps the ground underfoot");
+            assertTrue(Vec3.atCenterOf(pos).subtract(anchor).horizontalDistance() > 4, "the column keeps the ground around it");
             assertTrue(KiServer.looseAt(anchor, pos) < 62, "loose before the release");
         }
+        assertTrue(plain.stream().filter(pos -> Vec3.atCenterOf(pos).subtract(anchor).horizontalDistance() > 14).count() > plain.size() / 3, "spread out, not heaped around the column");
         var chest = plain.get(0);
         world.put(chest, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
         var torch = plain.get(1);
@@ -249,7 +266,7 @@ class KiClientTest {
         for (int i = 1; i < 48; i++)
             assertTrue(KiClient.dodgeTurn(7, i / 4.) >= KiClient.dodgeTurn(7, (i - 1) / 4.));
         assertEquals(2 * Math.PI, KiClient.dodgeTurn(7, 12), 1e-6);
-        for (int i = 0; i <= 40; i++) assertTrue(KiClient.ghost(i / 4.) <= .55);
+        for (int i = 0; i <= 40; i++) assertTrue(KiClient.ghost(i / 4.) <= .5);
         assertEquals(0, KiClient.ghost(7), 1e-6);
     }
 

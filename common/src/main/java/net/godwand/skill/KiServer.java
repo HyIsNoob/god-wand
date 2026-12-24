@@ -410,10 +410,11 @@ public final class KiServer {
     public static List<BlockPos> uprooted(BlockGetter level, Vec3 anchor) {
         var out = new LinkedHashSet<BlockPos>();
         BlockPos foot = BlockPos.containing(anchor);
-        for (int i = 0; i < 100 && out.size() < 46; i++) {
-            double a = i * 2.39996, r = 2.6 + 6 * (i * .618034 % 1);
-            var pos = foot.offset((int) Math.round(Math.cos(a) * r), 2, (int) Math.round(Math.sin(a) * r)).mutable();
-            for (int y = 0; y < 7 && open(level, pos); y++) pos.move(0, -1, 0);
+        for (int i = 0; i < 150 && out.size() < 64; i++) {
+            // Spread over the whole clearing, so the column itself stays open.
+            double a = i * 2.39996, r = 5 + 17 * Math.sqrt(i * .618034 % 1);
+            var pos = foot.offset((int) Math.round(Math.cos(a) * r), 6, (int) Math.round(Math.sin(a) * r)).mutable();
+            for (int y = 0; y < 15 && open(level, pos); y++) pos.move(0, -1, 0);
             if (liftable(level, pos)) out.add(pos.immutable());
         }
         return List.copyOf(out);
@@ -435,7 +436,7 @@ public final class KiServer {
     }
     /** Tick of the awakening at which this block comes away. It spreads outwards from the caster. */
     public static double looseAt(Vec3 anchor, BlockPos pos) {
-        return 10 + 5 * Vec3.atCenterOf(pos).subtract(anchor).horizontalDistance();
+        return 12 + 2 * Vec3.atCenterOf(pos).subtract(anchor).horizontalDistance();
     }
     private void uproot(int age) {
         if (!GodWandConfig.SERVER.terrainDamage) { loose = List.of(); return; }

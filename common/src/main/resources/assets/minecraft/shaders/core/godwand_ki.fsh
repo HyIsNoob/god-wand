@@ -984,12 +984,12 @@ vec3 pillar(vec3 col,vec3 src,vec3 ray,float farZ,float t,float now,float body){
             col=mix(col,white,fill*arc*(1.-smoothstep(thick*.12,thick*.75,off)));
         }
     }
-    // What is left of the column snaps shut on the chest.
+    // What is left of the column snaps shut into his eyes.
     float star=smoothstep(121.,125.,t)*(1.-smoothstep(126.,138.,t));
-    vec3 chest=Actor.xyz+vec3(0.,1.18,0.);
-    float z=dot(chest,ray);
+    vec3 brow=Actor.xyz+vec3(0.,1.44,0.);
+    float z=dot(brow,ray);
     if(star>.001 && z>0.){
-        vec2 v=tangent(ray*z-chest,chest);
+        vec2 v=tangent(ray*z-brow,brow);
         col+=star*(white*(glow(v.y*39.)*glow(v.x*.95)+glow(v.x*39.)*glow(v.y*1.5))+ice*.75*glow(length(v)*3.6));
     }
     return col;
