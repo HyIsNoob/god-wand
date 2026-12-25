@@ -40,8 +40,6 @@ public final class EaClient {
     // Keep the view 76 ticks past the cast so the storm pass can finish its authored
     // fades (sky tint, dusk grade, Fade 180-196) instead of snapping to daylight.
     static final int TAIL = 76;
-    /** Ticks without a report before the film waits for the server. */
-    private static final int PATIENCE = 20;
     public static Collection<EaView> casts() { return visible; }
     public static EaView cast(int owner) {
         for (var v : visible) if (v.ownerId() == owner) return v;
@@ -70,29 +68,13 @@ public final class EaClient {
     private static class Live {
         EaFramePayload frame;
         int received;
-        double age;
-        float rate;
+        EaPlayback clock;
         final EaAudio sound = new EaAudio();
         boolean ready;
         Vec3 pedestal;
-        /**
-         * The server reports every fifth tick, later when it is busy. Keep playing on the client's own ticks and bend
-         * the speed toward the server's. Waiting for a late report froze the blade, then made it jump.
-         */
-        void advance() {
-            int silent = ticks-received;
-            age += rate;
-            double lead = frame.age()+Math.min(PATIENCE,silent)-age;
-            lead -= Math.max(-1,Math.min(1,lead));
-            rate = silent > PATIENCE ? 0 : 1+(float)Math.max(-.6,Math.min(.6,lead*.08));
-            // Only the server opens the ready phase.
-            if (frame.age() < EaClock.READY) {
-                age = Math.min(age,EaClock.READY-.001);
-                rate = (float)Math.min(rate,EaClock.READY-.001-age);
-            }
-        }
         EaView view(Minecraft mc) {
             var f = frame;
+            double age = clock.age;
             Vec3 origin = new Vec3(f.x(),f.y(),f.z());
             Vec3 dir = new Vec3(f.dx(),f.dy(),f.dz()).normalize();
             var actor = mc.level.getEntity(f.owner());
@@ -109,7 +91,7 @@ public final class EaClient {
                 pedestal=feet.add(-.48*Math.sin(yaw),.08,.48*Math.cos(yaw));
             }
             return new EaView(f.owner(),f.seed(),origin,dir,f.length(),f.width(),(float)age,
-                    f.release()<0 ? -1 : (float)Math.max(0,f.release()+age-f.age()), f.cancel()<0 ? -1 : (float)Math.max(0,f.cancel()+age-f.age()),pedestal,rate);
+                    f.release()<0 ? -1 : (float)Math.max(0,f.release()+age-f.age()), f.cancel()<0 ? -1 : (float)Math.max(0,f.cancel()+age-f.age()),pedestal,clock.rate);
         }
     }
     private static void ensureWorld(Minecraft mc) {
@@ -141,12 +123,9 @@ public final class EaClient {
             live.put(id,state);
         }
         // Never delay a server edge.
-        if (state.frame == null || Math.abs(packet.age()-state.age) > 60 ||
-                (packet.release()>=0)!=(state.frame.release()>=0) ||
-                (packet.cancel()>=0)!=(state.frame.cancel()>=0)) {
-            state.age = packet.age();
-            state.rate = 1;
-        }
+        if (state.frame == null) state.clock = new EaPlayback(packet.age(),ticks);
+        else state.clock.report(packet.age(),(packet.release()>=0)!=(state.frame.release()>=0) ||
+                (packet.cancel()>=0)!=(state.frame.cancel()>=0),ticks);
         state.frame = packet;
         state.received = ticks;
         if (id == mc.player.getId()) {
@@ -193,7 +172,7 @@ public final class EaClient {
         views.clear();
         for (var iterator = live.values().iterator(); iterator.hasNext();) {
             Live s = iterator.next();
-            if (!mc.isPaused()) s.advance();
+            if (!mc.isPaused()) s.clock.advance(ticks);
             EaView view = s.view(mc);
             // The server always announces the end. This only clears a cast whose server never came back.
             if (ticks-s.received > 200 || view.cancelAge() >= 12 || view.releaseAge() >= EaClock.FINISH+EaClock.WINDUP+TAIL ||

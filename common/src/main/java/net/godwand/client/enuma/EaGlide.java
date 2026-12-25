@@ -9,14 +9,15 @@ import net.minecraft.world.phys.Vec3;
 import java.util.function.DoubleSupplier;
 
 /** The server lifts the caster with one teleport per tick, which vanilla does not interpolate.
- *  Ease between those positions over one tick of the camera clock instead. */
+ *  Ease between those positions on the camera clock instead, a little longer than the server takes to send the next. */
 public final class EaGlide {
     private Vec3 from, to;
-    private double since, floor, room = -1;
+    private double since, floor, room = -1, span = 1.5, pace = 1;
 
     /** The drawn feet of a caster. Follow the lift on the client's clock and ease only what the server adds to it. */
     public Vec3 follow(Entity e, EaView v, float partial, double clock) {
         if (v.cancelAge() >= 0) return e.getPosition(partial);
+        pace = Mth.clamp(v.rate(), .2, 1);
         return at(e.position(), v.age() + partial*v.rate(), () -> room(e), clock);
     }
 
@@ -49,11 +50,11 @@ public final class EaGlide {
 
     public Vec3 at(Vec3 now, double clock) {
         if (to == null || clock < since - 1 || now.distanceToSqr(to) > 4) { from = to = now; since = clock; }
-        else if (!now.equals(to)) { from = shown(clock); to = now; since = clock; }
+        else if (!now.equals(to)) { from = shown(clock); to = now; since = clock; span = 1.5 / pace; }
         return shown(clock);
     }
 
-    private Vec3 shown(double clock) { return from.lerp(to, Mth.clamp(clock - since, 0, 1)); }
+    private Vec3 shown(double clock) { return from.lerp(to, Mth.clamp((clock - since) / span, 0, 1)); }
 
     /** The previous-tick coordinate that makes vanilla's own lerp land on the shown one. */
     public static double previous(double now, double shown, float partial) {

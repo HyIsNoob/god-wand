@@ -52,6 +52,23 @@ class EaGlideTest {
         assertEquals(65.2,y,.05);
     }
 
+    /** The way back down, with each position arriving a little late or early. */
+    @Test void unevenArrivalsDoNotJerkTheDescent() {
+        var glide=new EaGlide();
+        double last=5, before=0, worst=0;
+        for(int frame=0;frame<40*8;frame++) {
+            double clock=frame/8.;
+            double tick=Math.floor(clock-.3-.3*Math.sin(Math.floor(clock)*2.1));
+            double x=Mth.clamp((tick-5)/25,0,1);
+            double y=glide.at(new Vec3(0,5*(1-x*x*(3-2*x)),0),clock).y, step=y-last;
+            worst=Math.max(worst,Math.abs(step-before)*8);
+            last=y;
+            before=step;
+        }
+        assertEquals(0,last,1e-6);
+        assertTrue(worst<.16,"speed jump "+worst+" blocks per tick");
+    }
+
     @Test void largeMovesAreNotSmoothed() {
         var glide=new EaGlide();
         glide.at(Vec3.ZERO,0);
