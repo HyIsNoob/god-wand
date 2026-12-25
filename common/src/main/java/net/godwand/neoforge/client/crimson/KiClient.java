@@ -304,7 +304,7 @@ public final class KiClient {
         course = mc.player.getDeltaMovement();
         mc.player.setNoGravity(on);
         net.godwand.platform.Services.NETWORK.sendToServer(new net.godwand.neoforge.crimson.CrimsonNet.Input(on ? KiServer.FLY : KiServer.LAND, 0));
-        if (on) KiSound.play("takeoff", mc.player.getId(), 48, .6);
+        if (on) KiSound.play("takeoff", mc.player.getId(), 48, .5);
     }
 
     private static Flow flow(Cue c, Player player, float pt) {
@@ -397,7 +397,7 @@ public final class KiClient {
             return;
         }
         switch (f.kind()) {
-            case KI_CHARGE -> { beams.remove(id); charges.put(id, c); KiSound.pace("charge_build", id, 48, .6, (double) KiServer.CHARGE_FULL / f.data()); }
+            case KI_CHARGE -> { beams.remove(id); charges.put(id, c); KiSound.pace("charge_build", id, 48, .42, (double) KiServer.CHARGE_FULL / f.data()); }
             case KI_CANCEL -> { charges.remove(id); KiSound.cut("charge_build", id); }
             case KI_BEAM -> {
                 Cue charging = charges.remove(id);
@@ -721,7 +721,7 @@ public final class KiClient {
         bombs.values().removeIf(c -> c.age(0) > KiServer.BOMB_IMPACT + SPHERE_RECOVERY + CRATER_SETTLE
                 || c.gathering() && clock - c.start > KiServer.BOMB_AIM + KiServer.AIM_LIMIT + 10);
         charges.forEach((id, c) -> {
-            if (c.age(0) > c.f.data() - 3) KiSound.hold("charge_loop", id, 48, .45, c.f.data() < KiServer.CHARGE_FULL ? 1.2 : 1);
+            if (c.age(0) > c.f.data() - 3) KiSound.hold("charge_loop", id, 48, .3, c.f.data() < KiServer.CHARGE_FULL ? 1.2 : 1);
             if (c.age(0) == c.f.data()) KiSound.play("charge_full", id, 48, .6);
         });
         beams.forEach((id, c) -> {
@@ -777,8 +777,8 @@ public final class KiClient {
             if (c.fade < 0 && t >= KiServer.CUTSCENE + c.f.data()) dim(c);
             double glow = inCut(c, 0) ? 0 : aura(c, 0), stream = BlockDominionRenderer.isEntityWingFlying(p.getId()) ? 0 : c.trail.force[0];
             // Under the calm end of the awakening the light around him is already there.
-            if (t > 200) KiSound.hold("aura_loop", p.getId(), 24, .08 * min(1, (t - 200) / 70) * max(glow, t < KiServer.CUTSCENE ? 1 : 0) * (1 - .6 * stream), 1);
-            if (stream > .05) KiSound.hold("flight_loop", p.getId(), 64, .27 * stream, .85 + .3 * min(1, pace / 4));
+            if (t > 200) KiSound.hold("aura_loop", p.getId(), 24, .12 * min(1, (t - 200) / 70) * max(glow, t < KiServer.CUTSCENE ? 1 : 0) * (1 - .6 * stream), 1);
+            if (stream > .05) KiSound.hold("flight_loop", p.getId(), 64, .19 * stream, 1);
         }
         for (var c : bombs.values()) {
             double t = c.age(0);

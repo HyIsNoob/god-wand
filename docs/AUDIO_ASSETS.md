@@ -14,6 +14,6 @@ Previous audio is retained in a local backup outside the repository and is not i
 ## Ki kit (1.12.0)
 
 `sounds/ki/*.ogg` (25 files) are layered from CC0 recordings on Freesound, with no Minecraft audio. Each number is a page at `https://freesound.org/s/<number>/`:
-59995, 60002, 60005, 60007, 114253, 157245, 186374, 186961, 242721, 244926, 260555, 332003, 333515, 334003, 341609, 366091, 403252, 422623, 437881, 449992, 449996, 475893, 490266, 536741, 637533, 664407, 719831, 721250, 735350, 741174, 741175, 760509, 774245, 787668, 826216, 845165, 846943, 856174, 860781, 867248.
+59995, 60002, 60005, 60007, 60026, 157245, 262243, 332003, 333515, 334003, 341609, 366091, 437881, 446625, 449996, 467026, 475893, 490266, 664407, 719831, 735350, 741174, 741175, 754772, 760509, 774245, 787668, 812392, 816376, 826216, 846943, 849412, 867248.
 
 `KiSound` plays them. They are stereo, so it works out the distance to the caster itself. Loops last as long as `KiClient` asks for them each tick.
