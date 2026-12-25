@@ -513,7 +513,7 @@ class KiClientTest {
         assertFalse(client.contains("SoundEvents."), "vanilla sound in the ki kit");
         var events = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/godwand/sounds.json"))).getAsJsonObject();
         var used = new java.util.TreeSet<String>();
-        var calls = java.util.regex.Pattern.compile("KiSound\\.(?:play|hold|cut)\\(\"(\\w+)\"").matcher(client);
+        var calls = java.util.regex.Pattern.compile("KiSound\\.(?:play|pace|hold|cut)\\(\"(\\w+)\"").matcher(client);
         while (calls.find()) used.add("ki." + calls.group(1));
         var listed = new java.util.TreeSet<String>();
         for (String event : events.keySet()) if (event.startsWith("ki.")) {

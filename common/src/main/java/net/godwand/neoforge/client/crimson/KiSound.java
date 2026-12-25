@@ -29,13 +29,16 @@ final class KiSound extends AbstractTickableSoundInstance {
     private int idle;
     private boolean ending;
 
-    private KiSound(String cue, int owner, Vec3 place, double reach, float gain, boolean loop) {
+    private KiSound(String cue, int owner, Vec3 place, double reach, float gain, boolean loop) { this(cue, owner, place, reach, gain, loop, 1); }
+
+    private KiSound(String cue, int owner, Vec3 place, double reach, float gain, boolean loop, float pace) {
         super(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("godwand", "ki." + cue)), SoundSource.PLAYERS, RandomSource.create());
         this.owner = owner;
         this.place = place;
         this.reach = reach;
         this.gain = gain;
         looping = loop;
+        pitch = pace;
         relative = true;
         attenuation = Attenuation.NONE;
         float target = target();
@@ -49,6 +52,9 @@ final class KiSound extends AbstractTickableSoundInstance {
     static void play(String cue, int owner, Vec3 place, double reach, double gain) { new KiSound(cue, owner, place, reach, (float) gain, false); }
 
     static void play(String cue, int owner, double reach, double gain) { play(cue, owner, null, reach, gain); }
+
+    /** Starts a timed track at another pace, for a scene that is shorter than the one it was made for. */
+    static void pace(String cue, int owner, double reach, double gain, double pace) { new KiSound(cue, owner, null, reach, (float) gain, false, (float) pace); }
 
     /** Keeps a loop going for this tick. It fades by itself once nobody asks for it. */
     static void hold(String cue, int owner, double reach, double gain, double pitch) {

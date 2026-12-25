@@ -363,9 +363,9 @@
       { "name": "godwand:ki/awaken", "stream": true }
     ]
   },
-  "ki.charge_start": {
+  "ki.charge_build": {
     "sounds": [
-      { "name": "godwand:ki/charge_start", "preload": true }
+      { "name": "godwand:ki/charge_build", "preload": true }
     ]
   },
   "ki.charge_loop": {

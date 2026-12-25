@@ -397,12 +397,13 @@ public final class KiClient {
             return;
         }
         switch (f.kind()) {
-            case KI_CHARGE -> { beams.remove(id); charges.put(id, c); KiSound.play("charge_start", id, 48, .55); }
-            case KI_CANCEL -> charges.remove(id);
+            case KI_CHARGE -> { beams.remove(id); charges.put(id, c); KiSound.pace("charge_build", id, 48, .6, (double) KiServer.CHARGE_FULL / f.data()); }
+            case KI_CANCEL -> { charges.remove(id); KiSound.cut("charge_build", id); }
             case KI_BEAM -> {
                 Cue charging = charges.remove(id);
                 if (charging != null) c.orbitSide = charging.orbitSide;
                 beams.put(id, c);
+                KiSound.cut("charge_build", id);
                 KiSound.play("beam_fire", id, 128, .8);
             }
             case KI_STEP -> {
@@ -417,7 +418,7 @@ public final class KiClient {
                 Cue left = steps.remove(id);
                 if (left != null && left.f.data() > 0 && left.fade < 0) { c.held = 1; c.shoulder = left.shoulder; c.smear = left.smear; }
                 marks.add(c);
-                KiSound.play("step", id, 48, .75);
+                KiSound.play("step", id, 48, .95);
             }
             case KI_INSTINCT -> { for (var at : KiServer.uprooted(mc.level, f.pos())) c.uprooted.put(at, mc.level.getBlockState(at)); instincts.put(id, c); KiSound.play("awaken", id, 128, 1); }
             case KI_END -> { var i = instincts.get(id); if (i != null && i.fade < 0) dim(i); }
@@ -720,12 +721,11 @@ public final class KiClient {
         bombs.values().removeIf(c -> c.age(0) > KiServer.BOMB_IMPACT + SPHERE_RECOVERY + CRATER_SETTLE
                 || c.gathering() && clock - c.start > KiServer.BOMB_AIM + KiServer.AIM_LIMIT + 10);
         charges.forEach((id, c) -> {
-            double power = min(1, c.age(0) / c.f.data());
-            KiSound.hold("charge_loop", id, 48, .14 + .3 * power, .75 + .55 * power);
-            if (c.age(0) == c.f.data()) KiSound.play("charge_full", id, 48, .75);
+            if (c.age(0) > c.f.data() - 3) KiSound.hold("charge_loop", id, 48, .45, c.f.data() < KiServer.CHARGE_FULL ? 1.2 : 1);
+            if (c.age(0) == c.f.data()) KiSound.play("charge_full", id, 48, .6);
         });
         beams.forEach((id, c) -> {
-            if (c.age(0) < c.f.data()) KiSound.hold("beam_loop", id, 128, .5, c.f.end() == 1 ? 1.12 : 1);
+            if (c.age(0) < c.f.data()) KiSound.hold("beam_loop", id, 128, .36, c.f.end() == 1 ? 1.12 : 1);
             else if (c.age(0) == c.f.data()) KiSound.play("beam_end", id, 96, .5);
         });
         bombs.forEach((id, c) -> { if (c.gathering() && clock - c.start > KiServer.BOMB_AIM - 8) KiSound.hold("bomb_hold", id, 160, .5, 1); });
@@ -771,14 +771,14 @@ public final class KiClient {
                 c.rushAt = clock;
                 c.rushWay = c.trail.path[0].subtract(c.trail.path[1]).normalize();
                 c.rushFrom = c.trail.path[1].add(0, .95, 0);
-                KiSound.play("rush", p.getId(), 96, .8);
+                KiSound.play("rush", p.getId(), 96, .65);
             }
             double t = c.age(0);
             if (c.fade < 0 && t >= KiServer.CUTSCENE + c.f.data()) dim(c);
             double glow = inCut(c, 0) ? 0 : aura(c, 0), stream = BlockDominionRenderer.isEntityWingFlying(p.getId()) ? 0 : c.trail.force[0];
             // Under the calm end of the awakening the light around him is already there.
-            if (t > 262) KiSound.hold("aura_loop", p.getId(), 24, .16 * max(glow, t < KiServer.CUTSCENE ? 1 : 0) * (1 - .6 * stream), 1);
-            if (stream > .05) KiSound.hold("flight_loop", p.getId(), 64, .42 * stream, .85 + .3 * min(1, pace / 4));
+            if (t > 200) KiSound.hold("aura_loop", p.getId(), 24, .2 * min(1, (t - 200) / 70) * max(glow, t < KiServer.CUTSCENE ? 1 : 0) * (1 - .6 * stream), 1);
+            if (stream > .05) KiSound.hold("flight_loop", p.getId(), 64, .27 * stream, .85 + .3 * min(1, pace / 4));
         }
         for (var c : bombs.values()) {
             double t = c.age(0);
