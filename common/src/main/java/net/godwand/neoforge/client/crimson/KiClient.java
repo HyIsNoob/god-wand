@@ -22,9 +22,6 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -307,7 +304,7 @@ public final class KiClient {
         course = mc.player.getDeltaMovement();
         mc.player.setNoGravity(on);
         net.godwand.platform.Services.NETWORK.sendToServer(new net.godwand.neoforge.crimson.CrimsonNet.Input(on ? KiServer.FLY : KiServer.LAND, 0));
-        if (on) sound(mc.player.position(), SoundEvents.BEACON_POWER_SELECT, .8f, 1.7f);
+        if (on) KiSound.play("takeoff", mc.player.getId(), 48, .6);
     }
 
     private static Flow flow(Cue c, Player player, float pt) {
@@ -373,10 +370,18 @@ public final class KiClient {
         int id = f.source();
         if (f.kind() == net.godwand.neoforge.crimson.CrimsonNet.Kind.KI_BOMB && f.angle() == KiServer.DISMISSED) {
             bombs.remove(id);
+            KiSound.cut("bomb_gather", id);
+            KiSound.cut("bomb_throw", id);
             return;
         }
         var c = new Cue(f);
-        if (f.kind() == Kind.KI_BOMB && bombs.get(id) != null && bombs.get(id).gathering()) c.held = bombs.get(id).held(0);
+        if (f.kind() == Kind.KI_BOMB && bombs.get(id) != null && bombs.get(id).gathering()) {
+            c.held = bombs.get(id).held(0);
+            if (!c.gathering()) {
+                KiSound.cut("bomb_gather", id);
+                KiSound.play("bomb_throw", id, 160, .85);
+            }
+        }
         // Replays resume at server age without repeating the initial sound.
         if (f.age() > 0) {
             switch (f.kind()) {
@@ -392,32 +397,30 @@ public final class KiClient {
             return;
         }
         switch (f.kind()) {
-            case KI_CHARGE -> { beams.remove(id); charges.put(id, c); sound(f.pos(), SoundEvents.BEACON_POWER_SELECT, .8f, 1.6f); }
+            case KI_CHARGE -> { beams.remove(id); charges.put(id, c); KiSound.play("charge_start", id, 48, .55); }
             case KI_CANCEL -> charges.remove(id);
             case KI_BEAM -> {
                 Cue charging = charges.remove(id);
                 if (charging != null) c.orbitSide = charging.orbitSide;
                 beams.put(id, c);
-                sound(f.pos(), SoundEvents.BEACON_ACTIVATE, 1.2f, .6f);
-                sound(f.pos(), SoundEvents.DRAGON_FIREBALL_EXPLODE, .5f, 1.8f);
+                KiSound.play("beam_fire", id, 128, .8);
             }
             case KI_STEP -> {
                 Cue old = steps.get(id);
                 if (f.data() < 0) { if (old != null && old.fade < 0) old.fade = clock; return; }
                 if (old != null) { c.held = stepPose(id, 0); c.shoulder = shoulder(id, 0); }
                 steps.put(id, c);
-                if (f.data() > 0) sound(f.look(), SoundEvents.ILLUSIONER_PREPARE_MIRROR, .4f, 2f);
+                if (f.data() == 0) KiSound.play("aim", id, 16, .35);
             }
             case KI_TELEPORT -> {
                 // A dodge out of a blast has no stance to come down from.
                 Cue left = steps.remove(id);
                 if (left != null && left.f.data() > 0 && left.fade < 0) { c.held = 1; c.shoulder = left.shoulder; c.smear = left.smear; }
                 marks.add(c);
-                sound(f.pos(), SoundEvents.ILLUSIONER_MIRROR_MOVE, .66f, 1.82f);
-                sound(f.pos(), SoundEvents.PLAYER_ATTACK_SWEEP, .76f, 1.38f);
+                KiSound.play("step", id, 48, .75);
             }
-            case KI_INSTINCT -> { for (var at : KiServer.uprooted(mc.level, f.pos())) c.uprooted.put(at, mc.level.getBlockState(at)); instincts.put(id, c); sound(f.pos(), SoundEvents.BEACON_ACTIVATE, 1f, .5f); }
-            case KI_END -> { var i = instincts.get(id); if (i != null && i.fade < 0) i.fade = clock; }
+            case KI_INSTINCT -> { for (var at : KiServer.uprooted(mc.level, f.pos())) c.uprooted.put(at, mc.level.getBlockState(at)); instincts.put(id, c); KiSound.play("awaken", id, 128, 1); }
+            case KI_END -> { var i = instincts.get(id); if (i != null && i.fade < 0) dim(i); }
             case KI_DODGE -> {
                 Cue previous = dodges.put(id, c);
                 if (previous != null && previous.age(0) < 11) {
@@ -425,9 +428,9 @@ public final class KiClient {
                     c.previousDodge = previous;
                 }
                 marks.add(c);
-                sound(f.pos(), SoundEvents.PLAYER_ATTACK_SWEEP, .6f, 1.9f);
+                KiSound.play("dodge", id, 32, .6);
             }
-            case KI_BOMB -> { c.sources = gather(f.pos()); bombs.put(id, c); sound(f.pos(), SoundEvents.BEACON_AMBIENT, 1.4f, .5f); }
+            case KI_BOMB -> { c.sources = gather(f.pos()); bombs.put(id, c); KiSound.play("bomb_gather", id, 160, .85); }
             case KI_BOMB_HIT -> {
                 // The server can finish first when the client stalls loading terrain.
                 // Keep the impact flash, debris and audio on the rendered contact frame.
@@ -441,12 +444,14 @@ public final class KiClient {
     }
     private static void impact(Cue c) {
         marks.add(c);
-        sound(c.f.pos(), SoundEvents.DRAGON_FIREBALL_EXPLODE, 3f, .5f);
-        sound(c.f.pos(), SoundEvents.LIGHTNING_BOLT_THUNDER, 3f, .7f);
+        KiSound.cut("bomb_throw", c.f.source());
+        KiSound.play("bomb_impact", c.f.source(), c.f.pos(), 256, 1);
     }
-    private static void sound(Vec3 at, SoundEvent s, float volume, float pitch) {
-        float v = volume * GodWandConfig.CLIENT.soundVolume;
-        if (v > 0 && mc.level != null) mc.level.playLocalSound(at.x, at.y, at.z, s, SoundSource.PLAYERS, v, pitch, false);
+    /** The aura starts to go out, called off or worn off. */
+    private static void dim(Cue c) {
+        c.fade = clock;
+        KiSound.cut("awaken", c.f.source());
+        KiSound.play("aura_end", c.f.source(), 48, .4);
     }
 
     /** Leaves, logs, ground and living things around the sphere: where its streams of light come from. */
@@ -714,6 +719,16 @@ public final class KiClient {
         instincts.values().removeIf(c -> !alive(c) || gone(c));
         bombs.values().removeIf(c -> c.age(0) > KiServer.BOMB_IMPACT + SPHERE_RECOVERY + CRATER_SETTLE
                 || c.gathering() && clock - c.start > KiServer.BOMB_AIM + KiServer.AIM_LIMIT + 10);
+        charges.forEach((id, c) -> {
+            double power = min(1, c.age(0) / c.f.data());
+            KiSound.hold("charge_loop", id, 48, .14 + .3 * power, .75 + .55 * power);
+            if (c.age(0) == c.f.data()) KiSound.play("charge_full", id, 48, .75);
+        });
+        beams.forEach((id, c) -> {
+            if (c.age(0) < c.f.data()) KiSound.hold("beam_loop", id, 128, .5, c.f.end() == 1 ? 1.12 : 1);
+            else if (c.age(0) == c.f.data()) KiSound.play("beam_end", id, 96, .5);
+        });
+        bombs.forEach((id, c) -> { if (c.gathering() && clock - c.start > KiServer.BOMB_AIM - 8) KiSound.hold("bomb_hold", id, 160, .5, 1); });
         dodges.values().removeIf(c -> c.age(0) > 20);
         stepAim();
         steer();
@@ -756,19 +771,14 @@ public final class KiClient {
                 c.rushAt = clock;
                 c.rushWay = c.trail.path[0].subtract(c.trail.path[1]).normalize();
                 c.rushFrom = c.trail.path[1].add(0, .95, 0);
-                sound(p.position(), SoundEvents.WARDEN_SONIC_BOOM, .45f, 1.7f);
-                sound(p.position(), SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.2f, .6f);
+                KiSound.play("rush", p.getId(), 96, .8);
             }
             double t = c.age(0);
-            if ((int) t == 2) sound(p.position(), SoundEvents.DRAGON_FIREBALL_EXPLODE, .8f, .6f);
-            if ((int) t == 44) sound(p.position(), SoundEvents.BEACON_POWER_SELECT, 1.2f, .5f);
-            if ((int) t == 62 || (int) t == SECOND_BURST) {
-                sound(p.position(), SoundEvents.DRAGON_FIREBALL_EXPLODE, 2f, .5f);
-                sound(p.position(), SoundEvents.LIGHTNING_BOLT_THUNDER, 1.2f, .7f);
-            }
-            if ((int) t == 178) sound(p.position(), SoundEvents.LIGHTNING_BOLT_THUNDER, .9f, 1.6f);
-            if ((int) t == 220) sound(p.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.5f, 1.4f);
-            if ((int) t == 260) sound(p.position(), SoundEvents.BEACON_ACTIVATE, 1.2f, 1.3f);
+            if (c.fade < 0 && t >= KiServer.CUTSCENE + c.f.data()) dim(c);
+            double glow = inCut(c, 0) ? 0 : aura(c, 0), stream = BlockDominionRenderer.isEntityWingFlying(p.getId()) ? 0 : c.trail.force[0];
+            // Under the calm end of the awakening the light around him is already there.
+            if (t > 262) KiSound.hold("aura_loop", p.getId(), 24, .16 * max(glow, t < KiServer.CUTSCENE ? 1 : 0) * (1 - .6 * stream), 1);
+            if (stream > .05) KiSound.hold("flight_loop", p.getId(), 64, .42 * stream, .85 + .3 * min(1, pace / 4));
         }
         for (var c : bombs.values()) {
             double t = c.age(0);
@@ -793,8 +803,6 @@ public final class KiClient {
                 Vec3 s = c.sources[rand.nextInt(c.sources.length)];
                 mc.level.addParticle(ParticleTypes.END_ROD, s.x, s.y, s.z, 0, .08, 0);
             }
-            if ((int) t % 40 == 20) sound(c.f.pos(), SoundEvents.BEACON_AMBIENT, 2f, .5f + (float) t / 400);
-            if ((int) t == KiServer.BOMB_THROW) sound(c.f.pos(), SoundEvents.WITHER_SHOOT, 2f, .5f);
         }
     }
     private static boolean gone(Cue c) { var e = mc.level.getEntity(c.f.source()); return e != null && !e.isAlive(); }

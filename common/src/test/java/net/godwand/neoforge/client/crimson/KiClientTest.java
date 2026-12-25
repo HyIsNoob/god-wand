@@ -507,4 +507,29 @@ class KiClientTest {
         assertFalse(KiClient.prone(new Vec3(0, 0, .2), look), "drifting");
         assertFalse(KiClient.prone(Vec3.ZERO, look));
     }
+
+    @Test void everySoundOfTheKitIsOurOwnAndShipsWithTheMod() throws Exception {
+        String client = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/net/godwand/neoforge/client/crimson/KiClient.java"));
+        assertFalse(client.contains("SoundEvents."), "vanilla sound in the ki kit");
+        var events = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/godwand/sounds.json"))).getAsJsonObject();
+        var used = new java.util.TreeSet<String>();
+        var calls = java.util.regex.Pattern.compile("KiSound\\.(?:play|hold|cut)\\(\"(\\w+)\"").matcher(client);
+        while (calls.find()) used.add("ki." + calls.group(1));
+        var listed = new java.util.TreeSet<String>();
+        for (String event : events.keySet()) if (event.startsWith("ki.")) {
+            listed.add(event);
+            for (var sound : events.getAsJsonObject(event).getAsJsonArray("sounds")) {
+                String file = sound.getAsJsonObject().get("name").getAsString().replace("godwand:", "") + ".ogg";
+                assertTrue(java.nio.file.Files.size(java.nio.file.Path.of("src/main/resources/assets/godwand/sounds", file)) > 2000, file);
+            }
+        }
+        assertEquals(listed, used);
+    }
+
+    @Test void soundsOfOthersFadeWithDistance() {
+        assertEquals(1, KiSound.carry(16, 48), 1e-6);
+        assertTrue(KiSound.carry(24, 48) > KiSound.carry(36, 48));
+        assertEquals(0, KiSound.carry(48, 48), 1e-6);
+        assertEquals(0, KiSound.carry(300, 48), 1e-6);
+    }
 }

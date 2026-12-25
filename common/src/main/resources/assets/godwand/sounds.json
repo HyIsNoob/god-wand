@@ -302,5 +302,115 @@
     "sounds": [
       "godwand:horizon/close"
     ]
+  },
+  "ki.aim": {
+    "sounds": [
+      { "name": "godwand:ki/aim", "preload": true }
+    ]
+  },
+  "ki.step": {
+    "sounds": [
+      { "name": "godwand:ki/step_1", "preload": true },
+      { "name": "godwand:ki/step_2", "preload": true },
+      { "name": "godwand:ki/step_3", "preload": true },
+      { "name": "godwand:ki/step_1", "pitch": 1.06, "preload": true },
+      { "name": "godwand:ki/step_2", "pitch": 0.95, "preload": true },
+      { "name": "godwand:ki/step_3", "pitch": 1.05, "preload": true }
+    ]
+  },
+  "ki.dodge": {
+    "sounds": [
+      { "name": "godwand:ki/dodge_1", "preload": true },
+      { "name": "godwand:ki/dodge_2", "preload": true },
+      { "name": "godwand:ki/dodge_3", "preload": true },
+      { "name": "godwand:ki/dodge_4", "preload": true },
+      { "name": "godwand:ki/dodge_1", "pitch": 1.09, "preload": true },
+      { "name": "godwand:ki/dodge_2", "pitch": 0.93, "preload": true },
+      { "name": "godwand:ki/dodge_3", "pitch": 1.07, "preload": true },
+      { "name": "godwand:ki/dodge_4", "pitch": 0.92, "preload": true }
+    ]
+  },
+  "ki.takeoff": {
+    "sounds": [
+      { "name": "godwand:ki/takeoff", "preload": true }
+    ]
+  },
+  "ki.rush": {
+    "sounds": [
+      { "name": "godwand:ki/rush_1", "preload": true },
+      { "name": "godwand:ki/rush_2", "preload": true },
+      { "name": "godwand:ki/rush_1", "pitch": 1.05, "preload": true },
+      { "name": "godwand:ki/rush_2", "pitch": 0.95, "preload": true }
+    ]
+  },
+  "ki.flight_loop": {
+    "sounds": [
+      { "name": "godwand:ki/flight_loop", "preload": true }
+    ]
+  },
+  "ki.aura_loop": {
+    "sounds": [
+      { "name": "godwand:ki/aura_loop", "preload": true }
+    ]
+  },
+  "ki.aura_end": {
+    "sounds": [
+      { "name": "godwand:ki/aura_end", "preload": true }
+    ]
+  },
+  "ki.awaken": {
+    "sounds": [
+      { "name": "godwand:ki/awaken", "stream": true }
+    ]
+  },
+  "ki.charge_start": {
+    "sounds": [
+      { "name": "godwand:ki/charge_start", "preload": true }
+    ]
+  },
+  "ki.charge_loop": {
+    "sounds": [
+      { "name": "godwand:ki/charge_loop", "preload": true }
+    ]
+  },
+  "ki.charge_full": {
+    "sounds": [
+      { "name": "godwand:ki/charge_full", "preload": true }
+    ]
+  },
+  "ki.beam_fire": {
+    "sounds": [
+      { "name": "godwand:ki/beam_fire", "preload": true }
+    ]
+  },
+  "ki.beam_loop": {
+    "sounds": [
+      { "name": "godwand:ki/beam_loop", "preload": true }
+    ]
+  },
+  "ki.beam_end": {
+    "sounds": [
+      { "name": "godwand:ki/beam_end", "preload": true }
+    ]
+  },
+  "ki.bomb_gather": {
+    "sounds": [
+      { "name": "godwand:ki/bomb_gather", "stream": true }
+    ]
+  },
+  "ki.bomb_hold": {
+    "sounds": [
+      { "name": "godwand:ki/bomb_hold", "preload": true }
+    ]
+  },
+  "ki.bomb_throw": {
+    "sounds": [
+      { "name": "godwand:ki/bomb_throw", "preload": true }
+    ]
+  },
+  "ki.bomb_impact": {
+    "sounds": [
+      { "name": "godwand:ki/bomb_impact", "stream": true }
+    ]
   }
 }
