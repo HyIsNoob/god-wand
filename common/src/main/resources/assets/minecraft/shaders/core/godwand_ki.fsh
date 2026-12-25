@@ -32,7 +32,7 @@ float flow(vec2 uv) {
 }
 float glow(float x) { return 1./(1.+x*x); }
 vec3 ice=vec3(.19,.65,1.);
-vec3 violet=vec3(.31,.12,.93);
+vec3 royal=vec3(.03,.20,.93);
 
 // Distance between the two nearest fracture cells on the ground.
 vec2 stone(vec2 p) {
@@ -84,7 +84,7 @@ vec3 storm(vec3 col,vec3 ray,vec3 center,float time,float amount,vec3 tint) {
     float contour=smoothstep(.47,.7,density);
     vec3 sky=vec3(.009,.016,.054)+tint*.28*glow(1.5*rad);
     sky+=tint*(.23+.77*billow)*glow(13.*(density-.53))*glow(rad*.69);
-    sky+=vec3(.035,.036,.092)*contour;
+    sky+=vec3(.018,.040,.092)*contour;
     sky+=tint*.14*glow(9.*(rad-.81+.4*(f-.5)));
     return mix(col,sky,smoothstep(.015,.29,ray.y)*amount);
 }
@@ -276,7 +276,7 @@ bool tube(vec3 ray,vec3 source,vec3 axis,float base,float slope,out float t,out 
     return true;
 }
 
-// Where the beam is born: a small soft ball of white heat inside a wide ball of blue light with a violet rim. No points.
+// Where the beam is born: a small soft ball of white heat inside a wide ball of blue light with a deep blue rim. No points.
 vec3 bulb(vec3 col,vec3 ray,float farZ,vec3 center,float radius,float time,float power,vec3 light,float person){
     float z=dot(center,ray);
     if(z<=0. || power<.01) return col;
@@ -290,8 +290,8 @@ vec3 bulb(vec3 col,vec3 ray,float farZ,vec3 center,float radius,float time,float
     float vis=power*smoothstep(-.55,.05,(farZ-z)/radius), open=1.-.62*person;
     // The rim breathes a little, or it reads as a painted circle.
     float shell=r+.16*(roll-.5);
-    col=mix(col,vec3(.17,.13,.92),vis*open*.72*(1.-smoothstep(1.02,1.72,shell))*(1.-.9*smoothstep(.3,.6,col.g-col.r)));
-    col+=vis*open*vec3(.05,.07,.42)*glow(shell*1.2)*(1.-smoothstep(1.6,2.6,r));
+    col=mix(col,vec3(.02,.19,.92),vis*open*.72*(1.-smoothstep(1.02,1.72,shell))*(1.-.9*smoothstep(.3,.6,col.g-col.r)));
+    col+=vis*open*vec3(.01,.09,.42)*glow(shell*1.2)*(1.-smoothstep(1.6,2.6,r));
     vec3 blue=mix(light*vec3(.55,.72,.96),light+vec3(.06,.1,.02),smoothstep(.25,.75,.6*roll+.4*curl));
     col=mix(col,blue,vis*open*.9*(1.-smoothstep(.74,1.2,shell)));
     float heat=r+.13*(curl-.5)+.05*sin(time*2.3);
@@ -338,7 +338,7 @@ vec3 wave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     float scale=Orb.w, len=length(Vector.xyz);
     if(scale<.001) return col;
     bool first=Vector.w<0., silver=abs(Vector.w)>1.5;
-    vec3 deep=silver?vec3(.13,.13,.64):vec3(.008,.073,.74);
+    vec3 deep=silver?vec3(.06,.19,.64):vec3(.008,.073,.74);
     vec3 light=silver?vec3(.38,.72,1.):vec3(.028,.74,1.);
     vec3 white=vec3(.87,.98,1.);
     float struck=1.-smoothstep(silver?238.:158.,silver?240.:160.,len);
@@ -725,7 +725,7 @@ vec3 current(vec3 p,float t,float wake) {
     float veil=(1.-smoothstep(-.29,.14,d))*(.15+.38*eddy);
     float edge=glow((d+.036)*37.)*smoothstep(.28,.59,grain);
     float thread=glow((f-.55)*44.)*glow(d*5.);
-    vec3 base=mix(vec3(.115,.06,.62),vec3(.02,.51,1.),smoothstep(.22,.76,eddy));
+    vec3 base=mix(vec3(.02,.12,.62),vec3(.02,.51,1.),smoothstep(.22,.76,eddy));
     vec3 silver=vec3(.76,.94,1.);
     return cap*(gap*(base*(veil+.74*heat)+silver*(.45*heat+.72*edge+.39*thread)*(1.-.42*play))
                 +vec3(.17,.53,1.)*filament*.58)*(1.+.19*wake);
@@ -745,7 +745,7 @@ vec3 outflow(vec3 p,float t,float wake) {
     float radial=glow((gust-.55)*26.);
     float boundary=(1.-smoothstep(1.25,3.55+wake,r+1.18*(fold-.47)))*(1.-smoothstep(4.3,4.8,r));
     float strength=boundary*smoothstep(.23,.62,r)*(.65+.35*fold);
-    vec3 gas=mix(vec3(.12,.15,.63),vec3(.045,.56,1.),gust);
+    vec3 gas=mix(vec3(.04,.18,.63),vec3(.045,.56,1.),gust);
     return strength*(gas*(.28+.58*gust+radial*.42)+vec3(.48,.86,1.)*ripple*(.19+.58*gust));
 }
 
@@ -773,10 +773,10 @@ float silhouette(vec2 uv) {
     return actorMask(p);
 }
 
-// Colours of the aura from the ground up: violet at the feet, pale round the body, azure, then deep blue tips.
+// Colours of the aura from the ground up, all of them blue: sapphire at the feet, ice round the body, azure, then deep blue tips.
 vec3 dusk(float h,float heat){
-    vec3 edge=mix(mix(vec3(.47,.33,.98),vec3(.15,.46,1.),smoothstep(.10,.42,h)),vec3(.03,.24,.80),smoothstep(.52,.95,h));
-    vec3 core=mix(mix(vec3(.80,.66,1.),vec3(.80,.92,1.03),smoothstep(.10,.34,h)),vec3(.20,.60,1.04),smoothstep(.42,.88,h));
+    vec3 edge=mix(mix(vec3(0.,.40,1.),vec3(.08,.54,1.),smoothstep(.10,.42,h)),vec3(.03,.24,.80),smoothstep(.52,.95,h));
+    vec3 core=mix(mix(vec3(.38,.80,1.05),vec3(.80,.92,1.03),smoothstep(.10,.34,h)),vec3(.20,.60,1.04),smoothstep(.42,.88,h));
     return mix(edge,core,heat);
 }
 
@@ -800,7 +800,7 @@ vec4 mantle(float x,float y,float t) {
     float open_=1.-.38*smoothstep(.3,.8,v);
     float tall=h/2.6;
     vec3 hue=mix(dusk(tall,0.),dusk(tall,.35+.65*smoothstep(.2,.55,v)),mid);
-    hue=mix(hue,mix(vec3(.97,.96,1.04),dusk(tall,1.),smoothstep(.45,.95,tall)),lick);
+    hue=mix(hue,mix(vec3(.92,.97,1.04),dusk(tall,1.),smoothstep(.45,.95,tall)),lick);
     float cover=max(.5*rim,max(.74*mid,.98*lick))*mix(1.,open_,mid*(1.-.7*lick))*(.85+.35*fine);
     return vec4(hue,sat(cover)*(1.-smoothstep(2.3,3.4,h)));
 }
@@ -848,7 +848,7 @@ vec3 comet(vec3 col,vec3 ray,float farZ,vec3 hub,float t,float power){
         float dist=from+(float(i)+.5)*pace;
         vec4 f=blaze(ray*dist-hub,back,side,high,sway,t);
         if(f.x<=.002) continue;
-        // Violet belongs at the feet, as on the standing aura, so the colours run the other way along him.
+        // The deepest blue belongs at the feet, as on the standing aura, so the colours run the other way along him.
         float tall=sat((f.y+1.3)/6.6), hue=.8*(1.-smoothstep(-.6,3.1,f.y));
         // The lens rides behind him. Whatever reaches it opens up.
         float veil=1.-exp(-f.x*pace*(6.5+3.*tall)*smoothstep(.8,3.4,dist));
@@ -896,7 +896,7 @@ vec3 slam(vec3 col,float age,vec3 source,float person){
     // Speed lines close in from the border and leave the centre free.
     float line=step(.45,cut)*smoothstep(.0,.06,(far-.28-.5*fract(cut*7.3))*.5-abs(fract(lane)-.5)*.42+.04);
     float light=dot(col,k);
-    vec3 paper=vec3(.95,1.,1.05), dark=vec3(.012,.008,.05);
+    vec3 paper=vec3(.95,1.,1.05), dark=vec3(.004,.012,.05);
     if(age<1.){
         float white=max(smoothstep(.34,.40,light),smoothstep(.3,.1,far))*(1.-ink)*(1.-line);
         return mix(dark,paper,max(white*(1.-person),rim));
@@ -959,10 +959,10 @@ vec3 pillar(vec3 col,vec3 src,vec3 ray,float farZ,float t,float now,float body){
             float age=now-(i==0?62.:112.), ripple=d-age*.98-1.1*noise(vec2(a*3.,now*.1));
             col+=(mix(ice,white,.4)*glow(ripple*1.1)+ice*.5*step(ripple,0.)*exp(min(ripple*.45,0.)))*open*step(0.,age)*(1.-smoothstep(20.,48.,age))*(1.-body)*step(farZ,200.);
         }
-        col+=mix(violet,ice,.45)*(.62*exp(-.62*away)+.24*exp(-.15*away))*power*span*front*(1.-body);
+        col+=mix(royal,ice,.45)*(.62*exp(-.62*away)+.24*exp(-.15*away))*power*span*front*(1.-body);
         float grain=noise(vec2(q*2.7,h*.23-run*2.1)), vein=pow(1.-abs(2.*noise(vec2(q*4.9+1.7*grain,h*.31-run*2.9))-1.),5.);
         vec3 heart=mix(white,vec3(.66,.91,1.05),smoothstep(.56,.6,noise(vec2(q*3.1+7.,h*.13-run*2.3)))*smoothstep(.1,.75,b/max(size.w,.01)));
-        col=mix(col,mix(vec3(.13,.09,.55),vec3(.10,.27,.92),grain),cover.x*(.45+.5*grain)*(1.-body));
+        col=mix(col,mix(vec3(.03,.13,.55),vec3(.10,.27,.92),grain),cover.x*(.45+.5*grain)*(1.-body));
         col=mix(col,mix(vec3(.05,.29,.98),vec3(.18,.62,1.06),grain)+vein*vec3(.25,.35,.2),cover.y*(1.-body));
         col=mix(col,mix(vec3(.30,.72,1.05),vec3(.68,.94,1.08),grain)+vein*.25,cover.z*(1.-body));
         col=mix(col,heart,cover.w*(1.-body));
@@ -1133,7 +1133,7 @@ void main(){
     float shade=max(max(intro*.78,surge*.77),max(impact*.8,fire*.63+charge*.57));
     float vignette=dot(at-.5,at-.5);
     float luma=dot(src,vec3(.25,.65,.1));
-    vec3 night=mix(src,vec3(luma),.66)*vec3(.21,.28,.56)+vec3(.014,.012,.053);
+    vec3 night=mix(src,vec3(luma),.66)*vec3(.21,.28,.56)+vec3(.007,.016,.053);
     vec3 col=mix(src,night,sat(shade*(1.14+vignette*.7))*(1.-person*.69));
     col*=1.-vignette*shade;
     if(intro>0. && abs(local.y)<.022 && d<6.5) {
@@ -1147,7 +1147,7 @@ void main(){
         rock*=.55+.45*smoothstep(.5,2.,d);
         rock+=vec3(.26,.32,.44)*rim*.32;
         rock=mix(rock,vec3(.008,.012,.029),split);
-        rock+=mix(violet,ice,edge)*split*(.10+rise*1.1)*sat(1.4-d*.28);
+        rock+=mix(royal,ice,edge)*split*(.10+rise*1.1)*sat(1.4-d*.28);
         col=mix(col,rock,area);
     }
     if(intro>0. && depth<.999999 && local.y>.022)
@@ -1158,7 +1158,7 @@ void main(){
     if(warp>.001) col=wind(col,screen,warp,max(time,now),ice);
     if((State.y==2. ? depth>=.999999 : farZ>90.) && (intro+surge+impact)>.001){
         col=storm(col,ray,Actor.xyz,max(live,now),max(intro,max(surge,impact)),
-                    mix(vec3(.46,.32,1.),vec3(.03,.78,1.),max(surge,impact)));
+                    mix(vec3(.08,.34,1.),vec3(.03,.78,1.),max(surge,impact)));
     }
 
     // Work on a vertical plane through the caster so a low camera cannot shear off the tips.
@@ -1296,7 +1296,7 @@ void main(){
             float flame=noise(field);
             light*=mix(1.,.54+.49*smoothstep(.29,.74,flame),max(charge,fire));
         }
-        // Let the moving silver ridges shine through a softer violet base.
+        // Let the moving silver ridges shine through a softer blue base.
         float liftEnergy=dot(light,vec3(.15,.55,.30));
         vec3 pearl=dusk(y/height/2.6,smoothstep(.16,1.1,liftEnergy));
         light=mix(light,pearl*liftEnergy,max(activeState*.73,.65*flare));

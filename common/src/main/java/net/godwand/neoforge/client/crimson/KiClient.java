@@ -777,7 +777,7 @@ public final class KiClient {
             if (c.fade < 0 && t >= KiServer.CUTSCENE + c.f.data()) dim(c);
             double glow = inCut(c, 0) ? 0 : aura(c, 0), stream = BlockDominionRenderer.isEntityWingFlying(p.getId()) ? 0 : c.trail.force[0];
             // Under the calm end of the awakening the light around him is already there.
-            if (t > 200) KiSound.hold("aura_loop", p.getId(), 24, .2 * min(1, (t - 200) / 70) * max(glow, t < KiServer.CUTSCENE ? 1 : 0) * (1 - .6 * stream), 1);
+            if (t > 200) KiSound.hold("aura_loop", p.getId(), 24, .08 * min(1, (t - 200) / 70) * max(glow, t < KiServer.CUTSCENE ? 1 : 0) * (1 - .6 * stream), 1);
             if (stream > .05) KiSound.hold("flight_loop", p.getId(), 64, .27 * stream, .85 + .3 * min(1, pace / 4));
         }
         for (var c : bombs.values()) {
@@ -1796,13 +1796,13 @@ public final class KiClient {
         }
         if (most < .01) return;
         if (!glow) {
-            strand(s, at, width, 1, 0x5a35e0, alpha, .5);
+            strand(s, at, width, 1, 0x0a5cf0, alpha, .5);
             return;
         }
-        strand(s, at, width, 1.1, 0x6a48ff, alpha, .45);
-        strand(s, at, width, .55, 0x9a86ff, alpha, .5);
+        strand(s, at, width, 1.1, 0x1a74ff, alpha, .45);
+        strand(s, at, width, .55, 0x74b4ff, alpha, .5);
         for (int i = 0; i < n; i++) alpha[i] *= 1 - ticks[i] / last;
-        strand(s, at, width, .24, 0xeee6ff, alpha, .4);
+        strand(s, at, width, .24, 0xe2efff, alpha, .4);
     }
 
     private static void instinct(CrimsonScene s, Cue c, float pt) {
@@ -1844,9 +1844,9 @@ public final class KiClient {
             // Left far behind in flight they would shrink to nothing. They swell a little as they thin out.
             double size = (.012 + .02 * hash(seed, 27)) * (1 + .11 * min(24, max(0, q.distanceTo(foot) - 3))), power = a * ease(0, .12, u) * (1 - ease(.25, 1, u)) * faceClearance(eye, brow, q)
                     * (1 - ease(.7, .9, way.dot(view)) * (1 - ease(1.5, 4, q.distanceTo(foot)))) * ease(.8, 2.6, q.distanceTo(eye));
-            // Violet near the ground, blue above, like the flame they leave.
-            disc(s, q, size * 3.6, q.y - foot.y < .9 ? 0x9a78ff : 0x3f8dff, power * .5);
-            disc(s, q, size, 0xfbf2ff, power);
+            // Deep blue near the ground, lighter above, like the flame they leave.
+            disc(s, q, size * 3.6, q.y - foot.y < .9 ? 0x1f78ff : 0x3f8dff, power * .5);
+            disc(s, q, size, 0xf0f8ff, power);
         }
     }
 
@@ -1868,7 +1868,7 @@ public final class KiClient {
             Vec3 base = root.add(out.scale(.33 + .16 * sin(phase * PI))).add(up.scale(y));
             Vec3 bend = base.add(out.scale(.12 + .12 * sin(t * .37 + i))).add(up.scale(.39));
             Vec3 tip = base.add(out.scale(.18 * cos(t * .4 + i))).add(up.scale(.62 + .43 * rand.nextDouble()));
-            int blue = i % 4 == 0 ? 0x5945ff : 0x257dff;
+            int blue = i % 4 == 0 ? 0x1c50ff : 0x257dff;
             ribbon(s, base, bend, .06, .29, blue, 0, .64 * light);
             ribbon(s, bend, tip, .29, 0, blue, .64 * light, 0);
             ribbon(s, base, bend, .01, .095, 0xd3faff, 0, .94 * light);
