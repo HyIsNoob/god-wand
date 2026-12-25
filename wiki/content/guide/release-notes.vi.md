@@ -2,6 +2,11 @@
 title: 'Ghi chú phát hành'
 ---
 
+## 1.11.1
+
+- Sửa lỗi cảnh phim, kiếm và camera của Enuma Elish giật tới giật lui khi game hoặc server chạy chậm.
+- Hạ xuống sau khi bắn mượt hơn, kể cả khi chơi nhiều người.
+
 ## 1.11.0
 
 - Triệu hồi Ea bằng **Enuma Elish**. Nhấp chuột phải để rút kiếm, ngắm khi sẵn sàng rồi nhấp lần nữa để phóng.

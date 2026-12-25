@@ -1,4 +1,4 @@
-# God Wand 1.11.0
+# God Wand 1.11.1
 
 One wand with fourteen skills — summon **Ea**, open the **Crimson Shrine**, trap enemies in **Event Horizon**, freeze time in **Ice Domain**, rain 1,200 golden swords in **Sword Rain**, soar on **Block Wings**, unleash **Hollow Purple**, or tunnel straight through mountains.
 
@@ -6,16 +6,16 @@ One wand with fourteen skills — summon **Ea**, open the **Crimson Shrine**, tr
 
 | Minecraft | Loader | Java | Installable file |
 | --- | --- | --- | --- |
-| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.11.0.jar` |
-| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.11.0.jar` |
-| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.11.0.jar` |
-| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.11.0.jar` |
-| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.11.0.jar` |
-| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.11.0.jar` |
-| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.11.0.jar` |
-| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.11.0.jar` |
-| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.11.0.jar` |
-| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.11.0.jar` |
+| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.11.1.jar` |
+| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.11.1.jar` |
+| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.11.1.jar` |
+| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.11.1.jar` |
+| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.11.1.jar` |
+| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.11.1.jar` |
+| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.11.1.jar` |
+| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.11.1.jar` |
+| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.11.1.jar` |
+| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.11.1.jar` |
 
 Install the JAR matching your exact Minecraft version and loader on both client and server (Fabric on `1.21.11`, `26.1.2`, and `26.3` supports Fabric Loader `>=0.19.3`).
 
@@ -74,6 +74,10 @@ Canonical sources live in `common/` plus per-version adapters in `compat/` (see 
 .\gradlew.bat build         # Build Fabric/NeoForge 1.21.1 only
 .\gradlew.bat :fabric:runClient
 ```
+
+## Version 1.11.1
+
+- Fixed the Enuma Elish cutscene, sword and camera jerking backward on slow servers and uneven connections.
 
 ## Version 1.11.0
 

@@ -2,6 +2,11 @@
 title: 'Release notes'
 ---
 
+## 1.11.1
+
+- Fixed the Enuma Elish cutscene, sword and camera jerking back and forth when the game or server runs slowly.
+- Smoother landing after the shot, also in multiplayer.
+
 ## 1.11.0
 
 - Summon Ea with **Enuma Elish**. Right-click once to draw, aim when ready, then right-click again to fire.
