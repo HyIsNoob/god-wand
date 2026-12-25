@@ -16,7 +16,7 @@ import java.util.*;
 import com.mojang.renderpearl.api.textures.*;
 import java.nio.*;
 
-/** Render-thread only. Each submission snapshots its uniforms before a dependent pass can change them. */
+/** Render-thread only. The game submits once at the end of the frame: a submit here makes the CPU wait for the GPU each time. Each submission snapshots its uniforms before a dependent pass can change them. */
 public final class DomainGpu {
     private static final Map<String, RenderPipeline> pipelines = new HashMap<>();
     private static final Map<String, Integer> offsets = new HashMap<>();
@@ -43,13 +43,15 @@ public final class DomainGpu {
         pipeline("godwand_crimson_impact", true, false, false, false, 0, "Scene", "NearLight", "FarLight");
         pipeline("godwand_crimson_scene", true, false, false, false, 0, "Scene", "Depth");
         pipeline("godwand_horizon", true, false, false, false, 0, "Scene", "Depth");
+        pipeline("godwand_ki", true, false, false, false, 0, "Scene", "Depth");
         pipelines.values().forEach(register);
     }
 
     private static void pipeline(String name, boolean uv, boolean triangles, boolean test, boolean write,
                                  int blend, String... samplers) {
         String id = key(name, triangles, write, blend == 2);
-        String vertex = name.endsWith("_impact") || name.endsWith("_bloom") ? "godwand_crimson_domain" : name;
+        String vertex = name.endsWith("_impact") || name.endsWith("_bloom") ? "godwand_crimson_domain"
+                : name.equals("godwand_ki") ? "godwand_crimson_scene" : name;
         var builder = RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath("godwand", "domains/" + id))
             .withVertexShader("core/" + vertex).withFragmentShader("core/" + name).withCull(false);
@@ -93,13 +95,11 @@ public final class DomainGpu {
         var cmd = RenderSystem.getDevice().createCommandEncoder();
         cmd.copyTextureToTexture(from.getColorTexture(), to.getColorTexture(), 0, 0, 0, 0, 0, from.width, from.height);
         if (depth) cmd.copyTextureToTexture(from.getDepthTexture(), to.getDepthTexture(), 0, 0, 0, 0, 0, from.width, from.height);
-        cmd.submit();
     }
     public static void clear(RenderTarget mirror) {
         var cmd = RenderSystem.getDevice().createCommandEncoder();
         if (mirror == null) cmd.clearDepthTexture(main().getDepthTexture(), 0.0);
         else cmd.clearColorAndDepthTextures(mirror.getColorTexture(), new Vector4f(), mirror.getDepthTexture(), 0.0);
-        cmd.submit();
     }
 
     public static final class Program implements AutoCloseable {
@@ -174,7 +174,6 @@ public final class DomainGpu {
                 pass.setIndexBuffer(index, indices.type());
                 pass.drawIndexed(count, 1, 0, 0, 0);
             } finally {
-                cmd.submit();
                 RenderSystem.queueFencedTask(uniforms::close);
             }
         }

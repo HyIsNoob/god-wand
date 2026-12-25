@@ -42,7 +42,9 @@ class GodWandGeometryTest {
             GodWandGeometry.flushDeferred();
             // RenderPearl: index count, instance count, first index, vertex offset, first instance.
             verify(pass).drawIndexed(6,1,0,0,0);
-            verify(pass).close();verify(encoder).submit();
+            verify(pass).close();
+            // The game submits once a frame. One more here stalls on the GPU.
+            verify(encoder,never()).submit();
             render.verify(() -> RenderSystem.queueFencedTask(any()));
         } finally {
             GodWandGeometry.reset();GodWandGeometry.depthMask(true);
@@ -101,7 +103,7 @@ class GodWandGeometryTest {
             order.verify(encoder).createRenderPass(any(),any(),any(),any(),any());
             order.verify(pass).drawIndexed(6,1,0,0,0);
             order.verify(pass).close();
-            order.verify(encoder).submit();
+            verify(encoder,never()).submit();
         } finally {
             GodWandGeometry.reset();GodWandGeometry.colored();GodWandGeometry.depthMask(true);
             GodWandGeometry.enableCull();GodWandGeometry.defaultBlendFunc();GodWandGeometry.disableBlend();

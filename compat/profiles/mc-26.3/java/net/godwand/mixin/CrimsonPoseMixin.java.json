@@ -1,13 +1,17 @@
 {
-  "reason": "Modern client rendering and input API",
+  "reason": "Render states; vanilla resets every part before each pose here",
   "changes": [
     {
-      "before": "\nimport net.godwand.neoforge.client.crimson.CrimsonClient;\nimport net.minecraft.client.model.PlayerModel;\nimport net.minecraft.world.entity.LivingEntity;\nimport org.spongepowered.asm.mixin.Mixin;\n",
-      "after": "\nimport net.godwand.neoforge.client.crimson.CrimsonClient;\nimport net.minecraft.client.model.player.PlayerModel;\nimport net.minecraft.world.entity.LivingEntity;\nimport org.spongepowered.asm.mixin.Mixin;\n"
+      "before": "client.model.PlayerModel;",
+      "after": "client.model.player.PlayerModel;"
     },
     {
-      "before": "@Mixin(value=PlayerModel.class,priority=2100)\nabstract class CrimsonPoseMixin {\n    @Inject(method=\"setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V\",at=@At(\"TAIL\"))\n    private void crimson$arms(LivingEntity entity,float walk,float stride,float time,float yaw,float pitch,CallbackInfo ci){\n        CrimsonClient.pose((PlayerModel<?>)(Object)this,entity,time-entity.tickCount);\n    }\n}\n",
-      "after": "@Mixin(value=PlayerModel.class,priority=2100)\nabstract class CrimsonPoseMixin {\n    @Inject(method=\"setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V\",at=@At(\"TAIL\"))\n    private void crimson$arms(net.minecraft.client.renderer.entity.state.AvatarRenderState state,CallbackInfo ci){\n        var mc=net.minecraft.client.Minecraft.getInstance();\n        if(mc.level==null||!(mc.level.getEntity(state.id) instanceof LivingEntity entity))return;\n        CrimsonClient.pose((PlayerModel)(Object)this,entity,mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));\n    }\n}\n"
+      "before": "import net.minecraft.client.model.geom.PartPose;\nimport net.godwand.neoforge.client.crimson.KiClient;\nimport org.spongepowered.asm.mixin.Unique;\n",
+      "after": ""
+    },
+    {
+      "before": "    // Vanilla reuses the model and does not reset every pivot in setupAnim.\n    @Unique private PartPose[] godwand$beforeSlip;\n\n    @Inject(method=\"setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V\",at=@At(\"HEAD\"))\n    private void godwand$clearSlip(LivingEntity entity,float walk,float stride,float time,float yaw,float pitch,CallbackInfo ci){\n        var poses = godwand$beforeSlip;\n        if (poses == null) return;\n        var m = (PlayerModel<?>)(Object)this;\n        m.body.loadPose(poses[0]);\n        m.head.loadPose(poses[1]);\n        m.leftArm.loadPose(poses[2]);\n        m.rightArm.loadPose(poses[3]);\n        m.leftLeg.loadPose(poses[4]);\n        m.rightLeg.loadPose(poses[5]);\n        godwand$beforeSlip = null;\n    }\n\n    @Inject(method=\"setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V\",at=@At(\"TAIL\"))\n    private void crimson$arms(LivingEntity entity,float walk,float stride,float time,float yaw,float pitch,CallbackInfo ci){\n        var m = (PlayerModel<?>)(Object)this;\n        float pt = time-entity.tickCount;\n        if (KiClient.dodging(entity,pt)) {\n            godwand$beforeSlip = new PartPose[]{m.body.storePose(),m.head.storePose(),\n                    m.leftArm.storePose(),m.rightArm.storePose(),m.leftLeg.storePose(),m.rightLeg.storePose()};\n        }\n        CrimsonClient.pose(m,entity,pt);\n    }\n}\n",
+      "after": "    @Inject(method=\"setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V\",at=@At(\"TAIL\"))\n    private void crimson$arms(net.minecraft.client.renderer.entity.state.AvatarRenderState state,CallbackInfo ci){\n        var mc=net.minecraft.client.Minecraft.getInstance();\n        if(mc.level==null||!(mc.level.getEntity(state.id) instanceof LivingEntity entity))return;\n        CrimsonClient.pose((PlayerModel)(Object)this,entity,mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));\n    }\n}\n"
     }
   ]
 }

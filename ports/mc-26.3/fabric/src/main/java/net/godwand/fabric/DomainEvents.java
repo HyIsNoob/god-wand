@@ -13,6 +13,12 @@ import net.fabricmc.fabric.api.networking.v1.*;
 
 public final class DomainEvents {
     public interface Data { net.minecraft.nbt.CompoundTag godwand$domainData(); }
+    /** Set by the client, which predicts hits too and would bounce a dodged arrow off the body. */
+    public static java.util.function.Predicate<net.minecraft.world.entity.Entity> evading=e->false;
+    public static boolean dodged(net.minecraft.world.entity.projectile.Projectile shot,net.minecraft.world.entity.Entity target){
+        return shot.level().isClientSide()?evading.test(target)
+            :target instanceof net.minecraft.server.level.ServerPlayer player&&net.godwand.skill.KiServer.miss(player,shot);
+    }
     static void install(){
         ServerLifecycleEvents.SERVER_STARTING.register(server->
             net.godwand.neoforge.crimson.CrimsonRules.loadProperties(net.fabricmc.loader.api.FabricLoader.getInstance()

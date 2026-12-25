@@ -1,0 +1,21 @@
+{
+  "reason": "Identifier; tester build without the ki sounds",
+  "changes": [
+    {
+      "before": "import net.minecraft.resources.ResourceLocation;",
+      "after": "import net.minecraft.resources.Identifier;"
+    },
+    {
+      "before": "ResourceLocation.fromNamespaceAndPath",
+      "after": "Identifier.fromNamespaceAndPath"
+    },
+    {
+      "before": "        if (mc.player == null || mc.level == null) return 0;\n        float full",
+      "after": "        // The tester build is for the visuals only. Nothing starts at volume 0.\n        if (SILENT || mc.player == null || mc.level == null) return 0;\n        float full"
+    },
+    {
+      "before": "    private static final Minecraft mc = Minecraft.getInstance();\n",
+      "after": "    private static final Minecraft mc = Minecraft.getInstance();\n    private static final boolean SILENT = true;\n"
+    }
+  ]
+}

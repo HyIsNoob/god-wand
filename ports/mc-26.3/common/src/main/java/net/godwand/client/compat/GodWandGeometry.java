@@ -256,7 +256,6 @@ public final class GodWandGeometry {
                     pass.drawIndexed(indexCounts[i], 1, 0, 0, 0);
                 }
             }
-            encoder.submit();
         } finally {
             if (vertices != null) {
                 GpuBuffer submitted = vertices;

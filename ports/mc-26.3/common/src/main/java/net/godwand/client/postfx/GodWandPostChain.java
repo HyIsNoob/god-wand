@@ -123,7 +123,6 @@ public final class GodWandPostChain implements AutoCloseable {
                 }
                 encoder.writeToBuffer(buffer.slice(), builder.get());
             }
-            encoder.submit();
         }
         chain.process(Minecraft.getInstance().gameRenderer.mainRenderTarget(), pool);
         pool.endFrame();
