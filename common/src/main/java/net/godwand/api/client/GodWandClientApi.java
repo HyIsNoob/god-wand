@@ -147,7 +147,7 @@ public final class GodWandClientApi {
                 || SwordRainCinematic.movementLocked()
                 || IceDomainCinematic.movementLocked()
                 || PurpleCinematic.movementLocked()
-                || net.godwand.enuma.EaClient.locked()
+                || net.godwand.enuma.EaClient.rooted()
                 || net.godwand.neoforge.client.crimson.CrimsonClient.isMovementLocked()
                 || net.godwand.neoforge.client.voidsky.VoidClient.isMovementLocked();
     }

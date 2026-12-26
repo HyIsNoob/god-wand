@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class AtomicLocalMovementMixin {
     @Inject(method="move",at=@At("HEAD"),cancellable=true)
     private void godwand$atomicStill(MoverType type,Vec3 movement,CallbackInfo ci) {
-        if((Object)this instanceof LocalPlayer player && (net.godwand.enuma.EaClient.locked()||AtomicCinematic.movementLocked()||net.godwand.client.FugaCinematic.movementLocked()||net.godwand.client.SilentGateCinematic.movementLocked()||net.godwand.client.SwordRainCinematic.movementLocked()||net.godwand.client.IceDomainCinematic.movementLocked()||net.godwand.client.PurpleCinematic.movementLocked())) {
+        if((Object)this instanceof LocalPlayer player && (net.godwand.enuma.EaClient.rooted()||AtomicCinematic.movementLocked()||net.godwand.client.FugaCinematic.movementLocked()||net.godwand.client.SilentGateCinematic.movementLocked()||net.godwand.client.SwordRainCinematic.movementLocked()||net.godwand.client.IceDomainCinematic.movementLocked()||net.godwand.client.PurpleCinematic.movementLocked())) {
             if(player.isFallFlying())player.stopFallFlying();
             player.setDeltaMovement(Vec3.ZERO);
             player.fallDistance=0;

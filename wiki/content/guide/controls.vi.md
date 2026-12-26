@@ -19,7 +19,7 @@ title: 'Điều khiển và lệnh'
 - **Nhấn đúp Space (Block Dominion, từ 6 block):** Mở hoặc thu **Block Wings** (`Shift + Space` đổi giữa Lơ lửng/Lướt, giữ `Ctrl` hoặc `Space` để tăng tốc, nhìn thẳng xuống khi bay để lao **Meteor Dive**).
 - **Nhấn đúp Shift (Block Dominion, từ 4 block):** Dựng, dừng hoặc thu hồi **Sky Pillar** (nhấn `Space` để bật nhảy, hoặc **nhấn đúp Space** để gom cả cột thành Block Wings).
 - **K:** Mở menu cài đặt 4 tab (skin trượng, **VFX Quality: Full / Lite**, cắt cảnh, âm lượng **Domain BGM** & âm thanh kỹ năng, HUD, bảng hướng dẫn và cài đặt máy chủ trực tiếp cho quản trị viên).
-- **Shift:** Tạo cầu tạm khi bật Spatial Path; hủy Silent Gate lúc đang mở, hủy Sword Rain khi đang chờ, hủy Enuma Elish trước khi phóng hoặc hủy tụ Red.
+- **Shift:** Tạo cầu tạm khi bật Spatial Path; hủy Silent Gate lúc đang mở, hủy Sword Rain khi đang chờ, hủy Enuma Elish lúc đang triệu hồi (khi đã sẵn sàng thì để bay xuống) hoặc hủy tụ Red.
 - **Esc hoặc F5:** Bỏ qua góc quay cắt cảnh đang phát (`Esc` cũng hủy Sword Rain khi đang chờ).
 
 ## Lệnh quản trị

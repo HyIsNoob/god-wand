@@ -1,5 +1,6 @@
 package net.godwand.client.enuma;
 
+import net.godwand.enuma.EaClient;
 import net.godwand.enuma.EaServer;
 import net.godwand.enuma.EaView;
 import net.minecraft.util.Mth;
@@ -18,7 +19,16 @@ public final class EaGlide {
     public Vec3 follow(Entity e, EaView v, float partial, double clock) {
         if (v.cancelAge() >= 0) return e.getPosition(partial);
         pace = Mth.clamp(v.rate(), .2, 1);
-        return at(e.position(), v.age() + partial*v.rate(), () -> room(e), clock);
+        if (v.age() >= EaView.READY_TICKS && v.releaseAge() < 0 && !EaClient.rooted()) return hover(e.getPosition(partial), v.age(), clock);
+        return at(e.position(), v.age() + partial*v.rate(), () -> EaServer.room(e, 5), clock);
+    }
+
+    /** The caster flies on their own until the shot. Draw them where they are and ease on from there. */
+    public Vec3 hover(Vec3 shown, double age, double clock) {
+        from = to = shown.add(0, -lift(age), 0);
+        since = near = clock;
+        floor = shown.y - lift(age);
+        return shown;
     }
 
     public Vec3 at(Vec3 now, double age, DoubleSupplier ceiling, double clock) {
@@ -36,17 +46,6 @@ public final class EaGlide {
     }
 
     private double lift(double age) { return Math.min(room, EaServer.lift(age)); }
-
-    /** The server stops lifting under the first ceiling. */
-    private static double room(Entity e) {
-        double low = 0, high = 5;
-        if (e.level().noCollision(e, e.getBoundingBox().expandTowards(0, high, 0))) return high;
-        for (int i = 0; i < 10; i++) {
-            double mid = (low + high) / 2;
-            if (e.level().noCollision(e, e.getBoundingBox().expandTowards(0, mid, 0))) low = mid; else high = mid;
-        }
-        return low;
-    }
 
     public Vec3 at(Vec3 now, double clock) {
         boolean jump = to != null && now.distanceToSqr(to) > 4;

@@ -58,6 +58,29 @@ public final class EaClient {
         Live state = live.get(mc.player.getId());
         return state != null && state.frame.cancel() < 0;
     }
+    /** The camera is back and the shot is still to come: the caster flies like in Creative. */
+    private static boolean free() {
+        var state = player == null ? null : live.get(((net.minecraft.world.entity.Entity)player).getId());
+        return locked() && state.ready && !firing && net.godwand.client.EaPortable.cameraPose() == null;
+    }
+    public static boolean rooted() { return locked() && !free(); }
+    private static boolean airborne, flying, flewBefore;
+    /** Only this client flies. The server keeps no flight right that could outlive the cast. */
+    private static void fly(net.minecraft.client.player.LocalPlayer p) {
+        boolean free = free();
+        if (free && !airborne) send(4);
+        airborne = free;
+        boolean fly = free && !net.godwand.skill.BlockDominionManager.isClientWingFlying(p.getId());
+        var abilities = p.getAbilities();
+        if (fly) {
+            if (!flying) flewBefore = abilities.flying;
+            abilities.flying = true;
+        } else if (flying) {
+            abilities.flying = flewBefore;
+            p.onUpdateAbilities();
+        }
+        flying = fly;
+    }
     public static boolean armed(Minecraft mc) {
         if (mc.player == null || !mc.player.isAlive() || mc.player.isSpectator()) return false;
         var wand = mc.player.getMainHandItem();
@@ -143,7 +166,8 @@ public final class EaClient {
         if (!mc.isPaused()) ticks++;
         boolean down = mc.options.keyUse.isDown();
         boolean sneak = mc.options.keyShift.isDown();
-        boolean cancel = cancelTap || (sneak && !sneaking);
+        // While flying, sneak goes down.
+        boolean cancel = (cancelTap || (sneak && !sneaking)) && !free();
         sneaking = sneak;
         cancelTap = false;
         boolean valid = mc.screen == null && mc.isWindowActive() && !mc.isPaused() && armed(mc);
@@ -169,6 +193,7 @@ public final class EaClient {
             send(0);
         }
         consumed = down;
+        fly(mc.player);
         views.clear();
         for (var iterator = live.values().iterator(); iterator.hasNext();) {
             Live s = iterator.next();
@@ -197,6 +222,6 @@ public final class EaClient {
         live.clear();
         views.clear();
         level = player = null;
-        charging = consumed = tapped = firing = sneaking = cancelTap = false;
+        charging = consumed = tapped = firing = sneaking = cancelTap = airborne = flying = false;
     }
 }

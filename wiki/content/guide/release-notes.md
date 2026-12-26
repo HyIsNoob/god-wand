@@ -2,6 +2,14 @@
 title: 'Release notes'
 ---
 
+## 1.11.2
+
+- Fly freely while Enuma Elish is ready, then fire whenever you want. Space goes up and Sneak goes down.
+- To cancel Enuma Elish while it is ready, switch to another hotbar slot. Sneak still cancels it during the summoning.
+- Bosses can no longer pull you out of the Enuma Elish cutscene.
+- No fall damage after firing or cancelling Enuma Elish.
+- Update the server and clients together.
+
 ## 1.11.1
 
 - Fixed the Enuma Elish cutscene, sword and camera jerking back and forth when the game or server runs slowly.

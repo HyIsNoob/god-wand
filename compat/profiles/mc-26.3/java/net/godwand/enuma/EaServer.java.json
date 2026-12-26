@@ -8,6 +8,10 @@
     {
       "before": "            owner.connection.teleport(next.x,next.y,next.z,owner.getYRot(),owner.getXRot(),Set.of(\n                    net.minecraft.world.entity.RelativeMovement.Y_ROT, net.minecraft.world.entity.RelativeMovement.X_ROT));",
       "after": "            owner.connection.teleport(next.x,next.y,next.z,owner.getYRot(),owner.getXRot());"
+    },
+    {
+      "before": "if (!owner.hurtMarked)",
+      "after": "if (!owner.syncVelocity)"
     }
   ]
 }

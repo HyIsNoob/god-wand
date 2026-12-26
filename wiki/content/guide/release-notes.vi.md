@@ -2,6 +2,14 @@
 title: 'Ghi chú phát hành'
 ---
 
+## 1.11.2
+
+- Bay tự do khi Enuma Elish đã sẵn sàng, muốn bắn lúc nào thì bắn. Space để bay lên, phím cúi để bay xuống.
+- Muốn hủy Enuma Elish khi đã sẵn sàng, đổi sang ô khác trên thanh đồ. Lúc đang triệu hồi, phím cúi vẫn hủy như cũ.
+- Boss không còn kéo bạn ra khỏi cutscene Enuma Elish.
+- Không mất máu do rơi sau khi bắn hoặc hủy Enuma Elish.
+- Hãy cập nhật server và máy người chơi cùng lúc.
+
 ## 1.11.1
 
 - Sửa lỗi cảnh phim, kiếm và camera của Enuma Elish giật tới giật lui khi game hoặc server chạy chậm.

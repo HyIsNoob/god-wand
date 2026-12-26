@@ -1,4 +1,4 @@
-# God Wand 1.11.1
+# God Wand 1.11.2
 
 One wand with fourteen skills — summon **Ea**, open the **Crimson Shrine**, trap enemies in **Event Horizon**, freeze time in **Ice Domain**, rain 1,200 golden swords in **Sword Rain**, soar on **Block Wings**, unleash **Hollow Purple**, or tunnel straight through mountains.
 
@@ -6,16 +6,16 @@ One wand with fourteen skills — summon **Ea**, open the **Crimson Shrine**, tr
 
 | Minecraft | Loader | Java | Installable file |
 | --- | --- | --- | --- |
-| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.11.1.jar` |
-| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.11.1.jar` |
-| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.11.1.jar` |
-| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.11.1.jar` |
-| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.11.1.jar` |
-| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.11.1.jar` |
-| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.11.1.jar` |
-| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.11.1.jar` |
-| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.11.1.jar` |
-| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.11.1.jar` |
+| 1.21.1 | Fabric + Fabric API | 21 | `godwand-fabric-1.11.2.jar` |
+| 1.21.1 | NeoForge | 21 | `godwand-neoforge-1.11.2.jar` |
+| 1.20.1 | Fabric + Fabric API | 17 | `godwand-fabric-1.20.1-1.11.2.jar` |
+| 1.20.1 | Forge | 17 | `godwand-forge-1.20.1-1.11.2.jar` |
+| 1.21.11 | Fabric + Fabric API | 21 | `godwand-fabric-1.21.11-1.11.2.jar` |
+| 1.21.11 | NeoForge | 21 | `godwand-neoforge-1.21.11-1.11.2.jar` |
+| 26.1.2 | Fabric + Fabric API | 25 | `godwand-fabric-26.1.2-1.11.2.jar` |
+| 26.1.2 | NeoForge | 25 | `godwand-neoforge-26.1.2-1.11.2.jar` |
+| 26.3 | Fabric + Fabric API | 25 | `godwand-fabric-26.3-1.11.2.jar` |
+| 26.3 | NeoForge | 25 | `godwand-neoforge-26.3-1.11.2.jar` |
 
 Install the JAR matching your exact Minecraft version and loader on both client and server (Fabric on `1.21.11`, `26.1.2`, and `26.3` supports Fabric Loader `>=0.19.3`).
 
@@ -23,7 +23,7 @@ Install the JAR matching your exact Minecraft version and loader on both client 
 
 Hold **V** to open the 2-page Skill Wheel (scroll, `< / >`, `A`/`D`, or `Tab`; or bind **Next / Previous skill** in Controls). Press **K** for the 4-tab settings menu (**Client**, **Server**, **Terrain**, **Skills**, including **VFX Quality: Full / Lite** and live OP-4 server sync).
 
-14. **Enuma Elish (Page 2)** — Right-click to summon Ea. Aim when the gold reticle appears and right-click again to fire. You take no damage during the cutscene. The blast breaks obsidian, End Crystals, waterlogged blocks, vaults and trial spawners. Barrels, hoppers and other vanilla containers drop their contents. Chests, shulker boxes and machines from other mods stay. Sneak before firing to cancel. Both firing and cancelling start the cooldown.
+14. **Enuma Elish (Page 2)** — Right-click to summon Ea. When the gold reticle appears, fly freely (`Space` up, `Sneak` down), aim and right-click again to fire. You take no damage during the cutscene. The blast breaks obsidian, End Crystals, waterlogged blocks, vaults and trial spawners. Barrels, hoppers and other vanilla containers drop their contents. Chests, shulker boxes and machines from other mods stay. To cancel, Sneak during the summoning or switch hotbar slots once it is ready. Both firing and cancelling start the cooldown.
 13. **Crimson Shrine *(Page 2)*:** Hold `RMB` for a **Rend** combo, `LMB` for **Cleave** (hold to dash), or hold `LMB + RMB` and release at full charge for **World Slash**. `Sneak + RMB` opens (or closes) the shrine, a 100-block open domain that fills the area with slashes for 30 s, with its own cutscene and music (**Domain BGM** volume in **K**).
 12. **Ice Domain *(Page 2)*:** `Sneak + RMB` unfolds (or ends) a 160-block Time Dome with its own cutscene & soundtrack, freezing or slowing mobs, players, projectiles, weather, and particles (`iceTimeScale` `0.0–1.0` in **K**) before smoothly thawing. Moves (usable outside the domain too): **Frost Lance** (`LMB`), **Slash** (`Sneak + LMB`), **Frost Aura** (`Hold RMB`).
 11. **Sword Rain *(Page 2)*:** Summon up to 1,200 golden spirit swords, fire a blade storm (`RMB`), and finish with **開天** carving craters and a blazing fissure (`Shift` / `Esc` cancels while waiting).
@@ -74,6 +74,12 @@ Canonical sources live in `common/` plus per-version adapters in `compat/` (see 
 .\gradlew.bat build         # Build Fabric/NeoForge 1.21.1 only
 .\gradlew.bat :fabric:runClient
 ```
+
+## Version 1.11.2
+
+- Fly freely while Enuma Elish is ready, then fire whenever you want.
+- Bosses can no longer pull you out of the cutscene.
+- No fall damage after firing or cancelling.
 
 ## Version 1.11.1
 

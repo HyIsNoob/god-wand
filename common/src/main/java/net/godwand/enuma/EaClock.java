@@ -5,6 +5,8 @@ final class EaClock {
     enum Phase { DRAW, RISE, HOLD, STORM, COLLAPSE, CANCEL, DONE }
     // HOLD: ticks the full-length beam stays up before it collapses.
     static final int READY = 360, WINDUP = 23, HOLD = 80, COLLAPSE = 80+HOLD, BURST = 86+HOLD, RECOVERY = 18, FINISH = 120+HOLD+RECOVERY, FADE = 12;
+    /** Ticks after READY until the camera is back in the caster's eyes, at the latest. See EaDirector.frame. */
+    static final int RETURN = 56;
     static final int PULL_START = 294, PULL_END = 354;
     private final int start;
     private int edge;

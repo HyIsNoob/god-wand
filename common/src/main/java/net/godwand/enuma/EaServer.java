@@ -33,7 +33,6 @@ public final class EaServer {
     private final int serial;
     private final long seed;
     private final ItemStack wand;
-    private final Vec3 base;
     private final float drawYaw, drawPitch;
     private float fireYaw, firePitch;
     private final EaClock clock;
@@ -43,9 +42,12 @@ public final class EaServer {
     private int last;
     private long heard;
     private int length, width;
-    private boolean dig;
-    private Vec3 anchor, releaseFeet;
+    private boolean dig, free;
+    private Vec3 base, anchor, releaseFeet;
     private EaGeometry shot;
+
+    /** Far below zero, so no drop out of the air adds up to damage. Landing resets it. */
+    private static final int SOFT_FALL = -100_000;
 
     private EaServer(ServerPlayer p, int serial) {
         owner = p;
@@ -90,14 +92,16 @@ public final class EaServer {
         EaServer s = active.get(p.getUUID());
         return s != null && s.owner == p && s.level == p.level() && s.clock.cancelAge(s.now()) < 0;
     }
+    /** Held in place, until the caster's camera is back and they fly on their own, and again from the shot on. */
+    public static boolean rooted(ServerPlayer p) { return locked(p) && !active.get(p.getUUID()).free; }
     /** While the film plays. Waiting for the shot has no time limit, so it gives no protection. */
     public static boolean invulnerable(ServerPlayer p) {
         EaServer s = active.get(p.getUUID());
-        return s != null && locked(p) && (s.shot != null || s.clock.age(s.now()) < EaClock.READY);
+        return s != null && locked(p) && (s.shot != null || !s.free && s.clock.age(s.now()) < EaClock.READY + EaClock.RETURN);
     }
     public static void input(ServerPlayer p, EaInputPayload msg) {
         int action = msg.action();
-        if (action < 0 || action > 3) return;
+        if (action < 0 || action > 4) return;
         var in = inputs.computeIfAbsent(p,k -> new Inputs());
         int now = (int)p.level().getGameTime();
         if (in.tick != now) { in.tick = now; in.count = 0; }
@@ -114,15 +118,15 @@ public final class EaServer {
         } else if (s != null && s.owner == p && s.level == p.level() && s.serial == msg.serial()
                 && s.shot == null && s.clock.cancelAge(now) < 0) {
             if (lost(now - s.last,System.nanoTime() - s.heard) || !allowed(p) || !holding(p) || p.getMainHandItem() != s.wand
-                    || gone(p.position(),s.anchor)) {
+                    || !s.free && gone(p.position(),s.anchor)) {
                 s.end(true);
-            } else if (action == 1) {
+            } else if (action == 1 || action == 4) {
                 s.last = now;
                 s.heard = System.nanoTime();
-            }
-            else if (action == 3) s.end(true);
+                s.free |= action == 4 && s.clock.age(now) >= EaClock.READY;
+            } else if (action == 3) s.end(true);
             else if (s.clock.age(now) >= EaClock.READY) {
-                s.place(s.anchor);
+                if (!s.free) s.place(s.anchor);
                 s.end(false);
             }
         }
@@ -140,12 +144,15 @@ public final class EaServer {
             var cfg = GodWandConfig.SERVER;
             length = cfg.enumaLength;
             width = cfg.enumaWidth;
-            releaseFeet = owner.position();
+            free = false;
+            releaseFeet = anchor = owner.position();
+            base = releaseFeet.add(0,-room(owner,-5),0);
             fireYaw = owner.getYRot();
             firePitch = owner.getXRot();
             shot = new EaGeometry(owner.getEyePosition(),dir,length,width,seed);
             dig &= canDig();
         }
+        else owner.fallDistance = SOFT_FALL;
         // A client that gave up on a stuck server sends the summon and the cancel together. Nothing was cast.
         if (!abort || clock.age(now) > 0) SkillCooldowns.start(owner,MODE,GodWandConfig.skillCooldownTicks(MODE,1));
         broadcast(false);
@@ -174,8 +181,18 @@ public final class EaServer {
         x = Math.min(1,Math.max(0,x));
         return x*x*(3-2*x);
     }
+    /** How far a caster can move straight up, or down when negative, before a block stops them. */
+    public static double room(net.minecraft.world.entity.Entity e, double reach) {
+        double low = 0, high = 1;
+        if (e.level().noCollision(e,e.getBoundingBox().expandTowards(0,reach,0))) return Math.abs(reach);
+        for (int i = 0; i < 10; i++) {
+            double mid = (low+high)/2;
+            if (e.level().noCollision(e,e.getBoundingBox().expandTowards(0,reach*mid,0))) low = mid; else high = mid;
+        }
+        return low*Math.abs(reach);
+    }
     public static double lift(double age) { return 5*smooth((age-190)/128.0); }
-    /** Recoil of the shot, then the way back down to where the cast began. */
+    /** Recoil of the shot, then the way back down, up to the five blocks of the lift. */
     static Vec3 settle(EaGeometry shot, Vec3 rest, Vec3 base, int r) {
         // A firm shove back (about 3 b/s) and a damped settle; a 3-tick snap read as a camera pop.
         double recoil = (.95*smooth((r-4)/6.0)-.3*smooth((r-10)/14.0))*(1-smooth((r-65-EaClock.HOLD)/30.0));
@@ -205,20 +222,19 @@ public final class EaServer {
         int now = now(), age = clock.age(now), r = clock.stormAge(now);
         if (clock.phase(now) == EaClock.Phase.DONE || owner.level() != level || !owner.isAlive()
                 || owner.hasDisconnected()) return false;
-        if (clock.cancelAge(now) >= 0) {
-            // Release movement immediately. Discard only the extra fall from the lift
-            // while still above the starting elevation and inside the lift column.
-            if (anchor.y > base.y && owner.getY() > base.y && owner.getY() <= anchor.y + .01
-                    && Math.abs(owner.getX()-base.x) < 2 && Math.abs(owner.getZ()-base.z) < 2)
-                owner.fallDistance = 0;
-            return true;
-        }
-        if (!allowed(owner) || gone(owner.position(),anchor)) {
+        if (clock.cancelAge(now) >= 0) return true;
+        if (!allowed(owner) || !free && gone(owner.position(),anchor)) {
             if (shot != null) return false;
             end(true);
             return true;
         }
-        place(anchor);
+        if (free) {
+            owner.fallDistance = 0;
+            // Gravity still adds up here, and the next hit would send it to the client as a throw to the ground.
+            if (!owner.hurtMarked) owner.setDeltaMovement(Vec3.ZERO);
+            // The client flies down on this key. Here it would crouch and lower the eyes the shot leaves from.
+            owner.setShiftKeyDown(false);
+        } else place(anchor);
         ((net.godwand.mixin.ServerGamePacketListenerAccessor)owner.connection).godwand$setAboveGroundTickCount(0);
         if (shot != null || age < EaClock.READY) {
             owner.setYRot(shot == null ? drawYaw : fireYaw);
@@ -232,7 +248,7 @@ public final class EaServer {
                 end(true);
                 return true;
             }
-            if (!move(base.add(0,lift(age),0))) move(anchor);
+            if (!free && !move(base.add(0,lift(age),0))) move(anchor);
             EaCombat.charge(level,owner,age);
         } else {
             if (!move(settle(shot,releaseFeet,base,r))) move(anchor);
@@ -257,7 +273,10 @@ public final class EaServer {
             var key = s.owner.getUUID();
             if (active.get(key) == s && !s.advance(Math.max(1,count)) && active.remove(key,s)) {
                 if (s.shot == null && s.clock.cancelAge(s.now()) < 0 && s.owner.isAlive()) s.end(true);
-                if (s.shot != null) net.godwand.skill.GodWandAdvancements.award(s.owner,"use_13");
+                if (s.shot != null) {
+                    s.owner.fallDistance = SOFT_FALL;
+                    net.godwand.skill.GodWandAdvancements.award(s.owner,"use_13");
+                }
                 s.broadcast(true);
             }
         }

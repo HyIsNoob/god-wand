@@ -79,6 +79,17 @@ class EaGlideTest {
         assertEquals(6,glide.at(new Vec3(6,1,0),6).x);
     }
 
+    @Test void theShotStartsWhereTheCasterFlew() {
+        var glide=new EaGlide();
+        for(int t=0;t<=360;t++) glide.at(new Vec3(0,64+EaServer.lift(t),0),t,()->5,t);
+        for(int t=361;t<=460;t++) {
+            var at=new Vec3(t-360,69+(t-360)*.4,0);
+            assertEquals(at,glide.hover(at,t,t));
+        }
+        var held=new Vec3(100,109,0);
+        for(double t=460.1;t<464;t+=.1) assertEquals(0,glide.at(held,t,()->5,t).distanceTo(held),1e-9);
+    }
+
     @Test void largeMovesAreNotSmoothed() {
         var glide=new EaGlide();
         glide.at(Vec3.ZERO,0);
