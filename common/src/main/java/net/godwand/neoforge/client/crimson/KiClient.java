@@ -69,6 +69,9 @@ public final class KiClient {
         /** The body as it was last drawn before it left. */
         Smear smear;
         Cue previousDodge;
+        /** Pose clock of a dodge: it runs like age, but lingers in the held pose. {@code from} is the previous dodge's when this one began. */
+        double beat, pace = 1, from;
+        double beat(float pt) { return beat + pace * pt; }
         /** Dodge as drawn. Leaning back into a block hides the belly, so it becomes a crouch. */
         int style;
         final double side;
@@ -77,7 +80,7 @@ public final class KiClient {
         /** Where a finished beam hangs: muzzle, muzzle seen from the eye, direction, right. */
         Vec3[] rest;
         List<Fragment> fragments;
-        Cue(Fx f) { this.f = f; style = f.data() & 7; side = (f.data() & KiServer.MIRROR) == 0 ? 1 : -1; start = clock - f.age(); seed = f.source() * 31L + f.pos().hashCode(); }
+        Cue(Fx f) { this.f = f; style = f.data() & 7; side = (f.data() & KiServer.MIRROR) == 0 ? 1 : -1; start = clock - f.age(); beat = f.age(); seed = f.source() * 31L + f.pos().hashCode(); }
         boolean gathering() {
             return f.kind() == net.godwand.neoforge.crimson.CrimsonNet.Kind.KI_BOMB && f.angle() == KiServer.GATHERING;
         }
@@ -191,6 +194,28 @@ public final class KiClient {
         return ease(0,plant,t)*(1-ease(type == 3 || type == 6 ? 5.8 : 6.2, 10.9,t));
     }
 
+    /** Beats per tick: in at full speed, linger, then ease home. A spin finishes first, and moving feet would skate on a slow clock. */
+    static double pace(int type, double beat, boolean moving) {
+        if (moving) return 1;
+        if (type == 7) return 1 - .4 * ease(9.6, 10.2, beat);
+        return 1 - .72 * ease(3.4, 4.4, beat) + .32 * ease(6, 7, beat);
+    }
+
+    /** How much the held pose breathes. Nothing while he gets there or once he is home. */
+    private static double living(int type, double beat) {
+        return dodgeWeight(type, beat) * ease(3.5, 5, beat) * (1 - ease(8, 10, beat));
+    }
+
+    /** Walking, flying, striking or casting by his own effort. The server's slide at the start does not count. */
+    private static boolean busy(Cue d) {
+        if (d.age(0) <= 5) return false;
+        int id = d.f.source();
+        Cue beam = beams.get(id), bomb = bombs.get(id), step = steps.get(id);
+        if (charges.containsKey(id) || beam != null && beam.age(0) < beam.f.data()
+                || bomb != null && bomb.age(0) < KiServer.BOMB_THROW + 34 || step != null && step.fade < 0) return true;
+        return mc.level.getEntity(id) instanceof LivingEntity e && (e.swinging || e.position().distanceToSqr(e.xo, e.yo, e.zo) > .0025);
+    }
+
     static double dodgeTurn(int type, double t) {
         // Slip past the attack without turning our back on the attacker.
         if (type == 7) return 2 * PI * ease(.2, 9.6, t);
@@ -199,12 +224,12 @@ public final class KiClient {
     }
 
     private static double turnWithFollowThrough(Cue d, float pt) {
-        double t = d.age(pt), turn = dodgeTurn(d.style, t) * (d.style == 2 ? 1 : d.side);
+        double t = d.beat(pt), turn = dodgeTurn(d.style, t) * (d.style == 2 ? 1 : d.side);
         Cue previous = d.previousDodge;
         if (previous == null || t >= CHAIN) return turn;
-        double last = dodgeTurn(previous.style, previous.age(pt)) * (previous.style == 2 ? 1 : previous.side);
+        double last = dodgeTurn(previous.style, previous.beat(pt)) * (previous.style == 2 ? 1 : previous.side);
         // A spin past the halfway mark runs on to a full circle. Wrapping its angle flipped him around in one frame.
-        double full = previous.style == 7 && dodgeTurn(7, previous.age(pt) - t) > PI ? 2 * PI * previous.side : 0;
+        double full = previous.style == 7 && dodgeTurn(7, d.from) > PI ? 2 * PI * previous.side : 0;
         return last + (turn+full-last)*ease(0,CHAIN,t);
     }
 
@@ -220,10 +245,10 @@ public final class KiClient {
         double body = net.minecraft.util.Mth.rotLerp(pt,p.yBodyRotO,p.yBodyRot);
         double head = net.minecraft.util.Mth.rotLerp(pt,p.yHeadRotO,p.yHeadRot);
         double delta = net.minecraft.util.Mth.wrapDegrees(head-body);
-        double age = d.age(pt), turn = slipYaw(d.style,age,delta);
+        double age = d.beat(pt), turn = slipYaw(d.style,age,delta);
         Cue prev = d.previousDodge;
         if (prev == null || age >= CHAIN) return turn;
-        double old = slipYaw(prev.style,prev.age(pt),delta);
+        double old = slipYaw(prev.style,prev.beat(pt),delta);
         return old+(turn-old)*ease(0,3,age);
     }
 
@@ -319,9 +344,9 @@ public final class KiClient {
         }
         Vec3 tilt = Vec3.ZERO;
         double spin = 0;
-        if (dodge != null && dodge.age(pt) < 12) {
+        if (dodge != null && dodge.beat(pt) < 12) {
             // Outside the dodge the aura ignores a crouch or a bowed head, so ease in and out of the real head.
-            double t = dodge.age(pt);
+            double t = dodge.beat(pt);
             tilt = dodge.crown.scale((dodge.previousDodge == null ? ease(0, 2, t) : 1) * (1 - ease(9.5, 12, t)));
             spin = turnWithFollowThrough(dodge, pt);
         } else if (charges.containsKey(player.getId()) || beams.containsKey(player.getId())) {
@@ -424,9 +449,10 @@ public final class KiClient {
             case KI_END -> { var i = instincts.get(id); if (i != null && i.fade < 0) dim(i); }
             case KI_DODGE -> {
                 Cue previous = dodges.put(id, c);
-                if (previous != null && previous.age(0) < 11) {
+                if (previous != null && previous.beat < 11) {
                     previous.previousDodge = null;
                     c.previousDodge = previous;
+                    c.from = previous.beat;
                 }
                 marks.add(c);
                 KiSound.play("dodge", id, 32, .6);
@@ -729,7 +755,13 @@ public final class KiClient {
             else if (c.age(0) == c.f.data()) KiSound.play("beam_end", id, 96, .5);
         });
         bombs.forEach((id, c) -> { if (c.gathering() && clock - c.start > KiServer.BOMB_AIM - 8) KiSound.hold("bomb_hold", id, 160, .5, 1); });
-        dodges.values().removeIf(c -> c.age(0) > 20);
+        for (var c : dodges.values()) {
+            if (c.previousDodge != null) c.previousDodge.beat += c.previousDodge.pace;
+            c.beat += c.pace;
+            c.pace = pace(c.style, c.beat, busy(c));
+        }
+        // Age still has to pass for the shock and the afterimages.
+        dodges.values().removeIf(c -> c.beat > 12 && c.age(0) > 20);
         stepAim();
         steer();
         // The server slides the player during the dodge, so look behind the spot being reached.
@@ -2218,7 +2250,7 @@ public final class KiClient {
     /** A stance the dodge has already left, kept in the world for a few ticks. */
     private record Echo(Vec3 at, org.joml.Matrix4f root, net.minecraft.client.model.geom.PartPose[] parts, double born) {}
     // The stance before the dodge, then the held one as the body unwinds. Never two at once: they piled up into a smudge.
-    private static final double[] ECHO_AT = {0, 5.2};
+    private static final double[] ECHO_AT = {0, 6.4};
     // One flat shade in the shape of the body, faint. The rim drawn round it is what the eye catches.
     private static final net.minecraft.resources.ResourceLocation LIGHT = net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/misc/white.png");
 
@@ -2227,7 +2259,8 @@ public final class KiClient {
     private static void rememberStance(PlayerModel<?> m, AbstractClientPlayer p, Cue d, float pt) {
         double t = d.age(pt);
         int next = d.echoes.size();
-        if (GodWandConfig.CLIENT.liteVfx || next >= ECHO_AT.length || t < ECHO_AT[next]) return;
+        // Taken by the pose clock, so the second shade is left as he leaves the pose, not while he holds it.
+        if (GodWandConfig.CLIENT.liteVfx || next >= ECHO_AT.length || d.beat(pt) < ECHO_AT[next]) return;
         var stack = new PoseStack();
         rotate(stack, Axis.YP.rotationDegrees(180 - net.minecraft.util.Mth.rotLerp(pt, p.yBodyRotO, p.yBodyRot)));
         flip(p, stack, pt);
@@ -3198,7 +3231,7 @@ public final class KiClient {
         // First-person option: tilt toward each dodge.
         var d = dodges.get(p.getId());
         if (d != null && cfg.instinctCamera == 1 && mc.options.getCameraType().isFirstPerson()) {
-            double t = d.age(pt), k = dodgeWeight(d.style, t) * shake;
+            double t = d.beat(pt), k = dodgeWeight(d.style, t) * shake;
             int type = d.style;
             Vec3 fwd = Vec3.directionFromRotation(0, yaw), right = new Vec3(-fwd.z, 0, fwd.x);
             double side = type == 1 ? -1 : type == 2 ? 1 : type == 4 ? 1 : 0;
@@ -3228,11 +3261,11 @@ public final class KiClient {
         var slip = dodges.get(entity.getId());
         if (slip == null && gliding(entity, pt) > .02f) return 1.1f * gliding(entity, pt);
         if (slip != null) {
-            double age = slip.age(pt);
+            double age = slip.beat(pt);
             double bend = dodgeWeight(slip.style,age-.36);
             if (slip.previousDodge != null && age < CHAIN) {
                 var prior = slip.previousDodge;
-                double last = dodgeWeight(prior.style,prior.age(pt)-.36);
+                double last = dodgeWeight(prior.style,prior.beat(pt)-.36);
                 bend = last+(bend-last)*ease(0,CHAIN,age);
             }
             return (float)(bend*.86);
@@ -3298,9 +3331,14 @@ public final class KiClient {
                 || bombs.containsKey(id) || steps.containsKey(id) || arrival(id, pt) != null) tilted.add(m);
         posed: {
             var dodge = dodges.get(id);
-            if (dodge != null && dodge.age(pt) < 12) {
+            if (dodge != null && dodge.beat(pt) < 12) {
                 blendDodgePose(m, dodge, pt);
-                anchorTorso(m, 1-ease(9.5,12,dodge.age(pt)));
+                double beat = dodge.beat(pt), alive = living(dodge.style, beat), time = dodge.age(pt);
+                // setupAnim or straighten() reset all of these each frame.
+                m.body.zRot += (float) (.026 * sin(time * .55) * alive);
+                m.rightArm.zRot += (float) (.035 * sin(time * .55 - .9) * alive);
+                m.leftArm.zRot -= (float) (.035 * sin(time * .55 - 1.6) * alive);
+                anchorTorso(m, 1-ease(9.5,12,beat));
                 if (entity instanceof Player p) m.head.yRot += (float)toRadians(hipCorrection(p,dodge,pt));
                 if (entity instanceof AbstractClientPlayer p) {
                     rememberStance(m, p, dodge, pt);
@@ -3500,7 +3538,7 @@ public final class KiClient {
     // Preserve the follow-through of the previous dodge during a barrage.
     // Blend against the actual walk pose so the last frame never snaps to idle.
     private static void blendDodgePose(PlayerModel<?> m, Cue cue, float pt) {
-        double t = cue.age(pt);
+        double t = cue.beat(pt);
         boolean chain = cue.previousDodge != null && t < CHAIN;
         if (!chain && t >= 2 && t < 9.5) {
             dodgePose(m, cue.style, cue.side, t);
@@ -3510,7 +3548,7 @@ public final class KiClient {
         var saved = new net.minecraft.client.model.geom.PartPose[parts.length];
         for (int i=0; i<parts.length; i++) saved[i] = parts[i].storePose();
         if (chain) {
-            dodgePose(m, cue.previousDodge.style, cue.previousDodge.side, cue.previousDodge.age(pt));
+            dodgePose(m, cue.previousDodge.style, cue.previousDodge.side, cue.previousDodge.beat(pt));
             for (int i=0; i<parts.length; i++) {
                 var old = parts[i].storePose();
                 parts[i].loadPose(saved[i]);
@@ -3544,7 +3582,7 @@ public final class KiClient {
 
     public static boolean dodging(LivingEntity entity, float pt) {
         var cue = dodges.get(entity.getId());
-        return cue != null && cue.age(pt)<12 || stepPose(entity.getId(), pt) > 0;
+        return cue != null && cue.beat(pt)<12 || stepPose(entity.getId(), pt) > 0;
     }
 
     // A splayed leg drops one top corner below the belt. Sink the torso by as much, or daylight shows through the waist.
@@ -3691,7 +3729,7 @@ public final class KiClient {
     public static void flip(AbstractClientPlayer p, PoseStack stack, float pt) {
         var d = dodges.get(p.getId());
         if (d == null) return;
-        double t = d.age(pt);
+        double t = d.beat(pt);
         int type = d.style;
         double blend = d.previousDodge == null ? 1 : ease(0,CHAIN,t);
         double k = dodgeWeight(type, t) * blend;
@@ -3699,9 +3737,9 @@ public final class KiClient {
         double roll = dodgeBank(d,t)*k;
         if (blend < 1) {
             int previous = d.previousDodge.style;
-            double left = (1-blend)*dodgeWeight(previous,d.previousDodge.age(pt));
+            double left = (1-blend)*dodgeWeight(previous,d.previousDodge.beat(pt));
             if (previous == 0) pitch += 3*left;
-            roll += dodgeBank(d.previousDodge,d.previousDodge.age(pt))*left;
+            roll += dodgeBank(d.previousDodge,d.previousDodge.beat(pt))*left;
         }
         rotate(stack, Axis.YP.rotationDegrees((float)hipCorrection(p,d,pt)));
         rotate(stack, Axis.ZP.rotationDegrees((float)roll));

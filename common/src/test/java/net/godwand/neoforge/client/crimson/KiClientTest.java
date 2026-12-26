@@ -279,6 +279,28 @@ class KiClientTest {
         }
     }
 
+    @Test void aStandingDodgeHoldsThenSettlesSlowlyAndAMovingOneDoesNot() {
+        for (int type : new int[]{0, 1, 2, 3, 4, 5, 6}) {
+            double beat = 0, pace = 1, held = 0, fastest = 0, before = 0;
+            int ticks = 0;
+            while (beat < 12) {
+                for (int i = 0; i < 10; i++) if (KiClient.dodgeWeight(type, beat + pace * i / 10) > .9) held += .1;
+                double next = beat + pace;
+                assertTrue(next > beat);
+                if (beat > 5) fastest = Math.max(fastest, KiClient.dodgeWeight(type, beat) - KiClient.dodgeWeight(type, next));
+                beat = next;
+                pace = KiClient.pace(type, beat, false);
+                ticks++;
+            }
+            for (int i = 5; i < 12; i++) before = Math.max(before, KiClient.dodgeWeight(type, i) - KiClient.dodgeWeight(type, i + 1));
+            assertTrue(ticks >= 20 && ticks <= 28, "ticks " + ticks);
+            assertTrue(held >= 8.99, "held " + held);
+            assertTrue(fastest < before);
+        }
+        for (int beat = 0; beat <= 12; beat++) assertEquals(1, KiClient.pace(1, beat, true), 1e-9);
+        for (int beat = 0; beat <= 9; beat++) assertEquals(1, KiClient.pace(7, beat, false), 1e-9);
+    }
+
     @Test void aDodgeSettlesThroughTheMiddleInsteadOfPlayingBackwards() {
         for (double t = 0; t <= 4; t += .5) assertEquals(1, KiClient.carry(t), 1e-6);
         assertTrue(KiClient.carry(9.2) < -.4);

@@ -722,9 +722,25 @@ public final class KiServer {
         int range = loaded(player.level(), eye, look, 200);
         var hit = player.level().clip(new ClipContext(eye, eye.add(look.scale(range)),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        return hit.getType() == HitResult.Type.MISS || eye.distanceToSqr(hit.getLocation()) < 24 * 24
-                || launch.distanceToSqr(hit.getLocation()) <= (radius + 2) * (radius + 2)
-                ? null : hit.getLocation();
+        boolean miss = hit.getType() == HitResult.Type.MISS;
+        Vec3 at = hit.getLocation();
+        if (!miss && eye.distanceToSqr(at) >= 24 * 24 && launch.distanceToSqr(at) > (radius + 2) * (radius + 2)) return at;
+        // Under a tree every ray lands too near, so throw ahead along the yaw instead.
+        Vec3 ahead = Vec3.directionFromRotation(0, player.getYRot());
+        double reach = bombReach(radius, miss ? Double.NaN : Math.hypot(at.x - launch.x, at.z - launch.z),
+                loaded(player.level(), launch, ahead, (int) Math.ceil(Math.max(120, radius + 3))));
+        if (reach < 0) return null;
+        Vec3 flat = launch.add(ahead.x * reach, 0, ahead.z * reach);
+        Vec3 top = flat.add(0, 24, 0);
+        var ground = player.level().clip(new ClipContext(top, top.add(0, -80, 0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        return ground.getType() == HitResult.Type.MISS ? flat : ground.getLocation();
+    }
+
+    /** Flat blocks from the launch point to the fallback target, or -1 when even the nearest safe one is not loaded. */
+    static double bombReach(double radius, double hit, int loaded) {
+        double near = radius + 3;
+        return loaded < near ? -1 : Math.max(near, Math.min(Double.isNaN(hit) ? 120 : hit, loaded));
     }
 
     public static int terrainRadius(int radius) {

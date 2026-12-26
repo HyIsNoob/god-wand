@@ -53,4 +53,12 @@ class KiEvasionTest {
         assertTrue(KiServer.ringed(List.of(-.3, .3), List.of(q, 2 * q, -q)));
         assertFalse(KiServer.ringed(List.of(.3), List.of(q, 2 * q, -q)));
     }
+
+    @Test void aSphereAimedTooNearOrAtTheSkyStillLandsClearOfTheCaster() {
+        assertEquals(61, KiServer.bombReach(58, 5, 200), 1e-9);
+        assertEquals(90, KiServer.bombReach(58, 90, 200), 1e-9);
+        assertEquals(120, KiServer.bombReach(58, Double.NaN, 200), 1e-9);
+        assertEquals(80, KiServer.bombReach(58, Double.NaN, 80), 1e-9);
+        assertEquals(-1, KiServer.bombReach(58, Double.NaN, 60), 1e-9);
+    }
 }
