@@ -12,7 +12,7 @@ import java.util.function.DoubleSupplier;
  *  Ease between those positions on the camera clock instead, a little longer than the server takes to send the next. */
 public final class EaGlide {
     private Vec3 from, to;
-    private double since, floor, room = -1, span = 1.5, pace = 1;
+    private double since, near, floor, room = -1, span = 1.5, pace = 1;
 
     /** The drawn feet of a caster. Follow the lift on the client's clock and ease only what the server adds to it. */
     public Vec3 follow(Entity e, EaView v, float partial, double clock) {
@@ -49,7 +49,11 @@ public final class EaGlide {
     }
 
     public Vec3 at(Vec3 now, double clock) {
-        if (to == null || clock < since - 1 || now.distanceToSqr(to) > 4) { from = to = now; since = clock; }
+        boolean jump = to != null && now.distanceToSqr(to) > 4;
+        // A boss dragged the caster and the server is about to put them back. Showing it would flash one frame.
+        if (jump && clock >= near && clock - near < 4 && !EaServer.gone(now, to)) return shown(clock);
+        near = clock;
+        if (to == null || clock < since - 1 || jump) { from = to = now; since = clock; }
         else if (!now.equals(to)) { from = shown(clock); to = now; since = clock; span = 1.5 / pace; }
         return shown(clock);
     }

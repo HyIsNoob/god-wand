@@ -34,4 +34,10 @@ public abstract class EntityMixin {
             cir.setReturnValue(false);
         }
     }
+
+    /** Boss mods grab a player by making them a passenger, which would end the Enuma Elish cutscene. */
+    @Inject(method="startRiding(Lnet/minecraft/world/entity/Entity;Z)Z",at=@At("HEAD"),cancellable=true)
+    private void godwand$enumaGrab(Entity vehicle,boolean force,CallbackInfoReturnable<Boolean> cir) {
+        if((Object)this instanceof net.minecraft.server.level.ServerPlayer player && net.godwand.enuma.EaServer.locked(player)) cir.setReturnValue(false);
+    }
 }

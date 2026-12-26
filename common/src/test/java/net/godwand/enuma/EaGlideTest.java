@@ -69,6 +69,16 @@ class EaGlideTest {
         assertTrue(worst<.16,"speed jump "+worst+" blocks per tick");
     }
 
+    @Test void aDragUndoneByTheServerIsNeverDrawn() {
+        var glide=new EaGlide();
+        glide.at(Vec3.ZERO,0);
+        assertEquals(0,glide.at(new Vec3(6,1,0),.5).x);
+        assertEquals(0,glide.at(Vec3.ZERO,1).x);
+        // One that lasts is real.
+        glide.at(new Vec3(6,1,0),2);
+        assertEquals(6,glide.at(new Vec3(6,1,0),6).x);
+    }
+
     @Test void largeMovesAreNotSmoothed() {
         var glide=new EaGlide();
         glide.at(Vec3.ZERO,0);

@@ -114,17 +114,23 @@ public final class EaServer {
         } else if (s != null && s.owner == p && s.level == p.level() && s.serial == msg.serial()
                 && s.shot == null && s.clock.cancelAge(now) < 0) {
             if (lost(now - s.last,System.nanoTime() - s.heard) || !allowed(p) || !holding(p) || p.getMainHandItem() != s.wand
-                    || p.position().distanceToSqr(s.anchor) > 4) {
+                    || gone(p.position(),s.anchor)) {
                 s.end(true);
             } else if (action == 1) {
                 s.last = now;
                 s.heard = System.nanoTime();
             }
-            else if (action == 3 || s.clock.age(now) >= EaClock.READY) s.end(action == 3);
+            else if (action == 3) s.end(true);
+            else if (s.clock.age(now) >= EaClock.READY) {
+                s.place(s.anchor);
+                s.end(false);
+            }
         }
     }
     /** A server that was stuck runs dozens of ticks in a moment to catch up. The caster is only silent if real time passed too. */
     static boolean lost(int ticks, long nanos) { return ticks > TIMEOUT && nanos > TIMEOUT*50_000_000L; }
+    /** A boss that drags the caster is undone every tick. Only a real teleport, far in a single tick, ends the cast. */
+    public static boolean gone(Vec3 at, Vec3 anchor) { return at.distanceToSqr(anchor) > 16*16; }
     private void end(boolean abort) {
         int now = now();
         Vec3 dir = owner.getLookAngle().normalize();
@@ -180,15 +186,20 @@ public final class EaServer {
         if (delta.lengthSqr() > .000001) {
             var box = owner.getBoundingBox().expandTowards(delta);
             if (!level.getWorldBorder().isWithinBounds(box) || !level.noCollision(owner,box)) return false;
+        }
+        place(next);
+        anchor = next;
+        owner.setDeltaMovement(Vec3.ZERO);
+        owner.fallDistance = 0;
+        return true;
+    }
+    private void place(Vec3 next) {
+        if (next.distanceToSqr(owner.position()) > .000001) {
             // 1.21.1 accepts absolute destinations, then subtracts the player's angles
             // for relative packet fields. Preserve both axes (zero delta on the wire).
             owner.connection.teleport(next.x,next.y,next.z,owner.getYRot(),owner.getXRot(),Set.of(
                     net.minecraft.world.entity.RelativeMovement.Y_ROT, net.minecraft.world.entity.RelativeMovement.X_ROT));
         }
-        anchor = next;
-        owner.setDeltaMovement(Vec3.ZERO);
-        owner.fallDistance = 0;
-        return true;
     }
     private boolean advance(int concurrent) {
         int now = now(), age = clock.age(now), r = clock.stormAge(now);
@@ -202,11 +213,12 @@ public final class EaServer {
                 owner.fallDistance = 0;
             return true;
         }
-        if (!allowed(owner) || owner.position().distanceToSqr(anchor) > 4) {
+        if (!allowed(owner) || gone(owner.position(),anchor)) {
             if (shot != null) return false;
             end(true);
             return true;
         }
+        place(anchor);
         ((net.godwand.mixin.ServerGamePacketListenerAccessor)owner.connection).godwand$setAboveGroundTickCount(0);
         if (shot != null || age < EaClock.READY) {
             owner.setYRot(shot == null ? drawYaw : fireYaw);

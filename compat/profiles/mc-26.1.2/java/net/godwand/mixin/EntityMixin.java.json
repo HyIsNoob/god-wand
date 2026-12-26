@@ -12,6 +12,10 @@
     {
       "before": "    @Inject(method = \"hasGlowingTag\", at = @At(\"HEAD\"), cancellable = true)\n    private void godwand$preventDisplacedHasGlowingTag(CallbackInfoReturnable<Boolean> cir) {\n        Entity self = (Entity) (Object) this;\n        if (self.getTags().contains(\"godwand_displaced\")) {\n            cir.setReturnValue(false);\n        }\n    }\n",
       "after": "    @Inject(method = \"hasGlowingTag\", at = @At(\"HEAD\"), cancellable = true)\n    private void godwand$preventDisplacedHasGlowingTag(CallbackInfoReturnable<Boolean> cir) {\n        Entity self = (Entity) (Object) this;\n        if (self.entityTags().contains(\"godwand_displaced\")) {\n            cir.setReturnValue(false);\n        }\n    }\n"
+    },
+    {
+      "before": "    @Inject(method=\"startRiding(Lnet/minecraft/world/entity/Entity;Z)Z\",at=@At(\"HEAD\"),cancellable=true)\n    private void godwand$enumaGrab(Entity vehicle,boolean force,CallbackInfoReturnable<Boolean> cir) {\n",
+      "after": "    @Inject(method=\"startRiding(Lnet/minecraft/world/entity/Entity;ZZ)Z\",at=@At(\"HEAD\"),cancellable=true)\n    private void godwand$enumaGrab(Entity vehicle,boolean force,boolean events,CallbackInfoReturnable<Boolean> cir) {\n"
     }
   ]
 }

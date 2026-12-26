@@ -120,4 +120,10 @@ class EaClockTest {
         assertFalse(EaServer.lost(1, 5_000_000_000L));
         assertTrue(EaServer.lost(41, 2_100_000_000L));
     }
+
+    @Test void aBossCannotDragTheCasterOutButATeleportCan() {
+        var anchor = new net.minecraft.world.phys.Vec3(0, 70, 0);
+        assertFalse(EaServer.gone(anchor.add(6, 2, 0), anchor));
+        assertTrue(EaServer.gone(anchor.add(100, 0, 0), anchor));
+    }
 }
