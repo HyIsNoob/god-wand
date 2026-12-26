@@ -707,6 +707,12 @@ public final class KiServer {
         return s != null && (s.locked() || s.instinctOn());
     }
 
+    /** The dodge state is running, as {@code KiClient.evading} tells it on a client. */
+    static boolean evading(Entity e) {
+        var s = get(e);
+        return s != null && s.instinctOn();
+    }
+
     /** Pulls, throws and freezing of another caster slide off an active Instinct, as their damage does. */
     public static boolean unmoved(Entity target, Entity caster) {
         var s = get(target);

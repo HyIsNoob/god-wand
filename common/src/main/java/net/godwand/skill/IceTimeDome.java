@@ -47,11 +47,18 @@ public final class IceTimeDome {
 
     /**
      * The casters, and whatever carries one, keep their own time; so does a creature dying (owner, 2026-12-10: it lay there till the stop
-     * ended). (owner, 2026-12-10: "player nữa nhé, cũng bị chậm bị xoay chậm") other players are slowed like everything else.
+     * ended). (owner, 2026-12-10: "player nữa nhé, cũng bị chậm bị xoay chậm") other players are slowed like everything else,
+     * but for an active Ultra Instinct.
      */
     public static boolean exempt(Entity e) {
-        return caster(e) || e.hasPassenger(IceTimeDome::caster)
+        return caster(e) || instinct(e) || e.hasPassenger(IceTimeDome::caster)
                 || e instanceof net.minecraft.world.entity.LivingEntity l && l.isDeadOrDying();
+    }
+
+    /** (owner, 2026-12-26: "Miễn luôn") an active Ultra Instinct keeps its own time too, unless the server lets players hit it. */
+    private static boolean instinct(Entity e) {
+        return e instanceof Player && GodWandConfig.SERVER.instinctDodgePlayers
+                && (e.level().isClientSide ? net.godwand.neoforge.client.crimson.KiClient.evading(e) : KiServer.evading(e));
     }
 
     private static boolean caster(Entity e) {
