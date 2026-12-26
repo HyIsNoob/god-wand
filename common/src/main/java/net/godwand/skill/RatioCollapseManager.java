@@ -311,8 +311,10 @@ public class RatioCollapseManager {
         AABB vortexBox = new AABB(center).inflate(task.radius * 1.25);
                     SpellDamage.hurtExtras(world,vortexBox,world.damageSources().indirectMagic(player,player),e -> 8*task.damageMult*net.godwand.config.GodWandConfig.skillDamageMultiplier(2,task.chargeLevel));
         for (LivingEntity e : world.getEntitiesOfClass(LivingEntity.class, vortexBox, ent -> ent != player)) {
+            if (!KiServer.unmoved(e, player)) {
             e.push(0, 0.48, 0);
             e.hurtMarked = true;
+            }
             SpellDamage.hurt(e,world.damageSources().indirectMagic(player,player), (e instanceof net.minecraft.world.entity.Mob ? 2.0f : 1.0f) * (4.0f * task.damageMult * net.godwand.config.GodWandConfig.skillDamageMultiplier(2,task.chargeLevel)));
         }
 
@@ -549,6 +551,7 @@ public class RatioCollapseManager {
                 if (task.ageTicks % 6 == 0) {
                     AABB suctionBox = new AABB(task.center).inflate(task.radius * 1.2);
                     for (LivingEntity e : world.getEntitiesOfClass(LivingEntity.class, suctionBox, ent -> !SpellDamage.isCaster(ent, task.caster))) {
+                        if (KiServer.unmoved(e, task.caster)) continue;
                         Vec3 pull = task.meteorCore.subtract(e.position()).normalize().scale(0.24);
                         e.push(pull.x, pull.y, pull.z);
                         e.hurtMarked = true;
@@ -653,6 +656,7 @@ public class RatioCollapseManager {
                     SpellDamage.hurtExtras(world,drillPenetrateBox,world.damageSources().fallingBlock(task.caster),e -> 20*task.damageMult*net.godwand.config.GodWandConfig.skillDamageMultiplier(2,task.chargeLevel));
                     for (LivingEntity e : world.getEntitiesOfClass(LivingEntity.class, drillPenetrateBox, ent -> !SpellDamage.isCaster(ent, task.caster))) {
                         SpellDamage.hurt(e,world.damageSources().fallingBlock(task.caster), (e instanceof net.minecraft.world.entity.Mob ? 2.0f : 1.0f) * (10.0f * task.damageMult * net.godwand.config.GodWandConfig.skillDamageMultiplier(2,task.chargeLevel)));
+                        if (KiServer.unmoved(e, task.caster)) continue;
                         e.push(0, -0.45, 0); // Ép chặt nạn nhân xuống đáy lỗ khoan
                         e.hurtMarked = true;
                     }
@@ -684,6 +688,7 @@ public class RatioCollapseManager {
                         float dmg = (float) Math.max(35.0, ((1.0 - (dist / (task.radius * 1.45))) * 75.0 + 25.0) * task.damageMult) * net.godwand.config.GodWandConfig.skillDamageMultiplier(2,task.chargeLevel);
                         SpellDamage.hurt(e,world.damageSources().fallingBlock(task.caster), (e instanceof net.minecraft.world.entity.Mob ? 2.0f : 1.0f) * (dmg));
 
+                        if (KiServer.unmoved(e, task.caster)) continue;
                         Vec3 diff = e.position().subtract(task.center.getCenter()).normalize().scale(2.2 * task.damageMult).add(0, 0.85, 0);
                         e.push(diff.x, diff.y, diff.z);
                         e.hurtMarked = true;

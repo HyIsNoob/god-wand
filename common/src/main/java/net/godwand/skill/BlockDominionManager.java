@@ -514,8 +514,10 @@ public final class BlockDominionManager {
                     Vec3 horiz = new Vec3(out.x, 0, out.z);
                     Vec3 dir = horiz.lengthSqr() > 1e-4 ? horiz.normalize() : new Vec3(1, 0, 0);
                     double push = (1.05 + t * 0.55) * falloff;
+                    if (!KiServer.unmoved(entity, player)) {
                     entity.setDeltaMovement(entity.getDeltaMovement().add(dir.scale(push)).add(0, 0.55 + t * 0.28, 0));
                     entity.hurtMarked = true;
+                    }
                 }
             }
         } finally {
@@ -1281,7 +1283,7 @@ public final class BlockDominionManager {
             cageBlocks.add(st.reserve.remove(st.reserve.size() - 1));
         }
         if (st.reserve.isEmpty()) st.conjuredReserve = false;
-        if (target instanceof ServerPlayer spTarget && isWingFlying(spTarget)) {
+        if (target instanceof ServerPlayer spTarget && isWingFlying(spTarget) && !KiServer.unmoved(target, player)) {
             setWingFlight(spTarget, false);
         }
         double liftY = Math.max(1.45, target.getBbHeight() * 0.55 + 0.45);
@@ -1290,9 +1292,11 @@ public final class BlockDominionManager {
                 now, now + BlockDominionRules.CAGE_DURATION_TICKS, world.dimension()));
         st.lastCageTick = now;
 
+        if (!KiServer.unmoved(target, player)) {
         target.setNoGravity(true);
         target.setDeltaMovement(0, 0.34, 0);
         target.hurtMarked = true;
+        }
 
         Services.NETWORK.sendToPlayer(player, new CinematicFxPayload(
                 CinematicFxPayload.EVENT_FOV_PUNCH, anchor.x, anchor.y, anchor.z, 1.04f, 6));
@@ -1337,8 +1341,10 @@ public final class BlockDominionManager {
                     SpellDamage.hurt(nearby, world.damageSources().fallingBlock(player), (float) (dmg * 0.42 * falloff));
                     Vec3 out = nearby.position().subtract(hitPos);
                     Vec3 dir = out.lengthSqr() > 1e-4 ? out.normalize() : new Vec3(1, 0, 0);
+                    if (!KiServer.unmoved(nearby, player)) {
                     nearby.setDeltaMovement(nearby.getDeltaMovement().add(dir.scale(0.85 * falloff)).add(0, 0.32, 0));
                     nearby.hurtMarked = true;
+                    }
                 }
             }
         } finally {
@@ -1355,8 +1361,10 @@ public final class BlockDominionManager {
             target.hurtMarked = true;
             cage.endTick = Math.min(cage.endTick, now + 14);
         } else {
+            if (!KiServer.unmoved(target, player)) {
             target.setDeltaMovement(Vec3.ZERO);
             target.hurtMarked = true;
+            }
             cage.endTick = Math.min(cage.endTick, now + 22);
         }
 
@@ -2165,6 +2173,7 @@ public final class BlockDominionManager {
                     SpellDamage.hurt(entity, world.damageSources().fallingBlock(owner), splashDmg);
                     Vec3 out = entity.position().subtract(hitPos);
                     Vec3 push = out.lengthSqr() > 1e-4 ? out.normalize().scale(0.95).add(0, 0.35, 0) : new Vec3(0, 0.5, 0);
+                    if (KiServer.unmoved(entity, owner)) continue;
                     entity.setDeltaMovement(entity.getDeltaMovement().add(push));
                     entity.hurtMarked = true;
                 }
@@ -2349,6 +2358,7 @@ public final class BlockDominionManager {
                             Vec3 out = nearby.position().subtract(landPos);
                             Vec3 horiz = new Vec3(out.x, 0, out.z);
                             Vec3 dir = horiz.lengthSqr() > 1e-4 ? horiz.normalize() : new Vec3(1, 0, 0);
+                            if (KiServer.unmoved(nearby, player)) continue;
                             nearby.setDeltaMovement(nearby.getDeltaMovement().add(dir.scale(0.55 * falloff)).add(0, 0.42 * falloff, 0));
                             nearby.hurtMarked = true;
                         }
@@ -2537,6 +2547,12 @@ public final class BlockDominionManager {
                     releaseCage(player, st, cage, true);
                     mobilityChanged = true;
                 } else {
+                    // The hold lets go of a player whose Instinct is up.
+                    if (KiServer.unmoved(target, player)) {
+                        releaseCage(player, st, cage, true);
+                        mobilityChanged = true;
+                        continue;
+                    }
                     long cageAge = now - cage.startTick;
                     if (!cage.impaled && cageAge == 7) {
                         // Heavy iron-maiden prison slam crunch right as the 6 pillars lock shut!
@@ -2708,6 +2724,7 @@ public final class BlockDominionManager {
                 // Clean outward slice knockback (cross-version safe via Entity.push)
                 double sideSign = lateral >= 0.0 ? 1.0 : -1.0;
                 Vec3 kick = right.scale(sideSign * 0.55).add(fwd.scale(0.35)).add(0.0, 0.28, 0.0);
+                if (!KiServer.unmoved(target, player))
                 target.push(kick.x, kick.y, kick.z);
 
                 Vec3 hitPos = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);

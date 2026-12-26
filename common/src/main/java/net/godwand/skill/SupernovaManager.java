@@ -417,13 +417,16 @@ public class SupernovaManager {
                             }
                             world.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, e.getX(), e.getY() + 0.5, e.getZ(), 2, 0.2, 0.2, 0.2, 0.05);
                             world.sendParticles(ParticleTypes.ELECTRIC_SPARK, e.getX(), e.getY() + 0.5, e.getZ(), 3, 0.2, 0.2, 0.2, 0.1);
+                            if (!KiServer.unmoved(e, task.caster)) {
                             Vec3 swirl = task.corePos.subtract(e.position()).scale(0.25);
                             e.setDeltaMovement(e.getDeltaMovement().scale(0.6).add(swirl));
                             e.hurtMarked = true;
+                            }
                             continue;
                         }
                     }
 
+                    if (KiServer.unmoved(e, task.caster)) continue;
                     if (e instanceof net.minecraft.world.entity.Mob) {
                         e.setDeltaMovement(mobPullVelocity(e.getDeltaMovement(), task.corePos.subtract(e.position()), totalProgress));
                         e.hurtMarked = true;
@@ -472,6 +475,7 @@ public class SupernovaManager {
                             SpellDamage.hurt(e, source, dmg);
                         }
 
+                        if (KiServer.unmoved(e, task.caster)) continue;
                         Vec3 push = e.position().subtract(task.corePos).normalize().scale(5.8).add(0, 2.2, 0);
                         e.push(push.x, push.y, push.z);
                         e.hurtMarked = true;

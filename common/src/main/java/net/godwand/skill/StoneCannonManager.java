@@ -281,6 +281,7 @@ public class StoneCannonManager {
             if (dist <= blastRadius && SpellDamage.affects(e, projectile.getOwner()) && projectile.markHit(e)) {
                 float splashDmg = (float) Math.max(30.0, (1.0 - (dist / blastRadius)) * (calculateDirectDamage(level) * 0.75) + 30.0);
                 SpellDamage.hurt(e,sw.damageSources().fallingBlock(projectile.getOwner()), (e instanceof net.minecraft.world.entity.Mob ? 2.0f : 1.0f) * (splashDmg * (float) net.godwand.config.GodWandConfig.skillDamageMultiplier(4,level)));
+                if (KiServer.unmoved(e, projectile.getOwner())) continue;
                 Vec3 blastDir = e.position().subtract(hitPos);
                 Vec3 push = (blastDir.length() > 0.01) ? blastDir.normalize().scale(1.8).add(0, 0.65, 0) : new Vec3(0, 1.2, 0);
                 e.setDeltaMovement(push);

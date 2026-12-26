@@ -376,6 +376,7 @@ public final class KiServer {
                 double along = Mth.clamp(c.subtract(from).dot(dir), 0, end.subtract(from).length());
                 if (c.distanceTo(from.add(dir.scale(along))) > r + e.getBbWidth() * .5 + .3) continue;
                 if (SpellDamage.hurt(e, src, (float) beamDamage)) {
+                    if (unmoved(e, p)) continue;
                     e.setDeltaMovement(e.getDeltaMovement().add(dir.scale(.6 + beamPower)));
                     syncVelocity(e);
                 }
@@ -706,6 +707,15 @@ public final class KiServer {
         return s != null && (s.locked() || s.instinctOn());
     }
 
+    /** Pulls, throws and freezing of another caster slide off an active Instinct, as their damage does. */
+    public static boolean unmoved(Entity target, Entity caster) {
+        var s = get(target);
+        return s != null && slides(s.locked(), s.instinctOn(), target == caster, caster instanceof Player, GodWandConfig.SERVER.instinctDodgePlayers);
+    }
+    static boolean slides(boolean locked, boolean instinct, boolean self, boolean byPlayer, boolean dodgePlayers) {
+        return !self && (locked || instinct && (!byPlayer || dodgePlayers));
+    }
+
     // ---------------------------------------------------------------- Shift+RMB: gathered sphere
 
     /** Blocks a ray runs through loaded chunks. On the server a clip past them loads or generates terrain inside the tick. */
@@ -830,6 +840,7 @@ public final class KiServer {
                 double d = e.position().distanceTo(bombTarget);
                 if (d > radius * 1.4) continue;
                 if (SpellDamage.hurt(e, src, damage * (float) (d < radius ? 1 : .5))) {
+                    if (unmoved(e, p)) continue;
                     Vec3 away = e.position().subtract(bombTarget);
                     e.setDeltaMovement(away.lengthSqr() < 1e-3 ? new Vec3(0, 1.5, 0) : away.normalize().scale(1.6).add(0, .8, 0));
                     syncVelocity(e);

@@ -150,6 +150,7 @@ public final class AtomicManager {
                     if(distance>AtomicSequence.beamRadius(age) || hit<=0 || task.struck.contains(entity.getUUID()))continue;
                     if(!SpellDamage.hurt(entity,world.damageSources().indirectMagic(task.caster,task.caster),hit))continue;
                     task.struck.add(entity.getUUID());
+                    if(KiServer.unmoved(entity,task.caster))continue;
                     Vec3 push=entity.position().subtract(task.center).normalize().scale(1.8*(1-distance/AtomicSequence.MAX_RADIUS));
                     entity.push(push.x,Math.min(.8,push.length()*.4),push.z); entity.hurtMarked=true;
                 }
@@ -179,8 +180,10 @@ public final class AtomicManager {
                         for(int wave=0;wave<4;wave++)if(AtomicSequence.pressureCrosses(age,wave,distance)) {
                             task.pressureHits.put(entity.getUUID(),age);
                             if(SpellDamage.hurt(entity,world.damageSources().indirectMagic(task.caster,task.caster),GodWandConfig.SERVER.atomicShockwaveDamage * GodWandConfig.SERVER.damageMultiplier)) {
+                                if(!KiServer.unmoved(entity,task.caster)) {
                                 Vec3 outward=new Vec3(entity.getX()-task.center.x,0,entity.getZ()-task.center.z).normalize().scale(.45);
                                 entity.push(outward.x,.12,outward.z); entity.hurtMarked=true;
+                                }
                             }
                             break;
                         }

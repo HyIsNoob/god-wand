@@ -250,7 +250,7 @@ public class ShockwaveSlicer {
         for (LivingEntity e : world.getEntitiesOfClass(LivingEntity.class, blastBox, ent -> true)) {
             Vec3 delta = e.position().subtract(center.getCenter());
             double dist = delta.length();
-            if (dist < maxRadius * 1.25 && dist > 0.1) {
+            if (dist < maxRadius * 1.25 && dist > 0.1 && !KiServer.unmoved(e, caster)) {
                 double force = (1.0 - (dist / (maxRadius * 1.25))) * 2.2;
                 Vec3 push = delta.normalize().scale(force).add(0, 0.55, 0);
                 e.push(push.x, push.y, push.z);
@@ -375,6 +375,7 @@ public class ShockwaveSlicer {
                 float dmg = (float) Math.max(45.0, (1.0 - (dist / (task.maxRadius * 1.15))) * 80.0 + 45.0) * (float) net.godwand.config.GodWandConfig.skillDamageMultiplier(1,task.chargeLevel);
                 SpellDamage.hurt(e,world.damageSources().fallingBlock(task.caster), (e instanceof net.minecraft.world.entity.Mob ? 2.0f : 1.0f) * (dmg));
 
+                if (KiServer.unmoved(e, task.caster)) continue;
                 Vec3 pull = (dist > 0.01) ? diff.normalize().scale(1.9).add(0, -0.9, 0) : new Vec3(0, -1.0, 0);
                 e.setDeltaMovement(pull);
                 e.hurtMarked = true;

@@ -419,6 +419,7 @@ public final class CrimsonServer {
             if(away.lengthSqr()<.01)away=facing;
             away=away.normalize();
             if(e.isAlive()&&!e.isPassenger()&&(!(e instanceof Mob m)||!protectedAI(m))){
+                if(!KiServer.unmoved(e,p))
                 e.knockback(.34,-away.x,-away.z);
             }
             if(sent++<24)fx(BARRAGE,e.getBoundingBox().getCenter(),away,

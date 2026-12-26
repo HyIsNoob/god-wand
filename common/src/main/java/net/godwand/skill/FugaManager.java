@@ -224,6 +224,7 @@ public final class FugaManager {
         for(var entity:SpellDamage.collectLivingTargets(task.world,new AABB(p.x-r,p.y-16,p.z-r,p.x+r,p.y+48,p.z+r),e->e!=task.caster && e.isAlive()
                 && SpellDamage.horizontalDistanceToBox(e,p.x,p.z)<=r
                 && !(e instanceof Player player && (player.isCreative() || player.isSpectator()))))
+            if(!KiServer.unmoved(entity,task.caster))
             entity.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,30,3,false,false));
     }
     private static void hit(Task task,net.minecraft.world.entity.Entity entity,double radius) {
@@ -328,6 +329,7 @@ public final class FugaManager {
                 if(d<inner || d>reach || !SpellDamage.affects(entity,task.caster))continue;
                 if(amount>0)SpellDamage.hurt(entity,task.world.damageSources().indirectMagic(task.caster,task.caster),amount);
                 if(GodWandConfig.SERVER.fugaIgniteEntities)entity.setRemainingFireTicks(Math.max(entity.getRemainingFireTicks(),100));
+                if(KiServer.unmoved(entity,task.caster))continue;
                 if(GodWandConfig.SERVER.fugaShockwaveKnockback) {
                     entity.setDeltaMovement(entity.getDeltaMovement().add(dx/Math.max(1,d)*.6,.15,dz/Math.max(1,d)*.6));
                     entity.hurtMarked=true;

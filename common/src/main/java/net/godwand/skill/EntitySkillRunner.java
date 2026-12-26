@@ -314,6 +314,7 @@ public final class EntitySkillRunner {
                     if (distance > AtomicSequence.beamRadius(age) || hit <= 0 || struck.contains(entity.getUUID())) continue;
                     if (!SpellDamage.hurt(entity, world.damageSources().indirectMagic(caster, caster), hit)) continue;
                     struck.add(entity.getUUID());
+                    if (KiServer.unmoved(entity, caster)) continue;
                     Vec3 push = entity.position().subtract(center).normalize().scale(1.8 * (1 - distance / AtomicSequence.MAX_RADIUS));
                     entity.push(push.x, Math.min(.8, push.length() * .4), push.z);
                     entity.hurtMarked = true;
@@ -338,9 +339,11 @@ public final class EntitySkillRunner {
                                 pressureHits.put(entity.getUUID(), age);
                                 if (SpellDamage.hurt(entity, world.damageSources().indirectMagic(caster, caster),
                                         GodWandConfig.SERVER.atomicShockwaveDamage * GodWandConfig.SERVER.damageMultiplier)) {
+                                    if (!KiServer.unmoved(entity, caster)) {
                                     Vec3 outward = new Vec3(entity.getX() - center.x, 0, entity.getZ() - center.z).normalize().scale(.45);
                                     entity.push(outward.x, .12, outward.z);
                                     entity.hurtMarked = true;
+                                    }
                                 }
                                 break;
                             }
@@ -819,6 +822,7 @@ public final class EntitySkillRunner {
                 Vec3 mid = e.position().add(0, e.getBbHeight() * 0.5, 0);
                 if (BlueRedRules.distanceToSegment(mid, from, to) > reach + e.getBbWidth() * 0.5 || !struck.add(e.getUUID())) continue;
                 if (e instanceof LivingEntity) SpellDamage.hurt(e, world.damageSources().indirectMagic(caster, caster), damage);
+                if (KiServer.unmoved(e, caster)) continue;
                 e.push(dir.x * 2.0, dir.y * 2.0 + 0.45, dir.z * 2.0);
                 e.hurtMarked = true;
             }
@@ -915,8 +919,10 @@ public final class EntitySkillRunner {
                 Vec3 mid = e.position().add(0, e.getBbHeight() * 0.5, 0);
                 if (BlueRedRules.distanceToSegment(mid, from, to) <= BlueRedRules.RED_HIT_RADIUS + e.getBbWidth() * 0.5 && struck.add(e.getUUID())) {
                     SpellDamage.hurt(e, world.damageSources().indirectMagic(caster, caster), dmg);
+                    if (!KiServer.unmoved(e, caster)) {
                     e.push(dir.x * 1.8, 0.45, dir.z * 1.8);
                     e.hurtMarked = true;
+                    }
                     Services.NETWORK.sendToNearby(world, mid, 256,
                             new BlueRedPayload(BlueRedPayload.RED_HIT, caster.getId(), -1, 0, mid.x, mid.y, mid.z, dir.x, dir.y, dir.z, 0));
                 }
@@ -1070,7 +1076,7 @@ public final class EntitySkillRunner {
                 Vec3 toCenter = pos.subtract(e.position());
                 double dist = toCenter.length();
                 if (dist > pullR) continue;
-                if (dist > 0.6) {
+                if (dist > 0.6 && !KiServer.unmoved(e, caster)) {
                     Vec3 pull = toCenter.scale(0.18 / dist);
                     e.push(pull.x, pull.y, pull.z);
                     e.hurtMarked = true;
@@ -1332,8 +1338,10 @@ public final class EntitySkillRunner {
                 if (!e.isAlive() || e.isRemoved()) continue;
                 Vec3 push = d < 1e-3 ? caster.getViewVector(1f).multiply(1, 0, 1) : out.scale(1.0 / d);
                 double fall = 1.0 - 0.5 * d / r;
+                if (!KiServer.unmoved(e, caster)) {
                 e.setDeltaMovement(e.getDeltaMovement().add(push.scale((surge ? 1.5 : 0.7) * fall)).add(0, surge ? 0.4 : 0.12, 0));
                 e.hurtMarked = true;
+                }
                 if (hits.merge(e.getId(), 1, Integer::sum) >= 3
                         && IceDomainManager.freezeAsEntity(world, e, caster, cfg.iceFreezeTicks, cfg.iceWeakTicks)) {
                     newlyFrozen.add(e.getId());

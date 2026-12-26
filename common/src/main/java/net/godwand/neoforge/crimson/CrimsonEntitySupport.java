@@ -327,7 +327,8 @@ public final class CrimsonEntitySupport {
                 Vec3 away = e.position().subtract(centre).multiply(1, 0, 1);
                 if (away.lengthSqr() < 0.01) away = facing;
                 away = away.normalize();
-                if (e.isAlive() && !e.isPassenger() && (!(e instanceof Mob m) || !CrimsonServer.protectedAI(m))) {
+                if (e.isAlive() && !e.isPassenger() && (!(e instanceof Mob m) || !CrimsonServer.protectedAI(m))
+                        && !net.godwand.skill.KiServer.unmoved(e, caster)) {
                     e.push(away.x * 0.34, 0.08, away.z * 0.34);
                     CrimsonServer.markVelocity(e);
                 }

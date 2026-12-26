@@ -54,6 +54,15 @@ class KiEvasionTest {
         assertFalse(KiServer.ringed(List.of(.3), List.of(q, 2 * q, -q)));
     }
 
+    @Test void anotherCastersPullSlidesOffAnActiveInstinctAsItsDamageDoes() {
+        assertTrue(KiServer.slides(false, true, false, false, false));
+        assertTrue(KiServer.slides(false, true, false, true, true));
+        assertFalse(KiServer.slides(false, true, false, true, false));
+        assertTrue(KiServer.slides(true, false, false, true, false));
+        assertFalse(KiServer.slides(true, true, true, true, true));
+        assertFalse(KiServer.slides(false, false, false, false, true));
+    }
+
     @Test void aSphereAimedTooNearOrAtTheSkyStillLandsClearOfTheCaster() {
         assertEquals(61, KiServer.bombReach(58, 5, 200), 1e-9);
         assertEquals(90, KiServer.bombReach(58, 90, 200), 1e-9);

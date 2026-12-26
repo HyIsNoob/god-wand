@@ -212,9 +212,11 @@ public final class BlueRedManager {
                 hurter.hurt(resolved, red.shooter, damage);
                 // Owner, 2026-11-18: the target is visibly blown away along the shot. Owner, 2026-11-20: after a hit-stop: it hangs where it was
                 // struck for a few ticks, then flies.
+                if (!KiServer.unmoved(resolved, red.shooter)) {
                 resolved.setDeltaMovement(Vec3.ZERO);
                 resolved.hurtMarked = true;
                 HIT_STOPS.add(new HitStop(resolved, resolved.position(), red.dir.scale(1.8).add(0, 0.45, 0), BlueRedRules.HIT_STOP_TICKS));
+                }
                 // The blast shows where it struck, in the same tick as the knockback.
                 send(red.level, middle, event(BlueRedPayload.RED_HIT, red.shooter, middle, red.dir));
             }
@@ -235,6 +237,7 @@ public final class BlueRedManager {
             Vec3 out = e.position().subtract(at);
             if (out.length() > radius) continue;
             if (e instanceof LivingEntity) hurter.hurt(e, red.shooter, (float) (cfg.redDamage * cfg.damageMultiplier * red.power));
+            if (KiServer.unmoved(e, red.shooter)) continue;
             e.setDeltaMovement(e.getDeltaMovement().add(out.normalize().scale(1.0)).add(red.dir.scale(1.4)).add(0, 0.5, 0));
             e.hurtMarked = true;
         }
@@ -289,6 +292,7 @@ public final class BlueRedManager {
             Vec3 out = e.position().subtract(s.at);
             if (out.length() > reach) continue;
             if (e instanceof LivingEntity) hurter.hurt(e, s.shooter, (float) (cfg.purpleDamage * cfg.damageMultiplier * s.power * .25 * Math.max(0, cfg.smallPurpleStrength)));
+            if (KiServer.unmoved(e, s.shooter)) continue;
             if (out.lengthSqr() > 1e-6) { e.setDeltaMovement(e.getDeltaMovement().add(out.normalize().scale(2 * s.power + .5)).add(0, .6, 0)); e.hurtMarked = true; }
         }
         return BlueEater.carve(s.level, s.at, crater, Math.max(budget, 20_000), Math.max(deadline, System.nanoTime() + 10_000_000L), Integer.MAX_VALUE, null, cfg.terrain(cfg.purpleTerrainDamage));
@@ -378,6 +382,7 @@ public final class BlueRedManager {
             Vec3 middle = e.position().add(0, e.getBbHeight() / 2, 0);
             if (BlueRedRules.distanceToSegment(middle, from, to) > reach + e.getBbWidth() / 2 || !s.struck.add(victim.getUUID())) continue;
             if (victim instanceof LivingEntity || victim instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal) hurter.hurt(victim, s.owner, damage);
+            if (KiServer.unmoved(victim, s.owner)) continue;
             victim.setDeltaMovement(victim.getDeltaMovement().add(s.dir.scale(2.2 + 1.4 * s.power)).add(0, .55, 0));
             victim.hurtMarked = true;
         }
@@ -399,6 +404,7 @@ public final class BlueRedManager {
                 if (e instanceof LivingEntity || e instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal) hurter.hurt(e, s.owner, damage * 0.65f);
                 Vec3 out = e.position().subtract(to);
                 Vec3 dirOut = out.lengthSqr() > 1e-4 ? out.normalize() : s.dir;
+                if (KiServer.unmoved(e, s.owner)) continue;
                 e.setDeltaMovement(e.getDeltaMovement().add(dirOut.scale(1.6 * s.power)).add(0, .6, 0));
                 e.hurtMarked = true;
             }
@@ -543,6 +549,7 @@ public final class BlueRedManager {
                 hurter.hurt(e, p.shooter, cfg.purpleDamage * cfg.damageMultiplier);
                 if (!living.isAlive() || living.isDeadOrDying()) { GodWandAdvancements.award(p.owner, "purple_kill"); GodWandAdvancements.award(p.shooter, "purple_kill"); }
             }
+            if (KiServer.unmoved(e, p.shooter)) continue;
             if (out.lengthSqr() > 1e-6) { e.setDeltaMovement(e.getDeltaMovement().add(out.normalize().scale(2.5)).add(0, 0.8, 0)); e.hurtMarked = true; }
         }
     }
@@ -686,7 +693,7 @@ public final class BlueRedManager {
             Vec3 middle = e.position().add(0, e.getBbHeight() / 2, 0), toward = blue.pos.subtract(middle);
             double distance = toward.length();
             if (distance > radius) continue;
-            if (distance > 0.3) {
+            if (distance > 0.3 && !KiServer.unmoved(e, blue.owner)) {
                 double strength = 0.12 + 0.38 * (1 - distance / radius);
                 // Drawn in on a spiral (owner, 2026-11-20): a sideways swirl round Blue's vertical axis on top of the pull.
                 Vec3 flat = new Vec3(toward.x, 0, toward.z), swirl = flat.lengthSqr() < 1e-6 ? Vec3.ZERO : new Vec3(-flat.z, 0, flat.x).normalize().scale(strength * .85);

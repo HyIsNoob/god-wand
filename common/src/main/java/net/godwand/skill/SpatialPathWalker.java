@@ -69,6 +69,7 @@ public class SpatialPathWalker {
                     player.getBoundingBox().inflate(5.0),
                     ent -> ent != player && (ent instanceof net.minecraft.world.entity.Mob || ent instanceof net.minecraft.world.entity.player.Player)
                             && ent.isAlive() && !ent.isSpectator() && !ent.isPassengerOfSameVehicle(player))) {
+                if (KiServer.unmoved(e, player)) continue;
                 Vec3 diff = e.position().subtract(player.position()).normalize().scale(0.95).add(0, 0.28, 0);
                 e.push(diff.x, diff.y, diff.z);
                 e.hurtMarked = true;
@@ -305,6 +306,7 @@ public class SpatialPathWalker {
             Vec3 nextVel = airborne
                     ? SpatialMath.auraFlyingMobVelocity(mob.getDeltaMovement(), normal, surfaceDist)
                     : SpatialMath.auraMobVelocity(mob.getDeltaMovement(), normal, surfaceDist);
+            if (!KiServer.unmoved(mob, player)) {
             mob.setDeltaMovement(nextVel);
 
             // Hard inner-barrier pushout so swooping Phantoms or players walking straight into a mob can never clip inside the aura!
@@ -315,6 +317,7 @@ public class SpatialPathWalker {
                 mob.move(net.minecraft.world.entity.MoverType.SELF, pushVec);
             }
             mob.hurtMarked = true;
+            }
             if (distance <= reach && (player.tickCount + mob.getId()) % 12 == 0) sendAuraHit(player, normal);
         }
     }

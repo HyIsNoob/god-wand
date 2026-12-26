@@ -434,6 +434,7 @@ public final class SwordRainManager {
         Vec3 before = e.getDeltaMovement();
         SpellDamage.hurt(e, source, amount);
         if (!e.isAlive()) return;
+        if (KiServer.unmoved(e, source.getEntity())) return;
         e.setDeltaMovement(before.add(nudge));
         e.hurtMarked = true;
     }
@@ -728,6 +729,7 @@ public final class SwordRainManager {
                     float amt = finisherDamageFor(e, (float) (full * Math.max(.25, 1 - d / r)), false);
                     Vec3 before = e.getDeltaMovement();
                     boolean hit = SpellDamage.hurt(e, source, amt);
+                    if (KiServer.unmoved(e, task.caster)) continue;
                     if (e.isAlive()) {
                         if (hit) {
                             e.setDeltaMovement(before.add(hop(e, p, d, r)));

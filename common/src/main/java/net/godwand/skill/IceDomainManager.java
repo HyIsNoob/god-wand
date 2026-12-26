@@ -449,8 +449,10 @@ public final class IceDomainManager {
             if (!e.isAlive() || e.isRemoved()) continue;
             Vec3 push = d < 1e-3 ? p.getViewVector(1f).multiply(1, 0, 1) : out.scale(1.0 / d);
             double fall = 1.0 - 0.5 * d / r;
+            if (!KiServer.unmoved(e, p)) {
             e.setDeltaMovement(e.getDeltaMovement().add(push.scale((surge ? 1.5 : 0.7) * fall)).add(0, surge ? 0.4 : 0.12, 0));
             e.hurtMarked = true;
+            }
             if (task.auraHits.merge(e.getId(), 1, Integer::sum) >= 3 && freezeEntity(e, task)) newlyFrozen.add(e.getId());
         }
         broadcastFrozen(task, newlyFrozen);
@@ -773,6 +775,7 @@ public final class IceDomainManager {
             if (SpellDamage.horizontalDistanceToBox(e, foot.x, foot.z) > 3.0) continue;
             SpellDamage.hurt(e, source, damage);
             if (!e.isAlive() || e.isRemoved()) continue;
+            if (KiServer.unmoved(e, task.caster)) continue;
             Vec3 at = foot.add(dir.scale(p.length() * (0.6 + 0.08 * n++))).subtract(0, e.getBbHeight() * 0.5, 0);
             if (e instanceof ServerPlayer sp) sp.connection.teleport(at.x, at.y, at.z, sp.getYRot(), sp.getXRot());
             else e.teleportTo(at.x, at.y, at.z);
@@ -821,6 +824,7 @@ public final class IceDomainManager {
     }
 
     private static boolean freezeEntity(LivingEntity entity, Task task) {
+        if (KiServer.unmoved(entity, task.caster)) return false;
         boolean already = BOOK.contains(entity.getUUID());
         boolean prevNoAi = entity instanceof Mob mob && mob.isNoAi();
         FreezeBook.Entry entry = BOOK.freeze(entity.getUUID(), task.caster.getUUID(), entity instanceof Player, prevNoAi, task.freezeTicks);
@@ -843,6 +847,7 @@ public final class IceDomainManager {
         if (SpellDamage.isCaster(target, caster)) return false;
         if (target instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
         if (!SpellDamage.affects(target, caster)) return false;
+        if (KiServer.unmoved(target, caster)) return false;
         boolean already = BOOK.contains(target.getUUID());
         boolean prevNoAi = target instanceof Mob mob && mob.isNoAi();
         FreezeBook.Entry entry = BOOK.freeze(target.getUUID(), caster.getUUID(), target instanceof Player, prevNoAi, freezeTicks);
