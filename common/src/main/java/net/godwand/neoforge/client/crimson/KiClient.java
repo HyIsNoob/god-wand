@@ -53,6 +53,8 @@ public final class KiClient {
         /** Where the last drawn dodge pose carried the head, relative to standing upright. The aura leans on it. */
         Vec3 crown = Vec3.ZERO;
         int orbitSide;
+        /** Too cramped behind the thrower, so this sphere is aimed from the eyes. */
+        boolean ownEyes;
         double exitLift;
         double farBack = -1, farUp;
         /** Ground the awakening tears loose, as it was before the server took it. */
@@ -457,7 +459,12 @@ public final class KiClient {
                 marks.add(c);
                 KiSound.play("dodge", id, 32, .6);
             }
-            case KI_BOMB -> { c.sources = gather(f.pos()); bombs.put(id, c); KiSound.play("bomb_gather", id, 160, .85); }
+            case KI_BOMB -> {
+                c.sources = gather(f.pos());
+                Cue aimed = bombs.put(id, c);
+                if (aimed != null && aimed.gathering()) c.ownEyes = aimed.ownEyes;
+                KiSound.play("bomb_gather", id, 160, .85);
+            }
             case KI_BOMB_HIT -> {
                 // The server can finish first when the client stalls loading terrain.
                 // Keep the impact flash, debris and audio on the rendered contact frame.
@@ -3105,8 +3112,11 @@ public final class KiClient {
             if (sight > 0) {
                 Vec3 view = p.getViewVector(pt);
                 Vec3 origin = p.getEyePosition(pt);
-                Vec3 rear = clear(p, origin, origin.subtract(view.scale(5.4)).add(0, .46, 0)
-                        .add(view.cross(UP).normalize().scale(2.05)));
+                Vec3 boom = view.scale(-5.4).add(view.cross(UP).normalize().scale(2.05)).add(0, .46, 0);
+                // Backed against a slope the lens ended up in his hair. Aim through his own eyes instead, and stay there
+                // for the whole throw: turning would flip between the two seats.
+                if (mc.options.getCameraType().isFirstPerson() && boomRoom(p, origin, boom) < .5) bomb.ownEyes = true;
+                Vec3 rear = bomb.ownEyes ? origin : clear(p, origin, origin.add(boom));
                 Vec3 mark = KiServer.bombAim(p, bomb.f.pos().subtract(0, KiServer.BOMB_HEIGHT, 0), bomb.f.width());
                 Vec3 point = mark == null ? origin.add(view.scale(120)) : mark;
                 // Sweep around the shoulder instead of crossing the caster on the way back.
@@ -3126,11 +3136,11 @@ public final class KiClient {
                 Vec3 look = vanilla.add(p.getViewVector(pt).scale(max(10, target.distanceTo(foot))));
                 aim = aim.lerp(look, ease(95, SPHERE_RECOVERY, hit));
                 bank *= 1 - back;
-                // Stop drawing the caster before the lens enters the head, including
-                // at fractional ticks immediately before the HUD comes back.
-                if (mc.options.getCameraType().isFirstPerson() && at.distanceToSqr(p.getEyePosition(pt)) < 1.44)
-                    return new CrimsonClient.View(vanilla, yaw, pitch, roll, false);
             }
+            // Stop drawing the caster before the lens enters the head: aiming, in a shaft, and
+            // at fractional ticks immediately before the HUD comes back.
+            if (mc.options.getCameraType().isFirstPerson() && at.distanceToSqr(p.getEyePosition(pt)) < 1.44)
+                return new CrimsonClient.View(vanilla, yaw, pitch, roll, false);
             return look(at, aim, bank, true);
         }
         // Keep the aiming direction under player control during the shoulder shot.
