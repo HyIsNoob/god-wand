@@ -400,12 +400,16 @@ public final class KiServer {
         }
         if (!SkillCooldowns.ready(p, MODE) || bomb >= 0 || beamStart >= 0) return;
         instinct = t;
-        instinctEnd = t + CUTSCENE + GodWandConfig.SERVER.instinctTicks;
+        int lasts = span(GodWandConfig.SERVER.instinctTicks);
+        instinctEnd = t + CUTSCENE + lasts;
         anchor = p.position();
         loose = new ArrayList<>(uprooted(level, anchor));
         SkillAccess.cast(p, MODE);
-        fx(Kind.KI_INSTINCT, anchor, Vec3.directionFromRotation(0, p.getYRot()), 0, 0, GodWandConfig.SERVER.instinctTicks, FADE);
+        fx(Kind.KI_INSTINCT, anchor, Vec3.directionFromRotation(0, p.getYRot()), 0, 0, lasts, FADE);
     }
+
+    /** Permanent (0) is far enough that nobody reaches it, and adding CUTSCENE and FADE cannot overflow. */
+    static int span(int ticks) { return ticks == 0 ? 1 << 30 : ticks; }
 
     /** Surface blocks the awakening lifts around the caster. Both sides pick them from the same world, so nothing is sent. */
     public static List<BlockPos> uprooted(BlockGetter level, Vec3 anchor) {
@@ -538,7 +542,13 @@ public final class KiServer {
     /** True cancels the damage. */
     public static boolean damage(ServerPlayer player, DamageSource source) {
         var s = get(player);
-        if (s == null || source.is(DamageTypes.GENERIC_KILL) || source.is(DamageTypes.FELL_OUT_OF_WORLD)) return false;
+        if (s == null || source.is(DamageTypes.FELL_OUT_OF_WORLD)) return false;
+        if (source.is(DamageTypes.GENERIC_KILL)) {
+            // Shrugged off from the first tick of the awakening. The PvP option is not about /kill.
+            if (s.instinct < 0 || s.now() >= s.instinctEnd || !GodWandConfig.SERVER.instinctDodgeKill) return false;
+            if (s.instinctOn() && !s.locked()) s.dodge(source);
+            return true;
+        }
         // Keep the existing cutscene protection. An active Instinct also catches
         // incoming attacks tagged to bypass ordinary invulnerability.
         if (!s.instinctOn() && source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
@@ -711,6 +721,17 @@ public final class KiServer {
     static boolean evading(Entity e) {
         var s = get(e);
         return s != null && s.instinctOn();
+    }
+
+    /**
+     * Full blocks are walked up. Sneaking keeps the vanilla step so the edge guard still holds. The server always
+     * allows the higher step, because the client moves the player and the server would otherwise pull them back.
+     */
+    public static boolean strides(Player p) {
+        if (p.isShiftKeyDown()) return false;
+        return p.level().isClientSide()
+                ? GodWandConfig.CLIENT.instinctStepUp && net.godwand.neoforge.client.crimson.KiClient.evading(p)
+                : evading(p);
     }
 
     /** Pulls, throws and freezing of another caster slide off an active Instinct, as their damage does. */

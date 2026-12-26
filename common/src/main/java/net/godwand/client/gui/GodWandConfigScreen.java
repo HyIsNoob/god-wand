@@ -10,6 +10,7 @@ import java.util.function.DoubleConsumer;
 import java.util.function.DoubleFunction;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import net.godwand.api.client.GodWandConfigApi;
 import net.godwand.client.ClientServerConfig;
@@ -344,10 +345,15 @@ public class GodWandConfigScreen extends Screen {
     }
 
     private void addIntSlider(int x, int w, String key, int current, int min, int max, int step, Consumer<Integer> setter) {
+        addIntSlider(x, w, key, current, min, max, step, setter, val -> Integer.toString(val));
+    }
+
+    private void addIntSlider(int x, int w, String key, int current, int min, int max, int step, Consumer<Integer> setter,
+                              IntFunction<String> text) {
         double norm = (double) (Mth.clamp(current, min, max) - min) / Math.max(1, max - min);
         addSlider(x, w, buildY, norm, n -> {
             int val = quantizeInt(n, min, max, step);
-            return valueLabel(key, Integer.toString(val));
+            return valueLabel(key, text.apply(val));
         }, n -> {
             setter.accept(quantizeInt(n, min, max, step));
             serverDirty = true;
@@ -501,6 +507,9 @@ public class GodWandConfigScreen extends Screen {
         addClientToggle(colRight, colWidth, "gui.godwand.config.instinct_first_person",
                 () -> GodWandConfig.CLIENT.instinctCamera == 1, v -> GodWandConfig.CLIENT.instinctCamera = v ? 1 : 0);
         addRowGap();
+        addClientToggle(colLeft, colWidth, "gui.godwand.config.instinct_step_up",
+                () -> GodWandConfig.CLIENT.instinctStepUp, v -> GodWandConfig.CLIENT.instinctStepUp = v);
+        addRowGap();
         addClientToggle(colLeft, colWidth, "gui.godwand.config.cleave_shoulder",
                 () -> GodWandConfig.CLIENT.cleaveShoulder, v -> GodWandConfig.CLIENT.cleaveShoulder = v);
         addRowGap();
@@ -637,6 +646,8 @@ public class GodWandConfigScreen extends Screen {
         addServerToggle(colLeft, colWidth, "gui.godwand.config.instinctDodgePlayers", () -> serverDraft.instinctDodgePlayers, v -> serverDraft.instinctDodgePlayers = v);
         addIntSlider(colRight, colWidth, "gui.godwand.config.kiTeleportRange", serverDraft.kiTeleportRange, 16, 256, 1, v -> serverDraft.kiTeleportRange = v);
         addRowGap();
+        addServerToggle(colLeft, colWidth, "gui.godwand.config.instinctDodgeKill", () -> serverDraft.instinctDodgeKill, v -> serverDraft.instinctDodgeKill = v);
+        addRowGap();
         addSection("gui.godwand.config.section.iceKit");
         addServerToggle(colLeft, colWidth, "gui.godwand.config.ice_moves_without_domain",
                 () -> serverDraft.iceMovesWithoutDomain, v -> serverDraft.iceMovesWithoutDomain = v);
@@ -769,7 +780,11 @@ public class GodWandConfigScreen extends Screen {
         addIntSlider(colRight, colWidth, "gui.godwand.config.time.horizon", serverDraft.horizonDomainTicks/20, 5, 360, 1, v -> serverDraft.horizonDomainTicks = v*20);
         addRowGap();
         addIntSlider(colLeft, colWidth, "gui.godwand.config.time.shrine", serverDraft.shrineDomainTicks/20, 5, 360, 1, v -> serverDraft.shrineDomainTicks = v*20);
-        addIntSlider(colRight, colWidth, "gui.godwand.config.time.instinct", serverDraft.instinctTicks/20, 5, 600, 1, v -> serverDraft.instinctTicks = v*20);
+        // The step past 600 s is Permanent, stored as 0.
+        addIntSlider(colRight, colWidth, "gui.godwand.config.time.instinct",
+                serverDraft.instinctTicks == 0 ? 601 : Math.min(600, serverDraft.instinctTicks/20), 5, 601, 1,
+                v -> serverDraft.instinctTicks = v > 600 ? 0 : v*20,
+                v -> v > 600 ? Component.translatable("gui.godwand.config.permanent").getString() : Integer.toString(v));
         addRowGap();
         addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.instinct",
                 serverDraft.instinctCooldownTicks, 600, v -> serverDraft.instinctCooldownTicks = v);
@@ -1048,6 +1063,7 @@ public class GodWandConfigScreen extends Screen {
             GodWandConfig.CLIENT.crimsonShoulder = def.crimsonShoulder;
             GodWandConfig.CLIENT.kiCutscene = def.kiCutscene;
             GodWandConfig.CLIENT.instinctCamera = def.instinctCamera;
+            GodWandConfig.CLIENT.instinctStepUp = def.instinctStepUp;
             GodWandConfig.CLIENT.cleaveShoulder = def.cleaveShoulder;
             GodWandConfig.CLIENT.cameraShake = def.cameraShake;
             GodWandConfig.CLIENT.bloomStrength = def.bloomStrength;
@@ -1096,6 +1112,7 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.kiBeamDamage = def.kiBeamDamage;
                     serverDraft.kiBombDamage = def.kiBombDamage;
                     serverDraft.instinctDodgePlayers = def.instinctDodgePlayers;
+                    serverDraft.instinctDodgeKill = def.instinctDodgeKill;
                     serverDraft.kiTeleportRange = def.kiTeleportRange;
                     serverDraft.horizonDamage = def.horizonDamage;
                     serverDraft.fugaDamage = def.fugaDamage;

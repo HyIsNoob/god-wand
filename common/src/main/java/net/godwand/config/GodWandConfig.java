@@ -32,6 +32,7 @@ public final class GodWandConfig {
         public boolean swordCutscene = true;
         /** 0: third person while the dodge state is on; 1: first person, the camera tilts toward each dodge. */
         public int instinctCamera = 0;
+        public boolean instinctStepUp = true;
         public boolean kiCutscene = true;
         public boolean crimsonCutscene = true, crimsonShoulder = true, cleaveShoulder = true; public boolean iceCutscene = true;
         /** Ice Domain's moves get short camera shots (the frost aura framed from outside when its hold starts standing still). */
@@ -191,9 +192,11 @@ public final class GodWandConfig {
         public float kiBeamDamage = 60;
         public boolean kiBeamTerrain = true;
         public int kiTeleportRange = 192;
+        /** 0: stays on until the caster turns it off. */
         public int instinctTicks = 1200;
         public int instinctCooldownTicks = 1200;
         public boolean instinctDodgePlayers = true;
+        public boolean instinctDodgeKill = true;
         public float kiBombDamage = 1200;
         public int kiBombRadius = 20;
         public boolean kiBombTerrain = true;
@@ -313,7 +316,7 @@ public final class GodWandConfig {
         shrineDomainTicks=Mth.clamp(shrineDomainTicks,100,7200);
         kiBeamDamage=finiteClamp(kiBeamDamage,0,50000,60);
         kiTeleportRange=Mth.clamp(kiTeleportRange,8,256);
-        instinctTicks=Mth.clamp(instinctTicks,100,72000);
+        instinctTicks=instinctTicks<=0?0:Mth.clamp(instinctTicks,100,72000);
         instinctCooldownTicks=Mth.clamp(instinctCooldownTicks,0,72000);
         kiBombDamage=finiteClamp(kiBombDamage,0,50000,1200);
         kiBombRadius=Mth.clamp(kiBombRadius,4,48);

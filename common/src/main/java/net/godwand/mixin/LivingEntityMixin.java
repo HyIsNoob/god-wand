@@ -18,6 +18,13 @@ public abstract class LivingEntityMixin {
                 && net.godwand.neoforge.voidsky.VoidDomain.locked(mob)) ci.setReturnValue(false);
     }
 
+    @Inject(method = "maxUpStep", at = @At("RETURN"), cancellable = true)
+    private void godwand$stride(CallbackInfoReturnable<Float> cir) {
+        // A little over one block, so a dirt path or farmland still leads onto the next block.
+        if ((Object) this instanceof net.minecraft.world.entity.player.Player player && cir.getReturnValueF() < 1.1F
+                && net.godwand.skill.KiServer.strides(player)) cir.setReturnValue(1.1F);
+    }
+
     @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
     private void godwand$blockDominionDefend(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         if ((Object) this instanceof ServerPlayer player

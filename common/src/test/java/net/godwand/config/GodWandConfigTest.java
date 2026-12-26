@@ -245,6 +245,19 @@ class GodWandConfigTest {
     }
 
     @Test
+    void permanentInstinctSurvivesClamping() {
+        assertTrue(new GodWandConfig.Client().instinctStepUp);
+        var server = new GodWandConfig.Server();
+        assertTrue(server.instinctDodgeKill);
+        server.instinctTicks = 0;
+        server.validate();
+        assertEquals(0, server.instinctTicks);
+        server.instinctTicks = 50;
+        server.validate();
+        assertEquals(100, server.instinctTicks);
+    }
+
+    @Test
     void brokenServerConfigMustNotEnableDefaultTerrainDestruction() throws Exception {
         Path file=directory.resolve("server.json");
         Files.writeString(file,"{\"atomicTerrainDamage\":false,broken}");

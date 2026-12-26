@@ -63,6 +63,12 @@ class KiEvasionTest {
         assertFalse(KiServer.slides(false, false, false, false, true));
     }
 
+    @Test void aPermanentStateNeverRunsOutAndDoesNotOverflow() {
+        assertEquals(1200, KiServer.span(1200));
+        assertTrue(KiServer.span(0) > 20 * 60 * 60 * 24 * 365);
+        assertTrue((long) KiServer.span(0) + KiServer.CUTSCENE + KiServer.FADE < Integer.MAX_VALUE);
+    }
+
     @Test void aSphereAimedTooNearOrAtTheSkyStillLandsClearOfTheCaster() {
         assertEquals(61, KiServer.bombReach(58, 5, 200), 1e-9);
         assertEquals(90, KiServer.bombReach(58, 90, 200), 1e-9);
