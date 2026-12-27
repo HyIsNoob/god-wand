@@ -492,6 +492,10 @@ public class GodWandConfigScreen extends Screen {
                 () -> GodWandConfig.CLIENT.blueRedThirdPerson, v -> GodWandConfig.CLIENT.blueRedThirdPerson = v);
         addRowGap();
 
+        addClientToggle(colLeft, fullWidth, "gui.godwand.config.enuma_camera",
+                () -> GodWandConfig.CLIENT.enumaCamera, v -> GodWandConfig.CLIENT.enumaCamera = v);
+        addRowGap();
+
         addClientToggle(colLeft, colWidth, "gui.godwand.config.red_recoil",
                 () -> GodWandConfig.CLIENT.redRecoil, v -> GodWandConfig.CLIENT.redRecoil = v);
         addClientToggle(colRight, colWidth, "gui.godwand.config.ice_move_cameras",
@@ -527,6 +531,10 @@ public class GodWandConfigScreen extends Screen {
                     b.setMessage(targetModeLabel("gui.godwand.config.spell_targets", serverDraft.spellTargets));
                     updateActionButtons();
                 }, editable);
+        addRowGap();
+
+        addServerToggle(colLeft, colWidth, "gui.godwand.config.protect_teammates",
+                () -> serverDraft.protectTeammates, v -> serverDraft.protectTeammates = v);
         addRowGap();
 
         addFloatSlider(colLeft, colWidth, "gui.godwand.config.damage_multiplier",
@@ -664,6 +672,29 @@ public class GodWandConfigScreen extends Screen {
         addFloatSlider(colLeft, colWidth, "gui.godwand.config.ice_time_scale",
                 serverDraft.iceTimeScale, 0.0f, 1.0f, 0.1f, "x", v -> serverDraft.iceTimeScale = v);
         addRowGap();
+
+        addSection("skill.godwand.13");
+        addEnumaDamageSlider(colLeft, "gui.godwand.config.enuma_damage",
+                serverDraft.enumaDamage, 5000, v -> serverDraft.enumaDamage = v);
+        addEnumaDamageSlider(colRight, "gui.godwand.config.enuma_final_damage",
+                serverDraft.enumaFinalDamage, 50000, v -> serverDraft.enumaFinalDamage = v);
+        addRowGap();
+        addIntSlider(colLeft, colWidth, "gui.godwand.config.enuma_length",
+                serverDraft.enumaLength, 16, 400, 1, v -> serverDraft.enumaLength = v);
+        addIntSlider(colRight, colWidth, "gui.godwand.config.enuma_width",
+                serverDraft.enumaWidth, 8, 160, 1, v -> serverDraft.enumaWidth = v);
+        addRowGap();
+    }
+
+    private void addEnumaDamageSlider(int x, String key, float current, float max, Consumer<Float> setter) {
+        // The playable low end needs more slider travel than the high-damage extremes.
+        double norm = Math.cbrt(Mth.clamp(current / max, 0.0f, 1.0f));
+        addSlider(x, colWidth, buildY, norm,
+                n -> valueLabel(key, formatOneDecimal(quantizeFloat(n*n*n, 0, max, .1f))),
+                n -> {
+                    setter.accept(quantizeFloat(n*n*n, 0, max, .1f));
+                    serverDirty = true;
+                }, canEditServer());
     }
 
     private void buildTerrainTab() {
@@ -722,6 +753,12 @@ public class GodWandConfigScreen extends Screen {
                 () -> serverDraft.purpleTerrainDamage, v -> serverDraft.purpleTerrainDamage = v);
         addServerToggle(colRight, colWidth, "gui.godwand.config.terrain.ice",
                 () -> serverDraft.iceTerrainDamage, v -> serverDraft.iceTerrainDamage = v);
+        addRowGap();
+
+        addServerToggle(colLeft, colWidth, "gui.godwand.config.terrain.enuma",
+                () -> serverDraft.enumaTerrain, v -> serverDraft.enumaTerrain = v);
+        addIntSlider(colRight, colWidth, "gui.godwand.config.enuma_budget",
+                serverDraft.enumaTerrainBudget, 0, 65536, 1, v -> serverDraft.enumaTerrainBudget = v);
         addRowGap();
 
         addSection("gui.godwand.config.section.terrain_radii");
@@ -838,6 +875,11 @@ public class GodWandConfigScreen extends Screen {
                 serverDraft.iceDiveCooldownTicks, 60, v -> serverDraft.iceDiveCooldownTicks = v);
         addSecondsSlider(colRight, colWidth, "gui.godwand.config.cd.ice_aura",
                 serverDraft.iceAuraCooldownTicks, 60, v -> serverDraft.iceAuraCooldownTicks = v);
+        addRowGap();
+
+        addSection("skill.godwand.13");
+        addSecondsSlider(colLeft, fullWidth, "gui.godwand.config.cd.enuma",
+                serverDraft.enumaCooldownTicks, 300, v -> serverDraft.enumaCooldownTicks = v);
         addRowGap();
     }
 
@@ -1082,6 +1124,7 @@ public class GodWandConfigScreen extends Screen {
             switch (activeTab) {
                 case SERVER -> {
                     serverDraft.pvp = def.pvp;
+                    serverDraft.protectTeammates = def.protectTeammates;
                     serverDraft.spellTargets = def.spellTargets;
                     serverDraft.damageMultiplier = def.damageMultiplier;
                     serverDraft.cooldownMultiplier = def.cooldownMultiplier;
@@ -1126,6 +1169,10 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.iceSlashDamage = def.iceSlashDamage;
                     serverDraft.iceAuraDamage = def.iceAuraDamage;
                     serverDraft.iceTimeScale = def.iceTimeScale;
+                    serverDraft.enumaDamage = def.enumaDamage;
+                    serverDraft.enumaFinalDamage = def.enumaFinalDamage;
+                    serverDraft.enumaLength = def.enumaLength;
+                    serverDraft.enumaWidth = def.enumaWidth;
                 }
                 case TERRAIN -> {
                     serverDraft.terrainDamage = def.terrainDamage;
@@ -1149,6 +1196,8 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.redTerrainDamage = def.redTerrainDamage;
                     serverDraft.purpleTerrainDamage = def.purpleTerrainDamage;
                     serverDraft.iceTerrainDamage = def.iceTerrainDamage;
+                    serverDraft.enumaTerrain = def.enumaTerrain;
+                    serverDraft.enumaTerrainBudget = def.enumaTerrainBudget;
                     serverDraft.blockDominionCraterRadius = def.blockDominionCraterRadius;
                     serverDraft.supernovaTerrainRadius = def.supernovaTerrainRadius;
                     serverDraft.atomicTerrainRadius = def.atomicTerrainRadius;
@@ -1159,6 +1208,7 @@ public class GodWandConfigScreen extends Screen {
                 }
                 case SKILLS -> {
                     serverDraft.disabledSkills = new ArrayList<>();
+                    serverDraft.enumaCooldownTicks = def.enumaCooldownTicks;
                     serverDraft.spatialPathCooldownTicks = def.spatialPathCooldownTicks;
                     serverDraft.blockDominionCooldownTicks = def.blockDominionCooldownTicks;
                     serverDraft.blueCooldownTicks = def.blueCooldownTicks;

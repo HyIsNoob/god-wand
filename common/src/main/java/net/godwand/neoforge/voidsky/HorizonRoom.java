@@ -63,7 +63,7 @@ public final class HorizonRoom {
             e->eligible(e)
                 &&VoidDomain.capturable(e.position(),anchor));
         if(!enter(owner)){center=null;return false;}
-        for(var e:group)if(e!=owner&&e.level()==home)safeEnter(e);
+        for(var e:group)if(e!=owner && e.level()==home && !net.godwand.skill.SpellTeams.protectedPlayer(e,owner))safeEnter(e);
         releaseFloor();
         return true;
     }
@@ -213,6 +213,9 @@ public final class HorizonRoom {
             }
         }
         return List.copyOf(out);
+    }
+    public static boolean deferBossHome(Entity boss){
+        return boss.level().dimension()==KEY && session(boss)!=null;
     }
     public static boolean denyTravel(Entity entity,ResourceKey<Level> destination){
         return (entity.level().dimension()==KEY||destination==KEY)&&!transit.contains(entity.getUUID());

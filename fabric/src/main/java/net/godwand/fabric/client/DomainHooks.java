@@ -33,8 +33,11 @@ final class DomainHooks {
             DomainMusic.update();
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->{
-            VoidClient.disconnect();
-            DomainMusic.logout();
+            // Fabric may notify us on Netty. GPU cleanup requires the client context.
+            mc.execute(() -> {
+                VoidClient.disconnect();
+                DomainMusic.logout();
+            });
         });
         ItemTooltipCallback.EVENT.register((stack,context,flag,lines)->VoidClient.hint(new ItemTooltipEvent(stack,lines)));
         WorldRenderEvents.START.register(ctx->VoidClient.beginFrame());

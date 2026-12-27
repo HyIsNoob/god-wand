@@ -20,7 +20,7 @@ class GodWandApiTest {
 
     @Test
     void skillEnumMatchesAllWandModes() {
-        assertEquals(5, GodWandApi.API_VERSION);
+        assertEquals(6, GodWandApi.API_VERSION);
         assertEquals(GodWandItem.TOTAL_MODES, GodWandSkill.values().length);
         for (int m = 0; m < GodWandItem.TOTAL_MODES; m++) {
             GodWandSkill s = GodWandSkill.fromMode(m);

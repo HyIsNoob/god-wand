@@ -1,0 +1,9 @@
+{
+  "reason": "Version-specific payload API",
+  "changes": [
+    {
+      "before": "import net.minecraft.resources.ResourceLocation;\n\npublic record EaInputPayload(int serial, int action) implements CustomPacketPayload {\n    public static final Type<EaInputPayload> ID = new Type<>(ResourceLocation.fromNamespaceAndPath(\"godwand\", \"ea_input\"));\n",
+      "after": "import net.minecraft.resources.Identifier;\n\npublic record EaInputPayload(int serial, int action) implements CustomPacketPayload {\n    public static final Type<EaInputPayload> ID = new Type<>(Identifier.fromNamespaceAndPath(\"godwand\", \"ea_input\"));\n"
+    }
+  ]
+}

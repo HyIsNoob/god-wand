@@ -2,6 +2,46 @@
 title: 'Ghi chú phát hành'
 ---
 
+## 1.11.2
+
+- Bay tự do khi Enuma Elish đã sẵn sàng, muốn bắn lúc nào thì bắn. Space để bay lên, phím cúi để bay xuống.
+- Muốn hủy Enuma Elish khi đã sẵn sàng, đổi sang ô khác trên thanh đồ. Lúc đang triệu hồi, phím cúi vẫn hủy như cũ.
+- Boss không còn kéo bạn ra khỏi cutscene Enuma Elish.
+- Không mất máu do rơi sau khi bắn hoặc hủy Enuma Elish.
+- Hãy cập nhật server và máy người chơi cùng lúc.
+
+## 1.11.1
+
+- Sửa lỗi cảnh phim, kiếm và camera của Enuma Elish giật tới giật lui khi game hoặc server chạy chậm.
+- Hạ xuống sau khi bắn mượt hơn, kể cả khi chơi nhiều người.
+
+## 1.11.0
+
+- Triệu hồi Ea bằng **Enuma Elish**. Nhấp chuột phải để rút kiếm, ngắm khi sẵn sàng rồi nhấp lần nữa để phóng.
+- Chọn Ea làm ngoại hình gậy hoặc đổi tên kiếm Netherite bằng đe để trưng bày một trong bảy mẫu vũ khí.
+- **Bảo vệ đồng đội** mặc định bật cho đội Minecraft và FTB Teams.
+- Addon có thể cho bạn đồng hành dùng Enuma Elish. Touhou Little Maid cần bản cập nhật của addon tương thích.
+- Sửa lỗi không zoom được khi ngắm bằng mod khác trên Fabric, chẳng hạn TACZ.
+- Crimson Shrine không còn hiện gậy ở góc nhìn thứ ba khi đang bật tay không.
+
+## 1.10.6
+
+- Sửa lỗi boss Cataclysm biến mất sau khi dùng Event Horizon.
+- Sửa lỗi báo Block Dominion chưa mở khóa mỗi khi vào thế giới.
+
+## 1.10.5
+
+- Sửa lỗi mây xuyên qua Supernova và cảnh mở đầu Crimson Shrine.
+- Sửa lỗi văng game khi khởi động cùng Legends Mod trên Forge 1.20.1.
+- Cải thiện hình ảnh Cleave, Rend và các lãnh địa trên 1.21.11. Sửa lỗi đầu nhân vật che góc nhìn sau Rend.
+- Thêm tiếng Đức và cập nhật mô tả gậy cho đủ 13 chiêu.
+
+## 1.10.4
+
+- Sửa lỗi Cleave/Rend phủ xám màn hình, Event Horizon kẹt ảnh cũ, và mob hoặc block xung quanh biến mất trong hai lãnh địa khi chơi cùng Create hoặc các mod dùng stencil.
+- Sửa lỗi Blue, Red và Hollow Purple bị mất hoặc che lệch khi dùng chung với Event Horizon lúc bật shader trên 1.21.11, 26.1.2 và 26.3.
+- Sửa lỗi Hollow Purple kẹt mãi trên không khi bắn quá xa hoặc bay vào chunk chưa tải.
+
 ## 1.10.3
 
 - Event Horizon kéo xa hơn nhiều: 48 block xung quanh, 40 block phía trên và 16 block phía dưới. Wither và boss của mod khác cũng bị kéo vào.

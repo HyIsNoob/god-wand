@@ -1,0 +1,9 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "getCurrentVersion().getName()",
+      "after": "getCurrentVersion().name()"
+    }
+  ]
+}

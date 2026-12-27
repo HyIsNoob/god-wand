@@ -327,7 +327,7 @@ public final class SilentGateManager {
 
     /** Damage and crater of a beam that has reached its target. */
     private static void strike(Task task, LivingEntity target, float damage) {
-        if (!target.isAlive()) return;
+        if (!target.isAlive() || SpellTeams.protectedPlayer(target, task.caster)) return;
         SpellDamage.hurt(target, task.world.damageSources().indirectMagic(task.caster, task.caster), damage);
         SpellDamage.hurtExtras(task.world, target.getBoundingBox().inflate(1.5),
                 task.world.damageSources().indirectMagic(task.caster, task.caster), e -> damage);

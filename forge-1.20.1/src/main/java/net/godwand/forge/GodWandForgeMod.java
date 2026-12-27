@@ -87,7 +87,10 @@ public class GodWandForgeMod {
         CreativeModeTab tab = CreativeModeTab.builder()
                 .icon(() -> new ItemStack(GOD_WAND.get()))
                 .title(Component.translatable("itemGroup.godwand.tab"))
-                .displayItems((parameters, output) -> output.accept(GOD_WAND.get()))
+                .displayItems((parameters, output) -> {
+                    output.accept(GOD_WAND.get());
+                    net.godwand.item.CosmeticSwords.presets(output::accept);
+                })
                 .build();
         GodWandMod.GODWAND_ITEM_GROUP = tab;
         return tab;
@@ -100,6 +103,8 @@ public class GodWandForgeMod {
     public GodWandForgeMod(IEventBus modBus) {
         DomainEvents.install();
         net.minecraftforge.fml.ModLoadingContext.get().registerConfig(net.minecraftforge.fml.config.ModConfig.Type.SERVER, CrimsonConfig.SPEC, "godwand-crimson-server.toml");
+        net.godwand.enuma.EaTerrain.setBreakHook((level, owner, pos, state) ->
+                !net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, pos, state, owner)));
         GodWandConfig.loadServer(FMLPaths.CONFIGDIR.get());
         MinecraftForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> GodWandConfig.loadServer(FMLPaths.CONFIGDIR.get()));
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.RegisterCommandsEvent event) -> net.godwand.command.GodWandCommands.register(event.getDispatcher()));
@@ -155,6 +160,7 @@ public class GodWandForgeMod {
             net.godwand.skill.SwordRainManager.tick(level);
             net.godwand.skill.IceDomainManager.tick(level);
             net.godwand.skill.FugaManager.tick(level);
+            net.godwand.enuma.EaServer.tick(level);
             net.godwand.skill.BlueRedManager.tick(level);
             SpatialBridge.tickWorld(level);
             SpatialDisplacementManager.tick(level);
@@ -218,6 +224,7 @@ public class GodWandForgeMod {
     @SubscribeEvent
     public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            net.godwand.enuma.EaServer.onLeave(serverPlayer);
             net.godwand.skill.PlayerSkillPersistence.saveOnDisconnect(serverPlayer);
             SpatialPathWalker.deactivate(serverPlayer);
             net.godwand.skill.SkillCooldowns.reset(serverPlayer);
@@ -231,6 +238,7 @@ public class GodWandForgeMod {
     @SubscribeEvent
     public void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            net.godwand.enuma.EaServer.onLeave(serverPlayer);
             net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
             net.godwand.skill.IceDomainManager.onLeave(serverPlayer);
             net.godwand.skill.BlockDominionManager.onDimensionChange(serverPlayer);
@@ -242,6 +250,7 @@ public class GodWandForgeMod {
     public void onLivingDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             net.godwand.skill.PlayerSkillPersistence.clearSaved(serverPlayer);
+            net.godwand.enuma.EaServer.onLeave(serverPlayer);
             net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
             net.godwand.skill.IceDomainManager.onLeave(serverPlayer);
             net.godwand.skill.BlockDominionManager.onLeave(serverPlayer, true);
@@ -254,6 +263,7 @@ public class GodWandForgeMod {
     public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             if (event.isEndConquered()) {
+                net.godwand.enuma.EaServer.onLeave(serverPlayer);
                 net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
                 net.godwand.skill.IceDomainManager.onLeave(serverPlayer);
                 net.godwand.skill.BlockDominionManager.onDimensionChange(serverPlayer);
@@ -276,6 +286,7 @@ public class GodWandForgeMod {
         net.godwand.skill.SilentGateManager.clearAllTasks();
         net.godwand.skill.SwordRainManager.clearAllTasks();
         net.godwand.skill.IceDomainManager.clearAllTasks();
+        net.godwand.enuma.EaServer.clearAll();
         net.godwand.skill.BlueRedManager.clearAll();
         net.godwand.skill.BlockDominionManager.clearAll();
         for (ServerLevel level : event.getServer().getAllLevels()) {

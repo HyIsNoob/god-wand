@@ -2,44 +2,52 @@
   "reason": "Explicit version/loader API adapter",
   "changes": [
     {
-      "before": "        Vec3 finisher;\n        final List<Strike> strikes = new ArrayList<>();\n        Task(ServerPlayer player) {\n            caster = player; world = player.serverLevel(); started = phaseAt = world.getGameTime();\n            anchor = player.position(); yaw = player.getYRot();\n            seed = started * 0x9E3779B97F4A7C15L ^ player.getUUID().getLeastSignificantBits();\n        }\n",
-      "after": "        Vec3 finisher;\n        final List<Strike> strikes = new ArrayList<>();\n        Task(ServerPlayer player) {\n            caster = player; world = player.level(); started = phaseAt = world.getGameTime();\n            anchor = player.position(); yaw = player.getYRot();\n            seed = started * 0x9E3779B97F4A7C15L ^ player.getUUID().getLeastSignificantBits();\n        }\n"
+      "before": "            caster = player; world = player.serverLevel(); started = phaseAt = world.getGameTime();\n",
+      "after": "            caster = player; world = player.level(); started = phaseAt = world.getGameTime();\n"
     },
     {
-      "before": "    /** How far from the aimed point the toughest creature is looked for, to be the close shot's and 開天's target. */\n    static final double FEATURE_SNAP = 20, FINISHER_MIN = 32;\n    private static final net.minecraft.tags.TagKey<net.minecraft.world.entity.EntityType<?>> BOSSES =\n            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(\"c\", \"bosses\"));\n    /** A boss: in the shared {@code c:bosses} tag (the Wither, the Ender Dragon, modded bosses that join it), or simply very tough. */\n    static boolean boss(LivingEntity e) { return e.getType().is(BOSSES) || e.getMaxHealth() >= 150; }\n    /** Where 開天 lands: what the crosshair found, else the featured target, else the field centre in front of the caster. */\n    static Vec3 finisherPoint(Vec3 anchor, double radius, Vec3 aimed, Vec3 featured, Vec3 fieldCentre) {\n        if (usable(aimed, anchor, radius)) return aimed;\n",
-      "after": "    /** How far from the aimed point the toughest creature is looked for, to be the close shot's and 開天's target. */\n    static final double FEATURE_SNAP = 20, FINISHER_MIN = 32;\n    private static final net.minecraft.tags.TagKey<net.minecraft.world.entity.EntityType<?>> BOSSES =\n            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, net.minecraft.resources.Identifier.fromNamespaceAndPath(\"c\", \"bosses\"));\n    /** A boss: in the shared {@code c:bosses} tag (the Wither, the Ender Dragon, modded bosses that join it), or simply very tough. */\n    static boolean boss(LivingEntity e) { return e.getMaxHealth() >= 150; /* the Wither (300), the Dragon (200): no entity-type tag lookup here */ }\n    /** Where 開天 lands: what the crosshair found, else the featured target, else the field centre in front of the caster. */\n    static Vec3 finisherPoint(Vec3 anchor, double radius, Vec3 aimed, Vec3 featured, Vec3 fieldCentre) {\n        if (usable(aimed, anchor, radius)) return aimed;\n"
+      "before": "            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(\"c\", \"bosses\"));\n",
+      "after": "            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, net.minecraft.resources.Identifier.fromNamespaceAndPath(\"c\", \"bosses\"));\n"
     },
     {
-      "before": "            command(task);\n            return true;\n        }\n        var world = player.serverLevel();\n        if (!player.isAlive() || player.isSpectator() || player.isPassenger()\n                || !GodWandConfig.SERVER.isDimensionAllowed(world.dimension().location().toString())\n                || TASKS.values().stream().filter(t -> t.world == world).count() >= SwordRainSequence.MAX_TASKS_PER_WORLD\n                || !holding(player)) return false;\n        task = new Task(player);\n",
-      "after": "            command(task);\n            return true;\n        }\n        var world = player.level();\n        if (!player.isAlive() || player.isSpectator() || player.isPassenger()\n                || !GodWandConfig.SERVER.isDimensionAllowed(world.dimension().identifier().toString())\n                || TASKS.values().stream().filter(t -> t.world == world).count() >= SwordRainSequence.MAX_TASKS_PER_WORLD\n                || !holding(player)) return false;\n        task = new Task(player);\n"
+      "before": "    static boolean boss(LivingEntity e) { return e.getType().is(BOSSES) || e.getMaxHealth() >= 150; }\n",
+      "after": "    static boolean boss(LivingEntity e) { return e.getMaxHealth() >= 150; /* the Wither (300), the Dragon (200): no entity-type tag lookup here */ }\n"
     },
     {
-      "before": "    public static boolean movementLocked(ServerPlayer player) {\n        Task task = TASKS.get(player.getUUID());\n        return task != null && shouldLockMovement(task.phase, task.releasedCaster)\n                && player.isAlive() && !player.isSpectator() && task.world == player.serverLevel();\n    }\n\n    public static boolean invulnerable(ServerPlayer player) {\n",
-      "after": "    public static boolean movementLocked(ServerPlayer player) {\n        Task task = TASKS.get(player.getUUID());\n        return task != null && shouldLockMovement(task.phase, task.releasedCaster)\n                && player.isAlive() && !player.isSpectator() && task.world == player.level();\n    }\n\n    public static boolean invulnerable(ServerPlayer player) {\n"
+      "before": "        var world = player.serverLevel();\n",
+      "after": "        var world = player.level();\n"
     },
     {
-      "before": "    private static void releaseCaster(Task task) {\n        task.releasedCaster = true;\n        var p = task.caster;\n        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.serverLevel() == task.world) {\n            p.fallDistance = 0;\n            if (p.getY() > task.anchor.y + 1.5) {\n                p.setDeltaMovement(Vec3.ZERO);\n",
-      "after": "    private static void releaseCaster(Task task) {\n        task.releasedCaster = true;\n        var p = task.caster;\n        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.level() == task.world) {\n            p.fallDistance = 0;\n            if (p.getY() > task.anchor.y + 1.5) {\n                p.setDeltaMovement(Vec3.ZERO);\n"
+      "before": "                || !GodWandConfig.SERVER.isDimensionAllowed(world.dimension().location().toString())\n",
+      "after": "                || !GodWandConfig.SERVER.isDimensionAllowed(world.dimension().identifier().toString())\n"
     },
     {
-      "before": "\n    private static boolean invalid(Task task) {\n        return !task.caster.isAlive() || task.caster.hasDisconnected() || task.caster.isSpectator()\n                || task.caster.serverLevel() != task.world\n                || (task.phase == Phase.BUILD || task.phase == Phase.WAIT) && !holding(task.caster);\n    }\n\n",
-      "after": "\n    private static boolean invalid(Task task) {\n        return !task.caster.isAlive() || task.caster.hasDisconnected() || task.caster.isSpectator()\n                || task.caster.level() != task.world\n                || (task.phase == Phase.BUILD || task.phase == Phase.WAIT) && !holding(task.caster);\n    }\n\n"
+      "before": "                && player.isAlive() && !player.isSpectator() && task.world == player.serverLevel();\n",
+      "after": "                && player.isAlive() && !player.isSpectator() && task.world == player.level();\n"
     },
     {
-      "before": "        if (task.phase != Phase.BUILD) cooldown(task);\n        // Called off mid-air: set the caster back down where they cast from (owner, 2026-11-29), with no fall to take.\n        var p = task.caster;\n        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.serverLevel() == task.world) {\n            p.setDeltaMovement(Vec3.ZERO);\n            p.fallDistance = 0;\n            p.connection.teleport(task.anchor.x, task.anchor.y, task.anchor.z, p.getYRot(), p.getXRot());\n",
-      "after": "        if (task.phase != Phase.BUILD) cooldown(task);\n        // Called off mid-air: set the caster back down where they cast from (owner, 2026-11-29), with no fall to take.\n        var p = task.caster;\n        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.level() == task.world) {\n            p.setDeltaMovement(Vec3.ZERO);\n            p.fallDistance = 0;\n            p.connection.teleport(task.anchor.x, task.anchor.y, task.anchor.z, p.getYRot(), p.getXRot());\n"
+      "before": "        var p = task.caster;\n        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.serverLevel() == task.world) {\n            p.fallDistance = 0;\n",
+      "after": "        var p = task.caster;\n        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.level() == task.world) {\n            p.fallDistance = 0;\n"
     },
     {
-      "before": "        task.finisher = finisherPoint(task.anchor, task.radius, aimed, task.featured == null ? null : task.featured.position(), centre);\n        // 開天 lands on the ground under the point, so a flying target (a Wither, a Dragon) never leaves the blade hanging in the air.\n        int fx = (int) Math.floor(task.finisher.x), fz = (int) Math.floor(task.finisher.z), gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, fx, fz);\n        if (gy > task.world.getMinBuildHeight() && gy < task.finisher.y) task.finisher = new Vec3(task.finisher.x, gy, task.finisher.z);\n        if (task.featured != null && SpellDamage.distanceToBox(task.featured, new Vec3(task.finisher.x, task.featured.getY(), task.finisher.z)) > 6.0) task.featured = null;\n        // Never right at the caster's feet (owner, 2026-11-29: standing close, the shots of 開天 came out wrong): the blade lands at least\n        // FINISHER_MIN out along the line to where they aimed, so every shot is framed the same; the featured creature keeps its close shot.\n",
-      "after": "        task.finisher = finisherPoint(task.anchor, task.radius, aimed, task.featured == null ? null : task.featured.position(), centre);\n        // 開天 lands on the ground under the point, so a flying target (a Wither, a Dragon) never leaves the blade hanging in the air.\n        int fx = (int) Math.floor(task.finisher.x), fz = (int) Math.floor(task.finisher.z), gy = task.world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, fx, fz);\n        if (gy > task.world.getMinY() && gy < task.finisher.y) task.finisher = new Vec3(task.finisher.x, gy, task.finisher.z);\n        if (task.featured != null && SpellDamage.distanceToBox(task.featured, new Vec3(task.finisher.x, task.featured.getY(), task.finisher.z)) > 6.0) task.featured = null;\n        // Never right at the caster's feet (owner, 2026-11-29: standing close, the shots of 開天 came out wrong): the blade lands at least\n        // FINISHER_MIN out along the line to where they aimed, so every shot is framed the same; the featured creature keeps its close shot.\n"
+      "before": "                || task.caster.serverLevel() != task.world\n",
+      "after": "                || task.caster.level() != task.world\n"
     },
     {
-      "before": "        SpellDamage.hurt(e, source, amount);\n        if (!e.isAlive()) return;\n        e.setDeltaMovement(before.add(nudge));\n        e.hurtMarked = true;\n    }\n    /** A blow's hop for whoever survives it near the blade: thrown a little up and out, more the nearer, never far. */\n    private static Vec3 hop(LivingEntity e, Vec3 at, double d, double r) {\n",
-      "after": "        SpellDamage.hurt(e, source, amount);\n        if (!e.isAlive()) return;\n        e.setDeltaMovement(before.add(nudge));\n        e.syncVelocity = true;\n    }\n    /** A blow's hop for whoever survives it near the blade: thrown a little up and out, more the nearer, never far. */\n    private static Vec3 hop(LivingEntity e, Vec3 at, double d, double r) {\n"
+      "before": "        var p = task.caster;\n        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.serverLevel() == task.world) {\n            p.setDeltaMovement(Vec3.ZERO);\n",
+      "after": "        var p = task.caster;\n        if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.level() == task.world) {\n            p.setDeltaMovement(Vec3.ZERO);\n"
     },
     {
-      "before": "                    if (e.isAlive()) {\n                        if (hit) {\n                            e.setDeltaMovement(before.add(hop(e, p, d, r)));\n                            e.hurtMarked = true;\n                        } else if (boss(e)) {\n                            queueImpactRetry(task, e, amt);\n                        }\n",
-      "after": "                    if (e.isAlive()) {\n                        if (hit) {\n                            e.setDeltaMovement(before.add(hop(e, p, d, r)));\n                            e.syncVelocity = true;\n                        } else if (boss(e)) {\n                            queueImpactRetry(task, e, amt);\n                        }\n"
+      "before": "        if (gy > task.world.getMinBuildHeight() && gy < task.finisher.y) task.finisher = new Vec3(task.finisher.x, gy, task.finisher.z);\n",
+      "after": "        if (gy > task.world.getMinY() && gy < task.finisher.y) task.finisher = new Vec3(task.finisher.x, gy, task.finisher.z);\n"
+    },
+    {
+      "before": "        e.setDeltaMovement(before.add(nudge));\n        e.hurtMarked = true;\n    }\n",
+      "after": "        e.setDeltaMovement(before.add(nudge));\n        e.syncVelocity = true;\n    }\n"
+    },
+    {
+      "before": "                            e.hurtMarked = true;\n",
+      "after": "                            e.syncVelocity = true;\n"
     }
   ]
 }

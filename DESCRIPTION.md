@@ -2,9 +2,9 @@
 
 [Wiki, controls and guides](https://god-wand-wiki.vercel.app/) · **[Discord](https://discord.gg/YdGpmXz7zu)** · **[Suggest your ideas](https://hyisnoob.featurebase.app/)**
 
-**One wand. Up to thirteen skills. Choose your spell, charge it, and decide when to release.**
+**One wand. Fourteen skills. Choose your spell, charge it, and decide when to release.**
 
-Open the **Crimson Shrine**, trap enemies in **Event Horizon**, stop time inside an **Ice Domain**, rain **1,200 golden swords**, soar on sculpted **Block Wings**, unleash **Hollow Purple**, or walk straight through mountains.
+Summon **Ea** with **Enuma Elish**, open the **Crimson Shrine**, trap enemies in **Event Horizon**, stop time inside an **Ice Domain**, rain **1,200 golden swords**, soar on sculpted **Block Wings**, unleash **Hollow Purple**, or walk straight through mountains.
 
 **⚠️ FLASH WARNING ⚠️**
 
@@ -18,9 +18,23 @@ Original mod by **hyisnoob**. China Edition port by **Mailegebai**.
 
 **[Discord](https://discord.gg/YdGpmXz7zu)** · **[Suggest your ideas](https://hyisnoob.featurebase.app/)** · [Ko-fi](https://ko-fi.com/hyisnoob) · [Momo (Vietnamese)](https://drive.google.com/file/d/1C86kZ2Dm68TlNuiFgbo9ZFAUy3jghPGv/view?usp=sharing)
 
-## New in 1.10.0
+## New in 1.11.0
 
-**Crimson Shrine** _(Page 2)_ brings the skill count to 13. Hold **RMB** for a Rend combo, use **LMB** for Cleave, or hold **LMB + RMB** and release at full charge for World Slash. Press **Shift + RMB** to open the shrine and unleash a storm of slashes. Press it again to close the domain.
+- Summon Ea with **Enuma Elish**. Right-click once to draw, aim when ready, then right-click again to fire.
+- Choose Ea as your wand skin or rename a Netherite Sword in an anvil to display one of seven models.
+- **Protect Teammates** is on by default for Minecraft teams and FTB Teams.
+
+You take no damage during the cutscene, and the blast breaks obsidian, End Crystals, vaults and trial spawners. Barrels and hoppers drop their contents, while chests and shulker boxes stay. Sneak before firing to cancel. Terrain damage still applies around teammates.
+
+In Creative, find the seven display swords in the God Wand tab. In Survival, rename a Netherite Sword in an anvil using one of these names.
+
+`Magitech Wand` · `Aqua Heartia` · `Shadow Blade` · `Silent Witch` · `Command Staff` · `Alastor` · `Ea`
+
+The sword keeps its normal attacks, durability and enchantments. You can display it in an item frame or on an armor stand. Cast spells with the God Wand.
+
+## Domains
+
+**Crimson Shrine** _(Page 2)_ opens an all-out assault. Hold **RMB** for a Rend combo, use **LMB** for Cleave, or hold **LMB + RMB** and release at full charge for World Slash. Press **Shift + RMB** to open the shrine and unleash a storm of slashes. Press it again to close the domain.
 
 **Event Horizon** is part of Purple. Press **Shift + RMB** to pull nearby enemies into a closed domain. Use Blue to draw them together, then follow up with Red or Hollow Purple. Press **Shift + RMB** again to return.
 
@@ -73,8 +87,8 @@ More on the [wiki](https://god-wand-wiki.vercel.app/) · Join our [Discord](http
 
 ### Cutscenes & Wand Appearances
 
-*   **Cutscenes:** Crimson Shrine, Event Horizon, Ice Domain, Sword Rain, Purple, Silent Gate, Fuga, and I am Atomic each have their own cutscene and soundtrack (skip with **Esc** or **F5**, or toggle in **K**).
-*   **Wand Models:** **Eclipse** · **Aqua Heartia** · **Shadow Blade** · **Silent Witch Staff** · **Command Staff** _(Requested by PiuPiu2097)_ · **Alastor Wand** · **Fist (Bare Hand)** — pick any in **K**, or use **AUTO** to switch per spell.
+*   **Cutscenes:** Enuma Elish, Crimson Shrine, Event Horizon, Ice Domain, Sword Rain, Purple, Silent Gate, Fuga, and I am Atomic each have their own cutscene and soundtrack (skip with **Esc** or **F5**, or toggle in **K**).
+*   **Wand Models:** **Eclipse** · **Aqua Heartia** · **Shadow Blade** · **Silent Witch Staff** · **Command Staff** _(Requested by PiuPiu2097)_ · **Alastor Wand** · **Ea** · **Fist (Bare Hand)** — pick any in **K**, or use **AUTO** to switch per spell.
 
 ## Keep Your Builds & Pets Safe
 
@@ -88,8 +102,8 @@ Press **K** (or use in-game server commands) to customize everything anytime:
 
 | Key                                  | Action                                                                                                                                                                               |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| <strong>Hold V</strong>              | Open Skill Wheel (switch pages with scroll, <code>&amp;amp;amp;lt; / &amp;amp;amp;gt;</code>, <code>A</code>/<code>D</code>, or <code>Tab</code>)                                    |
-| <strong>Right-click</strong>         | Cast / charge skill (command Silent Gate or Sword Rain; hold for <strong>Frost Aura</strong> or the <strong>Rend</strong> combo)                                                     |
+| <strong>Hold V</strong>              | Open Skill Wheel (switch pages with scroll, <code>&lt; / &gt;</code>, <code>A</code>/<code>D</code>, or <code>Tab</code>)                                    |
+| <strong>Right-click</strong>         | Cast / charge skill (summon and fire <strong>Ea</strong>; command Silent Gate or Sword Rain; hold for <strong>Frost Aura</strong> or the <strong>Rend</strong> combo)                                                     |
 | <strong>Left-click</strong>          | <strong>Frost Lance</strong> (Ice Domain) · <strong>Blue</strong> (Purple) · <strong>Lift / Cage</strong> (Block Dominion) · <strong>Cleave</strong> (Crimson Shrine) · Melee attack |
 | <strong>Sneak + Left-click</strong>  | <strong>Slash</strong> (Ice Domain) · <strong>Toggle Block Dominion</strong>                                                                                                         |
 | <strong>Sneak + Right-click</strong> | Open or close <strong>Ice Domain</strong>, <strong>Event Horizon</strong> or <strong>Crimson Shrine</strong> · Orbital Volley while flying with Block Wings                          |

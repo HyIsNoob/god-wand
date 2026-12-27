@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { source } from '@/lib/source';
 import {
   DocsBody,
@@ -10,8 +11,23 @@ import {
 import { notFound } from 'next/navigation';
 import { getMDXComponents } from '@/components/mdx';
 import type { Metadata } from 'next';
-import { createRelativeLink } from 'fumadocs-ui/mdx';
+import defaultMdxComponents, { createRelativeLink } from 'fumadocs-ui/mdx';
+import { i18n } from '@/lib/i18n';
 import { getPageImageUrl, gitConfig } from '@/lib/shared';
+
+function localizeDocHref(href: string, locale: string | undefined): string {
+  if (!href.startsWith('/') || href.startsWith('//')) return href;
+  const match = /^([^?#]*)(.*)$/.exec(href);
+  if (!match) return href;
+  const pathname = match[1];
+  const suffix = match[2] ?? '';
+  const segments = pathname.split('/').filter(Boolean);
+  if (segments.length > 0 && i18n.languages.some((lang) => lang === segments[0])) {
+    return href;
+  }
+  const target = source.getPage(segments, locale ?? i18n.defaultLanguage);
+  return target ? `${target.url}${suffix}` : href;
+}
 
 export default async function Page(props: PageProps<'/[lang]/[[...slug]]'>) {
   const params = await props.params;
@@ -20,6 +36,20 @@ export default async function Page(props: PageProps<'/[lang]/[[...slug]]'>) {
 
   const { body: MDX, toc } = await page.data.load();
   const markdownUrl = page.url === '/' ? '/index.md' : `${page.url}.md`;
+
+  const DefaultLink = defaultMdxComponents.a;
+  const LocalizedLink = createRelativeLink(
+    source,
+    page,
+    function LocalizedDocLink({ href, ...props }: ComponentProps<'a'>) {
+      return (
+        <DefaultLink
+          href={href ? localizeDocHref(href, page.locale) : href}
+          {...props}
+        />
+      );
+    },
+  );
 
   return (
     <DocsPage toc={toc} full={page.data.full}>
@@ -38,7 +68,8 @@ export default async function Page(props: PageProps<'/[lang]/[[...slug]]'>) {
         <MDX
           components={getMDXComponents({
             // this allows you to link to other pages with relative file paths
-            a: createRelativeLink(source, page),
+            // and ensures root-relative doc links carry the active locale prefix
+            a: LocalizedLink,
           })}
         />
       </DocsBody>

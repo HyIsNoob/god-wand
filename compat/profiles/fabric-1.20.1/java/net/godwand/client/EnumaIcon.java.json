@@ -1,0 +1,9 @@
+{
+  "reason": "Minecraft API boundary",
+  "changes": [
+    {
+      "before": "package net.godwand.client;\n\nimport net.minecraft.client.gui.GuiGraphics;\nimport net.minecraft.resources.ResourceLocation;\n\n/** Separate sprite strip keeps the original 12-column wheel atlas intact. */\nfinal class EnumaIcon {\n    private static final ResourceLocation ART =\n            ResourceLocation.fromNamespaceAndPath(\"godwand\", \"textures/gui/ea_wheel.png\");\n\n    static void draw(GuiGraphics context, int x, int y, int row) {\n        context.blit(ART, x, y, 0f, row * 40f, 40, 40, 40, 120);\n    }\n\n    private EnumaIcon() {}\n}\n",
+      "after": "package net.godwand.client;\n\nimport net.minecraft.client.gui.GuiGraphics;\nimport net.minecraft.resources.ResourceLocation;\n\n/** Separate sprite strip keeps the original 12-column wheel atlas intact. */\nfinal class EnumaIcon {\n    private static final ResourceLocation ART =\n            new ResourceLocation(\"godwand\", \"textures/gui/ea_wheel.png\");\n\n    static void draw(GuiGraphics context, int x, int y, int row) {\n        context.blit(ART, x, y, 0f, row * 40f, 40, 40, 40, 120);\n    }\n\n    private EnumaIcon() {}\n}\n"
+    }
+  ]
+}

@@ -50,7 +50,9 @@ abstract class DomainCameraMixin {
 abstract class DomainFovMixin {
     @Inject(method="getFov",at=@At("RETURN"),cancellable=true)
     private void domain$fov(Camera camera,float delta,boolean configured,CallbackInfoReturnable<Double> cir){
-        cir.setReturnValue(CrimsonClient.lens(cir.getReturnValue(),configured));
+        // Overriding an unchanged value would cancel the zoom hooks other mods run after this one.
+        double fov=cir.getReturnValue(),next=CrimsonClient.lens(fov,configured);
+        if(next!=fov)cir.setReturnValue(next);
     }
 }
 

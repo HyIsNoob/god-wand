@@ -83,7 +83,10 @@ public final class DomainHooks {
         var cancel=new DomainEvents.Cancel();
         VoidClient.hud(cancel);
         CrimsonClient.cinematic(cancel);
-        if(cancel.canceled)event.setCanceled(true);
+        if(cancel.canceled){
+            event.setCanceled(true);
+            if(net.godwand.client.EaPortable.hideHud())net.godwand.client.EaPortable.renderHud(event.getGuiGraphics());
+        }
     }
     @SubscribeEvent public static void overlay(RenderGuiEvent.Post event) {
         VoidClient.counter(event.getGuiGraphics());

@@ -2,7 +2,7 @@
 title: 'Thành tựu'
 ---
 
-Mở khóa hệ thống thành tựu khi bạn làm chủ cả 13 kỹ năng:
+Mở khóa hệ thống thành tựu khi bạn sử dụng các kỹ năng sau:
 
 - **God Wand** (`godwand:root`, Nhiệm vụ): Cầm trên tay cây trượng bẻ cong thế giới.
   - **Where I Walk, There Is a Road** (`godwand:use_0`, Nhiệm vụ): Bước đi trên Spatial Path.
@@ -27,3 +27,4 @@ Mở khóa hệ thống thành tựu khi bạn làm chủ cả 13 kỹ năng:
     - **Rift of Winter** (`godwand:ice_slash`, Nhiệm vụ): Quét đường chân trời bằng nhát chém Slash của Ice Domain.
       - **Shattered in Glass** (`godwand:ice_shatter`, Thử thách): Đánh vỡ tan một kẻ địch đang bị đóng băng.
   - **The Crimson Moon** (`godwand:use_12`, Mục tiêu): Mở ra Crimson Shrine.
+  - **Heaven and Earth Divided** (`godwand:use_13`, Mục tiêu): Phóng Enuma Elish.

@@ -8,6 +8,7 @@
     "VoidBarrierMixin",
     "VoidPacketMixin",
     "VoidMobMixin",
+    "CataclysmHorizonMixin",
     "HorizonEntityMixin",
     "HorizonLevelMixin",
     "HorizonKnockbackMixin",
@@ -29,6 +30,7 @@
     "IceTimeArrowMixin"
   ],
   "client": [
+    "SwordCosmeticMixin",
     "DomainMusicMixin",
     "VoidInputMixin",
     "VoidMotionMixin",

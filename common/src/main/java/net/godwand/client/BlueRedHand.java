@@ -31,7 +31,7 @@ public final class BlueRedHand {
     public static boolean bareHand(Player p) {
         var s = p.getMainHandItem();
         if (!(s.getItem() instanceof GodWandItem)) return false;
-        if (GodWandConfig.CLIENT.wandSkin == net.godwand.config.WandSkin.FIST) return true;
+        if (GodWandConfig.CLIENT.getActiveSkin(GodWandItem.getSkillMode(s)) == net.godwand.config.WandSkin.FIST) return true;
         if (!GodWandConfig.CLIENT.bareHand) return false;
         int mode = GodWandItem.getSkillMode(s);
         return mode == GodWandItem.MODE_BLUE_RED || mode == GodWandItem.MODE_FUGA || mode == GodWandItem.MODE_SWORD_RAIN;

@@ -10,6 +10,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class VoidToastMixin {
     @Inject(method="render",at=@At("HEAD"),cancellable=true)
     private void godwand$defer(CallbackInfo ci){
-        if(VoidClient.hideToasts()||net.godwand.neoforge.client.crimson.CrimsonClient.framing())ci.cancel();
+        if (VoidClient.hideToasts() || net.godwand.neoforge.client.crimson.CrimsonClient.framing() || net.godwand.client.EaPortable.hideToasts()) ci.cancel();
     }
 }

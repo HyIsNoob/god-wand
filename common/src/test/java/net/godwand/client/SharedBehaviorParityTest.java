@@ -23,6 +23,14 @@ class SharedBehaviorParityTest {
                 .replace(".withInitialValue(GodWandConfig.CLIENT.wandSkin)","")
                 .replace("builder(WandSkin::getDisplayName,GodWandConfig.CLIENT.wandSkin)","builder(WandSkin::getDisplayName)");
     }
+    /** 26.3 clears depth to zero. A check still written for the old range takes the sky for ground. */
+    @Test void enumaTellsSkyFromGroundWithReversedDepth() throws Exception {
+        Path root=Path.of("..").toAbsolutePath().normalize();
+        String shader=Files.readString(root.resolve("build/shared/mc-26.3/src/main/resources/assets/minecraft/shaders/core/godwand_enuma.fsh"));
+        assertTrue(shader.contains("raw<=.000001"));
+        assertFalse(shader.contains(".999999"));
+    }
+
     @Test void versionAdaptersDoNotChangeWandPoseColorsModelGeometryOrSettingsLayout() throws Exception {
         Path root=Path.of("..").toAbsolutePath().normalize();
         String[][] methods={

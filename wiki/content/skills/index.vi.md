@@ -2,7 +2,7 @@
 title: 'Kỹ năng'
 ---
 
-Giữ **V** để mở bánh xe kỹ năng. Cuộn hoặc sử dụng các điều khiển trang để tìm Sword Rain, Ice Domain và Crimson Shrine ở trang hai.
+Giữ **V** để mở bánh xe kỹ năng. Cuộn hoặc sử dụng các điều khiển trang để tìm Sword Rain, Ice Domain, Crimson Shrine và Enuma Elish ở trang hai.
 
 - [Spatial Path](/skills/spatial-path)
 - [Singularity](/skills/singularity)
@@ -17,3 +17,4 @@ Giữ **V** để mở bánh xe kỹ năng. Cuộn hoặc sử dụng các đi�
 - [Sword Rain](/skills/sword-rain)
 - [Ice Domain](/skills/ice-domain)
 - [Crimson Shrine](/skills/crimson-shrine)
+- [Enuma Elish](/skills/enuma-elish)

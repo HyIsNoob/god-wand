@@ -12,11 +12,12 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `cooldownMultiplier`: default `1.0`, range `0.1` to `10.0` - Multiplies every skill cooldown at once.
 - `damageMultiplier`: default `1.0`, range `0.0` to `100.0` - Multiplies spell damage for every skill at once.
 - `dimensionBlacklist`: default `[]`, range `String[]` - Dimension IDs where the wand cannot be used.
-- `disabledSkills`: default `[]`, range `String[]` (skill IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`; also accepts regular display names like `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`, case-insensitive) - Turns specific skills off server-wide (server config only, not in the K menu), e.g. `["fuga", "atomic"]` or `["Ice Domain"]`. Warns in the server log if a name is misspelled. Disabled skills are hidden from the skill wheel, cannot be selected or cast, and show a notice that the skill is turned off on the server. Wands currently set to a disabled skill automatically switch to an enabled skill (admin-locked wands keep their lock). Listing all 12 skills is ignored so wands never become unusable.
+- `disabledSkills`: default `[]`, range `String[]` (skill IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`, `enuma_elish`; also accepts regular display names like `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`, case-insensitive) - Turns specific skills off server-wide (server config only, not in the K menu), e.g. `["fuga", "atomic"]` or `["Ice Domain"]`. Warns in the server log if a name is misspelled. Disabled skills are hidden from the skill wheel, cannot be selected or cast, and show a notice that the skill is turned off on the server. Wands currently set to a disabled skill automatically switch to an enabled skill (admin-locked wands keep their lock). Listing all 14 skills is ignored so wands never become unusable.
 
-## Terrain and Safety (3 keys)
+## Terrain and Safety (4 keys)
 
 - `terrainDamage`: default `true`, range `boolean` - Master switch. When `false`, no skill breaks or lifts blocks (including Earth Drill/Supernova block lift and Singularity block pulling), and Block Dominion enters Safe Mode (summoning temporary blocks without breaking or taking world blocks). Spatial Path's auto-restoring path still works. When `true`, each skill's own switch decides.
+- `protectTeammates` (`true`) — Skip teammates from Minecraft `/team` and FTB Teams for targeting and direct damage. Terrain can still break under allies. Turning this off still respects PvP and vanilla friendly fire. `/godwand config protectTeammates true|false` (OP 4)
 - `pvp`: default `true`, range `boolean` - Whether spells can hurt or push other players. Caster is never hurt.
 - `spellTargets`: default `"no_pets"`, values `"no_pets"` | `"all"` | `"hostile"` - Controls who spells hurt and push/pull. `"no_pets"` spares tamed animals and leashed mobs (named mobs, villagers, golems, armor stands and other mobs are still hit); `"all"` hits everything; `"hostile"` hits monsters only. Other players follow `pvp`.
 
@@ -180,3 +181,13 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `cleaveTerrain`: default `true`, range `boolean` - Cleave can cut blocks.
 - `worldSlashTerrain`: default `true`, range `boolean` - World Slash can cut blocks.
 - `shrineTerrain`: default `true`, range `boolean` - Shrine slashes can cut blocks.
+
+## Enuma Elish
+
+- `enumaCooldownTicks` (`1800`) — Cooldown in ticks (90 s)
+- `enumaLength` (`240`) — Range in blocks
+- `enumaWidth` (`112`) — Maximum width in blocks
+- `enumaDamage` (`84`) — Damage per hit
+- `enumaFinalDamage` (`360`) — Collapse damage
+- `enumaTerrain` (`true`) — Allow terrain destruction when `terrainDamage` is enabled
+- `enumaTerrainBudget` (`8192`) — Block budget per tick. Zero disables carving

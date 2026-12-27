@@ -8,6 +8,7 @@
     "VoidBarrierMixin",
     "VoidPacketMixin",
     "VoidMobMixin",
+    "CataclysmHorizonMixin",
     "HorizonEntityMixin",
     "HorizonLevelMixin",
     "HorizonKnockbackMixin",
@@ -30,6 +31,7 @@
   ],
   "client": [
     "KiArrowTrailMixin", "KiGiverMixin", "KiVillagerMixin", "KiQuadrupedMixin", "KiPartAccessor", "InstinctArmMixin", "KiFlyerMixin",
+    "SwordCosmeticMixin",
     "DomainProjectionMixin",
     "DomainFovMixin",
     "DomainHandMixin",

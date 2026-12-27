@@ -39,6 +39,9 @@ public final class GodWandCommands {
         config.then(Commands.literal("terrainDamage")
                 .then(Commands.argument("enabled", BoolArgumentType.bool())
                         .executes(c -> setBool(c.getSource(), "terrainDamage", BoolArgumentType.getBool(c, "enabled"), v -> GodWandConfig.SERVER.terrainDamage = v))));
+        config.then(Commands.literal("protectTeammates")
+                .then(Commands.argument("enabled", BoolArgumentType.bool())
+                        .executes(c -> setBool(c.getSource(), "protectTeammates", BoolArgumentType.getBool(c, "enabled"), v -> GodWandConfig.SERVER.protectTeammates = v))));
         config.then(Commands.literal("pvp")
                 .then(Commands.argument("enabled", BoolArgumentType.bool())
                         .executes(c -> setBool(c.getSource(), "pvp", BoolArgumentType.getBool(c, "enabled"), v -> GodWandConfig.SERVER.pvp = v))));

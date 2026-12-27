@@ -1,0 +1,9 @@
+{
+  "reason": "Minecraft API boundary",
+  "changes": [
+    {
+      "before": "ResourceLocation.fromNamespaceAndPath(",
+      "after": "new ResourceLocation("
+    }
+  ]
+}

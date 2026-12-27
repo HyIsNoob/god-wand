@@ -22,7 +22,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public final class GodWandApi {
     /** Monotonically increasing API revision for addon compatibility checks. */
-    public static final int API_VERSION = 5;
+    public static final int API_VERSION = 6;
 
     @FunctionalInterface
     public interface DamageFilter {
@@ -160,7 +160,7 @@ public final class GodWandApi {
         return started;
     }
 
-    /** True if {@code caster} currently has an active channeled/staged entity cast in progress (Atomic, Fuga, Silent Gate, Sword Rain, Purple, Ice Domain, or Crimson Shrine sub-moves/openings). */
+    /** True if {@code caster} currently has an active channeled/staged entity cast in progress (Atomic, Fuga, Silent Gate, Sword Rain, Purple, Ice Domain, Enuma Elish, or Crimson Shrine sub-moves/openings). */
     public static boolean isEntityCasting(LivingEntity caster) {
         return caster != null && EntitySkillRunner.isCasting(caster.getUUID());
     }

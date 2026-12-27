@@ -22,4 +22,31 @@ class BlueRedRendererShotCleanupTest {
         assertFalse(BlueRedRenderer.shouldPruneChargingShot(charging, 125.0, true, false, true, false),
                 "Already-fired projectile must never be pruned by charge cleanup");
     }
+
+    @Test
+    void flyingShotExpiresPastMaxFlightPlusGrace() {
+        var shot = new BlueRedRenderer.ShotView(7, 10.0);
+        assertFalse(BlueRedRenderer.shouldExpireFlyingShot(shot, 500.0), "Charging shot is not a flying shot");
+
+        shot.fired = 20.0;
+        shot.power = 1.0;
+        double fullFlight = net.godwand.skill.BlueRedRules.shotRange(1.0) / net.godwand.skill.BlueRedRules.SHOT_SPEED;
+        assertFalse(BlueRedRenderer.shouldExpireFlyingShot(shot, 20.0 + fullFlight + 10.0));
+        assertTrue(BlueRedRenderer.shouldExpireFlyingShot(shot, 20.0 + fullFlight + 10.1));
+
+        shot.power = 0.4;
+        double shortFlight = net.godwand.skill.BlueRedRules.shotRange(0.4) / net.godwand.skill.BlueRedRules.SHOT_SPEED;
+        assertFalse(BlueRedRenderer.shouldExpireFlyingShot(shot, 20.0 + shortFlight + 9.9));
+        assertTrue(BlueRedRenderer.shouldExpireFlyingShot(shot, 20.0 + shortFlight + 10.1));
+
+        shot.ended = 40.0;
+        assertFalse(BlueRedRenderer.shouldExpireFlyingShot(shot, 500.0), "Already-ended shot must not re-expire");
+    }
+
+    @Test
+    void staleBlueExpiresAfterMissingServerUpdates() {
+        assertFalse(BlueRedRenderer.shouldExpireStaleBlue(100.0, -1.0, 160.0));
+        assertTrue(BlueRedRenderer.shouldExpireStaleBlue(100.0, -1.0, 160.1));
+        assertFalse(BlueRedRenderer.shouldExpireStaleBlue(100.0, 120.0, 200.0), "Already-gone Blue stays gone");
+    }
 }

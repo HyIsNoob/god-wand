@@ -38,7 +38,7 @@ class SkillWheelVisualTest {
                 assertEquals(0,image.getRGB(mode*224+112,112)>>>24);
                 for(int y=0;y<224;y+=2)for(int x=0;x<224;x+=2) {
                     if((image.getRGB(mode*224+x,y)>>>24)==0)continue;
-                    assertEquals(SkillWheelSelection.idAt(mode,14),SkillWheelSelection.modeAt(x-111,y-111));
+                    assertEquals(SkillWheelSelection.idAt(mode,15),SkillWheelSelection.modeAt(x-111,y-111));
                     double radius=Math.hypot(x-111,y-111);
                     assertTrue(radius>=48&&radius<=112);cells++;
                 }
@@ -79,11 +79,11 @@ class SkillWheelVisualTest {
         Files.writeString(path,new com.google.gson.Gson().toJson(Map.of("sprites",sprites,"fills",fills,"layers",layers)));
         // Ice, Purple, Shrine and Ki share the second page.
         sprites.clear();fills.clear();layers.clear();
-        SkillWheelScreen.drawWheel(context,11,11,new float[]{0,0,0,0,0,0,0,0,0,0,0,.25f,0,0},0,1);
+        SkillWheelScreen.drawWheel(context,11,11,new float[]{0,0,0,0,0,0,0,0,0,0,0,.25f,0,0,0},0,1);
         assertEquals(2,layers.size());
         assertArrayEquals(new int[]{-112,-112,2240,0,224,224,2464,224},layers.get(0));
         assertArrayEquals(new int[]{-112,-112,0,0,224,224,2464,224},layers.get(1));
-        assertEquals(4,sprites.size());
+        assertEquals(5,sprites.size());
         assertArrayEquals(new int[]{positions[0][0],positions[0][1],440,80,40,40,480,120},sprites.get(0));
         assertArrayEquals(new int[]{positions[1][0],positions[1][1],320,0,40,40,480,120},sprites.get(1));
         assertArrayEquals(new int[]{positions[2][0],positions[2][1],0,0,40,40,40,120},sprites.get(2));

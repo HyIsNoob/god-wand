@@ -363,7 +363,7 @@ public final class SwordRainManager {
             var s = it.next();
             if (s.at() > now) continue;
             it.remove();
-            if (s.target().isAlive() && s.damage() > 0) {
+            if (s.target().isAlive() && s.damage() > 0 && !SpellTeams.protectedPlayer(s.target(), task.caster)) {
                 // Each sword jolts the creature a little away from the wall (owner, 2026-11-23); 開天's own target stays where it is pinned.
                 Vec3 away = s.target().position().subtract(task.anchor);
                 away = new Vec3(away.x, 0, away.z);

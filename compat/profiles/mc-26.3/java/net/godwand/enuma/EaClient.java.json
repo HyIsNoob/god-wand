@@ -1,0 +1,9 @@
+{
+  "reason": "Minecraft API boundary",
+  "changes": [
+    {
+      "before": "mc.screen == null",
+      "after": "mc.gui.screen() == null"
+    }
+  ]
+}

@@ -16,6 +16,23 @@ class SkillAccessTest {
         net.minecraft.server.Bootstrap.bootStrap();
     }
 
+    @Test void lockedDominionAcceptsJoinPreferenceButStillDeniesCasts() {
+        var player = mock(ServerPlayer.class);
+        when(player.getUUID()).thenReturn(java.util.UUID.randomUUID());
+        SkillGate gate = (who, skill) -> who != player;
+        GodWandApi.registerSkillGate(gate);
+        try {
+            BlockDominionManager.handleInput(player, net.godwand.network.BlockDominionInputPayload.setAutoDefense(false));
+            assertFalse(BlockDominionManager.isAutoDefenseEnabled(player));
+            verify(player, never()).displayClientMessage(any(), anyBoolean());
+            BlockDominionManager.handleInput(player, net.godwand.network.BlockDominionInputPayload.cageEntity(42));
+            verify(player).displayClientMessage(any(), eq(true));
+        } finally {
+            GodWandApi.unregisterSkillGate(gate);
+            BlockDominionManager.onDisconnectPreservingState(player);
+        }
+    }
+
     @Test void combineIndependentSources() {
         assertEquals(0, new SkillAccessPayload(0, -1, 0).blocked());
         assertEquals(7, new SkillAccessPayload(1, ~2, 4).blocked());

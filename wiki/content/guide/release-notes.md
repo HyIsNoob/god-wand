@@ -2,6 +2,46 @@
 title: 'Release notes'
 ---
 
+## 1.11.2
+
+- Fly freely while Enuma Elish is ready, then fire whenever you want. Space goes up and Sneak goes down.
+- To cancel Enuma Elish while it is ready, switch to another hotbar slot. Sneak still cancels it during the summoning.
+- Bosses can no longer pull you out of the Enuma Elish cutscene.
+- No fall damage after firing or cancelling Enuma Elish.
+- Update the server and clients together.
+
+## 1.11.1
+
+- Fixed the Enuma Elish cutscene, sword and camera jerking back and forth when the game or server runs slowly.
+- Smoother landing after the shot, also in multiplayer.
+
+## 1.11.0
+
+- Summon Ea with **Enuma Elish**. Right-click once to draw, aim when ready, then right-click again to fire.
+- Choose Ea as your wand skin or rename a Netherite Sword in an anvil to display one of seven models.
+- **Protect Teammates** is on by default for Minecraft teams and FTB Teams.
+- Addons can now let companions cast Enuma Elish. Touhou Little Maid needs an updated compat addon.
+- Fixed the aiming zoom of other mods, such as TACZ, not working on Fabric.
+- Crimson Shrine no longer shows the wand in third person when bare hands are on.
+
+## 1.10.6
+
+- Fixed Cataclysm bosses disappearing after Event Horizon.
+- Fixed a false Block Dominion lock message when joining a world.
+
+## 1.10.5
+
+- Fixed clouds showing through Supernova and the Crimson Shrine intro.
+- Fixed a startup crash with Legends Mod on Forge 1.20.1.
+- Improved Cleave, Rend and domain visuals on 1.21.11. Fixed the camera clipping into your head after Rend.
+- Added German translations and updated the wand description to include all 13 spells.
+
+## 1.10.4
+
+- Fixed Cleave and Rend turning the screen grey, Event Horizon freezing on an old frame, and mobs or surrounding blocks disappearing inside both domains in modpacks with Create or other stencil-enabled mods.
+- Fixed Blue, Red, and Hollow Purple clashing with or vanishing behind Event Horizon when using shader packs on 1.21.11, 26.1.2, and 26.3.
+- Fixed Hollow Purple staying stuck in midair forever when fired across very long distances or into unloaded chunks.
+
 ## 1.10.3
 
 - Event Horizon reaches much farther: 48 blocks around you, 40 above and 16 below. Withers and bosses from other mods are pulled in too.

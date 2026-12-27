@@ -2,7 +2,7 @@
 title: '技能'
 ---
 
-抓住 **V** 打開技能輪。捲動或使用頁面控制項查找第二頁的 Sword Rain、Ice Domain 和 Crimson Shrine。
+抓住 **V** 打開技能輪。捲動或使用頁面控制項查找第二頁的 Sword Rain、Ice Domain、Crimson Shrine 和 Enuma Elish。
 
 - [Spatial Path](/skills/spatial-path)
 - [Singularity](/skills/singularity)
@@ -17,3 +17,4 @@ title: '技能'
 - [Sword Rain](/skills/sword-rain)
 - [Ice Domain](/skills/ice-domain)
 - [Crimson Shrine](/skills/crimson-shrine)
+- [Enuma Elish](/skills/enuma-elish)

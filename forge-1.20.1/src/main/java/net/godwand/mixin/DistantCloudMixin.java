@@ -1,8 +1,5 @@
 package net.godwand.mixin;
 
-import net.godwand.client.IceDomainCinematic;
-import net.godwand.client.SilentGateRenderer;
-import net.godwand.client.SwordRainRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -18,7 +15,6 @@ abstract class DistantCloudMixin {
             target = "Lcom/seibel/distanthorizons/api/interfaces/render/IDhApiRenderableBoxGroup;setActive(Z)V"),
             index = 0, require = 0, remap = false)
     private boolean godwand$cloudVisibility(boolean visible) {
-        return visible && !SwordRainRenderer.hidesClouds()
-                && !SilentGateRenderer.hidesClouds() && !IceDomainCinematic.hidesClouds();
+        return visible && !net.godwand.client.SkyCloudPolicy.hidden();
     }
 }

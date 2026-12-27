@@ -96,7 +96,10 @@ public class GodWandNeoForgeMod {
         CreativeModeTab tab = CreativeModeTab.builder()
                 .icon(() -> new ItemStack(GOD_WAND.get()))
                 .title(Component.translatable("itemGroup.godwand.tab"))
-                .displayItems((parameters, output) -> output.accept(GOD_WAND.get()))
+                .displayItems((parameters, output) -> {
+                    output.accept(GOD_WAND.get());
+                    net.godwand.item.CosmeticSwords.presets(output::accept);
+                })
                 .build();
         GodWandMod.GODWAND_ITEM_GROUP = tab;
         return tab;
@@ -155,6 +158,8 @@ public class GodWandNeoForgeMod {
     private void registerPayloadHandlers(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(GodWandMod.MOD_ID).versioned("1.4.0");
         DomainEvents.register(registrar);
+        net.godwand.enuma.EaTerrain.setBreakHook((level, owner, pos, state) ->
+                !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.block.BreakBlockEvent(level, pos, state, owner)).isCanceled());
 
         registrar.playToServer(net.godwand.network.AtomicSkipPayload.ID, net.godwand.network.AtomicSkipPayload.CODEC,
                 (payload,context) -> context.enqueueWork(() -> {
@@ -168,6 +173,10 @@ public class GodWandNeoForgeMod {
                 (payload,context) -> context.enqueueWork(() -> {
                     if(context.player() instanceof ServerPlayer player)net.godwand.skill.SwordRainManager.cancelFromClient(player,payload.startedAt());
                 }));
+                    registrar.playToServer(net.godwand.network.EaInputPayload.ID, net.godwand.network.EaInputPayload.CODEC,
+                            (payload, context) -> context.enqueueWork(() -> {
+                                if (context.player() instanceof ServerPlayer player) net.godwand.enuma.EaServer.input(player, payload);
+                            }));
                     registrar.playToServer(net.godwand.network.BlueInputPayload.ID, net.godwand.network.BlueInputPayload.CODEC,
                             (payload,context) -> context.enqueueWork(() -> {
                                 if(context.player() instanceof ServerPlayer player)net.godwand.skill.BlueRedManager.input(player,payload.held());
@@ -210,6 +219,7 @@ public class GodWandNeoForgeMod {
             registrar.playToClient(net.godwand.network.SilentGatePayload.ID, net.godwand.network.SilentGatePayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.SwordRainPayload.ID, net.godwand.network.SwordRainPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.IceDomainPayload.ID, net.godwand.network.IceDomainPayload.CODEC, (payload, context) -> {});
+            registrar.playToClient(net.godwand.network.EaFramePayload.ID, net.godwand.network.EaFramePayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.BlueRedPayload.ID, net.godwand.network.BlueRedPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.BlockDominionStatePayload.ID, net.godwand.network.BlockDominionStatePayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.ServerConfigSyncPayload.ID, net.godwand.network.ServerConfigSyncPayload.CODEC, (payload, context) -> {});
@@ -232,6 +242,7 @@ public class GodWandNeoForgeMod {
             net.godwand.skill.SilentGateManager.tick(level);
             net.godwand.skill.SwordRainManager.tick(level);
             net.godwand.skill.IceDomainManager.tick(level);
+            net.godwand.enuma.EaServer.tick(level);
             net.godwand.skill.BlueRedManager.tick(level);
             net.godwand.skill.FugaManager.tick(level);
             SpatialBridge.tickWorld(level);
@@ -291,6 +302,7 @@ public class GodWandNeoForgeMod {
 
     private void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            net.godwand.enuma.EaServer.onLeave(serverPlayer);
             net.godwand.skill.PlayerSkillPersistence.saveOnDisconnect(serverPlayer);
             net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
             net.godwand.skill.IceDomainManager.onLeave(serverPlayer);
@@ -303,6 +315,7 @@ public class GodWandNeoForgeMod {
     /** Blue and Red stay in the dimension they were cast in: their caster leaving it lets them go (as on 1.21.1). */
     private void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            net.godwand.enuma.EaServer.onLeave(serverPlayer);
             net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
             net.godwand.skill.IceDomainManager.onLeave(serverPlayer);
             net.godwand.skill.BlockDominionManager.onDimensionChange(serverPlayer);
@@ -313,6 +326,7 @@ public class GodWandNeoForgeMod {
     private void onLivingDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             net.godwand.skill.PlayerSkillPersistence.clearSaved(serverPlayer);
+            net.godwand.enuma.EaServer.onLeave(serverPlayer);
             net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
             net.godwand.skill.IceDomainManager.onLeave(serverPlayer);
             net.godwand.skill.BlockDominionManager.onLeave(serverPlayer, true);
@@ -324,6 +338,7 @@ public class GodWandNeoForgeMod {
     private void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             if (event.isEndConquered()) {
+                net.godwand.enuma.EaServer.onLeave(serverPlayer);
                 net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
                 net.godwand.skill.IceDomainManager.onLeave(serverPlayer);
                 net.godwand.skill.BlockDominionManager.onDimensionChange(serverPlayer);
@@ -345,6 +360,7 @@ public class GodWandNeoForgeMod {
         net.godwand.skill.SilentGateManager.clearAllTasks();
         net.godwand.skill.SwordRainManager.clearAllTasks();
         net.godwand.skill.IceDomainManager.clearAllTasks();
+        net.godwand.enuma.EaServer.clearAll();
         net.godwand.skill.BlueRedManager.clearAll();
         net.godwand.skill.BlockDominionManager.clearAll();
         for (ServerLevel level : event.getServer().getAllLevels()) {

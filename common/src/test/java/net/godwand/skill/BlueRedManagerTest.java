@@ -646,4 +646,57 @@ class BlueRedManagerTest {
             assertEquals(done, writes[0], "no catch-up after the window");
         }
     }
+
+    @Test void shotEndDeliveredDirectlyToOwnerWhenFarOrOtherDimension() {
+        net.godwand.test.TestNetworkHelper.clear();
+        try {
+            // Case 1: owner nearby in same level -> broadcast only (no duplicate direct send).
+            var near = player(10, world, new Vec3(0, 65, 0), new Vec3(0, 0, 1));
+            near.connection = mock(net.minecraft.server.network.ServerGamePacketListenerImpl.class);
+            assertTrue(BlueRedManager.startShot(near));
+            ticks(BlueRedRules.SHOT_MERGE);
+            BlueRedManager.releaseShot(near);
+            sent.clear(); net.godwand.test.TestNetworkHelper.clear();
+            unloaded.add(net.minecraft.world.level.ChunkPos.asLong(0, 0));
+            ticks(1);
+            assertEquals(1, sent.stream().filter(p -> p.kind() == BlueRedPayload.SHOT_END).count());
+            assertTrue(net.godwand.test.TestNetworkHelper.SENT.isEmpty(), "Nearby owner already gets SHOT_END from broadcast");
+            unloaded.clear();
+
+            // Case 2: owner far away (> 250 blocks) -> also sent directly to owner.
+            var far = player(11, world, new Vec3(0, 65, 0), new Vec3(0, 0, 1));
+            far.connection = mock(net.minecraft.server.network.ServerGamePacketListenerImpl.class);
+            assertTrue(BlueRedManager.startShot(far));
+            ticks(BlueRedRules.SHOT_MERGE);
+            BlueRedManager.releaseShot(far);
+            when(far.position()).thenReturn(new Vec3(400, 64, 0));
+            sent.clear(); net.godwand.test.TestNetworkHelper.clear();
+            unloaded.add(net.minecraft.world.level.ChunkPos.asLong(0, 0));
+            ticks(1);
+            assertEquals(1, sent.stream().filter(p -> p.kind() == BlueRedPayload.SHOT_END).count());
+            assertEquals(1, net.godwand.test.TestNetworkHelper.SENT.stream()
+                    .filter(s -> s.player() == far && s.payload() instanceof BlueRedPayload p && p.kind() == BlueRedPayload.SHOT_END).count(),
+                    "Distant owner must receive SHOT_END directly");
+            unloaded.clear();
+
+            // Case 3: owner in another dimension -> also sent directly to owner.
+            var moved = player(12, world, new Vec3(0, 65, 0), new Vec3(0, 0, 1));
+            var otherWorld = level();
+            moved.connection = mock(net.minecraft.server.network.ServerGamePacketListenerImpl.class);
+            assertTrue(BlueRedManager.startShot(moved));
+            ticks(BlueRedRules.SHOT_MERGE);
+            BlueRedManager.releaseShot(moved);
+            when(moved.level()).thenReturn(otherWorld);
+            sent.clear(); net.godwand.test.TestNetworkHelper.clear();
+            unloaded.add(net.minecraft.world.level.ChunkPos.asLong(0, 0));
+            ticks(1);
+            assertEquals(1, sent.stream().filter(p -> p.kind() == BlueRedPayload.SHOT_END).count());
+            assertEquals(1, net.godwand.test.TestNetworkHelper.SENT.stream()
+                    .filter(s -> s.player() == moved && s.payload() instanceof BlueRedPayload p && p.kind() == BlueRedPayload.SHOT_END).count(),
+                    "Owner in another dimension must receive SHOT_END directly");
+        } finally {
+            unloaded.clear();
+            net.godwand.test.TestNetworkHelper.clear();
+        }
+    }
 }

@@ -34,8 +34,11 @@ processResources {
     }
 }
 
-tasks.withType(JavaCompile).configureEach {
-    source project(':common').sourceSets.main.allSource
+// Both modules use official names. Include the complete compiled common output
+// even when the loader's incremental compiler only rebuilt changed classes.
+tasks.named('jar', Jar) {
+    from project(':common').sourceSets.main.output.classesDirs
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
 tasks.withType(Jar).configureEach {

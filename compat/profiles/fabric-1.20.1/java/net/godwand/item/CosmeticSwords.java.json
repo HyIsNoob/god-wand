@@ -1,0 +1,9 @@
+{
+  "reason": "Minecraft API boundary",
+  "changes": [
+    {
+      "before": "package net.godwand.item;\n\nimport net.godwand.config.WandSkin;\nimport net.minecraft.network.chat.Component;\nimport net.minecraft.world.item.ItemStack;\nimport net.minecraft.world.item.Items;\nimport net.minecraft.core.component.DataComponents;\n\npublic final class CosmeticSwords {\n    private CosmeticSwords() {}\n    public static WandSkin skin(ItemStack sword) {\n        if (!sword.is(Items.NETHERITE_SWORD)) return null;\n        Component name = sword.get(DataComponents.CUSTOM_NAME);\n        return name == null ? null : WandSkin.cosmeticName(name.getString());\n    }\n    public static void presets(java.util.function.Consumer<ItemStack> add) {\n        for (String name : WandSkin.COSMETIC_NAMES) {\n            ItemStack sword = new ItemStack(Items.NETHERITE_SWORD);\n            sword.set(DataComponents.CUSTOM_NAME, Component.literal(name));\n            add.accept(sword);\n        }\n    }\n}\n",
+      "after": "package net.godwand.item;\n\nimport net.godwand.config.WandSkin;\nimport net.minecraft.network.chat.Component;\nimport net.minecraft.world.item.ItemStack;\nimport net.minecraft.world.item.Items;\n\npublic final class CosmeticSwords {\n    private CosmeticSwords() {}\n    public static WandSkin skin(ItemStack sword) {\n        if (!sword.is(Items.NETHERITE_SWORD)) return null;\n        Component name = sword.hasCustomHoverName() ? sword.getHoverName() : null;\n        return name == null ? null : WandSkin.cosmeticName(name.getString());\n    }\n    public static void presets(java.util.function.Consumer<ItemStack> add) {\n        for (String name : WandSkin.COSMETIC_NAMES) {\n            ItemStack sword = new ItemStack(Items.NETHERITE_SWORD);\n            sword.setHoverName(Component.literal(name));\n            add.accept(sword);\n        }\n    }\n}\n"
+    }
+  ]
+}

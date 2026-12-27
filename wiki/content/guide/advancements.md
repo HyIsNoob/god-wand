@@ -2,7 +2,7 @@
 title: 'Advancements'
 ---
 
-Unlock advancements as you master all 13 skills:
+Unlock advancements by using these skills:
 
 - **God Wand** (`godwand:root`, Task): Hold a wand that bends the world.
   - **Where I Walk, There Is a Road** (`godwand:use_0`, Task): Walk the Spatial Path.
@@ -27,3 +27,4 @@ Unlock advancements as you master all 13 skills:
     - **Rift of Winter** (`godwand:ice_slash`, Task): Sweep the horizon with an Ice Domain Slash.
       - **Shattered in Glass** (`godwand:ice_shatter`, Challenge): Shatter a frozen foe.
   - **The Crimson Moon** (`godwand:use_12`, Goal): Open the Crimson Shrine.
+  - **Heaven and Earth Divided** (`godwand:use_13`, Goal): Unleash Enuma Elish.

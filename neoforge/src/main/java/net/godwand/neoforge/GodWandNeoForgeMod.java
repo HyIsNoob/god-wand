@@ -62,6 +62,8 @@ public class GodWandNeoForgeMod {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, GodWandMod.MOD_ID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, GodWandMod.MOD_ID);
 
+    public static final DeferredItem<net.godwand.enuma.EaSword> EA = ITEMS.register("ea", net.godwand.enuma.EaSword::new);
+
     public static final DeferredItem<GodWandItem> GOD_WAND = ITEMS.register("god_wand", () -> {
         GodWandItem item = new GodWandItem(new Item.Properties());
         GodWandMod.GOD_WAND_ITEM = item;
@@ -96,7 +98,15 @@ public class GodWandNeoForgeMod {
         CreativeModeTab tab = CreativeModeTab.builder()
                 .icon(() -> new ItemStack(GOD_WAND.get()))
                 .title(Component.translatable("itemGroup.godwand.tab"))
-                .displayItems((parameters, output) -> output.accept(GOD_WAND.get()))
+                .displayItems((parameters, output) -> {
+                    output.accept(GOD_WAND.get());
+                    // Same stacks as an anvil produces. No skill data or custom attack attributes.
+                    for (String name : net.godwand.config.WandSkin.COSMETIC_NAMES) {
+                        var sword = new ItemStack(net.minecraft.world.item.Items.NETHERITE_SWORD);
+                        sword.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal(name));
+                        output.accept(sword);
+                    }
+                })
                 .build();
         GodWandMod.GODWAND_ITEM_GROUP = tab;
         return tab;
@@ -155,6 +165,8 @@ public class GodWandNeoForgeMod {
     private void registerPayloadHandlers(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(GodWandMod.MOD_ID).versioned("1.4.0");
         DomainEvents.register(registrar);
+        net.godwand.enuma.EaTerrain.setBreakHook((level, owner, pos, state) ->
+                !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, pos, state, owner)).isCanceled());
 
         registrar.playToServer(net.godwand.network.AtomicSkipPayload.ID, net.godwand.network.AtomicSkipPayload.CODEC,
                 (payload,context) -> context.enqueueWork(() -> {
@@ -167,6 +179,10 @@ public class GodWandNeoForgeMod {
         registrar.playToServer(net.godwand.network.SwordRainCancelPayload.ID, net.godwand.network.SwordRainCancelPayload.CODEC,
                 (payload,context) -> context.enqueueWork(() -> {
                     if(context.player() instanceof ServerPlayer player)net.godwand.skill.SwordRainManager.cancelFromClient(player,payload.startedAt());
+                }));
+        registrar.playToServer(net.godwand.network.EaInputPayload.ID, net.godwand.network.EaInputPayload.CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player) net.godwand.enuma.EaServer.input(player, payload);
                 }));
         registrar.playToServer(net.godwand.network.BlueInputPayload.ID, net.godwand.network.BlueInputPayload.CODEC,
                 (payload,context) -> context.enqueueWork(() -> {
@@ -212,6 +228,7 @@ public class GodWandNeoForgeMod {
             registrar.playToClient(net.godwand.network.SilentGatePayload.ID, net.godwand.network.SilentGatePayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.SwordRainPayload.ID, net.godwand.network.SwordRainPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.IceDomainPayload.ID, net.godwand.network.IceDomainPayload.CODEC, (payload, context) -> {});
+            registrar.playToClient(net.godwand.network.EaFramePayload.ID, net.godwand.network.EaFramePayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.BlueRedPayload.ID, net.godwand.network.BlueRedPayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.BlockDominionStatePayload.ID, net.godwand.network.BlockDominionStatePayload.CODEC, (payload, context) -> {});
             registrar.playToClient(net.godwand.network.ServerConfigSyncPayload.ID, net.godwand.network.ServerConfigSyncPayload.CODEC, (payload, context) -> {});
@@ -235,6 +252,7 @@ public class GodWandNeoForgeMod {
             net.godwand.skill.SwordRainManager.tick(level);
             net.godwand.skill.IceDomainManager.tick(level);
             net.godwand.skill.FugaManager.tick(level);
+            net.godwand.enuma.EaServer.tick(level);
             net.godwand.skill.BlueRedManager.tick(level);
             SpatialBridge.tickWorld(level);
             SpatialDisplacementManager.tick(level);
@@ -293,6 +311,7 @@ public class GodWandNeoForgeMod {
 
     private void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            net.godwand.enuma.EaServer.onLeave(serverPlayer);
             net.godwand.skill.PlayerSkillPersistence.saveOnDisconnect(serverPlayer);
             SpatialPathWalker.deactivate(serverPlayer);
             net.godwand.skill.SkillCooldowns.reset(serverPlayer);
@@ -305,6 +324,7 @@ public class GodWandNeoForgeMod {
     /** Blue and Red stay in the dimension they were cast in: their caster leaving it lets them go (as on Fabric). */
     private void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            net.godwand.enuma.EaServer.onLeave(serverPlayer);
             net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
             net.godwand.skill.BlockDominionManager.onDimensionChange(serverPlayer);
             net.godwand.skill.IceDomainManager.onLeave(serverPlayer);
@@ -315,6 +335,7 @@ public class GodWandNeoForgeMod {
     private void onLivingDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             net.godwand.skill.PlayerSkillPersistence.clearSaved(serverPlayer);
+            net.godwand.enuma.EaServer.onLeave(serverPlayer);
             net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
             net.godwand.skill.BlockDominionManager.onLeave(serverPlayer, true);
             net.godwand.skill.IceDomainManager.onLeave(serverPlayer);
@@ -326,6 +347,7 @@ public class GodWandNeoForgeMod {
     private void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             if (event.isEndConquered()) {
+                net.godwand.enuma.EaServer.onLeave(serverPlayer);
                 net.godwand.skill.BlueRedManager.onLeave(serverPlayer);
                 net.godwand.skill.BlockDominionManager.onDimensionChange(serverPlayer);
                 SpatialPathWalker.onPortalRespawn(serverPlayer);
@@ -346,6 +368,7 @@ public class GodWandNeoForgeMod {
         net.godwand.skill.SilentGateManager.clearAllTasks();
         net.godwand.skill.SwordRainManager.clearAllTasks();
         net.godwand.skill.IceDomainManager.clearAllTasks();
+        net.godwand.enuma.EaServer.clearAll();
         net.godwand.skill.BlueRedManager.clearAll();
         net.godwand.skill.BlockDominionManager.clearAll();
         for (ServerLevel level : event.getServer().getAllLevels()) {

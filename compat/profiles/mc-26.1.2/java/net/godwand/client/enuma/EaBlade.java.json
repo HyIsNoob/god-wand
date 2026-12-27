@@ -1,0 +1,13 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "import net.minecraft.resources.ResourceLocation;",
+      "after": "import net.minecraft.resources.Identifier;"
+    },
+    {
+      "before": "ResourceLocation.fromNamespaceAndPath(\"godwand\", \"enuma/ea.glb\")",
+      "after": "Identifier.fromNamespaceAndPath(\"godwand\", \"enuma/ea.glb\")"
+    }
+  ]
+}

@@ -6,7 +6,8 @@ title: '客戶端設定'
 
 大多數選項都能在遊戲內按 **K** 調整。**K** 選單中的 **Cutscenes** 開關可一次切換所有技能過場動畫。
 
-- `wandSkin`：預設 `"AUTO"`，可選 `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH` | `COMMAND_STAFF` | `ALASTOR_WAND` | `FIST`（全部 13 種技能皆可徒手施法）— 魔杖外觀。
+- `enumaCamera` (`true`) — Enuma Elish 電影視角。
+- `wandSkin`：預設 `"AUTO"`，可選 `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH` | `COMMAND_STAFF` | `ALASTOR_WAND` | `EA` | `FIST`（全部 14 種技能皆可徒手施法）— 魔杖外觀。
 - `liteVfx`：預設 `false` — **VFX 品質**（`false` = Full，`true` = Lite）：較輕量的特效以提升 FPS。
 - `postEffects`：預設 `true` — 後製特效。
 - `impactFrames`：預設 `true` — 衝擊幀（黑白張力畫面）。
