@@ -130,6 +130,9 @@ float lances(float angle,float radius,float count,float seed){
 
 // The same light is compressed between the palms and released at the wavefront.
 // Faceted spokes and electrical forks break up the edge.
+// A light beside or behind the lens. Every measure across it folds up at a right angle, which drew a line through the picture.
+float facing(vec3 ray,vec3 center){return smoothstep(0.,.35,dot(ray,normalize(center+vec3(.00001))));}
+
 vec3 kiLight(vec3 col,vec3 ray,float farZ,vec3 center,float radius,float time,
              float power,float intensity,bool collecting,bool silver){
     float z=dot(center,ray);
@@ -139,7 +142,7 @@ vec3 kiLight(vec3 col,vec3 ray,float farZ,vec3 center,float radius,float time,
     if(r>10.) return col;
     vec2 uv=tangent(v,center);
     float a=atan(uv.y,uv.x+.00001);
-    float vis=smoothstep(-1.7,-.05,(farZ-z)/radius)*intensity;
+    float vis=smoothstep(-1.7,-.05,(farZ-z)/radius)*intensity*facing(ray,center);
     if(!collecting) vis*=1.-smoothstep(1.,5.2,r);
     vec3 deep=silver?vec3(.14,.23,.93):vec3(.025,.235,1.);
     vec3 cyan=silver?vec3(.37,.76,1.):vec3(.05,.81,1.);
@@ -205,13 +208,12 @@ vec3 gatherWave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
         float tail=sat((r-.74-2.72*(1.-u))/(.62+.52*u));
         float stroke=glow((fract(sector)-.18-.64*hash(vec2(id,13.)))*19./(.16+tail));
         float packet=smoothstep(.12,.81,noise(vec2(id*.84,time*.073)));
-        float intake=stroke*sin(tail*3.14159)*sin(u*3.14159)*(.09+.76*packet);
+        float intake=facing(ray,Orb.xyz)*stroke*sin(tail*3.14159)*sin(u*3.14159)*(.09+.76*packet);
         col+=strength*(.3+.7*p)*(hue+vec3(.44,.64,.73))*intake*.81;
     }
     // A cross of light opens once the charge is full and breathes with the pulse.
     if(p>.62 && dot(ray,Orb.xyz)<farZ+radius){
-        // Pressed against the lens in a tight spot its arms would cross the whole picture.
-        float star=smoothstep(.62,1.,p)*strength*(first?.34:.8*smoothstep(1.,3.2,length(Orb.xyz)))*(.82+.5*pulse);
+        float star=smoothstep(.62,1.,p)*strength*facing(ray,Orb.xyz)*(first?.34:.8)*(.82+.5*pulse);
         col+=star*(hue*.5+vec3(.5,.66,.72))*(glow(uv.x*17.)*glow(uv.y*.42)+.7*glow(uv.y*17.)*glow(uv.x*.3));
     }
     return kiLight(col,ray,farZ,Orb.xyz,radius,time,p,strength,true,silver);
