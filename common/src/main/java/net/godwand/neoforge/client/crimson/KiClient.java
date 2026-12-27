@@ -757,6 +757,7 @@ public final class KiClient {
         if (KiTerrain.REPLACED) unmeshed = opening != null && wideShot() ? KiTerrain.waiting() : 0;
         murkBefore = murk;
         carving = localBomb() != null && carving(localBomb());
+        if (KiTerrain.REPLACED && opening != null && !carving && wideShot() && localBomb().age(0) > KiServer.BOMB_IMPACT) KiTerrain.hurry();
         // Up to three sections may never be drawn at all, behind the lens for one.
         if (carving || unmeshed > 3) busyAt = clock;
         double sinceHit = localBomb() == null ? -1 : localBomb().age(0) - KiServer.BOMB_IMPACT;

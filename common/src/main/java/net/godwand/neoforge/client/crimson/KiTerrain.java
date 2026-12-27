@@ -4,7 +4,6 @@ import net.minecraft.core.BlockPos;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.Map;
 
 /**
  * Sodium and Embeddium draw the terrain themselves, so the sections Minecraft keeps say nothing about the crater.
@@ -14,8 +13,8 @@ public final class KiTerrain {
     private static final Class<?> RENDERER = find();
     /** Another mod builds the terrain. Minecraft's own section list may be missing or out of place then. */
     public static final boolean REPLACED = RENDERER != null;
-    private static Method instance, built, pending, x, y, z;
-    private static Field manager, sections;
+    private static Method instance, section, built, pending, build;
+    private static Field manager;
     private static boolean broken;
 
     private KiTerrain() {}
@@ -31,42 +30,67 @@ public final class KiTerrain {
         return null;
     }
 
+    private static Object owner() throws ReflectiveOperationException {
+        if (instance == null) instance = RENDERER.getMethod("instanceNullable");
+        Object renderer = instance.invoke(null);
+        if (renderer == null) return null;
+        if (manager == null) {
+            manager = RENDERER.getDeclaredField("renderSectionManager");
+            manager.setAccessible(true);
+        }
+        return manager.get(renderer);
+    }
+
+    /**
+     * Builds everything queued at once. The renderer hands out a dozen sections a frame, too few for the crater
+     * when a shader pack holds the game at a few frames a second.
+     */
+    static void hurry() {
+        if (broken) return;
+        try {
+            Object owner = owner();
+            if (owner == null) return;
+            if (build == null) build = owner.getClass().getMethod("updateChunks", boolean.class);
+            build.invoke(owner, true);
+        } catch (NoSuchMethodException newer) {
+            // Sodium 0.9 schedules by itself and keeps up.
+        } catch (ReflectiveOperationException | RuntimeException changed) {
+            fail(changed);
+        }
+    }
+
+    private static void fail(Exception changed) {
+        broken = true;
+        net.godwand.GodWandMod.LOGGER.warn("Cannot read terrain progress, the World Sphere smoke may lift early", changed);
+    }
+
     /** Crater sections whose mesh is not on screen yet. */
     static int waiting() {
         if (broken) return 0;
         try {
-            if (instance == null) instance = RENDERER.getMethod("instanceNullable");
-            Object renderer = instance.invoke(null);
-            if (renderer == null) return 0;
-            if (manager == null) {
-                manager = RENDERER.getDeclaredField("renderSectionManager");
-                manager.setAccessible(true);
-            }
-            Object owner = manager.get(renderer);
+            Object owner = owner();
             if (owner == null) return 0;
-            if (sections == null) {
-                sections = owner.getClass().getDeclaredField("sectionByPosition");
-                sections.setAccessible(true);
+            if (section == null) {
+                section = owner.getClass().getDeclaredMethod("getRenderSection", int.class, int.class, int.class);
+                section.setAccessible(true);
+                built = section.getReturnType().getMethod("isBuilt");
+                pending = section.getReturnType().getMethod("getPendingUpdate");
             }
-            int count = 0;
-            for (Object section : ((Map<?, ?>) sections.get(owner)).values()) {
-                if (pending == null) {
-                    var type = section.getClass();
-                    x = type.getMethod("getChunkX");
-                    y = type.getMethod("getChunkY");
-                    z = type.getMethod("getChunkZ");
-                    built = type.getMethod("isBuilt");
-                    pending = type.getMethod("getPendingUpdate");
-                }
-                if (!KiClient.craterSection(new BlockPos((int) x.invoke(section) << 4, (int) y.invoke(section) << 4,
-                        (int) z.invoke(section) << 4))) continue;
-                Object update = pending.invoke(section);
-                if (!(boolean) built.invoke(section) || update != null && !update.equals(0)) count++;
+            var crater = KiClient.opening;
+            if (crater == null) return 0;
+            int count = 0, span = (int) Math.ceil(crater.reach() / 16) + 1;
+            BlockPos hub = BlockPos.containing(crater.hub());
+            for (int x = -span; x <= span; x++) for (int y = -span; y <= span; y++) for (int z = -span; z <= span; z++) {
+                int cx = (hub.getX() >> 4) + x, cy = (hub.getY() >> 4) + y, cz = (hub.getZ() >> 4) + z;
+                if (!KiClient.craterSection(new BlockPos(cx << 4, cy << 4, cz << 4))) continue;
+                Object mesh = section.invoke(owner, cx, cy, cz);
+                if (mesh == null) continue;
+                Object update = pending.invoke(mesh);
+                if (!(boolean) built.invoke(mesh) || update != null && !update.equals(0)) count++;
             }
             return count;
         } catch (ReflectiveOperationException | RuntimeException changed) {
-            broken = true;
-            net.godwand.GodWandMod.LOGGER.warn("Cannot read terrain progress, the World Sphere smoke may lift early", changed);
+            fail(changed);
             return 0;
         }
     }
