@@ -54,8 +54,7 @@ import net.minecraft.world.phys.Vec3;
 public class GodWandFabricClientMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        net.godwand.neoforge.client.crimson.KiLight.install();
-        net.godwand.fabric.DomainEvents.evading = net.godwand.neoforge.client.crimson.KiClient::evading;
+        net.godwand.fabric.DomainEvents.evading = e -> net.godwand.neoforge.client.crimson.KiClient.evading(e);
         GodWandConfig.loadClient(FabricLoader.getInstance().getConfigDir());
 
         DomainHooks.install();

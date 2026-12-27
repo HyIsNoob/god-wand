@@ -1007,7 +1007,7 @@ public final class KiClient {
         default void prepare() {}
         void close();
     }
-    public static LightPass light;
+    public static LightPass light = new KiLight();
     private static boolean lit;
 
     private static boolean illuminate(RenderLevelStageEvent e, float pt) {

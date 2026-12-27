@@ -14,7 +14,6 @@ import org.joml.Matrix4f;
 
 public final class DomainHooks {
     static void shaders(RegisterShadersEvent event) {
-        net.godwand.neoforge.client.crimson.KiLight.install();
         CrimsonClient.reload();
         VoidClient.reload();
         VoidClient.register(new DomainEvents.RegisterShadersEvent(event.getResourceProvider(),event::registerShader));

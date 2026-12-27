@@ -57,8 +57,7 @@ public class GodWandFabricClientMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         DomainHooks.init();
-        net.godwand.neoforge.client.crimson.KiLight.install();
-        net.godwand.fabric.DomainEvents.evading = net.godwand.neoforge.client.crimson.KiClient::evading;
+        net.godwand.fabric.DomainEvents.evading = e -> net.godwand.neoforge.client.crimson.KiClient.evading(e);
         ClientPlayNetworking.registerGlobalReceiver(net.godwand.neoforge.crimson.CrimsonNet.Fx.ID, (x,c) ->
                 c.client().execute(() -> net.godwand.neoforge.client.crimson.CrimsonClient.receive(x)));
         ClientPlayNetworking.registerGlobalReceiver(net.godwand.neoforge.voidsky.VoidDomain.Sky.ID, (x,c) ->

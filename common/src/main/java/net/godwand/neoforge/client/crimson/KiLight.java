@@ -17,10 +17,6 @@ public final class KiLight implements KiClient.LightPass {
     private TextureTarget copy;
     private boolean failed;
 
-    public static void install() {
-        if (KiClient.light == null) KiClient.light = new KiLight();
-    }
-
     @Override public void close() {
         if (shader != null) shader.close();
         if (copy != null) copy.destroyBuffers();
