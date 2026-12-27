@@ -30,8 +30,13 @@ abstract class HorizonStabilityMixin {
         if (!settings.getBiome().is(Biomes.THE_VOID) || settings.structureOverrides().isEmpty()
                 || settings.structureOverrides().get().size() != 0) return;
         var layers = settings.getLayers();
-        if (layers.size() != 128 || !layers.get(127).is(Blocks.BEDROCK)) return;
-        for (int i = 0; i < 127; i++) if (!layers.get(i).is(Blocks.AIR)) return;
+        if (layers.size() != 128) return;
+        var floor = layers.get(127);
+        if (floor == null || !floor.is(Blocks.BEDROCK)) return;
+        for (int i = 0; i < 127; i++) {
+            var layer = layers.get(i);
+            if (layer == null || !layer.is(Blocks.AIR)) return;
+        }
         result.setReturnValue(Lifecycle.stable());
     }
 
