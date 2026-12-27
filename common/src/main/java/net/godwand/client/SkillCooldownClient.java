@@ -1,6 +1,7 @@
 package net.godwand.client;
 
 import net.godwand.item.GodWandItem;
+import net.godwand.neoforge.client.crimson.KiClient;
 import net.godwand.network.SkillCooldownPayload;
 import net.godwand.skill.SkillCooldownState;
 import net.minecraft.client.Minecraft;
@@ -64,10 +65,16 @@ public final class SkillCooldownClient {
         if(observer==null||client.screen!=null||client.options.hideGui||AtomicCinematic.active()||FugaCinematic.active()||SilentGateCinematic.active()||SwordRainCinematic.active()||SwordRainCinematic.quietHud()||PurpleCinematic.active())return;
         var stack=observer.getMainHandItem();if(!(stack.getItem() instanceof GodWandItem))stack=observer.getOffhandItem();
         if(!(stack.getItem() instanceof GodWandItem))return;
-        int mode=GodWandItem.getSkillMode(stack),left=shown(mode); if(mode==GodWandItem.MODE_ENUMA_ELISH && net.godwand.enuma.EaClient.locked())return;if(mode==GodWandItem.MODE_CRIMSON_SHRINE)return;if(left==0)return;
+        int mode=GodWandItem.getSkillMode(stack),left=shown(mode); if(mode==GodWandItem.MODE_ENUMA_ELISH && net.godwand.enuma.EaClient.locked())return;if(mode==GodWandItem.MODE_CRIMSON_SHRINE)return;if(mode==GodWandItem.MODE_KI)left=Math.max(left,remaining(SkillCooldownState.KI_BOMB));if(left==0)return;
         int x=graphics.guiWidth()/2,y=graphics.guiHeight()-84;
-        // Leave the first-person charge and the beam clear of the timer.
-        if(mode==GodWandItem.MODE_KI){x=68;y=10;}
+        if(mode==GodWandItem.MODE_KI) {
+            // Silver Sense and World Sphere cool down on their own. A film, an aimed sphere and a beam keep the picture clear.
+            if(KiClient.castingWave()||KiClient.guide()==0)return;
+            int sense=remaining(mode),sphere=remaining(SkillCooldownState.KI_BOMB);
+            if(sense>0)graphics.drawCenteredString(client.font,text("guide.godwand.ki.sense",sense),x,sphere>0?y-11:y,0xFFE6F2FF);
+            if(sphere>0)graphics.drawCenteredString(client.font,text("guide.godwand.ki.sphere",sphere),x,y,0xFF7FC8FF);
+            return;
+        }
         if(mode==GodWandItem.MODE_ICE_DOMAIN){var ice=iceMoves();if(ice!=null){graphics.drawCenteredString(client.font,ice,x,y,0xFFFFFFFF);return;}}
         if(mode==GodWandItem.MODE_BLUE_RED) {
             // Blue and Red each have their own timer; a Purple sets both at once (owner, 2026-11-20: say which one is cooling down).

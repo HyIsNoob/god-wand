@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 class SkillCooldownClientTest {
+ // Mocking a level first of all tests would leave the registries broken for every test after it.
+ @org.junit.jupiter.api.BeforeAll static void bootstrap() { net.minecraft.SharedConstants.tryDetectVersion(); net.minecraft.server.Bootstrap.bootStrap(); }
  @Test void dimensionTransferKeepsTimersHudReadsDontAdvanceTimeAndNewSessionsReset() {
   var client=mock(Minecraft.class);client.level=mock(ClientLevel.class);client.player=mock(LocalPlayer.class);
   when(client.player.getHealth()).thenReturn(20f);when(client.getConnection()).thenReturn(mock(ClientPacketListener.class));

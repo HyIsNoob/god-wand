@@ -47,6 +47,13 @@ public final class BlockDominionPose {
         st.lastTick = nowTick;
     }
 
+    /** Out of a flight straight onto the feet. A dive ends head down, and unwinding that on the ground looked like a fall. */
+    public static void touchDown(int entityId, long nowTick) {
+        triggerHeroLanding(entityId, nowTick);
+        PoseState st = STATES.get(entityId);
+        st.pitchDeg = st.rollDeg = st.glideWeight = st.hoverWeight = 0;
+    }
+
     /** Called once per client tick from BlockDominionRenderer for every visible player using Block Dominion. */
     public static void tickEntity(LivingEntity entity, boolean flying, boolean glideMode, boolean boosting,
                                   boolean volleyCharging, long nowTick) {

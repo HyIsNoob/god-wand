@@ -24,7 +24,7 @@ Original mod by **hyisnoob**. China Edition port by **Mailegebai**.
 
 - **Flash Step:** hold **LMB** to aim, release to teleport.
 - **Ki Wave:** hold **RMB** to charge, release to fire a huge beam.
-- **Silver Sense:** press **LMB + RMB** to awaken, dodge almost all damage, and fly with a double-tap of **Space**.
+- **Silver Sense:** press **LMB + RMB** to awaken, dodge almost all damage, and fly with a double-tap of **Space**. Boost straight down to strike the ground.
 - **World Sphere:** press **Shift + RMB** to gather a giant sphere, then throw it with **RMB**.
 
 ## New in 1.11.0

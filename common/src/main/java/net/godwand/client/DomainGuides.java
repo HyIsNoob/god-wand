@@ -54,6 +54,7 @@ public final class DomainGuides {
                 sphere={"§9Shift + RMB",label("ki.sphere")},sense={"§fLMB + RMB",label(now==2?"ki.off":"ki.sense")};
             if(now==3)box(g,mc,clearance,new String[][]{
                 {"§bW + Ctrl",label("ki.boost")},
+                {"§9W + Ctrl ↓",label("ki.dive")},
                 {"§3Space / Shift",label("ki.height")},
                 {"§f2x Space",label("ki.land")}
             });

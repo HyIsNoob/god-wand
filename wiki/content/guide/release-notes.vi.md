@@ -7,7 +7,7 @@ title: 'Ghi chú phát hành'
 - Chiêu mới: **Radiant Ki**, ở trang hai của bánh xe kỹ năng.
 - **Flash Step:** giữ LMB để ngắm, thả để dịch chuyển.
 - **Ki Wave:** giữ RMB để tụ, thả để bắn tia phá địa hình.
-- **Silver Sense:** nhấn LMB + RMB để né gần như mọi sát thương, bay và bước thẳng lên bậc.
+- **Silver Sense:** nhấn LMB + RMB để né gần như mọi sát thương, bay và bước thẳng lên bậc. Giữ W + Ctrl và nhìn xuống để lao đầu xuống đất.
 - **World Sphere:** nhấn Shift + RMB để tụ quả cầu khổng lồ rồi ném bằng RMB.
 - Tạo world không còn bị văng khi dùng chung với một số mod tạo địa hình (cảm ơn Somnath553).
 - Ice Domain phải đóng xong mới mở lại được, kể cả khi hồi chiêu bằng 0.

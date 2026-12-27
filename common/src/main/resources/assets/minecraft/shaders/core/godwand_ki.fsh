@@ -210,7 +210,8 @@ vec3 gatherWave(vec3 col,vec3 ray,float farZ,vec3 world,float time){
     }
     // A cross of light opens once the charge is full and breathes with the pulse.
     if(p>.62 && dot(ray,Orb.xyz)<farZ+radius){
-        float star=smoothstep(.62,1.,p)*strength*(first?.34:.8)*(.82+.5*pulse);
+        // Pressed against the lens in a tight spot its arms would cross the whole picture.
+        float star=smoothstep(.62,1.,p)*strength*(first?.34:.8*smoothstep(1.,3.2,length(Orb.xyz)))*(.82+.5*pulse);
         col+=star*(hue*.5+vec3(.5,.66,.72))*(glow(uv.x*17.)*glow(uv.y*.42)+.7*glow(uv.y*17.)*glow(uv.x*.3));
     }
     return kiLight(col,ray,farZ,Orb.xyz,radius,time,p,strength,true,silver);
@@ -1066,19 +1067,19 @@ vec3 dissolve(vec3 col,vec3 ray,float farZ,vec3 center,float radius,float age,fl
     return col*veil+light*(1.-.45*open);
 }
 
-// Waves of force leave the hollow one after another and roll over the land as a low torn wall of light.
+// One wave of force leaves the hollow and rolls over the land as a low torn wall of light.
 vec3 surges(vec3 col,vec3 ray,float farZ,vec3 center,float radius,float hit,float hidden){
     float land=length(ray*farZ-center), across=dot(ray.xz,ray.xz), mid=dot(center.xz,ray.xz)/max(across,1e-5);
     float side=dot(center.xz,center.xz)-mid*mid*across;
-    for(int i=0;i<8;i++){
-        float age=hit-3.-11.*float(i);
-        if(age<=0. || age>=30.) continue;
+    {
+        float age=hit-3.;
+        if(age<=0. || age>=30.) return col;
         float u=age/30., wide=radius*(.5+1.9*u*(1.5-.5*u)), fade=(1.-u)*(1.-u)*smoothstep(0.,.12,u);
         // Ground inside the ball is still being torn out. Light on it would show the holes.
         fade*=1.-hidden*(1.-smoothstep(1.,1.15,wide/radius));
         col+=fade*step(farZ,400.)*(1.-hidden*(1.-smoothstep(1.,1.15,land/radius)))*(vec3(.3,.62,1.)*glow((land-wide)*.2)+vec3(.06,.32,.85)*step(land,wide)*exp(min(0.,(land-wide)*.09)))*.8*max(vec3(0.),1.-.75*col);
         float half_=wide*wide-side;
-        if(half_<=0.) continue;
+        if(half_<=0.) return col;
         half_=sqrt(half_/across);
         for(int j=-1;j<2;j+=2){
             float z=mid+float(j)*half_;
@@ -1086,7 +1087,7 @@ vec3 surges(vec3 col,vec3 ray,float farZ,vec3 center,float radius,float hit,floa
             if(j>0) fade*=1.-hidden;
             float meet=smoothstep(0.,4.,farZ-z);
             vec3 p=ray*z-center;
-            float a=atan(p.z,p.x+.00001), rag=noise(vec2(cos(a),sin(a))*9.+vec2(float(i)*7.,-age*.12)), fine=noise(vec2(a*60.,p.y*.35-age*.8));
+            float a=atan(p.z,p.x+.00001), rag=noise(vec2(cos(a),sin(a))*9.+vec2(0.,-age*.12)), fine=noise(vec2(a*60.,p.y*.35-age*.8));
             float top=radius*(.10+.34*rag)*(1.-.5*u), h=p.y/top;
             float wall=smoothstep(-.6,0.,h)*(1.-smoothstep(.1,1.,h+.5*(fine-.5)))*(.45+.55*fine);
             col+=fade*wall*meet*mix(vec3(.10,.46,1.),vec3(.8,.98,1.05),exp(-max(h,0.)*4.))*(1.-.5*sat(col.b))*smoothstep(2.,12.,z);

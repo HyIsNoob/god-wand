@@ -1009,7 +1009,7 @@ public final class CrimsonClient {
             double draw=gather-thrust, pull=KiClient.wavePull(e.getPartialTick());
             for(int side : new int[]{-1,1}){
                 double reach=side*(.055*draw+.219*pull);
-                drawArm(palms,arms,side,-.17*gather-.091*draw+reach,.26*gather-.149*thrust-.02*pull-side*.039*draw,
+                drawArm(palms,arms,side,-.17*gather-.091*draw+reach+side*.07*pull,.26*gather-.149*thrust-.09*draw-.19*pull-side*.039*draw,
                         -.24*gather-.17*thrust+.04*pull,9*draw+12*thrust-side*6*pull,5*gather);
             }
             return;

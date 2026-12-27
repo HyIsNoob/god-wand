@@ -353,17 +353,34 @@ class KiClientTest {
     }
 
     @Test void cameraContinuesFromTheCurrentChargeAngleOnRelease() {
-        assertEquals(Math.PI, KiClient.waveOrbit(0, 0));
-        assertEquals(.82, KiClient.waveOrbit(30, 0), 1e-6);
+        assertEquals(Math.PI, KiClient.waveOrbit(0, 0, 0));
+        assertEquals(.82, KiClient.waveOrbit(30, 0, 0), 1e-6);
         for (double held : new double[]{6, 14, 30, 60}) {
-            double last = KiClient.waveOrbit(held, 0);
+            double back = KiClient.aimBack(held / 60);
+            double last = KiClient.waveOrbit(held, 0, back);
             for (int t = 1; t <= 12; t++) {
-                double now = KiClient.waveOrbit(held, t);
+                double now = KiClient.waveOrbit(held, t, back);
                 assertTrue(Math.abs(now - last) < .23);
                 last = now;
             }
             assertEquals(2.11, last, 1e-6);
         }
+    }
+
+    @Test void aFullChargeHasSwungRoundFromTheFaceToTheAim() {
+        assertEquals(0, KiClient.aimBack(23 / 60.), "the face gets its whole shot first");
+        assertEquals(KiClient.AIM_ORBIT, KiClient.waveOrbit(48, 0, KiClient.aimBack(.8)), 1e-6);
+        double last = KiClient.waveOrbit(23, 0, 0);
+        for (int t = 24; t <= 60; t++) {
+            double now = KiClient.waveOrbit(t, 0, KiClient.aimBack(t / 60.));
+            assertTrue(now >= last && now - last < .2, "t " + t);
+            last = now;
+        }
+    }
+
+    @Test void onlyABoostedDiveStrikesTheGround() {
+        assertEquals(0, net.godwand.skill.KiServer.strike(1.45), "sinking with shift");
+        assertEquals(1, net.godwand.skill.KiServer.strike(2.75));
     }
 
     @Test void beamArmsCatchTheRecoilThenSettleAtFullReach() {

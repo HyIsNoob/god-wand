@@ -68,7 +68,9 @@ public final class KiServer {
     private double liftHeight;
     private int craterRadius;
     private Vec3 bombCenter, bombTarget;
-    private KiCrater crater;
+    private KiCrater crater, dent;
+    private double plunge, sinking, height;
+    private int landedAt = -100;
 
     private static Vec3 normal(net.minecraft.core.Direction face) {
         return new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());
@@ -115,7 +117,7 @@ public final class KiServer {
     /** True when the packet belonged to this kit. Bit 1 RMB, bit 2 LMB, bit 4 shift; 8 = buttons released on deselect. */
     public static boolean input(ServerPlayer p, int bits) {
         if (bits == 8) { var s = get(p); if (s != null) s.letGo(); return false; }
-        if (bits == FLY || bits == LAND) { var s = get(p); if (s != null && bits == FLY && s.airworthy()) s.flying = true; else if (s != null) s.land(); return true; }
+        if (bits == FLY || bits == LAND) { var s = get(p); if (s != null && bits == FLY && s.airworthy()) s.flying = true; else if (s != null) { s.touchDown(); s.land(); } return true; }
         if (bits > 7 || bits < 0 || !equipped(p)) return false;
         if (!p.isAlive() || p.isSpectator() || !SkillAccess.request(p, MODE)
                 || !GodWandConfig.SERVER.isDimensionAllowed(p.level().dimension().location().toString())) return true;
@@ -177,6 +179,38 @@ public final class KiServer {
         return instinctOn() && !locked() && p.isAlive() && !p.isSpectator() && !p.isPassenger() && !IceDomainManager.frozen(p)
                 && !BlockDominionManager.isWingFlying(p) && GodWandConfig.SERVER.isDimensionAllowed(level.dimension().location().toString());
     }
+    /** How hard a flyer hits the ground from this many blocks a tick straight down: 0 is a plain landing. Only a boosted dive gets past it. */
+    public static double strike(double speed) { return Mth.clamp((speed - 1.5) / .9, 0, 1); }
+
+    /** The speed comes from where the server saw them, held for a few ticks because the last step before the ground is short. */
+    private void touchDown() {
+        if (!flying || level.noCollision(p, p.getBoundingBox().expandTowards(0, -3, 0))) return;
+        double force = strike(plunge);
+        plunge = 0;
+        landedAt = now();
+        int radius = force == 0 ? 0 : (int) Math.round(3 + 3 * force);
+        fx(Kind.KI_LAND, p.position(), Vec3.ZERO, (float) force, radius, 0, 0);
+        if (force == 0) return;
+        blast(p.position(), radius + 1.5, (float) (GodWandConfig.SERVER.kiBeamDamage * (1 + force) * GodWandConfig.skillDamageMultiplier(MODE, 1)), .5 + .5 * force);
+        // Raised by half its radius, so it is a bowl under him and not a pit.
+        if (GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.kiBeamTerrain))
+            dent = new KiCrater(BlockPos.containing(p.position().add(0, radius * .5, 0)), radius);
+    }
+
+    private void blast(Vec3 at, double radius, float damage, double push) {
+        var src = level.damageSources().indirectMagic(p, p);
+        for (Entity e : level.getEntities(p, new AABB(at, at).inflate(radius * 1.4), Entity::isAlive)) {
+            double d = e.position().distanceTo(at);
+            if (d > radius * 1.4) continue;
+            if (SpellDamage.hurt(e, src, damage * (float) (d < radius ? 1 : .5))) {
+                if (unmoved(e, p)) continue;
+                Vec3 away = e.position().subtract(at);
+                e.setDeltaMovement(away.lengthSqr() < 1e-3 ? new Vec3(0, 1.5 * push, 0) : away.normalize().scale(1.6 * push).add(0, .8 * push, 0));
+                syncVelocity(e);
+            }
+        }
+    }
+
     private void land() {
         if (!flying) return;
         flying = false;
@@ -192,7 +226,15 @@ public final class KiServer {
         }
         // A dedicated server kicks whoever hangs in the air for four seconds, and the World Sphere takes longer.
         if (flying || bomb >= 0 || locked()) ((net.godwand.mixin.ServerGamePacketListenerAccessor) p.connection).godwand$setAboveGroundTickCount(0);
-        if (flying || falling) p.fallDistance = 0;
+        if (left == 0) {
+            // A step down of one tick is a teleport, not a dive.
+            double drop = Math.max(0, height - p.getY());
+            plunge = Math.max(plunge - .2, flying ? Math.min(drop, sinking) : 0);
+            sinking = drop;
+            height = p.getY();
+        }
+        if (dent != null && dent.advance(level, System.nanoTime() + 6_000_000L)) dent = null;
+        if (flying || falling || now() - landedAt < 20) p.fallDistance = 0;
         if (p.onGround() || p.isInWater() || p.getAbilities().flying) falling = false;
     }
 
@@ -347,8 +389,10 @@ public final class KiServer {
             Vec3 c = at.add(0, up, 0);
             var box = p.getBoundingBox().move(c.subtract(p.position()));
             if (!level.hasChunkAt(BlockPos.containing(c)) || !level.noCollision(p, box)) continue;
-            var ground = level.clip(new ClipContext(c, c.subtract(0, 6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-            return ground.getType() == HitResult.Type.MISS ? c : ground.getLocation();
+            // The whole body comes down, not a ray from its middle. Started level with the floor, the ray hit a hair inside it,
+            // and feet a hair inside a block fall through.
+            double drop = Entity.collideBoundingBox(p, new Vec3(0, -6, 0), box, level, List.of()).y;
+            return drop <= -6 ? c : c.add(0, drop, 0);
         }
         return null;
     }
@@ -891,19 +935,7 @@ public final class KiServer {
             if (gathering) return;
         }
         if (age == BOMB_IMPACT) {
-            int radius = GodWandConfig.SERVER.kiBombRadius;
-            var src = level.damageSources().indirectMagic(p, p);
-            float damage = (float) (GodWandConfig.SERVER.kiBombDamage * GodWandConfig.skillDamageMultiplier(MODE, 1));
-            for (Entity e : level.getEntities(p, new AABB(bombTarget, bombTarget).inflate(radius * 1.4), Entity::isAlive)) {
-                double d = e.position().distanceTo(bombTarget);
-                if (d > radius * 1.4) continue;
-                if (SpellDamage.hurt(e, src, damage * (float) (d < radius ? 1 : .5))) {
-                    if (unmoved(e, p)) continue;
-                    Vec3 away = e.position().subtract(bombTarget);
-                    e.setDeltaMovement(away.lengthSqr() < 1e-3 ? new Vec3(0, 1.5, 0) : away.normalize().scale(1.6).add(0, .8, 0));
-                    syncVelocity(e);
-                }
-            }
+            blast(bombTarget, GodWandConfig.SERVER.kiBombRadius, (float) (GodWandConfig.SERVER.kiBombDamage * GodWandConfig.skillDamageMultiplier(MODE, 1)), 1);
             if (GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.kiBombTerrain))
                 crater = new KiCrater(BlockPos.containing(bombTarget), craterRadius);
             fx(Kind.KI_BOMB_HIT, bombTarget, Vec3.ZERO, 0, craterRadius, 0, 0);
@@ -977,7 +1009,7 @@ public final class KiServer {
         if (instinct >= 0 && t >= instinctEnd + FADE) instinctCooldown();
         if (bomb >= 0) bombTick(t);
         syncObservers(t);
-        return charge >= 0 || beamStart >= 0 || instinct >= 0 || bomb >= 0 || falling || equipped(p) || keys != 0;
+        return charge >= 0 || beamStart >= 0 || instinct >= 0 || bomb >= 0 || falling || dent != null || equipped(p) || keys != 0;
     }
 
     public static void logout(ServerPlayer player) {

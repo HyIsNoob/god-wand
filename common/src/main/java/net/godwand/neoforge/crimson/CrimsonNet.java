@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 public final class CrimsonNet {
     private CrimsonNet(){}
     public enum Kind { REND, CLEAVE, CHARGE, RELEASE, CANCEL, OPEN, CLOSE, FINISH, CLEAR, TARGET, WAVE, READY, AIM, SYNC, COOLDOWN, CONTACT, CLEAVE_SHOT, BARRAGE, PURSUIT, FRACTURE,
-        KI_TELEPORT, KI_CHARGE, KI_BEAM, KI_CANCEL, KI_INSTINCT, KI_DODGE, KI_BOMB, KI_BOMB_HIT, KI_END, KI_STEP }
+        KI_TELEPORT, KI_CHARGE, KI_BEAM, KI_CANCEL, KI_INSTINCT, KI_DODGE, KI_BOMB, KI_BOMB_HIT, KI_END, KI_STEP, KI_LAND }
     public static final int CLEAVE_LAUNCH=6;
     // Frame 54 of Bone Hill closes the jaw. Hold only the impact before returning control.
     public static final int BITE=45+54, ACTIVE=BITE+1;

@@ -7,7 +7,7 @@ title: 'Release notes'
 - New skill: **Radiant Ki**, on page two of the skill wheel.
 - **Flash Step:** hold LMB to aim, release to teleport.
 - **Ki Wave:** hold RMB to charge, release to fire a beam that breaks terrain.
-- **Silver Sense:** press LMB + RMB to dodge almost all damage, fly and walk up ledges.
+- **Silver Sense:** press LMB + RMB to dodge almost all damage, fly and walk up ledges. Boost straight down with Ctrl to strike the ground.
 - **World Sphere:** press Shift + RMB to gather a giant sphere, then throw it with RMB.
 - Creating a world no longer crashes with some world generation mods (thanks to Somnath553).
 - Ice Domain can't be cast again until it has finished closing, even with no cooldown set.

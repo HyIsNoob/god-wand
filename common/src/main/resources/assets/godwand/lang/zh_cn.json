@@ -326,6 +326,7 @@
   "guide.godwand.ki.off": "关闭银色本能",
   "guide.godwand.ki.fly": "飞行（在空中时）",
   "guide.godwand.ki.boost": "加速",
+  "guide.godwand.ki.dive": "俯冲打击（朝下飞）",
   "guide.godwand.ki.height": "上升 / 下降",
   "guide.godwand.ki.land": "停止飞行",
   "tooltip.godwand.ki": "左键 瞬步  ·  右键 气功波  ·  双键 银色本能  ·  潜行+右键 世界之球",
