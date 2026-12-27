@@ -31,6 +31,10 @@ Progression 1.0.1 and earlier have no card for this ID. Cosmetic swords never in
 
 `GodWandSkill.KI` uses mode `14` and the config ID `ki`. It has no entity cast. Each teleport, beam, Silver Sense activation and World Sphere counts as a cast.
 
+`GodWandClientApi` reports `CastPose.KI` (API 7). The phase is 0 for teleport, 1 beam charge, 2 beam, 3 Silver Sense awakening, 4 dodge, 5 World Sphere and 6 flight. The state is not a cast while Silver Sense only glows, so the character keeps its normal animation. A pose suppressor also turns off the built-in Ki poses.
+
+Progression 1.1.0 and earlier have no card for this ID.
+
 ## Cast events
 
 ```java

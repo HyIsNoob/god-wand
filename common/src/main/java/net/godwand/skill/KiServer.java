@@ -170,8 +170,9 @@ public final class KiServer {
             // No gravity is saved with the player and seen by every client, which is how watchers know he flies.
             p.setNoGravity(true);
             if (p.isFallFlying()) p.stopFallFlying();
-            ((net.godwand.mixin.ServerGamePacketListenerAccessor) p.connection).godwand$setAboveGroundTickCount(0);
         }
+        // A dedicated server kicks whoever hangs in the air for four seconds, and the World Sphere takes longer.
+        if (flying || bomb >= 0 || locked()) ((net.godwand.mixin.ServerGamePacketListenerAccessor) p.connection).godwand$setAboveGroundTickCount(0);
         if (flying || falling) p.fallDistance = 0;
         if (p.onGround() || p.isInWater() || p.getAbilities().flying) falling = false;
     }

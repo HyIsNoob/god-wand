@@ -366,7 +366,7 @@ public final class KiClient {
                 trail.previousLanding + pt * (trail.landing - trail.previousLanding));
     }
 
-    private static final Map<Integer, Cue> charges = new HashMap<>(), beams = new HashMap<>(), instincts = new HashMap<>(),
+    static final Map<Integer, Cue> charges = new HashMap<>(), beams = new HashMap<>(), instincts = new HashMap<>(),
             bombs = new HashMap<>(), dodges = new HashMap<>();
     private static final List<Cue> marks = new ArrayList<>();
     private record Afterglow(Vec3 at, int start, double size, int tint) {}
@@ -589,8 +589,8 @@ public final class KiClient {
         return shot == null ? 0 : armDrive(shot.age(pt)) * wavePose(pt);
     }
 
-    private static Cue localInstinct() { return mc.player == null ? null : instincts.get(mc.player.getId()); }
-    private static Cue localBomb() { return mc.player == null ? null : bombs.get(mc.player.getId()); }
+    private static Cue localInstinct() { return mc == null || mc.player == null ? null : instincts.get(mc.player.getId()); }
+    private static Cue localBomb() { return mc == null || mc.player == null ? null : bombs.get(mc.player.getId()); }
     /** Second eruption, while the column stands at its full height. */
     static final int SECOND_BURST = 112;
     /**
@@ -719,6 +719,26 @@ public final class KiClient {
         Cue i = localInstinct(), b = localBomb();
         return filmed(i) && inCut(i, 0) || filmed(b) && b.age(0) < KiServer.BOMB_IMPACT + SPHERE_RECOVERY;
     }
+    /** Where the running scene last placed the camera. */
+    static CrimsonClient.View filmedFrom;
+
+    /** What the body of this entity is doing, for the public API. Null while Silver Sense only glows. */
+    public static net.godwand.api.client.GodWandClientApi.EntityCastState cast(int id, float pt) {
+        if (mc != null && world != mc.level) return null;
+        Cue c;
+        int phase;
+        if ((c = dodges.get(id)) != null && c.beat(pt) < 12) phase = 4;
+        else if ((c = bombs.get(id)) != null && c.age(pt) < KiServer.BOMB_THROW + 34) phase = 5;
+        else if ((c = beams.get(id)) != null) phase = 2;
+        else if ((c = charges.get(id)) != null) phase = 1;
+        else if ((c = steps.get(id)) != null && stepPose(id, pt) > 0) phase = 0;
+        else if ((c = instincts.get(id)) != null && c.fade < 0 && c.age(pt) < KiServer.CUTSCENE) phase = 3;
+        else return null;
+        return new net.godwand.api.client.GodWandClientApi.EntityCastState(net.godwand.api.GodWandSkill.KI,
+                net.godwand.api.client.GodWandClientApi.CastPose.KI, phase, (float) c.age(pt), true,
+                mc != null && mc.player != null && mc.player.getId() == id && cutscene());
+    }
+
     private static boolean filmed(Cue c) { return GodWandConfig.CLIENT.kiCutscene && c != null && !c.skipped; }
 
     /** Esc or the perspective key: back to the player's own view. Returns whether a scene was playing. */
@@ -734,6 +754,7 @@ public final class KiClient {
         if (mc.player == null || mc.level == null || mc.isPaused()) return;
         clock++;
         opening = openingCrater();
+        if (KiTerrain.REPLACED) unmeshed = opening != null && wideShot() ? KiTerrain.waiting() : 0;
         murkBefore = murk;
         carving = localBomb() != null && carving(localBomb());
         // Up to three sections may never be drawn at all, behind the lens for one.
@@ -3312,6 +3333,13 @@ public final class KiClient {
                 : BlockDominionPose.glideWeight(entity.getId(), pt);
     }
 
+    /** In the air on Silver Sense, hovering or flat. */
+    public static boolean flying(LivingEntity entity, float pt) {
+        int id = entity.getId();
+        return instincts.containsKey(id) && !BlockDominionRenderer.isEntityWingFlying(id)
+                && max(BlockDominionPose.glideWeight(id, pt), BlockDominionPose.hoverWeight(id, pt)) > .02f;
+    }
+
     /** One fist leads, the other rides at the hip, one leg trails high. The body itself is laid flat by {@link BlockDominionPose}. */
     private static void flyPose(PlayerModel<?> m, LivingEntity entity, float k, float pt) {
         boolean right = entity.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
@@ -3348,6 +3376,7 @@ public final class KiClient {
     public static void pose(PlayerModel<?> m, LivingEntity entity, float pt) {
         int id = entity.getId();
         if (tilted.remove(m)) straighten(m);
+        if (net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPose(entity)) return;
         if (instincts.containsKey(id) || dodges.containsKey(id) || charges.containsKey(id) || beams.containsKey(id)
                 || bombs.containsKey(id) || steps.containsKey(id) || arrival(id, pt) != null) tilted.add(m);
         posed: {

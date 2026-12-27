@@ -554,4 +554,23 @@ class KiClientTest {
         assertEquals(0, KiSound.carry(48, 48), 1e-6);
         assertEquals(0, KiSound.carry(300, 48), 1e-6);
     }
+
+    @Test void apiReportsWhatTheBodyIsDoing() {
+        try {
+            assertNull(KiClient.cast(42, 0));
+            var glow = new KiClient.Cue(new Fx(Kind.KI_INSTINCT, 42, Vec3.ZERO, Vec3.ZERO, 0, 0, 600, 0));
+            KiClient.instincts.put(42, glow);
+            var state = KiClient.cast(42, 0);
+            assertEquals(net.godwand.api.GodWandSkill.KI, state.skill());
+            assertEquals(net.godwand.api.client.GodWandClientApi.CastPose.KI, state.pose());
+            assertEquals(3, state.phase());
+            assertTrue(state.casting());
+            assertNull(KiClient.cast(42, KiServer.CUTSCENE + 1), "Silver Sense alone keeps the normal stance");
+            KiClient.charges.put(42, new KiClient.Cue(new Fx(Kind.KI_CHARGE, 42, Vec3.ZERO, Vec3.ZERO, 0, 0, 0, 0)));
+            assertEquals(1, KiClient.cast(42, KiServer.CUTSCENE + 1).phase());
+        } finally {
+            KiClient.instincts.remove(42);
+            KiClient.charges.remove(42);
+        }
+    }
 }

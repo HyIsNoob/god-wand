@@ -22,7 +22,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public final class GodWandApi {
     /** Monotonically increasing API revision for addon compatibility checks. */
-    public static final int API_VERSION = 6;
+    public static final int API_VERSION = 7;
 
     @FunctionalInterface
     public interface DamageFilter {

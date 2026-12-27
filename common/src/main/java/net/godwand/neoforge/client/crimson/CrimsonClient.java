@@ -656,6 +656,7 @@ public final class CrimsonClient {
         var ea=net.godwand.client.EaPortable.camera(entity,delta,vanilla,yaw,pitch,roll);
         if(ea!=null)return ea;
         var ki=KiClient.camera(entity,delta,vanilla,yaw,pitch,roll);
+        KiClient.filmedFrom=ki;
         if(ki!=null){detached=ki.detached();return ki;}
         if(mc.player!=entity||mc.level==null||world!=mc.level||!entity.isAlive())return null;
         var cue=poses.get(entity.getId());
@@ -1108,9 +1109,9 @@ public final class CrimsonClient {
     }
     public static boolean hidesFirstPersonHand(){
         if(!localLive())return false;
-        if(isCameraHijacked()||detached)return true;
+        if(isCameraHijacked()||detached||KiClient.smeared(mc.player))return true;
         if(selected()&&GodWandConfig.CLIENT.bareHand&&!mc.player.isInvisible()){
-            return poses.get(mc.player.getId())!=null;
+            return poses.get(mc.player.getId())!=null||KiClient.castingWave();
         }
         return false;
     }
@@ -1176,6 +1177,8 @@ public final class CrimsonClient {
         return null;
     }
     public static net.godwand.api.client.GodWandClientApi.CameraPose activeCameraPose(float partialTick){
+        View ki=KiClient.filmedFrom;
+        if(ki!=null&&ki.detached()&&KiClient.cutscene())return new net.godwand.api.client.GodWandClientApi.CameraPose(ki.pos(),ki.yaw(),ki.pitch());
         if(!isCameraHijacked())return null;
         boolean prevDetached=detached;
         double prevLens=lens;

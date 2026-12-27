@@ -47,6 +47,8 @@ abstract class KiCraterMixin {
 
     @Inject(method = "compileSections", at = @At("HEAD"), require = 0)
     private void godwand$openView(CallbackInfo ci) {
+        // Sodium or Embeddium: these sections are not on screen, and can lie outside the world height.
+        if (net.godwand.neoforge.client.crimson.KiTerrain.REPLACED) return;
         boolean wide = KiClient.wideShot();
         if (!wide && !KiClient.outrunsTerrain() || viewArea == null) {
             godwand$queued.clear();

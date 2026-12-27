@@ -69,7 +69,9 @@ public final class GodWandClientApi {
         CRIMSON_SHRINE_ATTACK,
         EVENT_HORIZON_OPEN,
         /** Phase 0 draw and charge, 1 ready and aiming, 2 fired. Not casting while a cancelled sword dissolves. */
-        ENUMA_ELISH
+        ENUMA_ELISH,
+        /** Phase 0 teleport, 1 beam charge, 2 beam, 3 Silver Sense awakening, 4 dodge, 5 World Sphere, 6 flight. Never casting while Silver Sense only glows. */
+        KI
     }
 
     /** Immutable snapshot of an entity's current God Wand cast & animation state. */
@@ -123,6 +125,7 @@ public final class GodWandClientApi {
                 || IceDomainCinematic.active()
                 || PurpleCinematic.active()
                 || net.godwand.enuma.EaClient.rotationLocked()
+                || net.godwand.neoforge.client.crimson.KiClient.cutscene()
                 || net.godwand.neoforge.client.crimson.CrimsonClient.isOpeningCameraActive()
                 || net.godwand.neoforge.client.voidsky.VoidClient.isCameraHijacked();
     }
@@ -148,6 +151,7 @@ public final class GodWandClientApi {
                 || IceDomainCinematic.movementLocked()
                 || PurpleCinematic.movementLocked()
                 || net.godwand.enuma.EaClient.rooted()
+                || net.godwand.neoforge.client.crimson.KiClient.frozen()
                 || net.godwand.neoforge.client.crimson.CrimsonClient.isMovementLocked()
                 || net.godwand.neoforge.client.voidsky.VoidClient.isMovementLocked();
     }
@@ -162,6 +166,7 @@ public final class GodWandClientApi {
                 || IceDomainCinematic.rotationLocked()
                 || PurpleCinematic.active()
                 || net.godwand.enuma.EaClient.rotationLocked()
+                || net.godwand.neoforge.client.crimson.KiClient.cutscene()
                 || net.godwand.neoforge.client.crimson.CrimsonClient.isRotationLocked()
                 || net.godwand.neoforge.client.voidsky.VoidClient.isRotationLocked();
     }
@@ -197,6 +202,7 @@ public final class GodWandClientApi {
         if (entity == null) return false;
         int id = entity.getId();
         return enumaCast(id) != null
+                || net.godwand.neoforge.client.crimson.KiClient.cast(id, 0f) != null
                 || IceDomainCinematic.isHoldingIceSword(id)
                 || net.godwand.neoforge.client.crimson.CrimsonClient.isHandSealActive(id)
                 || net.godwand.neoforge.client.voidsky.VoidClient.isHandSealActive(id);
@@ -216,7 +222,7 @@ public final class GodWandClientApi {
 
     /**
      * Returns the directed camera pose currently active for the local player, or {@code null} when no cutscene owns the camera.
-     * Enuma Elish reports the pose of the latest frame, whatever {@code partialTick} is.
+     * Enuma Elish and Radiant Ki report the pose of the latest frame, whatever {@code partialTick} is.
      */
     public static CameraPose getActiveCutsceneCamera(float partialTick) {
         Minecraft mc = Minecraft.getInstance();
@@ -274,6 +280,9 @@ public final class GodWandClientApi {
 
         EntityCastState cast = activeSkillPose(entity, partialTick, isLocal);
         if (cast != null) return cast;
+        // Kept out of activeSkillPose, which would stop the flight pose itself and hide the wand.
+        if (net.godwand.neoforge.client.crimson.KiClient.flying(entity, partialTick))
+            return new EntityCastState(GodWandSkill.KI, CastPose.KI, 6, 0f, true, false);
 
         // Flight is a fallback. Camera ownership does not end a cast.
         if (net.godwand.client.BlockDominionPose.shouldOverrideCutscenePose(id)) {
@@ -328,6 +337,9 @@ public final class GodWandClientApi {
             return new EntityCastState(GodWandSkill.ENUMA_ELISH, CastPose.ENUMA_ELISH, phase, ea.age() + partialTick,
                     ea.cancelAge() < 0, isLocal && net.godwand.client.EaPortable.cameraPose() != null);
         }
+
+        var ki = net.godwand.neoforge.client.crimson.KiClient.cast(id, partialTick);
+        if (ki != null) return ki;
 
         // 1. Channeled / staged cinematic skills (highest priority)
         AtomicRenderer.Frame atomic = AtomicRenderer.frameFor(id, partialTick);

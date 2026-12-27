@@ -316,6 +316,7 @@ class ClientDomainApiTest {
             assertFalse(GodWandClientApi.shouldHideHeldItem(caster));
         }
         assertEquals(24, CastPose.ENUMA_ELISH.ordinal());
+        assertEquals(25, CastPose.KI.ordinal());
     }
 
     private static net.godwand.enuma.EaView enuma(int id, float age, float release, float cancel) {
