@@ -335,6 +335,11 @@
       { "name": "godwand:ki/dodge_4", "pitch": 0.92, "preload": true }
     ]
   },
+  "ki.land": {
+    "sounds": [
+      { "name": "godwand:ki/land", "preload": true }
+    ]
+  },
   "ki.takeoff": {
     "sounds": [
       { "name": "godwand:ki/takeoff", "preload": true }

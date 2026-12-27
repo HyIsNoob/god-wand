@@ -53,6 +53,8 @@ public final class KiClient {
         /** Where the last drawn dodge pose carried the head, relative to standing upright. The aura leans on it. */
         Vec3 crown = Vec3.ZERO;
         int orbitSide;
+        /** How far the lens of a wave has come round to the aim, kept so the shot leaves from there. */
+        double back;
         /** Too cramped behind the thrower, so this sphere is aimed from the eyes. */
         boolean ownEyes;
         /** The player left this scene's camera. The skill itself goes on. */
@@ -474,7 +476,7 @@ public final class KiClient {
             case KI_CANCEL -> { charges.remove(id); KiSound.cut("charge_build", id); }
             case KI_BEAM -> {
                 Cue charging = charges.remove(id);
-                if (charging != null) c.orbitSide = charging.orbitSide;
+                if (charging != null) { c.orbitSide = charging.orbitSide; c.back = charging.back; }
                 beams.put(id, c);
                 KiSound.cut("charge_build", id);
                 KiSound.play("beam_fire", id, 128, .8);
@@ -498,7 +500,8 @@ public final class KiClient {
                 if (mine(f) && !landing) return;
                 marks.add(c);
                 if (!mine(f)) BlockDominionPose.touchDown(id, mc.level.getGameTime() - (f.angle() > 0 ? 0 : 9));
-                KiSound.play(f.angle() > 0 ? "beam_fire" : "step", id, f.angle() > 0 ? 96 : 24, f.angle() > 0 ? .5 + .3 * f.angle() : .3);
+                if (f.angle() > 0) KiSound.play("land", id, 64, .4 + .2 * f.angle());
+                else KiSound.play("step", id, 24, .3);
                 BlockPos under = BlockPos.containing(f.pos().subtract(0, .2, 0));
                 var chips = new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, mc.level.getBlockState(under));
                 if (!mc.level.getBlockState(under).isAir()) for (int i = 0; i < 10 + 50 * f.angle(); i++) {
@@ -2907,8 +2910,8 @@ public final class KiClient {
 
     /** Just off straight behind, so the head stays clear of the crosshair. */
     static final double AIM_ORBIT = PI - .38;
-    /** How far the shot of the face has given way to the aiming view, by how full the charge is. */
-    static double aimBack(double power) { return ease(.42, .8, power); }
+    /** How far the shot of the face has given way to the aiming view. The face keeps it until the charge is full. */
+    static double aimBack(double held, double full) { return ease(0, 12, held - full); }
 
     private static CrimsonClient.View look(Vec3 from, Vec3 at, double roll, boolean detached) {
         Vec3 d = at.subtract(from);
@@ -3326,8 +3329,9 @@ public final class KiClient {
                 double release = shot == null ? 0 : t;
                 double enter = ease(0, 23, held);
                 double draw = ease(0, 1, power);
-                double back = aimBack(power);
                 Cue cast = shot != null ? shot : charge;
+                if (shot == null) cast.back = aimBack(t, charge.f.data());
+                double back = cast.back;
                 if (cast.orbitSide == 0) {
                     cast.orbitSide = rearShoulder != 0 ? rearShoulder : chooseShoulder(p,eye,side,dir);
                 }
@@ -3968,7 +3972,7 @@ public final class KiClient {
         }
         if (white > .003) g.fill(0, 0, g.guiWidth(), g.guiHeight(), argb(0xffffff, white));
         Cue aiming = charges.get(mc.player.getId());
-        double sure = aiming == null || mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK ? 0 : aimBack(aiming.age(pt) / aiming.f.data());
+        double sure = aiming == null || mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK ? 0 : aimBack(aiming.age(pt), aiming.f.data());
         if (sure > .02) {
             int x = g.guiWidth() / 2, y = g.guiHeight() / 2, tint = argb(0x95ffff, sure);
             for (int i : new int[]{-1, 1}) {

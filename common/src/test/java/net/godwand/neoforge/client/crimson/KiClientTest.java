@@ -355,8 +355,8 @@ class KiClientTest {
     @Test void cameraContinuesFromTheCurrentChargeAngleOnRelease() {
         assertEquals(Math.PI, KiClient.waveOrbit(0, 0, 0));
         assertEquals(.82, KiClient.waveOrbit(30, 0, 0), 1e-6);
-        for (double held : new double[]{6, 14, 30, 60}) {
-            double back = KiClient.aimBack(held / 60);
+        for (double held : new double[]{6, 14, 30, 60, 66, 80}) {
+            double back = KiClient.aimBack(held, 60);
             double last = KiClient.waveOrbit(held, 0, back);
             for (int t = 1; t <= 12; t++) {
                 double now = KiClient.waveOrbit(held, t, back);
@@ -368,12 +368,12 @@ class KiClientTest {
     }
 
     @Test void aFullChargeHasSwungRoundFromTheFaceToTheAim() {
-        assertEquals(0, KiClient.aimBack(23 / 60.), "the face gets its whole shot first");
-        assertEquals(KiClient.AIM_ORBIT, KiClient.waveOrbit(48, 0, KiClient.aimBack(.8)), 1e-6);
+        assertEquals(0, KiClient.aimBack(60, 60), "the face keeps its shot until the charge is full");
+        assertEquals(KiClient.AIM_ORBIT, KiClient.waveOrbit(60, 0, KiClient.aimBack(72, 60)), 1e-6);
         double last = KiClient.waveOrbit(23, 0, 0);
-        for (int t = 24; t <= 60; t++) {
-            double now = KiClient.waveOrbit(t, 0, KiClient.aimBack(t / 60.));
-            assertTrue(now >= last && now - last < .2, "t " + t);
+        for (int t = 24; t <= 80; t++) {
+            double now = KiClient.waveOrbit(t, 0, KiClient.aimBack(t, 60));
+            assertTrue(now >= last && now - last < .35, "t " + t);
             last = now;
         }
     }

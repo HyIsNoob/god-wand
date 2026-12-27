@@ -13,7 +13,7 @@ Previous audio is retained in a local backup outside the repository and is not i
 
 ## Ki kit (1.12.0)
 
-`sounds/ki/*.ogg` (25 files) are layered from CC0 recordings on Freesound, with no Minecraft audio. Each number is a page at `https://freesound.org/s/<number>/`:
+`sounds/ki/*.ogg` (26 files) are layered from CC0 recordings on Freesound, with no Minecraft audio. Each number is a page at `https://freesound.org/s/<number>/`:
 59995, 60002, 60005, 60007, 60026, 157245, 262243, 332003, 333515, 334003, 341609, 366091, 437881, 446625, 449996, 467026, 475893, 482993, 490266, 664407, 719831, 735350, 741174, 741175, 754772, 760509, 774245, 787668, 812392, 826216, 846943, 849412, 867248.
 
 `awaken`, `bomb_gather` and `bomb_throw` were then edited by hand by the mod's owner, and `bomb_hold` is made from that `bomb_gather`.
