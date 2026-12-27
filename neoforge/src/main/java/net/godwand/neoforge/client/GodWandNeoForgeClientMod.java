@@ -24,8 +24,6 @@ import net.godwand.client.StoneCannonWindSound;
 import net.godwand.client.SupernovaAccretionRenderer;
 import net.godwand.client.SupernovaSoundscape;
 import net.godwand.client.render.GodWandItemRenderer;
-import net.godwand.item.GodWandItem;
-import net.godwand.client.SkillCooldownClient;
 import net.godwand.config.GodWandConfig;
 import net.godwand.config.WandSkin;
 import net.godwand.neoforge.client.enuma.EaHand;
@@ -293,29 +291,9 @@ public class GodWandNeoForgeClientMod {
                 net.godwand.client.SilentGateCinematic.render(event.getGuiGraphics(), event.getPartialTick());
                 net.godwand.client.SwordRainCinematic.render(event.getGuiGraphics(), event.getPartialTick());
                 net.godwand.client.IceDomainCinematic.render(event.getGuiGraphics(), event.getPartialTick());
-                renderCooldown(event.getGuiGraphics());
+                net.godwand.client.SkillCooldownClient.render(event.getGuiGraphics());
                 net.godwand.client.BlueRedHud.render(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
                 net.godwand.client.BlockDominionRenderer.renderHud(event.getGuiGraphics());
-            }
-        }
-
-        // Leave the first-person charge and the beam clear of the cooldown timer.
-        private static void renderCooldown(net.minecraft.client.gui.GuiGraphics gui) {
-            var player = Minecraft.getInstance().player;
-            if (player == null) return;
-            var stack = player.getMainHandItem();
-            if (!(stack.getItem() instanceof GodWandItem)) stack = player.getOffhandItem();
-            if (!(stack.getItem() instanceof GodWandItem) || GodWandItem.getSkillMode(stack) != GodWandItem.MODE_KI) {
-                SkillCooldownClient.render(gui);
-                return;
-            }
-            var pose = gui.pose();
-            pose.pushPose();
-            try {
-                pose.translate(68 - gui.guiWidth() / 2, 94 - gui.guiHeight(), 0);
-                SkillCooldownClient.render(gui);
-            } finally {
-                pose.popPose();
             }
         }
 

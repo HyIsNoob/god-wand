@@ -1,0 +1,85 @@
+{
+  "reason": "Minecraft 1.20.1 API.",
+  "changes": [
+    {
+      "before": "import net.minecraft.client.resources.PlayerSkin;\n",
+      "after": ""
+    },
+    {
+      "before": "        var random = net.minecraft.util.RandomSource.create();\n        var view = RenderSystem.getModelViewStack();\n        view.pushMatrix();\n        try {\n            view.set(e.getModelViewMatrix());\n            RenderSystem.applyModelViewMatrix();\n            int i = 0;\n",
+      "after": "        var random = net.minecraft.util.RandomSource.create();\n        var view = RenderSystem.getModelViewStack();\n        view.pushPose();\n        try {\n            view.setIdentity();\n            view.mulPoseMatrix(e.getModelViewMatrix());\n            RenderSystem.applyModelViewMatrix();\n            int i = 0;\n"
+    },
+    {
+      "before": "            for (var layer : layers) buffers.endBatch(layer);\n        } finally {\n            view.popMatrix();\n            RenderSystem.applyModelViewMatrix();\n        }\n",
+      "after": "            for (var layer : layers) buffers.endBatch(layer);\n        } finally {\n            view.popPose();\n            RenderSystem.applyModelViewMatrix();\n        }\n"
+    },
+    {
+      "before": "        boolean slim = p.getSkin().model() == PlayerSkin.Model.SLIM;\n",
+      "after": "        boolean slim = p.getModelName().equals(\"slim\");\n"
+    },
+    {
+      "before": "        var buffers = mc.renderBuffers().bufferSource();\n        var view = RenderSystem.getModelViewStack();\n        view.pushMatrix();\n        try {\n            view.set(e.getModelViewMatrix());\n            RenderSystem.applyModelViewMatrix();\n            m.hat.copyFrom(m.head);\n",
+      "after": "        var buffers = mc.renderBuffers().bufferSource();\n        var view = RenderSystem.getModelViewStack();\n        view.pushPose();\n        try {\n            view.setIdentity();\n            view.mulPoseMatrix(e.getModelViewMatrix());\n            RenderSystem.applyModelViewMatrix();\n            m.hat.copyFrom(m.head);\n"
+    },
+    {
+      "before": "                    OverlayTexture.pack(OverlayTexture.u(.3f), OverlayTexture.v(false)), colour);\n            buffers.endBatch(layer);\n        } finally {\n            view.popMatrix();\n            RenderSystem.applyModelViewMatrix();\n        }\n    }\n",
+      "after": "                    OverlayTexture.pack(OverlayTexture.u(.3f), OverlayTexture.v(false)), (colour >> 16 & 255) / 255f, (colour >> 8 & 255) / 255f, (colour & 255) / 255f, (colour >>> 24) / 255f);\n            buffers.endBatch(layer);\n        } finally {\n            view.popPose();\n            RenderSystem.applyModelViewMatrix();\n        }\n    }\n"
+    },
+    {
+      "before": "        figure(e, m, at, yaw, RenderType.entityTranslucentEmissive(p.getSkin().texture()), argb(0xbfe8ff, .8 * alpha));\n",
+      "after": "        figure(e, m, at, yaw, RenderType.entityTranslucentEmissive(p.getSkinTextureLocation()), argb(0xbfe8ff, .8 * alpha));\n"
+    },
+    {
+      "before": "            view.pushMatrix();\n",
+      "after": "            view.pushPose();\n"
+    },
+    {
+      "before": "                view.set(e.getModelViewMatrix());\n",
+      "after": "                view.setIdentity();\n            view.mulPoseMatrix(e.getModelViewMatrix());\n"
+    },
+    {
+      "before": "                view.popMatrix();\n",
+      "after": "                view.popPose();\n"
+    },
+    {
+      "before": "            out.addVertex((float) x, (float) y, (float) z).setColor(colour[q * 4]).setUv((float) mix(q, 3, a, b), (float) mix(q, 4, a, b))\n                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light[q * 4]).setNormal(data[k + 5], data[k + 6], data[k + 7]);\n",
+      "after": "            out.vertex(x, y, z).color(colour[q * 4]).uv((float) mix(q, 3, a, b), (float) mix(q, 4, a, b))\n                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light[q * 4]).normal(data[k + 5], data[k + 6], data[k + 7]).endVertex();\n"
+    },
+    {
+      "before": "        @Override public com.mojang.blaze3d.vertex.VertexConsumer addVertex(float x, float y, float z) {\n",
+      "after": "        @Override public com.mojang.blaze3d.vertex.VertexConsumer vertex(double x, double y, double z) {\n"
+    },
+    {
+      "before": "            data[k] = x; data[k + 1] = y; data[k + 2] = z;\n",
+      "after": "            data[k] = (float) x; data[k + 1] = (float) y; data[k + 2] = (float) z;\n"
+    },
+    {
+      "before": "        @Override public com.mojang.blaze3d.vertex.VertexConsumer setColor(int r, int g, int b, int a) { colour[size - 1] = a << 24 | r << 16 | g << 8 | b; return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer setUv(float u, float v) { return set(3, u, v); }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer setUv1(int u, int v) { return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer setUv2(int u, int v) { light[size - 1] = u & 0xffff | v << 16; return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer setNormal(float x, float y, float z) { data[size * STRIDE - 1] = z; return set(5, x, y); }\n",
+      "after": "        @Override public com.mojang.blaze3d.vertex.VertexConsumer color(int r, int g, int b, int a) { colour[size - 1] = a << 24 | r << 16 | g << 8 | b; return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer uv(float u, float v) { return set(3, u, v); }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer overlayCoords(int u, int v) { return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer uv2(int u, int v) { light[size - 1] = u & 0xffff | v << 16; return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer normal(float x, float y, float z) { data[size * STRIDE - 1] = z; return set(5, x, y); }\n        @Override public void endVertex() {}\n        @Override public void defaultColor(int r, int g, int b, int a) {}\n        @Override public void unsetDefaultColor() {}\n"
+    },
+    {
+      "before": "    private static final net.minecraft.resources.ResourceLocation LIGHT = net.minecraft.resources.ResourceLocation.withDefaultNamespace(\"textures/misc/white.png\");\n",
+      "after": "    private static final net.minecraft.resources.ResourceLocation LIGHT = new net.minecraft.resources.ResourceLocation(\"textures/misc/white.png\");\n"
+    },
+    {
+      "before": "        var layer = RenderType.entityTranslucentEmissive(LIGHT);\n        var view = RenderSystem.getModelViewStack();\n        view.pushMatrix();\n        try {\n            view.set(e.getModelViewMatrix());\n            RenderSystem.applyModelViewMatrix();\n            for (var echo : c.echoes) {\n",
+      "after": "        var layer = RenderType.entityTranslucentEmissive(LIGHT);\n        var view = RenderSystem.getModelViewStack();\n        view.pushPose();\n        try {\n            view.setIdentity();\n            view.mulPoseMatrix(e.getModelViewMatrix());\n            RenderSystem.applyModelViewMatrix();\n            for (var echo : c.echoes) {\n"
+    },
+    {
+      "before": "                pose.translate(echo.at.x - camera.x, echo.at.y - camera.y, echo.at.z - camera.z);\n                pose.mulPose(echo.root);\n                pose.scale(-.9375f, -.9375f, .9375f);\n",
+      "after": "                pose.translate(echo.at.x - camera.x, echo.at.y - camera.y, echo.at.z - camera.z);\n                pose.mulPoseMatrix(echo.root);\n                pose.scale(-.9375f, -.9375f, .9375f);\n"
+    },
+    {
+      "before": "                        OverlayTexture.NO_OVERLAY, argb(RIM, .16 * alpha));\n            }\n            buffers.endBatch(layer);\n        } finally {\n            view.popMatrix();\n            RenderSystem.applyModelViewMatrix();\n        }\n    }\n",
+      "after": "                        OverlayTexture.NO_OVERLAY, (RIM >> 16) / 255f, (RIM >> 8 & 255) / 255f, (RIM & 255) / 255f, (float) (.16 * alpha));\n            }\n            buffers.endBatch(layer);\n        } finally {\n            view.popPose();\n            RenderSystem.applyModelViewMatrix();\n        }\n    }\n"
+    },
+    {
+      "before": "        float arm = p.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM ? 2 : 3;\n",
+      "after": "        float arm = p.getModelName().equals(\"slim\") ? 2 : 3;\n"
+    },
+    {
+      "before": "                pose.translate(echo.at.x - eye.x, echo.at.y - eye.y, echo.at.z - eye.z);\n                pose.mulPose(echo.root);\n                pose.scale(-.9375f, -.9375f, .9375f);\n",
+      "after": "                pose.translate(echo.at.x - eye.x, echo.at.y - eye.y, echo.at.z - eye.z);\n                pose.mulPoseMatrix(echo.root);\n                pose.scale(-.9375f, -.9375f, .9375f);\n"
+    }
+  ]
+}

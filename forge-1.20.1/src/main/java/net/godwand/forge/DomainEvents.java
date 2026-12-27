@@ -25,6 +25,11 @@ final class DomainEvents {
     }
     @SubscribeEvent public static void post(ServerTickEvent e){if(e.phase==net.minecraftforge.event.TickEvent.Phase.END)DomainSkills.tick(e.getServer());}
     @SubscribeEvent public static void stopping(ServerStoppingEvent e){VoidDomain.stopping();}
+    @SubscribeEvent public static void projectile(net.minecraftforge.event.entity.ProjectileImpactEvent e){
+        if(e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult hit
+                &&hit.getEntity() instanceof net.minecraft.server.level.ServerPlayer player&&net.godwand.skill.KiServer.miss(player,e.getProjectile()))
+            e.setImpactResult(net.minecraftforge.event.entity.ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
+    }
     @SubscribeEvent public static void stopped(ServerStoppedEvent e){DomainSkills.stop();}
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){
         if(e.getEntity() instanceof ServerPlayer player)DomainSkills.logout(player);

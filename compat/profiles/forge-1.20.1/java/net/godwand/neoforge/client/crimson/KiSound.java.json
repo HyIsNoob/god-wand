@@ -1,0 +1,17 @@
+{
+  "reason": "Minecraft 1.20.1 API.",
+  "changes": [
+    {
+      "before": "        super(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(\"godwand\", \"ki.\" + cue)), SoundSource.PLAYERS, RandomSource.create());\n",
+      "after": "        super(SoundEvent.createVariableRangeEvent(new ResourceLocation(\"godwand\", \"ki.\" + cue)), SoundSource.PLAYERS, RandomSource.create());\n"
+    },
+    {
+      "before": "    static float carry(double distance, double reach) { return (float) Math.clamp(1.5 * (1 - distance / reach), 0, 1); }\n",
+      "after": "    static float carry(double distance, double reach) { return (float) net.minecraft.util.Mth.clamp(1.5 * (1 - distance / reach), 0, 1); }\n"
+    },
+    {
+      "before": "        volume += Math.clamp(target - volume, -.07f, .07f);\n",
+      "after": "        volume += net.minecraft.util.Mth.clamp(target - volume, -.07f, .07f);\n"
+    }
+  ]
+}

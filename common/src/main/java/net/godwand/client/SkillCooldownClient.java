@@ -66,6 +66,8 @@ public final class SkillCooldownClient {
         if(!(stack.getItem() instanceof GodWandItem))return;
         int mode=GodWandItem.getSkillMode(stack),left=shown(mode); if(mode==GodWandItem.MODE_ENUMA_ELISH && net.godwand.enuma.EaClient.locked())return;if(mode==GodWandItem.MODE_CRIMSON_SHRINE)return;if(left==0)return;
         int x=graphics.guiWidth()/2,y=graphics.guiHeight()-84;
+        // Leave the first-person charge and the beam clear of the timer.
+        if(mode==GodWandItem.MODE_KI){x=68;y=10;}
         if(mode==GodWandItem.MODE_ICE_DOMAIN){var ice=iceMoves();if(ice!=null){graphics.drawCenteredString(client.font,ice,x,y,0xFFFFFFFF);return;}}
         if(mode==GodWandItem.MODE_BLUE_RED) {
             // Blue and Red each have their own timer; a Purple sets both at once (owner, 2026-11-20: say which one is cooling down).

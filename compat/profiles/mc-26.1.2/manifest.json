@@ -1,6 +1,14 @@
 {
  "module": "ports/mc-26.1.2/common",
  "exclude": [
+  "java/net/godwand/mixin/InstinctArmMixin.java",
+  "java/net/godwand/mixin/KiArrowTrailMixin.java",
+  "java/net/godwand/mixin/KiCraterMixin.java",
+  "java/net/godwand/mixin/KiGiverMixin.java",
+  "java/net/godwand/mixin/KiMeshTaskMixin.java",
+  "java/net/godwand/mixin/KiQuadrupedAccessor.java",
+  "java/net/godwand/mixin/KiSectionOrderMixin.java",
+  "java/net/godwand/neoforge/client/crimson/KiLight.java",
   "resources/assets/minecraft/shaders/post/godwand_atomic.json",
   "resources/assets/minecraft/shaders/post/godwand_impact.json",
   "resources/assets/minecraft/shaders/post/godwand_nova.json",

@@ -14,6 +14,7 @@ import org.joml.Matrix4f;
 
 public final class DomainHooks {
     static void shaders(RegisterShadersEvent event) {
+        net.godwand.neoforge.client.crimson.KiLight.install();
         CrimsonClient.reload();
         VoidClient.reload();
         VoidClient.register(new DomainEvents.RegisterShadersEvent(event.getResourceProvider(),event::registerShader));
@@ -79,7 +80,18 @@ public final class DomainHooks {
     @SubscribeEvent public static void lens(ViewportEvent.ComputeFov event) {
         event.setFOV(CrimsonClient.lens(event.getFOV(),event.usedConfiguredFov()));
     }
+    // The client predicts arrow hits too, and would bounce a dodged arrow off the body until the server corrects it.
+    @SubscribeEvent public static void passing(net.minecraftforge.event.entity.ProjectileImpactEvent event) {
+        if(event.getProjectile().level().isClientSide&&event.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult hit
+                &&net.godwand.neoforge.client.crimson.KiClient.evading(hit.getEntity()))
+            event.setImpactResult(net.minecraftforge.event.entity.ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
+    }
     @SubscribeEvent public static void hud(RenderGuiEvent.Pre event) {
+        if(net.godwand.neoforge.client.crimson.KiClient.cutscene()){
+            net.godwand.neoforge.client.crimson.KiClient.hud(event.getGuiGraphics());
+            event.setCanceled(true);
+            return;
+        }
         var cancel=new DomainEvents.Cancel();
         VoidClient.hud(cancel);
         CrimsonClient.cinematic(cancel);

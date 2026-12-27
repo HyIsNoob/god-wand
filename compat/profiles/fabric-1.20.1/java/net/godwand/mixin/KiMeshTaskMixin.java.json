@@ -1,0 +1,17 @@
+{
+  "reason": "Minecraft 1.20.1 API.",
+  "changes": [
+    {
+      "before": "import net.minecraft.client.renderer.SectionBufferBuilderPack;\n",
+      "after": "import net.minecraft.client.renderer.ChunkBufferBuilderPack;\n"
+    },
+    {
+      "before": "@Mixin(targets = \"net.minecraft.client.renderer.chunk.SectionRenderDispatcher$RenderSection$CompileTask\")\n",
+      "after": "@Mixin(targets = \"net.minecraft.client.renderer.chunk.ChunkRenderDispatcher$RenderChunk$ChunkCompileTask\")\n"
+    },
+    {
+      "before": "    CompletableFuture<?> godwand$run(SectionBufferBuilderPack buffers);\n",
+      "after": "    CompletableFuture<?> godwand$run(ChunkBufferBuilderPack buffers);\n"
+    }
+  ]
+}

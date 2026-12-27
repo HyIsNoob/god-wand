@@ -56,22 +56,18 @@ public final class KiLight implements KiClient.LightPass {
         try {
             if (copy == null) copy = new TextureTarget(w, h, true, Minecraft.ON_OSX);
             if (copy.width != w || copy.height != h) copy.resize(w, h, Minecraft.ON_OSX);
-            int mask = GL11.GL_COLOR_BUFFER_BIT;
-            boolean stencil = target.isStencilEnabled();
-            if (!stencil) mask |= GL11.GL_DEPTH_BUFFER_BIT;
-            CrimsonScene.copyScene(target, copy, mask);
+            CrimsonScene.copyScene(target, copy, GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
             target.bindWrite(true);
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
             RenderSystem.disableBlend();
             RenderSystem.disableCull();
             shader.setSampler("Scene", copy.getColorTextureId());
-            shader.safeGetUniform("State").set((float)time, (float)kind, (float)aura, (stencil ? 0f : 1f) + (net.godwand.config.GodWandConfig.CLIENT.impactFrames ? .25f : 0f));
+            shader.safeGetUniform("State").set((float)time, (float)kind, (float)aura, 1f + (net.godwand.config.GodWandConfig.CLIENT.impactFrames ? .25f : 0f));
             shader.safeGetUniform("Vector").set((float)axis.x, (float)axis.y, (float)axis.z, (float)motion);
             var opaque = Minecraft.useShaderTransparency() && !net.godwand.client.BlueRedRenderer.shaderPackDeferred()
                     ? mc.levelRenderer.getTranslucentTarget() : null;
-            shader.setSampler("Depth", stencil ? copy.getColorTextureId()
-                    : opaque != null ? opaque.getDepthTextureId() : copy.getDepthTextureId());
+            shader.setSampler("Depth", opaque != null ? opaque.getDepthTextureId() : copy.getDepthTextureId());
             var clip = new Matrix4f(e.getProjectionMatrix()).mul(e.getModelViewMatrix());
             shader.safeGetUniform("Unclip").set(clip.invert());
             Vec3 eye = e.getCamera().getPosition();

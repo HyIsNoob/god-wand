@@ -31,7 +31,8 @@
     "IceNightSunMixin",
     "IceTimeProjectileMixin",
     "IceTimeArrowMixin",
-    "IceTimeThrowableMixin"
+    "IceTimeThrowableMixin",
+    "KiArrowMissMixin", "KiThrownMissMixin", "KiFireballMissMixin", "KiSpitMissMixin", "KiBulletMissMixin", "KiRocketMissMixin"
   ],
   "client": [
     "SwordCosmeticMixin",
@@ -54,6 +55,7 @@
     "VoidHandMixin",
     "CrimsonCameraMixin",
     "CrimsonPoseMixin",
+    "InstinctArmMixin", "KiArrowTrailMixin", "KiGiverMixin", "KiQuadrupedAccessor", "KiStrideMixin", "KiCraterMixin", "KiMeshTaskMixin", "KiSectionOrderMixin",
     "CrimsonRollMixin",
     "DomainCloudStatusMixin",
     "DomainCloudPassMixin",

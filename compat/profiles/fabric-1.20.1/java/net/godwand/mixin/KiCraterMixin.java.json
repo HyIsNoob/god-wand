@@ -1,0 +1,77 @@
+{
+  "reason": "Minecraft 1.20.1 API.",
+  "changes": [
+    {
+      "before": "import net.minecraft.client.renderer.SectionBufferBuilderPack;\n",
+      "after": "import net.minecraft.client.renderer.ChunkBufferBuilderPack;\n"
+    },
+    {
+      "before": "import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;\n",
+      "after": "import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;\n"
+    },
+    {
+      "before": "    @Shadow private SectionRenderDispatcher sectionRenderDispatcher;\n",
+      "after": "    @Shadow private ChunkRenderDispatcher chunkRenderDispatcher;\n"
+    },
+    {
+      "before": "    @Unique private final List<SectionRenderDispatcher.RenderSection> godwand$walls = new ArrayList<>();\n",
+      "after": "    @Unique private final List<ChunkRenderDispatcher.RenderChunk> godwand$walls = new ArrayList<>();\n"
+    },
+    {
+      "before": "    @Unique private final Map<SectionRenderDispatcher.RenderSection, SectionRenderDispatcher.CompiledSection> godwand$queued = new IdentityHashMap<>();\n",
+      "after": "    @Unique private final Map<ChunkRenderDispatcher.RenderChunk, ChunkRenderDispatcher.CompiledChunk> godwand$queued = new IdentityHashMap<>();\n"
+    },
+    {
+      "before": "    @Unique private SectionBufferBuilderPack[] godwand$buffers;\n",
+      "after": "    // Native memory that this version never frees, so the packs are made once and kept.\n    @Unique private static ChunkBufferBuilderPack[] godwand$buffers;\n"
+    },
+    {
+      "before": "    @Inject(method = \"isSectionCompiled\", at = @At(\"HEAD\"), cancellable = true, require = 0)\n",
+      "after": "    @Inject(method = \"isChunkCompiled\", at = @At(\"HEAD\"), cancellable = true, require = 0)\n"
+    },
+    {
+      "before": "    @Inject(method = \"compileSections\", at = @At(\"HEAD\"), require = 0)\n",
+      "after": "    @Inject(method = \"compileChunks\", at = @At(\"HEAD\"), require = 0)\n"
+    },
+    {
+      "before": "            if (godwand$buffers != null) {\n",
+      "after": "            if (godwand$workers != null) {\n"
+    },
+    {
+      "before": "                for (var buffers : godwand$buffers) buffers.close();\n                godwand$buffers = null;\n",
+      "after": "                godwand$workers = null;\n"
+    },
+    {
+      "before": "        for (var section : viewArea.sections) {\n",
+      "after": "        for (var section : viewArea.chunks) {\n"
+    },
+    {
+      "before": "            if (level.getChunk(at.x(), at.z()).isSectionEmpty(at.y())) {\n",
+      "after": "            if (level.getChunk(at.x(), at.z()).getSection(level.getSectionIndexFromSectionY(at.y())).hasOnlyAir()) {\n"
+    },
+    {
+      "before": "                sectionRenderDispatcher.rebuildSectionSync(section, cache);\n",
+      "after": "                chunkRenderDispatcher.rebuildChunkSync(section, cache);\n"
+    },
+    {
+      "before": "        godwand$queued.entrySet().removeIf(entry -> entry.getKey().isDirty() || entry.getKey().getCompiled() != entry.getValue());\n",
+      "after": "        godwand$queued.entrySet().removeIf(entry -> entry.getKey().isDirty() || entry.getKey().getCompiledChunk() != entry.getValue());\n"
+    },
+    {
+      "before": "                (section.getCompiled().hasNoRenderableLayers() ? 0 : 1e6)\n",
+      "after": "                (section.getCompiledChunk().hasNoRenderableLayers() ? 0 : 1e6)\n"
+    },
+    {
+      "before": "            godwand$buffers = new SectionBufferBuilderPack[Math.clamp(Runtime.getRuntime().availableProcessors() - 1, 1, 6)];\n            for (int i = 0; i < godwand$buffers.length; i++) godwand$buffers[i] = new SectionBufferBuilderPack();\n            godwand$workers = new ForkJoinPool(godwand$buffers.length);\n        }\n        int done = 0;\n",
+      "after": "            godwand$buffers = new ChunkBufferBuilderPack[net.minecraft.util.Mth.clamp(Runtime.getRuntime().availableProcessors() - 1, 1, 6)];\n            for (int i = 0; i < godwand$buffers.length; i++) godwand$buffers[i] = new ChunkBufferBuilderPack();\n        }\n        if (godwand$workers == null) godwand$workers = new ForkJoinPool(godwand$buffers.length);\n        int done = 0;\n"
+    },
+    {
+      "before": "                sectionRenderDispatcher.uploadAllPendingUploads();\n",
+      "after": "                chunkRenderDispatcher.uploadAllPendingUploads();\n"
+    },
+    {
+      "before": "        for (var section : godwand$walls.subList(done, godwand$walls.size())) godwand$queued.put(section, section.getCompiled());\n",
+      "after": "        for (var section : godwand$walls.subList(done, godwand$walls.size())) godwand$queued.put(section, section.getCompiledChunk());\n"
+    }
+  ]
+}
