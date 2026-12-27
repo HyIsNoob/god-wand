@@ -48,6 +48,17 @@ public final class DomainGuides {
                 {"§d"+label("hold")+" LMB + RMB",label("world")},
                 {"§6Shift + RMB",label("shrine")}
             });
+        }else if(mode==GodWandItem.MODE_KI){
+            int now=net.godwand.neoforge.client.crimson.KiClient.guide();
+            String[] step={"§b"+label("hold")+" LMB",label("ki.step")},wave={"§3"+label("hold")+" RMB",label("ki.wave")},
+                sphere={"§9Shift + RMB",label("ki.sphere")},sense={"§fLMB + RMB",label(now==2?"ki.off":"ki.sense")};
+            if(now==3)box(g,mc,clearance,new String[][]{
+                {"§bW + Ctrl",label("ki.boost")},
+                {"§3Space / Shift",label("ki.height")},
+                {"§f2x Space",label("ki.land")}
+            });
+            else if(now==2)box(g,mc,clearance,new String[][]{step,wave,sphere,{"§b2x Space",label("ki.fly")},sense});
+            else if(now==1)box(g,mc,clearance,new String[][]{step,wave,sense,sphere});
         }
     }
 }

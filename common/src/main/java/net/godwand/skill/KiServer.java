@@ -79,7 +79,26 @@ public final class KiServer {
     }
 
     private KiServer(ServerPlayer player) { p = player; level = (ServerLevel) player.level(); }
-    private int now() { return level.getServer().getTickCount(); }
+    private int now() { return clock; }
+
+    // Clients play every Ki scene in real time. On a server below 20 ticks a second a clock of server ticks falls behind,
+    // and the caster is still held in place, and pulled back, long after the scene has let go.
+    private static int clock;
+    /** Ki ticks still to run in this server tick. The caster's place only counts at 0: until then their client is ahead. */
+    private static int left;
+    private static long lastTick;
+    static double behind;
+
+    /** Ki ticks to run in this server tick, which came this many tick lengths after the last one. */
+    static int steps(double passed) {
+        // A game paused in singleplayer looks like one endless tick.
+        if (passed > 60) passed = 1;
+        behind += passed - 1;
+        // After a hitch the server runs ticks in quick succession. No time passes in those, so Ki sits them out.
+        int extra = behind <= -1.5 ? -1 : Math.max(0, (int) behind);
+        behind -= extra;
+        return 1 + extra;
+    }
 
     public static boolean equipped(Player p) {
         var wand = p.getMainHandItem();
@@ -805,9 +824,7 @@ public final class KiServer {
         bomb = now();
         anchor = p.position();
         gathering = true;
-        liftHeight = 0;
-        while (liftHeight < 12 && level.noCollision(p, p.getBoundingBox().move(0, liftHeight + .5, 0)))
-            liftHeight += .5;
+        liftHeight = headroom(p, anchor);
         bombTarget = anchor.add(Vec3.directionFromRotation(0, p.getYRot()).scale(80));
         bombCenter = anchor.add(0, BOMB_HEIGHT, 0);
         craterRadius = terrainRadius(GodWandConfig.SERVER.kiBombRadius);
@@ -817,6 +834,20 @@ public final class KiServer {
         SkillAccess.cast(p, MODE);
         sendBomb(GATHERING, 0);
     }
+    /** How far the caster can rise from here, in half blocks. */
+    public static double headroom(Player p, Vec3 from) {
+        double height = 0;
+        while (height < 12 && p.level().noCollision(p, p.getBoundingBox().move(from.subtract(p.position())).move(0, height + .5, 0)))
+            height += .5;
+        return height;
+    }
+
+    /** Where the caster floats: up while the sphere gathers, back down before it lands. */
+    public static Vec3 seat(Vec3 anchor, double height, boolean gathering, double age) {
+        double u = Mth.clamp(gathering ? (age - 10) / 64. : (BOMB_IMPACT - age) / 30., 0, 1);
+        return anchor.add(0, height * u * u * (3 - 2 * u), 0);
+    }
+
     private void moveCaster(Vec3 seat) {
         // Preserve mouse look even when a correction arrives during targeting.
         p.connection.teleport(seat.x, seat.y, seat.z, p.getYRot(), p.getXRot(),
@@ -851,10 +882,9 @@ public final class KiServer {
             return;
         }
         if (gathering || age < BOMB_IMPACT) {
-            double u = gathering ? (age - 10) / 64. : (BOMB_IMPACT - age) / 30.;
-            u = Mth.clamp(u, 0, 1);
-            Vec3 seat = anchor.add(0, liftHeight * u * u * (3 - 2 * u), 0);
-            if (p.distanceToSqr(seat) > .0025 || age % 24 == 0) {
+            Vec3 seat = seat(anchor, liftHeight, gathering, age);
+            // The caster's own client does the floating. A teleport every tick shows each hitch of the server as a jump.
+            if (left == 0 && p.distanceToSqr(seat) > 16) {
                 if (level.noCollision(p, p.getBoundingBox().move(seat.subtract(p.position())))) moveCaster(seat);
             }
             p.fallDistance = 0;
@@ -879,7 +909,9 @@ public final class KiServer {
             fx(Kind.KI_BOMB_HIT, bombTarget, Vec3.ZERO, 0, craterRadius, 0, 0);
             GodWandAdvancements.award(p, "use_14");
         }
-        if (crater != null) {
+        if (crater != null && left >= 4) {
+            // Digging has a time budget. A long hitch must not multiply it.
+        } else if (crater != null) {
             if (!GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.kiBombTerrain)
                     || crater.advance(level, System.nanoTime() + 20_000_000L)) {
                 crater = null;
@@ -891,7 +923,13 @@ public final class KiServer {
     // ---------------------------------------------------------------- tick
 
     public static void tick(MinecraftServer server) {
-        states.values().removeIf(s -> !s.update());
+        long now = System.nanoTime();
+        int steps = steps((now - lastTick) / (double) server.tickRateManager().nanosecondsPerTick());
+        lastTick = now;
+        for (left = steps - 1; left >= 0; left--) {
+            clock++;
+            states.values().removeIf(s -> !s.update());
+        }
     }
     /** The caster left this world mid-cast. Watchers here must see it end, and the dodge state still costs its cooldown. */
     private void abandon() {
@@ -925,7 +963,7 @@ public final class KiServer {
         if (charge >= 0 && (!equipped(p) || t - charge > 20 * 30)) dropCharge();
         if (beamStart >= 0) beamTick(t);
         if (instinct >= 0 && p.isAlive()) uproot(t - instinct); else loose = List.of();
-        if (bomb < 0 && locked() && anchor != null && p.position().distanceToSqr(anchor) > .04) {
+        if (left == 0 && bomb < 0 && locked() && anchor != null && p.position().distanceToSqr(anchor) > .04) {
             p.connection.teleport(anchor.x, anchor.y, anchor.z, p.getYRot(), p.getXRot());
             p.setDeltaMovement(Vec3.ZERO);
         }

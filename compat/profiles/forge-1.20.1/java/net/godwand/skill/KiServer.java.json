@@ -1,0 +1,9 @@
+{
+  "reason": "The tick rate can't be changed before 1.20.3",
+  "changes": [
+    {
+      "before": "server.tickRateManager().nanosecondsPerTick()",
+      "after": "50_000_000L"
+    }
+  ]
+}

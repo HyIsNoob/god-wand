@@ -76,4 +76,37 @@ class KiEvasionTest {
         assertEquals(80, KiServer.bombReach(58, Double.NaN, 80), 1e-9);
         assertEquals(-1, KiServer.bombReach(58, Double.NaN, 60), 1e-9);
     }
+
+    private static int run(double... passed) {
+        int ran = 0;
+        for (double p : passed) ran += KiServer.steps(p);
+        return ran;
+    }
+
+    @Test void kiKeepsRealTimeOnASlowServer() {
+        for (double tps : new double[]{20, 15, 10, 6, 2}) {
+            KiServer.behind = 0;
+            var ticks = new double[(int) (KiServer.CUTSCENE * tps / 20)];
+            java.util.Arrays.fill(ticks, 20 / tps);
+            assertEquals(KiServer.CUTSCENE, run(ticks), 4, tps + " ticks a second");
+        }
+    }
+
+    @Test void aHitchIsMadeUpForAtOnceAndNotTwice() {
+        KiServer.behind = 0;
+        assertEquals(30, run(30));
+        assertEquals(1, run(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "the server catching up by itself");
+        assertEquals(20, run(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1));
+        assertEquals(20, run(.9, 1.1, .8, 1.2, .9, 1.1, .8, 1.2, .9, 1.1, .9, 1.1, .8, 1.2, .9, 1.1, .8, 1.2, .9, 1.1));
+        KiServer.behind = 0;
+        assertEquals(1, run(12000), "a paused game");
+    }
+
+    @Test void theCasterRisesAndIsBackDownWhenTheSphereLands() {
+        var ground = new net.minecraft.world.phys.Vec3(3, 64, 5);
+        assertEquals(ground, KiServer.seat(ground, 12, true, 0));
+        assertEquals(76, KiServer.seat(ground, 12, true, KiServer.BOMB_AIM).y, 1e-9);
+        assertEquals(76, KiServer.seat(ground, 12, false, KiServer.BOMB_AIM).y, 1e-9);
+        assertEquals(ground, KiServer.seat(ground, 12, false, KiServer.BOMB_IMPACT));
+    }
 }

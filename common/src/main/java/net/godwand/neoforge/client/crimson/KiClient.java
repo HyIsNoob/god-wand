@@ -94,6 +94,8 @@ public final class KiClient {
         }
         /** Ticks spent aiming the finished sphere. The cast waits for them, the energy keeps moving, and the throw carries them on. */
         double held;
+        /** How far this player rises under their own sphere, -1 until measured. */
+        double lift = -1;
         /** The creature shown giving its strength to the sphere: 0 undecided, -1 nobody fits. */
         int giver, giverSide;
         double held(float pt) { return gathering() ? max(0, clock - start + pt - KiServer.BOMB_AIM) : held; }
@@ -318,6 +320,15 @@ public final class KiClient {
         me.setNoGravity(true);
         me.fallDistance = 0;
         me.setDeltaMovement(course.add(me.getViewVector(1).scale(rush(clock - rushStart))));
+    }
+
+    /** What the controls guide should cover: 0 nothing, 1 the four moves, 2 with Silver Sense on, 3 in flight. */
+    public static int guide() {
+        Cue i = localInstinct(), b = localBomb();
+        // The film needs no keys, and a sphere being aimed brings its own hint.
+        if (cutscene() || inCut(i, 0) || b != null && b.age(0) < KiServer.BOMB_IMPACT) return 0;
+        if (soaring) return 3;
+        return i != null && i.fade < 0 && i.age(0) < KiServer.CUTSCENE + i.f.data() ? 2 : 1;
     }
 
     public static boolean outrunsTerrain() { return soaring && mc.player != null; }
@@ -769,7 +780,13 @@ public final class KiClient {
         }
         if (embers != null && clock - embers.start >= 18) embers = null;
         Cue hovering = localBomb();
-        if (hovering != null && hovering.age(0) < KiServer.BOMB_IMPACT) mc.player.setDeltaMovement(Vec3.ZERO);
+        if (hovering != null && hovering.age(0) < KiServer.BOMB_IMPACT) {
+            mc.player.setDeltaMovement(Vec3.ZERO);
+            Vec3 base = hovering.f.pos().subtract(0, KiServer.BOMB_HEIGHT, 0);
+            if (hovering.lift < 0) hovering.lift = KiServer.headroom(mc.player, base);
+            Vec3 seat = KiServer.seat(base, hovering.lift, hovering.gathering(), hovering.age(0));
+            if (mc.level.noCollision(mc.player, mc.player.getBoundingBox().move(seat.subtract(mc.player.position())))) mc.player.setPos(seat);
+        }
         Cue wave = beams.get(mc.player.getId());
         if (wave != null && wave.age(0) == wave.f.data() && !GodWandConfig.CLIENT.liteVfx) {
             Vec3 origin = muzzle(mc.player, 1);
