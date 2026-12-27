@@ -29,14 +29,10 @@ abstract class HorizonStabilityMixin {
         var settings = flat.settings();
         if (!settings.getBiome().is(Biomes.THE_VOID) || settings.structureOverrides().isEmpty()
                 || settings.structureOverrides().get().size() != 0) return;
-        var layers = settings.getLayers();
-        if (layers.size() != 128) return;
-        var floor = layers.get(127);
-        if (floor == null || !floor.is(Blocks.BEDROCK)) return;
-        for (int i = 0; i < 127; i++) {
-            var layer = layers.get(i);
-            if (layer == null || !layer.is(Blocks.AIR)) return;
-        }
+        // getLayers() loses its air to null once any mod asks the generator for its biome settings.
+        var layers = settings.getLayersInfo();
+        if (layers.size() != 2 || layers.get(0).getHeight() != 127 || !layers.get(0).getBlockState().is(Blocks.AIR)
+                || layers.get(1).getHeight() != 1 || !layers.get(1).getBlockState().is(Blocks.BEDROCK)) return;
         result.setReturnValue(Lifecycle.stable());
     }
 

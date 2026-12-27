@@ -9,6 +9,8 @@ title: 'Ghi chú phát hành'
 - **Ki Wave:** giữ RMB để tụ, thả để bắn tia phá địa hình.
 - **Silver Sense:** nhấn LMB + RMB để né gần như mọi sát thương, bay và bước thẳng lên bậc.
 - **World Sphere:** nhấn Shift + RMB để tụ quả cầu khổng lồ rồi ném bằng RMB.
+- Tạo world không còn bị văng khi dùng chung với một số mod tạo địa hình (cảm ơn Somnath553).
+- Ice Domain phải đóng xong mới mở lại được, kể cả khi hồi chiêu bằng 0.
 - Hãy cập nhật server và máy người chơi cùng lúc.
 
 ## 1.11.2

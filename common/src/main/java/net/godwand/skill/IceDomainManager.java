@@ -993,8 +993,9 @@ public final class IceDomainManager {
             selfSender.send(task.caster, new IceDomainPayload(cancelled ? IceDomainPayload.CANCEL : IceDomainPayload.END, task.caster.getId(),
                     task.started, task.castSite.x, task.castSite.y, task.castSite.z, new int[0]));
         if (!task.caster.hasDisconnected()) {
+            // A server can set no cooldown at all: the closing still has to play out before the next domain (issue #12).
             SkillCooldowns.start(task.caster, GodWandItem.MODE_ICE_DOMAIN,
-                    GodWandConfig.skillCooldownTicks(GodWandItem.MODE_ICE_DOMAIN, 1));
+                    Math.max(IceDomainSequence.NIGHT_FADE_OUT, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_ICE_DOMAIN, 1)));
         }
     }
 

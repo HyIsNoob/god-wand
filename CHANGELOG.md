@@ -7,6 +7,8 @@
 - **Ki Wave:** hold right-click to charge, release to fire a beam that breaks terrain.
 - **Silver Sense:** press both buttons to dodge almost all damage, fly and walk up ledges.
 - **World Sphere:** press Sneak + right-click to gather a giant sphere, then right-click to throw it.
+- Creating a world no longer crashes with some world generation mods (thanks to Somnath553).
+- Ice Domain can't be cast again until it has finished closing, even with no cooldown set.
 - Update the server and clients together.
 
 ## [1.11.2]

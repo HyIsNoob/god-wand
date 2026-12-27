@@ -9,6 +9,8 @@ title: 'Release notes'
 - **Ki Wave:** hold RMB to charge, release to fire a beam that breaks terrain.
 - **Silver Sense:** press LMB + RMB to dodge almost all damage, fly and walk up ledges.
 - **World Sphere:** press Shift + RMB to gather a giant sphere, then throw it with RMB.
+- Creating a world no longer crashes with some world generation mods (thanks to Somnath553).
+- Ice Domain can't be cast again until it has finished closing, even with no cooldown set.
 - Update the server and clients together.
 
 ## 1.11.2
