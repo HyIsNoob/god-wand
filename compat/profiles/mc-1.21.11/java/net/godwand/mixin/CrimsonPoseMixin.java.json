@@ -12,6 +12,10 @@
     {
       "before": "        CrimsonClient.pose(m,entity,pt);\n",
       "after": "        CrimsonClient.pose((PlayerModel)(Object)this,entity,mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));\n"
+    },
+    {
+      "before": "        // Vanilla lifts the cloak by speed as if he stood upright. Lying flat, that stood it up over his head.\n        float flat = net.godwand.client.BlockDominionPose.glideWeight(entity.getId(), pt);\n        if (flat > 0 && entity instanceof net.minecraft.world.entity.player.Player p) {\n            p.xCloakO += (p.xo - p.xCloakO) * flat; p.xCloak += (p.getX() - p.xCloak) * flat;\n            p.yCloakO += (p.yo - p.yCloakO) * flat; p.yCloak += (p.getY() - p.yCloak) * flat;\n            p.zCloakO += (p.zo - p.zCloakO) * flat; p.zCloak += (p.getZ() - p.zCloak) * flat;\n        }\n",
+      "after": ""
     }
   ]
 }
