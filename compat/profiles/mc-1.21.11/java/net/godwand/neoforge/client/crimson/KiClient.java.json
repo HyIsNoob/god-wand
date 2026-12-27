@@ -156,14 +156,6 @@
     {
       "before": "    // Written for a lean to the caster's left. side = -1 swaps the limbs and every sideways angle.\n    private static void dodgePose(PlayerModel<?> m, int type, double side, double t) {\n        // Feet first, then the torso, then the arms, both into the dodge and out of it.\n",
       "after": "    // Written for a lean to the caster's left. side = -1 swaps the limbs and every sideways angle.\n    private static void dodgePose(PlayerModel m, int type, double side, double t) {\n        // Feet first, then the torso, then the arms, both into the dodge and out of it.\n"
-    },
-    {
-      "before": "\n    public static void hud(net.minecraft.client.gui.GuiGraphics g) {\n        if (mc.player == null || world != mc.level) return;\n",
-      "after": "\n    public static void hud(net.minecraft.client.gui.GuiGraphicsExtractor g) {\n        if (mc.player == null || world != mc.level) return;\n"
-    },
-    {
-      "before": "                    point == null ? 0 : Math.round(point.distanceTo(mc.player.getEyePosition())), (left + 19)/20);\n            g.drawCenteredString(mc.font, tip, x, g.guiHeight() - 42, tint);\n        }\n",
-      "after": "                    point == null ? 0 : Math.round(point.distanceTo(mc.player.getEyePosition())), (left + 19)/20);\n            g.centeredText(mc.font, tip, x, g.guiHeight() - 42, tint);\n        }\n"
     }
   ]
 }

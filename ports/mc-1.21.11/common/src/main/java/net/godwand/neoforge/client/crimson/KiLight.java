@@ -35,7 +35,7 @@ public final class KiLight implements KiClient.LightPass {
         var target = DomainGpu.main();
         if (copy == null) copy = DomainGpu.target(target.width, target.height, true);
         if (copy.width != target.width || copy.height != target.height) copy.resize(target.width, target.height);
-        DomainGpu.copy(target, copy, true);
+        DomainGpu.snapshot(target, copy);
         try {
             DomainGpu.bind(target);
             DomainGpu.use(shader);

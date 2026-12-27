@@ -4,7 +4,7 @@ import net.godwand.client.compat.KiGivers;
 import net.godwand.neoforge.client.crimson.KiClient;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,6 +19,6 @@ abstract class KiGiverMixin {
     private void godwand$give(LivingEntity mob, LivingEntityRenderState state, float pt, CallbackInfo ci) {
         KiGivers.capture(mob, state, pt);
         int block = (int) Math.max(15 * KiClient.giving(mob, pt), 13 * KiClient.gliding(mob, pt));
-        if (block > 0) state.lightCoords = LightCoordsUtil.withBlock(state.lightCoords, Math.max(block, LightCoordsUtil.block(state.lightCoords)));
+        if (block > 0) state.lightCoords = LightTexture.pack(Math.max(block, LightTexture.block(state.lightCoords)), LightTexture.sky(state.lightCoords));
     }
 }

@@ -11,17 +11,17 @@ import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.block.model.BlockModelPart;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
@@ -67,18 +67,18 @@ public final class KiBodies {
     }
 
     private static float shade(int light) {
-        return Mth.clamp(.26f + .74f * Math.max(LightCoordsUtil.block(light), LightCoordsUtil.sky(light)) / 15f, .26f, 1);
+        return Mth.clamp(.26f + .74f * Math.max(LightTexture.block(light), LightTexture.sky(light)) / 15f, .26f, 1);
     }
 
     /** A model in one glowing colour. {@code white} is how far it is washed out, as the hurt overlay does. */
     public static void model(RenderLevelStageEvent e, Model<?> model, PoseStack pose, Identifier texture, int colour, float white) {
         var out = begin();
-        model.renderToBuffer(pose, new Paint(out, 1 - white, 0, false), LightCoordsUtil.FULL_BRIGHT, 0, colour);
+        model.renderToBuffer(pose, new Paint(out, 1 - white, 0, false), LightTexture.FULL_BRIGHT, 0, colour);
         draw(e, out, texture, true, false, false);
         if (white <= 0) return;
         // The wash goes over the texture, not into it, or dark clothes stay dark.
         out = begin();
-        model.renderToBuffer(pose, new Paint(out, 0, 1, false), LightCoordsUtil.FULL_BRIGHT, 0, (int) ((colour >>> 24) * white) << 24);
+        model.renderToBuffer(pose, new Paint(out, 0, 1, false), LightTexture.FULL_BRIGHT, 0, (int) ((colour >>> 24) * white) << 24);
         draw(e, out, Identifier.fromNamespaceAndPath("godwand", "textures/misc/white.png"), true, false, true);
     }
 
@@ -87,7 +87,7 @@ public final class KiBodies {
         private final VertexConsumer out;
         private final float gain, white;
         private final boolean lit;
-        private int colour = -1, light = LightCoordsUtil.FULL_BRIGHT;
+        private int colour = -1, light = LightTexture.FULL_BRIGHT;
         Paint(VertexConsumer out, float gain, float white, boolean lit) { this.out = out; this.gain = gain; this.white = white; this.lit = lit; }
 
         @Override public VertexConsumer addVertex(float x, float y, float z) { out.addVertex(x, y, z); colour = -1; return this; }
@@ -147,7 +147,7 @@ public final class KiBodies {
     }
 
     private static Identifier texture(RenderType type) {
-        if (type.format() != DefaultVertexFormat.ENTITY || type.mode() != VertexFormat.Mode.QUADS) return null;
+        if (type.format() != DefaultVertexFormat.NEW_ENTITY || type.mode() != VertexFormat.Mode.QUADS) return null;
         var skin = type.state.textures.get("Sampler0");
         return skin == null ? null : skin.location();
     }
@@ -162,7 +162,7 @@ public final class KiBodies {
     /** Loose blocks, lit from one place each. */
     public static final class Blocks {
         private final BufferBuilder out = begin();
-        private final List<BlockStateModelPart> parts = new ArrayList<>();
+        private final List<BlockModelPart> parts = new ArrayList<>();
         private final RandomSource random = RandomSource.create();
         private final Vector3f at = new Vector3f();
 
@@ -170,7 +170,7 @@ public final class KiBodies {
             var mc = Minecraft.getInstance();
             parts.clear();
             random.setSeed(42);
-            mc.getModelManager().getBlockStateModelSet().get(state).collectParts(random, parts);
+            mc.getBlockRenderer().getBlockModel(state).collectParts(random, parts);
             float light = shade(net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level, lightAt));
             for (var part : parts) {
                 for (var side : Direction.values()) for (var quad : part.getQuads(side)) quad(state, lightAt, pose.last().pose(), quad, light);
@@ -186,9 +186,7 @@ public final class KiBodies {
                 case EAST, WEST -> .6f;
             };
             var mc = Minecraft.getInstance();
-            int index = quad.materialInfo().tintIndex(), tint = -1;
-            var source = index < 0 ? null : mc.getBlockColors().getTintSource(state, index);
-            if (source != null) tint = source.colorInWorld(state, mc.level, pos);
+            int index = quad.tintIndex(), tint = index < 0 ? -1 : mc.getBlockColors().getColor(state, mc.level, pos, index);
             for (int i = 0; i < 4; i++) {
                 var corner = quad.position(i);
                 at.set(corner.x(), corner.y(), corner.z()).mulPosition(pose);
