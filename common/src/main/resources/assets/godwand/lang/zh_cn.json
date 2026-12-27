@@ -309,6 +309,7 @@
   "gui.godwand.config.kiTeleportRange": "瞬步距离",
   "gui.godwand.config.kiBeamTerrain": "气波",
   "gui.godwand.config.kiBombTerrain": "世界之球",
+  "gui.godwand.config.radius.ki_bomb": "世界之球半径",
   "gui.godwand.config.time.instinct": "银色本能",
   "gui.godwand.config.cd.instinct": "银色本能冷却",
   "gui.godwand.config.cd.ki_bomb": "世界之球冷却",

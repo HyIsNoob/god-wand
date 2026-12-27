@@ -51,6 +51,7 @@
   "gui.godwand.config.kiTeleportRange": "Tầm Thuấn Bộ",
   "gui.godwand.config.kiBeamTerrain": "Sóng Khí",
   "gui.godwand.config.kiBombTerrain": "Quả Cầu Thế Giới",
+  "gui.godwand.config.radius.ki_bomb": "Bán kính Quả Cầu",
   "gui.godwand.config.time.instinct": "Bản Năng Bạc",
   "gui.godwand.config.cd.instinct": "Hồi Bản Năng Bạc",
   "gui.godwand.config.cd.ki_bomb": "Hồi Quả Cầu Thế Giới",

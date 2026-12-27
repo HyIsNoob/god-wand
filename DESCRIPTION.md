@@ -96,7 +96,7 @@ More on the [wiki](https://god-wand-wiki.vercel.app/) · Join our [Discord](http
 
 ### Cutscenes & Wand Appearances
 
-*   **Cutscenes:** Enuma Elish, Crimson Shrine, Event Horizon, Ice Domain, Sword Rain, Purple, Silent Gate, Fuga, and I am Atomic each have their own cutscene and soundtrack (skip with **Esc** or **F5**, or toggle in **K**). Radiant Ki also has its own cutscenes, which you can turn off in **K**.
+*   **Cutscenes:** Radiant Ki, Enuma Elish, Crimson Shrine, Event Horizon, Ice Domain, Sword Rain, Purple, Silent Gate, Fuga, and I am Atomic each have their own cutscene and soundtrack (skip with **Esc** or **F5**, or toggle in **K**).
 *   **Wand Models:** **Eclipse** · **Aqua Heartia** · **Shadow Blade** · **Silent Witch Staff** · **Command Staff** _(Requested by PiuPiu2097)_ · **Alastor Wand** · **Ea** · **Fist (Bare Hand)** — pick any in **K**, or use **AUTO** to switch per spell.
 
 ## Keep Your Builds & Pets Safe

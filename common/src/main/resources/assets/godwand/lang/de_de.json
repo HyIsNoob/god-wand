@@ -331,6 +331,7 @@
   "gui.godwand.config.kiTeleportRange": "Reichweite von Flash Step",
   "gui.godwand.config.kiBeamTerrain": "Ki Wave",
   "gui.godwand.config.kiBombTerrain": "World Sphere",
+  "gui.godwand.config.radius.ki_bomb": "World-Sphere-Radius",
   "gui.godwand.config.time.instinct": "Silver Sense",
   "gui.godwand.config.cd.instinct": "Abklingzeit Silver Sense",
   "gui.godwand.config.cd.ki_bomb": "Abklingzeit World Sphere",

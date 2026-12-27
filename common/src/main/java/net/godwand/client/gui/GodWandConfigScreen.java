@@ -780,8 +780,10 @@ public class GodWandConfigScreen extends Screen {
                 serverDraft.swordFinisherRadius, 0, 48, 2, v -> serverDraft.swordFinisherRadius = v);
         addRowGap();
 
-        addIntSlider(colLeft, fullWidth, "gui.godwand.config.radius.purple",
+        addIntSlider(colLeft, colWidth, "gui.godwand.config.radius.purple",
                 serverDraft.purpleRadius, 0, 64, 2, v -> serverDraft.purpleRadius = v);
+        addIntSlider(colRight, colWidth, "gui.godwand.config.radius.ki_bomb",
+                serverDraft.kiBombRadius, 4, 48, 1, v -> serverDraft.kiBombRadius = v);
         addRowGap();
     }
 
@@ -1205,6 +1207,7 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.gateCraterRadius = def.gateCraterRadius;
                     serverDraft.swordFinisherRadius = def.swordFinisherRadius;
                     serverDraft.purpleRadius = def.purpleRadius;
+                    serverDraft.kiBombRadius = def.kiBombRadius;
                 }
                 case SKILLS -> {
                     serverDraft.disabledSkills = new ArrayList<>();

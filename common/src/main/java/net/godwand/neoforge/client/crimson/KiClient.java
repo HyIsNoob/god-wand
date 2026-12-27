@@ -55,6 +55,8 @@ public final class KiClient {
         int orbitSide;
         /** Too cramped behind the thrower, so this sphere is aimed from the eyes. */
         boolean ownEyes;
+        /** The player left this scene's camera. The skill itself goes on. */
+        boolean skipped;
         double exitLift;
         double farBack = -1, farUp;
         /** Ground the awakening tears loose, as it was before the server took it. */
@@ -404,6 +406,7 @@ public final class KiClient {
         var c = new Cue(f);
         if (f.kind() == Kind.KI_BOMB && bombs.get(id) != null && bombs.get(id).gathering()) {
             c.held = bombs.get(id).held(0);
+            c.skipped = bombs.get(id).skipped;
             if (!c.gathering()) {
                 KiSound.cut("bomb_gather", id);
                 KiSound.play("bomb_throw", id, 160, .85);
@@ -638,7 +641,7 @@ public final class KiClient {
     }
 
     /** The lens flies far from the player, through sections the player never saw. */
-    public static boolean wideShot() { return GodWandConfig.CLIENT.kiCutscene && localBomb() != null; }
+    public static boolean wideShot() { return filmed(localBomb()); }
 
     /** Crater sections still waiting for a mesh, counted by the renderer each frame. */
     public static int unmeshed;
@@ -713,9 +716,17 @@ public final class KiClient {
     }
 
     public static boolean cutscene() {
-        if (!GodWandConfig.CLIENT.kiCutscene) return false;
-        var b = localBomb();
-        return inCut(localInstinct(), 0) || b != null && b.age(0) < KiServer.BOMB_IMPACT + SPHERE_RECOVERY;
+        Cue i = localInstinct(), b = localBomb();
+        return filmed(i) && inCut(i, 0) || filmed(b) && b.age(0) < KiServer.BOMB_IMPACT + SPHERE_RECOVERY;
+    }
+    private static boolean filmed(Cue c) { return GodWandConfig.CLIENT.kiCutscene && c != null && !c.skipped; }
+
+    /** Esc or the perspective key: back to the player's own view. Returns whether a scene was playing. */
+    public static boolean skipCamera() {
+        if (!cutscene()) return false;
+        if (localInstinct() != null) localInstinct().skipped = true;
+        if (localBomb() != null) localBomb().skipped = true;
+        return true;
     }
 
     public static void tick() {
@@ -3033,7 +3044,7 @@ public final class KiClient {
         // The view opens up with the kick and settles as it runs out.
         double kicked = clock + pt - rushStart;
         if (soaring && kicked < 2 * RUSH) CrimsonClient.lens = 1 + .14 * min(1, shake) * ease(0, 2.5, kicked) * (1 - ease(6, 2 * RUSH, kicked));
-        if (cfg.kiCutscene && inCut(ins, pt)) {
+        if (filmed(ins) && inCut(ins, pt)) {
             double now = ins.age(pt), t = stage(now);
             Vec3 foot = ins.f.pos(), fwd = face(ins), right = new Vec3(-fwd.z, 0, fwd.x);
             var lensPath = instinctLens(t, cfg.instinctCamera == 0);
@@ -3056,7 +3067,7 @@ public final class KiClient {
                     (float) (view.pitch() + 1.3 * tremor * jolt(now, 4)), (float) (view.roll() + 1.5 * tremor * jolt(now, 5)), true);
         }
         var bomb = localBomb();
-        if (cfg.kiCutscene && bomb != null && bomb.age(pt) < KiServer.BOMB_IMPACT + SPHERE_RECOVERY) {
+        if (filmed(bomb) && bomb.age(pt) < KiServer.BOMB_IMPACT + SPHERE_RECOVERY) {
             double t = bomb.age(pt);
             Vec3 foot = p.getPosition(pt), target = bomb.f.look();
             Vec3 toward = target.subtract(foot).multiply(1, 0, 1);
