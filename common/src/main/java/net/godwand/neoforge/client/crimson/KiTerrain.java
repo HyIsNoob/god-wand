@@ -13,7 +13,7 @@ public final class KiTerrain {
     private static final Class<?> RENDERER = find();
     /** Another mod builds the terrain. Minecraft's own section list may be missing or out of place then. */
     public static final boolean REPLACED = RENDERER != null;
-    private static Method instance, section, built, pending, build;
+    private static Method instance, section, built, pending, build, enter, exit;
     private static Field manager;
     private static boolean broken;
 
@@ -50,8 +50,20 @@ public final class KiTerrain {
         try {
             Object owner = owner();
             if (owner == null) return;
-            if (build == null) build = owner.getClass().getMethod("updateChunks", boolean.class);
-            build.invoke(owner, true);
+            if (build == null) {
+                Method update = owner.getClass().getMethod("updateChunks", boolean.class);
+                Class<?> device = Class.forName(RENDERER.getPackageName().replace(".render", ".gl.device") + ".RenderDevice");
+                enter = device.getMethod("enterManagedCode");
+                exit = device.getMethod("exitManagedCode");
+                build = update;
+            }
+            // The 1.20.1 renderers refuse any work outside this pair.
+            enter.invoke(null);
+            try {
+                build.invoke(owner, true);
+            } finally {
+                exit.invoke(null);
+            }
         } catch (NoSuchMethodException newer) {
             // Sodium 0.9 schedules by itself and keeps up.
         } catch (ReflectiveOperationException | RuntimeException changed) {
