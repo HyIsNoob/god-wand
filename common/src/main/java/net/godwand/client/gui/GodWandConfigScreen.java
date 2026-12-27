@@ -648,6 +648,7 @@ public class GodWandConfigScreen extends Screen {
         addCutDamage(colLeft, colWidth, "gui.godwand.config.chainDamage", serverDraft.chainDamage, 0, 5000, .1f, "", v -> serverDraft.chainDamage = v);
         addCutDamage(colRight, colWidth, "gui.godwand.config.worldSlashDamage", serverDraft.worldSlashDamage, 0, 50000, .1f, "", v -> serverDraft.worldSlashDamage = v);
         addRowGap();
+        addSection("skill.godwand.14");
         addCutDamage(colLeft, colWidth, "gui.godwand.config.kiBeamDamage", serverDraft.kiBeamDamage, 0, 5000, .1f, "", v -> serverDraft.kiBeamDamage = v);
         addCutDamage(colRight, colWidth, "gui.godwand.config.kiBombDamage", serverDraft.kiBombDamage, 0, 50000, .1f, "", v -> serverDraft.kiBombDamage = v);
         addRowGap();
