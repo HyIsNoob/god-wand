@@ -12,7 +12,7 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `cooldownMultiplier`: default `1.0`, range `0.1` to `10.0` - Multiplies every skill cooldown at once.
 - `damageMultiplier`: default `1.0`, range `0.0` to `100.0` - Multiplies spell damage for every skill at once.
 - `dimensionBlacklist`: default `[]`, range `String[]` - Dimension IDs where the wand cannot be used.
-- `disabledSkills`: default `[]`, range `String[]` (skill IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`, `enuma_elish`; also accepts regular display names like `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`, case-insensitive) - Turns specific skills off server-wide (server config only, not in the K menu), e.g. `["fuga", "atomic"]` or `["Ice Domain"]`. Warns in the server log if a name is misspelled. Disabled skills are hidden from the skill wheel, cannot be selected or cast, and show a notice that the skill is turned off on the server. Wands currently set to a disabled skill automatically switch to an enabled skill (admin-locked wands keep their lock). Listing all 14 skills is ignored so wands never become unusable.
+- `disabledSkills`: default `[]`, range `String[]` (skill IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`, `enuma_elish`, `ki`; also accepts regular display names like `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`, case-insensitive) - Turns specific skills off server-wide (server config only, not in the K menu), e.g. `["fuga", "atomic"]` or `["Ice Domain"]`. Warns in the server log if a name is misspelled. Disabled skills are hidden from the skill wheel, cannot be selected or cast, and show a notice that the skill is turned off on the server. Wands currently set to a disabled skill automatically switch to an enabled skill (admin-locked wands keep their lock). Listing all 15 skills is ignored so wands never become unusable.
 
 ## Terrain and Safety (4 keys)
 
@@ -191,3 +191,17 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `enumaFinalDamage` (`360`) — Collapse damage
 - `enumaTerrain` (`true`) — Allow terrain destruction when `terrainDamage` is enabled
 - `enumaTerrainBudget` (`8192`) — Block budget per tick. Zero disables carving
+
+## Radiant Ki
+
+- `kiTeleportRange` (`192`, `8` to `256`) — Flash Step range in blocks
+- `kiBeamDamage` (`60`, `0` to `50000`) — Ki Wave damage per hit
+- `kiBeamTerrain` (`true`) — Ki Wave breaks terrain when `terrainDamage` is enabled
+- `instinctTicks` (`1200`) — How long Silver Sense lasts (60 s). `0` keeps it on until you press LMB + RMB again. Other values are kept between `100` and `72000`
+- `instinctCooldownTicks` (`1200`, `0` to `72000`) — Silver Sense cooldown (60 s)
+- `instinctDodgePlayers` (`true`) — Silver Sense also dodges other players. When `false`, their hits and skills can affect you
+- `instinctDodgeKill` (`true`) — Silver Sense also dodges `/kill`, from the start of the awakening
+- `kiBombDamage` (`1200`, `0` to `50000`) — World Sphere damage
+- `kiBombRadius` (`20`, `4` to `48`) — World Sphere damage radius in blocks. The crater is wider, about 58 blocks by default
+- `kiBombTerrain` (`true`) — World Sphere breaks terrain when `terrainDamage` is enabled
+- `kiBombCooldownTicks` (`1800`, `0` to `72000`) — World Sphere cooldown (90 s)

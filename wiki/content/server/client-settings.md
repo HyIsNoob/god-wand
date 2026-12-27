@@ -7,7 +7,10 @@ title: 'Client settings'
 Most options are also in the in-game settings menu (**K**). The **Cutscenes** switch in **K** toggles all skill cutscenes at once.
 
 - `enumaCamera` (`true`) — Cinematic camera for Enuma Elish.
-- `wandSkin`: default `"AUTO"`, values `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH` | `COMMAND_STAFF` | `ALASTOR_WAND` | `EA` | `FIST` (bare-hand casting across all 14 skills) — Wand Model.
+- `kiCutscene` (`true`) — Radiant Ki cutscenes (Silver Sense and World Sphere).
+- `instinctCamera` (`0`) — View during Silver Sense: `0` third person, `1` first person.
+- `instinctStepUp` (`true`) — Walk straight up one-block ledges during Silver Sense.
+- `wandSkin`: default `"AUTO"`, values `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH` | `COMMAND_STAFF` | `ALASTOR_WAND` | `EA` | `FIST` (bare-hand casting across all 15 skills) — Wand Model.
 - `liteVfx`: default `false` — **VFX Quality** (`false` = Full, `true` = Lite): lighter effects for higher FPS.
 - `postEffects`: default `true` — Post Shaders.
 - `impactFrames`: default `true` — Impact Frames.

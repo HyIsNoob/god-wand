@@ -7,7 +7,10 @@ title: 'Cài đặt máy khách'
 Hầu hết các tùy chọn đều có sẵn trong menu cài đặt trong game (**K**). Công tắc **Cutscenes** trong **K** bật/tắt cắt cảnh của các kỹ năng cùng lúc.
 
 - `enumaCamera` (`true`) — Camera điện ảnh của Enuma Elish.
-- `wandSkin`: mặc định `"AUTO"`, các giá trị `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH` | `COMMAND_STAFF` | `ALASTOR_WAND` | `EA` | `FIST` (thi triển bằng tay không cho cả 14 kỹ năng) — Skin trượng.
+- `kiCutscene` (`true`) — Cutscene của Radiant Ki (Silver Sense và World Sphere).
+- `instinctCamera` (`0`) — Góc nhìn khi bật Silver Sense: `0` góc nhìn thứ ba, `1` góc nhìn thứ nhất.
+- `instinctStepUp` (`true`) — Bước thẳng lên bậc cao một khối khi bật Silver Sense.
+- `wandSkin`: mặc định `"AUTO"`, các giá trị `AUTO` | `DEFAULT` | `AQUA_HEARTIA` | `SHADOW_BLADE` | `SILENT_WITCH` | `COMMAND_STAFF` | `ALASTOR_WAND` | `EA` | `FIST` (thi triển bằng tay không cho cả 15 kỹ năng) — Skin trượng.
 - `liteVfx`: mặc định `false` — **VFX Quality** (`false` = Full, `true` = Lite): hiệu ứng nhẹ hơn để tăng FPS.
 - `postEffects`: mặc định `true` — Hiệu ứng hậu kỳ (Post Shaders).
 - `impactFrames`: mặc định `true` — Khung hình chớp đánh (Impact Frames).

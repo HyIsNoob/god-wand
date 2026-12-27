@@ -3,7 +3,7 @@
   "changes": [
     {
       "before": "        super(SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(\"godwand\", \"ki.\" + cue)), SoundSource.PLAYERS, RandomSource.create());\n",
-      "after": "        super(SoundEvent.createVariableRangeEvent(ResourceLocation(\"godwand\", \"ki.\" + cue)), SoundSource.PLAYERS, RandomSource.create());\n"
+      "after": "        super(SoundEvent.createVariableRangeEvent(new ResourceLocation(\"godwand\", \"ki.\" + cue)), SoundSource.PLAYERS, RandomSource.create());\n"
     },
     {
       "before": "    static float carry(double distance, double reach) { return (float) Math.clamp(1.5 * (1 - distance / reach), 0, 1); }\n",

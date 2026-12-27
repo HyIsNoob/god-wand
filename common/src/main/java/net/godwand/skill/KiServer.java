@@ -876,6 +876,7 @@ public final class KiServer {
             if (GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.kiBombTerrain))
                 crater = new KiCrater(BlockPos.containing(bombTarget), craterRadius);
             fx(Kind.KI_BOMB_HIT, bombTarget, Vec3.ZERO, 0, craterRadius, 0, 0);
+            GodWandAdvancements.award(p, "use_14");
         }
         if (crater != null) {
             if (!GodWandConfig.SERVER.terrain(GodWandConfig.SERVER.kiBombTerrain)

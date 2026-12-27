@@ -5,6 +5,8 @@ Merge the selected keys below into config/godwand-server.json, then restart the 
 | Skill | Setting | Effect when false |
 |---|---|---|
 | Enuma Elish | `enumaTerrain` | Keeps terrain and fluids intact. The global `terrainDamage` switch also applies. A zero `enumaTerrainBudget` stops carving. |
+| Radiant Ki | `kiBeamTerrain` | Ki Wave breaks no blocks. Default `true`. The global `terrainDamage` switch also applies. |
+| Radiant Ki | `kiBombTerrain` | World Sphere leaves no crater. Default `true`. The global `terrainDamage` switch also applies. |
 | 1/2 | Existing spatial restoration | Keep their existing temporary displacement/restoration behavior |
 | 3 Earth Drill | earthDrillBlockLift | No blocks gathered from the world |
 | 3 Earth Drill | earthDrillTerrainDamage | No permanent drill crater/lava or placing flung blocks; lifted originals are restored |

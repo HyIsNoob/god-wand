@@ -12,7 +12,7 @@ title: '伺服器設定'
 - `cooldownMultiplier`: 預設 `1.0`， 範圍 `0.1` 到 `10.0` - 立即加倍每個技能的冷卻時間。
 - `damageMultiplier`: 預設 `1.0`， 範圍 `0.0` 到 `100.0`
 - `dimensionBlacklist`: 預設 `[]`， 範圍 `String[]` - 方面 IDs 無法使用魔杖的地方。
-- `disabledSkills`: 預設 `[]`， 範圍 `String[]` （技能 IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`、`enuma_elish` `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`，不區分大小寫）- 在伺服器範圍內關閉特定技能（僅在伺服器配置中，不在 K 菜單），例如 `["fuga", "atomic"]` 或者 `["Ice Domain"]`。如果名稱拼字錯誤，則會在伺服器日誌中發出警告。已停用的技能在技能輪中隱藏，無法選擇或施展，並在伺服器上顯示該技能已關閉的通知。目前設定為停用技能的魔杖會自動切換為啟用的技能（管理員鎖定的魔杖保持鎖定狀態）。列出所有 14 種技能將被忽略，因此魔杖永遠不會變得無法使用。
+- `disabledSkills`: 預設 `[]`， 範圍 `String[]` （技能 IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`、`enuma_elish`、`ki` `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`，不區分大小寫）- 在伺服器範圍內關閉特定技能（僅在伺服器配置中，不在 K 菜單），例如 `["fuga", "atomic"]` 或者 `["Ice Domain"]`。如果名稱拼字錯誤，則會在伺服器日誌中發出警告。已停用的技能在技能輪中隱藏，無法選擇或施展，並在伺服器上顯示該技能已關閉的通知。目前設定為停用技能的魔杖會自動切換為啟用的技能（管理員鎖定的魔杖保持鎖定狀態）。列出所有 15 種技能將被忽略，因此魔杖永遠不會變得無法使用。
 
 ## 地形與安全（4 個按鍵）
 
@@ -191,3 +191,17 @@ title: '伺服器設定'
 - `enumaFinalDamage` (`360`) — 最後爆炸傷害
 - `enumaTerrain` (`true`) — 啟用 `terrainDamage` 時允許破壞地形
 - `enumaTerrainBudget` (`8192`) — 每刻方塊預算。設為 0 可停用破壞
+
+## Radiant Ki
+
+- `kiTeleportRange` (`192`，`8` 至 `256`) — Flash Step 距離（格）
+- `kiBeamDamage` (`60`，`0` 至 `50000`) — Ki Wave 每次命中的傷害
+- `kiBeamTerrain` (`true`) — 啟用 `terrainDamage` 時，Ki Wave 會破壞地形
+- `instinctTicks` (`1200`) — Silver Sense 持續時間（60 秒）。`0` 表示持續到再次按下左鍵 + 右鍵。其他數值限制在 `100` 至 `72000`
+- `instinctCooldownTicks` (`1200`，`0` 至 `72000`) — Silver Sense 冷卻（60 秒）
+- `instinctDodgePlayers` (`true`) — Silver Sense 也會閃避其他玩家。設為 `false` 時，他們的攻擊與技能能影響你
+- `instinctDodgeKill` (`true`) — Silver Sense 從覺醒開始就會閃避 `/kill`
+- `kiBombDamage` (`1200`，`0` 至 `50000`) — World Sphere 傷害
+- `kiBombRadius` (`20`，`4` 至 `48`) — World Sphere 傷害半徑（格）。坑洞更寬，預設約 58 格
+- `kiBombTerrain` (`true`) — 啟用 `terrainDamage` 時，World Sphere 會破壞地形
+- `kiBombCooldownTicks` (`1800`，`0` 至 `72000`) — World Sphere 冷卻（90 秒）

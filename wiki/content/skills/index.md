@@ -2,7 +2,7 @@
 title: 'Skills'
 ---
 
-Hold **V** to open the skill wheel. Scroll or use the page controls to find Sword Rain, Ice Domain, Crimson Shrine and Enuma Elish on page two.
+Hold **V** to open the skill wheel. Scroll or use the page controls to find Sword Rain, Ice Domain, Crimson Shrine, Enuma Elish and Radiant Ki on page two.
 
 - [Spatial Path](/skills/spatial-path)
 - [Singularity](/skills/singularity)
@@ -18,3 +18,4 @@ Hold **V** to open the skill wheel. Scroll or use the page controls to find Swor
 - [Ice Domain](/skills/ice-domain)
 - [Crimson Shrine](/skills/crimson-shrine)
 - [Enuma Elish](/skills/enuma-elish)
+- [Radiant Ki](/skills/radiant-ki)

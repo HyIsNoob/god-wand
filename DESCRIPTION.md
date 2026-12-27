@@ -2,7 +2,7 @@
 
 [Wiki, controls and guides](https://god-wand-wiki.vercel.app/) · **[Discord](https://discord.gg/YdGpmXz7zu)** · **[Suggest your ideas](https://hyisnoob.featurebase.app/)**
 
-**One wand. Fourteen skills. Choose your spell, charge it, and decide when to release.**
+**One wand. Fifteen skills. Choose your spell, charge it, and decide when to release.**
 
 Summon **Ea** with **Enuma Elish**, open the **Crimson Shrine**, trap enemies in **Event Horizon**, stop time inside an **Ice Domain**, rain **1,200 golden swords**, soar on sculpted **Block Wings**, unleash **Hollow Purple**, or walk straight through mountains.
 
@@ -17,6 +17,15 @@ I authorize **Mailegebai** to develop, publish, and monetize a port of **God Wan
 Original mod by **hyisnoob**. China Edition port by **Mailegebai**.
 
 **[Discord](https://discord.gg/YdGpmXz7zu)** · **[Suggest your ideas](https://hyisnoob.featurebase.app/)** · [Ko-fi](https://ko-fi.com/hyisnoob) · [Momo (Vietnamese)](https://drive.google.com/file/d/1C86kZ2Dm68TlNuiFgbo9ZFAUy3jghPGv/view?usp=sharing)
+
+## New in 1.12.0
+
+**Radiant Ki** _(Page 2)_ is one skill with four moves.
+
+- **Flash Step:** hold **LMB** to aim, release to teleport.
+- **Ki Wave:** hold **RMB** to charge, release to fire a huge beam.
+- **Silver Sense:** press **LMB + RMB** to awaken, dodge almost all damage, and fly with a double-tap of **Space**.
+- **World Sphere:** press **Shift + RMB** to gather a giant sphere, then throw it with **RMB**.
 
 ## New in 1.11.0
 
@@ -87,7 +96,7 @@ More on the [wiki](https://god-wand-wiki.vercel.app/) · Join our [Discord](http
 
 ### Cutscenes & Wand Appearances
 
-*   **Cutscenes:** Enuma Elish, Crimson Shrine, Event Horizon, Ice Domain, Sword Rain, Purple, Silent Gate, Fuga, and I am Atomic each have their own cutscene and soundtrack (skip with **Esc** or **F5**, or toggle in **K**).
+*   **Cutscenes:** Enuma Elish, Crimson Shrine, Event Horizon, Ice Domain, Sword Rain, Purple, Silent Gate, Fuga, and I am Atomic each have their own cutscene and soundtrack (skip with **Esc** or **F5**, or toggle in **K**). Radiant Ki also has its own cutscenes, which you can turn off in **K**.
 *   **Wand Models:** **Eclipse** · **Aqua Heartia** · **Shadow Blade** · **Silent Witch Staff** · **Command Staff** _(Requested by PiuPiu2097)_ · **Alastor Wand** · **Ea** · **Fist (Bare Hand)** — pick any in **K**, or use **AUTO** to switch per spell.
 
 ## Keep Your Builds & Pets Safe
@@ -108,6 +117,7 @@ Press **K** (or use in-game server commands) to customize everything anytime:
 | <strong>Sneak + Left-click</strong>  | <strong>Slash</strong> (Ice Domain) · <strong>Toggle Block Dominion</strong>                                                                                                         |
 | <strong>Sneak + Right-click</strong> | Open or close <strong>Ice Domain</strong>, <strong>Event Horizon</strong> or <strong>Crimson Shrine</strong> · Orbital Volley while flying with Block Wings                          |
 | <strong>2x Space / 2x Shift</strong> | Spread <strong>Block Wings</strong> / raise <strong>Sky Pillar</strong> (Block Dominion)                                                                                             |
+| <strong>Radiant Ki</strong>          | <strong>LMB</strong> Flash Step · <strong>RMB</strong> Ki Wave · <strong>LMB + RMB</strong> Silver Sense · <strong>Sneak + RMB</strong> World Sphere |
 | <strong>K</strong>                   | Settings menu (wand style, <strong>VFX Quality Full / Lite</strong>, cutscenes, HUD, sound &amp; server balance)                                                                     |
 | <strong>Esc or F5</strong>           | Skip active cutscene camera (<code>Shift</code> / <code>Esc</code> also cancels waiting skills)                                                                                      |
 

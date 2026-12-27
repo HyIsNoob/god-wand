@@ -2,6 +2,15 @@
 title: 'Release notes'
 ---
 
+## 1.12.0
+
+- New skill: **Radiant Ki**, on page two of the skill wheel.
+- **Flash Step:** hold LMB to aim, release to teleport.
+- **Ki Wave:** hold RMB to charge, release to fire a beam that breaks terrain.
+- **Silver Sense:** press LMB + RMB to dodge almost all damage, fly and walk up ledges.
+- **World Sphere:** press Shift + RMB to gather a giant sphere, then throw it with RMB.
+- Update the server and clients together.
+
 ## 1.11.2
 
 - Fly freely while Enuma Elish is ready, then fire whenever you want. Space goes up and Sneak goes down.

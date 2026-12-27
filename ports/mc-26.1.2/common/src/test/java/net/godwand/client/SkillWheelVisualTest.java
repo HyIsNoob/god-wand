@@ -54,7 +54,7 @@ class SkillWheelVisualTest {
             int[] args=new int[8];
             for(int i=0;i<8;i++)args[i]=((Number)call.getArgument(i+2)).intValue();
             String path=call.getArgument(1).toString();
-            assertTrue(path.equals("godwand:textures/gui/crimson_shrine_wheel.png")||path.equals("godwand:textures/gui/ki_wheel.png")||path.equals("godwand:textures/gui/skill_wheel.png")||path.equals("godwand:textures/gui/skill_sectors.png"));
+            assertTrue(path.equals("godwand:textures/gui/ea_wheel.png")||path.equals("godwand:textures/gui/crimson_shrine_wheel.png")||path.equals("godwand:textures/gui/ki_wheel.png")||path.equals("godwand:textures/gui/skill_wheel.png")||path.equals("godwand:textures/gui/skill_sectors.png"));
             (path.endsWith("skill_sectors.png")?layers:sprites).add(args);return null;
         }).when(context).blit(eq(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED),any(Identifier.class),anyInt(),anyInt(),anyFloat(),anyFloat(),anyInt(),anyInt(),anyInt(),anyInt());
         doAnswer(call -> {

@@ -19,5 +19,7 @@
   "shrineTerrain": false,
   "enumaTerrain": false,
   "kiBeamTerrain": false,
+  "kiBombTerrain": false,
+  "kiBeamTerrain": false,
   "kiBombTerrain": false
 }

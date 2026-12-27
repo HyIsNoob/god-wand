@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.12.0]
+
+- New skill: **Radiant Ki**, on page two of the skill wheel.
+- **Flash Step:** hold left-click to aim, release to teleport.
+- **Ki Wave:** hold right-click to charge, release to fire a beam that breaks terrain.
+- **Silver Sense:** press both buttons to dodge almost all damage, fly and walk up ledges.
+- **World Sphere:** press Sneak + right-click to gather a giant sphere, then right-click to throw it.
+- Update the server and clients together.
+
 ## [1.11.2]
 
 - Fly freely while Enuma Elish is ready, then fire whenever you want. Space goes up and Sneak goes down.

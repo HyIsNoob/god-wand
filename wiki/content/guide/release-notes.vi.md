@@ -2,6 +2,15 @@
 title: 'Ghi chú phát hành'
 ---
 
+## 1.12.0
+
+- Chiêu mới: **Radiant Ki**, ở trang hai của bánh xe kỹ năng.
+- **Flash Step:** giữ LMB để ngắm, thả để dịch chuyển.
+- **Ki Wave:** giữ RMB để tụ, thả để bắn tia phá địa hình.
+- **Silver Sense:** nhấn LMB + RMB để né gần như mọi sát thương, bay và bước thẳng lên bậc.
+- **World Sphere:** nhấn Shift + RMB để tụ quả cầu khổng lồ rồi ném bằng RMB.
+- Hãy cập nhật server và máy người chơi cùng lúc.
+
 ## 1.11.2
 
 - Bay tự do khi Enuma Elish đã sẵn sàng, muốn bắn lúc nào thì bắn. Space để bay lên, phím cúi để bay xuống.

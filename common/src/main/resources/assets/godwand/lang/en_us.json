@@ -337,5 +337,7 @@
   "gui.godwand.config.enuma_width": "Max width (blocks)",
   "gui.godwand.config.terrain.enuma": "Enuma Elish",
   "gui.godwand.config.enuma_budget": "Ea blocks/tick",
-  "gui.godwand.config.cd.enuma": "Cooldown"
+  "gui.godwand.config.cd.enuma": "Cooldown",
+  "advancements.godwand.use_14.title": "Light of the World",
+  "advancements.godwand.use_14.description": "Throw a World Sphere"
 }

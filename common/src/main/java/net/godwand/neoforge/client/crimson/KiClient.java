@@ -761,7 +761,7 @@ public final class KiClient {
             if (c.age(0) < c.f.data()) KiSound.hold("beam_loop", id, 128, .36, c.f.end() == 1 ? 1.12 : 1);
             else if (c.age(0) == c.f.data()) KiSound.play("beam_end", id, 96, .5);
         });
-        bombs.forEach((id, c) -> { if (c.gathering() && clock - c.start > KiServer.BOMB_AIM - 8) KiSound.hold("bomb_hold", id, 160, .5, 1); });
+        bombs.forEach((id, c) -> { if (c.gathering() && clock - c.start > KiServer.BOMB_AIM - 8) KiSound.hold("bomb_hold", id, 160, .6, 1); });
         for (var c : dodges.values()) {
             if (c.previousDodge != null) c.previousDodge.beat += c.previousDodge.pace;
             c.beat += c.pace;
@@ -810,14 +810,14 @@ public final class KiClient {
                 c.rushAt = clock;
                 c.rushWay = c.trail.path[0].subtract(c.trail.path[1]).normalize();
                 c.rushFrom = c.trail.path[1].add(0, .95, 0);
-                KiSound.play("rush", p.getId(), 96, .65);
+                KiSound.play("rush", p.getId(), 96, .55);
             }
             double t = c.age(0);
             if (c.fade < 0 && t >= KiServer.CUTSCENE + c.f.data()) dim(c);
             double glow = inCut(c, 0) ? 0 : aura(c, 0), stream = BlockDominionRenderer.isEntityWingFlying(p.getId()) ? 0 : c.trail.force[0];
             // Under the calm end of the awakening the light around him is already there.
             if (t > 200) KiSound.hold("aura_loop", p.getId(), 24, .12 * min(1, (t - 200) / 70) * max(glow, t < KiServer.CUTSCENE ? 1 : 0) * (1 - .6 * stream), 1);
-            if (stream > .05) KiSound.hold("flight_loop", p.getId(), 64, .19 * stream, 1);
+            if (stream > .05) KiSound.hold("flight_loop", p.getId(), 64, .15 * stream, 1);
         }
         for (var c : bombs.values()) {
             double t = c.age(0);

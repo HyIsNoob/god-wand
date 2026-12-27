@@ -27,6 +27,10 @@ Changes take effect on server input immediately. At the next player tick God Wan
 
 Progression 1.0.1 and earlier have no card for this ID. Cosmetic swords never invoke the skill.
 
+## Radiant Ki
+
+`GodWandSkill.KI` uses mode `14` and the config ID `ki`. It has no entity cast. Each teleport, beam, Silver Sense activation and World Sphere counts as a cast.
+
 ## Cast events
 
 ```java

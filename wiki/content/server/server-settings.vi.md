@@ -12,7 +12,7 @@ Trên một máy chủ, sống trong máy chủ `config/` thư mục; trong ph�
 - `cooldownMultiplier`: mặc định `1.0`, phạm vi `0.1` ĐẾN `10.0` - Nhân lên mọi thời gian hồi chiêu của kỹ năng cùng một lúc.
 - `damageMultiplier`: mặc định `1.0`, phạm vi `0.0` ĐẾN `100.0` - Nhân sát thương phép thuật cho mọi kỹ năng cùng một lúc.
 - `dimensionBlacklist`: mặc định `[]`, phạm vi `String[]` - Kích thước IDs nơi mà cây đũa phép không thể được sử dụng.
-- `disabledSkills`: mặc định `[]`, phạm vi `String[]` (kỹ năng IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`, `enuma_elish`; cũng chấp nhận tên hiển thị thông thường như `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`, không phân biệt chữ hoa chữ thường) - Tắt các kỹ năng cụ thể trên toàn máy chủ (chỉ cấu hình máy chủ, không phải trong K thực đơn), ví dụ: `["fuga", "atomic"]` hoặc `["Ice Domain"]`. Cảnh báo trong nhật ký máy chủ nếu tên sai chính tả. Các kỹ năng bị vô hiệu hóa sẽ bị ẩn khỏi bánh xe kỹ năng, không thể chọn hoặc thi triển và hiển thị thông báo rằng kỹ năng đã bị tắt trên máy chủ. Đũa phép hiện được đặt thành kỹ năng bị vô hiệu hóa sẽ tự động chuyển sang kỹ năng được kích hoạt (đũa phép do quản trị viên khóa giữ nguyên khóa của chúng). Việc liệt kê tất cả 14 kỹ năng sẽ bị bỏ qua để đũa phép không bao giờ trở nên vô dụng.
+- `disabledSkills`: mặc định `[]`, phạm vi `String[]` (kỹ năng IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`, `enuma_elish`, `ki`; cũng chấp nhận tên hiển thị thông thường như `"I am Atomic"`, `"Block Dominion"`, `"Sword Rain"`, `"Ice Domain"`, không phân biệt chữ hoa chữ thường) - Tắt các kỹ năng cụ thể trên toàn máy chủ (chỉ cấu hình máy chủ, không phải trong K thực đơn), ví dụ: `["fuga", "atomic"]` hoặc `["Ice Domain"]`. Cảnh báo trong nhật ký máy chủ nếu tên sai chính tả. Các kỹ năng bị vô hiệu hóa sẽ bị ẩn khỏi bánh xe kỹ năng, không thể chọn hoặc thi triển và hiển thị thông báo rằng kỹ năng đã bị tắt trên máy chủ. Đũa phép hiện được đặt thành kỹ năng bị vô hiệu hóa sẽ tự động chuyển sang kỹ năng được kích hoạt (đũa phép do quản trị viên khóa giữ nguyên khóa của chúng). Việc liệt kê tất cả 15 kỹ năng sẽ bị bỏ qua để đũa phép không bao giờ trở nên vô dụng.
 
 ## Địa hình và An toàn (4 phím)
 
@@ -191,3 +191,17 @@ Trên một máy chủ, sống trong máy chủ `config/` thư mục; trong ph�
 - `enumaFinalDamage` (`360`) — Sát thương vụ nổ cuối
 - `enumaTerrain` (`true`) — Cho phép phá địa hình khi bật `terrainDamage`
 - `enumaTerrainBudget` (`8192`) — Số khối tối đa mỗi tick. Đặt 0 để tắt phá
+
+## Radiant Ki
+
+- `kiTeleportRange` (`192`, `8` đến `256`) — Tầm Flash Step theo khối
+- `kiBeamDamage` (`60`, `0` đến `50000`) — Sát thương Ki Wave mỗi lần trúng
+- `kiBeamTerrain` (`true`) — Ki Wave phá địa hình khi bật `terrainDamage`
+- `instinctTicks` (`1200`) — Thời gian Silver Sense (60 giây). Đặt `0` để giữ đến khi bạn nhấn LMB + RMB lần nữa. Giá trị khác được giữ trong khoảng `100` đến `72000`
+- `instinctCooldownTicks` (`1200`, `0` đến `72000`) — Hồi chiêu Silver Sense (60 giây)
+- `instinctDodgePlayers` (`true`) — Silver Sense né cả người chơi khác. Khi tắt, đòn đánh và chiêu của họ tác động được lên bạn
+- `instinctDodgeKill` (`true`) — Silver Sense né cả `/kill`, ngay từ lúc bắt đầu thức tỉnh
+- `kiBombDamage` (`1200`, `0` đến `50000`) — Sát thương World Sphere
+- `kiBombRadius` (`20`, `4` đến `48`) — Bán kính sát thương World Sphere theo khối. Hố rộng hơn, mặc định khoảng 58 khối
+- `kiBombTerrain` (`true`) — World Sphere phá địa hình khi bật `terrainDamage`
+- `kiBombCooldownTicks` (`1800`, `0` đến `72000`) — Hồi chiêu World Sphere (90 giây)
