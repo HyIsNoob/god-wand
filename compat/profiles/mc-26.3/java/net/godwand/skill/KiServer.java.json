@@ -1,0 +1,37 @@
+{
+  "reason": "Minecraft 26.3 identifiers, packages and relative teleports",
+  "changes": [
+    {
+      "before": "                || !GodWandConfig.SERVER.isDimensionAllowed(p.level().dimension().location().toString())) return true;\n",
+      "after": "                || !GodWandConfig.SERVER.isDimensionAllowed(p.level().dimension().identifier().toString())) return true;\n"
+    },
+    {
+      "before": "dimension().location()",
+      "after": "dimension().identifier()"
+    },
+    {
+      "before": "entity.hurtMarked",
+      "after": "entity.syncVelocity"
+    },
+    {
+      "before": "p.connection.teleport(to.at.x, to.at.y, to.at.z, p.getYRot() + Mth.wrapDegrees(to.yaw - p.getYRot()), to.pitch,\n                EnumSet.of(net.minecraft.world.entity.RelativeMovement.X_ROT, net.minecraft.world.entity.RelativeMovement.Y_ROT)",
+      "after": "p.connection.teleport(new net.minecraft.world.entity.PositionMoveRotation(to.at, Vec3.ZERO, Mth.wrapDegrees(to.yaw - p.getYRot()), to.pitch - p.getXRot()),\n                EnumSet.of(net.minecraft.world.entity.Relative.X_ROT, net.minecraft.world.entity.Relative.Y_ROT)"
+    },
+    {
+      "before": "p.connection.teleport(seat.x, seat.y, seat.z, p.getYRot(), p.getXRot(),\n                EnumSet.of(net.minecraft.world.entity.RelativeMovement.X_ROT, net.minecraft.world.entity.RelativeMovement.Y_ROT)",
+      "after": "p.connection.teleport(new net.minecraft.world.entity.PositionMoveRotation(seat, Vec3.ZERO, 0, 0),\n                EnumSet.of(net.minecraft.world.entity.Relative.X_ROT, net.minecraft.world.entity.Relative.Y_ROT)"
+    },
+    {
+      "before": "net.minecraft.world.entity.projectile.AbstractArrow",
+      "after": "net.minecraft.world.entity.projectile.arrow.AbstractArrow"
+    },
+    {
+      "before": "net.minecraft.world.entity.npc.AbstractVillager",
+      "after": "net.minecraft.world.entity.npc.villager.AbstractVillager"
+    },
+    {
+      "before": "MobEffects.MOVEMENT_SLOWDOWN",
+      "after": "MobEffects.SLOWNESS"
+    }
+  ]
+}

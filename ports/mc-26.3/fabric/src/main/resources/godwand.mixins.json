@@ -12,7 +12,7 @@
     "HorizonLevelMixin",
     "HorizonKnockbackMixin",
     "HorizonPlayerMixin",
-    "HorizonBlockMixin",
+    "HorizonBlockMixin", "KiProjectileMixin", "KiArrowMissMixin",
     "EntityMixin",
     "LivingEntityMixin",
     "BlockDominionFlightExhaustionMixin",
@@ -29,6 +29,7 @@
     "IceTimeArrowMixin"
   ],
   "client": [
+    "KiArrowTrailMixin", "KiGiverMixin", "KiVillagerMixin", "KiQuadrupedMixin", "KiPartAccessor", "InstinctArmMixin", "KiFlyerMixin",
     "DomainProjectionMixin",
     "DomainFovMixin",
     "DomainHandMixin",

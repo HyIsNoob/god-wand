@@ -1,0 +1,13 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "dimension().location()",
+      "after": "dimension().identifier()"
+    },
+    {
+      "before": "entity.hurtMarked",
+      "after": "entity.needsSync"
+    }
+  ]
+}

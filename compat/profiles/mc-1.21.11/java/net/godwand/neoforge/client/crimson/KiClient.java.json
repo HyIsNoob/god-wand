@@ -1,0 +1,13 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "client.model.PlayerModel",
+      "after": "client.model.player.PlayerModel"
+    },
+    {
+      "before": "PlayerModel<?>",
+      "after": "PlayerModel"
+    }
+  ]
+}

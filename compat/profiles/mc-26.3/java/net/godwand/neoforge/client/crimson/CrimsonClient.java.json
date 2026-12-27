@@ -80,6 +80,10 @@
     {
       "before": "        stack.mulPose(Axis.ZP.rotationDegrees((float)(side*m.twist)));\n        stack.mulPose(Axis.XP.rotationDegrees((float)m.tilt));\n",
       "after": "        stack.rotate(Axis.ZP.rotationDegrees((float)(side*m.twist)));\n        stack.rotate(Axis.XP.rotationDegrees((float)m.tilt));\n"
+    },
+    {
+      "before": "player.PlayerRenderer arms))return;",
+      "after": "player.AvatarRenderer arms))return;"
     }
   ]
 }
