@@ -58,7 +58,12 @@ abstract class DomainHandMixin {
 @Mixin(Gui.class)
 abstract class DomainGuiMixin {
     @Inject(method="render",at=@At("HEAD"),cancellable=true)
-    private void domain$gui(CallbackInfo ci){
+    private void domain$gui(net.minecraft.client.gui.GuiGraphics graphics,net.minecraft.client.DeltaTracker timer,CallbackInfo ci){
+        if(net.godwand.neoforge.client.crimson.KiClient.cutscene()){
+            net.godwand.neoforge.client.crimson.KiClient.hud(graphics);
+            ci.cancel();
+            return;
+        }
         var e=new Cancel();
         VoidClient.hud(e);
         CrimsonClient.cinematic(e);

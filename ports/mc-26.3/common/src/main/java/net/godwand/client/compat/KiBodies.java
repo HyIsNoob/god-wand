@@ -79,7 +79,7 @@ public final class KiBodies {
         // The wash goes over the texture, not into it, or dark clothes stay dark.
         out = begin();
         model.renderToBuffer(pose, new Paint(out, 0, 1, false), LightCoordsUtil.FULL_BRIGHT, 0, (int) ((colour >>> 24) * white) << 24);
-        draw(e, out, Identifier.withDefaultNamespace("textures/misc/white.png"), true, false, true);
+        draw(e, out, Identifier.fromNamespaceAndPath("godwand", "textures/misc/white.png"), true, false, true);
     }
 
     /** Turns lit entity vertices into plain coloured ones: the two fixed lights of vanilla, then the light of the place. */

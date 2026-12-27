@@ -65,7 +65,7 @@ public final class IceTimeDome {
     /** (owner, 2026-12-26: "Miễn luôn") an active Ultra Instinct keeps its own time too, unless the server lets players hit it. */
     private static boolean instinct(Entity e) {
         return e instanceof Player && GodWandConfig.SERVER.instinctDodgePlayers
-                && (e.level().isClientSide ? net.godwand.neoforge.client.crimson.KiClient.evading(e) : KiServer.evading(e));
+                && (e.level().isClientSide() ? net.godwand.neoforge.client.crimson.KiClient.evading(e) : KiServer.evading(e));
     }
 
     private static boolean caster(Entity e) {

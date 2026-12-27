@@ -42,6 +42,13 @@ public final class DomainEvents {
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){
         if(e.getEntity() instanceof ServerPlayer player)DomainSkills.logout(player);
     }
+    /** Set by the client, which predicts hits too and would bounce a dodged arrow off the body. */
+    public static java.util.function.Predicate<net.minecraft.world.entity.Entity> evading=e->false;
+    @SubscribeEvent public static void projectile(ProjectileImpactEvent e){
+        if(e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult hit
+                &&(e.getProjectile().level().isClientSide()?evading.test(hit.getEntity())
+                    :hit.getEntity() instanceof ServerPlayer player&&net.godwand.skill.KiServer.miss(player,e.getProjectile())))e.setCanceled(true);
+    }
     @SubscribeEvent public static void damage(LivingIncomingDamageEvent e){
         if(CrimsonServer.damage(e.getEntity(),e.getSource())||VoidDomain.attack(e.getEntity(),e.getSource()))e.setCanceled(true);
     }

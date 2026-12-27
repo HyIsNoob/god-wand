@@ -30,7 +30,7 @@
     "IceTimeArrowMixin"
   ],
   "client": [
-    "KiArrowTrailMixin", "KiGiverMixin", "KiVillagerMixin", "KiQuadrupedMixin", "KiPartAccessor", "InstinctArmMixin", "KiFlyerMixin",
+    "KiArrowTrailMixin", "KiGiverMixin", "KiVillagerMixin", "KiQuadrupedMixin", "KiPartAccessor", "InstinctArmMixin", "KiFlyerMixin", "KiCraterMixin", "KiStrideMixin",
     "SwordCosmeticMixin",
     "DomainProjectionMixin",
     "DomainFovMixin",

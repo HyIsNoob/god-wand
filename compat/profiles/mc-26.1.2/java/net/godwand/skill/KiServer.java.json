@@ -6,32 +6,28 @@
       "after": "                || !GodWandConfig.SERVER.isDimensionAllowed(p.level().dimension().identifier().toString())) return true;\n"
     },
     {
-      "before": "dimension().location()",
-      "after": "dimension().identifier()"
+      "before": "                && !BlockDominionManager.isWingFlying(p) && GodWandConfig.SERVER.isDimensionAllowed(level.dimension().location().toString());\n",
+      "after": "                && !BlockDominionManager.isWingFlying(p) && GodWandConfig.SERVER.isDimensionAllowed(level.dimension().identifier().toString());\n"
     },
     {
-      "before": "entity.hurtMarked",
-      "after": "entity.syncVelocity"
+      "before": "        p.connection.teleport(to.at.x, to.at.y, to.at.z, p.getYRot() + Mth.wrapDegrees(to.yaw - p.getYRot()), to.pitch,\n                EnumSet.of(net.minecraft.world.entity.RelativeMovement.X_ROT, net.minecraft.world.entity.RelativeMovement.Y_ROT));\n",
+      "after": "        p.connection.teleport(new net.minecraft.world.entity.PositionMoveRotation(to.at, Vec3.ZERO, Mth.wrapDegrees(to.yaw - p.getYRot()), to.pitch - p.getXRot()),\n                EnumSet.of(net.minecraft.world.entity.Relative.X_ROT, net.minecraft.world.entity.Relative.Y_ROT));\n"
     },
     {
-      "before": "p.connection.teleport(to.at.x, to.at.y, to.at.z, p.getYRot() + Mth.wrapDegrees(to.yaw - p.getYRot()), to.pitch,\n                EnumSet.of(net.minecraft.world.entity.RelativeMovement.X_ROT, net.minecraft.world.entity.RelativeMovement.Y_ROT)",
-      "after": "p.connection.teleport(new net.minecraft.world.entity.PositionMoveRotation(to.at, Vec3.ZERO, Mth.wrapDegrees(to.yaw - p.getYRot()), to.pitch - p.getXRot()),\n                EnumSet.of(net.minecraft.world.entity.Relative.X_ROT, net.minecraft.world.entity.Relative.Y_ROT)"
+      "before": "                    shot instanceof net.minecraft.world.entity.projectile.AbstractArrow ? .05 : 0);\n",
+      "after": "                    shot instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow ? .05 : 0);\n"
     },
     {
-      "before": "p.connection.teleport(seat.x, seat.y, seat.z, p.getYRot(), p.getXRot(),\n                EnumSet.of(net.minecraft.world.entity.RelativeMovement.X_ROT, net.minecraft.world.entity.RelativeMovement.Y_ROT)",
-      "after": "p.connection.teleport(new net.minecraft.world.entity.PositionMoveRotation(seat, Vec3.ZERO, 0, 0),\n                EnumSet.of(net.minecraft.world.entity.Relative.X_ROT, net.minecraft.world.entity.Relative.Y_ROT)"
+      "before": "        p.connection.teleport(seat.x, seat.y, seat.z, p.getYRot(), p.getXRot(),\n                EnumSet.of(net.minecraft.world.entity.RelativeMovement.X_ROT, net.minecraft.world.entity.RelativeMovement.Y_ROT));\n",
+      "after": "        p.connection.teleport(new net.minecraft.world.entity.PositionMoveRotation(seat, Vec3.ZERO, 0, 0),\n                EnumSet.of(net.minecraft.world.entity.Relative.X_ROT, net.minecraft.world.entity.Relative.Y_ROT));\n"
     },
     {
-      "before": "net.minecraft.world.entity.projectile.AbstractArrow",
-      "after": "net.minecraft.world.entity.projectile.arrow.AbstractArrow"
+      "before": "                && (l instanceof net.minecraft.world.entity.npc.AbstractVillager\n",
+      "after": "                && (l instanceof net.minecraft.world.entity.npc.villager.AbstractVillager\n"
     },
     {
-      "before": "net.minecraft.world.entity.npc.AbstractVillager",
-      "after": "net.minecraft.world.entity.npc.villager.AbstractVillager"
-    },
-    {
-      "before": "MobEffects.MOVEMENT_SLOWDOWN",
-      "after": "MobEffects.SLOWNESS"
+      "before": "                giver.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 16, 9, false, false, false));\n",
+      "after": "                giver.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 16, 9, false, false, false));\n"
     }
   ]
 }

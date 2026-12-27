@@ -45,6 +45,7 @@ public final class DomainGpu {
         pipeline("godwand_crimson_field", false, false, true, false, 1);
         pipeline("godwand_crimson_impact", true, false, false, false, 0, "Scene", "NearLight", "FarLight");
         pipeline("godwand_crimson_scene", true, false, false, false, 0, "Scene", "Depth");
+        pipeline("godwand_ki", true, false, false, false, 0, "Scene", "Depth");
         pipeline("godwand_horizon", true, false, false, false, 0, "Scene", "Depth");
         pipelines.values().forEach(register);
     }
@@ -52,7 +53,8 @@ public final class DomainGpu {
     private static void pipeline(String name, boolean uv, boolean triangles, boolean test, boolean write,
                                  int blend, String... samplers) {
         String id = key(name, triangles, write, blend == 2);
-        String vertex = name.equals("godwand_enuma") || name.endsWith("_impact") || name.endsWith("_bloom") ? "godwand_crimson_domain" : name;
+        String vertex = name.equals("godwand_enuma") || name.endsWith("_impact") || name.endsWith("_bloom") ? "godwand_crimson_domain"
+                : name.equals("godwand_ki") ? "godwand_crimson_scene" : name;
         var builder = RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath("godwand", "domains/" + id))
             .withVertexShader("core/" + vertex).withFragmentShader("core/" + name).withCull(false);

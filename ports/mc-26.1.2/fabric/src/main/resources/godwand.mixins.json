@@ -3,6 +3,7 @@
   "package": "net.godwand.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "KiProjectileMixin", "KiArrowMissMixin",
     "HorizonStabilityMixin",
     "HorizonTridentMixin",
     "VoidBarrierMixin",
@@ -53,6 +54,7 @@
     "VoidHandMixin",
     "CrimsonCameraMixin",
     "CrimsonPoseMixin",
+    "InstinctArmMixin", "KiArrowTrailMixin", "KiGiverMixin", "KiVillagerMixin", "KiQuadrupedMixin", "KiPartAccessor", "KiFlyerMixin", "KiCraterMixin", "KiStrideMixin",
     "CrimsonRollMixin",
     "AtomicCameraMixin",
     "IceCasterLightMixin",

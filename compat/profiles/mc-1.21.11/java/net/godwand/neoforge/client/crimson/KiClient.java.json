@@ -2,328 +2,168 @@
   "reason": "Minecraft 26.3 models, render states and buffers",
   "changes": [
     {
-      "before": "import net.minecraft.client.renderer.LightTexture;\nimport net.minecraft.client.renderer.RenderType;\nimport net.minecraft.client.renderer.texture.OverlayTexture;\nimport net.minecraft.client.resources.PlayerSkin;\n",
-      "after": "import net.godwand.client.compat.KiBodies;\nimport net.minecraft.client.renderer.texture.OverlayTexture;\nimport net.minecraft.world.entity.player.PlayerModelType;\n"
+      "before": "\nimport com.mojang.blaze3d.systems.RenderSystem;\nimport com.mojang.blaze3d.vertex.PoseStack;\nimport net.minecraft.client.model.geom.ModelLayers;\nimport net.minecraft.client.renderer.LightTexture;\nimport net.minecraft.client.renderer.RenderType;\nimport net.minecraft.client.renderer.texture.OverlayTexture;\nimport net.minecraft.client.resources.PlayerSkin;\nimport com.mojang.math.Axis;\n",
+      "after": "\nimport com.mojang.blaze3d.vertex.PoseStack;\nimport net.minecraft.client.model.geom.ModelLayers;\nimport net.godwand.client.compat.KiBodies;\nimport net.minecraft.client.renderer.texture.OverlayTexture;\nimport net.minecraft.world.entity.player.PlayerModelType;\nimport com.mojang.math.Axis;\n"
     },
     {
-      "before": "import com.mojang.blaze3d.systems.RenderSystem;\n",
-      "after": ""
+      "before": "import net.minecraft.client.Minecraft;\nimport net.minecraft.client.model.PlayerModel;\nimport net.minecraft.client.player.AbstractClientPlayer;\n",
+      "after": "import net.minecraft.client.Minecraft;\nimport net.minecraft.client.model.player.PlayerModel;\nimport net.minecraft.client.player.AbstractClientPlayer;\n"
     },
     {
-      "before": "client.model.PlayerModel;",
-      "after": "client.model.player.PlayerModel;"
+      "before": "                && !me.isPassenger() && !cutscene() && !BlockDominionRenderer.isLocalWingFlying();\n        boolean jump = mc.screen == null && me.input.jumping, fresh = jump && !jumpWas;\n        jumpWas = jump;\n",
+      "after": "                && !me.isPassenger() && !cutscene() && !BlockDominionRenderer.isLocalWingFlying();\n        boolean jump = mc.screen == null && me.input.keyPresses.jump(), fresh = jump && !jumpWas;\n        jumpWas = jump;\n"
     },
     {
-      "before": "        var buffers = mc.renderBuffers().bufferSource();\n        var layers = new HashSet<RenderType>();\n        var random = net.minecraft.util.RandomSource.create();\n        var view = RenderSystem.getModelViewStack();\n        view.pushMatrix();\n        try {\n            view.set(e.getModelViewMatrix());\n            RenderSystem.applyModelViewMatrix();\n",
-      "after": "        var blocks = new KiBodies.Blocks();\n        try {\n"
+      "before": "        boolean held = mc.screen != null;\n        int ahead = held ? 0 : (int) signum(me.input.forwardImpulse), right = held ? 0 : -(int) signum(me.input.leftImpulse);\n        int lift = held ? 0 : (jump ? 1 : 0) - (me.input.shiftKeyDown ? 1 : 0);\n        boolean fast = ahead > 0 && (mc.options.keySprint.isDown() || me.isSprinting());\n",
+      "after": "        boolean held = mc.screen != null;\n        int ahead = held ? 0 : (int) signum(me.input.getMoveVector().y), right = held ? 0 : -(int) signum(me.input.getMoveVector().x);\n        int lift = held ? 0 : (jump ? 1 : 0) - (me.input.keyPresses.shift() ? 1 : 0);\n        boolean fast = ahead > 0 && (mc.options.keySprint.isDown() || me.isSprinting());\n"
     },
     {
-      "before": "                var layer = net.minecraft.client.renderer.ItemBlockRenderTypes.getMovingBlockRenderType(piece.getValue());\n                layers.add(layer);\n                // Lit from where it hangs. Its bed is dark while the ground is still whole.\n                mc.getBlockRenderer().renderBatched(piece.getValue(), BlockPos.containing(at.add(0, 1, 0)), mc.level, pose, buffers.getBuffer(layer), false, random);\n",
-      "after": "                blocks.add(piece.getValue(), BlockPos.containing(at.add(0, 1, 0)), pose);\n"
+      "before": "        if (c.uprooted.isEmpty() || now > 190) return;\n        Vec3 camera = e.getCamera().getPosition(), foot = c.f.pos();\n        var buffers = mc.renderBuffers().bufferSource();\n        var layers = new HashSet<RenderType>();\n        var random = net.minecraft.util.RandomSource.create();\n        var view = RenderSystem.getModelViewStack();\n        view.pushMatrix();\n        try {\n            view.set(e.getModelViewMatrix());\n            RenderSystem.applyModelViewMatrix();\n            int i = 0;\n            for (var piece : c.uprooted.entrySet()) {\n",
+      "after": "        if (c.uprooted.isEmpty() || now > 190) return;\n        Vec3 camera = e.getCamera().position(), foot = c.f.pos();\n        var blocks = new KiBodies.Blocks();\n        try {\n            int i = 0;\n            for (var piece : c.uprooted.entrySet()) {\n"
     },
     {
-      "before": "            for (var layer : layers) buffers.endBatch(layer);\n        } finally {\n            view.popMatrix();\n            RenderSystem.applyModelViewMatrix();\n",
-      "after": "        } finally {\n            blocks.draw(e);\n"
+      "before": "                pose.translate(-.5, -.5, -.5);\n                var layer = net.minecraft.client.renderer.ItemBlockRenderTypes.getMovingBlockRenderType(piece.getValue());\n                layers.add(layer);\n                // Lit from where it hangs. Its bed is dark while the ground is still whole.\n                mc.getBlockRenderer().renderBatched(piece.getValue(), BlockPos.containing(at.add(0, 1, 0)), mc.level, pose, buffers.getBuffer(layer), false, random);\n            }\n            for (var layer : layers) buffers.endBatch(layer);\n        } finally {\n            view.popMatrix();\n            RenderSystem.applyModelViewMatrix();\n        }\n    }\n\n",
+      "after": "                pose.translate(-.5, -.5, -.5);\n                blocks.add(piece.getValue(), BlockPos.containing(at.add(0, 1, 0)), pose);\n            }\n        } finally {\n            blocks.draw(e);\n        }\n    }\n\n"
     },
     {
-      "before": "    private static PlayerModel<AbstractClientPlayer> echoWide, echoSlim;\n",
-      "after": "    private static PlayerModel echoWide, echoSlim;\n"
+      "before": "            double u = (i % n) / (double) n, v = (i / n) / (double) n, w = 1. / n;\n            int tint = texel(net.minecraft.util.FastColor.ARGB32.lerp((float) (v + w / 2),\n                    net.minecraft.util.FastColor.ARGB32.lerp((float) (u + w / 2), ca, cb),\n                    net.minecraft.util.FastColor.ARGB32.lerp((float) (u + w / 2), cd, cc)), i);\n            s.quad(a.lerp(b, u).lerp(d.lerp(c, u), v), a.lerp(b, u + w).lerp(d.lerp(c, u + w), v),\n",
+      "after": "            double u = (i % n) / (double) n, v = (i / n) / (double) n, w = 1. / n;\n            int tint = texel(net.minecraft.util.ARGB.linearLerp((float) (v + w / 2),\n                    net.minecraft.util.ARGB.linearLerp((float) (u + w / 2), ca, cb),\n                    net.minecraft.util.ARGB.linearLerp((float) (u + w / 2), cd, cc)), i);\n            s.quad(a.lerp(b, u).lerp(d.lerp(c, u), v), a.lerp(b, u + w).lerp(d.lerp(c, u + w), v),\n"
     },
     {
-      "before": "    private static PlayerModel<AbstractClientPlayer> echoModel(AbstractClientPlayer p) {\n",
-      "after": "    private static PlayerModel echoModel(AbstractClientPlayer p) {\n"
+      "before": "    // These models never enter the level or share bones with the live renderer.\n    private static PlayerModel<AbstractClientPlayer> echoWide, echoSlim;\n\n    private static PlayerModel<AbstractClientPlayer> echoModel(AbstractClientPlayer p) {\n        boolean slim = p.getSkin().model() == PlayerSkin.Model.SLIM;\n        if (slim && echoSlim == null) echoSlim = new PlayerModel<>(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER_SLIM), true);\n        if (!slim && echoWide == null) echoWide = new PlayerModel<>(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);\n        var m = slim ? echoSlim : echoWide;\n        // A model that never went through an entity renderer still counts as a baby and draws half size.\n        m.young = false;\n        m.setAllVisible(true);\n        // Step echoes and dodge ghosts share it, and each sets only the bones it needs.\n        for (var bone : new net.minecraft.client.model.geom.ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) bone.resetPose();\n        return m;\n    }\n\n    // ---------------------------------------------------------------- LMB step: stance, flicker, landing figure\n",
+      "after": "    // These models never enter the level or share bones with the live renderer.\n    private static PlayerModel echoWide, echoSlim;\n\n    private static PlayerModel echoModel(AbstractClientPlayer p) {\n        boolean slim = p.getSkin().model() == PlayerModelType.SLIM;\n        if (slim && echoSlim == null) echoSlim = new PlayerModel(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER_SLIM), true);\n        if (!slim && echoWide == null) echoWide = new PlayerModel(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);\n        var m = slim ? echoSlim : echoWide;\n        outer(m, true);\n        // Step echoes and dodge ghosts share it, and each sets only the bones it needs.\n        for (var bone : new net.minecraft.client.model.geom.ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) bone.resetPose();\n        return m;\n    }\n\n    /** The second skin layer hangs under the first here, so it follows by itself. */\n    private static void outer(PlayerModel m, boolean shown) {\n        for (var part : new net.minecraft.client.model.geom.ModelPart[]{m.hat, m.jacket, m.rightSleeve, m.leftSleeve, m.rightPants, m.leftPants}) part.visible = shown;\n    }\n\n    // ---------------------------------------------------------------- LMB step: stance, flicker, landing figure\n"
     },
     {
-      "before": "    private static void figure(RenderLevelStageEvent e, PlayerModel<AbstractClientPlayer> m, Vec3 at, float yaw, RenderType layer, int colour) {\n",
-      "after": "    private static void figure(RenderLevelStageEvent e, PlayerModel m, Vec3 at, float yaw, RenderType layer, int colour) {\n"
+      "before": "    /** Two fingers on the brow with the free arm. A bent elbow and a rigid armoured sleeve need different shoulders. */\n    private static void fingers(PlayerModel<?> m, LivingEntity p, float k, boolean bent) {\n        boolean left = p.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;\n",
+      "after": "    /** Two fingers on the brow with the free arm. A bent elbow and a rigid armoured sleeve need different shoulders. */\n    private static void fingers(PlayerModel m, LivingEntity p, float k, boolean bent) {\n        boolean left = p.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;\n"
     },
     {
-      "before": "    private static void ghostly(RenderLevelStageEvent e, AbstractClientPlayer p, PlayerModel<AbstractClientPlayer> m, Vec3 at, float yaw, double alpha) {\n",
-      "after": "    private static void ghostly(RenderLevelStageEvent e, AbstractClientPlayer p, PlayerModel m, Vec3 at, float yaw, double alpha) {\n"
+      "before": "    /** One still figure of a player. */\n    private static void figure(RenderLevelStageEvent e, PlayerModel<AbstractClientPlayer> m, Vec3 at, float yaw, RenderType layer, int colour) {\n        Vec3 camera = e.getCamera().getPosition();\n        var buffers = mc.renderBuffers().bufferSource();\n        var view = RenderSystem.getModelViewStack();\n        view.pushMatrix();\n        try {\n            view.set(e.getModelViewMatrix());\n            RenderSystem.applyModelViewMatrix();\n            m.hat.copyFrom(m.head);\n            m.jacket.copyFrom(m.body);\n            m.rightSleeve.copyFrom(m.rightArm);\n            m.leftSleeve.copyFrom(m.leftArm);\n            m.leftPants.copyFrom(m.leftLeg);\n            m.rightPants.copyFrom(m.rightLeg);\n            PoseStack pose = new PoseStack();\n            pose.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);\n            pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));\n            pose.scale(-.9375f, -.9375f, .9375f);\n            pose.translate(0, -1.501, 0);\n            m.renderToBuffer(pose, buffers.getBuffer(layer), LightTexture.FULL_BRIGHT,\n                    OverlayTexture.pack(OverlayTexture.u(.3f), OverlayTexture.v(false)), colour);\n            buffers.endBatch(layer);\n        } finally {\n            view.popMatrix();\n            RenderSystem.applyModelViewMatrix();\n        }\n    }\n",
+      "after": "    /** One still figure of a player. */\n    private static void figure(RenderLevelStageEvent e, PlayerModel m, Vec3 at, float yaw, net.minecraft.resources.Identifier texture, int colour) {\n        Vec3 camera = e.getCamera().position();\n        PoseStack pose = new PoseStack();\n        pose.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);\n        pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));\n        pose.scale(-.9375f, -.9375f, .9375f);\n        pose.translate(0, -1.501, 0);\n        KiBodies.model(e, m, pose, texture, colour, .2f);\n    }\n"
     },
     {
-      "before": "PlayerModel<AbstractClientPlayer>",
-      "after": "PlayerModel"
+      "before": "    /** Skin over plain light: dark clothes alone turned into a grey smudge. */\n    private static void ghostly(RenderLevelStageEvent e, AbstractClientPlayer p, PlayerModel<AbstractClientPlayer> m, Vec3 at, float yaw, double alpha) {\n        figure(e, m, at, yaw, RenderType.entityTranslucentEmissive(LIGHT), argb(0x6cc4ff, .42 * alpha));\n        figure(e, m, at, yaw, RenderType.entityTranslucentEmissive(p.getSkin().texture()), argb(0xbfe8ff, .8 * alpha));\n    }\n",
+      "after": "    /** Skin over plain light: dark clothes alone turned into a grey smudge. */\n    private static void ghostly(RenderLevelStageEvent e, AbstractClientPlayer p, PlayerModel m, Vec3 at, float yaw, double alpha) {\n        figure(e, m, at, yaw, LIGHT, argb(0x6cc4ff, .42 * alpha));\n        figure(e, m, at, yaw, p.getSkin().body().texturePath(), argb(0xbfe8ff, .8 * alpha));\n    }\n"
     },
     {
-      "before": "        if (slim && echoSlim == null) echoSlim = new PlayerModel<>(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER_SLIM), true);\n",
-      "after": "        if (slim && echoSlim == null) echoSlim = new PlayerModel(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER_SLIM), true);\n"
+      "before": "\n    private static PlayerModel<AbstractClientPlayer> stanceModel(AbstractClientPlayer p) {\n        var m = echoModel(p);\n",
+      "after": "\n    private static PlayerModel stanceModel(AbstractClientPlayer p) {\n        var m = echoModel(p);\n"
     },
     {
-      "before": "new PlayerModel<>(",
-      "after": "new PlayerModel("
+      "before": "        if (to == null) return;\n        double away = e.getCamera().getPosition().distanceTo(to.add(0, 1, 0));\n        double alpha = (.78 + .1 * sin((clock + pt) * .35)) * (c.f.data() > 0 ? 1 - ease(0, c.f.data(), t) : c.held > 0 ? 1 : ease(0, 3, t)) * ease(1.5, 3.5, away);\n",
+      "after": "        if (to == null) return;\n        double away = e.getCamera().position().distanceTo(to.add(0, 1, 0));\n        double alpha = (.78 + .1 * sin((clock + pt) * .35)) * (c.f.data() > 0 ? 1 - ease(0, c.f.data(), t) : c.held > 0 ? 1 : ease(0, 3, t)) * ease(1.5, 3.5, away);\n"
     },
     {
-      "before": "p.getSkin().model() == PlayerSkin.Model.SLIM",
-      "after": "p.getSkin().model() == PlayerModelType.SLIM"
+      "before": "    /** The quads a player was just drawn with: skin, armour, cape and wand. Upright streaks take their colour from points on them. */\n    private static final class Smear implements net.minecraft.client.renderer.MultiBufferSource {\n        private final Map<RenderType, Sheet> sheets = new LinkedHashMap<>();\n        private final double area;\n",
+      "after": "    /** The quads a player was just drawn with: skin, armour, cape and wand. Upright streaks take their colour from points on them. */\n    private static final class Smear {\n        private final Map<net.minecraft.resources.Identifier, Sheet> sheets = new LinkedHashMap<>();\n        private final double area;\n"
     },
     {
-      "before": "p.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM",
-      "after": "p.getSkin().model() == PlayerModelType.SLIM"
+      "before": "        Smear(AbstractClientPlayer p, float pt) {\n            var renderer = mc.getEntityRenderDispatcher().getRenderer(p);\n            PoseStack pose = new PoseStack();\n            Vec3 offset = renderer.getRenderOffset(p, pt);\n            pose.translate(offset.x, offset.y, offset.z);\n            renderer.render(p, net.minecraft.util.Mth.rotLerp(pt, p.yRotO, p.getYRot()), pt, pose, this, mc.getEntityRenderDispatcher().getPackedLightCoords(p, pt));\n            // Glint, name tag and other overlays carry no colour of the body.\n            sheets.keySet().removeIf(type -> type.format() != com.mojang.blaze3d.vertex.DefaultVertexFormat.NEW_ENTITY\n                    || type.mode() != com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS);\n            double sum = 0;\n",
+      "after": "        Smear(AbstractClientPlayer p, float pt) {\n            KiBodies.capture(p, pt, texture -> sheets.computeIfAbsent(texture, k -> new Sheet()));\n            double sum = 0;\n"
     },
     {
-      "before": "        // A model that never went through an entity renderer still counts as a baby and draws half size.\n        m.young = false;\n        m.setAllVisible(true);\n",
-      "after": "        outer(m, true);\n"
+      "before": "\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer getBuffer(RenderType type) { return sheets.computeIfAbsent(type, k -> new Sheet()); }\n\n        void draw(RenderLevelStageEvent e, AbstractClientPlayer p, Vec3 at, Phase phase, int beat) {\n",
+      "after": "\n        void draw(RenderLevelStageEvent e, AbstractClientPlayer p, Vec3 at, Phase phase, int beat) {\n"
     },
     {
-      "before": "    // ---------------------------------------------------------------- LMB step",
-      "after": "    /** The second skin layer hangs under the first here, so it follows by itself. */\n    private static void outer(PlayerModel m, boolean shown) {\n        for (var part : new net.minecraft.client.model.geom.ModelPart[]{m.hat, m.jacket, m.rightSleeve, m.leftSleeve, m.rightPants, m.leftPants}) part.visible = shown;\n    }\n\n    // ---------------------------------------------------------------- LMB step"
+      "before": "            boolean own = behindOwnEyes(p);\n            Vec3 camera = e.getCamera().getPosition(), base = at.subtract(camera);\n            var look = e.getCamera().getLookVector();\n            double flat = max(1e-4, hypot(look.x, look.z)), sx = -look.z / flat, sz = look.x / flat;\n",
+      "after": "            boolean own = behindOwnEyes(p);\n            Vec3 camera = e.getCamera().position(), base = at.subtract(camera);\n            var look = new Vec3(e.getCamera().forwardVector());\n            double flat = max(1e-4, hypot(look.x, look.z)), sx = -look.z / flat, sz = look.x / flat;\n"
     },
     {
-      "before": "float yaw, RenderType layer, int colour) {",
-      "after": "float yaw, net.minecraft.resources.Identifier texture, int colour) {"
+      "before": "            int count = (int) ((GodWandConfig.CLIENT.liteVfx ? 240 : 900) / thin * (own ? .5 : 1));\n            var buffers = mc.renderBuffers().bufferSource();\n            var view = RenderSystem.getModelViewStack();\n            view.pushMatrix();\n            try {\n                view.set(e.getModelViewMatrix());\n                RenderSystem.applyModelViewMatrix();\n                double from = 0;\n",
+      "after": "            int count = (int) ((GodWandConfig.CLIENT.liteVfx ? 240 : 900) / thin * (own ? .5 : 1));\n            {\n                double from = 0;\n"
     },
     {
-      "before": "        var buffers = mc.renderBuffers().bufferSource();\n        var view = RenderSystem.getModelViewStack();\n        view.pushMatrix();\n        try {\n            view.set(e.getModelViewMatrix());\n            RenderSystem.applyModelViewMatrix();\n            m.hat.copyFrom(m.head);\n            m.jacket.copyFrom(m.body);\n            m.rightSleeve.copyFrom(m.rightArm);\n            m.leftSleeve.copyFrom(m.leftArm);\n            m.leftPants.copyFrom(m.leftLeg);\n            m.rightPants.copyFrom(m.rightLeg);\n",
-      "after": ""
+      "before": "                    if (sheet.quads() == 0) continue;\n                    var out = buffers.getBuffer(entry.getKey());\n                    for (int i = 0; i < count; i++) {\n",
+      "after": "                    if (sheet.quads() == 0) continue;\n                    var streaks = new KiBodies.Streaks();\n                    var out = streaks.out;\n                    for (int i = 0; i < count; i++) {\n"
     },
     {
-      "before": "            PoseStack pose = new PoseStack();\n            pose.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);\n            pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));\n            pose.scale(-.9375f, -.9375f, .9375f);\n            pose.translate(0, -1.501, 0);\n            m.renderToBuffer(pose, buffers.getBuffer(layer), LightTexture.FULL_BRIGHT,\n                    OverlayTexture.pack(OverlayTexture.u(.3f), OverlayTexture.v(false)), colour);\n            buffers.endBatch(layer);\n        } finally {\n            view.popMatrix();\n            RenderSystem.applyModelViewMatrix();\n        }\n",
-      "after": "        PoseStack pose = new PoseStack();\n        pose.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);\n        pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));\n        pose.scale(-.9375f, -.9375f, .9375f);\n        pose.translate(0, -1.501, 0);\n        KiBodies.model(e, m, pose, texture, colour, .2f);\n"
+      "before": "                    from = sheet.end;\n                    buffers.endBatch(entry.getKey());\n                }\n            } finally {\n                view.popMatrix();\n                RenderSystem.applyModelViewMatrix();\n            }\n",
+      "after": "                    from = sheet.end;\n                    streaks.draw(e, entry.getKey());\n                }\n            }\n"
     },
     {
-      "before": "RenderType.entityTranslucentEmissive(LIGHT), argb(0x6cc4ff",
-      "after": "LIGHT, argb(0x6cc4ff"
+      "before": "        @Override public com.mojang.blaze3d.vertex.VertexConsumer setUv(float u, float v) { return set(3, u, v); }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer setUv1(int u, int v) { return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer setUv2(int u, int v) { light[size - 1] = u & 0xffff | v << 16; return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer setNormal(float x, float y, float z) { data[size * STRIDE - 1] = z; return set(5, x, y); }\n",
+      "after": "        @Override public com.mojang.blaze3d.vertex.VertexConsumer setUv(float u, float v) { return set(3, u, v); }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer setUv1(int u, int v) { return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer setLineWidth(float width) { return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer setColor(int argb) { colour[size - 1] = argb; return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer setUv2(int u, int v) { light[size - 1] = u & 0xffff | v << 16; return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer setNormal(float x, float y, float z) { data[size * STRIDE - 1] = z; return set(5, x, y); }\n"
     },
     {
-      "before": "RenderType.entityTranslucentEmissive(p.getSkin().texture())",
-      "after": "p.getSkin().body().texturePath()"
+      "before": "    // One flat shade in the shape of the body, faint. The rim drawn round it is what the eye catches.\n    private static final net.minecraft.resources.ResourceLocation LIGHT = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(\"godwand\", \"textures/misc/white.png\");\n\n",
+      "after": "    // One flat shade in the shape of the body, faint. The rim drawn round it is what the eye catches.\n    private static final net.minecraft.resources.Identifier LIGHT = net.minecraft.resources.Identifier.fromNamespaceAndPath(\"godwand\", \"textures/misc/white.png\");\n\n"
     },
     {
-      "before": "private static final class Smear implements net.minecraft.client.renderer.MultiBufferSource {",
-      "after": "private static final class Smear {"
+      "before": "\n    private static void rememberStance(PlayerModel<?> m, AbstractClientPlayer p, Cue d, float pt) {\n        double t = d.age(pt);\n",
+      "after": "\n    private static void rememberStance(PlayerModel m, AbstractClientPlayer p, Cue d, float pt) {\n        double t = d.age(pt);\n"
     },
     {
-      "before": "Map<RenderType, Sheet>",
-      "after": "Map<net.minecraft.resources.Identifier, Sheet>"
+      "before": "        if (!(mc.level.getEntity(c.f.source()) instanceof AbstractClientPlayer p) || p.isInvisibleTo(mc.player)\n                || p == mc.player && mc.options.getCameraType().isFirstPerson() || dodges.get(p.getId()) != c) return;\n        Vec3 camera = e.getCamera().getPosition();\n        var m = echoModel(p);\n        var buffers = mc.renderBuffers().bufferSource();\n        var layer = RenderType.entityTranslucentEmissive(LIGHT);\n        var view = RenderSystem.getModelViewStack();\n        view.pushMatrix();\n        try {\n            view.set(e.getModelViewMatrix());\n            RenderSystem.applyModelViewMatrix();\n            for (var echo : c.echoes) {\n",
+      "after": "        if (!(mc.level.getEntity(c.f.source()) instanceof AbstractClientPlayer p) || p.isInvisibleTo(mc.player)\n                || p == mc.player && mc.options.getCameraType().isFirstPerson() || dodges.get(p.getId()) != c) return;\n        Vec3 camera = e.getCamera().position();\n        var m = echoModel(p);\n        {\n            for (var echo : c.echoes) {\n"
     },
     {
-      "before": "            var renderer = mc.getEntityRenderDispatcher().getRenderer(p);\n            PoseStack pose = new PoseStack();\n            Vec3 offset = renderer.getRenderOffset(p, pt);\n            pose.translate(offset.x, offset.y, offset.z);\n            renderer.render(p, net.minecraft.util.Mth.rotLerp(pt, p.yRotO, p.getYRot()), pt, pose, this, mc.getEntityRenderDispatcher().getPackedLightCoords(p, pt));\n            // Glint, name tag and other overlays carry no colour of the body.\n            sheets.keySet().removeIf(type -> type.format() != com.mojang.blaze3d.vertex.DefaultVertexFormat.NEW_ENTITY\n                    || type.mode() != com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS);\n",
-      "after": "            KiBodies.capture(p, pt, texture -> sheets.computeIfAbsent(texture, k -> new Sheet()));\n"
+      "before": "                // The outer skin layer would light the same body twice.\n                m.setAllVisible(false);\n                for (var bone : bones) bone.visible = true;\n                PoseStack pose = new PoseStack();\n",
+      "after": "                // The outer skin layer would light the same body twice.\n                outer(m, false);\n                PoseStack pose = new PoseStack();\n"
     },
     {
-      "before": "        @Override public com.mojang.blaze3d.vertex.VertexConsumer getBuffer(RenderType type) { return sheets.computeIfAbsent(type, k -> new Sheet()); }\n\n",
-      "after": ""
+      "before": "                pose.translate(0, -1.501, 0);\n                m.renderToBuffer(pose, buffers.getBuffer(layer), LightTexture.FULL_BRIGHT,\n                        OverlayTexture.NO_OVERLAY, argb(RIM, .16 * alpha));\n            }\n            buffers.endBatch(layer);\n        } finally {\n            view.popMatrix();\n            RenderSystem.applyModelViewMatrix();\n        }\n    }\n",
+      "after": "                pose.translate(0, -1.501, 0);\n                KiBodies.model(e, m, pose, LIGHT, argb(RIM, .16 * alpha), 0);\n            }\n        }\n    }\n"
     },
     {
-      "before": "var look = e.getCamera().getLookVector();",
-      "after": "var look = new Vec3(e.getCamera().forwardVector());"
+      "before": "        var bones = new net.minecraft.client.model.geom.ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg};\n        float arm = p.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM ? 2 : 3;\n        float[][] low = {{-4, -8, -4}, {-4, 0, -2}, {-arm, -2, -2}, {-1, -2, -2}, {-2, 0, -2}, {-2, 0, -2}};\n",
+      "after": "        var bones = new net.minecraft.client.model.geom.ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg};\n        float arm = p.getSkin().model() == PlayerModelType.SLIM ? 2 : 3;\n        float[][] low = {{-4, -8, -4}, {-4, 0, -2}, {-arm, -2, -2}, {-1, -2, -2}, {-2, 0, -2}, {-2, 0, -2}};\n"
     },
     {
-      "before": "            var buffers = mc.renderBuffers().bufferSource();\n            var view = RenderSystem.getModelViewStack();\n            view.pushMatrix();\n            try {\n                view.set(e.getModelViewMatrix());\n                RenderSystem.applyModelViewMatrix();\n",
-      "after": "            {\n"
+      "before": "        near.sort(Comparator.comparingDouble(e -> e.distanceToSqr(mc.player)\n                + (e instanceof net.minecraft.world.entity.npc.AbstractVillager ? 0 : 400) + (e.isBaby() ? 400 : 0)));\n        for (var e : near.subList(0, min(12, near.size()))) {\n",
+      "after": "        near.sort(Comparator.comparingDouble(e -> e.distanceToSqr(mc.player)\n                + (e instanceof net.minecraft.world.entity.npc.villager.AbstractVillager ? 0 : 400) + (e.isBaby() ? 400 : 0)));\n        for (var e : near.subList(0, min(12, near.size()))) {\n"
     },
     {
-      "before": "                    var out = buffers.getBuffer(entry.getKey());\n",
-      "after": "                    var streaks = new KiBodies.Streaks();\n                    var out = streaks.out;\n"
+      "before": "        Vec3 way = at.subtract(e.position()).multiply(1, 0, 1).normalize();\n        Vec3 hands = e.getPosition(pt).add(way.scale(e.getBbWidth() * .75)).add(0, e.getBbHeight() * (e instanceof net.minecraft.world.entity.npc.AbstractVillager ? .95 : 1.3), 0);\n        Vec3 sink = at.add(hands.subtract(at).normalize().scale(.95 * r));\n",
+      "after": "        Vec3 way = at.subtract(e.position()).multiply(1, 0, 1).normalize();\n        Vec3 hands = e.getPosition(pt).add(way.scale(e.getBbWidth() * .75)).add(0, e.getBbHeight() * (e instanceof net.minecraft.world.entity.npc.villager.AbstractVillager ? .95 : 1.3), 0);\n        Vec3 sink = at.add(hands.subtract(at).normalize().scale(.95 * r));\n"
     },
     {
-      "before": "buffers.endBatch(entry.getKey());",
-      "after": "streaks.draw(e, entry.getKey());"
+      "before": "    /** One fist leads, the other rides at the hip, one leg trails high. The body itself is laid flat by {@link BlockDominionPose}. */\n    private static void flyPose(PlayerModel<?> m, LivingEntity entity, float k, float pt) {\n        boolean right = entity.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;\n",
+      "after": "    /** One fist leads, the other rides at the hip, one leg trails high. The body itself is laid flat by {@link BlockDominionPose}. */\n    private static void flyPose(PlayerModel m, LivingEntity entity, float k, float pt) {\n        boolean right = entity.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;\n"
     },
     {
-      "before": "            } finally {\n                view.popMatrix();\n                RenderSystem.applyModelViewMatrix();\n            }\n",
-      "after": "            }\n"
+      "before": "\n    private static final java.util.Set<PlayerModel<?>> tilted = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());\n\n    // Vanilla never clears these. A lean cut short stayed for good, and the ready stance added to it on every frame.\n    static void straighten(PlayerModel<?> m) {\n        m.head.zRot = m.body.zRot = 0;\n",
+      "after": "\n    private static final java.util.Set<PlayerModel> tilted = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());\n\n    // Vanilla never clears these. A lean cut short stayed for good, and the ready stance added to it on every frame.\n    static void straighten(PlayerModel m) {\n        m.head.zRot = m.body.zRot = 0;\n"
     },
     {
-      "before": "        @Override public com.mojang.blaze3d.vertex.VertexConsumer setUv1(int u, int v) { return this; }\n",
-      "after": "        @Override public com.mojang.blaze3d.vertex.VertexConsumer setUv1(int u, int v) { return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer setUv3(float u, float v) { return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer setLineWidth(float width) { return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer setColor(int argb) { colour[size - 1] = argb; return this; }\n"
+      "before": "\n    public static void pose(PlayerModel<?> m, LivingEntity entity, float pt) {\n        int id = entity.getId();\n",
+      "after": "\n    public static void pose(PlayerModel m, LivingEntity entity, float pt) {\n        int id = entity.getId();\n"
     },
     {
-      "before": "    private static final net.minecraft.resources.ResourceLocation LIGHT = net.minecraft.resources.ResourceLocation.withDefaultNamespace(\"textures/misc/white.png\");\n",
-      "after": "    private static final net.minecraft.resources.Identifier LIGHT = net.minecraft.resources.ResourceLocation.withDefaultNamespace(\"textures/misc/white.png\");\n"
+      "before": "        }\n        // All Ki poses must carry the outer skin layers with their parent parts.\n        m.hat.copyFrom(m.head);\n        m.jacket.copyFrom(m.body);\n        m.rightSleeve.copyFrom(m.rightArm);\n        m.leftSleeve.copyFrom(m.leftArm);\n        m.rightPants.copyFrom(m.rightLeg);\n        m.leftPants.copyFrom(m.leftLeg);\n    }\n",
+      "after": "        }\n    }\n"
     },
     {
-      "before": "net.minecraft.resources.ResourceLocation",
-      "after": "net.minecraft.resources.Identifier"
+      "before": "    /** Centre of the head in the world, less the same point of a player standing still. */\n    private static Vec3 crown(PlayerModel<?> m, AbstractClientPlayer p, float pt) {\n        var stack = new PoseStack();\n",
+      "after": "    /** Centre of the head in the world, less the same point of a player standing still. */\n    private static Vec3 crown(PlayerModel m, AbstractClientPlayer p, float pt) {\n        var stack = new PoseStack();\n"
     },
     {
-      "before": "        var buffers = mc.renderBuffers().bufferSource();\n        var layer = RenderType.entityTranslucentEmissive(LIGHT);\n        var view = RenderSystem.getModelViewStack();\n        view.pushMatrix();\n        try {\n            view.set(e.getModelViewMatrix());\n            RenderSystem.applyModelViewMatrix();\n",
-      "after": "        {\n"
+      "before": "    // Blend against the actual walk pose so the last frame never snaps to idle.\n    private static void blendDodgePose(PlayerModel<?> m, Cue cue, float pt) {\n        double t = cue.beat(pt);\n",
+      "after": "    // Blend against the actual walk pose so the last frame never snaps to idle.\n    private static void blendDodgePose(PlayerModel m, Cue cue, float pt) {\n        double t = cue.beat(pt);\n"
     },
     {
-      "before": "                m.setAllVisible(false);\n                for (var bone : bones) bone.visible = true;\n",
-      "after": "                outer(m, false);\n"
+      "before": "            var old = saved[i];\n            part.x += (old.x-part.x)*u;\n            part.y += (old.y-part.y)*u;\n            part.z += (old.z-part.z)*u;\n            part.xRot += (old.xRot-part.xRot)*u;\n            part.yRot += (old.yRot-part.yRot)*u;\n            part.zRot += (old.zRot-part.zRot)*u;\n        }\n",
+      "after": "            var old = saved[i];\n            part.x += (old.x()-part.x)*u;\n            part.y += (old.y()-part.y)*u;\n            part.z += (old.z()-part.z)*u;\n            part.xRot += (old.xRot()-part.xRot)*u;\n            part.yRot += (old.yRot()-part.yRot)*u;\n            part.zRot += (old.zRot()-part.zRot)*u;\n        }\n"
     },
     {
-      "before": "                m.renderToBuffer(pose, buffers.getBuffer(layer), LightTexture.FULL_BRIGHT,\n                        OverlayTexture.NO_OVERLAY, argb(RIM, .16 * alpha));\n            }\n            buffers.endBatch(layer);\n        } finally {\n            view.popMatrix();\n            RenderSystem.applyModelViewMatrix();\n        }\n",
-      "after": "                KiBodies.model(e, m, pose, LIGHT, argb(RIM, .16 * alpha), 0);\n            }\n        }\n"
+      "before": "\n    private static void anchorTorso(PlayerModel<?> m, double blend) {\n        var b = m.body;\n",
+      "after": "\n    private static void anchorTorso(PlayerModel m, double blend) {\n        var b = m.body;\n"
     },
     {
-      "before": "    private static void fingers(PlayerModel<?> m, LivingEntity p, float k, boolean bent) {\n",
-      "after": "    private static void fingers(PlayerModel m, LivingEntity p, float k, boolean bent) {\n"
+      "before": "    /** Both hips drop until the straighter leg carries the weight, however wide the stance. */\n    private static void plant(PlayerModel<?> m) {\n        var l = m.leftLeg;\n",
+      "after": "    /** Both hips drop until the straighter leg carries the weight, however wide the stance. */\n    private static void plant(PlayerModel m) {\n        var l = m.leftLeg;\n"
     },
     {
-      "before": "    private static void rememberStance(PlayerModel<?> m, AbstractClientPlayer p, Cue d, float pt) {\n",
-      "after": "    private static void rememberStance(PlayerModel m, AbstractClientPlayer p, Cue d, float pt) {\n"
+      "before": "    // Written for a lean to the caster's left. side = -1 swaps the limbs and every sideways angle.\n    private static void dodgePose(PlayerModel<?> m, int type, double side, double t) {\n        // Feet first, then the torso, then the arms, both into the dodge and out of it.\n",
+      "after": "    // Written for a lean to the caster's left. side = -1 swaps the limbs and every sideways angle.\n    private static void dodgePose(PlayerModel m, int type, double side, double t) {\n        // Feet first, then the torso, then the arms, both into the dodge and out of it.\n"
     },
     {
-      "before": "    private static void flyPose(PlayerModel<?> m, LivingEntity entity, float k, float pt) {\n",
-      "after": "    private static void flyPose(PlayerModel m, LivingEntity entity, float k, float pt) {\n"
+      "before": "\n    public static void hud(net.minecraft.client.gui.GuiGraphics g) {\n        if (mc.player == null || world != mc.level) return;\n",
+      "after": "\n    public static void hud(net.minecraft.client.gui.GuiGraphicsExtractor g) {\n        if (mc.player == null || world != mc.level) return;\n"
     },
     {
-      "before": "    private static final java.util.Set<PlayerModel<?>> tilted = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());\n",
-      "after": "    private static final java.util.Set<PlayerModel> tilted = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());\n"
-    },
-    {
-      "before": "    static void straighten(PlayerModel<?> m) {\n",
-      "after": "    static void straighten(PlayerModel m) {\n"
-    },
-    {
-      "before": "    public static void pose(PlayerModel<?> m, LivingEntity entity, float pt) {\n",
-      "after": "    public static void pose(PlayerModel m, LivingEntity entity, float pt) {\n"
-    },
-    {
-      "before": "    private static Vec3 crown(PlayerModel<?> m, AbstractClientPlayer p, float pt) {\n",
-      "after": "    private static Vec3 crown(PlayerModel m, AbstractClientPlayer p, float pt) {\n"
-    },
-    {
-      "before": "    private static void blendDodgePose(PlayerModel<?> m, Cue cue, float pt) {\n",
-      "after": "    private static void blendDodgePose(PlayerModel m, Cue cue, float pt) {\n"
-    },
-    {
-      "before": "    private static void anchorTorso(PlayerModel<?> m, double blend) {\n",
-      "after": "    private static void anchorTorso(PlayerModel m, double blend) {\n"
-    },
-    {
-      "before": "    private static void plant(PlayerModel<?> m) {\n",
-      "after": "    private static void plant(PlayerModel m) {\n"
-    },
-    {
-      "before": "PlayerModel<?>",
-      "after": "PlayerModel"
-    },
-    {
-      "before": "gui.GuiGraphics g",
-      "after": "gui.GuiGraphicsExtractor g"
-    },
-    {
-      "before": "stack.mulPose(rotation)",
-      "after": "stack.rotate(rotation)"
-    },
-    {
-      "before": "        Vec3 camera = e.getCamera().getPosition(), foot = c.f.pos();\n",
-      "after": "        Vec3 camera = e.getCamera().position(), foot = c.f.pos();\n"
-    },
-    {
-      "before": "    private static void figure(RenderLevelStageEvent e, PlayerModel m, Vec3 at, float yaw, net.minecraft.resources.Identifier texture, int colour) {\n        Vec3 camera = e.getCamera().getPosition();\n",
-      "after": "    private static void figure(RenderLevelStageEvent e, PlayerModel m, Vec3 at, float yaw, net.minecraft.resources.Identifier texture, int colour) {\n        Vec3 camera = e.getCamera().position();\n"
-    },
-    {
-      "before": "        double away = e.getCamera().getPosition().distanceTo(to.add(0, 1, 0));\n",
-      "after": "        double away = e.getCamera().position().distanceTo(to.add(0, 1, 0));\n"
-    },
-    {
-      "before": "            Vec3 camera = e.getCamera().getPosition(), base = at.subtract(camera);\n",
-      "after": "            Vec3 camera = e.getCamera().position(), base = at.subtract(camera);\n"
-    },
-    {
-      "before": ".getCamera().getPosition()",
-      "after": ".getCamera().position()"
-    },
-    {
-      "before": "        boolean jump = mc.screen == null && me.input.jumping, fresh = jump && !jumpWas;\n",
-      "after": "        boolean jump = mc.gui.screen() == null && me.input.jumping, fresh = jump && !jumpWas;\n"
-    },
-    {
-      "before": "mc.screen",
-      "after": "mc.gui.screen()"
-    },
-    {
-      "before": "me.input.jumping",
-      "after": "me.input.keyPresses.jump()"
-    },
-    {
-      "before": "me.input.shiftKeyDown",
-      "after": "me.input.keyPresses.shift()"
-    },
-    {
-      "before": "me.input.forwardImpulse",
-      "after": "me.input.getMoveVector().y"
-    },
-    {
-      "before": "me.input.leftImpulse",
-      "after": "me.input.getMoveVector().x"
-    },
-    {
-      "before": "                mc.levelRenderer.needsUpdate();\n",
-      "after": "                mc.levelRenderer.sectionOcclusionGraph().invalidate();\n"
-    },
-    {
-      "before": "                pose.mulPose(new org.joml.Quaternionf().rotationY(turn).rotateAxis(tilt, (float) -out.z, 0, (float) out.x));\n",
-      "after": "                pose.rotate(new org.joml.Quaternionf().rotationY(turn).rotateAxis(tilt, (float) -out.z, 0, (float) out.x));\n"
-    },
-    {
-      "before": "        pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));\n",
-      "after": "        pose.rotate(Axis.YP.rotationDegrees(180 - yaw));\n"
-    },
-    {
-      "before": "                pose.translate(echo.at.x - camera.x, echo.at.y - camera.y, echo.at.z - camera.z);\n                pose.mulPose(echo.root);\n",
-      "after": "                pose.translate(echo.at.x - camera.x, echo.at.y - camera.y, echo.at.z - camera.z);\n                pose.rotate(echo.root);\n"
-    },
-    {
-      "before": "pose.mulPose(",
-      "after": "pose.rotate("
-    },
-    {
-      "before": "            int tint = texel(net.minecraft.util.FastColor.ARGB32.lerp((float) (v + w / 2),\n",
-      "after": "            int tint = texel(net.minecraft.util.ARGB.linearLerp((float) (v + w / 2),\n"
-    },
-    {
-      "before": "                    net.minecraft.util.FastColor.ARGB32.lerp((float) (u + w / 2), ca, cb),\n",
-      "after": "                    net.minecraft.util.ARGB.linearLerp((float) (u + w / 2), ca, cb),\n"
-    },
-    {
-      "before": "net.minecraft.util.FastColor.ARGB32.lerp(",
-      "after": "net.minecraft.util.ARGB.linearLerp("
-    },
-    {
-      "before": "                + (e instanceof net.minecraft.world.entity.npc.AbstractVillager ? 0 : 400) + (e.isBaby() ? 400 : 0)));\n",
-      "after": "                + (e instanceof net.minecraft.world.entity.npc.villager.AbstractVillager ? 0 : 400) + (e.isBaby() ? 400 : 0)));\n"
-    },
-    {
-      "before": "net.minecraft.world.entity.npc.AbstractVillager",
-      "after": "net.minecraft.world.entity.npc.villager.AbstractVillager"
-    },
-    {
-      "before": "        // All Ki poses must carry the outer skin layers with their parent parts.\n        m.hat.copyFrom(m.head);\n        m.jacket.copyFrom(m.body);\n        m.rightSleeve.copyFrom(m.rightArm);\n        m.leftSleeve.copyFrom(m.leftArm);\n        m.rightPants.copyFrom(m.rightLeg);\n        m.leftPants.copyFrom(m.leftLeg);\n",
-      "after": ""
-    },
-    {
-      "before": "(old.x-part.x)",
-      "after": "(old.x()-part.x)"
-    },
-    {
-      "before": "(old.y-part.y)",
-      "after": "(old.y()-part.y)"
-    },
-    {
-      "before": "(old.z-part.z)",
-      "after": "(old.z()-part.z)"
-    },
-    {
-      "before": "(old.xRot-part.xRot)",
-      "after": "(old.xRot()-part.xRot)"
-    },
-    {
-      "before": "(old.yRot-part.yRot)",
-      "after": "(old.yRot()-part.yRot)"
-    },
-    {
-      "before": "(old.zRot-part.zRot)",
-      "after": "(old.zRot()-part.zRot)"
-    },
-    {
-      "before": "g.drawCenteredString(",
-      "after": "g.centeredText("
-    },
-    {
-      "before": "                pose.translate(echo.at.x - camera.x, echo.at.y - camera.y, echo.at.z - camera.z);\n                pose.rotate(echo.root);\n",
-      "after": "                pose.translate(echo.at.x - camera.x, echo.at.y - camera.y, echo.at.z - camera.z);\n                pose.mulPose(echo.root);\n"
-    },
-    {
-      "before": "pose.rotate(echo.root)",
-      "after": "pose.mulPose(echo.root)"
+      "before": "                    point == null ? 0 : Math.round(point.distanceTo(mc.player.getEyePosition())), (left + 19)/20);\n            g.drawCenteredString(mc.font, tip, x, g.guiHeight() - 42, tint);\n        }\n",
+      "after": "                    point == null ? 0 : Math.round(point.distanceTo(mc.player.getEyePosition())), (left + 19)/20);\n            g.centeredText(mc.font, tip, x, g.guiHeight() - 42, tint);\n        }\n"
     }
   ]
 }

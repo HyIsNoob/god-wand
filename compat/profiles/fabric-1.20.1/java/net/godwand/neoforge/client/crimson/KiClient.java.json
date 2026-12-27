@@ -58,8 +58,8 @@
       "after": "        @Override public com.mojang.blaze3d.vertex.VertexConsumer color(int r, int g, int b, int a) { colour[size - 1] = a << 24 | r << 16 | g << 8 | b; return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer uv(float u, float v) { return set(3, u, v); }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer overlayCoords(int u, int v) { return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer uv2(int u, int v) { light[size - 1] = u & 0xffff | v << 16; return this; }\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer normal(float x, float y, float z) { data[size * STRIDE - 1] = z; return set(5, x, y); }\n        @Override public void endVertex() {}\n        @Override public void defaultColor(int r, int g, int b, int a) {}\n        @Override public void unsetDefaultColor() {}\n"
     },
     {
-      "before": "    private static final net.minecraft.resources.ResourceLocation LIGHT = net.minecraft.resources.ResourceLocation.withDefaultNamespace(\"textures/misc/white.png\");\n",
-      "after": "    private static final net.minecraft.resources.ResourceLocation LIGHT = new net.minecraft.resources.ResourceLocation(\"textures/misc/white.png\");\n"
+      "before": "    private static final net.minecraft.resources.ResourceLocation LIGHT = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(\"godwand\", \"textures/misc/white.png\");\n",
+      "after": "    private static final net.minecraft.resources.ResourceLocation LIGHT = new net.minecraft.resources.ResourceLocation(\"godwand\", \"textures/misc/white.png\");\n"
     },
     {
       "before": "        var layer = RenderType.entityTranslucentEmissive(LIGHT);\n        var view = RenderSystem.getModelViewStack();\n        view.pushMatrix();\n        try {\n            view.set(e.getModelViewMatrix());\n            RenderSystem.applyModelViewMatrix();\n            for (var echo : c.echoes) {\n",

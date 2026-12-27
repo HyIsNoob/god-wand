@@ -60,6 +60,8 @@ public class GodWandNeoForgeClientMod {
 
     public static void init(net.neoforged.fml.ModContainer container) {
         GodWandConfig.loadClient(FMLPaths.CONFIGDIR.get());
+        net.godwand.neoforge.client.crimson.KiLight.install();
+        net.godwand.neoforge.DomainEvents.evading = net.godwand.neoforge.client.crimson.KiClient::evading;
         container.registerExtensionPoint(
                 net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
                 (net.neoforged.neoforge.client.gui.IConfigScreenFactory) (modContainer, parent) -> new net.godwand.client.gui.GodWandConfigScreen(parent)

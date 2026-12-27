@@ -10,6 +10,10 @@
       "after": "    @Inject(method=\"update\",at=@At(value=\"INVOKE\",target=\"Lnet/minecraft/client/Camera;alignWithEntity(F)V\",shift=At.Shift.AFTER))\n    private void crimson$view(net.minecraft.client.DeltaTracker timer,CallbackInfo ci){\n        Entity entity=((Camera)(Object)this).entity();\n        if(entity==null)return;\n        float delta=timer.getGameTimeDeltaPartialTick(false);\n        var v=CrimsonClient.camera(entity,delta,position(),yRot(),xRot(),0f);\n        var shake=new net.godwand.client.DomainEvents.ViewportEvent(yRot(),xRot(),0);\n        net.godwand.neoforge.client.voidsky.VoidClient.arrivalShake(shake);\n        if(v==null){\n            if(shake.roll!=0||shake.yaw!=yRot()||shake.pitch!=xRot()){\n                setRotation(shake.yaw,shake.pitch);\n                ((Camera)(Object)this).rotation().rotateZ((float)Math.toRadians(shake.roll));\n            }\n            return;\n        }\n"
     },
     {
+      "before": "        else if(third && KiClient.castingWave() && v.pos().distanceToSqr(entity.getEyePosition(delta))<.001)\n",
+      "after": "        else if(detached && KiClient.castingWave() && v.pos().distanceToSqr(entity.getEyePosition(delta))<.001)\n"
+    },
+    {
       "before": "        setPosition(v.pos());setRotation(v.yaw(),v.pitch(),v.roll());\n",
       "after": "        setPosition(v.pos());setRotation(v.yaw(),v.pitch());\n        ((Camera)(Object)this).rotation().rotateZ((float)Math.toRadians(v.roll()));\n"
     }

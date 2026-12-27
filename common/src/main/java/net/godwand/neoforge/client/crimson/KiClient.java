@@ -2259,7 +2259,7 @@ public final class KiClient {
     // The stance before the dodge, then the held one as the body unwinds. Never two at once: they piled up into a smudge.
     private static final double[] ECHO_AT = {0, 6.4};
     // One flat shade in the shape of the body, faint. The rim drawn round it is what the eye catches.
-    private static final net.minecraft.resources.ResourceLocation LIGHT = net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/misc/white.png");
+    private static final net.minecraft.resources.ResourceLocation LIGHT = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("godwand", "textures/misc/white.png");
 
     static double ghost(double age) { return .5 * ease(0, .7, age) * (1 - ease(1.6, 5.4, age)); }
 
