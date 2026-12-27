@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LevelRenderer.class)
 abstract class KiFlyerMixin {
     @Inject(method = "isSectionCompiledAndVisible", at = @At("HEAD"), cancellable = true)
-    private void godwand$keepFlyer(BlockPos pos, long now, CallbackInfoReturnable<Boolean> cir) {
+    private void godwand$keepFlyer(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
         if (KiClient.outruns(pos)) cir.setReturnValue(true);
     }
 }

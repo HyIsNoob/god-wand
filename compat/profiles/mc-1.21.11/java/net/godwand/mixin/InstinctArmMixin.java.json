@@ -1,0 +1,49 @@
+{
+  "reason": "Minecraft 1.21.11 API adapter",
+  "changes": [
+    {
+      "before": "import net.minecraft.client.model.PlayerModel;\nimport net.minecraft.client.model.geom.ModelPart;\nimport net.minecraft.core.Direction;\n",
+      "after": "import net.minecraft.client.Minecraft;\nimport net.minecraft.client.model.geom.ModelPart;\nimport net.minecraft.client.model.player.PlayerModel;\nimport net.minecraft.client.renderer.entity.state.AvatarRenderState;\nimport net.minecraft.core.Direction;\n"
+    },
+    {
+      "before": "import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;\n",
+      "after": ""
+    },
+    {
+      "before": "import java.util.ArrayList;\n",
+      "after": ""
+    },
+    {
+      "before": "/** Bend only the skin and sleeve during the power-up and beam draw. The vanilla parts, held items\n * and shared player renderer are left intact for subsequent draws. */\n@Mixin(PlayerModel.class)\n",
+      "after": "/** Bend only the skin and sleeve during the power-up and beam draw. The bent arm hangs under the vanilla\n * part, whose own box is hidden meanwhile, so held items and later poses still follow the vanilla arm. */\n@Mixin(value = PlayerModel.class, priority = 2200)\n"
+    },
+    {
+      "before": "    @Unique private float godwand$bend;\n    @Unique private int godwand$only;\n    @Unique private boolean godwand$shifted;\n    @Unique private float godwand$headZ, godwand$bodyZ;\n    @Unique private ModelPart[] godwand$arms;\n",
+      "after": "    @Shadow @Final public ModelPart leftSleeve;\n    @Shadow @Final public ModelPart rightSleeve;\n    @Unique private ModelPart[] godwand$vanilla, godwand$arms;\n"
+    },
+    {
+      "before": "    @Inject(method = \"setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V\", at = @At(\"HEAD\"))\n    private void godwand$prepare(LivingEntity player, float walk, float stride, float age, float yaw,\n                                 float pitch, CallbackInfo ci) {\n        // PlayerModel is reused. Vanilla resets the arm offsets each frame but\n        // leaves head.z and body.z alone, including after an interrupted cast.\n        var model = (PlayerModel<?>)(Object)this;\n        if (godwand$shifted) {\n            model.head.z = godwand$headZ;\n            model.body.z = godwand$bodyZ;\n        }\n        float pt = age - player.tickCount;\n        godwand$shifted = KiClient.poweringUp(player, pt);\n        if (godwand$shifted) {\n            godwand$headZ = model.head.z;\n            godwand$bodyZ = model.body.z;\n        }\n        godwand$bend = KiClient.elbow(player, pt);\n        godwand$only = KiClient.bentArm(player, pt);\n",
+      "after": "    @Inject(method = \"<init>\", at = @At(\"TAIL\"))\n    private void godwand$build(ModelPart root, boolean slim, CallbackInfo ci) {\n        var model = (PlayerModel) (Object) this;\n        godwand$vanilla = new ModelPart[] {model.rightArm, model.leftArm, rightSleeve, leftSleeve};\n        godwand$arms = new ModelPart[] {\n            godwand$arm(40, 16, false), godwand$arm(32, 48, true),\n            godwand$arm(40, 32, false), godwand$arm(48, 48, true)\n        };\n        for (int i = 0; i < 4; i++)\n            ((KiPartAccessor) (Object) godwand$vanilla[i]).godwand$children().put(\"godwand_bent\", godwand$arms[i]);\n"
+    },
+    {
+      "before": "    @Inject(method = \"bodyParts\", at = @At(\"RETURN\"), cancellable = true)\n    private void godwand$flex(CallbackInfoReturnable<Iterable<ModelPart>> ci) {\n        if (godwand$bend < .001f) return;\n        var player = (PlayerModel<?>)(Object)this;\n        if (godwand$arms == null) {\n            godwand$arms = new ModelPart[] {\n                godwand$arm(40, 16, false), godwand$arm(32, 48, true),\n                godwand$arm(40, 32, false), godwand$arm(48, 48, true)\n            };\n",
+      "after": "    @Inject(method = \"setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V\", at = @At(\"TAIL\"))\n    private void godwand$flex(AvatarRenderState state, CallbackInfo ci) {\n        var mc = Minecraft.getInstance();\n        float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false), bend = 0;\n        int only = 0;\n        if (mc.level != null && mc.level.getEntity(state.id) instanceof LivingEntity player) {\n            bend = KiClient.elbow(player, pt);\n            only = KiClient.bentArm(player, pt);\n"
+    },
+    {
+      "before": "        var parts = new ArrayList<ModelPart>(11);\n        for (ModelPart part : ci.getReturnValue()) {\n            int i = part == player.rightArm ? 0 : part == player.leftArm ? 1\n                    : part == player.rightSleeve ? 2 : part == player.leftSleeve ? 3 : -1;\n            if (i < 0 || !part.visible || part.skipDraw || godwand$only != 0 && (i & 1) != godwand$only - 1) {\n                parts.add(part);\n                continue;\n            }\n",
+      "after": "        for (int i = 0; i < 4; i++) {\n            boolean bent = bend >= .001f && (only == 0 || (i & 1) == only - 1);\n"
+    },
+    {
+      "before": "            arm.copyFrom(part);\n            arm.xRot += .58f * godwand$bend;\n            arm.getChild(\"forearm\").xRot = -godwand$bend;\n            arm.getChild(\"joint\").xRot = -.5f * godwand$bend;\n            parts.add(arm);\n",
+      "after": "            // Leave the flag alone when it is not ours: other mods hide parts too.\n            if (bent != arm.visible) godwand$vanilla[i].skipDraw = bent;\n            arm.visible = bent;\n            if (!bent) continue;\n            arm.xRot = .58f * bend;\n            arm.getChild(\"forearm\").xRot = -bend;\n            arm.getChild(\"joint\").xRot = -.5f * bend;\n"
+    },
+    {
+      "before": "        ci.setReturnValue(parts);\n",
+      "after": ""
+    },
+    {
+      "before": "        return new ModelPart(List.of(upper), Map.of(\"forearm\", forearm, \"joint\", joint));\n",
+      "after": "        var arm = new ModelPart(List.of(upper), Map.of(\"forearm\", forearm, \"joint\", joint));\n        arm.visible = false;\n        return arm;\n"
+    }
+  ]
+}

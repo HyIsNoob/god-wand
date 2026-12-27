@@ -1,0 +1,33 @@
+{
+  "reason": "Minecraft 26.1.2 API adapter",
+  "changes": [
+    {
+      "before": "import com.mojang.blaze3d.vertex.PoseStack;\nimport com.mojang.math.Axis;\n",
+      "after": "import net.godwand.client.compat.KiGivers;\n"
+    },
+    {
+      "before": "import net.minecraft.client.model.EntityModel;\nimport net.minecraft.client.model.QuadrupedModel;\nimport net.minecraft.client.model.VillagerModel;\nimport net.minecraft.client.model.geom.ModelPart;\nimport net.minecraft.client.renderer.LightTexture;\nimport net.minecraft.client.renderer.MultiBufferSource;\nimport net.minecraft.client.renderer.entity.LivingEntityRenderer;\nimport net.minecraft.world.entity.LivingEntity;\n",
+      "after": "import net.minecraft.client.renderer.entity.LivingEntityRenderer;\nimport net.minecraft.client.renderer.entity.state.LivingEntityRenderState;\nimport net.minecraft.util.LightCoordsUtil;\nimport net.minecraft.world.entity.LivingEntity;\n"
+    },
+    {
+      "before": "import org.spongepowered.asm.mixin.Shadow;\nimport org.spongepowered.asm.mixin.Unique;\n",
+      "after": ""
+    },
+    {
+      "before": "import org.spongepowered.asm.mixin.injection.ModifyVariable;\n",
+      "after": ""
+    },
+    {
+      "before": "    @Shadow protected EntityModel<?> model;\n    @Unique private ModelPart godwand$raised;\n\n    @Inject(method = \"render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V\",\n            at = @At(value = \"INVOKE\", target = \"Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V\", shift = At.Shift.AFTER))\n    private void godwand$give(LivingEntity mob, float yaw, float pt, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo ci) {\n        float up = (float) KiClient.giving(mob, pt);\n        if (up <= 0) return;\n        if (model instanceof VillagerModel<?> || model instanceof QuadrupedModel<?>)\n            pose.mulPose(Axis.YP.rotationDegrees(up * KiClient.turnToSphere(mob, pt)));\n        float sway = .07f * up * (float) Math.sin((mob.tickCount + pt) * .35f + mob.getId());\n        if (model instanceof VillagerModel<?> villager) {\n            godwand$raised = villager.root().getChild(\"arms\");\n            godwand$raised.xRot = -.75f - 1.65f * up + sway;\n            villager.getHead().xRot = -.45f * up;\n            villager.getHead().yRot *= 1 - up;\n        } else if (model instanceof QuadrupedModel<?>) {\n            var legs = (KiQuadrupedAccessor) model;\n            float lean = .72f * up + .5f * sway;\n            pose.translate(0, 1.5, .35);\n            pose.mulPose(Axis.XP.rotation(-lean));\n            pose.translate(0, -1.5, -.35);\n            legs.godwand$rightHindLeg().xRot = legs.godwand$leftHindLeg().xRot = lean;\n            legs.godwand$rightFrontLeg().xRot = -1.15f * up + 3 * sway;\n            legs.godwand$leftFrontLeg().xRot = -1.15f * up - 3 * sway;\n        }\n    }\n\n",
+      "after": ""
+    },
+    {
+      "before": "    @ModifyVariable(method = \"render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V\", at = @At(\"HEAD\"), argsOnly = true)\n    private int godwand$glow(int light, LivingEntity mob, float yaw, float pt) {\n",
+      "after": "    @Inject(method = \"extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V\", at = @At(\"RETURN\"))\n    private void godwand$give(LivingEntity mob, LivingEntityRenderState state, float pt, CallbackInfo ci) {\n        KiGivers.capture(mob, state, pt);\n"
+    },
+    {
+      "before": "        return block == 0 ? light : LightTexture.pack(Math.max(block, LightTexture.block(light)), LightTexture.sky(light));\n    }\n\n    // Every villager shares this model, and vanilla never resets the folded arms.\n    @Inject(method = \"render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V\", at = @At(\"RETURN\"))\n    private void godwand$lower(LivingEntity mob, float yaw, float pt, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo ci) {\n        if (godwand$raised == null) return;\n        godwand$raised.resetPose();\n        godwand$raised = null;\n",
+      "after": "        if (block > 0) state.lightCoords = LightCoordsUtil.withBlock(state.lightCoords, Math.max(block, LightCoordsUtil.block(state.lightCoords)));\n"
+    }
+  ]
+}

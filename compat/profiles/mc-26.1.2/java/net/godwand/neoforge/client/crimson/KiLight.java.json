@@ -1,0 +1,57 @@
+{
+  "reason": "Minecraft 26.1.2 API adapter",
+  "changes": [
+    {
+      "before": "import com.mojang.blaze3d.systems.RenderSystem;\nimport com.mojang.blaze3d.vertex.*;\n",
+      "after": "import com.mojang.blaze3d.vertex.DefaultVertexFormat;\nimport com.mojang.blaze3d.vertex.VertexFormat;\n"
+    },
+    {
+      "before": "import net.minecraft.client.Minecraft;\nimport net.minecraft.client.renderer.ShaderInstance;\n",
+      "after": "import net.godwand.client.compat.DomainGpu;\nimport net.godwand.client.compat.GodWandGeometry;\nimport net.godwand.config.GodWandConfig;\n"
+    },
+    {
+      "before": "import org.lwjgl.opengl.GL11;\nimport org.lwjgl.opengl.GL30;\n",
+      "after": ""
+    },
+    {
+      "before": "    private ShaderInstance shader;\n",
+      "after": "    private final DomainGpu.Program shader = new DomainGpu.Program(\"godwand_ki\");\n"
+    },
+    {
+      "before": "    private boolean failed;\n",
+      "after": ""
+    },
+    {
+      "before": "        if (shader != null) shader.close();\n",
+      "after": "        shader.close();\n"
+    },
+    {
+      "before": "        shader = null;\n",
+      "after": ""
+    },
+    {
+      "before": "        failed = false;\n",
+      "after": ""
+    },
+    {
+      "before": "    @Override public void prepare() {\n        // Compile ahead of the cast. The large shader used to stall its first frame.\n        if (failed || shader != null) return;\n        try {\n            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(),\n                    \"godwand_ki\", DefaultVertexFormat.POSITION_TEX_COLOR);\n        } catch (Exception error) {\n            net.godwand.GodWandMod.LOGGER.warn(\"Ki lighting disabled\", error);\n            failed = true;\n        }\n",
+      "after": "    private void set(String name, Vec3 v, double w) {\n        shader.safeGetUniform(name).set((float) v.x, (float) v.y, (float) v.z, (float) w);\n"
+    },
+    {
+      "before": "\n    @Override public boolean draw(RenderLevelStageEvent e, Vec3 actor, double age, double aura,\n",
+      "after": "\n    /** The slots of DomainData that the head of godwand_ki.fsh renames for this version. */\n    @Override public boolean draw(RenderLevelStageEvent e, Vec3 actor, double age, double aura,\n"
+    },
+    {
+      "before": "        var mc = Minecraft.getInstance();\n        var target = mc.getMainRenderTarget();\n        int w = target.width, h = target.height;\n        if (failed || w <= 0 || h <= 0 || GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) != target.frameBufferId)\n            return false;\n        prepare();\n        if (failed) return false;\n        var old = RenderSystem.getShader();\n        boolean test = GL11.glIsEnabled(GL11.GL_DEPTH_TEST), write = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);\n        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE), blend = GL11.glIsEnabled(GL11.GL_BLEND);\n",
+      "after": "        var target = DomainGpu.main();\n        if (copy == null) copy = DomainGpu.target(target.width, target.height, true);\n        if (copy.width != target.width || copy.height != target.height) copy.resize(target.width, target.height);\n        DomainGpu.copy(target, copy, true);\n"
+    },
+    {
+      "before": "            if (copy == null) copy = new TextureTarget(w, h, true, Minecraft.ON_OSX);\n            if (copy.width != w || copy.height != h) copy.resize(w, h, Minecraft.ON_OSX);\n            CrimsonScene.copyScene(target, copy, GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);\n            target.bindWrite(true);\n            RenderSystem.disableDepthTest();\n            RenderSystem.depthMask(false);\n            RenderSystem.disableBlend();\n            RenderSystem.disableCull();\n            shader.setSampler(\"Scene\", copy.getColorTextureId());\n            shader.safeGetUniform(\"State\").set((float)time, (float)kind, (float)aura, 1f + (net.godwand.config.GodWandConfig.CLIENT.impactFrames ? .25f : 0f));\n            shader.safeGetUniform(\"Vector\").set((float)axis.x, (float)axis.y, (float)axis.z, (float)motion);\n            var opaque = Minecraft.useShaderTransparency() && !net.godwand.client.BlueRedRenderer.shaderPackDeferred()\n                    ? mc.levelRenderer.getTranslucentTarget() : null;\n            shader.setSampler(\"Depth\", opaque != null ? opaque.getDepthTextureId() : copy.getDepthTextureId());\n            var clip = new Matrix4f(e.getProjectionMatrix()).mul(e.getModelViewMatrix());\n            shader.safeGetUniform(\"Unclip\").set(clip.invert());\n            Vec3 eye = e.getCamera().getPosition();\n            Vec3 a = actor.subtract(eye), b = center.subtract(eye);\n            shader.safeGetUniform(\"Actor\").set((float)a.x, (float)a.y, (float)a.z, (float)age);\n            shader.safeGetUniform(\"Orb\").set((float)b.x, (float)b.y, (float)b.z, (float)radius);\n            Vec3 drag = flow.drag(), tilt = flow.tilt();\n            shader.safeGetUniform(\"Wake\").set((float)drag.x, (float)drag.y, (float)drag.z, (float)flow.landing());\n            shader.safeGetUniform(\"Lean\").set((float)tilt.x, (float)tilt.y, (float)tilt.z, (float)flow.spin());\n            RenderSystem.setShader(() -> shader);\n            var quad = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);\n            quad.addVertex(-1,-1,0).setUv(0,0).setColor(-1);\n            quad.addVertex(1,-1,0).setUv(1,0).setColor(-1);\n            quad.addVertex(1,1,0).setUv(1,1).setColor(-1);\n            quad.addVertex(-1,1,0).setUv(0,1).setColor(-1);\n            BufferUploader.drawWithShader(quad.buildOrThrow());\n",
+      "after": "            DomainGpu.bind(target);\n            DomainGpu.use(shader);\n            shader.setSampler(\"Scene\", copy.getColorTextureView());\n            shader.setSampler(\"Depth\", copy.getDepthTextureView());\n            shader.safeGetUniform(\"Unclip\").set(new Matrix4f(e.getProjectionMatrix()).mul(e.getModelViewMatrix()).invert());\n            Vec3 eye = e.getCamera().position();\n            set(\"Origin\", actor.subtract(eye), age);\n            set(\"Emitter\", center.subtract(eye), radius);\n            set(\"Params\", new Vec3(time, kind, aura), GodWandConfig.CLIENT.impactFrames ? 1.25 : 1);\n            set(\"Axis\", axis, motion);\n            set(\"Base\", flow.drag(), flow.landing());\n            set(\"Stroke\", flow.tilt(), flow.spin());\n            var quad = GodWandGeometry.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);\n            quad.addVertex(-1, -1, 0).setUv(0, 0).setColor(-1);\n            quad.addVertex(1, -1, 0).setUv(1, 0).setColor(-1);\n            quad.addVertex(1, 1, 0).setUv(1, 1).setColor(-1);\n            quad.addVertex(-1, 1, 0).setUv(0, 1).setColor(-1);\n            DomainGpu.draw(quad.buildOrThrow());\n"
+    },
+    {
+      "before": "            target.bindWrite(true);\n            RenderSystem.setShader(() -> old);\n            RenderSystem.depthMask(write);\n            if (test) RenderSystem.enableDepthTest();\n            if (blend) RenderSystem.enableBlend();\n            if (cull) RenderSystem.enableCull();\n",
+      "after": "            DomainGpu.reset();\n"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "reason": "Minecraft 26.1.2 API adapter",
+  "changes": [
+    {
+      "before": "import net.minecraft.world.entity.projectile.AbstractArrow;\n",
+      "after": "import net.minecraft.world.entity.projectile.arrow.AbstractArrow;\n"
+    },
+    {
+      "before": "        if (result.getReturnValue() && arrow.level().isClientSide && KiClient.slipping(arrow)) result.setReturnValue(false);\n",
+      "after": "        if (result.getReturnValue() && arrow.level().isClientSide() && KiClient.slipping(arrow)) result.setReturnValue(false);\n"
+    }
+  ]
+}
