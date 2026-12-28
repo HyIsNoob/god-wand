@@ -34,8 +34,8 @@
       "after": "        graphics.centeredText(client.font,text(\"skill.godwand.\"+mode,left),x,y,0xFFE0C998);\n"
     },
     {
-      "before": "            if(sense>0)graphics.drawCenteredString(client.font,text(\"guide.godwand.ki.sense\",sense),x,sphere>0?y-11:y,0xFFE6F2FF);\n            if(sphere>0)graphics.drawCenteredString(client.font,text(\"guide.godwand.ki.sphere\",sphere),x,y,0xFF7FC8FF);\n",
-      "after": "            if(sense>0)graphics.centeredText(client.font,text(\"guide.godwand.ki.sense\",sense),x,sphere>0?y-11:y,0xFFE6F2FF);\n            if(sphere>0)graphics.centeredText(client.font,text(\"guide.godwand.ki.sphere\",sphere),x,y,0xFF7FC8FF);\n"
+      "before": "            for(int i=0;i<4;i++)if(cd[i]>0){graphics.drawCenteredString(client.font,text(keys[i],cd[i]),x,y,colours[i]);y-=11;}\n",
+      "after": "            for(int i=0;i<4;i++)if(cd[i]>0){graphics.centeredText(client.font,text(keys[i],cd[i]),x,y,colours[i]);y-=11;}\n"
     }
   ]
 }

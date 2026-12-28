@@ -820,16 +820,6 @@ public class GodWandConfigScreen extends Screen {
         addIntSlider(colRight, colWidth, "gui.godwand.config.time.horizon", serverDraft.horizonDomainTicks/20, 5, 360, 1, v -> serverDraft.horizonDomainTicks = v*20);
         addRowGap();
         addIntSlider(colLeft, colWidth, "gui.godwand.config.time.shrine", serverDraft.shrineDomainTicks/20, 5, 360, 1, v -> serverDraft.shrineDomainTicks = v*20);
-        // The step past 600 s is Permanent, stored as 0.
-        addIntSlider(colRight, colWidth, "gui.godwand.config.time.instinct",
-                serverDraft.instinctTicks == 0 ? 601 : Math.min(600, serverDraft.instinctTicks/20), 5, 601, 1,
-                v -> serverDraft.instinctTicks = v > 600 ? 0 : v*20,
-                v -> v > 600 ? Component.translatable("gui.godwand.config.permanent").getString() : Integer.toString(v));
-        addRowGap();
-        addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.instinct",
-                serverDraft.instinctCooldownTicks, 600, v -> serverDraft.instinctCooldownTicks = v);
-        addSecondsSlider(colRight, colWidth, "gui.godwand.config.cd.ki_bomb",
-                serverDraft.kiBombCooldownTicks, 600, v -> serverDraft.kiBombCooldownTicks = v);
         addRowGap();
         addSection("gui.godwand.config.section.single");
         addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.spatial_path",
@@ -866,6 +856,30 @@ public class GodWandConfigScreen extends Screen {
         addRowGap();
         addSecondsSlider(colLeft, colWidth, "gui.godwand.config.worldCooldownTicks", serverDraft.worldCooldownTicks < 0 ? net.godwand.neoforge.crimson.CrimsonRules.WORLD_CD.get() : serverDraft.worldCooldownTicks, 300, v -> serverDraft.worldCooldownTicks = v);
         addSecondsSlider(colRight, colWidth, "gui.godwand.config.shrineCooldownTicks", serverDraft.shrineCooldownTicks < 0 ? net.godwand.neoforge.crimson.CrimsonRules.DOMAIN_CD.get() : serverDraft.shrineCooldownTicks, 300, v -> serverDraft.shrineCooldownTicks = v);
+        addRowGap();
+        addSection("skill.godwand.14");
+        addServerToggle(colLeft, serverDraft.instinctTicks == 0 ? fullWidth : colWidth, "gui.godwand.config.instinctForever",
+                () -> serverDraft.instinctTicks == 0, v -> {
+                    serverDraft.instinctTicks = v ? 0 : new GodWandConfig.Server().instinctTicks;
+                    int scroll = scrollOffset;
+                    serverDirty = true;
+                    rebuildWidgets();
+                    scrollOffset = Mth.clamp(scroll, 0, maxScroll);
+                    updateScrollPositions();
+                });
+        if (serverDraft.instinctTicks != 0) {
+            addIntSlider(colRight, colWidth, "gui.godwand.config.time.instinct", Math.min(600, serverDraft.instinctTicks/20), 5, 600, 1, v -> serverDraft.instinctTicks = v*20);
+        }
+        addRowGap();
+        addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.instinct",
+                serverDraft.instinctCooldownTicks, 600, v -> serverDraft.instinctCooldownTicks = v);
+        addSecondsSlider(colRight, colWidth, "gui.godwand.config.cd.ki_bomb",
+                serverDraft.kiBombCooldownTicks, 600, v -> serverDraft.kiBombCooldownTicks = v);
+        addRowGap();
+        addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.ki_step",
+                serverDraft.kiTeleportCooldownTicks, 60, v -> serverDraft.kiTeleportCooldownTicks = v);
+        addSecondsSlider(colRight, colWidth, "gui.godwand.config.cd.ki_wave",
+                serverDraft.kiBeamCooldownTicks, 60, v -> serverDraft.kiBeamCooldownTicks = v);
         addRowGap();
         addSection("gui.godwand.config.section.iceKit");
         addSecondsSlider(colLeft, colWidth, "gui.godwand.config.cd.ice",
@@ -1227,6 +1241,8 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.instinctTicks = def.instinctTicks;
                     serverDraft.instinctCooldownTicks = def.instinctCooldownTicks;
                     serverDraft.kiBombCooldownTicks = def.kiBombCooldownTicks;
+                    serverDraft.kiTeleportCooldownTicks = def.kiTeleportCooldownTicks;
+                    serverDraft.kiBeamCooldownTicks = def.kiBeamCooldownTicks;
                     serverDraft.worldCooldownTicks = def.worldCooldownTicks;
                     serverDraft.rendCooldownTicks = def.rendCooldownTicks;
                     serverDraft.cleaveCooldownTicks = def.cleaveCooldownTicks;

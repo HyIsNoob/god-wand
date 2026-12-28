@@ -35,7 +35,7 @@
     },
     {
       "before": "            arm.copyFrom(part);\n            arm.xRot += .58f * godwand$bend;\n            arm.getChild(\"forearm\").xRot = -godwand$bend;\n            arm.getChild(\"joint\").xRot = -.5f * godwand$bend;\n            parts.add(arm);\n",
-      "after": "            // Leave the flag alone when it is not ours: other mods hide parts too.\n            if (bent != arm.visible) godwand$vanilla[i].skipDraw = bent;\n            arm.visible = bent;\n            if (!bent) continue;\n            arm.xRot = .58f * bend;\n            arm.getChild(\"forearm\").xRot = -bend;\n            arm.getChild(\"joint\").xRot = -.5f * bend;\n"
+      "after": "            // Leave the flag alone when it is not ours: other mods hide parts too.\n            if (bent != arm.visible) godwand$vanilla[i].skipDraw = bent;\n            arm.visible = bent;\n            if (!bent) continue;\n            arm.xRot = .58f * bend;\n            // Punchy Moves resets every part under the arm to its first pose, and these were built at the shoulder.\n            arm.getChild(\"forearm\").y = arm.getChild(\"joint\").y = 4;\n            arm.getChild(\"forearm\").xRot = -bend;\n            arm.getChild(\"joint\").xRot = -.5f * bend;\n"
     },
     {
       "before": "        ci.setReturnValue(parts);\n",

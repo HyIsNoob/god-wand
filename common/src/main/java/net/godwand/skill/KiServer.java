@@ -317,7 +317,8 @@ public final class KiServer {
         Landing to = SkillCooldowns.ready(p, SkillCooldownState.KI_TELEPORT) ? landing(p, p.getEyePosition(), p.getLookAngle()) : null;
         if (to == null) { fx(Kind.KI_STEP, p.position(), p.position(), 0, 0, -1, 0); return; }
         int wait = instinctOn() ? STEP_WAIT_INSTINCT : STEP_WAIT;
-        SkillCooldowns.start(p, SkillCooldownState.KI_TELEPORT, instinctOn() ? 4 : 8);
+        // A short gap between steps stays even without a cooldown.
+        SkillCooldowns.start(p, SkillCooldownState.KI_TELEPORT, Math.max(instinctOn() ? 4 : 8, cooldown(GodWandConfig.SERVER.kiTeleportCooldownTicks)));
         stepTo = to;
         stepAt = now() + wait;
         fx(Kind.KI_STEP, to.at, p.position(), to.yaw, 0, wait, 0);
@@ -401,7 +402,7 @@ public final class KiServer {
 
     private int chargeFull() { return chargeBoost ? CHARGE_FULL / 2 : CHARGE_FULL; }
     private void startCharge() {
-        if (beamStart >= 0) return;
+        if (beamStart >= 0 || !SkillCooldowns.ready(p, SkillCooldownState.KI_BEAM)) return;
         charge = now();
         chargeBoost = instinctOn();
         fx(Kind.KI_CHARGE, p.position(), p.getLookAngle(), 0, chargeBoost ? 1 : 0, chargeFull(), 0);
@@ -422,6 +423,9 @@ public final class KiServer {
         beamDamage = GodWandConfig.SERVER.kiBeamDamage * (.4 + .6 * power) * boost * GodWandConfig.skillDamageMultiplier(MODE, 1);
         beamStart = now();
         beamEnd = beamStart + 16 + (int) Math.round(34 * power);
+        // Counted from the end of the beam.
+        int cd = cooldown(GodWandConfig.SERVER.kiBeamCooldownTicks);
+        if (cd > 0) SkillCooldowns.start(p, SkillCooldownState.KI_BEAM, Math.min(SkillCooldownState.MAX_TICKS, cd + beamEnd - beamStart));
         SkillAccess.cast(p, MODE);
         fx(Kind.KI_BEAM, p.position(), p.getLookAngle(), (float) power, (float) beamRadius, beamEnd - beamStart, chargeBoost ? 1 : 0);
     }
@@ -918,8 +922,7 @@ public final class KiServer {
         bombCenter = anchor.add(0, BOMB_HEIGHT, 0);
         craterRadius = terrainRadius(GodWandConfig.SERVER.kiBombRadius);
         crater = null;
-        int cd = GodWandConfig.SERVER.kiBombCooldownTicks;
-        SkillCooldowns.start(p, SkillCooldownState.KI_BOMB, cd == 0 ? 0 : Math.min(SkillCooldownState.MAX_TICKS, GodWandConfig.cooldownTicks(cd)));
+        SkillCooldowns.start(p, SkillCooldownState.KI_BOMB, cooldown(GodWandConfig.SERVER.kiBombCooldownTicks));
         SkillAccess.cast(p, MODE);
         sendBomb(GATHERING, 0);
     }
@@ -1019,10 +1022,12 @@ public final class KiServer {
         // A respawned or returning player is a new object and starts with clean cooldowns, as for every other skill.
         if (!p.hasDisconnected() && !p.isRemoved()) instinctCooldown();
     }
+    private static int cooldown(int ticks) {
+        return ticks == 0 ? 0 : Math.min(SkillCooldownState.MAX_TICKS, GodWandConfig.cooldownTicks(ticks));
+    }
     private void instinctCooldown() {
         instinct = -1;
-        int cd = GodWandConfig.SERVER.instinctCooldownTicks;
-        SkillCooldowns.start(p, MODE, cd == 0 ? 0 : Math.min(SkillCooldownState.MAX_TICKS, GodWandConfig.cooldownTicks(cd)));
+        SkillCooldowns.start(p, MODE, cooldown(GodWandConfig.SERVER.instinctCooldownTicks));
     }
 
     /** False drops the state. */

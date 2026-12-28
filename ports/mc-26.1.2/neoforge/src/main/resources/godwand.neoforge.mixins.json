@@ -43,6 +43,7 @@
     "VoidCompositeMixin",
     "VoidIrisMixin",
     "VoidToastMixin",
+    "FilmCameraMixin",
     "VoidViewMixin",
     "VoidHandMixin",
     "CrimsonCameraMixin",

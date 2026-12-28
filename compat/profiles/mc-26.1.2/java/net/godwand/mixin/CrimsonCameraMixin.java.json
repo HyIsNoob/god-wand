@@ -15,7 +15,7 @@
     },
     {
       "before": "        setPosition(v.pos());setRotation(v.yaw(),v.pitch(),v.roll());\n",
-      "after": "        setPosition(v.pos());setRotation(v.yaw(),v.pitch());\n        ((Camera)(Object)this).rotation().rotateZ((float)Math.toRadians(v.roll()));\n"
+      "after": "        setPosition(v.pos());setRotation(v.yaw(),v.pitch());\n        ((Camera)(Object)this).rotation().rotateZ((float)Math.toRadians(v.roll()));\n        net.godwand.client.FilmCamera.hold((Camera)(Object)this,detached);\n"
     }
   ]
 }

@@ -197,6 +197,8 @@ title: '伺服器設定'
 - `kiTeleportRange` (`192`，`8` 至 `256`) — Flash Step 距離（格）
 - `kiBeamDamage` (`60`，`0` 至 `50000`) — Ki Wave 每次命中的傷害
 - `kiBeamTerrain` (`true`) — 啟用 `terrainDamage` 時，Ki Wave 會破壞地形
+- `kiTeleportCooldownTicks` (`0`，`0` 至 `72000`) — Flash Step 冷卻
+- `kiBeamCooldownTicks` (`0`，`0` 至 `72000`) — Ki Wave 冷卻，從氣功波結束時計算
 - `instinctTicks` (`1200`) — Silver Sense 持續時間（60 秒）。`0` 表示持續到再次按下左鍵 + 右鍵。其他數值限制在 `100` 至 `72000`
 - `instinctCooldownTicks` (`1200`，`0` 至 `72000`) — Silver Sense 冷卻（60 秒）
 - `instinctDodgePlayers` (`true`) — Silver Sense 也會閃避其他玩家。設為 `false` 時，他們的攻擊與技能能影響你

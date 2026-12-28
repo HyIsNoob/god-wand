@@ -197,6 +197,8 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `kiTeleportRange` (`192`, `8` to `256`) — Flash Step range in blocks
 - `kiBeamDamage` (`60`, `0` to `50000`) — Ki Wave damage per hit
 - `kiBeamTerrain` (`true`) — Ki Wave breaks terrain when `terrainDamage` is enabled
+- `kiTeleportCooldownTicks` (`0`, `0` to `72000`) — Flash Step cooldown
+- `kiBeamCooldownTicks` (`0`, `0` to `72000`) — Ki Wave cooldown, counted from the end of the beam
 - `instinctTicks` (`1200`) — How long Silver Sense lasts (60 s). `0` keeps it on until you press LMB + RMB again. Other values are kept between `100` and `72000`
 - `instinctCooldownTicks` (`1200`, `0` to `72000`) — Silver Sense cooldown (60 s)
 - `instinctDodgePlayers` (`true`) — Silver Sense also dodges other players. When `false`, their hits and skills can affect you

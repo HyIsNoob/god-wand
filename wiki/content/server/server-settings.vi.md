@@ -197,6 +197,8 @@ Trên một máy chủ, sống trong máy chủ `config/` thư mục; trong ph�
 - `kiTeleportRange` (`192`, `8` đến `256`) — Tầm Flash Step theo khối
 - `kiBeamDamage` (`60`, `0` đến `50000`) — Sát thương Ki Wave mỗi lần trúng
 - `kiBeamTerrain` (`true`) — Ki Wave phá địa hình khi bật `terrainDamage`
+- `kiTeleportCooldownTicks` (`0`, `0` đến `72000`) — Hồi chiêu Flash Step
+- `kiBeamCooldownTicks` (`0`, `0` đến `72000`) — Hồi chiêu Ki Wave, tính từ lúc sóng tắt
 - `instinctTicks` (`1200`) — Thời gian Silver Sense (60 giây). Đặt `0` để giữ đến khi bạn nhấn LMB + RMB lần nữa. Giá trị khác được giữ trong khoảng `100` đến `72000`
 - `instinctCooldownTicks` (`1200`, `0` đến `72000`) — Hồi chiêu Silver Sense (60 giây)
 - `instinctDodgePlayers` (`true`) — Silver Sense né cả người chơi khác. Khi tắt, đòn đánh và chiêu của họ tác động được lên bạn

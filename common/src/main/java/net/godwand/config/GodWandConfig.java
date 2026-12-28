@@ -198,6 +198,8 @@ public final class GodWandConfig {
         public float kiBeamDamage = 60;
         public boolean kiBeamTerrain = true;
         public int kiTeleportRange = 192;
+        public int kiTeleportCooldownTicks = 0;
+        public int kiBeamCooldownTicks = 0;
         /** 0: stays on until the caster turns it off. */
         public int instinctTicks = 1200;
         public int instinctCooldownTicks = 1200;
@@ -332,6 +334,8 @@ public final class GodWandConfig {
         kiTeleportRange=Mth.clamp(kiTeleportRange,8,256);
         instinctTicks=instinctTicks<=0?0:Mth.clamp(instinctTicks,100,72000);
         instinctCooldownTicks=Mth.clamp(instinctCooldownTicks,0,72000);
+        kiTeleportCooldownTicks=Mth.clamp(kiTeleportCooldownTicks,0,72000);
+        kiBeamCooldownTicks=Mth.clamp(kiBeamCooldownTicks,0,72000);
         kiBombDamage=finiteClamp(kiBombDamage,0,50000,1200);
         kiBombRadius=Mth.clamp(kiBombRadius,4,48);
         kiBombCooldownTicks=Mth.clamp(kiBombCooldownTicks,0,72000);
