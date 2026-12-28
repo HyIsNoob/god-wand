@@ -25,6 +25,12 @@ public abstract class LivingEntityMixin {
                 && net.godwand.skill.KiServer.strides(player)) cir.setReturnValue(1.1F);
     }
 
+    @Inject(method = "addEffect(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)Z", at = @At("HEAD"), cancellable = true)
+    private void godwand$shrugEffect(net.minecraft.world.effect.MobEffectInstance effect, net.minecraft.world.entity.Entity giver, CallbackInfoReturnable<Boolean> cir) {
+        if (effect.getEffect().value().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL
+                && net.godwand.skill.KiServer.shrugs((LivingEntity) (Object) this, giver)) cir.setReturnValue(false);
+    }
+
     @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
     private void godwand$blockDominionDefend(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         if ((Object) this instanceof ServerPlayer player

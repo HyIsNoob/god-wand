@@ -716,12 +716,55 @@ public final class KiServer {
             if (best != null) break;
         }
         if (best == null) return false;
+        vanish(best);
+        return true;
+    }
+
+    private void vanish(Vec3 to) {
+        Vec3 from = p.position();
         blinkReady = now() + 25;
         lastDodge = now();
-        moveCaster(best);
+        moveCaster(to);
         syncVelocity(p);
-        fx(Kind.KI_TELEPORT, best, from, p.getYRot(), 0, -1, 0);
-        return true;
+        fx(Kind.KI_TELEPORT, to, from, p.getYRot(), 0, -1, 0);
+    }
+
+    /** Buried under gravel or walled in: out to the nearest dry spot with ground under it, if there is one. */
+    private void digOut() {
+        if (now() < blinkReady || charge >= 0 || beamStart >= 0 || bomb >= 0 || p.isPassenger() || IceDomainManager.frozen(p)) return;
+        // Deep inside a mountain the whole search comes up empty, so it does not run every tick.
+        blinkReady = now() + 20;
+        Vec3 to = surface(p);
+        if (to != null) vanish(to);
+    }
+
+    /** Vanilla walks these cells from the nearest outward. */
+    static Vec3 surface(Player p) {
+        var level = p.level();
+        for (BlockPos cell : BlockPos.withinManhattan(p.blockPosition(), 8, 8, 8)) {
+            if (!level.hasChunkAt(cell) || !hollow(level, cell) || !hollow(level, cell.above())) continue;
+            Vec3 at = Vec3.atBottomCenterOf(cell);
+            var box = p.getBoundingBox().move(at.subtract(p.position()));
+            if (!level.noCollision(p, box) || level.containsAnyLiquid(box)) continue;
+            double drop = Entity.collideBoundingBox(p, new Vec3(0, -1.1, 0), box, level, List.of()).y;
+            if (drop > -1.1) return at.add(0, drop, 0);
+        }
+        return null;
+    }
+    private static boolean hollow(BlockGetter level, BlockPos pos) { return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty(); }
+
+    /** Harm that comes from the place itself, over and over. There is nothing to dodge, so the body stays calm. */
+    private static boolean ambient(DamageSource source) {
+        return source.getEntity() == null && source.getDirectEntity() == null && source.getSourcePosition() == null
+                && !source.is(DamageTypeTags.IS_FALL) && !source.is(DamageTypeTags.IS_EXPLOSION)
+                && !source.is(DamageTypeTags.IS_LIGHTNING) && !source.is(DamageTypes.GENERIC_KILL);
+    }
+
+    /** Potions and other harmful effects find no hold on an awakened caster. */
+    public static boolean shrugs(Entity target, Entity giver) {
+        var s = get(target);
+        return s != null && s.instinct >= 0 && s.now() < s.instinctEnd
+                && (!(giver instanceof Player) || giver == target || GodWandConfig.SERVER.instinctDodgePlayers);
     }
 
     /** Wait for the last tick of the fuse. Leaving earlier lets a creeper calm down again. */
@@ -741,6 +784,8 @@ public final class KiServer {
     private void dodge(DamageSource source) {
         int t = now();
         if (p.isOnFire()) p.clearFire();
+        if (source.is(DamageTypes.IN_WALL)) digOut();
+        if (ambient(source) && !p.isInLava()) return;
         if (t - lastDodge < 3) return;
         if (source.getDirectEntity() instanceof LivingEntity && surrounded() && blink(p.position(), 5)) return;
         lastDodge = t;

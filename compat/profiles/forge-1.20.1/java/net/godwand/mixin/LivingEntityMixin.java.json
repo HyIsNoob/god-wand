@@ -1,0 +1,9 @@
+{
+  "reason": "Effects are not held in a registry holder before 1.20.5",
+  "changes": [
+    {
+      "before": "effect.getEffect().value()",
+      "after": "effect.getEffect()"
+    }
+  ]
+}

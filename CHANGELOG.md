@@ -5,7 +5,7 @@
 - New skill: **Radiant Ki**, on page two of the skill wheel.
 - **Flash Step:** hold left-click to aim, release to teleport.
 - **Ki Wave:** hold right-click to charge, release to fire a beam that breaks terrain.
-- **Silver Sense:** press both buttons to dodge almost all damage, fly and walk up ledges. Boost straight down with Ctrl to strike the ground.
+- **Silver Sense:** press both buttons to dodge almost all damage, shrug off harmful effects, fly and walk up ledges. You slip out when you get buried. Boost straight down with Ctrl to strike the ground.
 - **World Sphere:** press Sneak + right-click to gather a giant sphere, then right-click to throw it.
 - Creating a world no longer crashes with some world generation mods (thanks to Somnath553).
 - Ice Domain can't be cast again until it has finished closing, even with no cooldown set.

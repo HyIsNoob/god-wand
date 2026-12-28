@@ -32,6 +32,10 @@
     {
       "before": "MobEffects.MOVEMENT_SLOWDOWN",
       "after": "MobEffects.SLOWNESS"
+    },
+    {
+      "before": "BlockPos.withinManhattan(p.blockPosition(), 8, 8, 8)",
+      "after": "BlockPos.withinManhattan(p.blockPosition(), 8)"
     }
   ]
 }

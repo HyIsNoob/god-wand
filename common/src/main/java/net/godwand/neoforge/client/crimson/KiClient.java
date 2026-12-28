@@ -53,8 +53,12 @@ public final class KiClient {
         /** Where the last drawn dodge pose carried the head, relative to standing upright. The aura leans on it. */
         Vec3 crown = Vec3.ZERO;
         int orbitSide;
+        /** An awakening that began in the air leaves no cracks hanging there. */
+        boolean grounded;
         /** How far the lens of a wave has come round to the aim, kept so the shot leaves from there. */
         double back;
+        /** How far a wall behind has pushed the aiming lens out beside the shoulder, eased over time so turning never snaps it. */
+        double pinned, pinnedAt;
         /** Too cramped behind the thrower, so this sphere is aimed from the eyes. */
         boolean ownEyes;
         /** The player left this scene's camera. The skill itself goes on. */
@@ -422,10 +426,8 @@ public final class KiClient {
 
     // ---------------------------------------------------------------- state
 
-    private static int rearShoulder;
 
     static void reset() {
-        rearShoulder = 0;
         soaring = false;
         rushStart = -100;
         opening = null;
@@ -476,7 +478,7 @@ public final class KiClient {
             case KI_CANCEL -> { charges.remove(id); KiSound.cut("charge_build", id); }
             case KI_BEAM -> {
                 Cue charging = charges.remove(id);
-                if (charging != null) { c.orbitSide = charging.orbitSide; c.back = charging.back; }
+                if (charging != null) { c.orbitSide = charging.orbitSide; c.back = charging.back; c.pinned = charging.pinned; }
                 beams.put(id, c);
                 KiSound.cut("charge_build", id);
                 KiSound.play("beam_fire", id, 128, .8);
@@ -509,7 +511,7 @@ public final class KiClient {
                     mc.level.addParticle(chips, f.pos().x + cos(a) * .8, f.pos().y + .15, f.pos().z + sin(a) * .8, cos(a) * out, .2 + .4 * hash(i, 99) * f.angle(), sin(a) * out);
                 }
             }
-            case KI_INSTINCT -> { for (var at : KiServer.uprooted(mc.level, f.pos())) c.uprooted.put(at, mc.level.getBlockState(at)); instincts.put(id, c); KiSound.play("awaken", id, 128, 1); }
+            case KI_INSTINCT -> { for (var at : KiServer.uprooted(mc.level, f.pos())) c.uprooted.put(at, mc.level.getBlockState(at)); c.grounded = !mc.level.noCollision(new net.minecraft.world.phys.AABB(f.pos(), f.pos()).inflate(.3, 0, .3).expandTowards(0, -.3, 0)); instincts.put(id, c); KiSound.play("awaken", id, 128, 1); }
             case KI_END -> { var i = instincts.get(id); if (i != null && i.fade < 0) dim(i); }
             case KI_DODGE -> {
                 Cue previous = dodges.put(id, c);
@@ -577,7 +579,10 @@ public final class KiClient {
     /** The storm above the bomb replaces the sky, clouds included. */
     public static boolean replacesSky() {
         Cue b = localBomb();
-        if (light == null || GodWandConfig.CLIENT.liteVfx || b == null || world != mc.level) return false;
+        if (light == null || GodWandConfig.CLIENT.liteVfx || world != mc.level) return false;
+        Cue waking = localInstinct();
+        if (inCut(waking, 0) && waking.age(0) >= 14) return true;
+        if (b == null) return false;
         double t = b.age(0);
         return t >= 58 && t < KiServer.BOMB_IMPACT + 62;
     }
@@ -834,6 +839,12 @@ public final class KiClient {
             if (hovering.lift < 0) hovering.lift = KiServer.headroom(mc.player, base);
             Vec3 seat = KiServer.seat(base, hovering.lift, hovering.gathering(), hovering.age(0));
             if (mc.level.noCollision(mc.player, mc.player.getBoundingBox().move(seat.subtract(mc.player.position())))) mc.player.setPos(seat);
+        }
+        // The server holds the caster where the awakening began. Falling here meanwhile would jerk back every tick.
+        Cue waking = localInstinct();
+        if (inCut(waking, 0) && mc.player.isAlive()) {
+            mc.player.setDeltaMovement(Vec3.ZERO);
+            mc.player.setPos(waking.f.pos());
         }
         Cue wave = beams.get(mc.player.getId());
         if (wave != null && wave.age(0) == wave.f.data() && !GodWandConfig.CLIENT.liteVfx) {
@@ -1186,7 +1197,7 @@ public final class KiClient {
             }
             if (pressure) waveDebris(s, pt);
             for (var c : instincts.values()) {
-                if (!lit || !mine(c.f)) cracks(s, c, pt);
+                if (c.grounded && (!lit || !mine(c.f))) cracks(s, c, pt);
             }
             for (var c : marks) { recoil(s, c, pt, false); if (!c.echoes.isEmpty()) outlines(s, c, pt); }
             for (var c : bombs.values()) {
@@ -2903,10 +2914,11 @@ public final class KiClient {
         // Three quarters from the ball side, so both hands frame it. Then on round behind the shoulder to aim.
         double front = PI + (.82 - PI) * ease(0, 23, held);
         front += (AIM_ORBIT - front) * back;
-        // Lead the blast just enough to keep the near edge of the beam off the lens.
-        double turn = .145 * ease(0, 4, release) + .855 * ease(0, 12, release);
-        return front + (2.11 - front) * turn;
+        // A shot let go early still comes round to the shoulder, so every beam is steered from there.
+        return front + (AIM_ORBIT - front) * waveTurn(release);
     }
+
+    static double waveTurn(double release) { return .145 * ease(0, 4, release) + .855 * ease(0, 12, release); }
 
     /** Just off straight behind, so the head stays clear of the crosshair. */
     static final double AIM_ORBIT = PI - .38;
@@ -2969,18 +2981,11 @@ public final class KiClient {
         return orbitRoom(p,eye,side,dir) + .8 < orbitRoom(p,eye,side.reverse(),dir) ? -1 : 1;
     }
 
-    private static Vec3 rearOffset(Vec3 eye, Vec3 vanilla, Vec3 side, Vec3 dir, int sign, double tight) {
-        // When backed against a wall the rear quadrant is blocked. Rest just
-        // forward of the shoulder so a small yaw change cannot crest the ledge.
-        Vec3 shoulder = eye.add(side.scale(sign*3.25)).add(dir.scale(.48)).add(0,.57,0);
-        return vanilla.lerp(shoulder,tight);
-    }
-
-    private static Vec3 waveLens(Player p, Vec3 eye, Vec3 desired, double reveal, double blend) {
+    private static Vec3 waveLens(Player p, Vec3 eye, Vec3 desired, double reveal) {
         Vec3 offset = desired.subtract(eye);
         double lift = waveLift(boomRoom(p, eye, offset.scale(1.24)));
         if (lift == 0) return desired;
-        Vec3 high = offset.add(0, min(1.65 + 2.55*reveal, offset.horizontalDistance()*.66)*lift*blend, 0);
+        Vec3 high = offset.add(0, min(1.65 + 2.55*reveal, offset.horizontalDistance()*.66)*lift, 0);
         return eye.add(high.scale(boomRoom(p, eye, high)));
     }
 
@@ -3333,28 +3338,31 @@ public final class KiClient {
                 if (shot == null) cast.back = aimBack(t, charge.f.data());
                 double back = cast.back;
                 if (cast.orbitSide == 0) {
-                    cast.orbitSide = rearShoulder != 0 ? rearShoulder : chooseShoulder(p,eye,side,dir);
+                    cast.orbitSide = chooseShoulder(p,eye,side,dir);
                 }
                 double tight = 1-ease(1.35,2.55,vanilla.distanceTo(eye));
-                rearShoulder = tight > 0 ? cast.orbitSide : 0;
-                double arc = (waveOrbit(held, release, back)-1.72*tight*(1-enter))*cast.orbitSide;
+                double aim = max(back, waveTurn(release));
+                double room = boomRoom(p, eye, side.scale(4 * sin(AIM_ORBIT) * cast.orbitSide).add(dir.scale(4 * cos(AIM_ORBIT))).add(0, .3, 0));
+                cast.pinned += (1 - ease(.45, .95, room) - cast.pinned) * (aim == 0 ? 1 : 1 - exp(-.22 * max(0, t - cast.pinnedAt)));
+                cast.pinnedAt = t;
+                double beside = cast.pinned * aim;
+                double arc = (waveOrbit(held, release, back) - 1.72*tight*(1-enter)*(1-aim) - 1.1*beside)*cast.orbitSide;
                 double reveal = ease(0, 11, release);
                 double close = enter * (1 - reveal) * (1 - back);
-                double range = 4 - close * (1.03 + 1.05 * draw) + 3.34 * surge
-                        + .71 * kick + .32 * surge * ease(14, 47, t) + .2 * recoil;
+                double range = 4 - close * (1.03 + 1.05 * draw) + 1.8 * surge
+                        + .71 * kick + .32 * surge * ease(14, 47, t) + .2 * recoil - 1.2 * beside * surge;
                 Vec3 offset = eye.add(side.scale(range * sin(arc))).add(dir.scale(range * cos(arc)))
                         .add(0, -close * (.42 - .16 * draw) + .3 * back * (1 - surge) + 1.11 * surge, 0);
                 Vec3 target = eye.add(side.scale(.22 * close)).add(dir.scale(.56 * reveal + 5.14 * surge))
                         .add(0, -(.51 - .14 * draw) * close - .33 * reveal * (1 - surge), 0);
                 // Parallel to the shot while he aims, so the middle of the picture is where it goes.
-                target = target.lerp(offset.add(dir.scale(5)), back * (1 - ease(0, 9, release)));
+                target = target.lerp(offset.add(dir.scale(5)), aim);
                 double blend = shot == null ? ease(0, 6, t) : 1 - ease(shot.f.data() + 8, shot.f.data() + WAVE_RETURN, t);
-                Vec3 rear = rearOffset(eye,vanilla,side,dir,cast.orbitSide,tight);
-                Vec3 lens = waveLens(p, eye, rear.lerp(offset, blend), reveal, max(tight,blend));
+                Vec3 lens = vanilla.lerp(waveLens(p, eye, offset, reveal), blend);
                 if (lens.distanceToSqr(eye) < 1.44)
                     return new CrimsonClient.View(eye, yaw, pitch, roll, false);
                 CrimsonClient.View view = look(lens,
-                        eye.add(dir).add(0,-.47*tight,0).lerp(target, blend), -1.64 * kick, true);
+                        eye.add(dir).lerp(target, blend), -1.64 * kick, true);
                 return new CrimsonClient.View(view.pos(), (float) (view.yaw() + dx),
                         (float) (view.pitch() + dy), (float) (view.roll() + bank), true);
             }
@@ -3378,21 +3386,6 @@ public final class KiClient {
             Vec3 lens = clear(p, vanilla, vanilla.subtract(travel.normalize().scale(lag)));
             return new CrimsonClient.View(lens, yaw, (float)(pitch+.56*kick), (float)(roll-2.35*kick), false);
         }
-        // Keep the same shoulder in tight quarters before and after the orbit.
-        if (mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK && KiServer.equipped(p)) {
-            Vec3 eye = p.getEyePosition(pt);
-            double tight = 1-ease(1.35,2.55,vanilla.distanceTo(eye));
-            if (tight > 0) {
-                Vec3 dir = p.getViewVector(pt), side = Vec3.directionFromRotation(0,yaw+90);
-                // Keep this shoulder until vanilla has cleared the wall. Re-scoring
-                // each frame swaps sides when turning past a block corner.
-                if (rearShoulder == 0) rearShoulder = chooseShoulder(p,eye,side,dir);
-                Vec3 rear = rearOffset(eye,vanilla,side,dir,rearShoulder,tight);
-                Vec3 lens = waveLens(p,eye,rear,0,tight);
-                if (lens.distanceToSqr(eye) > 1.44)
-                    return look(lens,eye.add(dir).add(0,-.47*tight,0),roll,true);
-            } else rearShoulder = 0;
-        } else rearShoulder = 0;
         // First-person option: tilt toward each dodge.
         var d = dodges.get(p.getId());
         if (d != null && cfg.instinctCamera == 1 && mc.options.getCameraType().isFirstPerson()) {
@@ -3971,8 +3964,10 @@ public final class KiClient {
             g.fill(0, g.guiHeight() - band, g.guiWidth(), g.guiHeight(), 0xff030510);
         }
         if (white > .003) g.fill(0, 0, g.guiWidth(), g.guiHeight(), argb(0xffffff, white));
-        Cue aiming = charges.get(mc.player.getId());
-        double sure = aiming == null || mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK ? 0 : aimBack(aiming.age(pt), aiming.f.data());
+        Cue aiming = charges.get(mc.player.getId()), shot = beams.get(mc.player.getId());
+        double sure = mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK ? 0
+                : shot != null ? max(shot.back, waveTurn(shot.age(pt))) * waveHold(shot.age(pt), shot.f.data())
+                : aiming != null ? aimBack(aiming.age(pt), aiming.f.data()) : 0;
         if (sure > .02) {
             int x = g.guiWidth() / 2, y = g.guiHeight() / 2, tint = argb(0x95ffff, sure);
             for (int i : new int[]{-1, 1}) {

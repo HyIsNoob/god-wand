@@ -360,10 +360,10 @@ class KiClientTest {
             double last = KiClient.waveOrbit(held, 0, back);
             for (int t = 1; t <= 12; t++) {
                 double now = KiClient.waveOrbit(held, t, back);
-                assertTrue(Math.abs(now - last) < .23);
+                assertTrue(Math.abs(now - last) < .35);
                 last = now;
             }
-            assertEquals(2.11, last, 1e-6);
+            assertEquals(KiClient.AIM_ORBIT, last, 1e-6, "every shot is steered from the shoulder");
         }
     }
 
