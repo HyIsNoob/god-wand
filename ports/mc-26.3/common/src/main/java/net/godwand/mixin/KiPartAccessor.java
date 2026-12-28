@@ -8,5 +8,6 @@ import java.util.Map;
 
 @Mixin(ModelPart.class)
 public interface KiPartAccessor {
+    @Accessor("cubes") java.util.List<ModelPart.Cube> godwand$cubes();
     @Accessor("children") Map<String, ModelPart> godwand$children();
 }

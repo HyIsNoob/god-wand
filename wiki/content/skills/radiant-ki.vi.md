@@ -32,7 +32,7 @@ Khi đang bật:
 
 ## World Sphere
 
-Nhấn **Shift + RMB**. Bạn bay lên và tụ một quả cầu khổng lồ. Dân làng và thú ở gần giơ tay góp sức. Tụ xong, ngắm rồi nhấn **RMB** để ném. Chỗ trúng thành một hố rất lớn.
+Nhấn **Shift + RMB**. Bạn bay lên và tụ một quả cầu khổng lồ. Dân làng và thú ở gần giơ tay góp sức. Tụ xong, ngắm rồi nhấn **RMB** để ném. Chỗ trúng thành một hố rất lớn. Bạn không nhận sát thương cho tới khi góc nhìn trở về, nên có thể ném ngay dưới chân mình.
 
 Bạn có 20 giây để ném. Đổi khỏi cây gậy sẽ hủy chiêu. Hồi chiêu tính ngay từ lúc bắt đầu.
 

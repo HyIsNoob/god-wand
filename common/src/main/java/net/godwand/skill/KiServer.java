@@ -38,6 +38,8 @@ public final class KiServer {
     public static final int CUTSCENE = 280, FADE = 40;
     /** Gathered sphere: hands up, energy gathers until THROW, flies for FLIGHT ticks. */
     public static final int BOMB_THROW = 190, BOMB_FLIGHT = 36, BOMB_IMPACT = BOMB_THROW + BOMB_FLIGHT;
+    /** After the impact, until the caster has his own view back. */
+    public static final int BOMB_RECOVERY = 119;
     public static final double BOMB_HEIGHT = 30, BOMB_SPHERE = 18;
     public static final int CHARGE_FULL = 60;
     private static final Map<UUID, KiServer> states = new HashMap<>();
@@ -151,6 +153,8 @@ public final class KiServer {
                 bombTarget = target;
                 bomb = t - BOMB_AIM;
                 sendBomb(0, BOMB_AIM);
+                guardUntil = bomb + BOMB_IMPACT + BOMB_RECOVERY;
+                softLanding = true;
             }
             awaitUp = true;
             return;
@@ -874,8 +878,9 @@ public final class KiServer {
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         boolean miss = hit.getType() == HitResult.Type.MISS;
         Vec3 at = hit.getLocation();
-        if (!miss && eye.distanceToSqr(at) >= 24 * 24 && launch.distanceToSqr(at) > (radius + 2) * (radius + 2)) return at;
-        // Under a tree every ray lands too near, so throw ahead along the yaw instead.
+        // Looking down it lands where he aims, his own feet included.
+        if (!miss && (look.y < 0 || eye.distanceToSqr(at) >= 24 * 24 && launch.distanceToSqr(at) > (radius + 2) * (radius + 2))) return at;
+        // Looking up under a tree every ray ends in the leaves, so throw ahead along the yaw instead.
         Vec3 ahead = Vec3.directionFromRotation(0, player.getYRot());
         double reach = bombReach(radius, miss ? Double.NaN : Math.hypot(at.x - launch.x, at.z - launch.z),
                 loaded(player.level(), launch, ahead, (int) Math.ceil(Math.max(120, radius + 3))));
@@ -908,6 +913,15 @@ public final class KiServer {
             net.godwand.platform.Services.NETWORK.sendToPlayer(q, cue);
             active.viewers.add(q.getId());
         }
+    }
+
+    private int guardUntil;
+    private boolean softLanding;
+
+    /** Nothing hurts the caster from the first gathering until the camera is his again. */
+    public static boolean invulnerable(Player player) {
+        var s = states.get(player.getUUID());
+        return s != null && s.p == player && (s.gathering || s.now() < s.guardUntil);
     }
 
     private void startBomb() {
@@ -1042,6 +1056,11 @@ public final class KiServer {
         if (!equipped(p) || !p.isAlive() || p.isPassenger() || IceDomainManager.frozen(p)) dropStep();
         if (stepAt >= 0 && t >= stepAt) { stepAt = -1; step(); }
         flight();
+        if (softLanding) {
+            // Thrown at his own feet, the ground he stood on is gone.
+            p.fallDistance = 0;
+            if (t >= guardUntil && (p.onGround() || p.isInWater())) softLanding = false;
+        }
         if (charge >= 0 && (!equipped(p) || t - charge > 20 * 30)) dropCharge();
         if (beamStart >= 0) beamTick(t);
         if (instinct >= 0 && p.isAlive()) uproot(t - instinct); else loose = List.of();

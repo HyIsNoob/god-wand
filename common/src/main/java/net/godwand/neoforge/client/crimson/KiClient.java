@@ -38,7 +38,7 @@ import static java.lang.Math.*;
 public final class KiClient {
     private static final Minecraft mc = Minecraft.getInstance();
     private static int clock;
-    private static final int SPHERE_RECOVERY = 119;
+    private static final int SPHERE_RECOVERY = KiServer.BOMB_RECOVERY;
     /** Crater walls keep their priority this long after the camera returns. */
     private static final int CRATER_SETTLE = 60;
     private static Object world;
@@ -3207,8 +3207,11 @@ public final class KiClient {
         if (filmed(bomb) && bomb.age(pt) < KiServer.BOMB_IMPACT + SPHERE_RECOVERY) {
             double t = bomb.age(pt);
             Vec3 foot = p.getPosition(pt), target = bomb.f.look();
-            Vec3 toward = target.subtract(foot).multiply(1, 0, 1);
-            Vec3 fwd = toward.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, yaw) : toward.normalize(), right = new Vec3(-fwd.z, 0, fwd.x);
+            // From where he stood: he may be falling into his own crater, and a line from him would swing about.
+            Vec3 toward = target.subtract(bomb.f.pos()).multiply(1, 0, 1);
+            // How far the ball comes down on the caster himself.
+            double near = 1 - ease(20, 45, toward.length());
+            Vec3 fwd = toward.lengthSqr() < 9 ? Vec3.directionFromRotation(0, yaw) : toward.normalize(), right = new Vec3(-fwd.z, 0, fwd.x);
             Vec3 sphere = bombAt(bomb, t);
             var giver = giverShot(bomb, sphere, t, pt);
             if (giver != null) return giver;
@@ -3231,7 +3234,7 @@ public final class KiClient {
             double lift = .26 * pull + .17 * ease(93, 135, t);
             Vec3 hands = chest.lerp(sphere, lift * (1 - wind)).add(0,
                     .46 * ease(3, 22, t) + .29 * wind - .76 * swing, 0);
-            double launch = ease(15, 30, cast), flight = ease(14, 36, cast);
+            double launch = ease(15 - 13 * near, 30 - 13 * near, cast), flight = ease(14, 36, cast);
             double shock = ease(-1, 6, hit), rise = ease(6, 48, hit);
             double slam = shake * sin(max(0, cast + 1) * .97) * exp(-max(0, cast + 1)*.28);
             double tear = max(0, hit - 12);
@@ -3241,7 +3244,7 @@ public final class KiClient {
             // Keep the side view anchored by the caster as the ball passes overhead.
             // Let the projectile cross the frame before tracking its descent.
             Vec3 bankView = bomb.f.pos().subtract(0, KiServer.BOMB_HEIGHT, 0)
-                    .add(right.scale(20)).add(fwd.scale(9)).add(0, 7.5, 0);
+                    .add(right.scale(20 + 22 * near)).add(fwd.scale(9)).add(0, 7.5 + 6 * near, 0);
             // Keep the far wall and floor inside the fog range. Widen the
             // initial blast view more than the slower survey of the crater.
             double wideHit = min(1.5,max(1,bomb.f.width()/39.));
@@ -3259,8 +3262,8 @@ public final class KiClient {
             double sight = ease(141, KiServer.BOMB_AIM, t) * (1 - ease(KiServer.BOMB_AIM, 184, t));
             if (sight > 0) {
                 if (bomb.gathering()) {
-                    // Straight up there is only the ball, and straight down only his own feet.
-                    float top = (float) (-90 + 65 * sight), low = (float) (90 - 25 * sight);
+                    // Straight up there is only the ball. Exactly straight down has no heading, and the picture spun.
+                    float top = (float) (-90 + 65 * sight), low = (float) (90 - 2 * sight);
                     p.setXRot(max(top, min(low, p.getXRot())));
                     p.xRotO = max(top, min(low, p.xRotO));
                 }
@@ -3355,14 +3358,14 @@ public final class KiClient {
                         .add(0, -close * (.42 - .16 * draw) + .3 * back * (1 - surge) + 1.11 * surge, 0);
                 Vec3 target = eye.add(side.scale(.22 * close)).add(dir.scale(.56 * reveal + 5.14 * surge))
                         .add(0, -(.51 - .14 * draw) * close - .33 * reveal * (1 - surge), 0);
-                // Parallel to the shot while he aims, so the middle of the picture is where it goes.
-                target = target.lerp(offset.add(dir.scale(5)), aim);
                 double blend = shot == null ? ease(0, 6, t) : 1 - ease(shot.f.data() + 8, shot.f.data() + WAVE_RETURN, t);
                 Vec3 lens = vanilla.lerp(waveLens(p, eye, offset, reveal), blend);
                 if (lens.distanceToSqr(eye) < 1.44)
                     return new CrimsonClient.View(eye, yaw, pitch, roll, false);
                 CrimsonClient.View view = look(lens,
-                        eye.add(dir).lerp(target, blend), -1.64 * kick, true);
+                        // Parallel to the shot while he aims, so the middle of the picture is where it goes. Measured from the
+                        // lens itself, which a wall or the ground may have pushed away from the place it wanted.
+                        eye.add(dir).lerp(target, blend).lerp(lens.add(dir.scale(5)), aim), -1.64 * kick, true);
                 return new CrimsonClient.View(view.pos(), (float) (view.yaw() + dx),
                         (float) (view.pitch() + dy), (float) (view.roll() + bank), true);
             }

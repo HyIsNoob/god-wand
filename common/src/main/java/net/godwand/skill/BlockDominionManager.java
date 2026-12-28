@@ -909,6 +909,7 @@ public final class BlockDominionManager {
                 || SilentGateManager.invulnerable(player)
                 || SwordRainManager.invulnerable(player)
                 || BlueRedManager.invulnerable(player)
+                || KiServer.invulnerable(player)
                 || net.godwand.enuma.EaServer.invulnerable(player);
     }
 

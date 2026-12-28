@@ -32,7 +32,7 @@ While it is active:
 
 ## World Sphere
 
-Press **Shift + RMB**. You rise into the air and gather a huge sphere. Nearby villagers and animals raise their arms to lend strength. When the gathering ends, aim and click **RMB** to throw. It leaves a very large crater.
+Press **Shift + RMB**. You rise into the air and gather a huge sphere. Nearby villagers and animals raise their arms to lend strength. When the gathering ends, aim and click **RMB** to throw. It leaves a very large crater. Nothing can hurt you until the camera returns to you, so you can even throw it at your own feet.
 
 You have 20 seconds to throw. Switching away from the wand cancels it. The cooldown starts as soon as you begin.
 
