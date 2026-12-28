@@ -36,6 +36,6 @@ public abstract class BlueRedAttackMixin {
         BlueRedInput.attackHeld = leftClick; // controller mods (Controllable) feed the hold here, never through keyAttack
         Minecraft client = (Minecraft) (Object) this;
         if (net.godwand.enuma.EaClient.locked() || BlueRedInput.eligible(client.player) || BlockDominionInput.eligible(client.player)
-                || client.player != null && net.godwand.skill.KiServer.equipped(client.player)) ci.cancel();
+                || net.godwand.skill.SkillAccess.allows(client.player, net.godwand.skill.KiServer.MODE) && net.godwand.skill.KiServer.equipped(client.player)) ci.cancel();
     }
 }
