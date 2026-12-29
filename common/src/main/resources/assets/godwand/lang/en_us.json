@@ -356,5 +356,19 @@
   "gui.godwand.config.enuma_budget": "Ea blocks/tick",
   "gui.godwand.config.cd.enuma": "Cooldown",
   "advancements.godwand.use_14.title": "Light of the World",
-  "advancements.godwand.use_14.description": "Throw a World Sphere"
+  "advancements.godwand.use_14.description": "Throw a World Sphere",
+  "skill.godwand.15": "Disintegration",
+  "tooltip.godwand.disintegration": "RMB: Aim ground  ·  RMB again: Annihilate  ·  Shift: Cancel",
+  "hud.godwand.disintegration.aim": "Aim at the ground (max %1$s m)  ·  RMB: Fire  ·  Shift: Cancel",
+  "hud.godwand.disintegration.cast": "Disintegration  ·  Esc / F5 to skip camera",
+  "guide.godwand.disintegration.aim": "Select target",
+  "guide.godwand.disintegration.fire": "Start Disintegration",
+  "guide.godwand.disintegration.cancel": "Cancel",
+  "guide.godwand.disintegration.target": "Cut",
+  "guide.godwand.disintegration.bedrock": "Clean to bedrock",
+  "gui.godwand.config.disintegration_damage": "Damage",
+  "gui.godwand.config.disintegration_range": "Aim range (blocks)",
+  "gui.godwand.config.disintegration_radius": "Beam radius (blocks)",
+  "gui.godwand.config.disintegration_terrain": "Vaporize to bedrock",
+  "gui.godwand.config.cd.disintegration": "Cooldown"
 }

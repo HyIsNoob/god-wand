@@ -44,7 +44,7 @@
     "VoidHandMixin",
     "CrimsonCameraMixin",
     "CrimsonPoseMixin",
-    "InstinctArmMixin", "KiArrowTrailMixin", "KiGiverMixin", "KiQuadrupedAccessor", "KiStrideMixin", "KiCraterMixin", "KiMeshTaskMixin", "KiSectionOrderMixin",
+    "InstinctArmMixin", "KiArrowTrailMixin", "KiGiverMixin", "DisintegrationBlockShatterMixin", "DisintegrationHandMixin", "KiQuadrupedAccessor", "KiStrideMixin", "KiCraterMixin", "KiMeshTaskMixin", "KiSectionOrderMixin",
     "CrimsonRollMixin",
     "DistantCloudMixin",
     "CloudOrderMixin",

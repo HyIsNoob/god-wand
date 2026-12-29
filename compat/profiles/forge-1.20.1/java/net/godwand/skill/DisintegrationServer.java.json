@@ -1,0 +1,13 @@
+{
+  "reason": "1.20.1 SoundEvents.GENERIC_EXPLODE is a direct SoundEvent instead of Holder",
+  "changes": [
+    {
+      "before": "SoundEvents.GENERIC_EXPLODE.value()",
+      "after": "SoundEvents.GENERIC_EXPLODE"
+    },
+    {
+      "before": "            fb.entity.setTransformationInterpolationDelay(0);\n            fb.entity.setTransformationInterpolationDuration(3);\n            fb.entity.setTransformation(new Transformation(shift, rot, new Vector3f(scale, scale, scale), null));\n",
+      "after": "            net.godwand.util.DisplayHelper.setInterpolationDelay(fb.entity, 0);\n            net.godwand.util.DisplayHelper.setInterpolationDuration(fb.entity, 3);\n            net.godwand.util.DisplayHelper.setTransformation(fb.entity, new Transformation(shift, rot, new Vector3f(scale, scale, scale), null));\n"
+    }
+  ]
+}

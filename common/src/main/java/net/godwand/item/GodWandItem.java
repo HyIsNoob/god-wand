@@ -48,7 +48,7 @@ public class GodWandItem extends Item {
     public static final int MODE_BLOCK_DOMINION = 9;
     public static final int MODE_SWORD_RAIN = 10;
     public static final int MODE_ICE_DOMAIN = 11;
-    public static final int MODE_CRIMSON_SHRINE = 12; public static final int MODE_ENUMA_ELISH = 13; public static final int MODE_KI = 14; public static final int TOTAL_MODES = 15;
+    public static final int MODE_CRIMSON_SHRINE = 12; public static final int MODE_ENUMA_ELISH = 13; public static final int MODE_KI = 14; public static final int MODE_DISINTEGRATION = 15; public static final int TOTAL_MODES = 16;
 
     /** Client-only hook registered by BlockDominionInput so common GodWandItem never references client classes on dedicated servers. */
     public static volatile java.util.function.BooleanSupplier clientCanUseBlockDominion = () -> false;
@@ -116,6 +116,7 @@ public class GodWandItem extends Item {
             if (mode == MODE_BLUE_RED) user.displayClientMessage(Component.literal("§5Purple"), true);
             if (mode == MODE_BLOCK_DOMINION) user.displayClientMessage(Component.literal("§eBlock Dominion"), true);
             if (mode == MODE_KI) user.displayClientMessage(Component.translatable("skill.godwand." + MODE_KI), true);
+            if (mode == MODE_DISINTEGRATION) user.displayClientMessage(Component.translatable("skill.godwand." + MODE_DISINTEGRATION), true);
             switch (mode) {
                 case MODE_SPATIAL_PATH -> {
                     user.displayClientMessage(Component.literal("§bSpatial Path"), true);
@@ -152,7 +153,7 @@ public class GodWandItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
 
-        if (currentMode == MODE_CRIMSON_SHRINE || currentMode == MODE_ENUMA_ELISH || currentMode == MODE_KI) return InteractionResultHolder.fail(stack); // NORMAL RIGHT CLICK: Execute Current Selected Skill
+        if (currentMode == MODE_CRIMSON_SHRINE || currentMode == MODE_ENUMA_ELISH || currentMode == MODE_KI || currentMode == MODE_DISINTEGRATION) return InteractionResultHolder.fail(stack); // NORMAL RIGHT CLICK: Execute Current Selected Skill
         if (!world.isClientSide() && user instanceof ServerPlayer serverPlayer) {
             if (currentMode == MODE_ARCANE_ORB && ShockwaveSlicer.hasActiveTask(serverPlayer)) {
                 boolean snapped = ShockwaveSlicer.triggerEarlySnap(serverPlayer);
@@ -552,6 +553,7 @@ public class GodWandItem extends Item {
             case MODE_BLOCK_DOMINION -> tooltip.add(Component.literal("§eBlock Dominion §7(Shift+LMB: Mode - LMB: Lift - RMB: Fire)"));
         }
         if (mode == MODE_ENUMA_ELISH) tooltip.add(Component.translatable("tooltip.godwand.enuma"));
+        if (mode == MODE_DISINTEGRATION) tooltip.add(Component.translatable("tooltip.godwand.disintegration"));
         if (mode == MODE_CRIMSON_SHRINE || mode == MODE_KI) tooltip.add(Component.translatable(mode == MODE_KI ? "tooltip.godwand.ki" : "tooltip.godwand.crimson")); super.appendHoverText(stack, context, tooltip, type);
     }
 }

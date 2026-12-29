@@ -48,6 +48,13 @@ public final class DomainGuides {
                 {"§d"+label("hold")+" LMB + RMB",label("world")},
                 {"§6Shift + RMB",label("shrine")}
             });
+        }else if(mode==GodWandItem.MODE_DISINTEGRATION){
+            boolean aiming=net.godwand.neoforge.client.crimson.DisintegrationClient.localAiming();
+            box(g,mc,clearance,aiming?new String[][]{
+                {"§6RMB",label("disintegration.fire")}
+            }:new String[][]{
+                {"§6RMB",label("disintegration.aim")}
+            });
         }else if(mode==GodWandItem.MODE_KI){
             int now=net.godwand.neoforge.client.crimson.KiClient.guide();
             String[] step={"§b"+label("hold")+" LMB",label("ki.step")},wave={"§3"+label("hold")+" RMB",label("ki.wave")},

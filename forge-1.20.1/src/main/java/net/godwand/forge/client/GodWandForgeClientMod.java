@@ -107,7 +107,8 @@ public class GodWandForgeClientMod {
                     || net.godwand.client.SwordRainCinematic.active()
                     || net.godwand.client.IceDomainCinematic.hidesHand()
                     || net.godwand.client.PurpleCinematic.active()
-                    || net.godwand.client.EaPortable.hideHud();
+                    || net.godwand.client.EaPortable.hideHud()
+                    || net.godwand.neoforge.client.crimson.DisintegrationClient.cutscene();
             if (cutscene && !event.getOverlay().id().getNamespace().equals(GodWandMod.MOD_ID)) {
                 event.setCanceled(true);
             }
@@ -116,7 +117,7 @@ public class GodWandForgeClientMod {
         // The cinematic camera owns the view: no first-person hand, as on the other loaders.
         @SubscribeEvent
         public static void onRenderHand(net.minecraftforge.client.event.RenderHandEvent event) {
-            if(net.godwand.client.AtomicCinematic.active()||net.godwand.client.FugaCinematic.active()||net.godwand.client.SilentGateCinematic.active()||net.godwand.client.PurpleCinematic.active())event.setCanceled(true);
+            if(net.godwand.client.AtomicCinematic.active()||net.godwand.client.FugaCinematic.active()||net.godwand.client.SilentGateCinematic.active()||net.godwand.client.PurpleCinematic.active()||net.godwand.neoforge.client.crimson.DisintegrationClient.cutscene())event.setCanceled(true);
             if(net.godwand.client.SwordRainCinematic.hidesHand())event.setCanceled(true);  // its WAIT and aftermath too, as the mixin does on the other loaders
             if(net.godwand.client.IceDomainCinematic.hidesHand())event.setCanceled(true);
         }

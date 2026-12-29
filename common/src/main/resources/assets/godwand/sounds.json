@@ -4,6 +4,7 @@
   "enuma.storm": {"sounds":["godwand:enuma/storm"]},
   "enuma.collapse": {"sounds":["godwand:enuma/collapse"]},
   "enuma.cancel": {"sounds":["godwand:enuma/cancel"]},
+  "disintegration": {"sounds":[{"name":"godwand:disintegration","stream":true}]},
   "ice_domain_ambience": {
     "sounds": [{"name":"godwand:ice_domain_ambience","stream":true}]
   },

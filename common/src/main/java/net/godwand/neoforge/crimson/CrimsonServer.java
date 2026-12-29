@@ -59,6 +59,7 @@ public final class CrimsonServer {
         net.godwand.platform.Services.NETWORK.sendToPlayer(p,new Fx(k,p.getId(),p.position(),p.getLookAngle(),angle,0,data,0));
     }
     public static void input(ServerPlayer p,int bits,int wheel){
+        if(net.godwand.skill.DisintegrationServer.input(p,bits))return;
         if(KiServer.input(p,bits))return;
         if(bits!=8&&!net.godwand.skill.SkillAccess.request(p,MODE))return;
         if(bits==9){cancelDomain(p);return;}
