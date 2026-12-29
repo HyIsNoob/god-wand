@@ -8,7 +8,7 @@ title: 'Crimson Shrine'
 - **Cleave（左鍵，按住可衝刺）：** 鎖定目標的重斬。若目標未死亡，會觸發自動追擊斬持續浮空連切；展開神社時還會連鎖波及周圍 10 格內最多 6 名敵人。冷卻：`cleaveCooldownTicks`（6 秒）。
 - **World Slash（同時按住左鍵 + 右鍵）：** 蓄滿後放開，向前斬出長達 192 格的巨型斬擊。冷卻：`worldCooldownTicks`（預設 75 秒）。
 - **Crimson Shrine（潛行 + 右鍵）：** 展開寬達 100 格的開放式領域並播放專屬過場動畫與音樂，在 `shrineDomainTicks`（30 秒）內持續斬擊領域內所有敵人。再按一次**潛行 + 右鍵**可提前關閉。冷卻：`shrineCooldownTicks`（預設 180 秒）。
-- **地形：** `rendTerrain`、`cleaveTerrain`、`worldSlashTerrain` 與 `shrineTerrain`（預設皆為開啟）控制各招式是否切開方塊；關閉 **Terrain Damage** 會一次停用全部。
+- **地形：** `rendTerrain`、`cleaveTerrain`、`worldSlashTerrain` 與 `shrineTerrain`（預設皆為開啟）控制各招式是否切開方塊；關閉 **Terrain Damage** 會一次停用全部。`worldSlashUnbreakable`（預設關閉）讓 World Slash 能切開基岩；開啟後若切穿世界底部，可能會掉入虛空。
 - **音樂與鏡頭：** 在 **K** 調整 **Domain BGM**（`0%` 靜音音樂並保留音效）；可在 **K** → Client 開關 **Crimson Shrine camera**、**Cleave camera** 與 **World Slash camera**。
 
 ## `K` 選單中的傷害設定說明

@@ -65,6 +65,15 @@ public final class AtomicManager {
         broadcast(task, AtomicFxPayload.CHARGE);
         return true;
     }
+    /** First click opens the scene, a second one detonates once it is armed. An early second click does nothing. */
+    public static boolean click(ServerPlayer player,InteractionHand hand) {
+        Task task=TASKS.get(player.getUUID());
+        if(task==null)return beginCharge(player,hand);
+        if(!task.armed||task.releasedAt>=0||task.world!=player.serverLevel())return false;
+        releaseCharge(player);
+        SkillCooldowns.start(player,GodWandItem.MODE_ATOMIC,GodWandConfig.skillCooldownTicks(GodWandItem.MODE_ATOMIC,1));
+        return true;
+    }
     public static boolean arm(ServerPlayer player) {
         Task task = TASKS.get(player.getUUID());
         if (task == null || task.armed || task.world != player.serverLevel()) return false;
@@ -108,10 +117,9 @@ public final class AtomicManager {
             if (task.world != world) continue;
             long age = (long)AtomicSequence.castAge(world.getGameTime(),task.started,task.releasedAt);
             boolean invalidCaster = !task.caster.isAlive() || task.caster.hasDisconnected() || task.caster.serverLevel() != world || task.caster.isSpectator()
-                    || task.caster.getItemInHand(task.hand)!=task.wand || GodWandItem.getSkillMode(task.wand)!=GodWandItem.MODE_ATOMIC
-                    || task.armed&&task.releasedAt<0&&!task.caster.isUsingItem();
+                    || task.caster.getItemInHand(task.hand)!=task.wand || GodWandItem.getSkillMode(task.wand)!=GodWandItem.MODE_ATOMIC;
             if ((!task.exploded && invalidCaster) || age >= AtomicSequence.END) {
-                if (!task.exploded && invalidCaster && task.caster.isAlive() && !task.caster.hasDisconnected() && !task.caster.isSpectator()
+                if (task.armed && !task.exploded && invalidCaster && task.caster.isAlive() && !task.caster.hasDisconnected() && !task.caster.isSpectator()
                         && (task.caster.getItemInHand(task.hand) != task.wand || GodWandItem.getSkillMode(task.wand) != GodWandItem.MODE_ATOMIC)) {
                     SkillCooldowns.start(task.caster, GodWandItem.MODE_ATOMIC, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_ATOMIC, 1));
                 }
@@ -129,10 +137,8 @@ public final class AtomicManager {
                     task.caster.connection.teleport(task.center.x,task.center.y,task.center.z,task.caster.getYRot(),task.caster.getXRot());
             }
             if (!task.armed) {
-                var stack = task.caster.getUseItem();
-                if (!task.caster.isUsingItem() || !(stack.getItem() instanceof GodWandItem) || GodWandItem.getSkillMode(stack) != GodWandItem.MODE_ATOMIC) {
-                    broadcast(task, AtomicFxPayload.CANCEL); iterator.remove();
-                } else task.center = task.caster.position();
+                if (world.getGameTime() - task.started >= AtomicSequence.CHARGE_TICKS) arm(task.caster);
+                else task.center = task.caster.position();
                 continue;
             }
             if (!task.exploded && age >= AtomicSequence.DETONATION) {

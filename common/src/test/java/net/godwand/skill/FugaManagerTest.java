@@ -33,6 +33,35 @@ class FugaManagerTest {
   assertFalse(forced.get(), "the last crater releases the shared chunk");
  }
 
+ @Test void anEarlySecondClickNeitherCancelsNorFires() throws Exception {
+  var player=mock(net.minecraft.server.level.ServerPlayer.class);var world=mock(ServerLevel.class);
+  var wand=mock(net.minecraft.world.item.ItemStack.class);var hand=net.minecraft.world.InteractionHand.MAIN_HAND;
+  when(wand.getItem()).thenReturn(mock(net.godwand.item.GodWandItem.class));
+  when(player.getUUID()).thenReturn(java.util.UUID.randomUUID());when(player.serverLevel()).thenReturn(world);
+  when(player.isAlive()).thenReturn(true);when(player.position()).thenReturn(Vec3.ZERO);
+  when(player.getEyePosition()).thenReturn(Vec3.ZERO);when(player.getLookAngle()).thenReturn(new Vec3(0,0,1));
+  when(player.getItemInHand(hand)).thenReturn(wand);
+  var type=Class.forName("net.godwand.skill.FugaManager$Task");
+  var constructor=type.getDeclaredConstructor(net.minecraft.server.level.ServerPlayer.class,net.minecraft.world.InteractionHand.class);
+  constructor.setAccessible(true);
+  var field=FugaManager.class.getDeclaredField("TASKS");field.setAccessible(true);
+  @SuppressWarnings("unchecked") var tasks=(java.util.Map<java.util.UUID,Object>)field.get(null);
+  var phase=type.getDeclaredField("phase");phase.setAccessible(true);
+  try(var access=mockStatic(SkillAccess.class);var mode=mockStatic(net.godwand.item.GodWandItem.class);
+      var cooldowns=mockStatic(SkillCooldowns.class)) {
+   access.when(()->SkillAccess.request(player,net.godwand.item.GodWandItem.MODE_FUGA)).thenReturn(true);
+   mode.when(()->net.godwand.item.GodWandItem.getSkillMode(wand)).thenReturn(net.godwand.item.GodWandItem.MODE_FUGA);
+   Object task=constructor.newInstance(player,hand);tasks.put(player.getUUID(),task);
+   when(world.getGameTime()).thenReturn(1L);
+   assertFalse(FugaManager.click(player,hand));
+   assertSame(task,tasks.get(player.getUUID()),"an early click keeps the cast");
+   assertEquals(net.godwand.network.FugaFxPayload.CHARGE,phase.getInt(task));
+   when(world.getGameTime()).thenReturn((long)FugaSequence.CHARGE_TICKS);
+   assertTrue(FugaManager.click(player,hand));
+   assertEquals(net.godwand.network.FugaFxPayload.FIRE,phase.getInt(task));
+  } finally { tasks.clear(); }
+ }
+
  @Test void forcedChunksQueueNearestFirstWithoutDuplicates() {
   var order=FugaManager.forceOrder(new net.minecraft.core.BlockPos(40,70,-20),96);
   assertEquals((2L<<32)|((-2)&0xFFFFFFFFL),order.get(0),"the impact chunk is forced first");

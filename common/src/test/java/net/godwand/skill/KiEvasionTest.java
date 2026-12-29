@@ -83,6 +83,16 @@ class KiEvasionTest {
         return ran;
     }
 
+    @Test void aLavaFallIsLeftByTheOpenSideLeanedTowards() {
+        assertEquals(net.minecraft.core.Direction.EAST, KiServer.outOfFlow(.3, .1, d -> true));
+        assertEquals(net.minecraft.core.Direction.SOUTH, KiServer.outOfFlow(.3, .1, d -> d != net.minecraft.core.Direction.EAST));
+        assertNull(KiServer.outOfFlow(.3, .1, d -> false));
+    }
+
+    @Test void theStrideClearsSoulSandButNotASlabMore() {
+        assertTrue(KiServer.STRIDE >= 1.125F && KiServer.STRIDE < 1.25F);
+    }
+
     @Test void kiKeepsRealTimeOnASlowServer() {
         for (double tps : new double[]{20, 15, 10, 6, 2}) {
             KiServer.behind = 0;

@@ -58,8 +58,10 @@ public abstract class BlockDominionFlightExhaustionMixin {
     @Inject(method = "updateSwimming", at = @At("HEAD"), cancellable = true)
     private void godwand$suppressWingSwimming(CallbackInfo ci) {
         boolean flying = (Object) this instanceof ServerPlayer sp
-                ? BlockDominionManager.isWingFlying(sp)
-                : ((Object) this instanceof Player p && BlockDominionManager.isClientWingFlying(p.getId()));
+                ? BlockDominionManager.isWingFlying(sp) || net.godwand.skill.KiServer.flies(sp)
+                // The side check keeps a dedicated server from loading KiClient.
+                : ((Object) this instanceof Player p && p.level().isClientSide()
+                        && (BlockDominionManager.isClientWingFlying(p.getId()) || net.godwand.neoforge.client.crimson.KiClient.flies(p)));
         if (flying) {
             ((Player) (Object) this).setSwimming(false);
             ci.cancel();

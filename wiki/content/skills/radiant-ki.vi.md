@@ -27,6 +27,7 @@ Khi đang bật:
 
 - Nhấn đúp **Space** khi đang ở trên không để bay. Giữ **W** để lao tới, **Ctrl** để tăng tốc. **Space** để bay lên, **Shift** để bay xuống.
 - Bạn bước thẳng lên bậc cao một khối.
+- Qua cổng Nether hoặc End vẫn còn hiệu lực.
 - Chiêu God Wand khác không hút, đẩy, làm chậm hay đóng băng được bạn.
 - Flash Step đi nhanh hơn. Ki Wave tụ nhanh gấp đôi và mạnh gấp đôi.
 
@@ -34,7 +35,7 @@ Khi đang bật:
 
 Nhấn **Shift + RMB**. Bạn bay lên và tụ một quả cầu khổng lồ. Dân làng và thú ở gần giơ tay góp sức. Tụ xong, ngắm rồi nhấn **RMB** để ném. Chỗ trúng thành một hố rất lớn. Bạn không nhận sát thương cho tới khi góc nhìn trở về, nên có thể ném ngay dưới chân mình.
 
-Bạn có 20 giây để ném. Đổi khỏi cây gậy sẽ hủy chiêu. Hồi chiêu tính ngay từ lúc bắt đầu.
+Bạn có 20 giây để ném. Nhấn **Shift** hoặc đổi khỏi cây gậy để hủy chiêu. Hồi chiêu tính ngay từ lúc bắt đầu.
 
 Progression 1.0.1 trở về trước chưa có thẻ để học chiêu này.
 

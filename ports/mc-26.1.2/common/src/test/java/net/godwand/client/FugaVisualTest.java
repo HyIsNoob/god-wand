@@ -112,8 +112,8 @@ class FugaVisualTest {
         when(client.player.getId()).thenReturn(20);
         ItemStack wand=mock(ItemStack.class);
         when(wand.getItem()).thenReturn(mock(GodWandItem.class));
-        when(client.player.isAlive()).thenReturn(true); when(client.player.isUsingItem()).thenReturn(true);
-        when(client.player.getUseItem()).thenReturn(wand);
+        when(client.player.isAlive()).thenReturn(true); when(client.player.getMainHandItem()).thenReturn(wand);
+        when(client.player.getOffhandItem()).thenReturn(ItemStack.EMPTY);
         when(client.player.getPosition(anyFloat())).thenReturn(Vec3.ZERO);
         when(client.player.getViewVector(anyFloat())).thenReturn(new Vec3(0,0,1));
         when(client.level.getEntity(20)).thenReturn(client.player);
@@ -142,8 +142,8 @@ class FugaVisualTest {
         when(client.level.getGameTime()).thenReturn(1000L);
         ItemStack wand=mock(ItemStack.class);
         when(wand.getItem()).thenReturn(mock(GodWandItem.class));
-        when(client.player.isAlive()).thenReturn(true); when(client.player.isUsingItem()).thenReturn(true);
-        when(client.player.getUseItem()).thenReturn(wand);
+        when(client.player.isAlive()).thenReturn(true); when(client.player.getMainHandItem()).thenReturn(wand);
+        when(client.player.getOffhandItem()).thenReturn(ItemStack.EMPTY);
         when(client.player.getPosition(anyFloat())).thenReturn(Vec3.ZERO);
         when(client.player.getViewVector(anyFloat())).thenReturn(new Vec3(0,0,1));
         try(var minecraft=mockStatic(Minecraft.class);var mode=mockStatic(GodWandItem.class)) {
@@ -158,9 +158,9 @@ class FugaVisualTest {
             FugaRenderer.receive(event(20,200,0));
             when(client.level.getGameTime()).thenReturn(50000L); FugaRenderer.tick(client);
             assertNotNull(FugaRenderer.localFrame(0),"Valid hold is indefinite");
-            when(client.player.isUsingItem()).thenReturn(false); FugaRenderer.tick(client);
-            assertNull(FugaRenderer.localFrame(0),"A missed CANCEL must recover from the synced item-use state");
-            when(client.player.isUsingItem()).thenReturn(true); FugaRenderer.receive(event(20,300,0));
+            when(client.player.getMainHandItem()).thenReturn(ItemStack.EMPTY); FugaRenderer.tick(client);
+            assertNull(FugaRenderer.localFrame(0),"A missed CANCEL must recover from the synced hand item");
+            when(client.player.getMainHandItem()).thenReturn(wand); FugaRenderer.receive(event(20,300,0));
             when(client.level.getGameTime()).thenReturn(50021L);
             mode.when(() -> GodWandItem.getSkillMode(wand)).thenReturn(GodWandItem.MODE_ATOMIC);
             FugaRenderer.tick(client); assertNull(FugaRenderer.localFrame(0),"A different spell is not a held Fuga");

@@ -180,6 +180,7 @@ Trên một máy chủ, sống trong máy chủ `config/` thư mục; trong ph�
 - `rendTerrain`: mặc định `true`, phạm vi `boolean` - Rend được cắt block.
 - `cleaveTerrain`: mặc định `true`, phạm vi `boolean` - Cleave được cắt block.
 - `worldSlashTerrain`: mặc định `true`, phạm vi `boolean` - World Slash được cắt block.
+- `worldSlashUnbreakable`: mặc định `false`, phạm vi `boolean` - World Slash cắt được cả bedrock và các block không thể phá.
 - `shrineTerrain`: mặc định `true`, phạm vi `boolean` - Nhát chém của lãnh địa được cắt block.
 
 ## Enuma Elish

@@ -36,6 +36,12 @@ class CrimsonTerrainTest {
         assertTrue(CrimsonTerrain.material(Blocks.OAK_SIGN.defaultBlockState()
             .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED,true),Terrain.NORMAL));
     }
+    @Test void unbreakableCutSparesPortalsAndBlockEntities(){
+        assertTrue(CrimsonTerrain.severable(Blocks.BEDROCK.defaultBlockState()));
+        assertTrue(CrimsonTerrain.severable(Blocks.END_PORTAL_FRAME.defaultBlockState()));
+        for(var b:new net.minecraft.world.level.block.Block[]{Blocks.NETHER_PORTAL,Blocks.END_PORTAL,Blocks.CHEST,Blocks.COMMAND_BLOCK})
+            assertFalse(CrimsonTerrain.severable(b.defaultBlockState()),b.toString());
+    }
     @Test void cleaveLeavesRidges(){
         for(var mode:Terrain.values()){
             var depths=new java.util.HashSet<Integer>();

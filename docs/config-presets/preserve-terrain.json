@@ -16,6 +16,7 @@
   "rendTerrain": false,
   "cleaveTerrain": false,
   "worldSlashTerrain": false,
+  "worldSlashUnbreakable": false,
   "shrineTerrain": false,
   "enumaTerrain": false,
   "kiBeamTerrain": false,

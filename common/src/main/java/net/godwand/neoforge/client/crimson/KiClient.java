@@ -281,7 +281,7 @@ public final class KiClient {
         return pace > .42 && step.dot(look) > .6 * pace;
     }
 
-    private static boolean soaring, jumpWas, fastWas, launching;
+    private static boolean soaring, jumpWas, fastWas, launching, sneakWas;
     private static int rushStart = -100;
     /** Ticks a kick lasts, and the wait before the next one. */
     static final int RUSH = 16, RUSH_WAIT = 32;
@@ -373,6 +373,18 @@ public final class KiClient {
 
     public static boolean outruns(net.minecraft.core.BlockPos pos) {
         return outrunsTerrain() && pos.equals(mc.player.blockPosition());
+    }
+
+    /** He flies on the aura alone. His own client knows it, the others see it in the missing gravity. */
+    public static boolean flies(Entity e) {
+        return e == mc.player ? soaring : e.isNoGravity() && evading(e);
+    }
+
+    /** On his feet with a wave between or leaving his palms: he only gets on at a slow walk. */
+    public static boolean braced() {
+        if (mc.player == null || soaring) return false;
+        Cue wave = beams.get(mc.player.getId());
+        return charges.containsKey(mc.player.getId()) || wave != null && wave.age(0) < wave.f.data();
     }
 
     private static void soar(boolean on) {
@@ -880,6 +892,12 @@ public final class KiClient {
         dodges.values().removeIf(c -> c.beat > 12 && c.age(0) > 20);
         stepAim();
         steer();
+        // Sneak is still down from calling the sphere, so only a fresh press calls it off.
+        boolean sneak = mc.options.keyShift.isDown();
+        if (sneak && !sneakWas && mc.screen == null && hovering != null && hovering.gathering())
+            net.godwand.platform.Services.NETWORK.sendToServer(new net.godwand.neoforge.crimson.CrimsonNet.Input(KiServer.CANCEL, 0));
+        sneakWas = sneak;
+        if (braced()) mc.player.setSprinting(false);
         feelWind();
         // The server slides the player during the dodge, so look behind the spot being reached.
         dodges.forEach((id, c) -> {
@@ -3567,6 +3585,7 @@ public final class KiClient {
                 // Its sleeve must stay in the same local space as the vanilla hand.
                 if (entity == mc.player && mc.options.getCameraType().isFirstPerson()) return;
                 double t = beam != null ? beam.age(pt) : charge.age(pt);
+                float rightStep = m.rightLeg.xRot, leftStep = m.leftLeg.xRot;
                 float weight = (float) (beam == null ? ease(0, 7, t) : waveHold(t, beam.f.data()));
                 float push = beam == null ? 0 : (float) ease(0, 2.5, t);
                 double power = beam == null ? min(1, t / charge.f.data()) : beam.f.angle();
@@ -3603,6 +3622,14 @@ public final class KiClient {
                 m.leftLeg.xRot = -.23f * settle;
                 m.rightLeg.yRot = .21f * settle;
                 m.leftLeg.yRot = -.08f * settle;
+                // On the move the legs walk under the braced torso. A slow walk swings them little, so it is widened.
+                float walk = entity.isNoGravity() ? 0 : (float) ease(.03, .2, entity.walkAnimation.speed(pt)), wide = 1 + .5f * weight;
+                m.rightLeg.xRot += (rightStep * wide - m.rightLeg.xRot) * walk;
+                m.leftLeg.xRot += (leftStep * wide - m.leftLeg.xRot) * walk;
+                m.rightLeg.zRot *= 1 - .7f * walk;
+                m.leftLeg.zRot *= 1 - .7f * walk;
+                m.rightLeg.yRot *= 1 - .7f * walk;
+                m.leftLeg.yRot *= 1 - .7f * walk;
                 break posed;
             }
             var ins = instincts.get(id);

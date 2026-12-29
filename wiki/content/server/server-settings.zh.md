@@ -180,6 +180,7 @@ title: '伺服器設定'
 - `rendTerrain`：預設 `true`，範圍 `boolean` - Rend 可切開方塊。
 - `cleaveTerrain`：預設 `true`，範圍 `boolean` - Cleave 可切開方塊。
 - `worldSlashTerrain`：預設 `true`，範圍 `boolean` - World Slash 可切開方塊。
+- `worldSlashUnbreakable`：預設 `false`，範圍 `boolean` - World Slash 連基岩等無法破壞的方塊也能切開。
 - `shrineTerrain`：預設 `true`，範圍 `boolean` - 神社斬擊可切開方塊。
 
 ## Enuma Elish

@@ -8,7 +8,7 @@ New in 1.10.0. Found on **Page 2 of the Skill Wheel**. A close-range slashing ki
 - **Cleave (Left-click, hold to dash):** A heavy targeted slash. If the mob survives, automatic follow-up cuts keep juggling and slashing it; while your shrine is open, Cleave also chains to up to 6 nearby enemies within 10 blocks. Cooldown: `cleaveCooldownTicks` (6 s).
 - **World Slash (hold Left-click + Right-click):** Release at full charge to unleash one massive slash up to 192 blocks forward. Cooldown: `worldCooldownTicks` (75 s default).
 - **Crimson Shrine (Sneak + Right-click):** Opens an open domain (up to 100 blocks wide) with its own cutscene and music, continuously slashing every enemy inside for `shrineDomainTicks` (30 s). Press **Sneak + Right-click** again to close it early. Cooldown: `shrineCooldownTicks` (180 s default).
-- **Terrain:** `rendTerrain`, `cleaveTerrain`, `worldSlashTerrain`, and `shrineTerrain` (all `true`) control whether each move cuts blocks. Turning off **Terrain Damage** blocks all of them.
+- **Terrain:** `rendTerrain`, `cleaveTerrain`, `worldSlashTerrain`, and `shrineTerrain` (all `true`) control whether each move cuts blocks. Turning off **Terrain Damage** blocks all of them. `worldSlashUnbreakable` (off by default) lets World Slash cut bedrock; with it on, a cut through the bottom of the world can drop you into the void.
 - **Music & Cameras:** Adjust **Domain BGM** in **K** (`0%` mutes the music while keeping sound effects). Toggle **Crimson Shrine camera**, **Cleave camera**, and **World Slash camera** in **K** → Client.
 
 ## Damage Settings in `K`

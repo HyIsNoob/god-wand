@@ -28,6 +28,10 @@
     {
       "before": "                giver.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 16, 9, false, false, false));\n",
       "after": "                giver.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 16, 9, false, false, false));\n"
+    },
+    {
+      "before": "        if (!GodWandConfig.SERVER.isDimensionAllowed(next.level().dimension().location().toString())) return false;\n",
+      "after": "        if (!GodWandConfig.SERVER.isDimensionAllowed(next.level().dimension().identifier().toString())) return false;\n"
     }
   ]
 }

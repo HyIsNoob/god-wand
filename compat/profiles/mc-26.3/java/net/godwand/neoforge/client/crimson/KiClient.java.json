@@ -22,6 +22,10 @@
       "after": "        if (me.isFallFlying()) me.stopFallFlying();\n        boolean held = mc.gui.screen() != null;\n        int ahead = held ? 0 : (int) signum(me.input.getMoveVector().y), right = held ? 0 : -(int) signum(me.input.getMoveVector().x);\n        int lift = held ? 0 : (jump ? 1 : 0) - (me.input.keyPresses.shift() ? 1 : 0);\n        boolean fast = ahead > 0 && (mc.options.keySprint.isDown() || me.isSprinting());\n"
     },
     {
+      "before": "        boolean sneak = mc.options.keyShift.isDown();\n        if (sneak && !sneakWas && mc.screen == null && hovering != null && hovering.gathering())\n            net.godwand.platform.Services.NETWORK.sendToServer(new net.godwand.neoforge.crimson.CrimsonNet.Input(KiServer.CANCEL, 0));\n",
+      "after": "        boolean sneak = mc.options.keyShift.isDown();\n        if (sneak && !sneakWas && mc.gui.screen() == null && hovering != null && hovering.gathering())\n            net.godwand.platform.Services.NETWORK.sendToServer(new net.godwand.neoforge.crimson.CrimsonNet.Input(KiServer.CANCEL, 0));\n"
+    },
+    {
       "before": "            if (mine(c.f) && (t == KiServer.BOMB_IMPACT + 20 || t == KiServer.BOMB_IMPACT + 48))\n                mc.levelRenderer.needsUpdate();\n            if (c.pendingImpact != null && t >= KiServer.BOMB_IMPACT) {\n",
       "after": "            if (mine(c.f) && (t == KiServer.BOMB_IMPACT + 20 || t == KiServer.BOMB_IMPACT + 48))\n                mc.levelRenderer.sectionOcclusionGraph().invalidate();\n            if (c.pendingImpact != null && t >= KiServer.BOMB_IMPACT) {\n"
     },

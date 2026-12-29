@@ -59,6 +59,15 @@ public final class FugaManager {
         var task=new Task(player,hand);TASKS.put(player.getUUID(),task);broadcast(task,FugaFxPayload.CHARGE);
         return true;
     }
+    /** First click forms the bow, a second one looses once it is drawn. An early second click does nothing. */
+    public static boolean click(ServerPlayer player,InteractionHand hand) {
+        Task task=TASKS.get(player.getUUID());
+        if(task==null)return beginCharge(player,hand);
+        if(task.phase!=FugaFxPayload.CHARGE || invalid(task) || !FugaSequence.ready(task.world.getGameTime(),task.started))return false;
+        releaseCharge(player);
+        SkillCooldowns.start(player,GodWandItem.MODE_FUGA,GodWandConfig.skillCooldownTicks(GodWandItem.MODE_FUGA,1));
+        return true;
+    }
     public static boolean movementLocked(ServerPlayer player) {
         Task task=TASKS.get(player.getUUID());
         return task!=null && FugaSequence.movementLocked(task.phase) && player.isAlive() && !player.isSpectator() && task.world==player.serverLevel();
@@ -98,8 +107,10 @@ public final class FugaManager {
         int budget=32768;long deadline=System.nanoTime()+8_000_000L;
         for(var iterator=TASKS.values().iterator();iterator.hasNext();) {
             Task task=iterator.next();if(task.world!=world)continue;
-            if(invalid(task) || task.phase==FugaFxPayload.CHARGE && !task.caster.isUsingItem()) {
+            if(invalid(task)) {
+                // Putting the wand away before the bow is drawn costs nothing.
                 if (task.caster.isAlive() && !task.caster.hasDisconnected() && !task.caster.isSpectator()
+                        && (task.phase != FugaFxPayload.CHARGE || FugaSequence.ready(world.getGameTime(), task.started))
                         && (task.caster.getItemInHand(task.hand) != task.wand || GodWandItem.getSkillMode(task.wand) != GodWandItem.MODE_FUGA)) {
                     SkillCooldowns.start(task.caster, GodWandItem.MODE_FUGA, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_FUGA, 1));
                 }

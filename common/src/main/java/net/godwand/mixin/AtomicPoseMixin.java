@@ -24,17 +24,15 @@ public abstract class AtomicPoseMixin {
     @Inject(method="setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",at=@At("TAIL"))
     private void godwand$raiseWand(LivingEntity entity,float walk,float stride,float time,float yaw,float pitch,CallbackInfo ci) {
         if(net.godwand.client.FugaPose.apply(entity.getId(),net.minecraft.util.Mth.clamp(time-entity.tickCount,0,1),rightArm,leftArm,body,head)) {net.godwand.client.FugaPose.stance(entity.getId(),net.minecraft.util.Mth.clamp(time-entity.tickCount,0,1),rightLeg,leftLeg);hat.copyFrom(head);return;}
-        var stack=entity.getUseItem();
         float partial=Math.clamp(time-entity.tickCount,0,1);
         var frame=net.godwand.client.AtomicRenderer.frameFor(entity.getId(),partial);
-        boolean charging=stack.getItem() instanceof GodWandItem&&GodWandItem.getSkillMode(stack)==GodWandItem.MODE_ATOMIC;
-        if(!charging&&frame==null)return;
+        if(frame==null)return;
         if(net.godwand.client.BlockDominionPose.shouldOverrideCutscenePose(entity.getId()))return;
         if(net.godwand.api.client.GodWandClientApi.shouldSuppressVanillaPose(entity))return;
-        double age=frame==null?entity.getTicksUsingItem()+partial:frame.age();
+        double age=frame.age();
         float raise=AtomicSequence.armRaise(age), spread=AtomicSequence.armSpread(age), start=AtomicSequence.activation(age);
         float windup=AtomicSequence.armWindup(age), facing=AtomicSequence.facing(age);
-        boolean right=(entity.getUsedItemHand()==net.minecraft.world.InteractionHand.MAIN_HAND)
+        boolean right=(entity.getMainHandItem().getItem() instanceof GodWandItem)
                 ==(entity.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT);
         ModelPart grip=right?rightArm:leftArm, support=right?leftArm:rightArm;
         float weight=1-AtomicSequence.phase(age,774,802), style=AtomicSequence.phase(age,320,360)*weight;
@@ -52,9 +50,9 @@ public abstract class AtomicPoseMixin {
         grip.zRot*=weight;
         body.yRot=body.yRot*(1-facing)-.12f*style*(1-facing)+.2f*windup;
         body.zRot=-.035f*style*(1-facing);
-        float idle=frame==null?0:AtomicSequence.holdIdle(frame.waitTicks())*(1-AtomicSequence.phase(age,AtomicSequence.WAIT_TICK,AtomicSequence.WAIT_TICK+4));
+        float idle=AtomicSequence.holdIdle(frame.waitTicks())*(1-AtomicSequence.phase(age,AtomicSequence.WAIT_TICK,AtomicSequence.WAIT_TICK+4));
         grip.xRot+=idle; support.xRot-=idle*.8f; body.zRot+=idle*.2f;
-        var look=AtomicSequence.headLook(age,entity.getId()+(frame==null?0:frame.startedAt()*.01));
+        var look=AtomicSequence.headLook(age,entity.getId()+frame.startedAt()*.01);
         float glance=AtomicSequence.phase(age,0,14)*weight;
         head.xRot=net.minecraft.util.Mth.lerp(glance,head.xRot,(float)look.x)*(1-facing);
         head.yRot=AtomicSequence.blendHeadYaw(head.yRot,(float)look.y,glance)*(1-facing);

@@ -11,6 +11,8 @@ public final class BlueRedInput {
     private static boolean held;
     /** Left-click hold as seen by Minecraft.continueAttack; also true for controller attack buttons. */
     public static boolean attackHeld;
+    /** Use key state at the end of the last tick: a startUseItem while true is Minecraft repeating a held button. */
+    public static boolean useWasDown;
     private BlueRedInput() {}
 
     /** Main hand holds the wand set to Blue/Red; the attack mixin swallows left click only then. */

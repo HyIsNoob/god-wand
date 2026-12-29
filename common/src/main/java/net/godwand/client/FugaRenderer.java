@@ -105,9 +105,8 @@ public final class FugaRenderer {
             return caster != null && !caster.isAlive() || age < -FUTURE_TOLERANCE
                     || p.phase() == 0 && world.getGameTime()-RECEIVED.getOrDefault(p.casterId(),0L)>20
                     && (caster == null || caster instanceof net.minecraft.world.entity.player.Player)
-                    && (!(caster instanceof LivingEntity living) || !living.isUsingItem()
-                    || !(living.getUseItem().getItem() instanceof GodWandItem)
-                    || GodWandItem.getSkillMode(living.getUseItem()) != GodWandItem.MODE_FUGA)
+                    && (!(caster instanceof LivingEntity living)
+                    || !fugaWand(living.getMainHandItem()) && !fugaWand(living.getOffhandItem()))
                     || p.phase() == 1 && age > 80
                     || p.phase() == 2 && age >= net.godwand.skill.FugaSequence.END_TICK;
         });
@@ -135,6 +134,9 @@ public final class FugaRenderer {
             }
         }
         if (client.options != null && client.options.particles().get() != net.minecraft.client.ParticleStatus.MINIMAL) particles(client);
+    }
+    private static boolean fugaWand(net.minecraft.world.item.ItemStack stack) {
+        return stack.getItem() instanceof GodWandItem && GodWandItem.getSkillMode(stack) == GodWandItem.MODE_FUGA;
     }
     /** Vanilla fire/smoke particles on top of the mesh: embers rise, heat blows out, the crater keeps smoking. */
     private static void particles(Minecraft client) {

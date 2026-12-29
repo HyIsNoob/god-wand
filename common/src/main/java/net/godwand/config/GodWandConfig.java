@@ -185,6 +185,7 @@ public final class GodWandConfig {
         public boolean rendTerrain = true;
         public boolean cleaveTerrain = true;
         public boolean worldSlashTerrain = true;
+        public boolean worldSlashUnbreakable = false;
         public boolean shrineTerrain = true;
         public int fugaCooldownTicks = 1200;
         public float fugaDamage = 9999;

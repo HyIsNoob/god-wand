@@ -184,7 +184,7 @@ class GodWandConfigTest {
         assertTrue(text.contains("\n\n  \"gateCooldownTicks\""), "a blank line before each skill");
         long lines = text.lines().count();
         // 1.6.0 adds Purple and the safety switches; 1.7.0 adds Block Dominion; 1.9.0 the Ice Domain, 1.10 adds Shrine and Horizon settings, 1.11 Ea, 1.12 the ki kit.
-        assertTrue(lines < 172, "short: " + lines + " lines");
+        assertTrue(lines < 173, "short: " + lines + " lines");
         // A second load finds nothing to change.
         GodWandConfig.read(file, GodWandConfig.Server.class, new GodWandConfig.Server());
         assertEquals(text, Files.readString(file));

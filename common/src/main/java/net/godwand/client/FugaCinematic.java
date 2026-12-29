@@ -433,6 +433,12 @@ public final class FugaCinematic {
                 graphics.pose().popPose();
             }
         }
+        double waited = frame.phase() == 0 ? frame.age() - net.godwand.skill.FugaSequence.CHARGE_TICKS : 0;
+        if (waited > 40) {
+            var tip = net.minecraft.network.chat.Component.translatable("gui.godwand.fuga_release");
+            graphics.drawString(client.font, tip, (width - client.font.width(tip)) / 2, Math.round(height * .84f),
+                    (Math.max(4, Math.round(200 * smooth(waited, 40, 50))) << 24) | 0xFFDFC2, false);
+        }
         if (GodWandConfig.CLIENT.impactFrames) {
             int alpha = Math.round(255 * overlayFlash(frame.phase(), age));
             if (alpha > 0) graphics.fill(0, 0, width, height, (alpha << 24) | 0xFFF4D9);

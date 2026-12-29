@@ -22,6 +22,10 @@
       "after": "        if(player.isPassenger() || !GodWandConfig.SERVER.isDimensionAllowed(player.level().dimension().identifier().toString()))return false;\n        if (TASKS.containsKey(player.getUUID()) || TASKS.values().stream().filter(t -> t.world == player.level()).count() >= 4) return false;\n"
     },
     {
+      "before": "        if(!task.armed||task.releasedAt>=0||task.world!=player.serverLevel())return false;\n",
+      "after": "        if(!task.armed||task.releasedAt>=0||task.world!=player.level())return false;\n"
+    },
+    {
       "before": "        if (task == null || task.armed || task.world != player.serverLevel()) return false;\n",
       "after": "        if (task == null || task.armed || task.world != player.level()) return false;\n"
     },

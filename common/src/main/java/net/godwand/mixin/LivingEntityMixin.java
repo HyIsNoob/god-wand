@@ -20,9 +20,9 @@ public abstract class LivingEntityMixin {
 
     @Inject(method = "maxUpStep", at = @At("RETURN"), cancellable = true)
     private void godwand$stride(CallbackInfoReturnable<Float> cir) {
-        // A little over one block, so a dirt path or farmland still leads onto the next block.
-        if ((Object) this instanceof net.minecraft.world.entity.player.Player player && cir.getReturnValueF() < 1.1F
-                && net.godwand.skill.KiServer.strides(player)) cir.setReturnValue(1.1F);
+        // A little over one block, so soul sand, mud, a path or farmland still leads onto the next block.
+        if ((Object) this instanceof net.minecraft.world.entity.player.Player player && cir.getReturnValueF() < net.godwand.skill.KiServer.STRIDE
+                && net.godwand.skill.KiServer.strides(player)) cir.setReturnValue(net.godwand.skill.KiServer.STRIDE);
     }
 
     @Inject(method = "addEffect(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)Z", at = @At("HEAD"), cancellable = true)

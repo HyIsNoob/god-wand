@@ -709,7 +709,9 @@ public class GodWandConfigScreen extends Screen {
         addServerToggle(colRight, colWidth, "gui.godwand.config.cleaveTerrain", () -> serverDraft.cleaveTerrain, v -> serverDraft.cleaveTerrain = v);
         addRowGap();
         addServerToggle(colLeft, colWidth, "gui.godwand.config.worldSlashTerrain", () -> serverDraft.worldSlashTerrain, v -> serverDraft.worldSlashTerrain = v);
-        addServerToggle(colRight, colWidth, "gui.godwand.config.shrineTerrain", () -> serverDraft.shrineTerrain, v -> serverDraft.shrineTerrain = v);
+        addServerToggle(colRight, colWidth, "gui.godwand.config.worldSlashUnbreakable", () -> serverDraft.worldSlashUnbreakable, v -> serverDraft.worldSlashUnbreakable = v);
+        addRowGap();
+        addServerToggle(colLeft, fullWidth, "gui.godwand.config.shrineTerrain", () -> serverDraft.shrineTerrain, v -> serverDraft.shrineTerrain = v);
         addRowGap();
         addServerToggle(colLeft, colWidth, "gui.godwand.config.kiBeamTerrain", () -> serverDraft.kiBeamTerrain, v -> serverDraft.kiBeamTerrain = v);
         addServerToggle(colRight, colWidth, "gui.godwand.config.kiBombTerrain", () -> serverDraft.kiBombTerrain, v -> serverDraft.kiBombTerrain = v);
@@ -1203,6 +1205,7 @@ public class GodWandConfigScreen extends Screen {
                     serverDraft.rendTerrain = def.rendTerrain;
                     serverDraft.cleaveTerrain = def.cleaveTerrain;
                     serverDraft.worldSlashTerrain = def.worldSlashTerrain;
+                    serverDraft.worldSlashUnbreakable = def.worldSlashUnbreakable;
                     serverDraft.shrineTerrain = def.shrineTerrain;
                     serverDraft.kiBeamTerrain = def.kiBeamTerrain;
                     serverDraft.kiBombTerrain = def.kiBombTerrain;

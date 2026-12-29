@@ -322,6 +322,10 @@ final class CrimsonTerrain {
             s.is(BlockTags.COAL_ORES)||s.is(BlockTags.IRON_ORES)||s.is(BlockTags.COPPER_ORES)||s.is(BlockTags.GOLD_ORES)||
             s.is(BlockTags.DIAMOND_ORES)||s.is(BlockTags.LAPIS_ORES)||s.is(BlockTags.EMERALD_ORES)||s.is(BlockTags.REDSTONE_ORES);
     }
+    /** Unbreakable blocks World Slash may still cut when the server allows it. Portals stay. */
+    static boolean severable(BlockState s){
+        return !s.hasBlockEntity()&&!s.is(BlockTags.PORTALS)&&!s.is(Blocks.NETHER_PORTAL)&&!s.is(PROTECTED)&&s.getFluidState().isEmpty();
+    }
     void tick(int now){
         if(!GodWandConfig.SERVER.terrainDamage||PRESET.get()==Terrain.COSMETIC||BUDGET.get()==0){clear();return;}
         if(!allowTerrain){clear();return;}
@@ -349,7 +353,9 @@ final class CrimsonTerrain {
                     !world.hasChunkAt(pos)||(player!=null&&!world.mayInteract(player,pos)))continue;
             var state=world.getBlockState(pos);
             if(entry.skill==3&&owner()!=null&&footing(pos,owner().blockPosition()))continue;
-            if(!material(state,PRESET.get(),entry.skill>=3)||state.getDestroySpeed(world,pos)<0)continue;
+            if(state.getDestroySpeed(world,pos)<0
+                    ?!(entry.skill==2&&GodWandConfig.SERVER.worldSlashUnbreakable&&severable(state))
+                    :!material(state,PRESET.get(),entry.skill>=3))continue;
             // A falling egg can turn into a drop if the next layer is water or a torch.
             if(world.getBlockState(pos.above()).is(Blocks.DRAGON_EGG))continue;
             if(player!=null&&!net.godwand.neoforge.DomainSkills.breakCheck.allow(world,pos,state,player))continue;

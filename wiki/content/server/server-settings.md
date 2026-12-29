@@ -180,6 +180,7 @@ On a server, lives in the server's `config/` folder; in single-player, in the ga
 - `rendTerrain`: default `true`, range `boolean` - Rend can cut blocks.
 - `cleaveTerrain`: default `true`, range `boolean` - Cleave can cut blocks.
 - `worldSlashTerrain`: default `true`, range `boolean` - World Slash can cut blocks.
+- `worldSlashUnbreakable`: default `false`, range `boolean` - World Slash also cuts bedrock and other unbreakable blocks.
 - `shrineTerrain`: default `true`, range `boolean` - Shrine slashes can cut blocks.
 
 ## Enuma Elish

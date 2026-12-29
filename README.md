@@ -31,8 +31,8 @@ Hold **V** to open the 2-page Skill Wheel (scroll, `< / >`, `A`/`D`, or `Tab`; o
 10. **Block Dominion:** `Shift + LMB` to toggle and control up to 48 blocks (`LMB` block/air/mob Monolith Cage, `RMB` shots/volley, `2x Shift` Sky Pillar, `2x Space` Block Wings + 3-tier Meteor Dive; auto Safe Mode when terrain damage is off; supports controllers).
 9. **Purple:** Hold `LMB` for **Blue**, `RMB` for **Red**, collide charged Red into ready Blue for **Hollow Nuke** (works across players), or hold `LMB + RMB` for a **Hollow Purple** beam. `Sneak + RMB` opens **Event Horizon**, a closed domain that holds nearby enemies still for 20 s while you keep using Blue, Red and Hollow Purple.
 8. **Silent Gate:** Open a sky circle & winged gate, then `RMB` (or wait) to rain light beams and a golden finisher (`Shift` cancels while forming).
-7. **Fuga:** Draw a flame bow and loose a phoenix arrow calling a meteor and fire pillar.
-6. **I am Atomic:** Hold in an invulnerable stance until the dark pause, then release to detonate a 98-block light column (`Esc`/`F5` skips camera).
+7. **Fuga:** Right-click to draw a flame bow, right-click again to loose a phoenix arrow calling a meteor and fire pillar.
+6. **I am Atomic:** Right-click to begin in an invulnerable stance, then right-click again in the dark pause to detonate a 98-block light column (`Esc`/`F5` skips camera).
 5. **Stone Cannon:** Charge and fire a 4-tier piercing stone blast.
 4. **Supernova:** Hold 7 s for a black hole and 120-block blast.
 3. **Earth Drill:** Charge a 4-tier spinning drill of blocks into the ground.

@@ -1383,6 +1383,15 @@
       zh: '允许 World Slash 破坏方块（需 terrainDamage: true）。',
     },
     {
+      key: 'worldSlashUnbreakable',
+      group: 'crimson',
+      type: 'bool',
+      def: false,
+      en: 'World Slash also cuts bedrock and other unbreakable blocks.',
+      vi: 'World Slash chém được cả bedrock và các khối không thể phá.',
+      zh: '允许 World Slash 切开基岩等无法破坏的方块。',
+    },
+    {
       key: 'shrineTerrain',
       group: 'crimson',
       type: 'bool',
@@ -1925,6 +1934,7 @@
       'rendTerrain',
       'cleaveTerrain',
       'worldSlashTerrain',
+      'worldSlashUnbreakable',
       'shrineTerrain',
     ],
     [
@@ -2426,6 +2436,7 @@
         rendTerrain: false,
         cleaveTerrain: false,
         worldSlashTerrain: false,
+        worldSlashUnbreakable: false,
         shrineTerrain: false,
         enumaTerrain: false,
         kiBeamTerrain: false,

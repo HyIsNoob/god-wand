@@ -21,6 +21,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -42,10 +43,12 @@ public final class KiServer {
     public static final int BOMB_RECOVERY = 119;
     public static final double BOMB_HEIGHT = 30, BOMB_SPHERE = 18;
     public static final int CHARGE_FULL = 60;
+    /** Soul sand and mud are 14/16 high, so the block beside them is 1.125 up. */
+    public static final float STRIDE = 1.13F;
     private static final Map<UUID, KiServer> states = new HashMap<>();
 
-    private final ServerPlayer p;
-    private final ServerLevel level;
+    private ServerPlayer p;
+    private ServerLevel level;
     private int keys, lastPacket, rate, teleAt = -1;
     private boolean awaitUp;
     private int charge = -1;
@@ -64,6 +67,8 @@ public final class KiServer {
     public static final float GATHERING = -1, DISMISSED = -2;
     /** Key packets that start and end flight. */
     public static final int FLY = 16, LAND = 32;
+    /** Key packet that gives up a sphere still gathering. */
+    public static final int CANCEL = 64;
     private boolean flying, falling;
     private int bomb = -1;
     private boolean gathering;
@@ -120,11 +125,25 @@ public final class KiServer {
     public static boolean input(ServerPlayer p, int bits) {
         if (bits == 8) { var s = get(p); if (s != null) s.letGo(); return false; }
         if (bits == FLY || bits == LAND) { var s = get(p); if (s != null && bits == FLY && s.airworthy()) s.flying = true; else if (s != null) { s.touchDown(); s.land(); } return true; }
+        if (bits == CANCEL) {
+            var s = get(p);
+            if (s != null && s.gathering) {
+                s.dropBomb();
+                // He may still be up in the air.
+                s.softLanding = true;
+                s.guardUntil = s.now();
+            }
+            return true;
+        }
         if (bits > 7 || bits < 0 || !equipped(p)) return false;
         if (!p.isAlive() || p.isSpectator() || !SkillAccess.request(p, MODE)
                 || !GodWandConfig.SERVER.isDimensionAllowed(p.level().dimension().location().toString())) return true;
         var s = states.computeIfAbsent(p.getUUID(), id -> new KiServer(p));
-        if (s.p != p || s.level != p.level()) { s.abandon(); s = new KiServer(p); states.put(p.getUUID(), s); }
+        if ((s.p != p || s.level != p.level()) && (!s.follow() || s.p != p || s.level != p.level())) {
+            s.abandon();
+            s = new KiServer(p);
+            states.put(p.getUUID(), s);
+        }
         s.accept(bits);
         return true;
     }
@@ -811,7 +830,16 @@ public final class KiServer {
             velocity = away.scale(.32).add(tangent.scale(.37));
         } else if (from == null || source.is(DamageTypeTags.IS_FIRE) && source.getEntity() == null) {
             type = 1 + (dodgeIndex++ & 1);
-            if (p.isInLava()) velocity = right.scale(type == 1 ? -.55 : .55).add(0, .72, 0);
+            if (p.isInLava()) {
+                if (falls(p.blockPosition()) || falls(BlockPos.containing(p.getEyePosition()))) {
+                    // Rising in a lava fall rides it to the ceiling, so leave it sideways.
+                    BlockPos cell = p.blockPosition();
+                    Direction out = outOfFlow(pos.x - cell.getX() - .5, pos.z - cell.getZ() - .5,
+                            d -> level.getFluidState(cell.relative(d)).isEmpty()
+                                    && level.noCollision(p, p.getBoundingBox().move(d.getStepX(), 0, d.getStepZ())));
+                    if (out != null) velocity = new Vec3(out.getStepX(), 0, out.getStepZ()).scale(.55);
+                } else velocity = right.scale(type == 1 ? -.55 : .55).add(0, .72, 0);
+            }
         } else {
             Vec3 rel = from.subtract(pos).multiply(1, 0, 1);
             rel = rel.lengthSqr() < 1e-4 ? face : rel.normalize();
@@ -826,6 +854,24 @@ public final class KiServer {
         }
         Vec3 look = from == null ? face : from.subtract(p.getEyePosition());
         fx(Kind.KI_DODGE, pos, look, p.getYRot(), 0, type, 0);
+    }
+
+    private boolean falls(BlockPos pos) {
+        var fluid = level.getFluidState(pos);
+        return fluid.hasProperty(FlowingFluid.FALLING) && fluid.getValue(FlowingFluid.FALLING);
+    }
+
+    /** The open side of the cell to leave by, the one already leaned towards first. Null when all are shut. */
+    static Direction outOfFlow(double dx, double dz, java.util.function.Predicate<Direction> open) {
+        return Direction.Plane.HORIZONTAL.stream()
+                .sorted(Comparator.comparingDouble((Direction d) -> -(dx * d.getStepX() + dz * d.getStepZ())))
+                .filter(open).findFirst().orElse(null);
+    }
+
+    /** True while the aura carries them. */
+    public static boolean flies(Entity e) {
+        var s = get(e);
+        return s != null && s.flying;
     }
 
     /** No knockback while the dodge state or a cutscene of this kit holds the player. */
@@ -972,6 +1018,15 @@ public final class KiServer {
                 || l instanceof net.minecraft.world.entity.animal.Animal && !(l instanceof net.minecraft.world.entity.monster.Enemy));
     }
 
+    private void dropBomb() {
+        sendBomb(DISMISSED, 0);
+        gathering = false;
+        bomb = -1;
+        if (p.isAlive() && !p.isPassenger() && p.distanceToSqr(anchor) < 16 * 16
+                && level.noCollision(p, p.getBoundingBox().move(anchor.subtract(p.position()))))
+            moveCaster(anchor);
+    }
+
     private void bombTick(int t) {
         int age = t - bomb;
         // Whoever gives stands still. The effect runs out by itself, so nothing can leave a creature frozen.
@@ -979,12 +1034,7 @@ public final class KiServer {
             for (LivingEntity giver : level.getEntitiesOfClass(LivingEntity.class, new AABB(anchor, anchor).inflate(GIVERS, 60, GIVERS), KiServer::gives))
                 giver.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 16, 9, false, false, false));
         if (gathering && (!equipped(p) || age >= BOMB_AIM + AIM_LIMIT || p.isPassenger() || p.isSpectator())) {
-            sendBomb(DISMISSED, 0);
-            gathering = false;
-            bomb = -1;
-            if (p.isAlive() && !p.isPassenger() && p.distanceToSqr(anchor) < 16 * 16
-                    && level.noCollision(p, p.getBoundingBox().move(anchor.subtract(p.position()))))
-                moveCaster(anchor);
+            dropBomb();
             return;
         }
         if (gathering || age < BOMB_IMPACT) {
@@ -1027,14 +1077,48 @@ public final class KiServer {
     }
     /** The caster left this world mid-cast. Watchers here must see it end, and the dodge state still costs its cooldown. */
     private void abandon() {
+        leave();
+        // A respawned or returning player is a new object and starts with clean cooldowns, as for every other skill.
+        if (instinct >= 0 && !p.hasDisconnected() && !p.isRemoved()) instinctCooldown();
+    }
+    /** Ends everything that belongs to the world being left, for those still in it. */
+    private void leave() {
         land();
         dropCharge();
         dropStep();
         if (bomb >= 0 && (gathering || now() - bomb < BOMB_IMPACT)) sendBomb(DISMISSED, 0);
-        if (instinct < 0) return;
-        fx(Kind.KI_END, anchor, Vec3.ZERO, 0, 0, FADE, 0);
-        // A respawned or returning player is a new object and starts with clean cooldowns, as for every other skill.
-        if (!p.hasDisconnected() && !p.isRemoved()) instinctCooldown();
+        if (instinct >= 0) fx(Kind.KI_END, anchor, Vec3.ZERO, 0, 0, FADE, 0);
+    }
+    /** Silver Sense goes through a portal. True when the state moved with its player, or is waiting for them. */
+    private boolean follow() {
+        if (!instinctOn() || p.hasDisconnected() || p.isDeadOrDying()) return false;
+        var next = level.getServer().getPlayerList().getPlayer(p.getUUID());
+        if (next == null) return false;
+        // Leaving The End, they are out of every world until the credits are closed.
+        if (next.isRemoved()) return true;
+        if (!GodWandConfig.SERVER.isDimensionAllowed(next.level().dimension().location().toString())) return false;
+        leave();
+        beamStart = bomb = -1;
+        gathering = false;
+        crater = null;
+        dent = null;
+        pendingVelocity = null;
+        softLanding = false;
+        p = next;
+        level = (ServerLevel) next.level();
+        keys = 0;
+        awaitUp = false;
+        anchor = p.position();
+        // Not List.of(): uproot() calls removeIf on it, which an immutable list refuses.
+        loose = new ArrayList<>();
+        running.clear();
+        // Their client dropped every effect with the old world, and syncObservers never replays to the caster.
+        var cue = new Fx(Kind.KI_INSTINCT, p.getId(), anchor, Vec3.directionFromRotation(0, p.getYRot()), 0, 0,
+                instinctEnd - instinct - CUTSCENE, 0, FADE);
+        running.put(Kind.KI_INSTINCT, new Broadcast(cue, instinct));
+        net.godwand.platform.Services.NETWORK.sendToPlayer(p, new Fx(cue.kind(), cue.source(), cue.pos(), cue.look(),
+                cue.angle(), cue.width(), cue.data(), now() - instinct, cue.end()));
+        return true;
     }
     private static int cooldown(int ticks) {
         return ticks == 0 ? 0 : Math.min(SkillCooldownState.MAX_TICKS, GodWandConfig.cooldownTicks(ticks));
@@ -1046,7 +1130,10 @@ public final class KiServer {
 
     /** False drops the state. */
     private boolean update() {
-        if (p.hasDisconnected() || p.isRemoved() || p.level() != level) { abandon(); return false; }
+        if (p.hasDisconnected() || p.isRemoved() || p.level() != level) {
+            if (!follow()) { abandon(); return false; }
+            if (p.isRemoved()) return true;
+        }
         int t = now();
         if (!p.isAlive()) { charge = -1; beamStart = -1; if (instinct >= 0 && t < instinctEnd) instinctEnd = t; if (bomb >= 0 && (gathering || t - bomb < BOMB_IMPACT)) {
                 sendBomb(DISMISSED, 0);
@@ -1078,7 +1165,7 @@ public final class KiServer {
         if (instinct >= 0 && t >= instinctEnd + FADE) instinctCooldown();
         if (bomb >= 0) bombTick(t);
         syncObservers(t);
-        return charge >= 0 || beamStart >= 0 || instinct >= 0 || bomb >= 0 || falling || dent != null || equipped(p) || keys != 0;
+        return charge >= 0 || beamStart >= 0 || instinct >= 0 || bomb >= 0 || falling || softLanding || dent != null || equipped(p) || keys != 0;
     }
 
     public static void logout(ServerPlayer player) {
