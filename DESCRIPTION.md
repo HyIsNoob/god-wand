@@ -82,7 +82,7 @@ Press **K** and set **Domain BGM** to adjust the music for these two domains. Se
 
 ### 7\. I am Atomic
 
-*   Hold right-click in an invulnerable stance until the dark heartbeat pause, then release to detonate a colossal light column. Let go early to cancel.
+*   Right-click to begin in an invulnerable stance, then right-click again in the dark heartbeat pause to detonate a colossal light column. Switch items before the pause to cancel.
 
 ### 8\. Classic Spells
 
