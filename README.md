@@ -2,7 +2,7 @@
 
 One wand with fourteen skills — summon **Ea**, open the **Crimson Shrine**, trap enemies in **Event Horizon**, freeze time in **Ice Domain**, rain 1,200 golden swords in **Sword Rain**, soar on **Block Wings**, unleash **Hollow Purple**, or tunnel straight through mountains.
 
-[Wiki and guides](https://god-wand-wiki.vercel.app/) · [Discord](https://discord.gg/YdGpmXz7zu) · [Suggest your ideas](https://hyisnoob.featurebase.app) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/god-wand) · [Full mod description](DESCRIPTION.md) · [Changelog](CHANGELOG.md)
+[Wiki and guides](https://god-wand-wiki.vercel.app/) · [Discord](https://discord.gg/YdGpmXz7zu) · [Suggest your ideas](https://hyisnoob.featurebase.app) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/god-wand) · [Modrinth](https://modrinth.com/mod/godwand) · [Full mod description](DESCRIPTION.md) · [Changelog](CHANGELOG.md)
 
 | Minecraft | Loader | Java | Installable file |
 | --- | --- | --- | --- |

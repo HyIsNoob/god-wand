@@ -17,6 +17,8 @@ Fabric builds require Fabric API. For Minecraft 1.21.11, 26.1.2 and 26.3, use Fa
 
 [Download God Wand on CurseForge](https://www.curseforge.com/minecraft/mc-mods/god-wand/files/all)
 
+[Download God Wand on Modrinth](https://modrinth.com/mod/godwand/versions)
+
 ## Compatibility
 
 God Wand works with Iris, Oculus, and OptiFine shaderpacks, as well as animation mods such as Emotecraft, Better Combat, Not Enough Animations, and Yes Steve Model. The **K** menu includes Full and Lite VFX quality settings.

@@ -2,6 +2,18 @@
 title: 'Release notes'
 ---
 
+## 1.12.1
+
+- I am Atomic and Fuga now take two right-clicks instead of holding the button: one to start, one to fire.
+- World Sphere: press Shift while it gathers to cancel it.
+- You now walk slowly, with a walking animation, while charging or firing Ki Wave.
+- New server option `worldSlashUnbreakable` lets World Slash cut bedrock (off by default).
+- Silver Sense stays active after a Nether or End portal.
+- Silver Sense no longer carries you up to the ceiling in a flowing lava fall.
+- Flying underwater no longer flips you into the swimming pose.
+- You can step up from soul sand and mud.
+- Update the server and clients together.
+
 ## 1.12.0
 
 - New skill: **Radiant Ki**, on page two of the skill wheel.

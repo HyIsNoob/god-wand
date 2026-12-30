@@ -20,7 +20,15 @@ The tool reads the current version and its changelog, validates the ten JARs
 against `SHA256SUMS.txt` and embedded mod metadata, and assigns exact
 Minecraft/loader tags plus both Client and Server environments. Fabric uploads declare Fabric API as required.
 Preview is offline. Upload uses the [official CurseForge Upload API](https://support.curseforge.com/support/solutions/articles/9000197321).
-No Modrinth or GitHub binaries are published, and the project description is not changed.
+`release.bat` uploads to CurseForge only. No GitHub binaries are published, and project descriptions are not changed.
+
+For Modrinth, add `MODRINTH_TOKEN` (scope: Create versions) to the root `.env`; it is never printed.
+From the repository root, after building the JARs, preview offline and then upload:
+
+```powershell
+python tools/modrinth.py
+python tools/modrinth.py --upload
+```
 
 Successful uploads are recorded in `build/release/<version>/curseforge-uploads.json`;
 rerunning skips the same project/filename/hash. Keep this local journal until the

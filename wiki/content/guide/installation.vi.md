@@ -17,6 +17,8 @@ Fabric bản dựng yêu cầu Fabric API. Vì Minecraft 1.21.11, 26.1.2 Và 26.
 
 [Tải xuống God Wand TRÊN CurseForge](https://www.curseforge.com/minecraft/mc-mods/god-wand/files/all)
 
+[Tải God Wand trên Modrinth](https://modrinth.com/mod/godwand/versions)
+
 ## Khả năng tương thích
 
 God Wand làm việc với Iris, Oculus, Và OptiFine shaderpack, cũng như các mod hoạt hình như Emotecraft, Better Combat, Not Enough Animations, Và Yes Steve Model. **K** menu bao gồm Full và Lite VFX cài đặt chất lượng.

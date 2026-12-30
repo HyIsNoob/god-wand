@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 API = "https://minecraft.curseforge.com/api"
 
 
-def settings():
+def dotenv(*keys):
     values = {}
     env = ROOT / ".env"
     if not env.exists():  # a linked worktree reuses the main checkout's ignored .env
@@ -29,11 +29,16 @@ def settings():
     if env.exists():
         for line in env.read_text(encoding="utf-8-sig").splitlines():
             key, sep, value = line.strip().partition("=")
-            if sep and key in {"CURSEFORGE_TOKEN", "CURSEFORGE_PROJECT_ID"}:
+            if sep and key in keys:
                 values[key] = value.strip().strip('"\'')
-    for key in ("CURSEFORGE_TOKEN", "CURSEFORGE_PROJECT_ID"):
+    for key in keys:
         if os.environ.get(key):
             values[key] = os.environ[key]
+    return values
+
+
+def settings():
+    values = dotenv("CURSEFORGE_TOKEN", "CURSEFORGE_PROJECT_ID")
     project = values.get("CURSEFORGE_PROJECT_ID", "1760928")
     if not project.isdecimal():
         raise ValueError("CURSEFORGE_PROJECT_ID must be numeric")

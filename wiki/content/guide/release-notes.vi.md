@@ -2,6 +2,18 @@
 title: 'Ghi chú phát hành'
 ---
 
+## 1.12.1
+
+- I am Atomic và Fuga giờ bấm chuột phải hai lần thay vì giữ: lần đầu để bắt đầu, lần sau để bắn.
+- World Sphere: nhấn Shift trong lúc tụ để hủy.
+- Khi tụ hoặc bắn Ki Wave, bạn vẫn đi chậm được và có hoạt ảnh bước đi.
+- Tùy chọn server mới `worldSlashUnbreakable` cho World Slash cắt được bedrock (mặc định tắt).
+- Silver Sense vẫn còn sau khi qua cổng Nether hoặc End.
+- Silver Sense không còn đẩy bạn lên tận trần khi đứng trong dòng dung nham chảy.
+- Bay dưới nước không còn bị chuyển sang dáng bơi.
+- Bước lên được bậc kế bên khi đứng trên soul sand và bùn.
+- Hãy cập nhật server và máy người chơi cùng lúc.
+
 ## 1.12.0
 
 - Chiêu mới: **Radiant Ki**, ở trang hai của bánh xe kỹ năng.

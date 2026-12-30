@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import zipfile
+import modrinth
 import release
 
 
@@ -94,6 +95,42 @@ class ReleaseTest(unittest.TestCase):
             self.assertEqual(11, api.call_count)
             release.main()
             self.assertEqual(12, api.call_count)
+
+    def test_modrinth_metadata_for_fabric_and_neoforge(self):
+        entries = {data["version_number"]: data for _, data in modrinth.prepare("1.3.5", "beta")}
+        self.assertEqual(10, len(entries))
+        fabric, neoforge = entries["fabric-1.21.1-1.3.5"], entries["neoforge-1.21.1-1.3.5"]
+        self.assertEqual([{"project_id": "P7dR8mSH", "dependency_type": "required"}], fabric["dependencies"])
+        self.assertEqual([], neoforge["dependencies"])
+        self.assertEqual("God Wand 1.3.5 - Neoforge 1.21.1", neoforge["name"])
+        self.assertEqual((["1.21.1"], ["neoforge"], "beta"), (neoforge["game_versions"], neoforge["loaders"], neoforge["version_type"]))
+        self.assertEqual("- New fix.", neoforge["changelog"])
+
+    def test_modrinth_multipart_sends_data_before_file(self):
+        path, data = modrinth.prepare("1.3.5", "release")[0]
+        body, content_type = modrinth.multipart(path, data)
+        self.assertLess(body.index(b'name="data"'), body.index(b'name="file"'))
+        self.assertIn(json.dumps(data).encode(), body)
+        self.assertIn(path.read_bytes(), body)
+        self.assertIn("boundary=GodWand", content_type)
+
+    def modrinth_remote(self):
+        return [{"version_number": data["version_number"], "loaders": data["loaders"], "game_versions": data["game_versions"],
+                 "files": [{"hashes": {"sha512": hashlib.sha512(path.read_bytes()).hexdigest()}}]}
+                for path, data in modrinth.prepare("1.3.5", "release")]
+
+    def test_modrinth_skips_versions_with_the_same_hash(self):
+        with patch.object(modrinth, "request", return_value=self.modrinth_remote()) as api, patch("builtins.print"):
+            modrinth.upload(modrinth.prepare("1.3.5", "release"), "test-token")
+        self.assertEqual(2, api.call_count)  # two listings, no POST
+
+    def test_modrinth_rejects_different_hash_before_any_post(self):
+        remote = self.modrinth_remote()[-1:]  # only the last target exists, so the others would be new
+        remote[0]["files"][0]["hashes"]["sha512"] = "other"
+        with patch.object(modrinth, "request", return_value=remote) as api:
+            with self.assertRaisesRegex(ValueError, "different file"):
+                modrinth.upload(modrinth.prepare("1.3.5", "release"), "test-token")
+        self.assertEqual(1, api.call_count)
 
 
 if __name__ == "__main__":
