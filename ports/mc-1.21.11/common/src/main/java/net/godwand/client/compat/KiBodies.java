@@ -120,19 +120,16 @@ public final class KiBodies {
         // Only models and custom geometry carry the colours of the body. Name tags, shadows and flames do not.
         // shortcut: vanilla items in the hand are left out, add submitItem when someone misses them.
         InvocationHandler taker = (proxy, method, args) -> {
-            switch (method.getName()) {
-                case "order" -> { return proxy; }
-                case "submitModel" -> {
-                    if (method.isDefault()) return InvocationHandler.invokeDefault(proxy, method, args);
-                    var texture = texture((RenderType) args[3]);
-                    if (texture != null && args[7] == null)
-                        pose((Model<?>) args[0], args[1]).renderToBuffer((PoseStack) args[2], sheets.apply(texture), (int) args[4], (int) args[5], (int) args[6]);
-                }
-                case "submitCustomGeometry" -> {
-                    var texture = texture((RenderType) args[1]);
-                    if (texture != null) ((SubmitNodeCollector.CustomGeometryRenderer) args[2]).render(((PoseStack) args[0]).last(), sheets.apply(texture));
-                }
-                default -> { if (method.isDefault()) return InvocationHandler.invokeDefault(proxy, method, args); }
+            // Told apart by their types: on Fabric this version runs with other method names.
+            if (method.getReturnType().isInstance(proxy)) return proxy;
+            if (method.isDefault()) return InvocationHandler.invokeDefault(proxy, method, args);
+            if (args != null && args[0] instanceof Model<?> model) {
+                var texture = texture((RenderType) args[3]);
+                if (texture != null && args[7] == null)
+                    pose(model, args[1]).renderToBuffer((PoseStack) args[2], sheets.apply(texture), (int) args[4], (int) args[5], (int) args[6]);
+            } else if (args != null && args.length == 3 && args[2] instanceof SubmitNodeCollector.CustomGeometryRenderer drawn) {
+                var texture = texture((RenderType) args[1]);
+                if (texture != null) drawn.render(((PoseStack) args[0]).last(), sheets.apply(texture));
             }
             return null;
         };
