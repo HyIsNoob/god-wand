@@ -2,6 +2,17 @@
 title: '發行說明'
 ---
 
+## 1.12.2
+
+- 使用 Silver Sense 起飛時不再自動向前衝。想加速時按 Ctrl。
+- Minecraft 1.20.1：安裝 Sodium 且玩家頭上顯示名牌時（例如使用 Essential），Flash Step 不再導致遊戲崩潰。
+- Minecraft 1.21.11 Fabric：穿著盔甲使用 Flash Step 不再導致遊戲崩潰。
+- Fabric 搭配 Iris：Flash Step 的落點人影與身體光痕會顯示在正確位置。
+- 修正 Ice Domain 招式擊殺另一名 Ice Domain 使用者時伺服器崩潰的問題。
+- Ice Domain 或 Monolith Cage 結束後，生物不再一直凍結或飄浮。
+- 飛行途中離開遊戲，重新加入後不再失去重力。
+- 使用舊版 Block Wings 飛行檢查的附加模組需要更新。
+
 ## 1.12.1
 
 - I am Atomic 與 Fuga 改為按兩次右鍵，不必再按住：第一次開始，第二次發射。

@@ -2,6 +2,17 @@
 title: 'Ghi chú phát hành'
 ---
 
+## 1.12.2
+
+- Bay bằng Silver Sense không còn tự lao về trước khi cất cánh. Muốn tăng tốc thì nhấn Ctrl.
+- Minecraft 1.20.1: Flash Step không còn làm văng game khi dùng Sodium và có bảng tên trên đầu người chơi, ví dụ khi cài Essential.
+- Minecraft 1.21.11 trên Fabric: mặc giáp rồi dùng Flash Step không còn văng game.
+- Fabric có Iris: bóng người ở điểm đến và vệt sáng của Flash Step hiện đúng chỗ.
+- Server không còn sập khi một chiêu Ice Domain hạ người cũng đang dùng Ice Domain.
+- Mob không còn bị đóng băng hay lơ lửng mãi sau Ice Domain hoặc Monolith Cage.
+- Thoát game khi đang bay rồi vào lại không còn bị mất trọng lực.
+- Addon dùng cách kiểm tra bay cũ của Block Wings cần được cập nhật.
+
 ## 1.12.1
 
 - I am Atomic và Fuga giờ bấm chuột phải hai lần thay vì giữ: lần đầu để bắt đầu, lần sau để bắn.

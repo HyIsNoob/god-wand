@@ -2,6 +2,17 @@
 title: 'Release notes'
 ---
 
+## 1.12.2
+
+- Flying with Silver Sense no longer throws you forward on take-off. Press Ctrl when you want the boost.
+- Minecraft 1.20.1: Flash Step no longer crashes the game with Sodium when a name tag shows above a player, for example with Essential.
+- Minecraft 1.21.11 on Fabric: Flash Step no longer crashes the game while you wear armor.
+- Fabric with Iris: the Flash Step landing figure and body streaks show in the right place.
+- Fixed a server crash when an Ice Domain move killed another Ice Domain user.
+- Mobs no longer stay frozen or floating after Ice Domain or Monolith Cage.
+- You no longer rejoin weightless after quitting in mid-flight.
+- Addons that used the old Block Wings flight checks need an update.
+
 ## 1.12.1
 
 - I am Atomic and Fuga now take two right-clicks instead of holding the button: one to start, one to fire.
