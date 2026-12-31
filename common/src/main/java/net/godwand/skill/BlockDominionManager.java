@@ -115,6 +115,7 @@ public final class BlockDominionManager {
         int flightStrafe;
         int flightVertical;
         boolean flightBoostInput;
+        boolean boostHeldBack;
         long lastFlightPacketTick = -1000;
         long lastStepEventTick = -1000;
         long lastPickupTick = -1000;
@@ -400,6 +401,30 @@ public final class BlockDominionManager {
         }
     }
 
+    static boolean gliding(Player player) { return isWingFlying(player) && isGlideMode(player); }
+
+    static boolean boosting(Player player) {
+        PlayerState st = STATES.get(player.getUUID());
+        return st != null && st.wingFlying && st.wingBoosting;
+    }
+
+    /** Back to Hover, as the player would switch. The wings stay open. */
+    static boolean stopGlide(ServerPlayer player) {
+        if (!gliding(player)) return false;
+        setFlightStyle(player, false);
+        return true;
+    }
+
+    /** Ends the boost. The key the player still holds does not bring it back; the client learns that from the sync. */
+    static boolean stopBoost(ServerPlayer player) {
+        if (!boosting(player)) return false;
+        PlayerState st = stateOf(player.getUUID());
+        st.boostHeldBack = true;
+        st.wingBoosting = false;
+        sync(player, st, BlockDominionRules.EVENT_SYNC, player.getX(), player.getY() + 1.25, player.getZ(), 0);
+        return true;
+    }
+
     public static void toggleFlightStyle(ServerPlayer player) {
         if (player == null) return;
         setFlightStyle(player, !isGlideMode(player));
@@ -407,6 +432,11 @@ public final class BlockDominionManager {
 
     /** Programmatically engages or disengages Block Wings free flight (also used by double-tap Space and QA). */
     public static boolean setWingFlight(ServerPlayer player, boolean enable) {
+        return setWingFlight(player, enable, true);
+    }
+
+    /** @param ask false when the take-off is already paid for: after a cutscene, or asked before the pillar was recalled */
+    private static boolean setWingFlight(ServerPlayer player, boolean enable, boolean ask) {
         if (player == null) return false;
         PlayerState st = stateOf(player.getUUID());
         if (enable) {
@@ -417,6 +447,7 @@ public final class BlockDominionManager {
             }
             if (st.wingFlying) return true;
             if (!SkillCooldowns.ready(player, GodWandItem.MODE_BLOCK_DOMINION)) return false;
+            if (ask && !SpellCasts.allow(player, net.godwand.api.SpellMove.BLOCK_WINGS)) return false;
             st.wingFlying = true;
             st.wingFlightTicks = 0;
             st.wingBoosting = false;
@@ -454,6 +485,10 @@ public final class BlockDominionManager {
         st.flightStrafe = Mth.clamp(strafe, -1, 1);
         st.flightVertical = Mth.clamp(vertical, -1, 1);
         st.flightBoostInput = boost;
+        if (st.boostHeldBack && !boost && !(st.wingGlideMode && vertical > 0)) {
+            st.boostHeldBack = false;
+            sync(player, st, BlockDominionRules.EVENT_SYNC, player.getX(), player.getY() + 1.25, player.getZ(), 0);
+        }
         if (fromClientPacket) {
             st.lastFlightPacketTick = player.serverLevel().getGameTime();
         }
@@ -851,10 +886,10 @@ public final class BlockDominionManager {
         return false;
     }
 
-    private static void startWingCooldown(ServerPlayer player) {
+    private static void startWingCooldown(ServerPlayer player, net.godwand.api.SpellMove move) {
         int cd = GodWandConfig.skillCooldownTicks(GodWandItem.MODE_BLOCK_DOMINION, 1);
         if (cd > 0) {
-            SkillCooldowns.start(player, GodWandItem.MODE_BLOCK_DOMINION, cd);
+            SkillCooldowns.start(player, GodWandItem.MODE_BLOCK_DOMINION, SpellCasts.cooldown(player, move, cd));
         }
     }
 
@@ -871,6 +906,7 @@ public final class BlockDominionManager {
         st.flightStrafe = 0;
         st.flightVertical = 0;
         st.flightBoostInput = false;
+        st.boostHeldBack = false;
         st.flightVel = Vec3.ZERO;
         player.setNoGravity(false);
         player.fallDistance = 0.0f;
@@ -928,7 +964,7 @@ public final class BlockDominionManager {
                 if (st.mode == BlockDominionRules.Mode.MANUAL
                         && st.reserve.size() >= BlockDominionRules.MIN_FLIGHT_BLOCKS
                         && !player.onGround()) {
-                    if (setWingFlight(player, true)) {
+                    if (setWingFlight(player, true, false)) {
                         st.wingFlightTicks = resumedTicks;
                     }
                     st.safeFallUntil = Math.max(st.safeFallUntil, st.lastHeartbeatTick + 25);
@@ -965,7 +1001,13 @@ public final class BlockDominionManager {
                 // only when Block Dominion is off cooldown (don't drop the player off their pillar while cooling down).
                 if (st != null && st.activePillar != null) {
                     if (!SkillCooldowns.ready(player, GodWandItem.MODE_BLOCK_DOMINION)) return;
+                    // Asked before the recall: a refused take-off leaves the player standing on the pillar.
+                    boolean takesOff = st.mode == BlockDominionRules.Mode.MANUAL && !st.hiddenInCutscene && !st.wingFlying
+                            && st.reserve.size() + st.activePillar.blocks.size() >= BlockDominionRules.MIN_FLIGHT_BLOCKS;
+                    if (takesOff && !SpellCasts.allow(player, net.godwand.api.SpellMove.BLOCK_WINGS)) return;
                     recallActivePillar(world, player, st, true);
+                    setWingFlight(player, true, !takesOff);
+                    return;
                 }
                 setWingFlight(player, true);
             }
@@ -1036,6 +1078,7 @@ public final class BlockDominionManager {
         if (now - st.lastPillarTick < BlockDominionRules.PILLAR_COOLDOWN_TICKS) return false;
         int maxH = BlockDominionRules.pillarMaxHeight(st.reserve.size());
         if (maxH <= 0) return false;
+        if (!SpellCasts.allow(player, net.godwand.api.SpellMove.SKY_PILLAR)) return false;
 
         ActivePillar pillar = new ActivePillar(world.dimension(), player.getX(), player.getY(), player.getZ(), maxH, now);
         pillar.blocks.add(st.reserve.remove(st.reserve.size() - 1));
@@ -1280,6 +1323,7 @@ public final class BlockDominionManager {
         if (target.distanceToSqr(player) > BlockDominionRules.CAGE_RANGE * BlockDominionRules.CAGE_RANGE) {
             return false;
         }
+        if (!SpellCasts.allow(player, net.godwand.api.SpellMove.MONOLITH_CAGE)) return false;
 
         List<BlockState> cageBlocks = new ArrayList<>(cost);
         for (int i = 0; i < cost; i++) {
@@ -1296,7 +1340,7 @@ public final class BlockDominionManager {
         st.lastCageTick = now;
 
         if (!KiServer.unmoved(target, player)) {
-        target.setNoGravity(true);
+        holdUp(target);
         target.setDeltaMovement(0, 0.34, 0);
         target.hurtMarked = true;
         }
@@ -1393,6 +1437,32 @@ public final class BlockDominionManager {
         sync(player, st, BlockDominionRules.EVENT_CAGE_IMPALE, hitPos.x, hitPos.y, hitPos.z, packed);
     }
 
+    /** Saved on a cage's victim, so one left in another dimension or caught by a shutdown gets its weight back. */
+    static final String CAGED_TAG = "godwand_caged";
+
+    static void holdUp(LivingEntity target) {
+        if (target.isNoGravity()) return;
+        target.addTag(CAGED_TAG);
+        target.setNoGravity(true);
+    }
+
+    /** Leaves a creature that never had gravity as it was. */
+    static void letDown(LivingEntity target) {
+        if (target.removeTag(CAGED_TAG)) target.setNoGravity(false);
+    }
+
+    /** Every server tick of a living entity: lets down a victim no running cage holds any more. */
+    public static void recoverGravity(LivingEntity target) {
+        if (target.isNoGravity() && !caged(target)) letDown(target);
+    }
+
+    private static boolean caged(LivingEntity target) {
+        for (PlayerState st : STATES.values())
+            for (ActiveCage cage : st.activeCages)
+                if (cage.targetId == target.getId() && cage.dimension.equals(target.level().dimension())) return true;
+        return false;
+    }
+
     /** Releases a single Monolith Cage (the 8 consumed blocks are spent and NOT refunded!). */
     private static void releaseCage(ServerPlayer player, PlayerState st, ActiveCage cage, boolean broadcast) {
         if (cage == null) return;
@@ -1401,7 +1471,7 @@ public final class BlockDominionManager {
         if (world.dimension().equals(cage.dimension)) {
             Entity raw = world.getEntity(cage.targetId);
             if (raw instanceof LivingEntity target) {
-                target.setNoGravity(false);
+                letDown(target);
                 target.fallDistance = 0.0f;
             }
         }
@@ -1470,6 +1540,7 @@ public final class BlockDominionManager {
                     }
                 }
             }
+            if (!SpellCasts.allow(player, net.godwand.api.SpellMove.EARTHEN_SURGE)) return 0;
             BlockState lastState = Blocks.STONE.defaultBlockState();
             for (int i = 0; i < wanted; i++) {
                 BlockState bs = sampledPalette.isEmpty()
@@ -1526,6 +1597,7 @@ public final class BlockDominionManager {
         if (candidates.isEmpty()) {
             return 0;
         }
+        if (!SpellCasts.allow(player, net.godwand.api.SpellMove.EARTHEN_SURGE)) return 0;
 
         // Sort outward in a dramatic spiral wave (near -> far)
         candidates.sort(Comparator.comparingDouble(p -> p.distSqr(feet)));
@@ -1566,6 +1638,7 @@ public final class BlockDominionManager {
         if (next != BlockDominionRules.Mode.OFF && !SkillAccess.allows(player, GodWandItem.MODE_BLOCK_DOMINION)) {
             return;
         }
+        if (next == BlockDominionRules.Mode.MANUAL && !SpellCasts.allow(player, net.godwand.api.SpellMove.DOMINION_ON)) return;
 
         cancelVolleyInternal(player, st, false);
         stopWingFlightInternal(player, st, false);
@@ -1643,6 +1716,7 @@ public final class BlockDominionManager {
             if (!world.isInWorldBounds(pos) || !world.hasChunkAt(pos)) return false;
             BlockState clicked = world.getBlockState(pos);
             if (clicked.isAir()) return false;
+            if (!SpellCasts.allow(player, net.godwand.api.SpellMove.BLOCK_LIFT)) return false;
             BlockState state = isCopyableVisualBlock(world, pos)
                     ? clicked
                     : conjurePaletteBlock(world, pos, st.reserve.size());
@@ -1679,6 +1753,7 @@ public final class BlockDominionManager {
         }
 
         if (!canPickUpWorldBlock(world, pos)) return false;
+        if (!SpellCasts.allow(player, net.godwand.api.SpellMove.BLOCK_LIFT)) return false;
 
         BlockState state = world.getBlockState(pos);
         if (!world.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS)) {
@@ -1745,6 +1820,7 @@ public final class BlockDominionManager {
             return true;
         }
         // Normal right-click: fire 1 block immediately, and enter rapid-fire hold (raises Floating Railgun Ring!)
+        if (!SpellCasts.allow(player, net.godwand.api.SpellMove.SINGLE_SHOT)) return false;
         st.volleyCharging = false;
         st.rapidFiring = true;
         st.rapidShotsFired = 0;
@@ -1793,6 +1869,12 @@ public final class BlockDominionManager {
                 return;
             }
             if (usedTicks >= st.nextRapidFireTick) {
+                if (!SpellCasts.allow(player, net.godwand.api.SpellMove.SINGLE_SHOT)) {
+                    st.rapidFiring = false;
+                    player.stopUsingItem();
+                    sync(player, st, BlockDominionRules.EVENT_SYNC, player.getX(), player.getY() + 1.2, player.getZ(), 0);
+                    return;
+                }
                 fireManualShot(player, st, st.rapidShotsFired);
                 st.rapidShotsFired++;
                 st.nextRapidFireTick = usedTicks + BlockDominionRules.rapidFireInterval(st.rapidShotsFired);
@@ -1821,7 +1903,8 @@ public final class BlockDominionManager {
         st.volleyAerial = false;
 
         int fireCount = BlockDominionRules.volleyShotCount(charged, st.reserve.size());
-        if (fireCount <= 0) {
+        float chargeFrac = Mth.clamp(charged / (float) BlockDominionRules.VOLLEY_CHARGE_TICKS, 0.25f, 1.0f);
+        if (fireCount <= 0 || !SpellCasts.allow(player, net.godwand.api.SpellMove.VOLLEY, 0, chargeFrac, false)) {
             sync(player, st, BlockDominionRules.EVENT_SYNC, player.getX(), player.getY() + 1.2, player.getZ(), 0);
             return;
         }
@@ -1869,9 +1952,9 @@ public final class BlockDominionManager {
         }
 
         SkillAccess.cast(player, GodWandItem.MODE_BLOCK_DOMINION);
-        float chargeFrac = Mth.clamp(charged / (float) BlockDominionRules.VOLLEY_CHARGE_TICKS, 0.25f, 1.0f);
         SkillCooldowns.start(player, GodWandItem.MODE_BLOCK_DOMINION,
-                Math.max(10, Math.round(GodWandConfig.skillCooldownTicks(GodWandItem.MODE_BLOCK_DOMINION, 1) * chargeFrac)));
+                Math.max(10, Math.round(SpellCasts.cooldown(player, net.godwand.api.SpellMove.VOLLEY,
+                        GodWandConfig.skillCooldownTicks(GodWandItem.MODE_BLOCK_DOMINION, 1)) * chargeFrac)));
         Services.NETWORK.sendToPlayer(player, new CinematicFxPayload(
                 CinematicFxPayload.EVENT_FOV_PUNCH, player.getX(), player.getY(), player.getZ(),
                 1.0f + (aerial ? 0.14f : 0.10f) * chargeFrac, 10));
@@ -1923,13 +2006,14 @@ public final class BlockDominionManager {
         BlockState block;
         double fx, fy, fz;
         if (!canModifyTerrain()) {
+            if (!SpellCasts.allow(player, net.godwand.api.SpellMove.SINGLE_SHOT)) return;
             block = conjurePaletteBlock(world, player.blockPosition().below(), (int) (world.getGameTime() & 31));
             fx = player.getX();
             fy = player.getY() + 1.2;
             fz = player.getZ();
         } else {
             BlockPos found = findNearestAutoBlock(world, player, BlockDominionRules.AUTO_SCAN_RADIUS);
-            if (found == null) {
+            if (found == null || !SpellCasts.allow(player, net.godwand.api.SpellMove.SINGLE_SHOT)) {
                 return;
             }
             block = world.getBlockState(found);
@@ -2329,19 +2413,27 @@ public final class BlockDominionManager {
                     || wingExpired) {
                 // Only trigger Meteor Strike if Tier I+ actually ignited during a deliberate steep plunge!
                 boolean meteorImpact = landingFromFlight && st.meteorDiveActive && st.meteorDiveTier >= 1;
-                boolean heroLand = landingFromFlight && !meteorImpact
-                        && (st.flightVel.lengthSqr() > 0.28 * 0.28 || st.flightVel.y < -0.09);
-                Vec3 landVel = st.flightVel;
                 double dropBlocks = Double.isNaN(st.meteorDiveStartY) ? 0.0 : Math.max(0.0, st.meteorDiveStartY - player.getY());
                 int impactTier = Math.max(1, st.meteorDiveTier);
                 float impactCharge = BlockDominionRules.meteorDiveCharge(st.meteorDiveTicks, dropBlocks, st.reserve.size());
+                // Asked here because the tier still grows during the dive. Refused: a plain, safe landing.
+                boolean meteorRefused = meteorImpact && !SpellCasts.allow(player,
+                        net.godwand.api.SpellMove.METEOR_DIVE, impactTier, impactCharge, false);
+                boolean heroLand = landingFromFlight && !meteorImpact
+                        && (st.flightVel.lengthSqr() > 0.28 * 0.28 || st.flightVel.y < -0.09);
+                Vec3 landVel = st.flightVel;
                 stopWingFlightInternal(player, st, false);
-                if (meteorImpact) {
+                if (meteorRefused) {
+                    st.safeFallUntil = now + 20;
+                    player.setDeltaMovement(Vec3.ZERO);
+                    player.hurtMarked = true;
+                    mobilityEvent = BlockDominionRules.EVENT_FLIGHT_END;
+                } else if (meteorImpact) {
                     // Multi-tier Meteor Strike detonation: blazing volcanic crater + apocalyptic AoE + zero fall damage!
                     st.safeFallUntil = now + 20;
                     detonateMeteorStrike(world, player, st, landVel, impactTier, impactCharge);
                     if (BlockDominionRules.shouldStartLandingCooldown(GodWandConfig.SERVER.blockDominionLandingCooldown, true, false)) {
-                        startWingCooldown(player);
+                        startWingCooldown(player, net.godwand.api.SpellMove.METEOR_DIVE);
                     }
                     mobilityEvent = BlockDominionRules.EVENT_METEOR_STRIKE;
                     mobEventBlockId = impactTier;
@@ -2375,13 +2467,13 @@ public final class BlockDominionManager {
                     world.playSound(null, landPos.x, landPos.y, landPos.z,
                             SoundEvents.DEEPSLATE_BREAK, SoundSource.PLAYERS, 1.15f, 0.65f);
                     if (BlockDominionRules.shouldStartLandingCooldown(GodWandConfig.SERVER.blockDominionLandingCooldown, false, true)) {
-                        startWingCooldown(player);
+                        startWingCooldown(player, net.godwand.api.SpellMove.BLOCK_WINGS);
                     }
                     mobilityEvent = BlockDominionRules.EVENT_HERO_LAND;
                     mobEy = player.getY() + 0.1;
                 } else if (wingExpired) {
                     st.safeFallUntil = Math.max(st.safeFallUntil, now + 40);
-                    startWingCooldown(player);
+                    startWingCooldown(player, net.godwand.api.SpellMove.BLOCK_WINGS);
                     mobilityEvent = BlockDominionRules.EVENT_FLIGHT_END;
                 } else {
                     mobilityEvent = BlockDominionRules.EVENT_FLIGHT_END;
@@ -2398,6 +2490,7 @@ public final class BlockDominionManager {
                 if (player.isSwimming()) player.setSwimming(false);
                 player.fallDistance = 0.0f;
                 boolean wasBoosting = st.wingBoosting;
+                boolean boostKey = st.flightBoostInput && !st.boostHeldBack;
                 int prevMeteorTier = st.meteorDiveTier;
                 int blockCount = st.reserve.size();
                 float yawRad = (float) Math.toRadians(player.getYRot());
@@ -2408,15 +2501,15 @@ public final class BlockDominionManager {
                             st.flightVel, player.getViewVector(1.0f), yawFwd, 0, 0, Math.max(0, st.flightVertical), false, blockCount);
                     st.wingBoosting = false;
                 } else if (st.wingGlideMode) {
-                    boolean glideBoost = st.flightBoostInput || st.flightVertical > 0;
+                    boolean glideBoost = boostKey || st.flightVertical > 0 && !st.boostHeldBack;
                     st.flightVel = BlockDominionRules.stepGlideVelocity(
                             st.flightVel, player.getViewVector(1.0f), yawFwd, st.flightStrafe, glideBoost, blockCount);
                     st.wingBoosting = glideBoost && st.flightVel.lengthSqr() > 0.65 * 0.65;
                 } else {
                     st.flightVel = BlockDominionRules.stepFlightVelocity(
                             st.flightVel, player.getViewVector(1.0f), yawFwd,
-                            st.flightForward, st.flightStrafe, st.flightVertical, st.flightBoostInput, blockCount);
-                    st.wingBoosting = st.flightBoostInput && st.flightVel.lengthSqr() > 0.55 * 0.55;
+                            st.flightForward, st.flightStrafe, st.flightVertical, boostKey, blockCount);
+                    st.wingBoosting = boostKey && st.flightVel.lengthSqr() > 0.55 * 0.55;
                 }
                 player.setDeltaMovement(st.flightVel);
 
@@ -2518,7 +2611,7 @@ public final class BlockDominionManager {
                 if (st.mode == BlockDominionRules.Mode.MANUAL
                         && st.reserve.size() >= BlockDominionRules.MIN_FLIGHT_BLOCKS
                         && !player.onGround() && player.isAlive() && !player.isSpectator()) {
-                    if (setWingFlight(player, true)) {
+                    if (setWingFlight(player, true, false)) {
                         st.wingFlightTicks = resumedTicks;
                     }
                     st.safeFallUntil = now + 20;
@@ -2572,7 +2665,7 @@ public final class BlockDominionManager {
                         executeCageImpale(world, player, st, cage, target, now);
                     } else if (target.isAlive()) {
                         Vec3 pull = cage.anchor.subtract(target.position()).scale(0.32);
-                        target.setNoGravity(true);
+                        holdUp(target);
                         target.setDeltaMovement(pull);
                         target.fallDistance = 0.0f;
                         target.hurtMarked = true;
@@ -2720,6 +2813,7 @@ public final class BlockDominionManager {
 
                 float dmg = BlockDominionRules.wingSlashDamage(speed, cfg.blockDominionDamage, cfg.damageMultiplier, target instanceof Mob);
                 if (dmg <= 0.0f) continue;
+                if (!SpellCasts.allow(player, net.godwand.api.SpellMove.WING_SLASH)) continue;
 
                 SpellDamage.hurt(target, world.damageSources().fallingBlock(player), dmg);
                 st.wingSlashCooldowns.put(target.getId(), now + BlockDominionRules.WING_SLASH_HIT_COOLDOWN_TICKS);
@@ -3234,7 +3328,8 @@ public final class BlockDominionManager {
                 | (st.meteorDiveActive ? BlockDominionRules.FLAG_METEOR_DIVE : 0)
                 | (st.meteorDiveTier >= 2 ? BlockDominionRules.FLAG_METEOR_TIER2 : 0)
                 | (st.meteorDiveTier >= 3 ? BlockDominionRules.FLAG_METEOR_TIER3 : 0)
-                | (!isAutoDefenseEnabled(player) ? BlockDominionRules.FLAG_AUTO_DEFENSE_OFF : 0);
+                | (!isAutoDefenseEnabled(player) ? BlockDominionRules.FLAG_AUTO_DEFENSE_OFF : 0)
+                | (st.boostHeldBack ? BlockDominionRules.FLAG_BOOST_HELD_BACK : 0);
         int[] ids = new int[st.reserve.size()];
         for (int i = 0; i < ids.length; i++) ids[i] = Block.getId(st.reserve.get(i));
         BlockDominionBrain.FormationKind form = st.volleyCharging && !st.stowed

@@ -70,8 +70,8 @@ public final class AtomicManager {
         Task task=TASKS.get(player.getUUID());
         if(task==null)return beginCharge(player,hand);
         if(!task.armed||task.releasedAt>=0||task.world!=player.serverLevel())return false;
-        releaseCharge(player);
-        SkillCooldowns.start(player,GodWandItem.MODE_ATOMIC,GodWandConfig.skillCooldownTicks(GodWandItem.MODE_ATOMIC,1));
+        if(!releaseCharge(player))return false;
+        SkillCooldowns.start(player,GodWandItem.MODE_ATOMIC,cooldown(player));
         return true;
     }
     public static boolean arm(ServerPlayer player) {
@@ -87,14 +87,20 @@ public final class AtomicManager {
         Task task = TASKS.get(player.getUUID());
         if (task != null && !task.exploded) { broadcast(task, AtomicFxPayload.CANCEL); TASKS.remove(player.getUUID()); }
     }
-    public static void releaseCharge(ServerPlayer player) {
-        if (!SkillAccess.request(player, GodWandItem.MODE_ATOMIC)) return;
+    private static int cooldown(ServerPlayer player) {
+        return SpellCasts.cooldown(player,net.godwand.api.SpellMove.ATOMIC,GodWandConfig.skillCooldownTicks(GodWandItem.MODE_ATOMIC,1));
+    }
+    /** False only if an addon denied the cast: it is cancelled and costs no cooldown. */
+    public static boolean releaseCharge(ServerPlayer player) {
+        if (!SkillAccess.request(player, GodWandItem.MODE_ATOMIC)) return true;
         Task task=TASKS.get(player.getUUID());
-        if(task==null||task.world!=player.serverLevel()||task.releasedAt>=0)return;
-        if(!task.armed) { cancelCharge(player); return; }
+        if(task==null||task.world!=player.serverLevel()||task.releasedAt>=0)return true;
+        if(!task.armed) { cancelCharge(player); return true; }
+        if(!SpellCasts.allow(player,net.godwand.api.SpellMove.ATOMIC)) { cancelCharge(player); return false; }
         task.releasedAt=AtomicSequence.releaseTime(task.world.getGameTime(),task.started);
         broadcast(task,AtomicFxPayload.RELEASE);
         SkillAccess.cast(player, GodWandItem.MODE_ATOMIC);
+        return true;
     }
     public static void tick(ServerLevel world) {
         if (!SAFE_LAND_UNTIL.isEmpty()) {
@@ -121,7 +127,7 @@ public final class AtomicManager {
             if ((!task.exploded && invalidCaster) || age >= AtomicSequence.END) {
                 if (task.armed && !task.exploded && invalidCaster && task.caster.isAlive() && !task.caster.hasDisconnected() && !task.caster.isSpectator()
                         && (task.caster.getItemInHand(task.hand) != task.wand || GodWandItem.getSkillMode(task.wand) != GodWandItem.MODE_ATOMIC)) {
-                    SkillCooldowns.start(task.caster, GodWandItem.MODE_ATOMIC, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_ATOMIC, 1));
+                    SkillCooldowns.start(task.caster, GodWandItem.MODE_ATOMIC, cooldown(task.caster));
                 }
                 if (task.exploded && task.caster.isAlive() && !task.caster.hasDisconnected()) {
                     SAFE_LAND_UNTIL.put(task.caster.getUUID(), world.getGameTime() + 80);

@@ -157,6 +157,7 @@ public final class BlockDominionRenderer {
         boolean hiddenInCutscene;
         boolean flying;
         boolean boosting;
+        boolean boostHeldBack;
         boolean glideMode;
         boolean airStairs;
         boolean stairAscending;
@@ -470,22 +471,28 @@ public final class BlockDominionRenderer {
         return f != null && f.mode == BlockDominionRules.Mode.MANUAL && f.airStairs && !f.flying && !f.hiddenInCutscene;
     }
 
+    /** An addon stopped the boost and the key has not been let go of since. */
+    public static boolean isLocalBoostHeldBack() {
+        ClientFormation f = localFormation();
+        return f != null && f.boostHeldBack;
+    }
+
     public static boolean isLocalGlideMode() {
         ClientFormation f = localFormation();
         return f != null && f.glideMode;
     }
 
     /** Client API backing query; returns only a recent synchronized flight mode. */
-    public static net.godwand.api.client.GodWandClientApi.BlockWingsState localBlockWingsState() {
-        ClientFormation f = localFormation();
+    public static net.godwand.api.client.GodWandClientApi.FlightMode wingFlightMode(int entityId) {
+        ClientFormation f = FORMATIONS.get(entityId);
         Minecraft mc = Minecraft.getInstance();
         if (f == null || mc == null || mc.level == null || f.mode != BlockDominionRules.Mode.MANUAL
                 || !f.flying || f.hiddenInCutscene || mc.level.getGameTime() - f.lastUpdateTick > 100L) {
-            return net.godwand.api.client.GodWandClientApi.BlockWingsState.INACTIVE;
+            return net.godwand.api.client.GodWandClientApi.FlightMode.INACTIVE;
         }
         return (f.glideMode || f.boosting)
-                ? net.godwand.api.client.GodWandClientApi.BlockWingsState.GLIDE_MACH
-                : net.godwand.api.client.GodWandClientApi.BlockWingsState.HOVER;
+                ? net.godwand.api.client.GodWandClientApi.FlightMode.GLIDE_MACH
+                : net.godwand.api.client.GodWandClientApi.FlightMode.HOVER;
     }
 
     public static boolean isLocalStowed() {
@@ -611,6 +618,7 @@ public final class BlockDominionRenderer {
         f.hiddenInCutscene = (payload.flags() & BlockDominionRules.FLAG_HIDDEN) != 0;
         f.flying = (payload.flags() & BlockDominionRules.FLAG_FLYING) != 0;
         f.boosting = (payload.flags() & BlockDominionRules.FLAG_BOOSTING) != 0;
+        f.boostHeldBack = (payload.flags() & BlockDominionRules.FLAG_BOOST_HELD_BACK) != 0;
         f.glideMode = (payload.flags() & BlockDominionRules.FLAG_GLIDE_MODE) != 0;
         f.airStairs = (payload.flags() & BlockDominionRules.FLAG_AIR_STAIRS) != 0;
         f.stairAscending = (payload.flags() & BlockDominionRules.FLAG_STAIR_ASCEND) != 0;

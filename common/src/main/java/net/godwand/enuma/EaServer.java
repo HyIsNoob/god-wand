@@ -138,7 +138,9 @@ public final class EaServer {
     private void end(boolean abort) {
         int now = now();
         Vec3 dir = owner.getLookAngle().normalize();
-        if (!clock.end(now,abort || !(dir.lengthSqr() > .99))) return;
+        boolean aims = dir.lengthSqr() > .99;
+        boolean denied = !abort && aims && clock.fires(now) && !net.godwand.skill.SpellCasts.allow(owner,net.godwand.api.SpellMove.ENUMA_ELISH);
+        if (!clock.end(now,abort || denied || !aims)) return;
         if (clock.releaseAge(now) == 0) {
             net.godwand.skill.SkillAccess.cast(owner, MODE);
             var cfg = GodWandConfig.SERVER;
@@ -154,7 +156,8 @@ public final class EaServer {
         }
         else owner.fallDistance = SOFT_FALL;
         // A client that gave up on a stuck server sends the summon and the cancel together. Nothing was cast.
-        if (!abort || clock.age(now) > 0) SkillCooldowns.start(owner,MODE,GodWandConfig.skillCooldownTicks(MODE,1));
+        if (!denied && (!abort || clock.age(now) > 0)) SkillCooldowns.start(owner,MODE,
+                net.godwand.skill.SpellCasts.cooldown(owner,net.godwand.api.SpellMove.ENUMA_ELISH,GodWandConfig.skillCooldownTicks(MODE,1)));
         broadcast(false);
     }
     private void broadcast(boolean stop) {

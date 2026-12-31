@@ -2,8 +2,8 @@
   "reason": "Minecraft 1.21.11 native API differences",
   "changes": [
     {
-      "before": "        if (!SkillAccess.request(player, net.godwand.item.GodWandItem.MODE_SPATIAL_PATH)) return;\n        if (!SkillCooldowns.ready(player,0)) return;\n        SkillCooldowns.start(player,0,net.godwand.config.GodWandConfig.skillCooldownTicks(0,1));\n        ServerLevel world = player.serverLevel();\n        if (ACTIVE_PLAYERS.contains(player.getUUID())) {\n            ACTIVE_PLAYERS.remove(player.getUUID());\n            SpatialBridge.disable(player.getUUID());\n",
-      "after": "        if (!SkillAccess.request(player, net.godwand.item.GodWandItem.MODE_SPATIAL_PATH)) return;\n        if (!SkillCooldowns.ready(player,0)) return;\n        SkillCooldowns.start(player,0,net.godwand.config.GodWandConfig.skillCooldownTicks(0,1));\n        ServerLevel world = player.level();\n        if (ACTIVE_PLAYERS.contains(player.getUUID())) {\n            ACTIVE_PLAYERS.remove(player.getUUID());\n            SpatialBridge.disable(player.getUUID());\n"
+      "before": ",move,net.godwand.config.GodWandConfig.skillCooldownTicks(0,1)));\n        ServerLevel world = player.serverLevel();\n",
+      "after": ",move,net.godwand.config.GodWandConfig.skillCooldownTicks(0,1)));\n        ServerLevel world = player.level();\n"
     },
     {
       "before": "\n    public static boolean hasGodWand(Player player) {\n        if (player == null || GodWandMod.GOD_WAND_ITEM == null) return false;\n        for (net.minecraft.world.item.ItemStack stack : player.getInventory().items) {\n            if (stack != null && stack.is(GodWandMod.GOD_WAND_ITEM)) return true;\n        }\n        for (net.minecraft.world.item.ItemStack stack : player.getInventory().offhand) {\n            if (stack != null && stack.is(GodWandMod.GOD_WAND_ITEM)) return true;\n        }\n        return false;\n    }\n\n    public static void resetRuntime() {\n",

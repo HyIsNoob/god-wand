@@ -2,8 +2,8 @@
   "reason": "Minecraft 26.3 API adapter",
   "changes": [
     {
-      "before": "        SkillCooldowns.start(player,0,net.godwand.config.GodWandConfig.skillCooldownTicks(0,1));\n        ServerLevel world = player.serverLevel();\n        if (ACTIVE_PLAYERS.contains(player.getUUID())) {\n",
-      "after": "        SkillCooldowns.start(player,0,net.godwand.config.GodWandConfig.skillCooldownTicks(0,1));\n        ServerLevel world = player.level();\n        if (ACTIVE_PLAYERS.contains(player.getUUID())) {\n"
+      "before": ",move,net.godwand.config.GodWandConfig.skillCooldownTicks(0,1)));\n        ServerLevel world = player.serverLevel();\n",
+      "after": ",move,net.godwand.config.GodWandConfig.skillCooldownTicks(0,1)));\n        ServerLevel world = player.level();\n"
     },
     {
       "before": "            player.displayClientMessage(Component.translatable(\"message.godwand.path_disabled\"), true);\n",

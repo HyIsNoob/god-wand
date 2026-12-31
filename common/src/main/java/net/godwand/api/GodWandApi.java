@@ -6,6 +6,8 @@ import net.godwand.skill.EntitySkillRunner;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.godwand.skill.SkillAccess;
+import net.godwand.skill.SpellCasts;
+import net.godwand.skill.SustainedMoves;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -22,7 +24,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public final class GodWandApi {
     /** Monotonically increasing API revision for addon compatibility checks. */
-    public static final int API_VERSION = 7;
+    public static final int API_VERSION = 8;
 
     @FunctionalInterface
     public interface DamageFilter {
@@ -116,6 +118,36 @@ public final class GodWandApi {
             listener.onSkillCast(level, caster, skill, targetPos);
         }
     }
+
+    /** Registers a condition for every player cast, asked last before the cast changes anything. See {@link CastCheck}. */
+    public static void registerCastCheck(CastCheck check) { SpellCasts.register(check); }
+
+    public static void unregisterCastCheck(CastCheck check) { SpellCasts.unregister(check); }
+
+    /** Registers a callback fired once per player cast, right after its check. See {@link SpellCastListener}. */
+    public static void registerSpellCastListener(SpellCastListener listener) { SpellCasts.register(listener); }
+
+    public static void unregisterSpellCastListener(SpellCastListener listener) { SpellCasts.unregister(listener); }
+
+    /** True while {@code move} is on for {@code player}. Server thread only. */
+    public static boolean isActive(ServerPlayer player, SustainedMove move) {
+        return player != null && move != null && SustainedMoves.isActive(player, move);
+    }
+
+    /**
+     * Ends {@code move} the way it normally ends, whatever the skill gate and the cooldown say, and without a cast check.
+     * Stopping a glide or a boost keeps the Block Wings flying. Server thread only.
+     *
+     * @return {@code true} if it was on and has been told to end.
+     */
+    public static boolean stop(ServerPlayer player, SustainedMove move) {
+        return isActive(player, move) && SustainedMoves.stop(player, move);
+    }
+
+    /** Registers a replacement for the configured cooldowns of players. See {@link CooldownModifier}. */
+    public static void registerCooldownModifier(CooldownModifier modifier) { SpellCasts.register(modifier); }
+
+    public static void unregisterCooldownModifier(CooldownModifier modifier) { SpellCasts.unregister(modifier); }
 
     /**
      * Casts {@code skill} from any server-side {@link LivingEntity} (e.g. a Touhou Little Maid) aimed at {@code targetPos}

@@ -32,14 +32,30 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * Only load this class on the client side.
  */
 public final class GodWandClientApi {
-    /** Stable local Block Wings state for client integrations. */
-    public enum BlockWingsState {
-        /** No current, trustworthy Block Wings flight state. */
+    /** What keeps an entity in the air. A new flying skill adds its value here. */
+    public enum FlightSource {
+        NONE,
+        BLOCK_WINGS,
+        RADIANT_KI
+    }
+
+    /** How an entity is flying. */
+    public enum FlightMode {
+        /** Not flying, or no trustworthy synchronized state. */
         INACTIVE,
-        /** Block Wings flight is active in free-flight hover mode. */
+        /** Free-flight hovering. */
         HOVER,
-        /** Block Wings flight is active in Glide/Mach mode. */
+        /** Fast flight, the body laid flat. */
         GLIDE_MACH
+    }
+
+    /** Immutable snapshot of an entity's God Wand flight. */
+    public record FlightState(FlightSource source, FlightMode mode) {
+        public static final FlightState NONE = new FlightState(FlightSource.NONE, FlightMode.INACTIVE);
+
+        public boolean flying() {
+            return source != FlightSource.NONE;
+        }
     }
 
     /** High-level animation/pose state of any entity wielding or casting God Wand skills. */
@@ -104,14 +120,18 @@ public final class GodWandClientApi {
     private GodWandClientApi() {}
 
     /**
-     * Returns the local player's synchronized Block Wings flight mode. Returns {@link BlockWingsState#INACTIVE}
-     * if the player/world or a recent synchronized state is unavailable, the player is grounded, or Block Wings
-     * flight is inactive. This client-only query exposes no renderer or mutable state.
+     * Returns how {@code entity} is flying on a God Wand skill, for the local player, other players and other casters.
+     * {@link FlightState#NONE} for {@code null}, a dead or grounded entity, or without a recent synchronized state.
+     * Radiant Ki stays reported while its caster beams or dodges in the air. Its mode is updated once per client tick.
      */
-    public static BlockWingsState getLocalBlockWingsState() {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc == null || mc.player == null || mc.level == null || mc.player.onGround()) return BlockWingsState.INACTIVE;
-        return BlockDominionRenderer.localBlockWingsState();
+    public static FlightState getFlightState(LivingEntity entity) {
+        if (entity == null || !entity.isAlive() || entity.onGround()) return FlightState.NONE;
+        int id = entity.getId();
+        FlightMode wings = BlockDominionRenderer.wingFlightMode(id);
+        if (wings != FlightMode.INACTIVE) return new FlightState(FlightSource.BLOCK_WINGS, wings);
+        if (!net.godwand.neoforge.client.crimson.KiClient.flies(entity)) return FlightState.NONE;
+        return new FlightState(FlightSource.RADIANT_KI, net.godwand.neoforge.client.crimson.KiClient.fliesFlat(entity)
+                ? FlightMode.GLIDE_MACH : FlightMode.HOVER);
     }
 
     /** True when any God Wand directed cutscene currently owns the local camera. */
@@ -247,11 +267,6 @@ public final class GodWandClientApi {
     /** True if {@code entity} currently has Block Dominion active on the client. */
     public static boolean isBlockDominionActive(LivingEntity entity) {
         return entity != null && BlockDominionRenderer.isEntityActive(entity.getId());
-    }
-
-    /** True if {@code entity} is currently flying with Block Dominion wings on the client. */
-    public static boolean isBlockDominionWingFlying(LivingEntity entity) {
-        return entity != null && BlockDominionRenderer.isEntityWingFlying(entity.getId());
     }
 
     /** Convenience helper returning {@link #getEntityCastState} for the local player. */

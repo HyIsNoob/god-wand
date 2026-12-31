@@ -59,7 +59,7 @@ The sword keeps its normal attacks, durability and enchantments. You can display
 * **Crafting & Melee:** Craft with Echo Shards, **Dragon Egg** (top-center), Amethyst Shards, Nether Star, Netherite Ingots, and Blaze Rod. All skins deal 5 melee damage.
 * **Server Config & Presets:** Edit `config/godwand-server.json` or tune live via `/godwand config` (OP 4: `terrainDamage`, `pvp`, `spellTargets`, `damageMultiplier`, `cooldownMultiplier`, `wingMaxSeconds`, `wingMaxSpeed`, `landingCooldown`, `allowUnbreakable`, `skill enable/disable`, `status`, `reload`). See [Balance](docs/BALANCE_CONFIG.md), [Terrain](docs/TERRAIN_CONFIG.md), and [Dedicated Server](docs/DEDICATED_SERVER.md).
 * **Single-Skill Wands:** `/godwand lock <skill>` / `/godwand unlock` (OP 2) and `/godwand reset_cooldowns [players]` (OP 4). Valid IDs: `spatial_path`, `singularity`, `earth_drill`, `supernova`, `stone_cannon`, `atomic`, `fuga`, `silent_gate`, `purple`, `block_dominion`, `sword_rain`, `ice_domain`, `crimson_shrine`, `enuma_elish`, `ki`.
-* **[Addon API 6](docs/API.md)** covers per-player gates and server cast events.
+* **[Addon API 8](docs/API.md)** covers per-player gates, server cast events, and spell costs and cooldowns.
 * **Client & Addon API:** Client settings live in `config/godwand-client.json` (`Full / Lite` VFX, cutscenes, HUD, sound). Cutscenes work alongside Emotecraft, Better Combat, and Not Enough Animations, and a public addon API (`net.godwand.api` / `net.godwand.api.client`) is included for companion and compat mods.
 
 ## Official Addon

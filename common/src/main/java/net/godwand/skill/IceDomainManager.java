@@ -1,5 +1,6 @@
 package net.godwand.skill;
 
+import net.godwand.api.SpellMove;
 import net.godwand.config.GodWandConfig;
 import net.godwand.item.GodWandItem;
 import net.godwand.network.CinematicFxPayload;
@@ -60,7 +61,8 @@ public final class IceDomainManager {
             int ticksLeft;
             int initialTicks;
             double drainAccum;
-            long lastHitTick = Long.MIN_VALUE;
+            /** Far enough back that the first hit counts, without overflowing the subtraction. */
+            long lastHitTick = -100;
             int networkId = -1;
             ServerLevel world;
             Vec3 anchorPos = Vec3.ZERO;
@@ -200,8 +202,11 @@ public final class IceDomainManager {
 
     private static final Map<UUID, Task> TASKS = new LinkedHashMap<>();
     private static final Map<UUID, Task> FREE = new LinkedHashMap<>();
-    private static void moveTimer(ServerPlayer p,int slot,int ticks){
-        SkillCooldowns.start(p,slot,ticks==0?0:GodWandConfig.cooldownTicks(ticks));
+    /** Starts a move's cooldown and returns the value for its payload: the configured one, or what an addon made of it. */
+    private static int moveTimer(ServerPlayer p,int slot,SpellMove move,int ticks){
+        int scaled=ticks==0?0:GodWandConfig.cooldownTicks(ticks), used=SpellCasts.cooldown(p,move,scaled);
+        SkillCooldowns.start(p,slot,used);
+        return used==scaled?ticks:used;
     }
 
     /**
@@ -246,12 +251,7 @@ public final class IceDomainManager {
         if (player == null) return false;
         Task active = TASKS.get(player.getUUID());
         if (active != null) {
-            if (player.isShiftKeyDown()) {
-                endTask(active, true);
-                TASKS.remove(player.getUUID());
-                return true;
-            }
-            return false;
+            return player.isShiftKeyDown() && endDomain(player);
         }
         var world = player.serverLevel();
         if (!player.isAlive() || player.isSpectator() || player.isPassenger()
@@ -262,11 +262,27 @@ public final class IceDomainManager {
                 || !holding(player)) {
             return false;
         }
+        if (!SpellCasts.allow(player, SpellMove.TIME_DOME)) return false;
         Task task = new Task(player);
         TASKS.put(player.getUUID(), task);
         SkillAccess.cast(player, GodWandItem.MODE_ICE_DOMAIN);
         broadcast(task, IceDomainPayload.START, task.castSite,
                 new int[]{task.radiusBlocks, task.domainTicks, task.freezeTicks});
+        return true;
+    }
+
+    /** Whether the player's own dome is up, cutscene included. */
+    static boolean domeActive(ServerPlayer player) {
+        Task task = TASKS.get(player.getUUID());
+        return task != null && !invalid(task);
+    }
+
+    /** Ends the player's own domain at once. */
+    static boolean endDomain(ServerPlayer player) {
+        Task active = TASKS.get(player.getUUID());
+        if (active == null) return false;
+        endTask(active, true);
+        TASKS.remove(player.getUUID());
         return true;
     }
 
@@ -296,11 +312,12 @@ public final class IceDomainManager {
         away = away.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : away.normalize();
         // (owner, 2026-12-07: "từ trên rơi xuống như con rồng", not on a slant) it falls straight down out of the storm onto the target
         Vec3 from = target.subtract(away.scale(14)).add(0, IceDomainSequence.DECK_HEIGHT + 34, 0);
-        moveTimer(player,SkillCooldownState.ICE_DIVE,GodWandConfig.SERVER.iceDiveCooldownTicks);
+        if (!SpellCasts.allow(player, SpellMove.FROST_LANCE)) return false;
+        int cooldown = moveTimer(player,SkillCooldownState.ICE_DIVE,SpellMove.FROST_LANCE,GodWandConfig.SERVER.iceDiveCooldownTicks);
         task.dives.add(new Dive(target, now + IceDomainSequence.DIVE_HIT));
         SkillAccess.cast(player, GodWandItem.MODE_ICE_DOMAIN);
         sender.send(task.world, target, new IceDomainPayload(IceDomainPayload.DIVE, player.getId(), now, target.x, target.y, target.z,
-                new int[]{(int) Math.floor(from.x), (int) Math.floor(from.y), (int) Math.floor(from.z), GodWandConfig.SERVER.iceDiveCooldownTicks}));
+                new int[]{(int) Math.floor(from.x), (int) Math.floor(from.y), (int) Math.floor(from.z), cooldown}));
         return true;
     }
 
@@ -314,8 +331,9 @@ public final class IceDomainManager {
         double fx = look.x, fz = look.z, n = Math.hypot(fx, fz);
         if (n < 1e-3) { double yaw = Math.toRadians(player.getYRot()); fx = -Math.sin(yaw); fz = Math.cos(yaw); n = 1.0; }
         fx /= n; fz /= n;
+        if (!SpellCasts.allow(player, SpellMove.ICE_SLASH)) return false;
         stopAura(task);
-        moveTimer(player,SkillCooldownState.ICE_SLASH,GodWandConfig.SERVER.iceSlashCooldownTicks);
+        int cooldown = moveTimer(player,SkillCooldownState.ICE_SLASH,SpellMove.ICE_SLASH,GodWandConfig.SERVER.iceSlashCooldownTicks);
         SkillAccess.cast(player, GodWandItem.MODE_ICE_DOMAIN);
         int windup=IceDomainSequence.SLASH_CUT + IceDomainSequence.SLASH_RUN;
         if(SkillCooldowns.remaining(player,SkillCooldownState.ICE_DIVE)<windup)
@@ -323,7 +341,7 @@ public final class IceDomainManager {
         Vec3 origin = player.position();
         task.slashes.add(new Slash(origin, fx, fz, now));
         sender.send(task.world, origin, new IceDomainPayload(IceDomainPayload.SLASH, player.getId(), now, origin.x, origin.y, origin.z,
-                new int[]{(int) Math.round(fx * 10000), (int) Math.round(fz * 10000), GodWandConfig.SERVER.iceSlashCooldownTicks}));
+                new int[]{(int) Math.round(fx * 10000), (int) Math.round(fz * 10000), cooldown}));
         return true;
     }
 
@@ -400,11 +418,17 @@ public final class IceDomainManager {
         if (task == null || task.auraSince >= 0) return false;
         long now = task.world.getGameTime();
         if (!SkillCooldowns.ready(player,SkillCooldownState.ICE_AURA) || !inside(task, player.position())) return false;
+        if (!SpellCasts.allow(player, SpellMove.FROST_AURA)) return false;
         task.auraSince = now;
         SkillAccess.cast(player, GodWandItem.MODE_ICE_DOMAIN);
         GodWandAdvancements.award(player, "ice_aura");
         broadcast(task, IceDomainPayload.AURA, player.position(), new int[]{1});
         return true;
+    }
+
+    static boolean auraActive(ServerPlayer player) {
+        Task task = TASKS.get(player.getUUID()), free = FREE.get(player.getUUID());
+        return task != null && task.auraSince >= 0 || free != null && free.auraSince >= 0;
     }
 
     /** Right click let go: the aura stops and its cooldown starts. */
@@ -419,8 +443,8 @@ public final class IceDomainManager {
         if (task.auraSince < 0) return;
         task.auraSince = -1L;
         task.auraHits.clear();
-        moveTimer(task.caster,SkillCooldownState.ICE_AURA,GodWandConfig.SERVER.iceAuraCooldownTicks);
-        broadcast(task, IceDomainPayload.AURA, task.caster.position(), new int[]{0, GodWandConfig.SERVER.iceAuraCooldownTicks});
+        int cooldown = moveTimer(task.caster,SkillCooldownState.ICE_AURA,SpellMove.FROST_AURA,GodWandConfig.SERVER.iceAuraCooldownTicks);
+        broadcast(task, IceDomainPayload.AURA, task.caster.position(), new int[]{0, cooldown});
     }
 
     private static boolean inside(Task task, Vec3 p) {
@@ -629,17 +653,43 @@ public final class IceDomainManager {
         try { tick0(world); } finally { profTick += System.nanoTime() - t0; profTicks++; }
     }
 
+    /** Visits a snapshot: a kill inside {@code body} makes {@link #onLeave} remove the victim's own task from {@code live}. */
+    static <T> void eachLive(Map<UUID, T> live, java.util.function.BiConsumer<UUID, T> body) {
+        for (var entry : new ArrayList<>(live.entrySet())) {
+            UUID id = entry.getKey();
+            T task = entry.getValue();
+            if (live.get(id) == task) body.accept(id, task);
+        }
+    }
+
+    /** Saved on a mob whose AI a freeze switched off, so one that outlives the freeze's record gets it back. */
+    static final String FROZEN_TAG = "godwand_frozen";
+
+    private static boolean noAiBeforeFreeze(LivingEntity entity) {
+        return entity instanceof Mob mob && mob.isNoAi() && !mob.removeTag(FROZEN_TAG);
+    }
+
+    private static void stopAi(Mob mob, boolean prevNoAi) {
+        if (!prevNoAi) mob.addTag(FROZEN_TAG);
+        mob.setNoAi(true);
+    }
+
+    /** Every server tick of a mob: wakes one whose freeze ended while it was unloaded, or with the server. */
+    public static void recoverAi(Mob mob) {
+        UUID id = mob.getUUID();
+        if (BOOK.contains(id) || PENDING_UNFREEZE.containsKey(id)) return;
+        if (mob.removeTag(FROZEN_TAG)) mob.setNoAi(false);
+    }
+
     private static void tick0(ServerLevel world) {
         long now = world.getGameTime();
 
         // 1. Tick active domains in this world
-        for (var it = TASKS.values().iterator(); it.hasNext();) {
-            Task task = it.next();
-            if (task.world != world) continue;
+        eachLive(TASKS, (id, task) -> {
+            if (task.world != world) return;
             if (invalid(task)) {
-                it.remove();
-                endTask(task, true);
-                continue;
+                if (TASKS.remove(id, task)) endTask(task, true);
+                return;
             }
             long age = task.age(now);
             if (age < IceDomainSequence.CUTSCENE_TICKS) {
@@ -647,9 +697,8 @@ public final class IceDomainManager {
                 // cutscene locks the client's input, so the server sees the sneak once the client has dropped the cutscene on that press.
                 if (!task.caster.isShiftKeyDown()) task.shiftArmed = true;
                 else if (task.shiftArmed && age > 10) {
-                    it.remove();
-                    endTask(task, true);
-                    continue;
+                    if (TASKS.remove(id, task)) endTask(task, true);
+                    return;
                 }
                 // Esc leaves the cutscene on the client and the caster walks off: noteStep lets go on their first step (or anything else that
                 // moved them, a push or a fall).
@@ -704,16 +753,14 @@ public final class IceDomainManager {
             }
 
             if (age >= task.totalDuration()) {
-                it.remove();
-                endTask(task, false);
+                if (TASKS.remove(id, task)) endTask(task, false);
             }
-        }
+        });
 
         // 1b. The moves made without a domain
-        for (var it = FREE.values().iterator(); it.hasNext();) {
-            Task task = it.next();
-            if (task.world != world) continue;
-            if (invalid(task)) { it.remove(); continue; }
+        eachLive(FREE, (id, task) -> {
+            if (task.world != world) return;
+            if (invalid(task)) { FREE.remove(id, task); return; }
             long age = task.age(now);
             tickAura(task, now);
             task.slashes.removeIf(sl -> tickSlash(task, sl, now, age));
@@ -721,8 +768,8 @@ public final class IceDomainManager {
                 Dive dive = di.next();
                 if (now >= dive.hitAt()) { di.remove(); strike(task, dive); }
             }
-            if (!busy(task, now)) it.remove();
-        }
+            if (!busy(task, now)) FREE.remove(id, task);
+        });
 
         // 2. Restore any previously unloaded mobs that just reloaded after thawing
         if (!PENDING_UNFREEZE.isEmpty()) {
@@ -826,7 +873,7 @@ public final class IceDomainManager {
     private static boolean freezeEntity(LivingEntity entity, Task task) {
         if (KiServer.unmoved(entity, task.caster)) return false;
         boolean already = BOOK.contains(entity.getUUID());
-        boolean prevNoAi = entity instanceof Mob mob && mob.isNoAi();
+        boolean prevNoAi = !already && noAiBeforeFreeze(entity);
         FreezeBook.Entry entry = BOOK.freeze(entity.getUUID(), task.caster.getUUID(), entity instanceof Player, prevNoAi, task.freezeTicks);
         entry.world = task.world;
         entry.networkId = entity.getId();
@@ -836,7 +883,7 @@ public final class IceDomainManager {
             entity.setDeltaMovement(Vec3.ZERO);
             entity.fallDistance = 0;
             if (entity instanceof Mob mob) {
-                mob.setNoAi(true);
+                stopAi(mob, prevNoAi);
             }
         }
         return !already;
@@ -849,7 +896,7 @@ public final class IceDomainManager {
         if (!SpellDamage.affects(target, caster)) return false;
         if (KiServer.unmoved(target, caster)) return false;
         boolean already = BOOK.contains(target.getUUID());
-        boolean prevNoAi = target instanceof Mob mob && mob.isNoAi();
+        boolean prevNoAi = !already && noAiBeforeFreeze(target);
         FreezeBook.Entry entry = BOOK.freeze(target.getUUID(), caster.getUUID(), target instanceof Player, prevNoAi, freezeTicks);
         entry.world = world;
         entry.networkId = target.getId();
@@ -858,7 +905,7 @@ public final class IceDomainManager {
             entry.anchorPos = target.position();
             target.setDeltaMovement(Vec3.ZERO);
             target.fallDistance = 0;
-            if (target instanceof Mob mob) mob.setNoAi(true);
+            if (target instanceof Mob mob) stopAi(mob, prevNoAi);
         }
         return !already;
     }
@@ -995,7 +1042,8 @@ public final class IceDomainManager {
         if (!task.caster.hasDisconnected()) {
             // A server can set no cooldown at all: the closing still has to play out before the next domain (issue #12).
             SkillCooldowns.start(task.caster, GodWandItem.MODE_ICE_DOMAIN,
-                    Math.max(IceDomainSequence.NIGHT_FADE_OUT, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_ICE_DOMAIN, 1)));
+                    Math.max(IceDomainSequence.NIGHT_FADE_OUT, SpellCasts.cooldown(task.caster, SpellMove.TIME_DOME,
+                            GodWandConfig.skillCooldownTicks(GodWandItem.MODE_ICE_DOMAIN, 1))));
         }
     }
 

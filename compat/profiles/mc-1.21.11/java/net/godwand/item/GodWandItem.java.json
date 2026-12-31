@@ -102,16 +102,24 @@
       "after": "            if (user instanceof ServerPlayer player) net.godwand.skill.BlockDominionManager.releaseRightClick(player);\n            return true;\n        }\n"
     },
     {
-      "before": "                }\n            }\n            return;\n        }\n\n",
-      "after": "                }\n            }\n            return true;\n        }\n\n"
+      "before": "                    player.displayClientMessage(Component.literal(\"§7§oCancelled.\"), true);\n                }\n            }\n            return;\n        }\n\n",
+      "after": "                    player.displayClientMessage(Component.literal(\"§7§oCancelled.\"), true);\n                }\n            }\n            return true;\n        }\n\n"
     },
     {
-      "before": "                net.godwand.skill.SkillCooldowns.start(player,MODE_RATIO_COLLAPSE,net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_RATIO_COLLAPSE,level));\n            }\n            return;\n        }\n\n",
-      "after": "                net.godwand.skill.SkillCooldowns.start(player,MODE_RATIO_COLLAPSE,net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_RATIO_COLLAPSE,level));\n            }\n            return true;\n        }\n\n"
+      "before": "net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_RATIO_COLLAPSE,level)));\n                }\n            }\n            return;\n        }\n\n",
+      "after": "net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_RATIO_COLLAPSE,level)));\n                }\n            }\n            return true;\n        }\n\n"
     },
     {
-      "before": "                net.godwand.skill.SkillCooldowns.start(player,MODE_STONE_CANNON,net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_STONE_CANNON,StoneCannonManager.calculateChargeLevel(chargeDuration)));\n            }\n            return;\n        }\n\n        if (getSkillMode(stack) != MODE_ARCANE_ORB) return;\n",
-      "after": "                net.godwand.skill.SkillCooldowns.start(player,MODE_STONE_CANNON,net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_STONE_CANNON,StoneCannonManager.calculateChargeLevel(chargeDuration)));\n            }\n            return true;\n        }\n\n        if (getSkillMode(stack) != MODE_ARCANE_ORB) return true;\n"
+      "before": "net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_STONE_CANNON,level)));\n                }\n            }\n            return;\n        }\n\n",
+      "after": "net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_STONE_CANNON,level)));\n                }\n            }\n            return true;\n        }\n\n"
+    },
+    {
+      "before": "        if (getSkillMode(stack) != MODE_ARCANE_ORB) return;\n",
+      "after": "        if (getSkillMode(stack) != MODE_ARCANE_ORB) return true;\n"
+    },
+    {
+      "before": "SpellMove.SINGULARITY, level, 0, false)) return;",
+      "after": "SpellMove.SINGULARITY, level, 0, false)) return true;"
     },
     {
       "before": "            if (!net.godwand.skill.SkillCooldowns.ready(player,MODE_ARCANE_ORB)) return;\n",

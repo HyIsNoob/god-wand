@@ -90,8 +90,8 @@
       "after": "            if (!world.isClientSide() && user instanceof ServerPlayer player) {\n                int chargeDuration = this.getUseDuration(stack) - remainingUseTicks;\n                int level = 1;\n"
     },
     {
-      "before": "            if (!world.isClientSide() && user instanceof ServerPlayer player) {\n                int chargeDuration = this.getUseDuration(stack, user) - remainingUseTicks;\n                StoneCannonManager.fire(player, chargeDuration);\n",
-      "after": "            if (!world.isClientSide() && user instanceof ServerPlayer player) {\n                int chargeDuration = this.getUseDuration(stack) - remainingUseTicks;\n                StoneCannonManager.fire(player, chargeDuration);\n"
+      "before": "                int chargeDuration = this.getUseDuration(stack, user) - remainingUseTicks;\n",
+      "after": "                int chargeDuration = this.getUseDuration(stack) - remainingUseTicks;\n"
     },
     {
       "before": "            if (!net.godwand.skill.SkillCooldowns.ready(player,MODE_ARCANE_ORB)) return;\n            int chargeDuration = this.getUseDuration(stack, user) - remainingUseTicks;\n            int level = 1;\n",

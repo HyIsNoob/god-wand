@@ -1,0 +1,9 @@
+{
+  "reason": "Explicit version/loader API adapter",
+  "changes": [
+    {
+      "before": "        player.displayClientMessage(message, true);\n",
+      "after": "        player.sendOverlayMessage(message);\n"
+    }
+  ]
+}

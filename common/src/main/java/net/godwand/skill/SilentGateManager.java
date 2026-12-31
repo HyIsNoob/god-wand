@@ -86,6 +86,7 @@ public final class SilentGateManager {
         Task task = TASKS.get(player.getUUID());
         if (task != null) {
             if (task.phase != Phase.WAIT || invalid(task)) return false;
+            if (denied(task)) { TASKS.remove(player.getUUID()); return false; }
             task.commanded = true;
             enter(task, Phase.BARRAGE);
             fx(task, CinematicFxPayload.EVENT_TRAUMA_SHAKE, .8f, 14);
@@ -160,8 +161,16 @@ public final class SilentGateManager {
         if (cooldownOnCancel(task.phase, switchedSlot)) cooldown(task);
     }
 
+    /** Asked right before the gate fires. A denied one is called off like by the player, only without the cooldown; the caller drops the task. */
+    private static boolean denied(Task task) {
+        if (SpellCasts.allow(task.caster, net.godwand.api.SpellMove.SILENT_GATE)) return false;
+        broadcast(task, SilentGatePayload.CANCEL, new int[0], new double[0]);
+        return true;
+    }
+
     private static void cooldown(Task task) {
-        if (!task.caster.hasDisconnected()) SkillCooldowns.start(task.caster, GodWandItem.MODE_SILENT_GATE, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_SILENT_GATE, 1));
+        if (!task.caster.hasDisconnected()) SkillCooldowns.start(task.caster, GodWandItem.MODE_SILENT_GATE,
+                SpellCasts.cooldown(task.caster, net.godwand.api.SpellMove.SILENT_GATE, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_SILENT_GATE, 1)));
     }
 
     private static void enter(Task task, Phase phase) {
@@ -214,6 +223,7 @@ public final class SilentGateManager {
             Phase next = next(task.phase, age, task.commanded, GodWandConfig.SERVER.gateWaitTicks, task.barrageTicks);
             if (next == null) { it.remove(); cooldown(task); }
             else if (next != task.phase) {
+                if (next == Phase.BARRAGE && denied(task)) { it.remove(); continue; }
                 if (next == Phase.BARRAGE) task.commanded = true; // wait ran out: same as a command
                 enter(task, next);
             }

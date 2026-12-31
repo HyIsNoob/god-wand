@@ -2,8 +2,8 @@
   "reason": "Minecraft 26.3 API adapter",
   "changes": [
     {
-      "before": "        if (!SkillAccess.request(player, net.godwand.item.GodWandItem.MODE_SPATIAL_PATH)) return;\n        UUID owner = player.getUUID();\n        if (ENABLED.remove(owner)) {\n            player.displayClientMessage(Component.literal(\"§7[God Wand] Bridge: OFF\"), true);\n        } else {\n            ENABLED.add(owner);\n            LEVEL.put(owner, Mth.floor(player.getY() - 0.01));\n",
-      "after": "        if (!SkillAccess.request(player, net.godwand.item.GodWandItem.MODE_SPATIAL_PATH)) return;\n        UUID owner = player.getUUID();\n        if (ENABLED.remove(owner)) {\n            player.sendOverlayMessage(Component.literal(\"§7[God Wand] Bridge: OFF\"));\n        } else {\n            ENABLED.add(owner);\n            LEVEL.put(owner, Mth.floor(player.getY() - 0.01));\n"
+      "before": "        player.displayClientMessage(Component.literal(\"§7[God Wand] Bridge: OFF\"), true);\n",
+      "after": "        player.sendOverlayMessage(Component.literal(\"§7[God Wand] Bridge: OFF\"));\n"
     },
     {
       "before": "            } else {\n                SkillAccess.cast(player, GodWandItem.MODE_SPATIAL_PATH);\n            }\n            player.displayClientMessage(Component.literal(\"§b[God Wand] Bridge: ON\"), true);\n        }\n    }\n\n",

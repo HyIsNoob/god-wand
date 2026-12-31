@@ -62,6 +62,8 @@ public final class BlockDominionRules {
     public static final int FLAG_METEOR_TIER2 = 8192;
     public static final int FLAG_METEOR_TIER3 = 16384;
     public static final int FLAG_AUTO_DEFENSE_OFF = 32768;
+    /** An addon stopped the boost; it stays off until the player lets go of the key. */
+    public static final int FLAG_BOOST_HELD_BACK = 65536;
 
     public static final int EVENT_SYNC = 0;
     public static final int EVENT_PICKUP = 1;

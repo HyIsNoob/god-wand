@@ -12,6 +12,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Intercepts real incoming damage for Block Dominion defense (costs 1 block only when real damage lands). */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void godwand$recoverHeld(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (self.level().isClientSide()) return;
+        BlockDominionManager.recoverGravity(self);
+        if (self instanceof net.minecraft.world.entity.Mob mob) net.godwand.skill.IceDomainManager.recoverAi(mob);
+    }
+
     @Inject(method = "randomTeleport", at = @At("HEAD"), cancellable = true)
     private void godwand$holdMob(CallbackInfoReturnable<Boolean> ci) {
         if ((Object)this instanceof net.minecraft.world.entity.Mob mob

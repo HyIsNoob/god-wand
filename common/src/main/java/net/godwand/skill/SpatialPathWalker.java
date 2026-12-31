@@ -47,7 +47,20 @@ public class SpatialPathWalker {
     public static void toggle(ServerPlayer player) {
         if (!SkillAccess.request(player, net.godwand.item.GodWandItem.MODE_SPATIAL_PATH)) return;
         if (!SkillCooldowns.ready(player,0)) return;
-        SkillCooldowns.start(player,0,net.godwand.config.GodWandConfig.skillCooldownTicks(0,1));
+        if (!isActive(player) && !SpellCasts.allow(player, net.godwand.api.SpellMove.SPATIAL_PATH)) return;
+        turn(player, net.godwand.api.SpellMove.SPATIAL_PATH);
+    }
+
+    /** The normal ending, whatever the gate and the cooldown say. */
+    public static boolean stop(ServerPlayer player) {
+        if (!isActive(player)) return false;
+        turn(player, net.godwand.api.SpellMove.SPATIAL_PATH);
+        return true;
+    }
+
+    /** Turns the path over. Whoever turns it on has asked for {@code move} before. */
+    static void turn(ServerPlayer player, net.godwand.api.SpellMove move) {
+        SkillCooldowns.start(player,0,SpellCasts.cooldown(player,move,net.godwand.config.GodWandConfig.skillCooldownTicks(0,1)));
         ServerLevel world = player.serverLevel();
         if (ACTIVE_PLAYERS.contains(player.getUUID())) {
             ACTIVE_PLAYERS.remove(player.getUUID());

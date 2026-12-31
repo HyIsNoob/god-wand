@@ -1,5 +1,6 @@
 package net.godwand.skill;
 
+import net.godwand.api.SpellMove;
 import net.godwand.config.GodWandConfig;
 import net.godwand.item.GodWandItem;
 import net.godwand.network.BlueRedPayload;
@@ -54,6 +55,8 @@ public final class BlueRedManager {
         double power = 1;
         boolean fired;
         final Set<UUID> struck = new HashSet<>();
+        /** Blues whose owner was not allowed to fuse with this Red: it flies past them. */
+        final Set<Blue> refused = new HashSet<>();
         Red(ServerPlayer shooter, ServerLevel level) { this.shooter = shooter; this.level = level; }
     }
 
@@ -150,7 +153,9 @@ public final class BlueRedManager {
         Red red = chargingRedOf(player);
         if (red == null) return;
         if (red.charged < BlueRedRules.RED_MIN_CHARGE) { cancelRed(player); return; }
-        red.power = BlueRedRules.redPower(red.charged, GodWandConfig.SERVER.redChargeTicks);
+        double power = BlueRedRules.redPower(red.charged, GodWandConfig.SERVER.redChargeTicks);
+        if (!SpellCasts.allow(player, SpellMove.RED, 0, power, false)) { cancelRed(player); return; }
+        red.power = power;
         red.fired = true;
         SkillAccess.cast(player, GodWandItem.MODE_BLUE_RED);
         GodWandAdvancements.award(red.shooter, "red");
@@ -158,7 +163,8 @@ public final class BlueRedManager {
         red.origin = player.getEyePosition().add(red.dir.scale(1.5));
         send(red.level, red.origin, new BlueRedPayload(BlueRedPayload.RED_FIRE, player.getId(), -1, 0, red.origin.x, red.origin.y, red.origin.z,
                 red.dir.x, red.dir.y, red.dir.z, (int) Math.round(red.power * 100)));
-        SkillCooldowns.start(player, SkillCooldownState.RED_SLOT, GodWandConfig.skillCooldownTicks(SkillCooldownState.RED_SLOT, 1));
+        SkillCooldowns.start(player, SkillCooldownState.RED_SLOT,
+                SpellCasts.cooldown(player, SpellMove.RED, GodWandConfig.skillCooldownTicks(SkillCooldownState.RED_SLOT, 1)));
     }
 
     /** Called off (sneak, a tap, or switching skill): an unfired Red goes with no cooldown; a fired one flies on. */
@@ -187,6 +193,7 @@ public final class BlueRedManager {
         Blue hit = null;
         double first = 2;
         for (Blue b : blues(red.level)) {
+            if (red.refused.contains(b)) continue;
             // A ready Blue pulls in a Red that misses it by up to two blocks (owner, 2026-11-20: Blue is a pull, so it reads right).
             double reach = BlueRedRules.BLUE_RADIUS + 1 + (BlueRedRules.meet(b.state) == BlueRedRules.RedMeetsBlue.PURPLE ? Math.max(0, cfg.purpleAssist) : 0);
             double t = BlueRedRules.segmentSphere(from, to, b.pos, reach);
@@ -196,7 +203,8 @@ public final class BlueRedManager {
             // The full Purple (cutscene) needs a ready Blue and a fully charged Red (owner, 2026-11-20); anything less makes the small one.
             // Both are server settings; with the small one off, Red passes the Blue by.
             boolean full = BlueRedRules.meet(hit.state) == BlueRedRules.RedMeetsBlue.PURPLE && (red.power >= 1 - 1e-6 || !cfg.purpleNeedsFullRed);
-            if (full || cfg.smallPurple) {
+            if ((full || cfg.smallPurple) && !fusionAllowed(red, hit, full)) red.refused.add(hit);
+            else if (full || cfg.smallPurple) {
                 REDS.remove(red);
                 if (full) startPurple(red.level, hit, red.shooter);
                 else smallPurple(red.level, hit, red.shooter);
@@ -227,6 +235,14 @@ public final class BlueRedManager {
             used += BlueEater.carve(red.level, from.add(red.dir.scale(step)), cfg.redTunnelRadius, budget - used, deadline, Integer.MAX_VALUE, null, cfg.terrain(cfg.redTerrainDamage));
         if (last) { used += explode(red, to, budget - used, deadline); endRed(red, to); }
         return used;
+    }
+
+    /** Asks the owner of the Blue, but only where a Purple really comes of it: inside Event Horizon that takes the caster's own Blue. */
+    private static boolean fusionAllowed(Red red, Blue blue, boolean full) {
+        if (!full) return SpellCasts.allow(blue.owner, SpellMove.SMALL_PURPLE, 0, smallPower(blue), false);
+        if (red.level.dimension() == net.godwand.neoforge.voidsky.HorizonRoom.KEY
+                && (blue.owner != red.shooter || !net.godwand.neoforge.voidsky.VoidDomain.canReleaseNuke(red.shooter, blue.pos))) return true;
+        return SpellCasts.allow(blue.owner, SpellMove.HOLLOW_NUKE);
     }
 
     private static int explode(Red red, Vec3 at, int budget, long deadline) {
@@ -267,7 +283,7 @@ public final class BlueRedManager {
     /** Red met an unready Blue: a small Purple, scaled by how far the Blue had charged; a short cooldown for both. */
     static void smallPurple(ServerLevel level, Blue blue, ServerPlayer shooter) {
         var cfg = GodWandConfig.SERVER;
-        double power = BlueRedRules.smallPower(blue.credited, cfg.blueReadyDamage, blue.kills, cfg.blueReadyKills);
+        double power = smallPower(blue);
         // "Imaginary Mass" (owner, 2026-11-20): the first small Purple, which has no cutscene to interrupt.
         GodWandAdvancements.award(blue.owner, "purple");
         GodWandAdvancements.award(shooter, "purple");
@@ -275,8 +291,18 @@ public final class BlueRedManager {
         BlueEater.retireAll(blue.eaten);
         SMALLS.add(new SmallPurple(level, blue.pos, blue.owner, shooter, power));
         send(level, blue.pos, new BlueRedPayload(BlueRedPayload.PURPLE_SMALL, blue.owner.getId(), shooter.getId(), 0, blue.pos.x, blue.pos.y, blue.pos.z, 0, 0, 0, (int) Math.round(power * 100)));
-        int lock = GodWandConfig.cooldownTicks(cfg.purpleCooldownTicks) / 4;
-        for (ServerPlayer p : SpellDamage.isCaster(blue.owner, shooter) ? List.of(shooter) : List.of(blue.owner, shooter)) {
+        lockBoth(blue.owner, shooter, SpellMove.SMALL_PURPLE, GodWandConfig.cooldownTicks(cfg.purpleCooldownTicks) / 4);
+    }
+
+    private static double smallPower(Blue blue) {
+        var cfg = GodWandConfig.SERVER;
+        return BlueRedRules.smallPower(blue.credited, cfg.blueReadyDamage, blue.kills, cfg.blueReadyKills);
+    }
+
+    /** Blue and Red both cool down, for each of the one or two players a Purple belongs to. */
+    private static void lockBoth(ServerPlayer owner, ServerPlayer shooter, SpellMove move, int configured) {
+        for (ServerPlayer p : SpellDamage.isCaster(owner, shooter) ? List.of(shooter) : List.of(owner, shooter)) {
+            int lock = SpellCasts.cooldown(p, move, configured);
             SkillCooldowns.start(p, GodWandItem.MODE_BLUE_RED, lock);
             SkillCooldowns.start(p, SkillCooldownState.RED_SLOT, lock);
         }
@@ -339,6 +365,11 @@ public final class BlueRedManager {
         Vec3 eye = player.getEyePosition();
         double power = BlueRedRules.shotPower(s.age);
         if (power <= 0) { endShot(s, eye, true); return; }
+        if (!SpellCasts.allow(player, SpellMove.HOLLOW_PURPLE, 0, power, false)) {
+            s.blueUsed = false; // a denied cast costs no cooldown, not even its Blue's
+            endShot(s, eye, true);
+            return;
+        }
         s.power = power;
         s.fired = true;
         SkillAccess.cast(player, GodWandItem.MODE_BLUE_RED);
@@ -347,15 +378,17 @@ public final class BlueRedManager {
         GodWandAdvancements.award(player, "purple");
         int powerPct = Math.max(1, (int) Math.round(power * 100.0));
         send(s.level, s.pos, new BlueRedPayload(BlueRedPayload.SHOT_FIRE, player.getId(), -1, 0, s.pos.x, s.pos.y, s.pos.z, s.dir.x, s.dir.y, s.dir.z, powerPct));
-        int fullLock = GodWandConfig.cooldownTicks(GodWandConfig.SERVER.purpleCooldownTicks) / 4;
-        int lock = fullLock <= 0 ? 0 : Math.max(10, (int) Math.round(fullLock * (0.45 + 0.55 * power)));
+        int configured = GodWandConfig.cooldownTicks(GodWandConfig.SERVER.purpleCooldownTicks) / 4;
+        int fullLock = SpellCasts.cooldown(player, SpellMove.HOLLOW_PURPLE, configured);
+        // The ten ticks belong to the animation: only a server that configured no cooldown goes without them.
+        int lock = configured <= 0 && fullLock <= 0 ? 0 : Math.max(10, (int) Math.round(fullLock * (0.45 + 0.55 * power)));
         SkillCooldowns.start(player, GodWandItem.MODE_BLUE_RED, lock);
         SkillCooldowns.start(player, SkillCooldownState.RED_SLOT, lock);
     }
 
     private static void endShot(Shot s, Vec3 at, boolean calledOff) {
         SHOTS.remove(s);
-        if (!s.fired && s.blueUsed) SkillCooldowns.start(s.owner, GodWandItem.MODE_BLUE_RED, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_BLUE_RED, 1));
+        if (!s.fired && s.blueUsed) SkillCooldowns.start(s.owner, GodWandItem.MODE_BLUE_RED, blueCooldown(s.owner));
         var payload = new BlueRedPayload(BlueRedPayload.SHOT_END, s.owner.getId(), -1, 0, at.x, at.y, at.z, 0, 0, 0, calledOff ? 1 : 0);
         send(s.level, at, payload);
         if (calledOff || s.owner.level() != s.level || s.owner.position().distanceToSqr(at) > 250.0 * 250.0) {
@@ -449,10 +482,7 @@ public final class BlueRedManager {
         BlueEater.prepare(GodWandConfig.SERVER.purpleRadius);
         send(level, sky, new BlueRedPayload(BlueRedPayload.PURPLE, blue.owner.getId(), shooter.getId(), 0, sky.x, sky.y, sky.z, 0, 0, 0, 0));
         int lock = GodWandConfig.SERVER.purpleCooldownTicks == 0 ? 0 : GodWandConfig.cooldownTicks(GodWandConfig.SERVER.purpleCooldownTicks);
-        for (ServerPlayer p : SpellDamage.isCaster(blue.owner, shooter) ? List.of(shooter) : List.of(blue.owner, shooter)) {
-            SkillCooldowns.start(p, GodWandItem.MODE_BLUE_RED, lock);
-            SkillCooldowns.start(p, SkillCooldownState.RED_SLOT, lock);
-        }
+        lockBoth(blue.owner, shooter, SpellMove.HOLLOW_NUKE, lock);
     }
 
     public static List<Purple> purples(ServerLevel level) {
@@ -608,14 +638,20 @@ public final class BlueRedManager {
     }
 
     /** Blue is gone: tell clients and start the Blue cooldown for its owner. */
-    static void remove(Blue blue) {
+    static void remove(Blue blue) { remove(blue, true); }
+
+    private static int blueCooldown(ServerPlayer player) {
+        return SpellCasts.cooldown(player, SpellMove.BLUE, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_BLUE_RED, 1));
+    }
+
+    private static void remove(Blue blue, boolean cooldown) {
         BLUES.remove(blue);
         BlueEater.retireAll(blue.eaten);
         var payload = new BlueRedPayload(BlueRedPayload.BLUE_GONE, blue.owner.getId(), -1, 0, blue.pos.x, blue.pos.y, blue.pos.z, 0, 0, 0, 0);
         send(blue.level, blue.pos, payload);
         sendToOwnerIfOnline(blue.owner, payload);
-        if (!blue.owner.hasDisconnected())
-            SkillCooldowns.start(blue.owner, GodWandItem.MODE_BLUE_RED, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_BLUE_RED, 1));
+        if (cooldown && !blue.owner.hasDisconnected())
+            SkillCooldowns.start(blue.owner, GodWandItem.MODE_BLUE_RED, blueCooldown(blue.owner));
     }
 
     public static void tick(ServerLevel level) {
@@ -654,6 +690,7 @@ public final class BlueRedManager {
             if (BlueRedRules.expired(blue.state, blue.age, blue.anchoredAge, cfg.blueChargeTicks, cfg.blueAnchorTicks)) { remove(blue); continue; }
             // Nothing pulled, eaten or awarded inside the input grace: both buttons together go straight into the Purple shot.
             if (blue.age == BlueRedRules.INPUT_GRACE) {
+                if (!SpellCasts.allow(blue.owner, SpellMove.BLUE)) { remove(blue, false); continue; }
                 GodWandAdvancements.award(blue.owner, "blue");
                 SkillAccess.cast(blue.owner, GodWandItem.MODE_BLUE_RED);
             }

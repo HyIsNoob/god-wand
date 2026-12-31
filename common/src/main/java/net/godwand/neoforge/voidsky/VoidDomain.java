@@ -50,11 +50,18 @@ public final class VoidDomain {
     }
     // Only a full, self-owned fusion can break the seal. A beam, a small
     // fusion or another player's Blue must stay confined to the room.
-    public static Vec3 releaseNuke(ServerPlayer caster,Vec3 blue){
+    public static boolean canReleaseNuke(ServerPlayer caster,Vec3 blue){return nukeTarget(caster,blue)!=null;}
+    private static Vec3 nukeTarget(ServerPlayer caster,Vec3 blue){
         var f=fields.get(caster.getUUID());
         if(f==null||f.owner!=caster||!f.room.member(caster)||!inside(blue,f.room.center))return null;
         var target=f.center.add(blue.subtract(f.room.center));
         if(!f.level.getWorldBorder().isWithinBounds(net.minecraft.core.BlockPos.containing(target)))return null;
+        return target;
+    }
+    public static Vec3 releaseNuke(ServerPlayer caster,Vec3 blue){
+        var target=nukeTarget(caster,blue);
+        if(target==null)return null;
+        var f=fields.get(caster.getUUID());
         close(caster);
         return caster.serverLevel()==f.level&&permitted(caster)?target:null;
     }
@@ -80,8 +87,9 @@ public final class VoidDomain {
         if(!SkillCooldowns.ready(p,SkillCooldownState.HORIZON_SLOT))return;
         int cd=GodWandConfig.SERVER.horizonCooldownTicks;
         int ticks=cd==0?0:Math.min(720000,GodWandConfig.cooldownTicks(cd));
+        if(!net.godwand.skill.SpellCasts.allow(p,net.godwand.api.SpellMove.EVENT_HORIZON))return;
         net.godwand.skill.SkillAccess.cast(p, GodWandItem.MODE_BLUE_RED);
-        SkillCooldowns.start(p,SkillCooldownState.HORIZON_SLOT,ticks);
+        SkillCooldowns.start(p,SkillCooldownState.HORIZON_SLOT,net.godwand.skill.SpellCasts.cooldown(p,net.godwand.api.SpellMove.EVENT_HORIZON,ticks));
         Field f=new Field(p,p.serverLevel(),p.position(),Vec3.directionFromRotation(0,p.getYRot()),now,OPEN+GodWandConfig.SERVER.horizonDomainTicks,new HorizonRoom(p.serverLevel(),p.position()));
         fields.put(p.getUUID(),f);
         f.room.prepare();

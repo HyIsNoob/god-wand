@@ -17,6 +17,8 @@ final class EaClock {
     int releaseAge(int now) { return fired ? now - edge : -1; }
     int stormAge(int now) { return fired ? now - edge - WINDUP : -1; }
     int cancelAge(int now) { return ended && !fired ? now - edge : -1; }
+    /** A press that does not abort would fire now. */
+    boolean fires(int now) { return !ended && age(now) >= READY; }
     boolean end(int now, boolean abort) {
         if (ended) return false;
         ended = true;

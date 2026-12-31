@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.12.2]
+
+- Flying with Silver Sense no longer throws you forward on take-off. Press Ctrl when you want the boost.
+- Minecraft 1.21.11 on Fabric: Flash Step no longer crashes the game while you wear armor, and its body streaks show again.
+- Addons can now tell when someone is flying with Block Wings or Radiant Ki.
+- Addons that used the old Block Wings flight checks need an update.
+- Fixed a server crash when an Ice Domain move killed another Ice Domain user.
+- Attacking while frozen by Ice Domain now breaks you out faster, as intended.
+- Mobs no longer stay frozen or floating after Ice Domain or Monolith Cage when the world closes or you change dimension.
+- You no longer rejoin weightless after quitting in mid-flight.
+
 ## [1.12.1]
 
 - I am Atomic and Fuga now take two right-clicks instead of holding the button: one to start, one to fire.

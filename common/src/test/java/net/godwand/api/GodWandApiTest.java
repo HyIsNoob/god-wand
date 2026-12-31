@@ -20,7 +20,7 @@ class GodWandApiTest {
 
     @Test
     void skillEnumMatchesAllWandModes() {
-        assertEquals(7, GodWandApi.API_VERSION);
+        assertEquals(8, GodWandApi.API_VERSION);
         assertEquals(GodWandItem.TOTAL_MODES, GodWandSkill.values().length);
         for (int m = 0; m < GodWandItem.TOTAL_MODES; m++) {
             GodWandSkill s = GodWandSkill.fromMode(m);
@@ -33,6 +33,25 @@ class GodWandApiTest {
         }
         assertEquals(GodWandSkill.SPATIAL_PATH, GodWandSkill.fromMode(-1));
         assertEquals(GodWandSkill.SPATIAL_PATH, GodWandSkill.fromMode(999));
+    }
+
+    @Test
+    void everySkillHasAMoveAndSustainedMovesBelongToOne() {
+        var skills = java.util.EnumSet.noneOf(GodWandSkill.class);
+        for (SpellMove move : SpellMove.values()) skills.add(move.skill());
+        assertEquals(java.util.EnumSet.allOf(GodWandSkill.class), skills);
+        for (SustainedMove move : SustainedMove.values()) assertNotNull(move.move().skill());
+        assertEquals(GodWandSkill.CRIMSON_SHRINE, new SpellCast(SpellMove.REND, 0, 0, false).skill());
+    }
+
+    @Test
+    void castChecksAllowOrDenyWithAnOptionalMessage() {
+        assertTrue(CastCheck.Result.allow().allowed());
+        assertFalse(CastCheck.Result.deny().allowed());
+        assertNull(CastCheck.Result.deny().message());
+        var message = net.minecraft.network.chat.Component.literal("no mana");
+        assertFalse(CastCheck.Result.deny(message).allowed());
+        assertEquals(message, CastCheck.Result.deny(message).message());
     }
 
     @Test
@@ -142,18 +161,25 @@ class GodWandApiTest {
     }
 
     @Test
-    void clientBlockWingsStateApiContractExistsAndDefaultsInactive() throws NoSuchMethodException {
-        assertArrayEquals(
-                new GodWandClientApi.BlockWingsState[]{
-                        GodWandClientApi.BlockWingsState.INACTIVE,
-                        GodWandClientApi.BlockWingsState.HOVER,
-                        GodWandClientApi.BlockWingsState.GLIDE_MACH
-                },
-                GodWandClientApi.BlockWingsState.values());
-        var query = GodWandClientApi.class.getMethod("getLocalBlockWingsState");
+    void flightStateApiReplacesBlockWingsQueries() throws NoSuchMethodException {
+        assertArrayEquals(new String[]{"NONE", "BLOCK_WINGS", "RADIANT_KI"},
+                java.util.Arrays.stream(GodWandClientApi.FlightSource.values()).map(Enum::name).toArray());
+        assertArrayEquals(new String[]{"INACTIVE", "HOVER", "GLIDE_MACH"},
+                java.util.Arrays.stream(GodWandClientApi.FlightMode.values()).map(Enum::name).toArray());
+
+        var query = GodWandClientApi.class.getMethod("getFlightState", LivingEntity.class);
         assertTrue(Modifier.isPublic(query.getModifiers()));
         assertTrue(Modifier.isStatic(query.getModifiers()));
-        assertEquals(GodWandClientApi.BlockWingsState.class, query.getReturnType());
-        assertEquals(GodWandClientApi.BlockWingsState.INACTIVE, GodWandClientApi.getLocalBlockWingsState());
+        assertEquals(GodWandClientApi.FlightState.class, query.getReturnType());
+
+        assertSame(GodWandClientApi.FlightState.NONE, GodWandClientApi.getFlightState(null));
+        assertFalse(GodWandClientApi.FlightState.NONE.flying());
+        assertTrue(new GodWandClientApi.FlightState(GodWandClientApi.FlightSource.RADIANT_KI,
+                GodWandClientApi.FlightMode.HOVER).flying());
+
+        assertThrows(NoSuchMethodException.class,
+                () -> GodWandClientApi.class.getMethod("getLocalBlockWingsState"));
+        assertThrows(NoSuchMethodException.class,
+                () -> GodWandClientApi.class.getMethod("isBlockDominionWingFlying", LivingEntity.class));
     }
 }

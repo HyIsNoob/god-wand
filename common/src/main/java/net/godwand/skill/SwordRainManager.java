@@ -124,6 +124,7 @@ public final class SwordRainManager {
         Task task = TASKS.get(player.getUUID());
         if (task != null) {
             if (task.phase != Phase.WAIT || invalid(task)) return false;
+            if (denied(task)) { TASKS.remove(player.getUUID()); return false; }
             command(task);
             return true;
         }
@@ -198,9 +199,18 @@ public final class SwordRainManager {
                 || (task.phase == Phase.BUILD || task.phase == Phase.WAIT) && !holding(task.caster);
     }
 
-    private static void cancelled(Task task) {
+    private static void cancelled(Task task) { cancelled(task, task.phase != Phase.BUILD); }
+
+    /** Asked right before the rain starts. A denied one is called off like by the player, only without the cooldown; the caller drops the task. */
+    private static boolean denied(Task task) {
+        if (SpellCasts.allow(task.caster, net.godwand.api.SpellMove.SWORD_RAIN)) return false;
+        cancelled(task, false);
+        return true;
+    }
+
+    private static void cancelled(Task task, boolean cooldown) {
         broadcast(task, SwordRainPayload.CANCEL, new int[0], new double[0]);
-        if (task.phase != Phase.BUILD) cooldown(task);
+        if (cooldown) cooldown(task);
         // Called off mid-air: set the caster back down where they cast from (owner, 2026-11-29), with no fall to take.
         var p = task.caster;
         if (!p.hasDisconnected() && p.isAlive() && !p.isSpectator() && p.serverLevel() == task.world) {
@@ -215,7 +225,8 @@ public final class SwordRainManager {
     }
 
     private static void cooldown(Task task) {
-        if (!task.caster.hasDisconnected()) SkillCooldowns.start(task.caster, GodWandItem.MODE_SWORD_RAIN, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_SWORD_RAIN, 1));
+        if (!task.caster.hasDisconnected()) SkillCooldowns.start(task.caster, GodWandItem.MODE_SWORD_RAIN,
+                SpellCasts.cooldown(task.caster, net.godwand.api.SpellMove.SWORD_RAIN, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_SWORD_RAIN, 1)));
     }
 
     private static void enter(Task task, Phase phase) {
@@ -332,8 +343,10 @@ public final class SwordRainManager {
             Phase next = next(task.phase, age, task.commanded, GodWandConfig.SERVER.swordWaitTicks);
             if (next == null) { it.remove(); cooldown(task); }
             else if (next != task.phase) {
-                if (next == Phase.ATTACK) command(task);
-                else {
+                if (next == Phase.ATTACK) {
+                    if (denied(task)) it.remove();
+                    else command(task);
+                } else {
                     if (next == Phase.END && !task.caster.hasDisconnected()) { task.caster.fallDistance = 0; GodWandAdvancements.award(task.caster, "use_10"); }
                     enter(task, next);
                 }

@@ -416,13 +416,26 @@ public class GodWandItem extends Item {
 
         if (!world.isClientSide() && user instanceof ServerPlayer player) {
             if (chargeTicks >= 140) {
+                if (!net.godwand.skill.SpellCasts.allow(player, net.godwand.api.SpellMove.SUPERNOVA)) {
+                    cancelSupernova(player);
+                    player.stopUsingItem();
+                    return;
+                }
                 SupernovaManager.cast(player);
                 net.godwand.skill.SkillAccess.cast(player, MODE_SUPERNOVA);
-                net.godwand.skill.SkillCooldowns.start(player,MODE_SUPERNOVA,net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_SUPERNOVA,1));
+                net.godwand.skill.SkillCooldowns.start(player,MODE_SUPERNOVA,net.godwand.skill.SpellCasts.cooldown(player,net.godwand.api.SpellMove.SUPERNOVA,net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_SUPERNOVA,1)));
                 player.stopUsingItem();
                 player.displayClientMessage(Component.literal("§4Released."), true);
             }
         }
+    }
+
+    private static void cancelSupernova(ServerPlayer player) {
+        SupernovaManager.cancelCharge(player);
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 2.0f, 0.8f);
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 2.0f, 1.2f);
     }
 
     @Override
@@ -444,11 +457,8 @@ public class GodWandItem extends Item {
             if (user instanceof ServerPlayer player) SupernovaManager.cancelCharge(player);
             int chargeTicks = this.getUseDuration(stack, user) - remainingUseTicks;
             if (chargeTicks < 140) {
-                if (!world.isClientSide() && user instanceof Player player) {
-                    world.playSound(null, player.getX(), player.getY(), player.getZ(),
-                            SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 2.0f, 0.8f);
-                    world.playSound(null, player.getX(), player.getY(), player.getZ(),
-                            SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 2.0f, 1.2f);
+                if (!world.isClientSide() && user instanceof ServerPlayer player) {
+                    cancelSupernova(player);
                     player.displayClientMessage(Component.literal("§7§oCancelled."), true);
                 }
             }
@@ -467,9 +477,11 @@ public class GodWandItem extends Item {
                     level = 2;
                 }
 
-                RatioCollapseManager.cast(player, level);
-                net.godwand.skill.SkillAccess.cast(player, MODE_RATIO_COLLAPSE);
-                net.godwand.skill.SkillCooldowns.start(player,MODE_RATIO_COLLAPSE,net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_RATIO_COLLAPSE,level));
+                if (net.godwand.skill.SpellCasts.allow(player, net.godwand.api.SpellMove.EARTH_DRILL, level, 0, false)) {
+                    RatioCollapseManager.cast(player, level);
+                    net.godwand.skill.SkillAccess.cast(player, MODE_RATIO_COLLAPSE);
+                    net.godwand.skill.SkillCooldowns.start(player,MODE_RATIO_COLLAPSE,net.godwand.skill.SpellCasts.cooldown(player,net.godwand.api.SpellMove.EARTH_DRILL,net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_RATIO_COLLAPSE,level)));
+                }
             }
             return;
         }
@@ -477,9 +489,12 @@ public class GodWandItem extends Item {
         if (getSkillMode(stack) == MODE_STONE_CANNON) {
             if (!world.isClientSide() && user instanceof ServerPlayer player) {
                 int chargeDuration = this.getUseDuration(stack, user) - remainingUseTicks;
-                StoneCannonManager.fire(player, chargeDuration);
-                net.godwand.skill.SkillAccess.cast(player, MODE_STONE_CANNON);
-                net.godwand.skill.SkillCooldowns.start(player,MODE_STONE_CANNON,net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_STONE_CANNON,StoneCannonManager.calculateChargeLevel(chargeDuration)));
+                int level = StoneCannonManager.calculateChargeLevel(chargeDuration);
+                if (net.godwand.skill.SpellCasts.allow(player, net.godwand.api.SpellMove.STONE_CANNON, level, 0, false)) {
+                    StoneCannonManager.fire(player, chargeDuration);
+                    net.godwand.skill.SkillAccess.cast(player, MODE_STONE_CANNON);
+                    net.godwand.skill.SkillCooldowns.start(player,MODE_STONE_CANNON,net.godwand.skill.SpellCasts.cooldown(player,net.godwand.api.SpellMove.STONE_CANNON,net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_STONE_CANNON,level)));
+                }
             }
             return;
         }
@@ -496,6 +511,7 @@ public class GodWandItem extends Item {
                 level = 2;
             }
 
+            if (!net.godwand.skill.SpellCasts.allow(player, net.godwand.api.SpellMove.SINGULARITY, level, 0, false)) return;
             Vec3 look = player.getViewVector(1.0f);
             Vec3 spawnPos = player.getEyePosition().add(look.scale(2.15)).add(0, -0.16, 0);
 
@@ -507,7 +523,7 @@ public class GodWandItem extends Item {
             double speed = 2.4 + level * 0.35;
             orb.setDeltaMovement(look.scale(speed));
             if (world.addFreshEntity(orb)) net.godwand.skill.SkillAccess.cast(player, MODE_ARCANE_ORB);
-            net.godwand.skill.SkillCooldowns.start(player,MODE_ARCANE_ORB,net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_ARCANE_ORB,level));
+            net.godwand.skill.SkillCooldowns.start(player,MODE_ARCANE_ORB,net.godwand.skill.SpellCasts.cooldown(player,net.godwand.api.SpellMove.SINGULARITY,net.godwand.config.GodWandConfig.skillCooldownTicks(MODE_ARCANE_ORB,level)));
 
             // Powerful Arcane Recoil
             double recoilForce = switch (level) {

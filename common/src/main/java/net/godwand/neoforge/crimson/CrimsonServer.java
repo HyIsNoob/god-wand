@@ -1,5 +1,6 @@
 package net.godwand.neoforge.crimson;
 
+import net.godwand.api.SpellMove;
 import net.godwand.config.GodWandConfig;
 import net.godwand.item.GodWandItem;
 import net.godwand.skill.*;
@@ -115,7 +116,7 @@ public final class CrimsonServer {
         pending=0;
         if(action==4){
             if(active())end();
-            else if(domain<0&&SkillCooldowns.ready(p,MODE)){
+            else if(domain<0&&SkillCooldowns.ready(p,MODE)&&net.godwand.skill.SpellCasts.allow(p,SpellMove.CRIMSON_SHRINE)){
                 centre=anchor=p.position();
                 facing=Vec3.directionFromRotation(0,p.getYRot());
                 domain=now();domainEnd=ACTIVE+GodWandConfig.SERVER.shrineDomainTicks;outside=0;radius=CrimsonRules.RADIUS.get();extra=true;
@@ -123,7 +124,7 @@ public final class CrimsonServer {
                 fx(OPEN,centre,facing,0,radius,0);
                 int cd=GodWandConfig.SERVER.shrineCooldownTicks;
                 if(cd<0)cd=CrimsonRules.DOMAIN_CD.get();
-                SkillCooldowns.start(p,MODE,cd==0?0:min(720000,GodWandConfig.cooldownTicks(cd)));
+                SkillCooldowns.start(p,MODE,net.godwand.skill.SpellCasts.cooldown(p,SpellMove.CRIMSON_SHRINE,cd==0?0:min(720000,GodWandConfig.cooldownTicks(cd))));
             }
             awaitUp=keys!=0;return;
         }
@@ -140,7 +141,12 @@ public final class CrimsonServer {
     }
     private void release(boolean cancel){
         boolean fire=!cancel&&now()-charge>=timeout&&(!boost||active());
+        boolean denied=fire&&!net.godwand.skill.SpellCasts.allow(p,SpellMove.WORLD_SLASH,0,0,boost);
         charge=-1;awaitUp=keys!=0;blocked=now()+5;
+        if(denied){
+            fx(CANCEL,p.position(),p.getLookAngle(),0,0,0);
+            return;
+        }
         if(!fire){
             fx(CANCEL,p.position(),p.getLookAngle(),0,0,0);
             if(!boost)worldCooldown(min(60,worldTicks()));
@@ -149,7 +155,7 @@ public final class CrimsonServer {
         }
         if(boost)extra=false;
         else{
-            worldCooldown(worldTicks());
+            worldCooldown(net.godwand.skill.SpellCasts.cooldown(p,SpellMove.WORLD_SLASH,worldTicks()));
         }
         planes.put(p,(planes.getOrDefault(p,0)+1)%PLANES.length);
         float width=boost?100:80;
@@ -158,16 +164,18 @@ public final class CrimsonServer {
         fx(RELEASE,from,d,angle,width,boost?1:0);
         strike(new Cut(now(),from,d,angle,width,5,true));
     }
-    private void cooldown(int slot,int ticks){
-        SkillCooldowns.start(p,slot,ticks==0?0:min(SkillCooldownState.MAX_TICKS,GodWandConfig.cooldownTicks(ticks)));
+    private void cooldown(int slot,SpellMove move,int ticks){
+        SkillCooldowns.start(p,slot,net.godwand.skill.SpellCasts.cooldown(p,move,
+                ticks==0?0:min(SkillCooldownState.MAX_TICKS,GodWandConfig.cooldownTicks(ticks))));
     }
     private void rend(){
         // Holding RMB polls every tick. Do not echo a cooldown packet on every poll.
         if(SkillCooldowns.remaining(p,SkillCooldownState.REND_SLOT)>0)return;
+        if(!net.godwand.skill.SpellCasts.allow(p,SpellMove.REND))return;
         int t=now();
         if(t>expires)step=0;
         int i=step;step=(i+1)%5;
-        if(i==4)cooldown(SkillCooldownState.REND_SLOT,GodWandConfig.SERVER.rendCooldownTicks);
+        if(i==4)cooldown(SkillCooldownState.REND_SLOT,SpellMove.REND,GodWandConfig.SERVER.rendCooldownTicks);
         int delay=8;
         next=t+max(1,round(delay*(i==4?1.5f:active()?.75f:1f)));expires=max(t+19,next+5);
         float a=new float[]{28,-31,4,87,16}[i],w=new float[]{8,8.8f,9.4f,10,20}[i];
@@ -236,7 +244,8 @@ public final class CrimsonServer {
     private void cleave(){
         held=false;awaitUp=keys!=0;
         if(!SkillCooldowns.ready(p,SkillCooldownState.CLEAVE_SLOT))return;
-        cooldown(SkillCooldownState.CLEAVE_SLOT,GodWandConfig.SERVER.cleaveCooldownTicks);
+        if(!net.godwand.skill.SpellCasts.allow(p,SpellMove.CLEAVE)){locked=null;return;}
+        cooldown(SkillCooldownState.CLEAVE_SLOT,SpellMove.CLEAVE,GodWandConfig.SERVER.cleaveCooldownTicks);
         var hit=locked;locked=null;
         Vec3 origin=p.getEyePosition().add(0,-.12,0);
         boolean aimed=hit!=null&&valid(hit)&&p.distanceTo(hit)<=CLEAVE_RANGE&&p.hasLineOfSight(hit);

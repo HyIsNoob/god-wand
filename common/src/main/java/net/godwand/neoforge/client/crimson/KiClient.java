@@ -55,6 +55,8 @@ public final class KiClient {
         int orbitSide;
         /** An awakening that began in the air leaves no cracks hanging there. */
         boolean grounded;
+        /** Lying flat on the wind as of the last tick, whatever pose a cast draws over it. */
+        boolean flat;
         /** How far the lens of a wave has come round to the aim, kept so the shot leaves from there. */
         double back;
         /** How far a wall behind has pushed the aiming lens out beside the shoulder, eased over time so turning never snaps it. */
@@ -378,6 +380,12 @@ public final class KiClient {
     /** He flies on the aura alone. His own client knows it, the others see it in the missing gravity. */
     public static boolean flies(Entity e) {
         return e == mc.player ? soaring : e.isNoGravity() && evading(e);
+    }
+
+    /** Flying fast enough to lie flat, also while a beam or a dodge holds the drawn pose upright. */
+    public static boolean fliesFlat(Entity e) {
+        Cue c = instincts.get(e.getId());
+        return c != null && c.flat && flies(e);
     }
 
     /** On his feet with a wave between or leaving his palms: he only gets on at a slow walk. */
@@ -931,6 +939,8 @@ public final class KiClient {
             c.trail.advance(p.position(), p.onGround());
             double pace = p.position().distanceTo(new Vec3(p.xo, p.yo, p.zo));
             boolean leaping = steps.containsKey(p.getId()) || marks.stream().anyMatch(m -> m.f.kind() == Kind.KI_TELEPORT && m.f.source() == p.getId() && m.age(0) < 3);
+            // A Flash Step is a jump in place, not speed.
+            if (!leaping) c.flat = prone(p.position().subtract(p.xo, p.yo, p.zo), p.getViewVector(1));
             if (!BlockDominionRenderer.isEntityWingFlying(p.getId())) BlockDominionPose.tickEntity(p, p.isNoGravity() && !inCut(c, 0),
                     prone(p.position().subtract(p.xo, p.yo, p.zo), p.getViewVector(1)), false,
                     charges.containsKey(p.getId()) || beams.containsKey(p.getId()), mc.level.getGameTime());

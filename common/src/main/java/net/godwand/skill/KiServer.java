@@ -1,5 +1,6 @@
 package net.godwand.skill;
 
+import net.godwand.api.SpellMove;
 import net.godwand.config.GodWandConfig;
 import net.godwand.item.GodWandItem;
 import net.godwand.neoforge.crimson.CrimsonNet.Fx;
@@ -209,6 +210,8 @@ public final class KiServer {
     private void touchDown() {
         if (!flying || level.noCollision(p, p.getBoundingBox().expandTowards(0, -3, 0))) return;
         double force = strike(plunge);
+        // Refused, the strike is a plain landing.
+        if (force > 0 && !SpellCasts.allow(p, SpellMove.SILVER_STRIKE, 0, force, false)) force = 0;
         plunge = 0;
         landedAt = now();
         int radius = force == 0 ? 0 : (int) Math.round(3 + 3 * force);
@@ -341,7 +344,8 @@ public final class KiServer {
         if (to == null) { fx(Kind.KI_STEP, p.position(), p.position(), 0, 0, -1, 0); return; }
         int wait = instinctOn() ? STEP_WAIT_INSTINCT : STEP_WAIT;
         // A short gap between steps stays even without a cooldown.
-        SkillCooldowns.start(p, SkillCooldownState.KI_TELEPORT, Math.max(instinctOn() ? 4 : 8, cooldown(GodWandConfig.SERVER.kiTeleportCooldownTicks)));
+        SkillCooldowns.start(p, SkillCooldownState.KI_TELEPORT, Math.max(instinctOn() ? 4 : 8,
+                SpellCasts.cooldown(p, SpellMove.FLASH_STEP, cooldown(GodWandConfig.SERVER.kiTeleportCooldownTicks))));
         stepTo = to;
         stepAt = now() + wait;
         fx(Kind.KI_STEP, to.at, p.position(), to.yaw, 0, wait, 0);
@@ -362,6 +366,12 @@ public final class KiServer {
         }
         if (!level.noCollision(p, p.getBoundingBox().move(to.at.subtract(p.position())))) to = landing(p, p.getEyePosition(), p.getLookAngle());
         if (to == null) return;
+        if (!SpellCasts.allow(p, SpellMove.FLASH_STEP)) {
+            // The wait already started the cooldown.
+            SkillCooldowns.start(p, SkillCooldownState.KI_TELEPORT, 0);
+            fx(Kind.KI_STEP, p.position(), p.position(), 0, 0, -1, 0);
+            return;
+        }
         // The mouse kept moving during the wait.
         if (to.target == null) to = new Landing(to.at, null, p.getYRot(), p.getXRot());
         SkillAccess.cast(p, MODE);
@@ -440,6 +450,7 @@ public final class KiServer {
         charge = -1;
         if (held < 5) { fx(Kind.KI_CANCEL, p.position(), p.getLookAngle(), 0, 0, 0, 0); return; }
         double power = Mth.clamp(held / (double) chargeFull(), .15, 1);
+        if (!SpellCasts.allow(p, SpellMove.KI_WAVE, 0, power, false)) { fx(Kind.KI_CANCEL, p.position(), p.getLookAngle(), 0, 0, 0, 0); return; }
         double boost = chargeBoost ? 2 : 1;
         beamPower = power;
         beamRadius = (.6 + 2.4 * power) * boost;
@@ -447,8 +458,9 @@ public final class KiServer {
         beamStart = now();
         beamEnd = beamStart + 16 + (int) Math.round(34 * power);
         // Counted from the end of the beam.
-        int cd = cooldown(GodWandConfig.SERVER.kiBeamCooldownTicks);
-        if (cd > 0) SkillCooldowns.start(p, SkillCooldownState.KI_BEAM, Math.min(SkillCooldownState.MAX_TICKS, cd + beamEnd - beamStart));
+        int configured = cooldown(GodWandConfig.SERVER.kiBeamCooldownTicks), cd = SpellCasts.cooldown(p, SpellMove.KI_WAVE, configured);
+        if (cd > 0 || configured > 0) SkillCooldowns.start(p, SkillCooldownState.KI_BEAM,
+                cd == 0 ? 0 : Math.min(SkillCooldownState.MAX_TICKS, cd + beamEnd - beamStart));
         SkillAccess.cast(p, MODE);
         fx(Kind.KI_BEAM, p.position(), p.getLookAngle(), (float) power, (float) beamRadius, beamEnd - beamStart, chargeBoost ? 1 : 0);
     }
@@ -482,14 +494,27 @@ public final class KiServer {
 
     // ---------------------------------------------------------------- LMB+RMB: dodge state
 
+    /** Lets the aura fade early. The awakening itself cannot be cut short. */
+    private boolean endInstinct() {
+        if (!instinctOn()) return false;
+        instinctEnd = now();
+        fx(Kind.KI_END, p.position(), p.getLookAngle(), 0, 0, FADE, 0);
+        return true;
+    }
+    public static boolean endInstinct(ServerPlayer player) {
+        var s = get(player);
+        return s != null && s.endInstinct();
+    }
+
     private void toggleInstinct() {
         int t = now();
         if (instinct >= 0) {
             // A second press during the state lets the aura fade early.
-            if (instinctOn()) { instinctEnd = t; fx(Kind.KI_END, p.position(), p.getLookAngle(), 0, 0, FADE, 0); }
+            endInstinct();
             return;
         }
         if (!SkillCooldowns.ready(p, MODE) || bomb >= 0 || beamStart >= 0) return;
+        if (!SpellCasts.allow(p, SpellMove.SILVER_SENSE)) return;
         instinct = t;
         int lasts = span(GodWandConfig.SERVER.instinctTicks);
         instinctEnd = t + CUTSCENE + lasts;
@@ -972,6 +997,7 @@ public final class KiServer {
 
     private void startBomb() {
         if (bomb >= 0 || beamStart >= 0 || instinct >= 0 && now() - instinct < CUTSCENE || !SkillCooldowns.ready(p, SkillCooldownState.KI_BOMB)) return;
+        if (!SpellCasts.allow(p, SpellMove.WORLD_SPHERE)) return;
         dropCharge();
         dropStep();
         bomb = now();
@@ -982,7 +1008,7 @@ public final class KiServer {
         bombCenter = anchor.add(0, BOMB_HEIGHT, 0);
         craterRadius = terrainRadius(GodWandConfig.SERVER.kiBombRadius);
         crater = null;
-        SkillCooldowns.start(p, SkillCooldownState.KI_BOMB, cooldown(GodWandConfig.SERVER.kiBombCooldownTicks));
+        SkillCooldowns.start(p, SkillCooldownState.KI_BOMB, SpellCasts.cooldown(p, SpellMove.WORLD_SPHERE, cooldown(GodWandConfig.SERVER.kiBombCooldownTicks)));
         SkillAccess.cast(p, MODE);
         sendBomb(GATHERING, 0);
     }
@@ -1125,7 +1151,7 @@ public final class KiServer {
     }
     private void instinctCooldown() {
         instinct = -1;
-        SkillCooldowns.start(p, MODE, cooldown(GodWandConfig.SERVER.instinctCooldownTicks));
+        SkillCooldowns.start(p, MODE, SpellCasts.cooldown(p, SpellMove.SILVER_SENSE, cooldown(GodWandConfig.SERVER.instinctCooldownTicks)));
     }
 
     /** False drops the state. */

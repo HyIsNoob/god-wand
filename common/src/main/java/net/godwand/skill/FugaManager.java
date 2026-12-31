@@ -64,8 +64,8 @@ public final class FugaManager {
         Task task=TASKS.get(player.getUUID());
         if(task==null)return beginCharge(player,hand);
         if(task.phase!=FugaFxPayload.CHARGE || invalid(task) || !FugaSequence.ready(task.world.getGameTime(),task.started))return false;
-        releaseCharge(player);
-        SkillCooldowns.start(player,GodWandItem.MODE_FUGA,GodWandConfig.skillCooldownTicks(GodWandItem.MODE_FUGA,1));
+        if(!releaseCharge(player))return false;
+        SkillCooldowns.start(player,GodWandItem.MODE_FUGA,cooldown(player));
         return true;
     }
     public static boolean movementLocked(ServerPlayer player) {
@@ -82,11 +82,16 @@ public final class FugaManager {
             release(task.world, task.forced);
         }
     }
-    public static void releaseCharge(ServerPlayer player) {
-        if (!SkillAccess.request(player, GodWandItem.MODE_FUGA)) return;
+    private static int cooldown(ServerPlayer player) {
+        return SpellCasts.cooldown(player,net.godwand.api.SpellMove.FUGA,GodWandConfig.skillCooldownTicks(GodWandItem.MODE_FUGA,1));
+    }
+    /** False only if an addon denied the cast: it is cancelled and costs no cooldown. */
+    public static boolean releaseCharge(ServerPlayer player) {
+        if (!SkillAccess.request(player, GodWandItem.MODE_FUGA)) return true;
         Task task=TASKS.get(player.getUUID());
-        if(task==null || task.phase!=FugaFxPayload.CHARGE)return;
-        if(invalid(task) || !FugaSequence.ready(task.world.getGameTime(),task.started)) {cancelCharge(player);return;}
+        if(task==null || task.phase!=FugaFxPayload.CHARGE)return true;
+        if(invalid(task) || !FugaSequence.ready(task.world.getGameTime(),task.started)) {cancelCharge(player);return true;}
+        if(!SpellCasts.allow(player,net.godwand.api.SpellMove.FUGA)) {cancelCharge(player);return false;}
         task.origin=task.position=player.getEyePosition();
         task.target=FugaSequence.launchTarget(task.origin,player.getLookAngle());
         task.phase=FugaFxPayload.FIRE;task.phaseAt=task.world.getGameTime();broadcast(task,FugaFxPayload.FIRE);
@@ -94,6 +99,7 @@ public final class FugaManager {
         // Recoil: a short shove back along the shot line, never stronger than a knockback hit.
         Vec3 kick=player.getLookAngle().scale(-.55);
         player.setDeltaMovement(kick.x,Math.max(.12,kick.y*.3),kick.z);player.hurtMarked=true;
+        return true;
     }
     private static boolean invalid(Task task) {
         return !task.caster.isAlive() || task.caster.hasDisconnected() || task.caster.isSpectator()
@@ -112,7 +118,7 @@ public final class FugaManager {
                 if (task.caster.isAlive() && !task.caster.hasDisconnected() && !task.caster.isSpectator()
                         && (task.phase != FugaFxPayload.CHARGE || FugaSequence.ready(world.getGameTime(), task.started))
                         && (task.caster.getItemInHand(task.hand) != task.wand || GodWandItem.getSkillMode(task.wand) != GodWandItem.MODE_FUGA)) {
-                    SkillCooldowns.start(task.caster, GodWandItem.MODE_FUGA, GodWandConfig.skillCooldownTicks(GodWandItem.MODE_FUGA, 1));
+                    SkillCooldowns.start(task.caster, GodWandItem.MODE_FUGA, cooldown(task.caster));
                 }
                 broadcast(task,FugaFxPayload.CANCEL);release(task.world,task.forced);iterator.remove();continue;
             }

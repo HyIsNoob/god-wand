@@ -1,6 +1,6 @@
-# God Wand 1.11.0 · Addon API 6
+# God Wand · Addon API 8
 
-Install matching God Wand builds on server and clients. Use the matching loader and Minecraft version at compile time. Server public types live in `net.godwand.api`, client-only types in `net.godwand.api.client`. `GodWandApi.API_VERSION` is `6` (fully backwards-compatible with API v3/v4/v5). API 6 adds Enuma Elish entity casts and `CastPose.ENUMA_ELISH`.
+Install matching God Wand builds on server and clients. Use the matching loader and Minecraft version at compile time. Server public types live in `net.godwand.api`, client-only types in `net.godwand.api.client`. `GodWandApi.API_VERSION` is `8`. API 6 adds Enuma Elish entity casts and `CastPose.ENUMA_ELISH`, API 7 adds `CastPose.KI`. API 8 adds [spell costs and cooldowns](#spell-costs-and-cooldowns-api-8). It is **not** backwards-compatible on the client: see [Flight state](#flight-state-api-8).
 
 ## Per-player access
 
@@ -48,6 +48,96 @@ GodWandApi.unregisterCastListener(listener);
 ```
 
 The callback runs synchronously on commitment. A charged attack counts on fire. Individual activations such as Ice, Purple, and Crimson Shrine sub-actions report their parent skill. Damage ticks and denied inputs do not count. For player input, target is a point one unit along the eye direction. For entity casts it is the supplied target. Keep listeners short and handle your own exceptions.
+
+## Spell costs and cooldowns (API 8)
+
+Everything a mana addon needs: ask before each move, charge for it, end moves that drain over time, and replace the cooldowns. All of it is server-side, runs on the server thread and applies to player casts only. `castAsEntity` ignores these hooks. Without a registered hook nothing changes.
+
+```java
+private final CastCheck check = (player, cast) ->
+    mana(player) >= cost(cast) ? CastCheck.Result.allow()
+                               : CastCheck.Result.deny(Component.literal("Not enough mana"));
+private final SpellCastListener listener = (player, cast) -> take(player, cost(cast));
+private final CooldownModifier cooldowns = (player, move, configuredTicks) -> 0;
+
+void start() {
+    GodWandApi.registerCastCheck(check);
+    GodWandApi.registerSpellCastListener(listener);
+    GodWandApi.registerCooldownModifier(cooldowns);
+}
+void stop() {
+    GodWandApi.unregisterCastCheck(check);
+    GodWandApi.unregisterSpellCastListener(listener);
+    GodWandApi.unregisterCooldownModifier(cooldowns);
+}
+
+// Every player tick: moves that drain mana while they are on
+for (SustainedMove move : SustainedMove.values())
+    if (GodWandApi.isActive(player, move) && !drain(player, move)) GodWandApi.stop(player, move);
+```
+
+| Hook | When | Rules |
+|---|---|---|
+| `CastCheck` | The last condition before a move changes anything. | No side effects: another check may still deny, and a held button can ask every tick. All checks must allow. |
+| `SpellCastListener` | Once per cast, directly after the check allowed it, in the same tick. | Take the mana here. |
+| `CooldownModifier` | Where a configured cooldown is read. | Return the ticks to use, `0` for none. Limited to `0..720000`. Several run in order, each on the last result. |
+
+A hook that throws is logged once and ignored, and so is a check that returns `null`.
+
+**A denied cast** ends as if the player had cancelled it: effects are cleared, nobody stays locked or invulnerable, and no cooldown starts. The optional message goes to the action bar, at most once a second per move. Turning something off is never asked.
+
+**`SkillCastListener` stays as it was** and reports only the skill. Some moves below never fire it. For costs, use `SpellCastListener` alone, or casts are counted twice.
+
+### `SpellCast`
+
+| Field | Meaning |
+|---|---|
+| `skill`, `move` | What is cast. `move.skill()` is the same skill. |
+| `level` | Tier from `1`, or `0` for moves without tiers. |
+| `charge` | Strength `0..1`, or `0` for moves that cannot be charged. |
+| `boosted` | World Slash with the free token inside the Shrine. |
+
+### Moves
+
+| Skill | `SpellMove` |
+|---|---|
+| `SPATIAL_PATH` | `SPATIAL_PATH`, `SPATIAL_BRIDGE` |
+| `SINGULARITY` | `SINGULARITY` (level 1–3) |
+| `EARTH_DRILL` | `EARTH_DRILL` (level 1–4) |
+| `SUPERNOVA` | `SUPERNOVA` |
+| `STONE_CANNON` | `STONE_CANNON` (level 1–4) |
+| `ATOMIC`, `FUGA`, `SILENT_GATE`, `SWORD_RAIN` | one move each, same name |
+| `PURPLE` | `BLUE`, `RED` (charge), `HOLLOW_PURPLE` (charge), `HOLLOW_NUKE`, `SMALL_PURPLE` (charge), `EVENT_HORIZON` |
+| `BLOCK_DOMINION` | `DOMINION_ON`, `BLOCK_LIFT`, `EARTHEN_SURGE`, `SINGLE_SHOT`, `VOLLEY` (charge), `MONOLITH_CAGE`, `SKY_PILLAR`, `BLOCK_WINGS`, `METEOR_DIVE` (level 1–3, charge), `WING_SLASH` |
+| `ICE_DOMAIN` | `TIME_DOME`, `FROST_LANCE`, `ICE_SLASH`, `FROST_AURA` |
+| `CRIMSON_SHRINE` | `CRIMSON_SHRINE`, `REND`, `CLEAVE`, `WORLD_SLASH` (boosted) |
+| `ENUMA_ELISH` | `ENUMA_ELISH` |
+| `KI` | `FLASH_STEP`, `KI_WAVE` (charge), `SILVER_SENSE`, `SILVER_STRIKE` (charge), `WORLD_SPHERE` |
+
+Later versions may add moves, so give a `switch` a `default` branch.
+
+- **Two-step skills** (Atomic, Fuga, Silent Gate, Sword Rain, Enuma Elish) ask when they are loosed, not when their scene opens.
+- **`SPATIAL_BRIDGE`** brings the path along if it was off. That is one cast.
+- **`HOLLOW_NUKE` and `SMALL_PURPLE`** are asked while a Red flies into a Blue. The player is the owner of the Blue. Denied, the Red passes that Blue and hits as a normal Red.
+- **`REND`, `SINGLE_SHOT` and `BLOCK_LIFT`** are asked for every cut, shot and lift. A denied shot ends the burst.
+- **`METEOR_DIVE`** is asked at the impact, because its level still grows during the fall. Denied, it is a safe landing.
+- **`WING_SLASH`** is asked once per target hit.
+- **`FLASH_STEP`** is asked when the player leaves, a few ticks after letting go of the button.
+
+### Cooldowns
+
+The modifier gets the ticks from the server configuration, `cooldownMultiplier` included. For Volley and Meteor Dive the game scales or starts the cooldown from your result as usual. Short locks that belong to an animation stay, even at `0`: 10 ticks after Volley and Hollow Purple, 8 or 4 ticks between Flash Steps, Frost Lance after Ice Slash, the closing of the Time Dome, and the delay after a cancelled World Slash.
+
+### Sustained moves
+
+`GodWandApi.isActive(player, move)` and `GodWandApi.stop(player, move)` take a `SustainedMove`: `SPATIAL_PATH`, `SPATIAL_BRIDGE`, `WING_GLIDE`, `WING_BOOST`, `FROST_AURA`, `TIME_DOME`, `SILVER_SENSE`, `CRIMSON_SHRINE`, `EVENT_HORIZON`.
+
+`stop` ends the move the normal way, without asking gate, check or cooldown, and returns `true` if it was on. The cooldown a move starts when it ends still starts, through the modifier.
+
+- Stopping `SPATIAL_PATH` also ends the bridge. Stopping the bridge keeps the path.
+- Stopping `WING_GLIDE` returns to hovering. The wings stay open.
+- Stopping `WING_BOOST` lasts until the player lets go of the boost key. The wings stay open.
+- `SILVER_SENSE` counts as active after its awakening scene, which cannot be cut short.
 
 ## Companion / LivingEntity Cast API
 
@@ -127,7 +217,7 @@ if (!GodWandApi.hasActiveEventHorizon(maid) && !GodWandApi.isEntityCasting(maid)
 }
 ```
 
-## Client Animation, Camera & Block Wings API (`GodWandClientApi`)
+## Client Animation, Camera & Flight API (`GodWandClientApi`)
 
 Client-only addons can query `net.godwand.api.client.GodWandClientApi`:
 
@@ -148,4 +238,27 @@ Client-only addons can query `net.godwand.api.client.GodWandClientApi`:
 - `shouldHideHeldItem(LivingEntity entity)` — per-caster third-person held item hiding during Ice Slash katana, Ea and Crimson Shrine / Event Horizon bare-hand seals.
 - `getActiveCutsceneCamera(partialTick)` — the directed camera, or `null`. Ea reports the camera of the latest frame, and `null` when its cutscene is skipped or turned off.
 - `registerPoseSuppressor(...)` stops the vanilla `PlayerModel` pose only. The Ea sword is still drawn, held where the vanilla arm would be, so an animation addon should follow `CastPose.ENUMA_ELISH`. Mobs that cast it get the same sword, fitted to their height.
-- `getLocalBlockWingsState()` — returns the local player's synchronized Block Wings flight mode (`INACTIVE`, `HOVER`, or `GLIDE_MACH`).
+
+### Flight state (API 8)
+
+`getFlightState(LivingEntity entity)` returns a `FlightState(source, mode)` for any entity on the client.
+
+| Field | Values |
+|---|---|
+| `source` | `NONE`, `BLOCK_WINGS`, `RADIANT_KI` |
+| `mode` | `INACTIVE`, `HOVER`, `GLIDE_MACH` |
+
+It returns `FlightState.NONE` for `null`, a dead or grounded entity, or without a recent synchronized state. Radiant Ki stays reported while its caster beams or dodges. Its mode is updated once per client tick. Later flying skills add `FlightSource` values, so give a `switch` on it a `default` branch.
+
+```java
+var flight = GodWandClientApi.getFlightState(entity);
+if (flight.flying()) playFlyingAnimation(entity, flight.mode() == GodWandClientApi.FlightMode.GLIDE_MACH);
+```
+
+API 8 removes these members:
+
+| Removed | Use instead |
+|---|---|
+| `getLocalBlockWingsState()` | `getFlightState(player)`, check `source() == BLOCK_WINGS` |
+| `BlockWingsState` | `FlightMode` |
+| `isBlockDominionWingFlying(entity)` | `getFlightState(entity).source() == BLOCK_WINGS` |

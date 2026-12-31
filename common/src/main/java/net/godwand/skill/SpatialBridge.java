@@ -55,16 +55,29 @@ public final class SpatialBridge {
         return false;
     }
 
+    /** On and carried by the path. Switched on while the path cools down, it waits for the path. */
+    public static boolean isActive(ServerPlayer player) {
+        return ENABLED.contains(player.getUUID()) && SpatialPathWalker.isActive(player);
+    }
+
+    /** Turns the bridge off as the player would. The path stays on. */
+    public static boolean stop(ServerPlayer player) {
+        if (!ENABLED.remove(player.getUUID())) return false;
+        player.displayClientMessage(Component.literal("§7[God Wand] Bridge: OFF"), true);
+        return true;
+    }
+
     public static void toggle(ServerPlayer player) {
         if (!SkillAccess.request(player, net.godwand.item.GodWandItem.MODE_SPATIAL_PATH)) return;
         UUID owner = player.getUUID();
-        if (ENABLED.remove(owner)) {
-            player.displayClientMessage(Component.literal("§7[God Wand] Bridge: OFF"), true);
-        } else {
+        if (!stop(player)) {
+            if (!SpellCasts.allow(player, net.godwand.api.SpellMove.SPATIAL_BRIDGE)) return;
             ENABLED.add(owner);
             LEVEL.put(owner, Mth.floor(player.getY() - 0.01));
             if (!SpatialPathWalker.isActive(player)) {
-                SpatialPathWalker.toggle(player);
+                // One cast: the bridge brings the path along.
+                if (SkillCooldowns.ready(player, GodWandItem.MODE_SPATIAL_PATH))
+                    SpatialPathWalker.turn(player, net.godwand.api.SpellMove.SPATIAL_BRIDGE);
             } else {
                 SkillAccess.cast(player, GodWandItem.MODE_SPATIAL_PATH);
             }

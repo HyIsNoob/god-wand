@@ -30,8 +30,8 @@
       "after": "        if (task == null || task.armed || task.world != player.level()) return false;\n"
     },
     {
-      "before": "        if(task==null||task.world!=player.serverLevel()||task.releasedAt>=0)return;\n",
-      "after": "        if(task==null||task.world!=player.level()||task.releasedAt>=0)return;\n"
+      "before": "        if(task==null||task.world!=player.serverLevel()||task.releasedAt>=0)return true;\n",
+      "after": "        if(task==null||task.world!=player.level()||task.releasedAt>=0)return true;\n"
     },
     {
       "before": "                if (sp != null && sp.serverLevel() == world) {\n",

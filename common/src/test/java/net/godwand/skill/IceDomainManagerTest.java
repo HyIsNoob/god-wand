@@ -119,6 +119,80 @@ class IceDomainManagerTest {
     }
 
     @Test
+    void firstHitWhileFrozenThaws() {
+        var player = mock(ServerPlayer.class);
+        var level = mock(net.minecraft.server.level.ServerLevel.class);
+        var caster = mock(ServerPlayer.class);
+        UUID id = UUID.randomUUID(), casterId = UUID.randomUUID();
+        when(player.getUUID()).thenReturn(id);
+        when(player.isAlive()).thenReturn(true);
+        when(player.serverLevel()).thenReturn(level);
+        when(player.level()).thenReturn(level);
+        when(player.position()).thenReturn(net.minecraft.world.phys.Vec3.ZERO);
+        when(player.getMaxHealth()).thenReturn(20f);
+        when(player.getHealth()).thenReturn(20f);
+        when(caster.getUUID()).thenReturn(casterId);
+        when(level.getGameTime()).thenReturn(0L);
+        boolean oldPvp = GodWandConfig.SERVER.pvp;
+        GodWandConfig.SERVER.pvp = true;
+        try {
+            assertTrue(IceDomainManager.freezeAsEntity(level, player, caster, 300, 0));
+            IceDomainManager.onAttackKey(player);
+            verify(player).setHealth(floatThat(hp -> hp < 20f));
+        } finally {
+            GodWandConfig.SERVER.pvp = oldPvp;
+            IceDomainManager.clearAllTasks();
+        }
+    }
+
+    @Test
+    void killingAnotherCasterMidTickDoesNotBreakTheLoop() {
+        var live = new java.util.LinkedHashMap<UUID, String>();
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
+        live.put(a, "a");
+        live.put(b, "b");
+        live.put(c, "c");
+        var visited = new java.util.ArrayList<String>();
+        IceDomainManager.eachLive(live, (id, task) -> {
+            visited.add(task);
+            live.remove(b);
+        });
+        assertEquals(java.util.List.of("a", "c"), visited);
+    }
+
+    @Test
+    void mobWhoseFreezeWasForgottenWakesUp() {
+        var mob = mock(Zombie.class);
+        when(mob.getUUID()).thenReturn(UUID.randomUUID());
+        when(mob.removeTag(IceDomainManager.FROZEN_TAG)).thenReturn(true);
+        IceDomainManager.recoverAi(mob);
+        verify(mob).setNoAi(false);
+
+        var statue = mock(Zombie.class);
+        when(statue.getUUID()).thenReturn(UUID.randomUUID());
+        IceDomainManager.recoverAi(statue);
+        verify(statue, never()).setNoAi(anyBoolean());
+    }
+
+    @Test
+    void cageVictimGetsOnlyItsOwnGravityBack() {
+        var cow = mock(Cow.class);
+        BlockDominionManager.holdUp(cow);
+        verify(cow).addTag(BlockDominionManager.CAGED_TAG);
+        verify(cow).setNoGravity(true);
+        when(cow.isNoGravity()).thenReturn(true);
+        when(cow.removeTag(BlockDominionManager.CAGED_TAG)).thenReturn(true);
+        BlockDominionManager.recoverGravity(cow);
+        verify(cow).setNoGravity(false);
+
+        var floater = mock(Cow.class);
+        when(floater.isNoGravity()).thenReturn(true);
+        BlockDominionManager.holdUp(floater);
+        BlockDominionManager.letDown(floater);
+        verify(floater, never()).setNoGravity(anyBoolean());
+    }
+
+    @Test
     void domainEndCompressesRemainingFreeze() {
         var book = new IceDomainManager.FreezeBook();
         UUID victim = UUID.randomUUID();

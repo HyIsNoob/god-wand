@@ -100,6 +100,8 @@ public final class PlayerSkillPersistence {
         if (player == null) return;
         net.godwand.config.GodWandConfigSync.sendToPlayer(player);
         SAVED_DURING_STOP.remove(player.getUUID());
+        // Missing gravity is saved with a player who quit in flight, but the flight itself never is.
+        if (player.isNoGravity()) player.setNoGravity(false);
         MinecraftServer server = player.level().getServer();
         if (server == null) return;
 
