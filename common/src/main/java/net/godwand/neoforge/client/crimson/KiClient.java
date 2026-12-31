@@ -281,7 +281,7 @@ public final class KiClient {
         return pace > .42 && step.dot(look) > .6 * pace;
     }
 
-    private static boolean soaring, jumpWas, fastWas, launching, sneakWas;
+    private static boolean soaring, jumpWas, sprintWas, sneakWas;
     private static int rushStart = -100;
     /** Ticks a kick lasts, and the wait before the next one. */
     static final int RUSH = 16, RUSH_WAIT = 32;
@@ -332,12 +332,12 @@ public final class KiClient {
         boolean fast = ahead > 0 && (mc.options.keySprint.isDown() || me.isSprinting());
         course = BlockDominionRules.stepFlightVelocity(course, me.getViewVector(1), Vec3.directionFromRotation(0, me.getYRot()),
                 ahead, right, lift, fast, BlockDominionRules.DEFAULT_CAPACITY);
-        // The first push forward after taking off kicks, and so does every fresh sprint. One pressed too early waits its turn.
-        if (ahead > 0 && (launching || fast && !fastWas) && clock - rushStart >= RUSH_WAIT) {
+        // Only a fresh press of the sprint key kicks. One pressed too early waits its turn.
+        boolean sprint = mc.options.keySprint.isDown();
+        if (ahead > 0 && sprint && !sprintWas && clock - rushStart >= RUSH_WAIT) {
             rushStart = clock;
-            fastWas = fast;
-            launching = false;
-        } else if (!fast) fastWas = false;
+            sprintWas = true;
+        } else if (!sprint) sprintWas = false;
         me.setNoGravity(true);
         me.fallDistance = 0;
         me.setDeltaMovement(course.add(me.getViewVector(1).scale(rush(clock - rushStart))));
@@ -388,8 +388,11 @@ public final class KiClient {
     }
 
     private static void soar(boolean on) {
-        soaring = launching = on;
-        fastWas = false;
+        soaring = on;
+        // Held since before take-off is no fresh press.
+        sprintWas = mc.options.keySprint.isDown();
+        // A run before take-off would go on as full speed with no key held.
+        if (on) mc.player.setSprinting(false);
         rushStart = -100;
         course = mc.player.getDeltaMovement();
         mc.player.setNoGravity(on);
