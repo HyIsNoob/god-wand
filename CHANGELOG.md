@@ -4,6 +4,7 @@
 
 - Flying with Silver Sense no longer throws you forward on take-off. Press Ctrl when you want the boost.
 - Minecraft 1.21.11 on Fabric: Flash Step no longer crashes the game while you wear armor, and its body streaks show again.
+- Minecraft 1.20.1: Flash Step no longer crashes the game with Sodium when a name tag shows above a player, for example with Essential.
 - Fixed the Flash Step landing figure, streaks and Silver Sense afterimages showing in the wrong place on Fabric with Iris installed.
 - Addons can now tell when someone is flying with Block Wings or Radiant Ki.
 - Addons that used the old Block Wings flight checks need an update.

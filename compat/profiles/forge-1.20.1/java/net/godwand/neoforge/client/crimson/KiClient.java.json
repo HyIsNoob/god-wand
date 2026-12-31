@@ -84,6 +84,14 @@
     {
       "before": "                pose.translate(echo.at.x - eye.x, echo.at.y - eye.y, echo.at.z - eye.z);\n                pose.mulPose(echo.root);\n                pose.scale(-.9375f, -.9375f, .9375f);\n",
       "after": "                pose.translate(echo.at.x - eye.x, echo.at.y - eye.y, echo.at.z - eye.z);\n                pose.mulPoseMatrix(echo.root);\n                pose.scale(-.9375f, -.9375f, .9375f);\n"
+    },
+    {
+      "before": "        @Override public com.mojang.blaze3d.vertex.VertexConsumer getBuffer(RenderType type) { return sheets.computeIfAbsent(type, k -> new Sheet()); }\n",
+      "after": "        /** Sodium crashes on text written into a consumer it does not know, so layers that never become streaks go to real builders and are dropped. */\n        private static final Map<RenderType, com.mojang.blaze3d.vertex.BufferBuilder> SCRAPS = new HashMap<>();\n\n        @Override public com.mojang.blaze3d.vertex.VertexConsumer getBuffer(RenderType type) {\n            if (type.format() == com.mojang.blaze3d.vertex.DefaultVertexFormat.NEW_ENTITY) return sheets.computeIfAbsent(type, k -> new Sheet());\n            var scrap = SCRAPS.computeIfAbsent(type, k -> new com.mojang.blaze3d.vertex.BufferBuilder(256));\n            if (!scrap.building()) scrap.begin(type.mode(), type.format());\n            return scrap;\n        }\n"
+    },
+    {
+      "before": "            // Glint, name tag and other overlays carry no colour of the body.\n",
+      "after": "            for (var scrap : SCRAPS.values()) if (scrap.building()) scrap.end().release();\n            // Glint, name tag and other overlays carry no colour of the body.\n"
     }
   ]
 }
