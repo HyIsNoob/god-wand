@@ -2,6 +2,10 @@
   "reason": "Minecraft 1.20.1 API.",
   "changes": [
     {
+      "before": "new com.mojang.blaze3d.vertex.ByteBufferBuilder(1 << 16)",
+      "after": "new com.mojang.blaze3d.vertex.BufferBuilder(1 << 16)"
+    },
+    {
       "before": "import net.minecraft.client.resources.PlayerSkin;\n",
       "after": ""
     },
@@ -18,8 +22,8 @@
       "after": "        boolean slim = p.getModelName().equals(\"slim\");\n"
     },
     {
-      "before": "        var buffers = mc.renderBuffers().bufferSource();\n        var view = RenderSystem.getModelViewStack();\n        view.pushMatrix();\n        try {\n            view.set(e.getModelViewMatrix());\n            RenderSystem.applyModelViewMatrix();\n            m.hat.copyFrom(m.head);\n",
-      "after": "        var buffers = mc.renderBuffers().bufferSource();\n        var view = RenderSystem.getModelViewStack();\n        view.pushPose();\n        try {\n            view.setIdentity();\n            view.mulPoseMatrix(e.getModelViewMatrix());\n            RenderSystem.applyModelViewMatrix();\n            m.hat.copyFrom(m.head);\n"
+      "before": "        var buffers = BODIES;\n        var view = RenderSystem.getModelViewStack();\n        view.pushMatrix();\n        try {\n            view.set(e.getModelViewMatrix());\n            RenderSystem.applyModelViewMatrix();\n            m.hat.copyFrom(m.head);\n",
+      "after": "        var buffers = BODIES;\n        var view = RenderSystem.getModelViewStack();\n        view.pushPose();\n        try {\n            view.setIdentity();\n            view.mulPoseMatrix(e.getModelViewMatrix());\n            RenderSystem.applyModelViewMatrix();\n            m.hat.copyFrom(m.head);\n"
     },
     {
       "before": "                    OverlayTexture.pack(OverlayTexture.u(.3f), OverlayTexture.v(false)), colour);\n            buffers.endBatch(layer);\n        } finally {\n            view.popMatrix();\n            RenderSystem.applyModelViewMatrix();\n        }\n    }\n",

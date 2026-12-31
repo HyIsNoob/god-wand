@@ -547,6 +547,12 @@ class KiClientTest {
         assertFalse(KiClient.prone(Vec3.ZERO, look));
     }
 
+    // Iris holds the game's shared buffers until the level is done, so the kit draws through its own.
+    @Test void bodiesNeverGoThroughTheGamesSharedBuffers() throws Exception {
+        String client = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/net/godwand/neoforge/client/crimson/KiClient.java"));
+        assertFalse(client.contains("renderBuffers()"), "shared buffers in the ki kit");
+    }
+
     @Test void everySoundOfTheKitIsOurOwnAndShipsWithTheMod() throws Exception {
         String client = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/net/godwand/neoforge/client/crimson/KiClient.java"));
         assertFalse(client.contains("SoundEvents."), "vanilla sound in the ki kit");

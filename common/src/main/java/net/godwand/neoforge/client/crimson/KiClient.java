@@ -1468,7 +1468,7 @@ public final class KiClient {
         c.afloat.clear();
         if (c.uprooted.isEmpty() || now > 190) return;
         Vec3 camera = e.getCamera().getPosition(), foot = c.f.pos();
-        var buffers = mc.renderBuffers().bufferSource();
+        var buffers = BODIES;
         var layers = new HashSet<RenderType>();
         var random = net.minecraft.util.RandomSource.create();
         var view = RenderSystem.getModelViewStack();
@@ -2165,10 +2165,14 @@ public final class KiClient {
         return aimedBefore == null ? aimed.at() : aimedBefore.at().lerp(aimed.at(), pt);
     }
 
+    /** Iris holds the game's shared buffers back until the level is done and ignores endBatch(type), so bodies drew late under another view. */
+    private static final net.minecraft.client.renderer.MultiBufferSource.BufferSource BODIES =
+            net.minecraft.client.renderer.MultiBufferSource.immediate(new com.mojang.blaze3d.vertex.ByteBufferBuilder(1 << 16));
+
     /** One still figure of a player. */
     private static void figure(RenderLevelStageEvent e, PlayerModel<AbstractClientPlayer> m, Vec3 at, float yaw, RenderType layer, int colour) {
         Vec3 camera = e.getCamera().getPosition();
-        var buffers = mc.renderBuffers().bufferSource();
+        var buffers = BODIES;
         var view = RenderSystem.getModelViewStack();
         view.pushMatrix();
         try {
@@ -2308,7 +2312,7 @@ public final class KiClient {
             double flat = max(1e-4, hypot(look.x, look.z)), sx = -look.z / flat, sz = look.x / flat;
             double thin = max(1, base.length() / 14);
             int count = (int) ((GodWandConfig.CLIENT.liteVfx ? 240 : 900) / thin * (own ? .5 : 1));
-            var buffers = mc.renderBuffers().bufferSource();
+            var buffers = BODIES;
             var view = RenderSystem.getModelViewStack();
             view.pushMatrix();
             try {
@@ -2441,7 +2445,7 @@ public final class KiClient {
                 || p == mc.player && mc.options.getCameraType().isFirstPerson() || dodges.get(p.getId()) != c) return;
         Vec3 camera = e.getCamera().getPosition();
         var m = echoModel(p);
-        var buffers = mc.renderBuffers().bufferSource();
+        var buffers = BODIES;
         var layer = RenderType.entityTranslucentEmissive(LIGHT);
         var view = RenderSystem.getModelViewStack();
         view.pushMatrix();
