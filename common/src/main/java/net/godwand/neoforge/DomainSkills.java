@@ -15,17 +15,20 @@ public final class DomainSkills {
     public static void tick(net.minecraft.server.MinecraftServer server) {
         CrimsonServer.post();
         net.godwand.skill.KiServer.tick(server);
+        net.godwand.skill.DisintegrationServer.tick(server);
         VoidDomain.tick();
         net.godwand.neoforge.voidsky.HorizonRoom.recover(server);
     }
     public static void logout(ServerPlayer player) {
         CrimsonServer.logout(player);
         net.godwand.skill.KiServer.logout(player);
+        net.godwand.skill.DisintegrationServer.logout(player);
         VoidDomain.leave(player);
     }
     public static void stop() {
         CrimsonServer.stopped();
         net.godwand.skill.KiServer.stopped();
+        net.godwand.skill.DisintegrationServer.stopped();
         VoidDomain.stop();
     }
     private DomainSkills() {}

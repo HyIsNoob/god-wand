@@ -87,7 +87,7 @@ public final class GodWandConfig {
     }
 
     /** Each skill's name in commands and settings, by its mode number. */
-    public static final String[] SKILL_IDS = {"spatial_path", "singularity", "earth_drill", "supernova", "stone_cannon", "atomic", "fuga", "silent_gate", "purple", "block_dominion", "sword_rain", "ice_domain", "crimson_shrine", "enuma_elish", "ki"};
+    public static final String[] SKILL_IDS = {"spatial_path", "singularity", "earth_drill", "supernova", "stone_cannon", "atomic", "fuga", "silent_gate", "purple", "block_dominion", "sword_rain", "ice_domain", "crimson_shrine", "enuma_elish", "ki", "disintegration"};
 
     /** Resolves a skill name from config or commands (accepts canonical IDs, display names, spaces, hyphens, or godwand: prefix). */
     public static int resolveSkillMode(String raw) {
@@ -210,6 +210,12 @@ public final class GodWandConfig {
         public int kiBombRadius = 20;
         public boolean kiBombTerrain = true;
         public int kiBombCooldownTicks = 1800;
+
+        public int disintegrationCooldownTicks = 600;
+        public int disintegrationRange = 192;
+        public int disintegrationRadius = 18;
+        public float disintegrationDamage = 9999;
+        public boolean disintegrationTerrain = true;
 
         public int gateCooldownTicks = 1200;
         public float gateBeamDamage = 80;
@@ -340,6 +346,10 @@ public final class GodWandConfig {
         kiBombDamage=finiteClamp(kiBombDamage,0,50000,1200);
         kiBombRadius=Mth.clamp(kiBombRadius,4,48);
         kiBombCooldownTicks=Mth.clamp(kiBombCooldownTicks,0,72000);
+        disintegrationCooldownTicks=Mth.clamp(disintegrationCooldownTicks,0,72000);
+        disintegrationRange=Mth.clamp(disintegrationRange,16,256);
+        disintegrationRadius=Mth.clamp(disintegrationRadius,4,48);
+        disintegrationDamage=finiteClamp(disintegrationDamage,0,1_000_000,9999);
         worldCooldownTicks=Mth.clamp(worldCooldownTicks,-1,72000);
         rendCooldownTicks=Mth.clamp(rendCooldownTicks,0,1200);
         cleaveCooldownTicks=Mth.clamp(cleaveCooldownTicks,0,1200);
@@ -661,6 +671,7 @@ public final class GodWandConfig {
             case 10 -> SERVER.swordCooldownTicks;
             case 11 -> SERVER.iceCooldownTicks;
             case net.godwand.item.GodWandItem.MODE_ENUMA_ELISH -> SERVER.enumaCooldownTicks;
+            case net.godwand.item.GodWandItem.MODE_DISINTEGRATION -> SERVER.disintegrationCooldownTicks;
             default -> 0;
         };
         return ticks==0?0:cooldownTicks(ticks);

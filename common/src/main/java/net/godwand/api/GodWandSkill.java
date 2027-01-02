@@ -22,7 +22,8 @@ public enum GodWandSkill {
     ICE_DOMAIN(GodWandItem.MODE_ICE_DOMAIN, true),
     CRIMSON_SHRINE(GodWandItem.MODE_CRIMSON_SHRINE, true),
     ENUMA_ELISH(GodWandItem.MODE_ENUMA_ELISH, true),
-    KI(GodWandItem.MODE_KI, false);
+    KI(GodWandItem.MODE_KI, false),
+    DISINTEGRATION(GodWandItem.MODE_DISINTEGRATION, false);
 
     private static final GodWandSkill[] BY_MODE = values();
 

@@ -91,6 +91,11 @@ public final class DomainHooks {
             event.setCanceled(true);
             return;
         }
+        if(net.godwand.neoforge.client.crimson.DisintegrationClient.cutscene()){
+            net.godwand.neoforge.client.crimson.DisintegrationClient.hud(event.getGuiGraphics());
+            event.setCanceled(true);
+            return;
+        }
         var cancel=new DomainEvents.Cancel();
         VoidClient.hud(cancel);
         CrimsonClient.cinematic(cancel);

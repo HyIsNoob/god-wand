@@ -86,7 +86,7 @@ public final class CrimsonClient {
         lastContact=null;lastAccent=lastFlurry=-100;flurryIndex=0;domains.clear();charges.clear();poses.clear();cues.clear();
         reload();
     }
-    public static void disconnect(){net.godwand.client.EaPortable.disconnect();KiClient.reset();reset();world=null;}
+    public static void disconnect(){net.godwand.client.EaPortable.disconnect();KiClient.reset();DisintegrationClient.reset();reset();world=null;}
     public static void reload(){
         net.godwand.client.EaPortable.release();
         if(KiClient.light!=null)KiClient.light.close();
@@ -150,6 +150,7 @@ public final class CrimsonClient {
     public static void receive(Fx f){
         if(world!=mc.level)reset();
         if(mc.level==null||mc.player==null)return;
+        if(f.kind().ordinal()>=DISINTEGRATION_AIM.ordinal()){DisintegrationClient.receive(f);return;}
         if(f.kind().ordinal()>=KI_TELEPORT.ordinal()){KiClient.receive(f);return;}
         int id=f.source();
         var d=domains.get(id);
@@ -227,13 +228,17 @@ public final class CrimsonClient {
         }
     }
     private static boolean selected(){return mc.player!=null&&(CrimsonServer.equipped(mc.player)&&net.godwand.skill.SkillAccess.allows(mc.player,CrimsonServer.MODE)
-            ||net.godwand.skill.KiServer.equipped(mc.player)&&net.godwand.skill.SkillAccess.allows(mc.player,net.godwand.skill.KiServer.MODE));}
+            ||net.godwand.skill.KiServer.equipped(mc.player)&&net.godwand.skill.SkillAccess.allows(mc.player,net.godwand.skill.KiServer.MODE)
+            ||net.godwand.skill.DisintegrationServer.equipped(mc.player)&&net.godwand.skill.SkillAccess.allows(mc.player,net.godwand.skill.DisintegrationServer.MODE));}
     public static void interact(InputEvent e){
         boolean ki=mc.player!=null&&net.godwand.skill.KiServer.equipped(mc.player);
-        if(mc.player!=null&&(CrimsonServer.equipped(mc.player)||ki)&&(e.isAttack()||e.isUseItem())){
-            if(!net.godwand.skill.SkillAccess.request(mc.player,ki?net.godwand.skill.KiServer.MODE:CrimsonServer.MODE)){
+        boolean dis=mc.player!=null&&net.godwand.skill.DisintegrationServer.equipped(mc.player);
+        if(mc.player!=null&&(CrimsonServer.equipped(mc.player)||ki||dis)&&(e.isAttack()||e.isUseItem())){
+            int mode=dis?net.godwand.skill.DisintegrationServer.MODE:ki?net.godwand.skill.KiServer.MODE:CrimsonServer.MODE;
+            if(!net.godwand.skill.SkillAccess.request(mc.player,mode)){
                 e.setCanceled(true);return;
             }
+            if(dis&&e.isAttack())return;
             e.setCanceled(true);
             if(mc.screen==null)tap|=e.isAttack()?2:1;
         }
@@ -292,6 +297,7 @@ public final class CrimsonClient {
         }
         sent=keys;scroll=0;
         KiClient.tick();
+        DisintegrationClient.tick();
         if(mc.isPaused())return;
         frameTick++;
         if(lastContact!=null&&(!mc.player.isAlive()||lastContact.age(0)>9))lastContact=null;
@@ -422,6 +428,7 @@ public final class CrimsonClient {
     private static void drawFrame(RenderLevelStageEvent e){
         boolean early=e.getStage()==RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS;
         if(!early&&KiClient.active()){if(scene==null)scene=new CrimsonScene();KiClient.render(e,scene);}
+        if(!early&&DisintegrationClient.active()){DisintegrationClient.render(e);}
         if(domains.isEmpty()&&charges.isEmpty()&&cues.isEmpty())return;
         if(slash==null)slash=new CrimsonSlash();
         if(scene==null)scene=new CrimsonScene();
@@ -586,6 +593,7 @@ public final class CrimsonClient {
     }
     public static void hud(net.minecraft.client.gui.GuiGraphics graphics){
         KiClient.hud(graphics);
+        DisintegrationClient.hud(graphics);
         if(mc.player==null||mc.options.hideGui||
                 !GodWandConfig.CLIENT.skillHud)return;
         int id=mc.player.getId();var c=charges.get(id);var d=domains.get(id);
@@ -655,6 +663,8 @@ public final class CrimsonClient {
         detached=false;lens=1;motion=null;
         var ea=net.godwand.client.EaPortable.camera(entity,delta,vanilla,yaw,pitch,roll);
         if(ea!=null)return ea;
+        var dis=DisintegrationClient.camera(entity,delta);
+        if(dis!=null){detached=dis.detached();return dis;}
         var ki=KiClient.camera(entity,delta,vanilla,yaw,pitch,roll);
         KiClient.filmedFrom=ki;
         if(ki!=null){detached=ki.detached();return ki;}

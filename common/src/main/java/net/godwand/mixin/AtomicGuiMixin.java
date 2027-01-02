@@ -24,7 +24,8 @@ public abstract class AtomicGuiMixin {
                 || net.godwand.client.SwordRainCinematic.active()
                 || net.godwand.client.IceDomainCinematic.hidesHand()
                 || net.godwand.client.PurpleCinematic.active()
-                || net.godwand.client.EaPortable.hideHud()) {
+                || net.godwand.client.EaPortable.hideHud()
+                || net.godwand.neoforge.client.crimson.DisintegrationClient.cutscene()) {
             net.godwand.client.CustomImpactFrameOverlay.render(graphics, timer);
             AtomicCinematic.render(graphics, timer);
             net.godwand.client.FugaCinematic.render(graphics, timer);
@@ -33,6 +34,9 @@ public abstract class AtomicGuiMixin {
             // (owner, 2026-12-06: "kết hợp blackbar nữa") its bars were never drawn: the HUD event it hangs on is cancelled here
             net.godwand.client.IceDomainCinematic.render(graphics, timer);
             net.godwand.client.EaPortable.renderHud(graphics);
+            if (net.godwand.neoforge.client.crimson.DisintegrationClient.cutscene()) {
+                net.godwand.neoforge.client.crimson.DisintegrationClient.hud(graphics);
+            }
             ci.cancel();
         }
     }

@@ -2,7 +2,7 @@ package net.godwand.client;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 class SkillWheelSelectionTest {
- private static final int[] ORDER={0,1,2,4,3,5,6,7,10,9,11,8,12,13,14};
+ private static final int[] ORDER={0,1,2,4,3,5,6,7,10,9,11,8,12,13,14,15};
  @Test void tenCentersAndTheirBoundariesStaySelectable() {
   for(int mode=0;mode<10;mode++) {
    double a=-Math.PI/2+mode*Math.PI*2/10;
@@ -53,7 +53,7 @@ class SkillWheelSelectionTest {
   assertEquals(2,SkillWheelSelection.cycle(0,2,0));
   assertEquals(4,SkillWheelSelection.cycle(0,1,0b110));
   assertEquals(0,SkillWheelSelection.cycle(4,-1,0b110));
-  assertEquals(1,SkillWheelSelection.cycle(7,1,0b111111110000001));
+  assertEquals(1,SkillWheelSelection.cycle(7,1,0b1111111110000001));
   assertEquals(4,SkillWheelSelection.cycle(4,1,~(1<<4)));
   assertEquals(4,SkillWheelSelection.cycle(4,-3,~(1<<4)));
   assertEquals(5,SkillWheelSelection.cycle(4,1,~(1<<5)));

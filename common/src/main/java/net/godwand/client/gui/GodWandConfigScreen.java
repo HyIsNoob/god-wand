@@ -657,6 +657,13 @@ public class GodWandConfigScreen extends Screen {
         addRowGap();
         addServerToggle(colLeft, colWidth, "gui.godwand.config.instinctDodgeKill", () -> serverDraft.instinctDodgeKill, v -> serverDraft.instinctDodgeKill = v);
         addRowGap();
+        addSection("skill.godwand.15");
+        addCutDamage(colLeft, colWidth, "gui.godwand.config.disintegration_damage", serverDraft.disintegrationDamage, 0, 50000, 50f, "", v -> serverDraft.disintegrationDamage = v);
+        addIntSlider(colRight, colWidth, "gui.godwand.config.disintegration_range", serverDraft.disintegrationRange, 16, 256, 1, v -> serverDraft.disintegrationRange = v);
+        addRowGap();
+        addIntSlider(colLeft, colWidth, "gui.godwand.config.disintegration_radius", serverDraft.disintegrationRadius, 4, 48, 1, v -> serverDraft.disintegrationRadius = v);
+        addServerToggle(colRight, colWidth, "gui.godwand.config.disintegration_terrain", () -> serverDraft.disintegrationTerrain, v -> serverDraft.disintegrationTerrain = v);
+        addRowGap();
         addSection("gui.godwand.config.section.iceKit");
         addServerToggle(colLeft, colWidth, "gui.godwand.config.ice_moves_without_domain",
                 () -> serverDraft.iceMovesWithoutDomain, v -> serverDraft.iceMovesWithoutDomain = v);
@@ -899,6 +906,11 @@ public class GodWandConfigScreen extends Screen {
         addSection("skill.godwand.13");
         addSecondsSlider(colLeft, fullWidth, "gui.godwand.config.cd.enuma",
                 serverDraft.enumaCooldownTicks, 300, v -> serverDraft.enumaCooldownTicks = v);
+        addRowGap();
+
+        addSection("skill.godwand.15");
+        addSecondsSlider(colLeft, fullWidth, "gui.godwand.config.cd.disintegration",
+                serverDraft.disintegrationCooldownTicks, 300, v -> serverDraft.disintegrationCooldownTicks = v);
         addRowGap();
     }
 
@@ -1230,6 +1242,7 @@ public class GodWandConfigScreen extends Screen {
                 case SKILLS -> {
                     serverDraft.disabledSkills = new ArrayList<>();
                     serverDraft.enumaCooldownTicks = def.enumaCooldownTicks;
+                    serverDraft.disintegrationCooldownTicks = def.disintegrationCooldownTicks;
                     serverDraft.spatialPathCooldownTicks = def.spatialPathCooldownTicks;
                     serverDraft.blockDominionCooldownTicks = def.blockDominionCooldownTicks;
                     serverDraft.blueCooldownTicks = def.blueCooldownTicks;

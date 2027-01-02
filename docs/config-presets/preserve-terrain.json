@@ -22,5 +22,6 @@
   "kiBeamTerrain": false,
   "kiBombTerrain": false,
   "kiBeamTerrain": false,
-  "kiBombTerrain": false
+  "kiBombTerrain": false,
+  "disintegrationTerrain": false
 }

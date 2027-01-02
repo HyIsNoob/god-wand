@@ -38,7 +38,7 @@ class SkillWheelVisualTest {
                 assertEquals(0,image.getRGB(mode*224+112,112)>>>24);
                 for(int y=0;y<224;y+=2)for(int x=0;x<224;x+=2) {
                     if((image.getRGB(mode*224+x,y)>>>24)==0)continue;
-                    assertEquals(SkillWheelSelection.idAt(mode,15),SkillWheelSelection.modeAt(x-111,y-111));
+                    assertEquals(SkillWheelSelection.idAt(mode,16),SkillWheelSelection.modeAt(x-111,y-111));
                     double radius=Math.hypot(x-111,y-111);
                     assertTrue(radius>=48&&radius<=112);cells++;
                 }
@@ -54,7 +54,7 @@ class SkillWheelVisualTest {
             int[] args=new int[8];
             for(int i=0;i<8;i++)args[i]=((Number)call.getArgument(i+1)).intValue();
             String path=call.getArgument(0).toString();
-            assertTrue(path.equals("godwand:textures/gui/ea_wheel.png")||path.equals("godwand:textures/gui/ki_wheel.png")||path.equals("godwand:textures/gui/crimson_shrine_wheel.png")||path.equals("godwand:textures/gui/skill_wheel.png")||path.equals("godwand:textures/gui/skill_sectors.png"));
+            assertTrue(path.equals("godwand:textures/gui/ea_wheel.png")||path.equals("godwand:textures/gui/ki_wheel.png")||path.equals("godwand:textures/gui/crimson_shrine_wheel.png")||path.equals("godwand:textures/gui/disintegration_wheel.png")||path.equals("godwand:textures/gui/skill_wheel.png")||path.equals("godwand:textures/gui/skill_sectors.png"));
             (path.endsWith("skill_sectors.png")?layers:sprites).add(args);return null;
         }).when(context).blit(any(ResourceLocation.class),anyInt(),anyInt(),anyFloat(),anyFloat(),anyInt(),anyInt(),anyInt(),anyInt());
         doAnswer(call -> {
@@ -77,18 +77,19 @@ class SkillWheelVisualTest {
         sprites.clear();fills.clear();layers.clear();SkillWheelScreen.drawWheel(context,5,5,new float[]{0,.5f,0,0,0,.35f,0,0,0,0});
         Path path=Path.of("build/previews/skill-wheel-draws.json");Files.createDirectories(path.getParent());
         Files.writeString(path,new com.google.gson.Gson().toJson(Map.of("sprites",sprites,"fills",fills,"layers",layers)));
-        // Ice, Purple, Shrine, Ea and Ki share the second page.
+        // Ice, Purple, Shrine, Ea, Ki and Disintegration share the second page.
         sprites.clear();fills.clear();layers.clear();
-        SkillWheelScreen.drawWheel(context,11,11,new float[]{0,0,0,0,0,0,0,0,0,0,0,.25f,0,0,0},0,1);
+        SkillWheelScreen.drawWheel(context,11,11,new float[]{0,0,0,0,0,0,0,0,0,0,0,.25f,0,0,0,0},0,1);
         assertEquals(2,layers.size());
         assertArrayEquals(new int[]{-112,-112,2240,0,224,224,2464,224},layers.get(0));
         assertArrayEquals(new int[]{-112,-112,0,0,224,224,2464,224},layers.get(1));
-        assertEquals(5,sprites.size());
+        assertEquals(6,sprites.size());
         assertArrayEquals(new int[]{positions[3][0],positions[3][1],0,0,40,40,40,120},sprites.get(3));
         assertArrayEquals(new int[]{positions[0][0],positions[0][1],440,80,40,40,480,120},sprites.get(0));
         assertArrayEquals(new int[]{positions[1][0],positions[1][1],320,0,40,40,480,120},sprites.get(1));
         assertArrayEquals(new int[]{positions[2][0],positions[2][1],0,0,40,40,40,120},sprites.get(2));
         assertArrayEquals(new int[]{positions[3][0],positions[3][1],0,0,40,40,40,120},sprites.get(3));
+        assertArrayEquals(new int[]{positions[5][0],positions[5][1],0,0,40,40,40,120},sprites.get(5));
         assertEquals(2,fills.size());
     }
 }
